@@ -7,8 +7,8 @@
 **État actuel** : **Lots 0 à 5, 5bis, 5c, 6, 7, Chercher, Affichage des decks, 8, 9, 11, 12, 13 et
 Compte-rendu livrés, v1.0.0 en ligne le 2026-11-17, v1.1.0 (Lot 12) le 2026-11-20, v1.1.1
 (connexion par le nom) le 2026-11-21, v1.2.0 (Lot 13) le 2026-11-22, v1.2.1 (Compte-rendu
-et issue #71) en production depuis le 2026-11-26 ; v1.2.2 (issues #72 et #73, notes de
-table) en préparation sur la branche `issues72-73-notes-adversaire` depuis le 2026-11-27**
+et issue #71) le 2026-11-26, v1.2.2 (issues #72 et #73, notes de table, écran du
+compte-rendu) en production depuis le 2026-11-28**
 (vérification manuelle de la PWA faite le 2026-10-28 ; Lot 6 livré par la PR #39, Lot 7
 vérifié à la main sur téléphone le 2026-11-02 ; lot Chercher clos et vérifié sur
 téléphone le 2026-11-06 ; lot Affichage des decks clos le 2026-11-07 ; Lot 8 clos et
@@ -18,7 +18,9 @@ Lot 12 mis en service le 2026-11-20 et clos le 2026-11-21, après le relevé du
 renouvellement d'une session en production ; Lot 13 mis en service le 2026-11-22 et
 clos le 2026-11-23, liens publics vérifiés sur téléphone sans compte, en HTTPS ; lot
 Compte-rendu mis en service le 2026-11-26 et clos le 2026-11-27, scénarios d'écriture et
-impression vérifiés sur le staging, §11 et §12). Lot 0 : squelette
+impression vérifiés sur le staging ; v1.2.2 mise en service le 2026-11-28, scénarios
+d'écriture sur le staging, téléphone vérifié en lecture seule, issues #72 et #73 encore
+à fermer par l'utilisateur, §11 et §12). Lot 0 : squelette
 monorepo, FastAPI `/health`, React/Vite, PWA installable. Lot 1 : outillage (uv, ruff, ESLint), modèle relationnel
 SQLAlchemy, migration Alembic initiale, schémas Pydantic, chaîne de génération du
 client TS. Lot 2 (deux passes, back et contrat, sans UI) : import rejouable du
@@ -122,8 +124,16 @@ parties, hors ligne ; versions figées par le serveur quand il applique « Mettr
 jour » (champ `report` de `tournament.update`) ; lien public toujours vivant
 (`#/compte-rendu/<jeton>`) ; PDF par l'impression de la page, sur la mise en page du
 handoff `docs/design-handoff/COMPTE-RENDU.md` (plan dans
-`docs/lot-compte-rendu-plan.md`, décisions au §11). Le modèle compte **32 tables** et
-dix-neuf révisions Alembic, R18 et R19 (v1.2.2) sur la branche de la v1.2.2. L'arborescence du §4 existe, avec en plus `scripts/` (commandes unifiées),
+`docs/lot-compte-rendu-plan.md`, décisions au §11). v1.2.2 (**en production depuis le
+2026-11-28**, PR #78), retours d'usage : légalité d'un deck relue d'elle-même, sans
+recalcul manuel, en pastille « Légal » / « Illégal » à motifs au survol ou au toucher
+(#72) ; produit à verser choisi dans une liste groupée par extension (#73) ; une note
+par ligne de la table d'une partie, la mienne comprise, et la case « Inclure mes notes
+de table » du compte-rendu (R18) ; écran du compte-rendu refait sur le handoff
+`docs/design-handoff/COMPTE-RENDU-ECRAN.md` ; nom à afficher dans les comptes-rendus,
+réglé dans l'écran Compte (`PATCH /moi`, R19) (plan dans `docs/v1.2.2-plan.md`,
+décisions au §11). Le modèle compte **32 tables** et
+dix-neuf révisions Alembic, toutes appliquées en production. L'arborescence du §4 existe, avec en plus `scripts/` (commandes unifiées),
 `.github/` (CI, Dependabot), `docs/` (briefs de lot) et `ops/` (playbook du Lot 11).
 
 Commandes réelles : un seul script par plateforme, `scripts/run.ps1 <install|test|crap|build|dev|preview>`
@@ -642,13 +652,16 @@ La v1.2.2 ajoute la dix-huitième révision, `e6d2a4b8c1f5` (R18, A8 de
 table ni convertir de données ; un compte-rendu existant passe à vrai, ce qui ne change
 pas son instantané. La montée se rend hors ligne ; la descente refuse de tourner dès
 qu'un compte-rendu a la case décochée, seule valeur qu'elle perdrait, et ne se rend
-pas hors ligne. Pas encore appliquée en production.
+pas hors ligne.
 La v1.2.2 ajoute aussi la dix-neuvième révision, `f7a3c9e1b5d2` (R19, A9 du plan) :
 `ADD COLUMN user_account.display_name VARCHAR(64)`, nullable, le nom à afficher dans
 les comptes-rendus, sur le patron de R15. La montée se rend hors ligne ; la descente
 refuse de tourner dès qu'un compte a un nom (une saisie, comme le lien VDB de R14) et
-ne se rend pas hors ligne. Pas encore appliquée en production. Le modèle compte
-**32 tables** et dix-neuf révisions.
+ne se rend pas hors ligne. R18 et R19 ont été appliquées ensemble en production le
+2026-11-28, quatrième et cinquième révisions à l'être, après un essai sur une copie de
+la base servie (sauvegarde de la nuit du 2026-11-27 : les 30 autres tables identiques
+ligne à ligne, `display_name` nul sur les sept comptes, `tournament_report` encore vide
+en production). Le modèle compte **32 tables** et dix-neuf révisions.
 
 | Domaine | Tables | Points clés |
 | --- | --- | --- |
@@ -2841,6 +2854,65 @@ tranchées et A8 amendée le 2026-11-27 ; plan, décisions et écarts dans
   `legality-verdict`, `legality-badge`, `legality-crypt`, `legality-library`,
   `legality-refresh`) et `deck-legality-refresh`, devenu `deck-legality-toggle`.
 
+Appliqué le 2026-11-28 (mise en service de la v1.2.2, étape F ; checklist et relevés
+complets dans « Avancement de F » de `docs/v1.2.2-plan.md`) :
+
+- **Dependabot remis en ascendance** : le commit qui reprenait les PR #75, #76 et #77
+  n'avait qu'un parent, si bien que GitHub ne les aurait pas marquées fusionnées. Une
+  fusion `-s ours` de leurs trois têtes (`301cd95`, sans changer le contenu) les a
+  rendues ancêtres de la branche.
+- **Staging sur la branche, avant la PR**, pour qu'un correctif y trouvé entre dans la
+  même PR : R18 puis R19 appliquées, compte-rendu de la v1.2.1 remis à jour sans
+  couper de version, puis les scénarios d'écriture (#72, #73, notes de table saisies
+  en mode avion, deux cases du compte-rendu, nom à afficher, page publique et
+  impression sur Chrome Windows et Chrome Android).
+- **Trois retours, corrigés sur la branche** : au téléphone, la pastille « Légal »
+  portait la bordure par défaut du `<button>` (CSS seul) ; l'image d'une carte au
+  survol ou au toucher manquait sur la liste jouée du compte-rendu (`CardNamePreview`
+  branché dans `ReportView`, comme sur une liste partagée) ; au bureau, le bouton
+  « Compte-rendu » du détail d'un tournoi passe à côté de « Modifier ».
+- **R18 et R19 essayées sur une copie de la production** (sauvegarde de la nuit du
+  2026-11-27, `compare_db.py`) : les 30 autres tables identiques ligne à ligne
+  (12 decks, 421 lignes, 7 comptes, 464 opérations au journal, aucun tournoi),
+  `display_name` nul partout, `integrity_check` à `ok`, `foreign_key_check` vide ; sur
+  une seconde copie, jetée ensuite, un compte jetable règle son nom et coupe deux
+  versions, et la descente est refusée avant toute modification.
+- **PR #78 fusionnée par commit de fusion, tag `v1.2.2` sur `e68a3a7`**, release
+  complète, `--tags backend` puis `--tags frontend` ; sauvegarde d'avant déploiement
+  présente et recopiée sur le poste. R18 et R19 sont les quatrième et cinquième
+  révisions appliquées en production ; les PR #75, #76 et #77 sont marquées
+  fusionnées.
+- **Sur le téléphone**, depuis la v1.2.1 avec une saisie en file : le bandeau attend
+  la file puis propose la mise à jour, saisie rejouée sans refus ni perte, base
+  IndexedDB toujours en version 8, ouverture en mode avion, pied « Application 1.2.2 ·
+  Serveur 1.2.2 » ; en lecture seule, un deck montre son verdict sans clic et
+  « Verser un produit » sa liste.
+- **Depuis le poste**, en lecture seule : `/health` à `1.2.2`, `/comptes-rendus/zzzzzzzz`
+  et `/listes/zzzzzzzz` en 404 sans `Set-Cookie`, aucune erreur dans `journalctl`.
+
+Limites connues à la clôture de la v1.2.2 :
+
+- **Issues #72 et #73 encore ouvertes** au 2026-11-28 : leur fermeture revient à
+  l'utilisateur.
+- **Ma note de table est publique par défaut** sur un compte-rendu partagé, tant que la
+  case « Inclure mes notes de table » reste cochée (P2, A8) ; la note d'un adversaire,
+  elle, reste privée par défaut.
+- **La légalité demande toujours le réseau**, comme la liste des produits et le réglage
+  du nom à afficher ; un deck modifié sur un autre appareil ne se relit qu'une fois le
+  miroir rafraîchi.
+- **R18 n'a converti aucune ligne réelle** : `tournament_report` était vide en
+  production. Sa valeur par défaut n'est éprouvée sur des comptes-rendus existants que
+  par le staging et les tests d'aller-retour.
+- **Le compte-rendu n'a toujours servi à aucun tournoi réel** en production.
+- **Instabilité Playwright sous Windows** : un worker tombé (`0xC0000409`) sur
+  `carnet.spec.ts` au bureau, vert relancé seul, de même nature qu'au Lot 13.
+- **Tests de référence** : `backend/tests/test_v122_display_name.py`,
+  `test_tournament_reports.py`, sections R18 et R19 de `test_migrations.py`, matrice
+  d'autorisation ; côté client `deckLegalityVersion.test.ts`, `bundleOptions.test.ts`,
+  `tests/unit/features/report/` (`ReportView`, `printModel`, `reportModel`),
+  `tests/unit/ui/account.test.tsx` et `tournamentReport.test.tsx` ; e2e `compte-rendu`
+  étendu, aux deux largeurs contre le vrai back.
+
 ---
 
 ## 12. Roadmap
@@ -3214,8 +3286,17 @@ changeant ; les lots suivants donnent des v2.x.
     sur la liste actuelle », il faut régénérer le compte-rendu pour afficher la
     nouvelle liste.
 
-    **v1.2.2 — retours d'usage** — *ouverte le 2026-11-27 sur la branche
-    `issues72-73-notes-adversaire`, B et C (passe complète verte) livrées le même jour*, contenu arrêté par l'utilisateur le
+    **v1.2.2 — retours d'usage** — *livrée, en production depuis le
+    2026-11-28* (issues #72 et #73 encore à fermer par l'utilisateur). Ouverte
+    le 2026-11-27 sur la branche `issues72-73-notes-adversaire`, fusionnée par
+    la PR #78 ; tag `v1.2.2` sur `e68a3a7`. 3293 tests backend (2 `xfail`
+    assumés, `ruff check` propre) ; 2040 tests vitest sur 120 fichiers, lint et
+    `tsc` propres ; 112 tests Playwright (9 `chromium`, 57 `real-backend`, 4
+    `desktop`, 42 `desktop-real-backend`) ; références CRAP vides des deux
+    côtés ; sept `data-testid` disparus, justifiés. Mise en service : scénarios
+    d'écriture sur le staging, R18 et R19 essayées sur une copie de la
+    production puis appliquées, téléphone vérifié en lecture seule et par la
+    saisie laissée en file (§11, « Appliqué le 2026-11-28 »). Contenu arrêté par l'utilisateur le
     2026-11-26 et complété le 2026-11-27 (écran du compte-rendu, nom à afficher),
     deux révisions, R18 et R19, et une route, `PATCH /moi` (ni type `/sync`, ni
     version Dexie). Issue #72 : plus aucun recalcul manuel de la légalité (pastille,
