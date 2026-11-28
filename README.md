@@ -4,7 +4,7 @@ Suivi de pratique *Vampire: The Eternal Struggle* : la collection, comptée par
 carte, langue et extension, les decks, les parties et les tournois. L'outil est
 en production depuis la v1.0.0 (2026-11-17) sur
 [gurchon.spigushe.com](https://gurchon.spigushe.com), et la version en ligne est
-la v1.2.1 (2026-11-26) ; la v1.2.2 est en préparation.
+la v1.2.2 (2026-11-28).
 
 C'est une PWA *offline-first* : on saisit une partie au club, sans réseau
 fiable, et elle se synchronise au retour de la connexion. Ce n'est pas une
@@ -25,9 +25,10 @@ projet dans [`.mcp.json`](.mcp.json) et n'est pas une dépendance de l'applicati
 
 ## État actuel
 
-Livré jusqu'au Lot 13 et au compte-rendu de tournoi, en ligne depuis la v1.2.1 ;
-la v1.2.2 apporte des retours d'usage (légalité sans recalcul, produits en liste,
-notes de table, écran du compte-rendu refait, nom à afficher) (détail et limites connues au §12 de CLAUDE.md) :
+Livré jusqu'au Lot 13 et au compte-rendu de tournoi, puis les retours d'usage de
+la v1.2.2 (légalité sans recalcul, produits en liste, notes de table, écran du
+compte-rendu refait, nom à afficher), en ligne depuis le 2026-11-28 (détail et
+limites connues aux §11 et §12 de CLAUDE.md) :
 
 - catalogue complet importé depuis krcg, avec une recherche hors ligne aux
   filtres de VDB (onglet Chercher) ;
@@ -38,8 +39,9 @@ notes de table, écran du compte-rendu refait, nom à afficher) (détail et limi
 - partage d'une decklist par un lien public, vivant ou figé, lu sans compte :
   révision par l'adresse, duplication et comparaison avec un de ses decks ;
 - parties et tournois du point de vue du joueur (VP, GW, siège, classement,
-  mono ou multi-deck), liste jouée figée en versions numérotées, bilan par
-  deck, lieu, mois, position à la table et adversaire ;
+  mono ou multi-deck, une note par ligne de la table), liste jouée figée en
+  versions numérotées, bilan par deck, lieu, mois, position à la table et
+  adversaire ;
 - compte-rendu d'un tournoi, généré depuis ses parties et ses notes, en
   versions, partagé par un lien public et imprimable en PDF ;
 - comptes : inscription, connexion, sessions de 14 jours sans usage et
@@ -262,7 +264,8 @@ changement du manifest, du service worker ou du miroir Dexie :
 
 Dernières vérifications : en HTTPS sur la production, le 2026-11-17 (v1.0.0)
 puis le 2026-11-20 (v1.1.0, avec une saisie en file rejouée après la mise à
-jour).
+jour) ; ce dernier contrôle a été refait sur le téléphone aux mises en service
+du 2026-11-22 (v1.2.0), du 2026-11-26 (v1.2.1) et du 2026-11-28 (v1.2.2).
 
 Le comportement hors ligne de l'application (coupure, saisie, rechargement,
 rejeu) est en revanche couvert par les tests Playwright contre un vrai back
