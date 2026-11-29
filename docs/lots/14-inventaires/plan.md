@@ -1,0 +1,627 @@
+# Lot 14, Inventaires et classeurs (v2.0.0) : plan d'implémentation
+
+> Statut : proposé le 2026-11-29, P1 à P9 tranchés le même jour (A0)
+> Lot : 14, Inventaires et classeurs (v2.0.0), issue #48
+> Voir aussi : [../a-venir/inventaires-plan.md](../a-venir/inventaires-plan.md), [../04-inventaire/plan.md](../04-inventaire/plan.md), [../../roadmap.md](../../roadmap.md)
+
+Statut : **proposé le 2026-11-29, P1 à P9 tranchés par l'utilisateur le même
+jour, avant tout code.** Rédigé sur la branche `lot14-inventaires`, ouverte
+depuis `main` à `2e22287` (réorganisation de la documentation, PR #79), après
+la v1.2.2 en production depuis le 2026-11-28 sur `e68a3a7`. La clôture de la
+période de retours d'usage (V5) reste à constater par l'utilisateur.
+
+La conception de départ est celle de `docs/lots/a-venir/inventaires-plan.md`
+(P1 à P9, A1 à A11), écrite le 2026-11-03 pour un lot unique puis répartie le
+2026-11-17 entre les Lots 14 à 17 et les suggestions. Les réponses de A0 s'en
+écartent sur trois points, qui changent l'écran plus que la base : la
+Collection s'ouvre sur « Tout » et montre sur chaque ligne où sont les cartes,
+un deck s'y affiche comme un rangement de plus, et supprimer un rangement
+rend ses cartes à « Non rangé » au lieu d'être refusé. Les décisions A1 à A10
+sont des décisions de conception que l'architecte-contrat et les agents de
+couche reprendront ou amenderont dans ce fichier. La forme suit
+`docs/lots/13-partage/plan.md`.
+
+## Vocabulaire
+
+À l'écran, on parle de **rangements** (classeur, boîte, tiroir…) ; dans le
+code, le contrat et la base, la ressource s'appelle `inventory`, comme le
+prévoyaient la feuille de route et l'issue #48. « Non rangé » est le rangement
+réservé qui reçoit toute carte sans rangement ; « Tout » est la vue de la
+Collection qui réunit tous les rangements et les decks.
+
+## Portée
+
+La feuille de route (`docs/roadmap.md`, point 17) donne au lot cinq sujets,
+précisés par A0 :
+
+1. une ressource **rangement**, privée au compte, avec un rangement réservé
+   « Non rangé » toujours présent (patron du « Moi » du Lot 7), un genre, un
+   symbole et une couleur choisis par l'utilisateur ;
+2. le rangement **dans la clé de `card_copy`**, de la base jusqu'au miroir
+   Dexie, et `deck.inventory_id` posé par la même révision, fixé à
+   « Non rangé » pour tous les decks ;
+3. la **comptabilité du stock par rangement** ;
+4. la **Collection en vue « Tout »**, chaque ligne portant les symboles des
+   rangements et des decks où sont ses exemplaires, des filtres par rangement
+   et par type de carte, la gestion des rangements et le **transfert**
+   d'exemplaires de l'un à l'autre, hors ligne ;
+5. la **migration de données de production**, la première du projet qui
+   convertit les données réelles d'un compte.
+
+Ce que le lot ne fait pas :
+
+- aucun deck ne puise ailleurs que dans « Non rangé » : choisir ou changer le
+  rangement d'un deck, le picker lu dans ce rangement et « Prendre au stock »
+  sont au Lot 15 (#49). D'ici là, jouer une carte d'un classeur, c'est la
+  transférer vers « Non rangé » puis l'ajouter au deck ;
+- pas de suivi des prêts : décidé à A0, il fait un lot à lui, le **Lot 14b**
+  (v2.1), juste après celui-ci (P2) ;
+- pas d'import ni d'export d'une collection VDB (Lot 16), pas de liste des
+  manques ni de checklist d'assemblage (Lot 17), pas de suggestions ;
+- pas de rangement partagé entre comptes (P9), pas d'emplacement fin dans un
+  classeur (page, pochette), pas de liste de souhaits ;
+- la légalité d'un deck ne change pas : elle porte sur la composition et le
+  catalogue, jamais sur la provenance des exemplaires.
+
+### État de départ relevé le 2026-11-29
+
+Production : v1.2.2 servie sur `gurchon.spigushe.com`, base à la tête
+`f7a3c9e1b5d2` (R19). Le contenu réel de la collection de production n'est
+pas relevé ici : il le sera en lecture seule à A1, sur une copie tirée par
+`scripts/compare_db.py backup`, pour dimensionner l'essai de migration.
+
+Base de données (`docs/reference/modele-donnees.md`) : 32 tables, dix-neuf
+révisions. Ce que le lot touche :
+
+- `card_copy` a pour clé (`user_id`, `card_id`, `language_code`,
+  `card_set_id`), sans clé technique (D1 du Lot 4), une clé étrangère
+  composite vers `card_printing` et le CHECK `quantity_owned_positive`
+  (`backend/app/models/collection.py`) ;
+- `deck` porte l'unicité `uq_deck_id_user_id`, cible des clés composites ;
+  `deck_card` et `deleted_deck_card` ne dépendent pas de `card_copy` depuis
+  `f3a91c47b2de` (ligne de deck sans entrée de collection), à revérifier à A1
+  puisque `card_copy` sera recréée ;
+- `sync_operation` journalise `deck_id` et les quatre identifiants du Lot 7 ;
+  son CHECK sur le type énumère vingt valeurs (`SyncOperationType`,
+  `backend/app/models/enums.py`). L'élargir oblige à recréer le journal,
+  comme à R10.
+
+Services : `backend/app/services/stock.py` expose `allocated_real`,
+`proxies_allocated`, `list_stock`, `get_copy`, `create_copy`, `update_copy`,
+`delete_copy` et `deposit_bundle`, tous par compte ; `services/decks.py`
+appelle `allocated_real` pour la comptabilité et l'acquisition depuis un deck
+(Lot 4b).
+
+Contrat : 71 opérations sur 45 chemins. La collection tient en cinq
+opérations sur `/stock` et `/stock/{card_id}/{language_code}/{card_set_id}`,
+plus `POST /bundles/{bundle_id}/stock` (`docs/reference/routes.md`).
+
+Côté client :
+
+- Dexie en est à la version 8 (`frontend/src/offline/vtes/db.ts`) ; `stock`
+  a pour clé `[cardId+languageCode+cardSetId]`. IndexedDB ne change pas la
+  clé d'un magasin existant : le Lot 4 l'a fait en deux crans (versions 3
+  et 4), ce lot fera de même ;
+- la Collection (`features/stock/StockPage.tsx`, `StockList.tsx`) a une
+  ligne par entrée carte × langue × extension, une recherche, un filtre de
+  catégorie en onglets, et une feuille de filtres (langue, extension, possédé
+  ou à 0, tri) ;
+- trois chemins écrivent dans la collection : la Collection (`StockForm.tsx`,
+  `BundleDeposit.tsx`), l'ajout depuis Chercher
+  (`features/search/addOperation.ts`) et les corrections de l'écran
+  Synchronisation (`features/sync/collectionCorrection.ts`,
+  `CorrectionForm.tsx`) ;
+- la disponibilité se lit dans `offline/vtes/overlay.ts` et dans deux hooks
+  de deck, `features/decks/useAvailableStock.ts` et
+  `useDeckStockAvailability.ts`. Au Lot 14 ils restent sur « Non rangé »,
+  mais ils doivent le nommer ;
+- les références client des créations hors ligne passent par
+  `offline/vtes/references.ts` (decks, puis joueurs, lieux, tournois et
+  parties au Lot 7).
+
+Chiffres de départ (CLAUDE.md, clôture de la v1.2.2) : 3293 tests backend
+(2 `xfail`), 2040 tests vitest sur 120 fichiers, 112 e2e Playwright (9
+`chromium`, 57 `real-backend`, 4 `desktop`, 42 `desktop-real-backend`),
+recensement des `data-testid` dans
+`docs/qa-baselines/testids-v1.2.2-cloture.txt`, références CRAP de
+`docs/qa-baselines/crap/`.
+
+## Propositions tranchées par l'utilisateur (A0)
+
+Proposées le 2026-11-29 et tranchées le même jour, en deux temps : les
+réponses de l'utilisateur à P1 à P9, puis quatre questions de suivi sur ce
+que ces réponses changeaient au modèle (deck comme rangement, prêts, nom du
+rangement réservé, forme des symboles), où la recommandation a été retenue
+chaque fois. Chaque point garde la réponse, puis ce que le plan en fait.
+
+| Point | Sujet | Décision |
+| --- | --- | --- |
+| P1 | ce qu'est un rangement | une collection = un stock réparti en rangements, plus les decks ; autant de classeurs, boîtes, tiroirs qu'on veut |
+| P2 | genres, symboles, prêts | `binder`, `box`, `drawer`, `other` ; un pictogramme et une couleur choisis pour chaque rangement ; les prêts au **Lot 14b** |
+| P3 | Collection | « Tout » par défaut, symboles des rangements sur chaque ligne, détail au survol, filtres par rangement et par type de carte |
+| P4 | deck et carte jouée | le deck s'affiche comme un rangement à symbole propre, **calculé** à partir de ses lignes, sans rien déplacer en base |
+| P5 | source vidée par un transfert | supprimée de l'origine |
+| P6 | supprimer un rangement | permis après double confirmation, son contenu va dans « Non rangé » |
+| P7 | gestion des rangements | une feuille « Rangements » ouverte depuis la Collection |
+| P8 | handoff de design | non |
+| P9 | partage entre comptes | non ; reste dans la réserve, priorité basse tant que les retours d'usage ne le demandent pas |
+
+### P1. Qu'est-ce qu'un rangement ?
+
+Réponse : « une collection comporte un stock (suivi via un inventaire) et des
+decks (proxy ou pas, total ou partiel). Il peut y avoir un ou plusieurs
+classeurs, une ou plusieurs boîtes, un ou plusieurs tiroirs selon les
+préférences de chacun. »
+
+Le plan en fait : un rangement est un ensemble physique de cartes, à un seul
+niveau. Chaque exemplaire possédé est dans exactement un rangement, « Non
+rangé » compris ; le stock d'un compte est la somme de ses rangements. Les
+decks ne sont pas des rangements en base : ils consomment des exemplaires
+d'un rangement (P4).
+
+### P2. Genres, symboles et prêts
+
+Réponse : les quatre genres proposés, avec la possibilité de choisir le
+symbole de chaque rangement créé, pour personnaliser son organisation et
+s'y retrouver plus vite. Ajouter un suivi de ce qu'on prête et de ce qu'on
+nous prête (à qui ou de qui, date du prêt, détail, date de retour effective,
+commentaires), simple ou détaillé selon les besoins.
+
+Suivi du 2026-11-29 : le symbole est un **pictogramme et une couleur**, pris
+dans des listes fermées (une trentaine de pictogrammes de l'application, les
+couleurs du thème), pour un rendu identique sur tous les appareils, hors
+ligne compris, en clair comme en sombre. Les prêts vont au **Lot 14b**
+(v2.1), juste après ce lot.
+
+Le plan en fait : les genres des rangements créés par l'utilisateur sont
+`binder` (classeur), `box` (boîte), `drawer` (tiroir, cité en P1) et
+`other` ; le rangement réservé porte le genre `unsorted`, qui ne se choisit
+pas. Le genre donne le pictogramme proposé par défaut et l'ordre d'affichage ;
+l'utilisateur change ensuite pictogramme et couleur à sa guise. Le Lot 14 ne
+crée rien pour les prêts, mais le Lot 14b est attendu sur le même patron que
+les decks (P4) : un prêt sortant serait une zone calculée à symbole propre,
+dont les exemplaires ne sont plus libres.
+
+### P3. Que montre la Collection ?
+
+Réponse : « Tout » par défaut, avec sur chaque ligne les symboles des
+rangements de la carte ; au survol d'un symbole, le détail. Des filtres par
+rangement, par type de carte, etc., pour chercher et s'organiser.
+
+Le plan en fait :
+
+- la Collection s'ouvre toujours sur « Tout » ; aucun sélecteur en tête, le
+  rangement devient un **filtre**, dans la feuille de filtres et dans
+  l'adresse (`#/collection?rangement=<id>`), pour qu'un lien et le bouton
+  retour le gardent ;
+- une ligne reste une carte × langue × extension, comme aujourd'hui, et
+  réunit tous ses rangements. Elle porte le total possédé et, à la suite, un
+  symbole par rangement qui en contient et un symbole par deck qui en joue
+  des exemplaires réels (P4). Les cartes de « Non rangé » n'ont pas de
+  symbole ;
+- au bureau, le survol d'un symbole montre son nom et son nombre
+  (« Classeur Échanges : 2 libres ») ; au téléphone, où le survol n'existe
+  pas, un appui sur la zone des symboles ouvre le même détail ;
+- filtres nouveaux : rangement (« Non rangé », chaque rangement, « Dans un
+  deck »), et type de carte de bibliothèque à côté de l'onglet de catégorie
+  existant. Filtré sur un rangement, l'écran montre les lignes qui y ont des
+  exemplaires et met en avant leur nombre dans ce rangement.
+
+### P4. Une carte jouée, et le deck comme rangement
+
+Réponse : une carte jouée va dans le deck correspondant, qui devient une zone
+de rangement comme une autre, avec un symbole spécifique, sans changer la vue
+« Tout ».
+
+Suivi du 2026-11-29 : le deck est une **zone calculée**. Rien ne bouge en
+base : une carte mise dans un deck reste comptée dans son rangement et réduit
+seulement le nombre d'exemplaires libres, comme aujourd'hui. À l'écran, le
+deck montre ses exemplaires réels, et le rangement d'où il puise ne montre que
+ce qui reste libre ; la somme des nombres d'une ligne reste le total possédé.
+
+Le plan en fait : un même pictogramme pour tous les decks, le détail nommant
+chacun (« Deck Banu Princes : 2 joués »). Les proxies ne sont pas des
+exemplaires possédés et n'apparaissent pas dans la Collection. Au Lot 14 tous
+les decks puisent dans « Non rangé », donc c'est lui qui affiche les
+exemplaires libres moins ceux des decks. Ajouter une carte à un deck ne
+demande aucun transfert.
+
+### P5. Une source vidée par un transfert
+
+Réponse : une ligne du stock d'origine qui tombe à zéro est supprimée de
+l'origine.
+
+Le plan en fait : suppression sans exception, note comprise. Une note n'est
+pas perdue pour autant : si l'entrée de destination n'en a pas, elle la
+reprend ; si elle en a une, la note de la source s'y ajoute à la ligne. Le
+même rapprochement vaut pour la suppression d'un rangement (P6).
+
+### P6. Supprimer un rangement
+
+Réponse : possible après double confirmation que le contenu sera déplacé
+dans « Tout » sans être supprimé, pour réorganiser la collection sans perdre
+de cartes.
+
+Suivi du 2026-11-29 : « Tout » est une vue, pas un endroit ; les cartes vont
+dans le rangement réservé **« Non rangé »**, sans symbole, ni renommable ni
+supprimable, où entre toute la collection actuelle à la migration.
+
+Le plan en fait : la suppression n'est plus refusée pour un rangement plein.
+Le serveur verse chaque entrée dans « Non rangé » (quantités additionnées sous
+la même clé, notes rapprochées comme en P5), puis supprime le rangement, dans
+une seule transaction et une seule opération `inventory.delete`, hors ligne
+comme en ligne. La double confirmation est à l'écran : une première feuille
+annonce ce qui part (« 143 exemplaires sur 58 lignes iront dans Non rangé »),
+une seconde demande « Supprimer le classeur Échanges ». Au Lot 15, un deck qui
+puisait dans ce rangement passera à « Non rangé » dans la même transaction ;
+au Lot 14 le cas n'existe pas.
+
+### P7. Où se gèrent les rangements ?
+
+Réponse : suivre la recommandation, adaptée aux réponses précédentes.
+
+Le plan en fait : une feuille « Rangements » ouverte depuis un bouton de la
+barre de la Collection et depuis le filtre par rangement : liste avec
+symboles et compteurs, création, renommage, genre, pictogramme, couleur,
+notes, suppression en deux temps (P6). Feuille au téléphone, panneau au
+bureau, sur le patron du carnet du Lot 7. « Non rangé » y figure en tête, avec
+ses compteurs, sans action.
+
+### P8. Faut-il un handoff de design ?
+
+Réponse : non. Les écrans s'appuient sur les composants existants (puces,
+feuilles, carnet, tableau de la Collection) ; le choix du pictogramme et de la
+couleur est une grille dans la feuille du rangement.
+
+### P9. Un rangement peut-il être partagé entre comptes ?
+
+Réponse : non, l'idée reste dans la réserve d'idées de `docs/roadmap.md`, à
+priorité basse tant que les retours d'usage ne la demandent pas.
+
+## Décisions de conception proposées
+
+### A1. La table `inventory`
+
+`id` (`AUTOINCREMENT`, comme les tables du Lot 7), `user_id`, `name` (unique
+par compte après rognage), `kind` (enum fermé `InventoryKind` : `unsorted`,
+`binder`, `box`, `drawer`, `other`), `icon` et `color` (enums fermés
+`InventoryIcon` et `InventoryColor`, listes arrêtées à A1 avec les
+pictogrammes et les couleurs du design system, nuls pour `unsorted`), `notes`,
+`created_at`, `updated_at`. Une unicité (`id`, `user_id`) sert de cible aux
+clés étrangères composites, sur le patron de `uq_deck_id_user_id`. Un index
+unique partiel sur `user_id` quand `kind = 'unsorted'` garantit un seul
+« Non rangé » par compte, comme `ux_player_is_me`. Les enums suivent la
+convention des CHECK nommés : ajouter un pictogramme plus tard demandera une
+révision, ce qui est le prix d'une liste fermée.
+
+« Non rangé » ne se renomme pas, ne change ni de genre ni de symbole et ne se
+supprime pas ; seules ses notes se modifient. Il est créé par la migration
+pour chaque compte existant, par `POST /inscription` et par
+`manage_accounts.py create` ; `check-me` vérifie aussi sa présence et le
+recrée au besoin, ou une sous-commande voisine fait ce travail (choix de
+l'architecte).
+
+### A2. Le rangement dans la clé de `card_copy`
+
+La clé devient (`user_id`, `inventory_id`, `card_id`, `language_code`,
+`card_set_id`), avec une clé étrangère composite (`inventory_id`, `user_id`)
+vers `inventory`. Toujours pas de clé technique (D1 du Lot 4) : le client hors
+ligne désigne une entrée par des valeurs qu'il connaît. `user_id` reste en
+tête, la clé primaire sert d'index aux lectures par compte.
+
+La ligne de la Collection (P3) réunit plusieurs entrées : c'est un
+regroupement côté client, dans le miroir, et non une ressource de l'API.
+
+### A3. `deck.inventory_id`, fixé à « Non rangé »
+
+`deck.inventory_id`, clé étrangère composite (`inventory_id`, `user_id`) vers
+`inventory`, obligatoire pour un deck non supprimé (archivé compris), NULL
+pour un deck supprimé : un deck supprimé ne réserve rien (Lot 2). Un CHECK lie
+les deux colonnes (`inventory_id` nul si et seulement si `deleted_at` est
+posé). Index sur `deck (user_id, inventory_id)`.
+
+Au Lot 14, le service pose toujours « Non rangé » : à la création d'un deck, à
+la duplication, à l'import VDB, depuis une page publique. `DeckRead` expose
+`inventory_id` en lecture ; `DeckCreate` et `DeckUpdate` ne l'acceptent pas
+encore. `deck_card` ne change pas : la somme des allocations passe par une
+jointure sur `deck`.
+
+Le Lot 15 changera le rangement d'un deck par `PATCH /decks/{id}` et
+`deck.update` (A5 du plan Inventaires), sans type `/sync` nouveau. Si
+l'architecte juge qu'il lui en faut un, sa valeur entre dans le CHECK de R20
+dès ce lot, pour ne recréer le journal qu'une fois (précédent de R10). P4
+pose aussi une question au Lot 15, à trancher à son ouverture : un deck qui
+puise dans un rangement précis, ou un deck qui prend ses cartes « dans Tout »
+en retenant pour chaque exemplaire le rangement d'où il vient.
+
+### A4. La comptabilité du stock par rangement
+
+> Pour chaque compte, chaque rangement et chaque entrée de ce rangement
+> (carte × langue × extension), la somme des exemplaires réels
+> (`quantity - proxy_quantity`) alloués par les decks non supprimés qui
+> puisent dans ce rangement, archivés compris, ne dépasse pas
+> `quantity_owned`.
+
+Toutes les fonctions de `services/stock.py` prennent le rangement en
+paramètre obligatoire, sans valeur par défaut, comme le compte au Lot 6 : un
+oubli doit échouer au typage. `acquired_quantity` (Lot 4b) crée ou incrémente
+l'entrée dans le rangement du deck, donc « Non rangé » au Lot 14. Une ligne
+tout-proxy n'exige toujours aucune entrée.
+
+Le nombre affiché pour un rangement (P3, P4) est son disponible, possédé moins
+alloué ; celui d'un deck est son alloué réel. Les deux viennent de la même
+projection, côté serveur comme dans le miroir.
+
+Conséquence utile pour la mise en service : puisque tous les decks puisent
+dans « Non rangé » et que toutes les entrées y sont rattachées, la
+disponibilité de chaque entrée est la même avant et après R20. C'est ce que
+compare l'étape F.
+
+### A5. Le transfert
+
+`POST /stock/transferts` et un type `/sync` `stock.transfer` : source,
+destination, carte, langue, extension, quantité. C'est un **delta**, comme
+`bundle.deposit`, et non un état complet : deux `stock.upsert` successifs
+laisseraient la collection fausse si le second était refusé. L'idempotence
+vient du journal (`operation_id`), comme pour le versement.
+
+Refus en 409 (`conflict` par `/sync`) si la quantité dépasse le disponible à
+la source : on ne transfère pas une carte jouée dans un deck. Refus en 422 si
+source et destination sont le même rangement. La destination est créée au
+besoin ; la source vidée est supprimée et sa note rapprochée (P5).
+
+### A6. Contrat d'API
+
+- `/inventaires` (`GET`, `POST`) et `/inventaires/{id}` (`GET`, `PATCH`,
+  `DELETE`), sur le patron de `/lieux`, avec des compteurs en lecture
+  (entrées, exemplaires, decks qui y puisent) ;
+- `DELETE /inventaires/{id}` verse le contenu dans « Non rangé » (P6) et rend
+  ce qu'il a versé (lignes, exemplaires) ; seul « Non rangé » est refusé
+  (409) ;
+- `/stock` garde ses chemins. Les routes par clé prennent `inventory_id` en
+  paramètre de requête **facultatif**, « Non rangé » par défaut ;
+  `GET /stock` sans filtre rend tous les rangements, chaque ligne portant son
+  `inventory_id`, et accepte un filtre `inventory_id` ;
+- `CardCopyCreate` et `BundleDeposit` gagnent une `InventoryRef`
+  facultative, `{"inventory_id": n}` ou `{"client_ref": "…"}`, comme les
+  références du Lot 7 (`backend/app/schemas/refs.py`) ; une `client_ref`
+  envoyée à une route en ligne rend 422 ;
+- `POST /stock/transferts` (A5) ;
+- `/inventaires` entre dans `API_ROUTE_PREFIXES`
+  (`frontend/src/offline/apiRoutes.ts`) ; un rangement d'un autre compte rend
+  404 ; la matrice d'autorisation (`test_lot6_authorization_matrix.py`)
+  s'étend aux six opérations nouvelles.
+
+Le contrat passerait de 71 opérations sur 45 chemins à 77 sur 48, à recompter
+à A1. Un paramètre facultatif plutôt que des chemins neufs garde un appel
+ancien sur « Non rangé », là où toute la collection se trouve avant le lot.
+
+### A7. `/sync` et le journal
+
+Quatre types de plus : `inventory.create`, `inventory.update`,
+`inventory.delete`, `stock.transfer`. Les types qui touchent la collection
+(`stock.upsert`, `stock.delete`, `bundle.deposit`) gagnent une référence de
+rangement **facultative**, « Non rangé » par défaut. C'est l'écart voulu avec
+le Lot 4 (D4, « pas de compatibilité avec l'ancienne file ») : la base
+contient de vraies données, et un téléphone peut avoir une file en attente au
+moment de la mise en service. Une opération saisie avant le lot se rejoue sur
+« Non rangé », là où elle aurait porté.
+
+`sync_operation` gagne `inventory_id`, sur le patron de `deck_id` ; la
+référence client de rangement devient un genre de plus dans
+`services/refs.py` et `offline/vtes/references.ts`. `inventory.create` lie sa
+`client_ref` au rangement existant quand le nom existe déjà, comme
+`player.create` et `venue.create` (P5 du Lot 7). `SyncResourceRef` porte
+`inventory_id` pour les opérations `stock.*` et `inventory.*`.
+
+Une opération qui vise un rangement supprimé entre-temps (par un autre
+appareil) est refusée en `not_found`, et l'écran Synchronisation propose de la
+corriger vers un autre rangement, comme une opération de collection refusée
+aujourd'hui.
+
+`docs/reference/sync.md` reçoit une section « Lot 14 » dans la même PR
+(CLAUDE.md §11).
+
+### A8. La migration R20, « inventaires »
+
+Sur la forme de R9 à R11 (renommage puis recréation à la main, hors mode
+batch, montée rendue hors ligne par `--sql`) :
+
+1. crée `inventory` et insère « Non rangé » pour chaque compte de
+   `user_account` ;
+2. recrée `card_copy` avec `inventory_id` dans sa clé, chaque ligne rattachée
+   au « Non rangé » de son compte ;
+3. ajoute `deck.inventory_id`, renseigné à « Non rangé » pour tout deck non
+   supprimé, NULL pour les autres, puis pose le CHECK ;
+4. recrée `sync_operation` avec `inventory_id` et le CHECK élargi aux quatre
+   types, le journal recopié ligne à ligne comme à R10.
+
+Descente refusée (`RuntimeError`, avant toute modification) dès qu'un compte
+a un second rangement, qu'une entrée est hors de « Non rangé » ou qu'une
+opération de rangement figure au journal. Sinon la descente retire les
+colonnes et la table. Le modèle passe à 33 tables et vingt révisions.
+
+La révision s'essaie sur une copie de la base servie avant la production
+(CLAUDE.md §6). Les deux migrations du Lot 4 qui refusent de tourner sur des
+tables pleines (piège du 2026-09-29) ne sont pas en cause : la production est
+déjà au-delà.
+
+### A9. Comptes, export et lectures transverses
+
+- `POST /inscription` et `manage_accounts.py create` créent « Non rangé »
+  dans la même transaction que le compte ;
+- l'export complet du compte (Lot 12, `services/account_export.py`) exporte
+  `inventory` et le rangement de chaque entrée ; le test qui échoue sur toute
+  table à `user_id` non exportée le rappellera ;
+- `scripts/compare_db.py` apprend à rapprocher deux relevés dont la clé de
+  `card_copy` diffère (avant et après R20), ou l'étape F écrit la requête de
+  rapprochement à part (choix de l'agent devops) ;
+- toute lecture qui somme les exemplaires d'un compte est recensée à B1
+  (Atelier, compteurs d'onglets, « dans N decks », bilan) : le rangement en
+  paramètre obligatoire les fait échouer au typage côté back.
+
+### A10. Couche hors ligne
+
+- Dexie en deux crans. Version 9 : ajoute `inventories` (clé `id`) et
+  supprime `stock`. Version 10 : recrée `stock` avec la clé
+  `[inventoryId+cardId+languageCode+cardSetId]` et vide `decks`, qui gagne
+  `inventoryId`. Les magasins du cœur (file, opérations tranchées) ne
+  bougent pas : la file en attente survit à la montée, et les miroirs vidés se
+  rechargent au prochain rafraîchissement ;
+- une opération de la file sans référence de rangement vise « Non rangé »,
+  dans la surcouche comme sur le serveur ;
+- une projection unique donne, pour chaque ligne carte × langue × extension,
+  le total possédé, le disponible par rangement et l'alloué réel par deck
+  (P3, P4) ; les hooks de deck en lisent le disponible du rangement du deck ;
+- surcouche du transfert, de la création, de la modification et de la
+  suppression d'un rangement (versement dans « Non rangé » compris) ; un
+  rangement créé hors ligne porte une référence client jusqu'à sa
+  synchronisation ;
+- le filtre par type de carte lit le type dans le miroir du catalogue, à
+  vérifier à C1 (`cards` ou `cardDetails`) ;
+- libellés de l'écran Synchronisation pour les quatre types, et corrections
+  d'une opération de collection refusée (`collectionCorrection.ts`) qui
+  gardent ou changent son rangement ;
+- le cœur générique (`core/`, `react/`) ne nomme aucun rangement.
+
+## Écrans (frontend-react)
+
+Mobile et bureau dans le même lot :
+
+- **Collection** : vue « Tout » par défaut ; sur chaque ligne, total puis
+  symboles des rangements et des decks (P3, P4), détail au survol au bureau
+  et à l'appui au téléphone ; filtres par rangement et par type de carte dans
+  la feuille de filtres, puces des filtres actifs en tête ; état vide d'un
+  rangement filtré qui propose d'ajouter ou de déplacer des cartes ;
+- **Feuille « Rangements »** (P7) : liste avec symboles et compteurs,
+  création, renommage, genre, grille de pictogrammes et de couleurs, notes,
+  suppression en deux confirmations (P6) ;
+- **Feuille d'une ligne** : la feuille d'entrée actuelle devient celle d'une
+  ligne carte × langue × extension. Elle détaille chaque rangement (quantité
+  modifiable, note) et chaque deck qui joue la carte (lecture, lien vers le
+  deck), et propose « Déplacer… » (transfert) et « Ajouter dans un autre
+  rangement » ;
+- **Création d'une entrée**, **versement d'un produit** et **ajout depuis
+  Chercher** : champ « Rangement », « Non rangé » par défaut, ou le rangement
+  filtré si la Collection l'est sur un seul ; masqué dans Chercher tant que le
+  compte n'a que « Non rangé » ;
+- **Transfert** : destination, quantité bornée par le disponible, rappel de ce
+  que les decks jouent ;
+- **Deck** : rien ne change à l'écran ; la disponibilité reste celle de
+  « Non rangé ».
+
+## Découpage en étapes ordonnées
+
+| Étape | Agent | Contenu | Skills |
+| --- | --- | --- | --- |
+| A0 | orchestrateur | P1 à P9 tranchés (fait le 2026-11-29), clôture des retours d'usage à constater | `orchestration` |
+| A1 | architecte-contrat | relevé de la copie de production, listes de pictogrammes et de couleurs, modèle, R20, schémas, contrat régénéré, `docs/reference/` (modèle, contrat, routes, sync) | `modele-donnees`, `migrations-alembic`, `contrat-openapi` |
+| B1 | backend-fastapi | `/inventaires` et suppression par versement, stock par rangement (A4), versement, transfert (A5), comptes et export (A9) | `fastapi-endpoint`, `tests-backend` |
+| B2 | backend-fastapi | `/sync` : quatre types, références facultatives, journal, rejeu d'une opération d'avant le lot (A7) | `fastapi-endpoint`, `tests-backend` |
+| C1 | pwa-offline | Dexie 9 et 10, rafraîchissement, surcouche, références, projection par ligne, libellés (A10) | `pwa-offline` |
+| D1 | frontend-react | Collection en vue « Tout », symboles et détail, filtres, feuille Rangements | `react-feature`, `tests-frontend` |
+| D2 | frontend-react | feuille d'une ligne, transfert, création, versement, Chercher, corrections de Synchronisation | `react-feature`, `tests-frontend` |
+| E | qa-tests | trous de couverture, e2e aux deux largeurs, CRAP, matrice, recensement des `data-testid` | `tests-backend`, `tests-frontend` |
+| F | orchestrateur, devops | staging, essai de R20 sur une copie de production, mise en production, release v2.0.0, CLAUDE.md | `ci-cd-deploiement` |
+
+B1 et B2 attendent A1. C1 peut commencer dès que le contrat est régénéré ; D1
+et D2 attendent C1. E court sur la fin de B et de D.
+
+## Tests attendus
+
+- **Back** : création de « Non rangé » à l'inscription et par
+  `manage_accounts.py` ; unicité du nom, un seul « Non rangé », ni renommable
+  ni supprimable ; pictogramme et couleur hors liste refusés ; comptabilité
+  par rangement (une entrée d'un classeur ne sert pas un deck, une baisse sous
+  les allocations refusée dans « Non rangé » seulement) ; transfert borné par
+  le disponible, source vidée supprimée et note rapprochée, destination
+  créée ; suppression d'un rangement plein, contenu additionné dans « Non
+  rangé » sous la même clé ; `deck` posé à « Non rangé » par tous les chemins
+  de création ; rejeu d'une opération `stock.upsert`, `stock.delete` et
+  `bundle.deposit` d'avant le lot, sans rangement ; opération vers un
+  rangement supprimé refusée en `not_found` ; `inventory.create` lié par le
+  nom ; `client_ref` refusée en ligne ; matrice d'autorisation étendue ;
+  export du compte ; R20 en montée, conversion d'une base peuplée, descente
+  acceptée puis refusée.
+- **Front** : montée Dexie de 8 à 10 avec une file en attente, sans perte ;
+  opération ancienne de la file lue sur « Non rangé » par la surcouche ;
+  projection par ligne (total, disponible par rangement, alloué par deck, la
+  somme égale au total) ; surcouche du transfert et de la suppression d'un
+  rangement ; filtres par rangement et par type ; double confirmation avant
+  suppression ; rangement par défaut des trois chemins de création.
+- **e2e contre le vrai back**, aux deux largeurs : créer un classeur hors
+  ligne avec son symbole, y ajouter des cartes, lire les symboles sur la
+  ligne en vue « Tout », déplacer une carte vers « Non rangé », l'ajouter à un
+  deck et voir le symbole du deck, revenir en ligne et rejouer ; supprimer un
+  classeur plein et retrouver ses cartes dans « Non rangé ».
+
+## Mise en service (F)
+
+C'est la première révision qui convertit des données de production. Dans
+l'ordre :
+
+1. **Staging** (`gurchon-staging.spigushe.com`) : déploiement, R20, puis le
+   scénario d'écriture complet (créer un classeur, transférer, supprimer un
+   rangement plein), et une file saisie hors ligne avant la mise à jour du
+   service worker, rejouée après ;
+2. **Essai sur une copie de production** : `compare_db.py backup`, puis
+   `snapshot` avant et après `upgrade head` sur la copie, et rapprochement des
+   entrées (même compte, même carte, même langue, même extension, même
+   quantité, rangement « Non rangé »), des decks, de leurs lignes et des
+   disponibilités. Aucun écart admis ;
+3. **Production** : sauvegarde datée, déploiement, `upgrade head`, relevés en
+   lecture seule seulement, comme le veut la règle des mises en service
+   (CLAUDE.md §11) ; les saisies réelles sont celles de l'utilisateur ;
+4. **Téléphone** : base IndexedDB montée en version 10, file en attente
+   rejouée sans perte (critère de non-régression du §3 de CLAUDE.md) ;
+5. **Release v2.0.0**, tag et versions d'accord, CHANGELOG, fermeture de
+   l'issue #48, `decisions.md` du lot et en-tête de CLAUDE.md.
+
+## Risques et points d'attention
+
+- **La conversion de données réelles.** Essai sur une copie, sauvegarde
+  datée, rapprochement ligne à ligne. La descente refusée dès qu'un second
+  rangement existe rend le retour arrière impossible une fois l'usage
+  commencé : la sauvegarde d'avant la mise en service est le seul chemin
+  arrière.
+- **Une file en attente sur un téléphone.** Couverte par les références
+  facultatives (A7). À vérifier sur staging puis sur le téléphone de
+  l'utilisateur, avec une opération saisie hors ligne avant la mise à jour.
+- **Un appareil resté sur l'ancienne coquille** après la mise à jour du
+  serveur : ses `stock.*` sans rangement passent sur « Non rangé », mais son
+  miroir ne connaît pas `inventory_id`. Le mode `prompt` du service worker
+  (Lot 12) attend la file avant de recharger ; à vérifier que le
+  rafraîchissement d'une coquille ancienne contre une API nouvelle échoue
+  proprement plutôt que d'écrire un miroir faux.
+- **La ligne regroupée de la Collection** (P3) déplace la granularité de
+  l'écran : la ligne n'est plus une entrée de stock. Le tri, les compteurs
+  d'onglets, la recherche, le `+` du tableau et les `data-testid` de
+  `StockList.tsx` sont à reprendre en conséquence ; le recensement des
+  `data-testid` dira ce qui disparaît, à justifier.
+- **Lectures du stock disséminées.** Recensement à B1 côté back, à C1 côté
+  front (projection de disponibilité, hooks de deck, Atelier).
+- **Une suppression qui verse beaucoup.** Supprimer un classeur de plusieurs
+  centaines de lignes est une seule opération, mais une transaction de
+  plusieurs centaines d'écritures ; à mesurer à B1 sur un jeu de cette
+  taille.
+- **Score CRAP.** `services/stock.py`, la surcouche, la projection par ligne et
+  la feuille d'une ligne grossissent ; découper plutôt que d'ajouter une
+  entrée aux références (CLAUDE.md §10).
+- **Les Lots 14b et 15 en vue.** Rien dans ce lot ne doit fermer la porte au
+  prêt affiché comme zone calculée (14b) ni au changement de rangement d'un
+  deck (15) : `deck.inventory_id` existe, les fonctions de stock prennent le
+  rangement, la projection par ligne accepte d'autres zones calculées que les
+  decks.
+
+## Critère de fin de lot
+
+L'issue #48 se ferme quand un compte peut créer un classeur, une boîte ou un
+tiroir avec son symbole, le remplir à la main ou par transfert, lire sa
+Collection en vue « Tout » avec les symboles de ses rangements et de ses
+decks, la filtrer par rangement et par type, supprimer un rangement plein sans
+perdre de carte, le tout hors ligne, en mobile et en bureau ; quand la
+production est migrée sans écart sur ses données et qu'une file en attente
+s'est rejouée sur téléphone ; quand back, front, e2e et CRAP sont verts, le
+recensement des `data-testid` sans disparition injustifiée ; et quand la
+v2.0.0 est publiée, avec les décisions consignées dans le `decisions.md` du
+lot, à créer à côté de ce plan.
