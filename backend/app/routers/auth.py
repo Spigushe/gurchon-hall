@@ -29,8 +29,8 @@ lister et fermer ses sessions (étape B1), exporter son compte (étape B2,
 l'inscription notent l'appareil (`User-Agent`, A2) sur la session qu'elles
 ouvrent, et le changement de mot de passe est limité en débit comme elles.
 
-**v1.2.2** (`docs/lots/13c-retours-usage/plan.md`, A10) : `PATCH /moi` règle le nom à afficher
-dans les comptes-rendus (`display_name`), sous session, en ligne seulement.
+**v1.2.2** (`docs/lots/13c-retours-usage/plan.md`, A10) : `PATCH /moi` règle le nom
+à afficher dans les comptes-rendus (`display_name`), sous session, en ligne seulement.
 """
 
 from fastapi import APIRouter, HTTPException, Request, Response

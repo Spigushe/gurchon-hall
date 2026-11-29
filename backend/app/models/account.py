@@ -91,9 +91,10 @@ class UserAccount(Base, TimestampMixin):
     cette forme. `username`, lui, garde la casse saisie : c'est un nom affiché,
     et son unicité est sensible à la casse comme chez Barrin.
 
-    `display_name` (v1.2.2, R19, A9 de `docs/lots/13c-retours-usage/plan.md`) est le nom que
-    l'utilisateur choisit pour signer sa ligne dans un compte-rendu de tournoi,
-    figé dans l'instantané de chaque version (`ReportSnapshot.my_display_name`).
+    `display_name` (v1.2.2, R19, A9 de `docs/lots/13c-retours-usage/plan.md`) est
+    le nom que l'utilisateur choisit pour signer sa ligne dans un compte-rendu de
+    tournoi, figé dans l'instantané de chaque version
+    (`ReportSnapshot.my_display_name`).
     Nullable, ni unique ni indexé ; jamais blanc, le schéma d'entrée rognant la
     saisie et faisant d'une saisie vide un NULL. Ce n'est pas le « Moi » du
     carnet, joueur renommable du Lot 7.
