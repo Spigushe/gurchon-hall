@@ -13,7 +13,7 @@ ce dépôt.
 > l'intention d'origine ; leur contenu technique (montée de version sur une base
 > en service, magasin de détails) vaut toujours pour gurchon.
 
-Le contrat côté serveur est décrit dans `docs/lot3-sync-contrat.md`. Ce fichier
+Le contrat côté serveur est décrit dans `docs/reference/sync.md`. Ce fichier
 ne le répète pas : il dit comment la couche client le tient.
 
 ## Organisation

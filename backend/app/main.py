@@ -176,7 +176,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    # Retry-After accompagne les 503 de POST /sync (cf. docs/lot3-sync-contrat.md)
+    # Retry-After accompagne les 503 de POST /sync (cf. docs/reference/sync.md)
     # et les 429 ci-dessus : sans expose_headers, un navigateur cross-origin ne
     # peut pas le lire. Content-Disposition porte le nom du fichier de
     # `GET /moi/export` (Lot 12), que le client reprend pour le téléchargement.

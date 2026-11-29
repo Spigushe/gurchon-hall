@@ -1,6 +1,6 @@
 """Écriture en ligne pendant un lot : la limite connue du verrou, figée par des tests.
 
-`docs/lot3-sync-contrat.md` (« Limites connues du verrou ») la décrit : le verrou
+`docs/reference/sync.md` (« Limites connues du verrou ») la décrit : le verrou
 d'écriture ne ferme que la course **entre deux lots**. Les routes en ligne
 (`POST /decks/{id}/cartes`, `PATCH /stock/...`) écrivent sur une session
 ordinaire, sans `serialized_writes` : une écriture faite dans l'interface pendant
@@ -57,7 +57,7 @@ def api(api, db):
     strict=True,
     reason=(
         "Limite connue du Lot 3 : les routes en ligne écrivent hors du verrou "
-        "d'écriture de /sync (docs/lot3-sync-contrat.md, « Limites connues du "
+        "d'écriture de /sync (docs/reference/sync.md, « Limites connues du "
         "verrou »). Une ligne de deck saisie en ligne peut sur-allouer une entrée "
         "qu'un lot vient de consommer."
     ),

@@ -1,7 +1,7 @@
 """`POST /sync` : ce que le service fait d'un lot.
 
 Le contrat (formes, empreinte, OpenAPI) est figé dans `test_sync_contract.py` ;
-ici on vérifie la **sémantique** posée par `docs/lot3-sync-contrat.md` :
+ici on vérifie la **sémantique** posée par `docs/reference/sync.md` :
 
 * idempotence par `operation_id`, rejeu, `mismatched_replay` ;
 * trois issues (`applied`, `replayed`, `rejected`), le conflit étant un motif ;
@@ -156,9 +156,7 @@ def test_the_results_follow_the_order_of_the_request(api, world, spare):
     body = sync_batch(
         api,
         *(
-            upsert_stock(
-                spare.id, n, card_set_id=spare.card_set_id, operation_id=key
-            )
+            upsert_stock(spare.id, n, card_set_id=spare.card_set_id, operation_id=key)
             for n, key in enumerate(keys)
         ),
     )
@@ -275,9 +273,7 @@ def test_a_replay_returns_the_original_verdict_untouched(api, world, spare):
 
 def test_a_replayed_rejection_stays_a_rejection(api, world):
     """Une opération `replayed` peut porter une erreur : le refus mémorisé."""
-    refused = upsert_stock(
-        world.card.id, 1, card_set_id=world.printing.card_set_id
-    )
+    refused = upsert_stock(world.card.id, 1, card_set_id=world.printing.card_set_id)
     first = sync_batch(api, refused)["results"][0]
     assert first["outcome"] == "rejected"
 
@@ -391,11 +387,15 @@ def test_the_last_write_of_the_queue_wins(api, db, world, spare):
 def test_the_client_clock_arbitrates_nothing(api, db, world, spare):
     """Un `recorded_at` plus ancien, reçu après, n'est pas écarté ni réordonné."""
     late = upsert_stock(
-        spare.id, 7, card_set_id=spare.card_set_id,
+        spare.id,
+        7,
+        card_set_id=spare.card_set_id,
         recorded_at="2026-09-20T23:00:00+00:00",
     )
     early = upsert_stock(
-        spare.id, 2, card_set_id=spare.card_set_id,
+        spare.id,
+        2,
+        card_set_id=spare.card_set_id,
         recorded_at="2026-01-01T00:00:00+00:00",
     )
     sync_batch(api, late, early)
@@ -785,9 +785,9 @@ def test_a_replayed_creation_ignores_the_deck_being_soft_deleted(api, db, world)
 
 
 def test_a_reference_that_never_existed_is_unresolved(api, world):
-    result = sync_batch(
-        api, op("deck.delete", deck={"client_ref": "fantôme"})
-    )["results"][0]
+    result = sync_batch(api, op("deck.delete", deck={"client_ref": "fantôme"}))[
+        "results"
+    ][0]
     assert result["outcome"] == "rejected"
     assert result["error"]["code"] == "unresolved_client_ref"
     assert "fantôme" in result["error"]["message"]

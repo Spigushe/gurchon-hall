@@ -35,7 +35,7 @@ type Schemas = components["schemas"];
  * Rafraîchissement des miroirs de lecture depuis les `GET` existants.
  *
  * `/sync` ne fait descendre que des verdicts : c'est ici, en ligne, que
- * l'instantané se met à jour (docs/lot3-sync-contrat.md). Chaque fonction lit
+ * l'instantané se met à jour (docs/reference/sync.md). Chaque fonction lit
  * **tout** ce qu'elle doit lire avant d'écrire, puis remplace la table en une
  * transaction : un réseau qui coupe à mi-course laisse l'ancien instantané
  * intact plutôt qu'à moitié remplacé. Elles lèvent en cas d'échec ; `refresh`

@@ -31,7 +31,7 @@ idempotentes, verrou d'écriture par lot, conflits arbitrés par des motifs mét
 que par une bascule en bloc), couche offline `frontend/src/offline/` (Dexie, file
 d'attente, moteur de rejeu, recherche locale repliée comme le back), et première UI
 métier (collection, decks) sur routeur à hash. Détail des décisions au §11, point
-d'entrée du contrat de sync dans `docs/lot3-sync-contrat.md`, de la couche offline dans
+d'entrée du contrat de sync dans `docs/reference/sync.md`, de la couche offline dans
 `frontend/src/offline/README.md`. Lot 4 : l'autorisation de proxy passe de l'entrée de
 stock au deck, et une entrée de collection est désormais identifiée par carte × langue ×
 extension, de la base jusqu'à l'UI (plan dans `docs/lot4-plan-inventaire.md`). Lot 5 :
@@ -379,9 +379,10 @@ sans perte après une mise à jour.
 
 ## 5. Glossaire et règles VtES
 
-Repères de conception. Les points **[à confirmer]** doivent être vérifiés dans le
-règlement officiel VEKN en vigueur avant d'être codés en règles dures — donnés
-ici comme repères, pas comme vérités arrêtées.
+Règles du produit. Toutes celles de cette section sont tranchées : relues dans le
+règlement VEKN quand elles en viennent, décidées par l'utilisateur quand ce sont des
+conventions de l'outil. Une règle nouvelle encore incertaine se marque
+**[à confirmer]** et se vérifie dans le règlement officiel avant d'être codée.
 
 Le serveur MCP **Primogen** est disponible aux assistants du projet via
 `.mcp.json` (`https://mcp.krcg.org/mcp`). Il peut aider à rechercher des cartes,
@@ -512,9 +513,13 @@ du seuil touche les deux.
   pas de grande position. Une partie sans mon siège sort de l'axe et se compte ; un
   siège sans ligne saisie est « inconnu ». Convention de l'outil, calculée côté client
   seulement (`frontend/src/features/analysis/analysisModel.ts`, `seatPositions`).
-- **Langues** : stock compté séparément par langue — **FR**, **EN**, **ES** ou
-  « autre » (`XX`) —, la liste restant ouverte puisque `language` est une table et
-  non un enum. Toute entrée de collection porte un code de langue, jamais vide.
+- **Langues** : stock compté séparément par langue. Langues en usage, arrêtées par
+  l'utilisateur le 2026-11-28 : français, anglais, espagnol, allemand, portugais
+  brésilien et latin, plus « autre » (`XX`). La base n'en sème que quatre (`EN`,
+  `FR`, `ES`, `XX`, révision initiale) ; les trois autres restent à ajouter. La liste
+  reste ouverte, puisque `language` est une table et non un enum : une langue
+  s'ajoute par `POST /langues` (rôle `admin`), sans migration, et l'UI la propose
+  dès que le miroir a relu `GET /langues`. Toute entrée de collection porte un code de langue, jamais vide.
   L'identité d'une carte (nom, règles, clan…) est indépendante de la langue. La table
   étant partagée entre comptes, l'ajout d'une langue est réservé au rôle `admin`
   depuis le Lot 6 (§7).
@@ -701,8 +706,8 @@ main. Le contenu d'un bundle n'est pas une table :
 c'est la projection des occurrences `precon` qui le désignent (`BundleContentRead`),
 au format carte × exemplaires, entrée prévue pour verser un produit dans le stock.
 
-Point ouvert, **[à confirmer]** : énumération réelle des langues (dépend des
-exemplaires possédés). La secte est tranchée depuis le lot Chercher : dérivée du texte
+Langues tranchées le 2026-11-28 (§5) : six en usage plus « autre », liste ouverte.
+La secte est tranchée depuis le lot Chercher : dérivée du texte
 à l'import (§5), elle remplit `card.sect_id` pour les 1822 cartes de crypte, toujours
 nullable pour la bibliothèque. VP et GW sont tranchés depuis la relecture VEKN du
 Lot 7 (§5) et codés au Lot 7. La sémantique du proxy est tranchée depuis le Lot 2, et
@@ -775,7 +780,7 @@ anglais camelCase), 71 opérations sur 45 chemins depuis la v1.2.2 :
 | `GET /moi/sessions` (`listSessions`) | Lot 12. Sessions non expirées du compte (`SessionRead` : `id`, `created_at`, `last_used_at`, `expires_at`, `user_agent`, `current`), la courante en tête puis par dernière utilisation décroissante |
 | `DELETE /moi/sessions/{session_id}` (`revokeSession`) | Lot 12. 204 ; 404 « Session N introuvable. » pour une session inconnue, expirée ou d'un autre compte ; **409 pour la session courante**, qui se ferme par la déconnexion (seule à purger la base locale) |
 | `DELETE /moi/sessions` (`revokeOtherSessions`) | Lot 12. 204 ; ferme toutes les sessions sauf la courante, idempotente |
-| `GET /moi/export` (`exportAccount`) | Lot 12. `AccountExport` en JSON (`format_version` 2 depuis le Lot 13, qui y ajoute `shares` sans les jetons, `exported_at`, `schema_revision` lue dans `alembic_version`), `Content-Disposition: attachment; filename="gurchon-hall-<username>-<AAAA-MM-JJ>.json"`, exposé en CORS ; compte sans identifiant ni secret, collection, decks archivés et supprimés avec leurs lignes ou leur liste figée et leurs versions jouées, joueurs, lieux, tournois, parties et tables. Cartes par `vekn_id` et nom, extensions par abréviation ; ni `auth_session` ni `sync_operation` |
+| `GET /moi/export` (`exportAccount`) | Lot 12. `AccountExport` en JSON (`format_version` 3 depuis la v1.2.1, qui y ajoute `tournament_reports` après les `shares` sans jetons du Lot 13, forme 2 ; `display_name` depuis la v1.2.2, sans changer `format_version` ; `exported_at`, `schema_revision` lue dans `alembic_version`), `Content-Disposition: attachment; filename="gurchon-hall-<username>-<AAAA-MM-JJ>.json"`, exposé en CORS ; compte sans identifiant ni secret, collection, decks archivés et supprimés avec leurs lignes ou leur liste figée et leurs versions jouées, joueurs, lieux, tournois, parties et tables. Cartes par `vekn_id` et nom, extensions par abréviation ; ni `auth_session` ni `sync_operation` |
 | `GET /cartes`, `GET /cartes/{id}` | recherche (`q`, `category`, `clan_id`, `limit`, `offset`) et fiche complète du catalogue, en lecture seule ; chaque carte porte `card_set_ids` (ses impressions) et `latest_card_set_id` (sa dernière version, §11 Lot 4). Depuis le lot Chercher, la liste rend `CardSearchItem` : tout ce que les filtres hors ligne demandent (secte, types et disciplines dans un ordre stable, texte, coûts, prérequis, dates de légalité, exigence lue en `required_sects`, `required_titles`, `requires_titled`, `requires_non_titled`, `other_requirements`) et les noms traduits (`translated_names`) ; la fiche gagne l'exigence |
 | `GET /extensions` | liste des extensions du catalogue, marqueur `is_placeholder` compris (Lot 4) |
 | `GET /bundles`, `GET /bundles/{id}` | produits et leur contenu (carte × exemplaires) |
@@ -827,7 +832,7 @@ empreinte (`exclude_unset`), et un rejeu rend le verdict mémorisé sans rien re
 Une exception assumée : `deck.create` et `deck.update` n'acceptent plus qu'un des six
 archétypes, et un archétype libre resté en file fait refuser le lot en 422 (aucune
 file n'existait hors des postes de recette). Section « Lot 8 » dans
-`docs/lot3-sync-contrat.md`.
+`docs/reference/sync.md`.
 
 Le Lot 9 ajoute une route, `GET /vdb/decks/{vdb_deck_id}` (52 opérations sur 32
 chemins), et `/vdb` rejoint `API_ROUTE_PREFIXES`, sans quoi le service worker
@@ -839,7 +844,7 @@ vdb.im. Aucun type d'opération `/sync` : un import est un `deck.create` suivi d
 `deck_card.upsert`, une mise à jour un `deck.update` puis des `deck_card.delete` et
 `deck_card.upsert`. `vdb_deck_id` est facultatif dans `deck.create`, si bien qu'une
 opération écrite avant le lot se rejoue avec la même empreinte (`exclude_unset`).
-Section « Lot 9 » dans `docs/lot3-sync-contrat.md`.
+Section « Lot 9 » dans `docs/reference/sync.md`.
 
 Le Lot 12 ajoute cinq routes sous `/moi` (57 opérations sur 36 chemins), toutes sous
 session et en ligne seulement, `API_ROUTE_PREFIXES` inchangé (`/moi` y était déjà),
@@ -863,14 +868,21 @@ n'utilise jamais 404 ni 409 : un refus est un verdict dans le corps d'une 200, e
 (`ErrorResponse` + en-tête `Retry-After`, exposé en CORS) signale que rien n'a été
 appliqué faute d'avoir obtenu le verrou d'écriture — le lot se renvoie alors à l'identique.
 
-**Authentification et cloisonnement (Lot 6).** Sont publics `/health`, le catalogue en
+**Authentification et cloisonnement (Lot 6).** Le suivi route par route (accès,
+codes, lot d'origine) est dans [`docs/reference/routes.md`](docs/reference/routes.md).
+Sont publics `/health`, le catalogue en
 lecture (`GET /cartes…`, `/extensions`, `/bundles…`, `GET /langues`), depuis le Lot 13
-`GET /listes/{token}`, et les trois routes `POST /inscription`, `/connexion`,
-`/deconnexion`. **Toute autre route exige une session** : `/stock…`, `/decks…`, `POST /bundles/{id}/stock`, `POST /sync`, `GET /moi`,
+`GET /listes/{token}`, depuis le lot Compte-rendu `GET /comptes-rendus/{token}` et
+`GET /comptes-rendus/{token}/versions/{number}`, et les routes `POST /inscription` et
+`/connexion` ; `POST /deconnexion` accepte une session sans l'exiger. **Toute autre
+route exige une session** : `/stock…`, `/decks…`, `POST /bundles/{id}/stock`, `POST /sync`, `GET /moi`,
 `POST /langues`, et depuis le Lot 7 `/joueurs…`, `/lieux…`, `/tournois…`, `/parties…`
-(matrice d'autorisation étendue à leurs 21 opérations), le Lot 8 ses deux routes de
+(21 opérations), le Lot 8 ses deux routes de
 versions sous `/decks…`, le Lot 9 `GET /vdb/decks/{id}`, le Lot 12 ses cinq routes
-sous `/moi` et le Lot 13 ses quatre routes de partage (matrice à 62 opérations). La session voyage dans un cookie `HttpOnly`, `Secure`, `SameSite=Lax`
+sous `/moi`, le Lot 13 ses quatre routes de partage, le lot Compte-rendu ses cinq
+routes sous `/tournois/{id}/compte-rendu…` plus `GET /moi/comptes-rendus`, et la v1.2.2
+`PATCH /moi` : 58 opérations sous session, toutes dans la matrice d'autorisation
+(`_PROTECTED_ROUTES`, 58 entrées). La session voyage dans un cookie `HttpOnly`, `Secure`, `SameSite=Lax`
 (`__Host-gurchon_session` ; `gurchon_session` si `SESSION_COOKIE_SECURE` est coupé),
 déclaré au contrat comme schéma de sécurité `apiKey` en cookie ; le jeton n'apparaît
 jamais dans un corps de réponse. Depuis le Lot 12, la session glisse : une requête
@@ -897,7 +909,7 @@ appliqué. L'idempotence et les références client sont par compte : une `opera
 ou une `client_ref` déjà utilisée par un autre compte se comporte comme une clé neuve
 ou une référence inconnue (`not_found`), jamais comme un `replayed` ou un
 `mismatched_replay`. Les huit types d'opérations ne changent pas ; section « Lot 6 »
-dans `docs/lot3-sync-contrat.md`.
+dans `docs/reference/sync.md`.
 
 **Références (Lot 7).** Toute écriture de la pratique désigne une autre ressource par
 une référence, jamais par un identifiant nu : `DeckRef`, `PlayerRef`, `VenueRef`,
@@ -908,7 +920,7 @@ Les opérations `/sync` reprennent ainsi la charge utile de la route telle quell
 références client. Les schémas ne vérifient que la forme (bornes de champ) ; les règles
 de table, de ronde, de score, de niveau et de classement sont au service, pour qu'un
 refus par `/sync` soit le verdict d'une seule opération et non un 422 du lot entier.
-Section « Lot 7 » dans `docs/lot3-sync-contrat.md`.
+Section « Lot 7 » dans `docs/reference/sync.md`.
 
 Conventions du contrat, posées en passe 2 et valables pour toute ressource à venir :
 
@@ -1271,7 +1283,7 @@ Tranchées pendant le Lot 3 :
   le serveur le journalise (`sync_operation`, §6) avec une empreinte du corps reçu. Une
   clé déjà tranchée n'est pas réappliquée : verdict mémorisé, issue `replayed`. Une clé
   déjà vue avec un corps différent est une collision, pas un rejeu (`mismatched_replay`).
-  Brief complet, tenu à jour par l'architecte-contrat : `docs/lot3-sync-contrat.md`.
+  Brief complet, tenu à jour par l'architecte-contrat : `docs/reference/sync.md` (le brief du Lot 3 reste `docs/lot3-sync-contrat.md`).
 - **Politique de conflit : la file fait foi, les invariants font loi.** Dernière écriture
   gagnante (les upserts portent l'état complet voulu, pas un delta), aucun arbitrage sur
   l'horloge ; les seuls refus sont ceux que le serveur aurait déjà opposés en ligne

@@ -52,7 +52,7 @@ adaptateur `vtes/`), API détaillée dans `frontend/src/offline/README.md`.
 - Résolution de conflits (Lot 3) : **la file fait foi, les invariants font
   loi**. Dernière écriture gagnante, aucun arbitrage sur l'horloge ; les seuls
   refus sont ceux que le serveur opposerait en ligne, un verdict par opération,
-  sans bascule en bloc du lot. Brief : `docs/lot3-sync-contrat.md`.
+  sans bascule en bloc du lot. Brief : `docs/reference/sync.md`.
 - La recherche locale reproduit `fold_text` du back à l'identique
   (`core/foldText.ts`, tables générées par `tools/`).
 

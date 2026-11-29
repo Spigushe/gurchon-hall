@@ -1,0 +1,159 @@
+# Routes de l'API
+
+> Statut : référence — à mettre à jour à chaque changement de `contracts/openapi.json`
+> Lot : tous, depuis le Lot 0
+> Voir aussi : [contrat-api.md](contrat-api.md), [sync.md](sync.md), `contracts/openapi.json`
+
+Suivi global des routes, tiré de `contracts/openapi.json` (contrat 1.2.2)
+le 2026-11-28. Le contrat fait foi ; ce fichier sert à voir d'un coup d'œil ce qui
+existe, qui y accède et depuis quand. Le comportement de chaque route (règles,
+messages, en-têtes) est décrit dans [contrat-api.md](contrat-api.md) et, pour
+`POST /sync`, dans [sync.md](sync.md).
+
+**71 opérations sur 45 chemins** : 12 publiques, 1 à session
+facultative (`POST /deconnexion`, qui répond 204 même sans session valide) et
+58 sous session, dont `POST /langues`, réservée au rôle `admin`.
+
+Colonnes :
+
+- **Accès** : « publique » se lit sans session ni cookie ; « session » rend 401
+  sans session valide, et 404 (jamais 403) pour la ressource d'un autre compte.
+- **Codes** : codes de réponse déclarés au contrat. Un 403 sur une écriture
+  vient du contrôle d'origine (`Origin` hors de `BACKEND_CORS_ORIGINS`), sauf
+  pour `POST /langues`, où il dit aussi un rôle insuffisant.
+- **Depuis** : lot ou version qui a créé la route ; les évolutions de forme
+  sont notées sous le tableau du domaine.
+
+Tout préfixe de chemin de l'API figure aussi dans `API_ROUTE_PREFIXES`
+(`frontend/src/offline/apiRoutes.ts`), pour que le service worker ne serve pas la
+coquille à sa place. Une route nouvelle sous un préfixe nouveau doit l'y ajouter.
+
+## Santé
+
+| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/health` | `getHealth` | publique | 200 | Lot 0 |
+
+## Compte et session
+
+| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| --- | --- | --- | --- | --- | --- |
+| POST | `/inscription` | `signUp` | publique | 201, 403, 409, 422, 429 | Lot 6 |
+| POST | `/connexion` | `logIn` | publique | 200, 401, 403, 422, 429 | Lot 6 |
+| POST | `/deconnexion` | `logOut` | session facultative | 204, 403 | Lot 6 |
+| GET | `/moi` | `readCurrentUser` | session | 200, 401 | Lot 6 |
+| PATCH | `/moi` | `updateCurrentUser` | session | 200, 401, 403, 422 | v1.2.2 |
+| POST | `/moi/mot-de-passe` | `changePassword` | session | 204, 401, 403, 422, 429 | Lot 12 |
+| GET | `/moi/sessions` | `listSessions` | session | 200, 401 | Lot 12 |
+| DELETE | `/moi/sessions` | `revokeOtherSessions` | session | 204, 401, 403 | Lot 12 |
+| DELETE | `/moi/sessions/{session_id}` | `revokeSession` | session | 204, 401, 403, 404, 409, 422 | Lot 12 |
+| GET | `/moi/export` | `exportAccount` | session | 200, 401 | Lot 12 |
+
+
+Évolutions : `POST /connexion` accepte `identifier` (adresse ou nom d'utilisateur) depuis la v1.1.1, `email` restant accepté et marqué obsolète ; `GET /moi/export` est en `format_version` 3 depuis la v1.2.1 (comptes-rendus), et contient `display_name` depuis la v1.2.2 sans changement de `format_version`.
+
+## Catalogue
+
+| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/cartes` | `listCards` | publique | 200, 422 | Lot 2 |
+| GET | `/cartes/{card_id}` | `getCard` | publique | 200, 404, 422 | Lot 2 |
+| GET | `/extensions` | `listCardSets` | publique | 200 | Lot 4 |
+| GET | `/bundles` | `listBundles` | publique | 200, 422 | Lot 2 |
+| GET | `/bundles/{bundle_id}` | `getBundle` | publique | 200, 404, 422 | Lot 2 |
+| POST | `/bundles/{bundle_id}/stock` | `depositBundle` | session | 200, 401, 403, 404, 409, 422 | Lot 2 |
+| GET | `/langues` | `listLanguages` | publique | 200 | Lot 2 |
+| POST | `/langues` | `createLanguage` | session, rôle `admin` | 201, 401, 403, 409, 422 | Lot 2 |
+
+
+Évolutions : `GET /cartes` rend `CardSearchItem` depuis le lot Chercher et accepte le filtre `ids` depuis le Lot 13.
+
+## Collection
+
+| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/stock` | `listStock` | session | 200, 401, 422 | Lot 2 |
+| POST | `/stock` | `createStockEntry` | session | 201, 401, 403, 404, 409, 422 | Lot 2 |
+| GET | `/stock/{card_id}/{language_code}/{card_set_id}` | `getStockEntry` | session | 200, 401, 404, 422 | Lot 2 |
+| PATCH | `/stock/{card_id}/{language_code}/{card_set_id}` | `updateStockEntry` | session | 200, 401, 403, 404, 409, 422 | Lot 2 |
+| DELETE | `/stock/{card_id}/{language_code}/{card_set_id}` | `deleteStockEntry` | session | 204, 401, 403, 404, 409, 422 | Lot 2 |
+
+## Decks
+
+| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/decks` | `listDecks` | session | 200, 401, 422 | Lot 2 |
+| POST | `/decks` | `createDeck` | session | 201, 401, 403, 409, 422 | Lot 2 |
+| GET | `/decks/{deck_id}` | `getDeck` | session | 200, 401, 404, 422 | Lot 2 |
+| PATCH | `/decks/{deck_id}` | `updateDeck` | session | 200, 401, 403, 404, 409, 422 | Lot 2 |
+| DELETE | `/decks/{deck_id}` | `deleteDeck` | session | 204, 401, 403, 404, 409, 422 | Lot 2 |
+| GET | `/decks/{deck_id}/legalite` | `getDeckLegality` | session | 200, 401, 404, 409, 422 | Lot 2 |
+| GET | `/decks/{deck_id}/versions` | `listDeckVersions` | session | 200, 401, 404, 422 | Lot 8 |
+| GET | `/decks/{deck_id}/versions/{number}/legalite` | `getDeckVersionLegality` | session | 200, 401, 404, 422 | Lot 8 |
+| POST | `/decks/{deck_id}/cartes` | `addDeckCard` | session | 201, 401, 403, 404, 409, 422 | Lot 2 |
+| PATCH | `/decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}` | `updateDeckCard` | session | 200, 401, 403, 404, 409, 422 | Lot 2 |
+| DELETE | `/decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}` | `removeDeckCard` | session | 204, 401, 403, 404, 409, 422 | Lot 2 |
+
+## Pratique
+
+| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/joueurs` | `listPlayers` | session | 200, 401, 422 | Lot 7 |
+| POST | `/joueurs` | `createPlayer` | session | 201, 401, 403, 409, 422 | Lot 7 |
+| GET | `/joueurs/{player_id}` | `getPlayer` | session | 200, 401, 404, 422 | Lot 7 |
+| PATCH | `/joueurs/{player_id}` | `updatePlayer` | session | 200, 401, 403, 404, 409, 422 | Lot 7 |
+| DELETE | `/joueurs/{player_id}` | `deletePlayer` | session | 204, 401, 403, 404, 409, 422 | Lot 7 |
+| GET | `/lieux` | `listVenues` | session | 200, 401, 422 | Lot 7 |
+| POST | `/lieux` | `createVenue` | session | 201, 401, 403, 409, 422 | Lot 7 |
+| GET | `/lieux/{venue_id}` | `getVenue` | session | 200, 401, 404, 422 | Lot 7 |
+| PATCH | `/lieux/{venue_id}` | `updateVenue` | session | 200, 401, 403, 404, 409, 422 | Lot 7 |
+| DELETE | `/lieux/{venue_id}` | `deleteVenue` | session | 204, 401, 403, 404, 409, 422 | Lot 7 |
+| GET | `/tournois` | `listTournaments` | session | 200, 401, 422 | Lot 7 |
+| POST | `/tournois` | `createTournament` | session | 201, 401, 403, 404, 409, 422 | Lot 7 |
+| GET | `/tournois/{tournament_id}` | `getTournament` | session | 200, 401, 404, 422 | Lot 7 |
+| PATCH | `/tournois/{tournament_id}` | `updateTournament` | session | 200, 401, 403, 404, 409, 422 | Lot 7 |
+| DELETE | `/tournois/{tournament_id}` | `deleteTournament` | session | 204, 401, 403, 404, 409, 422 | Lot 7 |
+| GET | `/parties` | `listGames` | session | 200, 401, 422 | Lot 7 |
+| POST | `/parties` | `createGame` | session | 201, 401, 403, 404, 409, 422 | Lot 7 |
+| GET | `/parties/{game_id}` | `getGame` | session | 200, 401, 404, 422 | Lot 7 |
+| PATCH | `/parties/{game_id}` | `updateGame` | session | 200, 401, 403, 404, 409, 422 | Lot 7 |
+| DELETE | `/parties/{game_id}` | `deleteGame` | session | 204, 401, 403, 404, 409, 422 | Lot 7 |
+| PUT | `/parties/{game_id}/participations` | `replaceGameParticipations` | session | 200, 401, 403, 404, 409, 422 | Lot 7 |
+
+
+Évolutions : champs de deck adverse, versions jouées et `refreeze_decklists` depuis le Lot 8 ; champ `report` de `PATCH /tournois/{tournament_id}` depuis la v1.2.1, `include_my_notes` depuis la v1.2.2.
+
+## Synchronisation
+
+| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| --- | --- | --- | --- | --- | --- |
+| POST | `/sync` | `syncOperations` | session | 200, 401, 403, 422, 503 | Lot 3 |
+
+## VDB
+
+| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/vdb/decks/{vdb_deck_id}` | `readVdbDeck` | session | 200, 401, 404, 422, 429, 502 | Lot 9 |
+
+
+Limite `VDB_RATE_LIMIT`, 20 par minute et par IP par défaut. Premier appel sortant du serveur (`https://vdb.im/api/deck/<id>`).
+
+## Partage
+
+| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/decks/{deck_id}/partages` | `listDeckShares` | session | 200, 401, 404, 422 | Lot 13 |
+| POST | `/decks/{deck_id}/partages` | `createDeckShare` | session | 201, 401, 403, 404, 409, 422 | Lot 13 |
+| GET | `/moi/partages` | `listMyShares` | session | 200, 401 | Lot 13 |
+| DELETE | `/moi/partages` | `purgeShares` | session | 200, 401, 403, 404, 409, 422 | Lot 13 |
+| GET | `/listes/{token}` | `readSharedDecklist` | publique | 200, 404, 422, 429 | Lot 13 |
+| GET | `/tournois/{tournament_id}/compte-rendu` | `readTournamentReport` | session | 200, 401, 404, 422 | Compte-rendu (v1.2.1) |
+| PATCH | `/tournois/{tournament_id}/compte-rendu` | `updateTournamentReportSettings` | session | 200, 401, 403, 404, 409, 422 | Compte-rendu (v1.2.1) |
+| GET | `/tournois/{tournament_id}/compte-rendu/versions/{number}` | `readTournamentReportVersion` | session | 200, 401, 404, 422 | Compte-rendu (v1.2.1) |
+| POST | `/tournois/{tournament_id}/compte-rendu/lien` | `shareTournamentReport` | session | 200, 401, 403, 404, 409, 422 | Compte-rendu (v1.2.1) |
+| DELETE | `/tournois/{tournament_id}/compte-rendu/lien` | `revokeTournamentReportLink` | session | 200, 401, 403, 404, 409, 422 | Compte-rendu (v1.2.1) |
+| GET | `/moi/comptes-rendus` | `listMyTournamentReports` | session | 200, 401 | Compte-rendu (v1.2.1) |
+| GET | `/comptes-rendus/{token}` | `readPublicTournamentReport` | publique | 200, 404, 422, 429 | Compte-rendu (v1.2.1) |
+| GET | `/comptes-rendus/{token}/versions/{number}` | `readPublicTournamentReportVersion` | publique | 200, 404, 422, 429 | Compte-rendu (v1.2.1) |
+
+Limites de débit par IP sur les routes publiques : `SHARED_LIST_RATE_LIMIT` (`/listes`) et `REPORT_RATE_LIMIT` (`/comptes-rendus`), 60 par minute par défaut. Réponses publiques en `Cache-Control: public, max-age=60` et `X-Robots-Tag: noindex`.

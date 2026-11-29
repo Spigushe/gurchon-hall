@@ -3,7 +3,7 @@
 Le router valide le lot (Pydantic : un lot mal formé vaut 422 avant toute
 écriture) et délègue à `app.services.sync`, qui journalise chaque opération et
 rend un verdict par opération. La sémantique est décrite dans `app.schemas.sync`
-et `docs/lot3-sync-contrat.md`.
+et `docs/reference/sync.md`.
 
 Hors 200 et 422 de validation, deux codes sortent d'ici, et ils disent la même
 chose au client offline : **rien n'a été appliqué**, le même lot se renvoie tel

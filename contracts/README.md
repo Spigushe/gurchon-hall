@@ -89,7 +89,7 @@ Le contrat compte 28 opérations sur 20 chemins : `GET /health` ; le catalogue
 (`/cartes`, `/extensions`, `/bundles`, `/langues`) ; la collection (`/stock`, une
 entrée par carte, langue et extension) ; les decks (`/decks`, avec leur composition
 et leur légalité) ; `POST /sync`, qui reçoit la file d'opérations hors ligne
-(brief dans `docs/lot3-sync-contrat.md`) ; et les comptes (`/inscription`,
+(brief dans `docs/reference/sync.md`) ; et les comptes (`/inscription`,
 `/connexion`, `/deconnexion`, `/moi`). La liste des routes et des règles d'erreur
 est au §7 de `CLAUDE.md`. Les parties et tournois (`/joueurs`, `/tournois`,
 `/parties`) arrivent au Lot 7.

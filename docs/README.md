@@ -23,7 +23,8 @@ les fichiers n'ont pas encore été déplacés.
 
 | Document | Contenu |
 | --- | --- |
-| [`lot3-sync-contrat.md`](lot3-sync-contrat.md) | contrat de `POST /sync` : idempotence, conflits, verrou, références client, complété par lot jusqu'au Lot 9 |
+| [`reference/routes.md`](reference/routes.md) | suivi global des routes : accès, codes, lot d'origine |
+| [`reference/sync.md`](reference/sync.md) | suivi de `POST /sync` release par release : types, idempotence, conflits, verrou, références client, journal des évolutions |
 | [`deploiement.md`](deploiement.md) | mise en service sur le VPS, staging, sauvegardes et restauration |
 | [`qa-crap.md`](qa-crap.md) | score CRAP : barème, seuil, références dans `qa-baselines/crap/` |
 | [`design-handoff/README.md`](design-handoff/README.md) | index des handoffs de design et du design system Nocturne |
@@ -43,7 +44,7 @@ Règles VtES, modèle de données et contrat d'API : CLAUDE.md §5, §6 et §7.
 
 | Lot | Version | Documents | Statut |
 | --- | --- | --- | --- |
-| 3 — Offline-first | | [`lot3-sync-contrat.md`](lot3-sync-contrat.md) | référence |
+| 3 — Offline-first | | [`lot3-sync-contrat.md`](lot3-sync-contrat.md) | clos (état de la fin du Lot 3) |
 | 4 — Inventaire par impression | | [`lot4-plan-inventaire.md`](lot4-plan-inventaire.md) | clos |
 | 4b — Acquisition depuis un deck | | [`lot4b-acquisition-depuis-deck.md`](lot4b-acquisition-depuis-deck.md) | clos |
 | 5 — Design mobile | | [`lot5-plan-design.md`](lot5-plan-design.md), [`design-handoff/MOBILE.md`](design-handoff/MOBILE.md) | clos |

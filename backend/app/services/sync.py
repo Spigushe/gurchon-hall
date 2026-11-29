@@ -1,6 +1,6 @@
 """Rejeu de la file hors ligne : `POST /sync` (Lot 3).
 
-La sémantique est celle de `app.schemas.sync` et de `docs/lot3-sync-contrat.md` ;
+La sémantique est celle de `app.schemas.sync` et de `docs/reference/sync.md` ;
 ce module ne fait que l'appliquer. Il n'écrit **aucune règle métier** : chaque
 opération traverse le service qui porte la règle en ligne (`stock`, `decks`),
 qui la refuse pour les mêmes raisons et avec le même message.

@@ -122,7 +122,7 @@ describe("montée de version 2 → 4 (Lot 4 : extension dans l'identité du stoc
 
       // La file et les opérations tranchées en attente survivent : elles ne
       // portent aucune extension, changer leur corps changerait l'empreinte
-      // (D4, docs/lot3-sync-contrat.md).
+      // (D4, docs/reference/sync.md).
       expect(await after.outbox.count()).toBe(outboxCountBefore);
       const survivor = await after.outbox.get(queuedEntry.operationId);
       expect(survivor?.operation).toEqual(queuedEntry.operation);
