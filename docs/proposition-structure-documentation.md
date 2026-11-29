@@ -1,11 +1,11 @@
 # Proposition : réorganiser la documentation
 
-> Statut : proposition — principe adopté le 2026-11-28, étape 1 faite, étape 2 analysée (§10), étapes 2 à 5 en attente
+> Statut : proposition — principe adopté le 2026-11-28, étapes 1 et 2 faites, étapes 3 à 5 en attente
 > Lot : aucun
 > Voir aussi : [README.md](README.md)
 
 Relevés faits le 2026-11-28 sur la branche `claude/amazing-noether-une0bx`.
-Principe, nommage des dossiers et emplacement du changelog tranchés le même jour
+Principe, nommage des dossiers (revu le même jour) et emplacement du changelog tranchés le même jour
 (§8) ; étape 1 faite le même jour, étapes 2 à 5 non lancées.
 
 ## 1. Constat
@@ -69,7 +69,8 @@ docs/
 │  ├─ regles-vtes.md          ← §5 de CLAUDE.md
 │  ├─ modele-donnees.md       ← §6 (tables, révisions Alembic, invariants)
 │  ├─ contrat-api.md          ← §7 (routes, auth, conventions de contrat)
-│  ├─ sync.md                 ← lot3-sync-contrat.md, renommé
+│  ├─ sync.md                 ← suivi de `/sync`, tenu à chaque release (lot3-sync-contrat.md
+│  │                            reste le document du Lot 3)
 │  ├─ offline.md              ← lien vers frontend/src/offline/README.md (resté près du code)
 │  ├─ deploiement.md          ← inchangé
 │  ├─ qa-crap.md              ← inchangé
@@ -78,21 +79,21 @@ docs/
 ├─ roadmap.md                 ← §12 de CLAUDE.md, fusionné avec roadmap-v2-proposition.md
 ├─ pistes-evolution.md        ← inchangé
 ├─ lots/                      ← historique, un dossier par lot, dans l'ordre de livraison
-│  ├─ lot3-sync/
-│  ├─ lot4-inventaire/        ← plan.md + lot4b-acquisition-depuis-deck.md
-│  ├─ lot5-design-mobile/      ← plan.md, decisions.md, handoff/ (MOBILE.md)
-│  ├─ lot5bis-design-bureau/
-│  ├─ lot5c-symetrie/
-│  ├─ lot6-comptes/
-│  ├─ lot7-parties/           ← plan.md, decisions.md, handoff/ (LOT7.md, brief, .dc.html)
-│  ├─ chercher/               ← plan.md, brief.md, decisions.md, handoff/
-│  ├─ affichage-decks/
-│  ├─ lot8-analyse/
-│  ├─ lot9-import-vdb/         ← plan.md, decisions.md, captures/ (ex-qa-baselines/lot9-*)
-│  ├─ lot11-deploiement/
-│  ├─ lot12-consolidation/
-│  ├─ lot13-partage/
-│  ├─ compte-rendu/
+│  ├─ 03-sync/
+│  ├─ 04-inventaire/          ← plan.md + 04b-acquisition-depuis-deck.md
+│  ├─ 05-design-mobile/       ← plan.md, decisions.md, handoff/ (MOBILE.md)
+│  ├─ 05bis-design-bureau/
+│  ├─ 05c-symetrie/
+│  ├─ 06-comptes/
+│  ├─ 07-parties/             ← plan.md, decisions.md, handoff/ (LOT7.md, brief, .dc.html)
+│  ├─ 07b-chercher/           ← plan.md, brief.md, decisions.md, handoff/
+│  ├─ 07c-affichage-decks/
+│  ├─ 08-analyse/
+│  ├─ 09-import-vdb/          ← plan.md, decisions.md, captures/ (ex-qa-baselines/lot9-*)
+│  ├─ 11-deploiement/
+│  ├─ 12-consolidation/
+│  ├─ 13-partage/
+│  ├─ 13b-compte-rendu/
 │  ├─ v1.2.2/
 │  └─ a-venir/                ← inventaires, prendre-au-stock, brief-archon
 ├─ incidents/                 ← ex-issues/ (évite la confusion avec les issues GitHub)
@@ -109,10 +110,11 @@ Dans chaque dossier de lot, les mêmes noms : `plan.md`, `decisions.md` (le bloc
 `brief.md` s'il y en a un, `handoff/`, `captures/`. On sait où regarder sans
 connaître le lot.
 
-Les dossiers gardent le nom de l'objectif du lot, comme aujourd'hui (`chercher`,
-`compte-rendu`, `lot8-analyse`), sans préfixe d'ordre (décision du 2026-11-28) ;
-l'ordre de livraison se lit dans `docs/README.md` et `CHANGELOG.md`. Les lots 0 à 2 n'ont pas de document propre : leurs décisions vont dans
-`lots/lot0-2-socle/decisions.md`.
+Les numéros suivent l'ordre réel de livraison (Chercher et Affichage des decks sont
+passés entre les Lots 7 et 8, Compte-rendu après le Lot 13), pour que `ls` donne la
+chronologie ; le nom de l'objectif suit le numéro (`07b-chercher`). Les lots 0 à 2
+n'ont pas de document propre : leurs décisions vont dans
+`lots/00-02-socle/decisions.md`.
 
 ## 4. En-tête commun
 
@@ -132,7 +134,7 @@ par un lien vers la référence plutôt que par une réécriture.
 | Section actuelle | Devient |
 | --- | --- |
 | En-tête « État actuel » (275 lignes) | 10 lignes : version en production, lot en cours, lien vers `docs/CHANGELOG.md` |
-| Commandes, « Avant de lancer Alembic », piège du 2026-09-29 | restent, raccourcis (l'historique de la base de développement part dans `lots/lot8-analyse/decisions.md`) |
+| Commandes, « Avant de lancer Alembic », piège du 2026-09-29 | restent, raccourcis (l'historique de la base de développement part dans `lots/08-analyse/decisions.md`) |
 | §1 à §4, §8 à §10 | restent |
 | §5, §6, §7 | un paragraphe chacun + lien vers `docs/reference/` |
 | §11 | une règle : « les décisions d'un lot sont dans `docs/lots/<lot>/decisions.md` ; ce qui vaut aujourd'hui est dans `docs/reference/` » |
@@ -148,7 +150,7 @@ Chaque étape est une PR à part, revue seule, et laisse le dépôt cohérent.
 
 1. **Index et en-têtes, sans rien déplacer** (*fait le 2026-11-28*). `docs/README.md`, en-tête de statut
    sur les 24 fichiers, `AGENTS.md` réduit à un renvoi. Aucun risque.
-2. **Références.** Écrire `docs/reference/` à partir des §5, §6, §7 et des
+2. **Références** (*faite le 2026-11-28*, §12). Écrire `docs/reference/` à partir des §5, §6, §7 et des
    amendements dispersés au §11, en version « état courant ». C'est l'étape qui
    demande du soin : chaque règle doit être relue contre le code (par exemple
    `vtes_rules.py`, `schemas/`, `migrations/versions/`), pas seulement recopiée.
@@ -182,8 +184,9 @@ Chaque étape est une PR à part, revue seule, et laisse le dépôt cohérent.
 Par l'utilisateur, le 2026-11-28 :
 
 1. Principe référence / historique / pilotage : **adopté**.
-2. Dossiers de lots : **noms d'objectif** (`chercher`, `compte-rendu`…), sans
-   numéro d'ordre.
+2. Dossiers de lots : **numérotés dans l'ordre de livraison, suivis du nom de
+   l'objectif** (`07b-chercher`, `13b-compte-rendu`). L'utilisateur avait d'abord
+   choisi les noms d'objectif seuls, puis est revenu le même jour à cette version.
 3. Changelog : **`docs/CHANGELOG.md`**, avec une mention dans le `README.md`
    racine. Aucun outil du dépôt ne lit ce fichier (relevé du 2026-11-28).
 4. Étapes : **l'étape 1 seule**, faite le 2026-11-28 ; les suivantes attendent une
@@ -323,3 +326,29 @@ code au moment d'écrire la référence, pas seulement des constantes :
 
 Points tranchés : corrections commitées d'abord sur la branche, puis suite de
 l'étape 2 ; `regles-vtes.md` en deux parties ; révisions en tableau.
+
+## 12. Étape 2, faite le 2026-11-28
+
+Commits sur la branche, dans l'ordre :
+
+1. Corrections de CLAUDE.md (export, routes publiques et sous session,
+   introduction du §5, langues) et `docs/reference/routes.md`, tiré du contrat.
+2. `docs/reference/sync.md` (texte accumulé de `lot3-sync-contrat.md` du Lot 3 au
+   Lot 9, plus un état en v1.2.2, un journal des évolutions par version et les
+   sections Lot 12, Lot 13, Compte-rendu et v1.2.2, vérifiées dans le code) ;
+   `lot3-sync-contrat.md` remis à son contenu du commit `d98f6c6`, sa seule
+   version d'avant le Lot 4 ; renvois du code, des tests et de CLAUDE.md vers
+   `sync.md`, sauf ceux qui parlent du brief du Lot 3.
+3. `regles-vtes.md` (règles VEKN, puis conventions de l'outil),
+   `modele-donnees.md` (révisions en tableau, colonnes `--sql` mesurées) et
+   `contrat-api.md` ; renvoi en tête des §5, §6 et §7 de CLAUDE.md, dont le texte
+   reste en place jusqu'à l'étape 3.
+
+Vérifié contre le code en écrivant : constantes et fonctions de
+`vtes_rules.py`, borne de 2 à 6 joueurs (`MAX_TABLE_SIZE`), longueur des codes de
+langue, `revoke_live_shares`, `apply_request` et `delete_tournament` du
+compte-rendu, recette d'empreinte (`exclude_unset`), compression (1000 octets,
+niveau 6), montée et descente hors ligne de chaque révision. Non vérifié :
+chaque garde de descente rejouée sur une base peuplée, et le détail des codes
+d'erreur ligne par ligne du tableau du §7, repris tel quel (les codes déclarés
+sont dans `routes.md`, tirés du contrat).

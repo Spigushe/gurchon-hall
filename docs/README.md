@@ -23,6 +23,9 @@ les fichiers n'ont pas encore été déplacés.
 
 | Document | Contenu |
 | --- | --- |
+| [`reference/regles-vtes.md`](reference/regles-vtes.md) | règles VEKN appliquées, puis conventions de l'outil |
+| [`reference/modele-donnees.md`](reference/modele-donnees.md) | tables, invariants, révisions Alembic en tableau |
+| [`reference/contrat-api.md`](reference/contrat-api.md) | rôle des routes, authentification, erreurs, conventions de contrat |
 | [`reference/routes.md`](reference/routes.md) | suivi global des routes : accès, codes, lot d'origine |
 | [`reference/sync.md`](reference/sync.md) | suivi de `POST /sync` release par release : types, idempotence, conflits, verrou, références client, journal des évolutions |
 | [`deploiement.md`](deploiement.md) | mise en service sur le VPS, staging, sauvegardes et restauration |
@@ -30,7 +33,7 @@ les fichiers n'ont pas encore été déplacés.
 | [`design-handoff/README.md`](design-handoff/README.md) | index des handoffs de design et du design system Nocturne |
 | [`../frontend/src/offline/README.md`](../frontend/src/offline/README.md) | couche offline : Dexie, file, moteur de rejeu |
 
-Règles VtES, modèle de données et contrat d'API : CLAUDE.md §5, §6 et §7.
+Les §5, §6 et §7 de CLAUDE.md gardent leur texte jusqu'à l'étape 3 de la réorganisation ; les fichiers de `reference/` décrivent l'état courant.
 
 ## Pilotage
 

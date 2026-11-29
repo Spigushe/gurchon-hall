@@ -379,6 +379,8 @@ sans perte après une mise à jour.
 
 ## 5. Glossaire et règles VtES
 
+> État courant, sans l'historique des lots : [`docs/reference/regles-vtes.md`](docs/reference/regles-vtes.md).
+
 Règles du produit. Toutes celles de cette section sont tranchées : relues dans le
 règlement VEKN quand elles en viennent, décidées par l'utilisateur quand ce sont des
 conventions de l'outil. Une règle nouvelle encore incertaine se marque
@@ -544,6 +546,8 @@ Ces règles métier sont la responsabilité de l'agent **architecte-contrat** (s
 ---
 
 ## 6. Modèle de données (relationnel)
+
+> État courant, sans l'historique des lots : [`docs/reference/modele-donnees.md`](docs/reference/modele-donnees.md).
 
 Modèle **livré au Lot 1** : `backend/app/models/` (SQLAlchemy 2.0), migration
 initiale `backend/migrations/versions/*_schema_initial_du_suivi_vtes.py`, noms en
@@ -756,6 +760,8 @@ colonne) → en logique de service + tests :
 ---
 
 ## 7. Contrat d'API (contract-first)
+
+> État courant, sans l'historique des lots : [`docs/reference/contrat-api.md`](docs/reference/contrat-api.md).
 
 Le **contrat OpenAPI est la source de vérité** partagée front/back. Flux :
 schémas Pydantic → OpenAPI (`contracts/openapi.json`) → client TS typé côté front.
