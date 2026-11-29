@@ -1,6 +1,6 @@
 # Proposition : réorganiser la documentation
 
-> Statut : proposition, principe adopté le 2026-11-28, étapes 1 à 4 faites, étape 5 en attente
+> Statut : proposition, principe adopté le 2026-11-28, étapes 1 à 5 faites
 > Lot : aucun
 > Voir aussi : [README.md](README.md)
 
@@ -77,7 +77,7 @@ docs/
 │  └─ limites-connues.md      ← les limites encore ouvertes, regroupées (aujourd'hui
 │                               éparpillées dans 15 blocs « Limites connues »)
 ├─ roadmap.md                 ← section « Roadmap » de CLAUDE.md, fusionnée le 2026-11-29 avec
-│                               roadmap-v2-proposition.md et pistes-evolution.md (§17)
+│                               roadmap-v2-proposition.md et pistes-evolution.md (§18)
 ├─ lots/                      ← historique, un dossier par lot, dans l'ordre de livraison
 │  ├─ 03-sync/
 │  ├─ 04-inventaire/          ← plan.md + 04b-acquisition-depuis-deck.md
@@ -165,7 +165,7 @@ Chaque étape est une PR à part, revue seule, et laisse le dépôt cohérent.
    dans 189 fichiers, dont des commentaires dans le code, les scripts, la CI et
    `ops/fetch_backups.sh`. `docs/qa-baselines/` ne bouge pas, ce qui évite de
    toucher `DEFAULT_BASELINE` de `backend/scripts/crap_report.py` et ses jumeaux.
-5. Garde-fou en CI : un petit script qui vérifie que tout lien relatif et tout
+5. Garde-fou en CI (*fait le 2026-11-29*, §17) : un petit script qui vérifie que tout lien relatif et tout
    chemin `docs/…` cité existe, pour que la structure ne se dégrade pas.
 
 ## 7. Risques et coûts
@@ -465,7 +465,34 @@ l'index, dit qu'ils visent CLAUDE.md au commit `5376a8c`.
    et leur règle de lecture ne vise plus que les §5 à §7 : les renvois à ces deux
    sections qu'elle couvrait ont été réécrits au point 3.
 
-## 17. Feuille de route, décisions de la v2 et pistes réunies (2026-11-29)
+## 17. Étape 5, faite le 2026-11-29
+
+`scripts/check-docs-links.mjs`, sans dépendance (Node et `git ls-files`), lit les
+fichiers suivis par git et échoue (code 1) dans deux cas :
+
+- un lien relatif ou une image d'un fichier Markdown mène à un fichier ou un dossier
+  absent (les adresses et les ancres seules ne sont pas vérifiées, le texte des blocs
+  de code clôturés non plus) ;
+- un chemin `docs/…` écrit dans un fichier texte (Markdown, code, tests, scripts,
+  CI) ne désigne rien.
+
+Il ignore les gabarits (`docs/lots/<lot>/…`, `lot9-*`), les chemins coupés par
+`…`, et les trois anciens noms de dossier que les récits d'époque citent exprès
+(`docs/design-handoff-mobile/`, `docs/design-handoff/`, `docs/issues/`). Il ne lit
+ni les migrations Alembic, ni `contracts/openapi.json`, ni `schema.d.ts`.
+
+Branché dans un job `docs` de la CI, à côté de `backend` et `frontend`, et dans
+`scripts/run.sh test` et `scripts/run.ps1 test`, juste après le contrôle du contrat.
+Au premier passage, il a trouvé un renvoi cassé : un chemin coupé en fin de ligne
+dans un commentaire de `backend/tests/test_deck_acquisition.py`, remis sur une
+ligne. Essayé à rebours : un lien et un chemin cassés exprès dans `docs/README.md`
+font échouer le contrôle, un gabarit non.
+
+Limite : les ancres (`fichier.md#section`) ne sont pas vérifiées, et un chemin écrit
+sans le préfixe `docs/` (« `lots/07-parties/plan.md` » en prose) n'est vu que s'il
+est un lien Markdown.
+
+## 18. Feuille de route, décisions de la v2 et pistes réunies (2026-11-29)
 
 Sur demande de l'utilisateur, `roadmap-v2-proposition.md` et
 `pistes-evolution.md` sont versés dans `docs/roadmap.md`, qui a désormais trois

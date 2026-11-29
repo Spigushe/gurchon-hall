@@ -19,7 +19,9 @@ fonction nouvelle au-dessus de 30 ou sur un score en hausse par rapport aux
 références `docs/qa-baselines/crap/` ; ne jamais réécrire une référence pour
 débloquer un pipeline.
 Coûts Argon2 abaissés au niveau du workflow (`ARGON2_MEMORY_COST_KIB=8192`,
-`ARGON2_TIME_COST=1`), jamais en production. Gate de merge : les deux jobs verts.
+`ARGON2_TIME_COST=1`), jamais en production. Un troisième job, `docs`, lance
+`node scripts/check-docs-links.mjs` (liens relatifs et chemins `docs/…`). Gate de
+merge : les trois jobs verts.
 En local, le même enchaînement passe par `scripts/run.ps1 test` / `run.sh test`
 et `build`.
 

@@ -90,6 +90,9 @@ cmd_test() {
     step "Backend : contrat OpenAPI a jour (export --check)"
     (cd "$backend_dir" && uv run python scripts/export_openapi.py --check)
 
+    step "Documentation : liens relatifs et chemins docs/... presents"
+    node "$repo_root/scripts/check-docs-links.mjs"
+
     step "Frontend : lint (eslint)"
     (cd "$frontend_dir" && npm run lint)
     # vitest et Playwright transpilent sans vérifier les types : tsconfig.test.json

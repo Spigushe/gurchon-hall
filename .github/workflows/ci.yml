@@ -37,6 +37,24 @@ env:
   ARGON2_TIME_COST: "1"
 
 jobs:
+  docs:
+    name: Documentation (liens et chemins docs/…)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Aucune dépendance à installer : le script n'utilise que la bibliothèque
+      # standard de Node et `git ls-files` (docs/proposition-structure-documentation.md,
+      # étape 5).
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Liens relatifs et chemins docs/… présents
+        run: node scripts/check-docs-links.mjs
+
   backend:
     name: Backend (FastAPI / pytest / contrat OpenAPI)
     runs-on: ubuntu-latest

@@ -337,9 +337,12 @@ En production, l'unité systemd pose en plus `FORWARDED_ALLOW_IPS=127.0.0.1`
 
 ## Intégration continue
 
-`.github/workflows/ci.yml` définit deux jobs, sur push vers `main` et sur
+`.github/workflows/ci.yml` définit trois jobs, sur push vers `main` et sur
 chaque PR :
 
+- **docs** : `node scripts/check-docs-links.mjs`, qui échoue si un lien relatif
+  d'un fichier Markdown ou un chemin `docs/…` cité quelque part dans le dépôt
+  ne mène à rien (sans installation, Node seul) ;
 - **backend** : `astral-sh/setup-uv` (avec cache), `uv sync --extra dev`,
   `uv run ruff check .`, `uv run coverage run -m pytest` puis le score CRAP
   (`scripts/crap_report.py`), puis
@@ -359,7 +362,7 @@ workflows.
 
 **Coûts Argon2 réduits en CI** : `.github/workflows/ci.yml` positionne
 `ARGON2_MEMORY_COST_KIB=8192` et `ARGON2_TIME_COST=1` au niveau du workflow
-(donc pour les deux jobs, y compris le vrai back lancé par les e2e). Presque
+(donc pour tous les jobs, y compris le vrai back lancé par les e2e). Presque
 tous les tests passent par un hachage Argon2, et à coût plein la suite pytest
 durait plusieurs minutes de plus. Les valeurs choisies restent au-dessus d'un
 minimum dérisoire, pour que le mécanisme soit réellement exercé ; le

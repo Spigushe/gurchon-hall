@@ -97,6 +97,10 @@ function Invoke-TestCommand {
         try { uv run python scripts/export_openapi.py --check } finally { Pop-Location }
     }
 
+    Invoke-Step "Documentation : liens relatifs et chemins docs/... presents" {
+        node (Join-Path $repoRoot "scripts\check-docs-links.mjs")
+    }
+
     Invoke-Step "Frontend : lint (eslint)" {
         Push-Location $frontendDir
         try { npm run lint } finally { Pop-Location }

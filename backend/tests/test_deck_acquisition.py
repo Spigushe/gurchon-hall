@@ -545,9 +545,10 @@ def test_full_conversion_lets_the_deck_drop_proxies(api, db, card, proxied):
 # collection quand `acquired_quantity` valait 0, et refusait (422) toute valeur
 # strictement positive dès lors que la ligne ne consommait aucun exemplaire réel
 # (100 % proxy) : aucune valeur ne faisait passer l'écriture pour une carte
-# absente de la collection. Depuis A1 (`docs/incidents/2026-09-29-lot4b-ligne-100-
-# pourcent-proxy-refusee.md`), `deck_card` ne référence plus `card_copy` : une
-# ligne 100 % proxy est acceptée sans entrée (tests plus bas), et `update_card`
+# absente de la collection. Depuis A1
+# (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`),
+# `deck_card` ne référence plus `card_copy` : une ligne 100 % proxy est acceptée
+# sans entrée (tests plus bas), et `update_card`
 # peut donc désormais recevoir une ligne existante sans entrée en face — ce que
 # `_check_allocation` et `_acquire` géraient déjà sans condition sur `copy`
 # (corrigé dans le même mouvement que le modèle, cf. le rapport d'incident).

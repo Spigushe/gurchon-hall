@@ -23,6 +23,11 @@ Chaque lot a son dossier dans `lots/` : `plan.md`, `brief.md` s'il y en a un,
 prototypes `.dc.html`, les captures et le design system Nocturne restent ensemble
 dans `design/`, parce que les prototypes s'y chargent par des chemins relatifs.
 
+Les liens relatifs de ces fichiers et les chemins `docs/…` cités dans le dépôt sont
+vérifiés par `node scripts/check-docs-links.mjs`, en CI (job `docs`) et dans
+`scripts/run.ps1 test`. Déplacer ou renommer un fichier ici demande donc de
+réécrire ses renvois dans la même PR.
+
 ## Référence
 
 | Document | Contenu |

@@ -54,6 +54,11 @@ si le code a changé depuis),
 `npx tsc --noEmit -p tsconfig.app.json` (le `tsconfig.json` racine ne liste aucun
 fichier : un `tsc --noEmit` sans `-p` ne vérifie rien),
 `npm run generate:client` (régénère `src/api-client/schema.d.ts`).
+Documentation (depuis la racine) : `node scripts/check-docs-links.mjs` échoue sur un
+lien relatif cassé dans un fichier Markdown ou un chemin `docs/…` qui ne mène à rien,
+n'importe où dans le dépôt ; il tourne dans `run.ps1 test` et dans le job `docs` de la
+CI. Un fichier déplacé ou renommé sous `docs/` demande donc de réécrire ses renvois
+dans la même PR.
 Score CRAP (depuis le 2026-11-02, `docs/reference/qa-crap.md`) : `scripts/run.ps1 crap` pour les
 deux couches ; côté back `uv run coverage run -m pytest`, `uv run coverage json -q` puis
 `uv run python scripts/crap_report.py` ; côté front `npm run test:coverage` puis
