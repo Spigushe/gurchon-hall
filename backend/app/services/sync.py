@@ -90,6 +90,7 @@ from app.services import (
     catalog,
     decks,
     games,
+    inventories,
     players,
     refs,
     stock,
@@ -152,7 +153,10 @@ def _execute(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
     match operation:
         case StockUpsertOperation(data=data):
             code = catalog.normalize_language_code(data.language_code)
-            copy_key = (user_id, data.card_id, code, data.card_set_id)
+            # A1 : « Non rangé » ; le rangement de l'opération vient à B2 (le
+            # routeur refuse d'ici là un lot qui en désigne un).
+            inventory_id = inventories.unsorted_id(db, user_id)
+            copy_key = (user_id, inventory_id, data.card_id, code, data.card_set_id)
             if db.get(CardCopy, copy_key) is None:
                 stock.create_copy(db, user_id, data)
             else:

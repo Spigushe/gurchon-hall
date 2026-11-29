@@ -170,6 +170,13 @@ EXPECTED_OPERATIONS = {
         "revokeTournamentReportLink"
     ),
     ("get", "/moi/comptes-rendus"): "listMyTournamentReports",
+    # Lot 14, étape A1 : rangements et transfert (A6).
+    ("get", "/inventaires"): "listInventories",
+    ("post", "/inventaires"): "createInventory",
+    ("get", "/inventaires/{inventory_id}"): "getInventory",
+    ("patch", "/inventaires/{inventory_id}"): "updateInventory",
+    ("delete", "/inventaires/{inventory_id}"): "deleteInventory",
+    ("post", "/stock/transferts"): "transferStock",
     ("get", "/comptes-rendus/{token}"): "readPublicTournamentReport",
     ("get", "/comptes-rendus/{token}/versions/{number}"): (
         "readPublicTournamentReportVersion"

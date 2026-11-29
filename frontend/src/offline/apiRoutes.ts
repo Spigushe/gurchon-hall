@@ -55,6 +55,9 @@ export const API_ROUTE_PREFIXES: readonly string[] = [
   // (`GET /comptes-rendus/{jeton}`), en ligne seulement. La page côté client
   // vit dans le hash (`#/compte-rendu/<jeton>`), au singulier.
   "/comptes-rendus",
+  // Lot 14 : rangements de la collection (`/inventaires`, `/inventaires/{id}`).
+  // Le transfert vit sous `/stock`, déjà exclu.
+  "/inventaires",
   // Documentation générée par FastAPI.
   "/docs",
   "/redoc",

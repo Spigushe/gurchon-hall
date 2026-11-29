@@ -82,7 +82,14 @@ from app.schemas.collection import (
     DeckVersionLegality,
     DeckVersionRead,
 )
-from app.services import catalog, deck_versions, shares, stock, vtes_rules
+from app.services import (
+    catalog,
+    deck_versions,
+    inventories,
+    shares,
+    stock,
+    vtes_rules,
+)
 from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
 from app.services.persistence import commit_or_conflict
 from app.services.text_search import contains_folded, folded_order
@@ -381,7 +388,14 @@ def create_deck(
     data = payload.model_dump()
 
     def write(discriminator: str) -> Deck:
-        deck = Deck(user_id=user_id, **data, discriminator=discriminator)
+        # Lot 14 (A3) : tout deck puise dans « Non rangé » ; résolu ici, après
+        # un éventuel `rollback` de la tentative précédente.
+        deck = Deck(
+            user_id=user_id,
+            **data,
+            discriminator=discriminator,
+            inventory_id=inventories.unsorted_id(db, user_id),
+        )
         db.add(deck)
         db.flush()  # l'INSERT part ici : la base a le dernier mot sur l'unicité
         return deck
@@ -499,6 +513,8 @@ def delete_deck(db: Session, user_id: int, deck_id: int) -> None:
         )
         db.delete(line)
     deck.deleted_at = utcnow()
+    # Un deck supprimé ne puise plus dans aucun rangement (Lot 14, A3).
+    deck.inventory_id = None
     # Lot 13, P5 : les liens vivants tombent avec le deck, ses figés restent.
     shares.revoke_live_shares(db, deck_id)
     db.commit()
@@ -612,6 +628,7 @@ def _check_allocation(
 def _acquire(
     db: Session,
     user_id: int,
+    inventory_id: int,
     copy: CardCopy | None,
     card_id: int,
     language_code: str,
@@ -623,6 +640,7 @@ def _acquire(
 
     Appelé après tous les contrôles, dans la transaction de la ligne : le
     commit de la ligne valide les deux, un refus de la base annule les deux.
+    L'entrée créée l'est dans le rangement du deck (Lot 14, A4).
     """
     if not acquired:
         return
@@ -630,6 +648,7 @@ def _acquire(
         db.add(
             CardCopy(
                 user_id=user_id,
+                inventory_id=inventory_id,
                 card_id=card_id,
                 language_code=language_code,
                 card_set_id=card_set_id,
@@ -639,6 +658,17 @@ def _acquire(
         )
     else:
         copy.quantity_owned += acquired
+
+
+def _deck_copy(
+    db: Session, deck: Deck, card_id: int, language_code: str, card_set_id: int
+) -> CardCopy | None:
+    """L'entrée de collection que la ligne consomme : celle du rangement d'où
+    le deck puise (Lot 14, A2 et A3), ou `None`."""
+    return db.get(
+        CardCopy,
+        (deck.user_id, deck.inventory_id, card_id, language_code, card_set_id),
+    )
 
 
 def _commit(db: Session, message: str = _COMPOSITION_CONFLICT) -> None:
@@ -673,7 +703,7 @@ def add_card(
     if db.get(Card, payload.card_id) is None:
         raise NotFoundError(f"Carte {payload.card_id} introuvable.")
     catalog.get_printing(db, payload.card_id, payload.card_set_id)
-    copy = db.get(CardCopy, (user_id, payload.card_id, code, payload.card_set_id))
+    copy = _deck_copy(db, deck, payload.card_id, code, payload.card_set_id)
     if db.get(DeckCard, (deck_id, payload.card_id, code, payload.card_set_id)):
         raise ConflictError(
             f"La carte {payload.card_id} en {code} est déjà dans le deck : "
@@ -706,7 +736,16 @@ def add_card(
         acquired,
     )
 
-    _acquire(db, user_id, copy, payload.card_id, code, payload.card_set_id, acquired)
+    _acquire(
+        db,
+        user_id,
+        deck.inventory_id,
+        copy,
+        payload.card_id,
+        code,
+        payload.card_set_id,
+        acquired,
+    )
     db.add(
         DeckCard(
             deck_id=deck_id,
@@ -762,7 +801,7 @@ def update_card(
     _check_acquisition(
         acquired, line.quantity - line.proxy_quantity, quantity - proxy_quantity
     )
-    copy = db.get(CardCopy, (user_id, card_id, code, card_set_id))
+    copy = _deck_copy(db, deck, card_id, code, card_set_id)
     _check_allocation(
         db,
         user_id,
@@ -777,7 +816,9 @@ def update_card(
         acquired,
     )
 
-    _acquire(db, user_id, copy, card_id, code, card_set_id, acquired)
+    _acquire(
+        db, user_id, deck.inventory_id, copy, card_id, code, card_set_id, acquired
+    )
     line.quantity = quantity
     line.proxy_quantity = proxy_quantity
     deck.updated_at = utcnow()

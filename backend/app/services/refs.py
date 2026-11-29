@@ -28,6 +28,7 @@ from app.models.enums import SyncOperationStatus, SyncResourceKind
 from app.schemas.refs import (
     DeckRef,
     GameRef,
+    InventoryRef,
     ParticipantRef,
     PlayerRef,
     TournamentRef,
@@ -42,6 +43,7 @@ _JOURNAL_COLUMN = {
     SyncResourceKind.VENUE: SyncOperation.venue_id,
     SyncResourceKind.TOURNAMENT: SyncOperation.tournament_id,
     SyncResourceKind.GAME: SyncOperation.game_id,
+    SyncResourceKind.INVENTORY: SyncOperation.inventory_id,
 }
 
 _NOUN = {
@@ -50,6 +52,7 @@ _NOUN = {
     SyncResourceKind.VENUE: "lieu",
     SyncResourceKind.TOURNAMENT: "tournoi",
     SyncResourceKind.GAME: "partie",
+    SyncResourceKind.INVENTORY: "rangement",
 }
 
 
@@ -250,3 +253,29 @@ def resolve_player(
         loc,
     )
     return _loader(db, user_id, Player, "Joueur", ident)
+
+
+def inventory_id_of(
+    db: Session,
+    user_id: int,
+    ref: InventoryRef,
+    *,
+    allow_client_ref: bool = False,
+    loc: tuple[str, ...] = ("body", "inventory"),
+) -> int:
+    """L'identifiant que désigne une référence de rangement (Lot 14, A1).
+
+    Une `client_ref` en ligne est refusée (422), comme pour les autres genres ;
+    par `/sync`, elle se résout au journal. L'appartenance au compte n'est pas
+    vérifiée ici : le chargement du rangement, qui rend 404 pour celui d'un
+    autre compte, vient avec le service des rangements (B1).
+    """
+    return _id_of(
+        db,
+        user_id,
+        SyncResourceKind.INVENTORY,
+        ref.inventory_id,
+        ref.client_ref,
+        allow_client_ref,
+        loc,
+    )

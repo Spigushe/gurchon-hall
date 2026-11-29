@@ -188,6 +188,24 @@ _PROTECTED_ROUTES = [
     ("POST", "/tournois/1/compte-rendu/lien", None),
     ("DELETE", "/tournois/1/compte-rendu/lien", None),
     ("GET", "/moi/comptes-rendus", None),
+    # Lot 14, étape A1 : rangements et transfert (A6).
+    ("GET", "/inventaires", None),
+    ("POST", "/inventaires", {"name": "Échanges", "kind": "binder"}),
+    ("GET", "/inventaires/1", None),
+    ("PATCH", "/inventaires/1", {"notes": "x"}),
+    ("DELETE", "/inventaires/1", None),
+    (
+        "POST",
+        "/stock/transferts",
+        {
+            "source": {"inventory_id": 1},
+            "destination": {"inventory_id": 2},
+            "card_id": 1,
+            "language_code": "EN",
+            "card_set_id": 1,
+            "quantity": 1,
+        },
+    ),
 ]
 
 

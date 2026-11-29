@@ -48,7 +48,7 @@ from app.models.account import (
 )
 from app.models.enums import UserRole
 from app.schemas.account import SessionRead, UserUpdate, normalize_email
-from app.services import players
+from app.services import inventories, players
 from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
 from app.services.persistence import integrity_as_conflict
 
@@ -146,7 +146,8 @@ def create_account(
     `email` et `username` sont supposés déjà validés et normalisés par
     l'appelant (schémas Pydantic côté API, `app.schemas.account`, ou la même
     normalisation côté script) : ce service ne revalide que leur unicité,
-    jamais leur forme. Crée aussi le joueur « Moi » (nom = `username`, A1).
+    jamais leur forme. Crée aussi le joueur « Moi » (nom = `username`, A1) et
+    le rangement « Non rangé » (Lot 14, A1).
     Vérification préalable (message précis, email d'abord
     comme chez barrins-project) puis `integrity_as_conflict` en filet, pour la
     course entre deux inscriptions concurrentes.
@@ -173,6 +174,8 @@ def create_account(
     ):
         db.flush()
         players.get_or_create_me(db, account.id, account.username)
+        # Lot 14 (A1, A9) : « Non rangé » naît lui aussi avec le compte.
+        inventories.get_or_create_unsorted(db, account.id)
         db.commit()
     db.refresh(account)
     return account

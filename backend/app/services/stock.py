@@ -42,19 +42,31 @@ l'interdit (la somme porte sur plusieurs lignes). Sans risque en usage
 mono-utilisateur séquentiel, à traiter avec la file de synchronisation, qui
 sérialisera les écritures. Les doublons de clé, eux, sont rattrapés par la base
 et rendus en 409 (`app.services.persistence`).
+
+**Rangements (Lot 14), état à l'étape A1.** Le rangement est dans la clé de
+`card_copy` depuis R20. À cette étape, le module ne connaît encore que « Non
+rangé » (`app.services.inventories`) : les lectures et écritures par clé le
+visent, les créations y rangent, et `list_stock` rend les entrées de tous les
+rangements (il n'en existe pas d'autre tant que `/inventaires` rend 501). Les
+routes refusent un rangement explicite (501) jusqu'à l'étape B1, qui fera du
+rangement un paramètre obligatoire de chaque fonction (A4), comme le compte au
+Lot 6, et bornera `allocated_real` aux decks qui puisent dans ce rangement.
+Aujourd'hui tous les decks puisent dans « Non rangé », si bien que la somme sur
+tous les decks du compte est exactement celle-là.
 """
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models import Card, CardCategory, CardCopy, DeckCard
+from app.models import Card, CardCategory, CardCopy, DeckCard, Inventory
+from app.models.enums import InventoryKind
 from app.schemas.base import MAX_DB_INT
 from app.schemas.collection import (
     BundleDeposit,
     CardCopyCreate,
     CardCopyUpdate,
 )
-from app.services import catalog
+from app.services import catalog, inventories
 from app.services.errors import ConflictError, NotFoundError
 from app.services.persistence import commit_or_conflict
 from app.services.text_search import contains_folded, folded_order
@@ -129,6 +141,7 @@ def list_stock(
             Card.id,
             CardCopy.language_code,
             CardCopy.card_set_id,
+            CardCopy.inventory_id,
         )
         .limit(limit)
         .offset(offset)
@@ -136,14 +149,26 @@ def list_stock(
     return list(db.scalars(stmt))
 
 
+def _unsorted_of(user_id: int):
+    """Le « Non rangé » du compte, en sous-requête : une lecture ne le crée pas."""
+    return (
+        select(Inventory.id)
+        .where(Inventory.user_id == user_id, Inventory.kind == InventoryKind.UNSORTED)
+        .scalar_subquery()
+    )
+
+
 def get_copy(
     db: Session, user_id: int, card_id: int, language_code: str, card_set_id: int
 ) -> CardCopy:
+    """L'entrée de « Non rangé » pour cette clé (A1 ; le rangement devient un
+    paramètre à B1)."""
     code = catalog.normalize_language_code(language_code)
     copy = db.scalars(
         select(CardCopy)
         .where(
             CardCopy.user_id == user_id,
+            CardCopy.inventory_id == _unsorted_of(user_id),
             CardCopy.card_id == card_id,
             CardCopy.language_code == code,
             CardCopy.card_set_id == card_set_id,
@@ -164,7 +189,9 @@ def create_copy(db: Session, user_id: int, payload: CardCopyCreate) -> CardCopy:
         raise NotFoundError(f"Carte {payload.card_id} introuvable.")
     catalog.get_language(db, code)
     catalog.get_printing(db, payload.card_id, payload.card_set_id)
-    copy_key = (user_id, payload.card_id, code, payload.card_set_id)
+    # A1 : toujours « Non rangé » ; la route refuse `payload.inventory` (501).
+    inventory_id = inventories.unsorted_id(db, user_id)
+    copy_key = (user_id, inventory_id, payload.card_id, code, payload.card_set_id)
     if db.get(CardCopy, copy_key) is not None:
         raise ConflictError(
             f"La carte {payload.card_id} est déjà en collection en {code} : "
@@ -172,6 +199,7 @@ def create_copy(db: Session, user_id: int, payload: CardCopyCreate) -> CardCopy:
         )
     copy = CardCopy(
         user_id=user_id,
+        inventory_id=inventory_id,
         card_id=payload.card_id,
         language_code=code,
         card_set_id=payload.card_set_id,
@@ -259,6 +287,8 @@ def deposit_bundle(
     # occurrence `precon` d'un produit désigne une impression de cette
     # extension (vérifié sur le catalogue, cf. docs/lots/04-inventaire/plan.md).
     card_set_id = bundle.card_set_id
+    # A1 : toujours « Non rangé » ; la route refuse `payload.inventory` (501).
+    inventory_id = inventories.unsorted_id(db, user_id)
     contents = catalog.bundle_contents(db, bundle_id)
     if not contents:
         raise ConflictError(
@@ -272,6 +302,7 @@ def deposit_bundle(
             select(CardCopy)
             .where(
                 CardCopy.user_id == user_id,
+                CardCopy.inventory_id == inventory_id,
                 CardCopy.card_id.in_([card.id for card, _ in contents]),
                 CardCopy.language_code == code,
                 CardCopy.card_set_id == card_set_id,
@@ -298,6 +329,7 @@ def deposit_bundle(
             # `card` (clan préchargé par `bundle_contents`) sert à la réponse.
             copy = CardCopy(
                 user_id=user_id,
+                inventory_id=inventory_id,
                 card_id=card.id,
                 card=card,
                 language_code=code,

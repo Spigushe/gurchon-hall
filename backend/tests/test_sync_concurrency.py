@@ -39,6 +39,7 @@ from tests.helpers import (
     make_copy,
     make_deck,
     make_printing,
+    unsorted_inventory_id,
 )
 
 RECORDED_AT = "2026-09-20T20:00:00+02:00"
@@ -310,6 +311,7 @@ def test_a_service_rollback_only_undoes_its_own_operation(db_engine, db, world):
         session.add(
             CardCopy(
                 user_id=world.user_id,
+                inventory_id=unsorted_inventory_id(db, world.user_id),
                 card_id=kept.id,
                 language_code="FR",
                 card_set_id=printing.card_set_id,

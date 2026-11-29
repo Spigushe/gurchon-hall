@@ -27,6 +27,7 @@ from app.routers.catalog import router as catalog_router
 from app.routers.decks import router as decks_router
 from app.routers.games import router as games_router
 from app.routers.health import router as health_router
+from app.routers.inventories import router as inventories_router
 from app.routers.players import router as players_router
 from app.routers.reports import router as reports_router
 from app.routers.shares import router as shares_router
@@ -192,6 +193,7 @@ app.include_router(health_router)
 app.include_router(auth_router)
 app.include_router(catalog_router)
 app.include_router(stock_router)
+app.include_router(inventories_router)
 app.include_router(decks_router)
 app.include_router(players_router)
 app.include_router(venues_router)

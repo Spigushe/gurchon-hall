@@ -7,8 +7,10 @@
 Statut : **proposé le 2026-11-29, P1 à P9 tranchés par l'utilisateur le même
 jour, avant tout code.** Rédigé sur la branche `lot14-inventaires`, ouverte
 depuis `main` à `2e22287` (réorganisation de la documentation, PR #79), après
-la v1.2.2 en production depuis le 2026-11-28 sur `e68a3a7`. La clôture de la
-période de retours d'usage (V5) reste à constater par l'utilisateur.
+la v1.2.2 en production depuis le 2026-11-28 sur `e68a3a7`. La période de
+retours d'usage (V5) est close par la demande de l'utilisateur, le
+2026-11-29, d'ouvrir le Lot 14. **A1 confiée à l'architecte-contrat le même
+jour et livrée le même jour** (cf. « Livré à A1 »).
 
 La conception de départ est celle de `docs/lots/a-venir/inventaires-plan.md`
 (P1 à P9, A1 à A11), écrite le 2026-11-03 pour un lot unique puis répartie le
@@ -484,6 +486,88 @@ déjà au-delà.
   gardent ou changent son rangement ;
 - le cœur générique (`core/`, `react/`) ne nomme aucun rangement.
 
+### Précisé et amendé à A1 (2026-11-29)
+
+Ce que l'architecte a tranché en écrivant le modèle et le contrat, et les trois
+points où il s'écarte des décisions ci-dessus.
+
+**Pictogrammes (A1, P2).** Trente-deux valeurs de `InventoryIcon`, prises dans
+la bibliothèque d'icônes de l'application, `@phosphor-icons/react` 2.1.10 (nom
+du composant en `snake_case`, chaque nom vérifié dans le paquet installé), en
+quatre groupes, dans l'ordre de la grille : seize contenants (`notebook`,
+`books`, `book_open`, `folder`, `archive`, `package`, `cube`, `tray`,
+`dresser`, `lockers`, `toolbox`, `treasure_chest`, `vault`, `briefcase`,
+`suitcase`, `backpack`), trois lieux (`house`, `desk`, `storefront`), trois
+échanges (`handshake`, `tag`, `gift`) et dix marques (`star`, `heart`,
+`crown`, `trophy`, `sword`, `shield`, `skull`, `drop`, `moon`, `flame`).
+`Stack` (la Collection dans la barre d'onglets) et `Cards` (les decks, donc le
+symbole du deck vu comme zone calculée, P4) sont exclus exprès. Les glyphes de
+clan des polices krcg ont été écartés : `vtes-clans.otf` ne déclare aucune
+licence (`docs/design/nocturne/README.md`), et une liste fermée de pictogrammes
+de l'application suffit au besoin de P2. Pictogramme par défaut du genre :
+`notebook` (classeur), `package` (boîte), `dresser` (tiroir), `cube` (autre).
+
+**Couleurs (A1, P2) : écart au plan.** Le plan parlait des « couleurs du
+thème » ; le thème Nocturne n'en a pas à choisir : un seul accent, une rampe
+neutre, et la règle « pas d'état danger rouge ». `InventoryColor` arrête donc
+dix noms de teinte : `neutral` (`color-neutral-300`), `violet` (rampe de
+l'accent, couleur par défaut), et huit teintes nouvelles, `blue`, `cyan`,
+`green`, `yellow`, `orange`, `red`, `pink`, `brown`. Le contrat ne porte que le
+nom. **Validé par l'utilisateur le 2026-11-29, avec la liste des
+pictogrammes ci-dessus** : ces huit teintes deviennent à D1 des tokens du
+design system (`--color-inventory-<nom>`), en trait de pictogramme lisible sur
+`color-bg` et `color-surface` (4,5:1 au moins), jamais en aplat ; un `red`
+choisi par l'utilisateur pour une boîte n'est pas un état d'interface, et
+c'est la première couleur hors de l'accent, acceptée comme telle.
+« En clair comme en sombre » ne se pose pas : l'application n'a qu'un thème
+sombre.
+
+**Contraintes de `inventory` (A1).** Un pictogramme et une couleur sont
+obligatoires pour tout rangement autre que « Non rangé » et interdits pour lui
+(deux CHECK) ; le serveur pose ceux du genre et `violet` quand la création les
+omet, si bien que la Collection n'a jamais de rangement sans symbole. Le nom
+(80 caractères, rogné par le schéma) est unique par compte en base ; le service
+compare en plus sans casse ni accents (`fold_text`), comme pour les lieux et
+les adversaires. « Non rangé » est stocké sous ce nom, qu'aucun autre rangement
+ne peut donc prendre.
+
+**`check-me` (A1).** C'est la même commande qui vérifiera aussi « Non rangé »
+(et le créera avec `--fix`), plutôt qu'une sous-commande voisine : un compte
+sans l'un ou sans l'autre relève du même contrôle d'après mise en service. À
+écrire à B1. En attendant, `inventories.get_or_create_unsorted` le recrée au
+besoin lors d'une écriture, sur le patron de `get_or_create_me`.
+
+**Relations ORM (A2, A3) : écart.** `CardCopy.deck_allocations` et
+`DeckCard.card_copy` sont retirées : depuis R20, la correspondance passe par
+`deck.inventory_id`, et aucun service ne les lisait.
+
+**Contrat (A6).** `DELETE /inventaires/{id}` rend 200 et
+`InventoryDeleteResult` (`unsorted_inventory_id`, `moved_entries`,
+`moved_copies`), pas 204. `POST /stock/transferts` rend `StockTransferResult`
+(`source`, nulle si le transfert l'a vidée, et `destination`). Le 422 « même
+rangement » de `StockTransfer` ne compare que les deux désignations reçues ; un
+identifiant et une référence client qui désignent le même rangement sont à
+refuser par le service (B1, B2). Comptes : 77 opérations sur 48 chemins, comme
+prévu.
+
+**`/sync` (A7) : écart.** Les quatre types sont joints à l'union dès A1 (au
+Lot 7, ils ne l'avaient été qu'à B3), pour que le client généré les porte quand
+C1 commencera ; en contrepartie, `POST /sync` refuse en 501 tout lot qui en
+contient un ou qui désigne un rangement, sans rien journaliser, jusqu'à B2, et
+le client les exclut de `VtesOperation` jusqu'à C1. `stock.transfer` touche une
+entrée : son genre est `card_copy` et son `inventory_id` celui de la
+destination. `inventory.create` refusera en `conflict` le nom de « Non rangé »
+plutôt que de lier la référence au rangement réservé (patron du « Moi »).
+**Lot 15 : aucun type `/sync` n'entre dans le CHECK** ; changer le rangement
+d'un deck passera par `deck.update`, comme le recommandait A3. Le Lot 14b
+(prêts) recréera le journal s'il met des prêts en file : leur forme n'étant pas
+arrêtée, l'architecte n'y a pas réservé de valeurs.
+
+**R20 (A8) : un refus de plus.** La descente est aussi refusée quand un « Non
+rangé » porte une note, saisie que rien ne reconstruirait (précédent de R19), et
+quand le journal garde un `inventory_id` qui ne désigne pas un « Non rangé »
+(trace d'un rangement supprimé depuis).
+
 ## Écrans (frontend-react)
 
 Mobile et bureau dans le même lot :
@@ -514,8 +598,8 @@ Mobile et bureau dans le même lot :
 
 | Étape | Agent | Contenu | Skills |
 | --- | --- | --- | --- |
-| A0 | orchestrateur | P1 à P9 tranchés (fait le 2026-11-29), clôture des retours d'usage à constater | `orchestration` |
-| A1 | architecte-contrat | relevé de la copie de production, listes de pictogrammes et de couleurs, modèle, R20, schémas, contrat régénéré, `docs/reference/` (modèle, contrat, routes, sync) | `modele-donnees`, `migrations-alembic`, `contrat-openapi` |
+| A0 | orchestrateur | P1 à P9 tranchés et retours d'usage clos par la demande d'ouvrir le lot : **fait le 2026-11-29** | `orchestration` |
+| A1 | architecte-contrat | relevé de la copie de production (reporté à F), listes de pictogrammes et de couleurs, modèle, R20, schémas, contrat régénéré, `docs/reference/` (modèle, contrat, routes, sync) : **fait le 2026-11-29** (cf. « Livré à A1 ») | `modele-donnees`, `migrations-alembic`, `contrat-openapi` |
 | B1 | backend-fastapi | `/inventaires` et suppression par versement, stock par rangement (A4), versement, transfert (A5), comptes et export (A9) | `fastapi-endpoint`, `tests-backend` |
 | B2 | backend-fastapi | `/sync` : quatre types, références facultatives, journal, rejeu d'une opération d'avant le lot (A7) | `fastapi-endpoint`, `tests-backend` |
 | C1 | pwa-offline | Dexie 9 et 10, rafraîchissement, surcouche, références, projection par ligne, libellés (A10) | `pwa-offline` |
@@ -526,6 +610,143 @@ Mobile et bureau dans le même lot :
 
 B1 et B2 attendent A1. C1 peut commencer dès que le contrat est régénéré ; D1
 et D2 attendent C1. E court sur la fin de B et de D.
+
+### Livré à A1 (2026-11-29)
+
+- **Chiffres de départ recomptés** avant toute modification, sur la branche à
+  `a80ebac` : 3295 tests backend collectés (3293 verts et 2 `xfail`), 71
+  opérations sur 45 chemins au contrat, 32 tables, dix-neuf révisions (tête
+  `f7a3c9e1b5d2`). Ceux de la clôture de la v1.2.2 tiennent.
+- **Relevé de la copie de production : pas fait.** L'architecte n'a pas accès
+  au VPS, et la règle des mises en service réserve à l'utilisateur et à l'agent
+  devops la copie par `scripts/compare_db.py backup`. Le dimensionnement de
+  l'essai de R20 passe donc à l'étape F, où il se fait de toute façon.
+- **Modèle** (`app/models/inventory.py`, `enums.py`, `collection.py`,
+  `sync.py`) : table `inventory` sur A1, `InventoryKind`, `InventoryIcon`
+  (32 valeurs) et `InventoryColor` (10 valeurs), constantes
+  `UNSORTED_INVENTORY_NAME`, `INVENTORY_NAME_MAX_LENGTH` (80),
+  `DEFAULT_ICON_BY_KIND` et `DEFAULT_INVENTORY_COLOR` ; `card_copy.inventory_id`
+  dans la clé ; `deck.inventory_id` avec `ck_deck_inventory_iff_not_deleted` et
+  `ix_deck_user_id_inventory_id` ; `sync_operation.inventory_id` ;
+  `SyncOperationType` élargi aux quatre types et `SyncResourceKind` au genre
+  `inventory`. Les relations `viewonly` `CardCopy.deck_allocations` et
+  `DeckCard.card_copy` sont **retirées** : la correspondance ligne ↔ entrée
+  passe désormais par `deck.inventory_id`, ce qu'une jointure de colonnes ne
+  sait plus dire, et aucun service ne les lisait (le test qui les comparait
+  vérifie maintenant la correspondance par le rangement du deck). **33 tables.**
+- **R20** `af86e280b054`
+  (`migrations/versions/20261129_af86e280b054_inventaires.py`) : crée
+  `inventory` et un « Non rangé » par compte, recrée `card_copy` (toutes les
+  entrées dans le « Non rangé » de leur compte), `deck` (« Non rangé » pour un
+  deck non supprimé, archivé compris, NULL pour un supprimé) et
+  `sync_operation` (journal recopié, `inventory_id` à NULL, CHECK élargis).
+  Montée sans garde, rendue hors ligne. Descente refusée avant toute
+  modification, chiffres à l'appui, et non rendue hors ligne. **Vingt
+  révisions.** Aucun `upgrade` lancé sur `backend/vtes.db` : seulement des
+  bases du scratchpad et celles des tests.
+- **Schémas** : `app/schemas/inventory.py` (`InventoryCreate`,
+  `InventoryUpdate`, `InventoryRead` avec `entry_count`, `copy_count`,
+  `deck_count`, `InventoryDeleteResult` avec `unsorted_inventory_id`,
+  `moved_entries`, `moved_copies`) ; `InventoryRef` dans `app/schemas/refs.py` ;
+  dans `app/schemas/collection.py`, `inventory_id` en lecture sur
+  `CardCopyRead` et `DeckRead` (pas dans `DeckCreate` ni `DeckUpdate`),
+  `inventory` facultative sur `CardCopyCreate` et `BundleDeposit`,
+  `StockTransfer` et `StockTransferResult` ; dans `app/schemas/sync.py`, les
+  quatre opérations (`LOT14_SYNC_OPERATIONS`), `StockDeleteOperation.inventory`
+  et `SyncResourceRef.inventory_id`.
+- **Routes** (`app/routers/inventories.py`, tag `inventaires` ;
+  `app/routers/stock.py`) : `/inventaires`, `/inventaires/{inventory_id}`,
+  `POST /stock/transferts`, paramètre `inventory_id` sur `GET /stock` et les
+  trois routes par clé. Contrat à **77 opérations sur 48 chemins**,
+  `contracts/openapi.json` exporté, `schema.d.ts` régénéré, `/inventaires`
+  ajouté à `API_ROUTE_PREFIXES`.
+- **Gardes provisoires** : 501 « Rangements pas encore livrés (Lot 14, étape
+  B1). » sur les six opérations et sur tout rangement explicite des routes
+  existantes (`refuse_inventory_until_b1`, `not_yet_delivered`), après la
+  session, la validation et le refus en 422 d'une `client_ref` en ligne
+  (`services/refs.inventory_id_of`). `POST /sync` rend 501 (étape B2) pour un
+  lot qui contient un type du Lot 14 ou désigne un rangement
+  (`refuse_inventories_until_b2`), avant le verrou, sans rien appliquer ni
+  journaliser. **À retirer à B1 et B2**, avec
+  `test_each_inventory_route_or_parameter_is_not_delivered_yet` et
+  `test_sync_is_not_delivered_yet_for_inventories_and_writes_nothing`.
+- **Adaptation minimale des services**, tout ce qui existait visant « Non
+  rangé » : `app/services/inventories.py` (`get_unsorted`,
+  `get_or_create_unsorted`, `unsorted_id`) ; `auth.create_account` crée « Non
+  rangé » dans la transaction du compte (inscription et
+  `manage_accounts.py create`) ; `stock.get_copy` lit l'entrée de « Non rangé »
+  par sous-requête (une lecture ne crée rien), `create_copy` et
+  `deposit_bundle` y rangent ; `decks.create_deck` pose « Non rangé » (tous les
+  chemins de création passent par lui : création, duplication, import VDB,
+  page publique), `delete_deck` efface `inventory_id` ; l'entrée qu'une ligne
+  consomme ou acquiert est celle du rangement du deck (`_deck_copy`,
+  `_acquire`) ; `/sync` vise « Non rangé » pour `stock.upsert`.
+  `allocated_real` et `proxies_allocated` sont inchangés : ils somment tous les
+  decks du compte, ce qui vaut la somme par rangement tant que tous puisent
+  dans « Non rangé ».
+- **Export du compte** : `inventory` figure dans `PENDING_EXPORT_TABLES` de
+  `test_lot12_account_export.py` ; B1 la verse dans `EXPORTED_TABLES`.
+- **Front, hors `apiRoutes.ts` et du client** : `VtesOperation`
+  (`src/offline/vtes/types.ts`) exclut les quatre types jusqu'à C1, ce qui
+  garde intacts les contrôles d'exhaustivité de `describeOperation.ts`,
+  `overlay.ts` et `references.ts`, qui faisaient échouer `tsc` dès la
+  régénération ; `CREATION_BINDINGS` s'indexe par tout type du contrat, pour
+  que `transport.ts` lise un verdict de n'importe quel type. Aucun écran
+  touché.
+- **Tests** : `backend/tests/test_lot14_contract.py` (60) ; section « Lot 14 »
+  de `test_migrations.py` (28 : règles de la tête, deux comptes et deux
+  rangements pour la même entrée, identifiant jamais réattribué, journal,
+  montée sur base peuplée sans perte et disponibilités identiques, descente
+  qui rend le DDL de R19 au caractère près, cinq refus de descente et celui
+  d'un deck rangé ailleurs, aller-retour, rendu hors ligne de la montée, refus
+  hors ligne de la descente) ; six routes de plus dans la matrice
+  d'autorisation ; compteurs de tables, d'opérations, de types `/sync` et de
+  révisions mis à jour ; fabriques `make_copy` et `make_deck` et nouvelle
+  `unsorted_inventory_id` dans `tests/helpers.py` ; lignes `card_copy` et
+  `deck` écrites à la main dans une dizaine de tests et une trentaine
+  d'insertions SQL à la tête de `test_migrations.py` complétées de leur
+  rangement (`add_account` crée le « Non rangé » du compte dès que la table
+  existe), deux tests de CHECK resserrés sur le nom de leur contrainte, que
+  le nouveau CHECK du deck aurait sinon fait passer pour une autre raison ;
+  `test_schemas_write.py` couvre les nouveaux schémas d'écriture (17 cas de
+  plus par son paramétrage).
+- **Vérifications à la fin d'A1** : `ruff check` propre ; pytest complet,
+  **3404 verts et 2 `xfail`** (3406 collectés, 111 de plus qu'au départ : 60
+  du contrat, 28 de migration, 6 de la matrice, 17 du paramétrage de
+  `test_schemas_write.py`) ; pytest sous couverture puis CRAP back sur 538
+  fonctions, aucune au-dessus de 30 (pire 21), aucune régression par rapport
+  à la référence ; `export_openapi.py --check` à jour ; `alembic check` sans
+  dérive sur une base du scratchpad montée à la tête, descente vers R19 au DDL
+  identique, montée rendue hors ligne ; côté front, `npm run lint`,
+  `tsc -p tsconfig.app.json` et `npm run typecheck:tests` propres, tests
+  vitest du contrat, des routes et des références (`apiRoutes`, `routes`,
+  `api-client`, `barrel`, `vtesReferences`, `vtesTransport`,
+  `coreReferences`) verts, 77 sur 8 fichiers ; la suite vitest complète n'a
+  pas été relancée (seuls des types ont changé côté client) ;
+  `check-docs-links.mjs` propre.
+- **Ce qui reste à B1** : `services/inventories.py` complet (liste avec
+  compteurs, création avec pictogramme et couleur par défaut, unicité par
+  `fold_text`, modification avec les règles de « Non rangé », suppression par
+  versement en une transaction, notes rapprochées) ; le rangement en paramètre
+  **obligatoire** de chaque fonction de `services/stock.py` (A4), résolu et
+  vérifié par compte (404) depuis le paramètre de requête ou l'`InventoryRef`
+  ; `allocated_real` et `proxies_allocated` bornés aux decks qui puisent dans
+  le rangement (jointure sur `deck`) ; `list_stock` filtré par `inventory_id` ;
+  le transfert (A5) ; retrait des gardes 501 de B1 ; `check-me` étendu à « Non
+  rangé » (choix d'A1 : la même commande, plutôt qu'une sous-commande voisine)
+  ; export du compte (`inventory` et le rangement de chaque entrée,
+  `format_version` à relever) ; recensement des lectures qui somment le stock
+  (A9).
+- **À B2** : les quatre types dans `services/sync.py`, résolution des
+  `InventoryRef` par `/sync` (`inventory_id_of` avec `allow_client_ref=True`,
+  puis chargement par compte), `inventory_id` posé au journal et dans
+  `SyncResourceRef` pour `stock.*`, `bundle.deposit`, `inventory.*` et
+  `stock.transfer`, upsert par nom d'`inventory.create` (refus du nom de « Non
+  rangé »), `not_found` pour un rangement supprimé, retrait de
+  `refuse_inventories_until_b2`.
+- **À C1** : retirer l'exclusion de `VtesOperation`, puis tout ce que `tsc`
+  désigne alors (surcouche, références, libellés), Dexie 9 et 10, projection
+  par ligne (A10).
 
 ## Tests attendus
 

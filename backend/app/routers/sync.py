@@ -15,6 +15,7 @@ commun à toutes les écritures, n'a rien appliqué non plus.
 """
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 
 from app.db.locking import WriteLockTimeout
 from app.routers.common import (
@@ -25,10 +26,33 @@ from app.routers.common import (
     CurrentUser,
     DbSession,
 )
-from app.schemas.sync import SyncRequest, SyncResult
+from app.routers.inventories import not_yet_delivered
+from app.schemas.sync import LOT14_SYNC_OPERATIONS, SyncRequest, SyncResult
 from app.services import sync
 
 router = APIRouter(tags=["sync"])
+
+
+def _designates_an_inventory(operation: BaseModel) -> bool:
+    """Vrai pour un type du Lot 14, ou une opération qui nomme un rangement."""
+    if isinstance(operation, LOT14_SYNC_OPERATIONS):
+        return True
+    data = getattr(operation, "data", None)
+    return (
+        getattr(operation, "inventory", None) is not None
+        or getattr(data, "inventory", None) is not None
+    )
+
+
+def refuse_inventories_until_b2(payload: SyncRequest) -> None:
+    """Garde provisoire de l'étape A1 du Lot 14 : les quatre types et le
+    rangement facultatif des opérations de collection sont au contrat, leur
+    application vient à l'étape B2. Un lot qui en porte un est refusé en 501
+    **avant** la prise du verrou : rien n'est appliqué ni journalisé, le client
+    peut le renvoyer tel quel plus tard. Un lot d'avant le lot passe comme
+    avant. À retirer à B2."""
+    if any(_designates_an_inventory(operation) for operation in payload.operations):
+        raise not_yet_delivered("B2")
 
 
 @router.post(
@@ -65,6 +89,7 @@ def sync_operations(
     # lot, exclusive, est ouverte par le service sur sa propre connexion. Le
     # compte est résolu (et la session vérifiée) avant la prise du verrou
     # d'écriture, jamais pendant le lot (Lot 6, `docs/lots/06-comptes/decisions.md`).
+    refuse_inventories_until_b2(payload)
     try:
         return sync.apply_batch(db.get_bind(), payload, user.id)
     except WriteLockTimeout as error:

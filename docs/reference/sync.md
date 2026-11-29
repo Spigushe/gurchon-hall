@@ -910,3 +910,62 @@ La note par ligne de la table ne change pas la forme de `game.create` ni de
 `game.update` : `notes` existait sur chaque ligne (`ParticipationCreate`) depuis
 le Lot 7, seul l'écran qui l'écrit est nouveau. Le nom à afficher se règle par
 `PATCH /moi`, en ligne, hors file.
+
+
+## Lot 14 : rangements et transfert (contrat posé à l'étape A1)
+
+Le Lot 14 (`docs/lots/14-inventaires/plan.md`, A7) range la collection : une
+entrée de stock appartient à un rangement (`inventory`), et « Non rangé » est le
+rangement réservé de chaque compte, où R20 met toute la collection d'avant le
+lot. Cette section décrit le contrat livré à l'étape A1 ; son application est à
+l'étape B2, et le client ne produit les nouveaux types qu'à l'étape C1.
+
+**Quatre types de plus**, entrés dans le CHECK du journal par R20 (24 en tout),
+pour ne recréer `sync_operation` qu'une fois :
+
+| Type | Charge utile | Effet attendu à B2 |
+| --- | --- | --- |
+| `inventory.create` | `client_ref` obligatoire, `data: InventoryCreate` | crée un rangement ; upsert par nom (casse et accents ignorés) comme `player.create` et `venue.create`, la référence étant liée au rangement existant ; un nom qui est celui de « Non rangé » est refusé en `conflict` plutôt que lié |
+| `inventory.update` | `inventory: InventoryRef`, `data: InventoryUpdate` | comme `PATCH /inventaires/{id}` ; sur « Non rangé », seules les notes |
+| `inventory.delete` | `inventory: InventoryRef` | verse le contenu dans « Non rangé » puis supprime, en une opération ; `conflict` pour « Non rangé » |
+| `stock.transfer` | `data: StockTransfer` | un **delta**, comme `bundle.deposit` : la clé d'idempotence empêche de le compter deux fois ; `conflict` au-delà du disponible à la source |
+
+**Le rangement facultatif des opérations de collection.** `stock.upsert` (par
+`data.inventory`, puisque `data` est `CardCopyCreate`), `stock.delete`
+(`inventory`) et `bundle.deposit` (`data.inventory`) gagnent une `InventoryRef`
+**facultative** : omise, elle vaut « Non rangé ». C'est l'écart voulu avec le
+Lot 4 (D4, « pas de compatibilité avec l'ancienne file ») : un téléphone peut
+avoir une file en attente au moment de la mise en service, et une opération
+saisie avant le lot se rejoue là où elle aurait porté. Son empreinte ne change
+pas, `fingerprint` ne lisant que les champs fournis
+(`test_an_operation_saved_before_the_lot_keeps_its_fingerprint`).
+
+**Références client.** `InventoryRef` vaut `{"inventory_id": n}` ou
+`{"client_ref": "…"}`, exactement l'un des deux. Le genre `inventory` entre
+dans `SyncResourceKind` et dans la résolution par genre de `services/refs.py`
+(colonne `sync_operation.inventory_id`), si bien qu'une référence de rangement
+ne se résout jamais en deck. Une opération qui vise un rangement supprimé
+entre-temps par un autre appareil rendra `not_found` (identifiants jamais
+réattribués, `AUTOINCREMENT`).
+
+**Ce que le verdict rend.** `SyncResourceRef.inventory_id` : le rangement
+lui-même pour `inventory.*` (genre `inventory`), celui de l'entrée pour
+`stock.upsert`, `stock.delete` et `bundle.deposit`, la destination pour
+`stock.transfer` (genre `card_copy`). Nul pour toute opération journalisée
+avant R20, que la révision recopie à l'identique, `inventory_id` à NULL.
+
+**Garde provisoire, jusqu'à l'étape B2.** Les quatre types sont joints à
+`AnySyncOperation` dès A1, pour que le contrat et le client généré les portent
+quand l'étape C1 commencera, à l'inverse du Lot 7 où ils l'avaient été à B3. En
+contrepartie, `POST /sync` refuse en **501** « Rangements pas encore livrés
+(Lot 14, étape B2). » tout lot qui contient l'un d'eux ou qui désigne un
+rangement dans une opération de collection. Le refus passe après la session et
+la validation, avant le verrou : rien n'est appliqué ni journalisé, et le lot
+reste renvoyable tel quel. Un lot d'avant le lot passe comme avant, et ses
+`stock.*` et `bundle.deposit` atterrissent dans « Non rangé ». Côté client,
+`VtesOperation` exclut les quatre types jusqu'à C1 (`frontend/src/offline/vtes/types.ts`).
+
+**Pas de type pour le Lot 15.** Changer le rangement d'un deck passera par
+`deck.update` (`DeckUpdate.inventory`, à poser au Lot 15) : aucun type nouveau
+n'est à prévoir dans le CHECK. Le Lot 14b (prêts) en ajoutera s'il les met en
+file, au prix d'une nouvelle recréation du journal.

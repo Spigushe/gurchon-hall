@@ -17,7 +17,7 @@ from app.schemas.collection import DeckCreate, DeckUpdate
 from app.services import decks
 from app.services.errors import ConflictError
 from tests.auth_helpers import make_account
-from tests.helpers import default_user_id, make_deck
+from tests.helpers import default_user_id, make_deck, unsorted_inventory_id
 
 
 @pytest.fixture
@@ -58,7 +58,9 @@ def deleted(db, name, discriminator, user_id=None):
 
 
 def fill_name(db, user_id, name, *, skipping=(), deleted_at=None):
-    """Prend tous les discriminants du nom, sauf ceux de `skipping`."""
+    """Prend tous les discriminants du nom, sauf ceux de `skipping`. Un deck
+    vivant puise dans « Non rangé » (Lot 14), un deck supprimé dans aucun."""
+    inventory_id = None if deleted_at else unsorted_inventory_id(db, user_id)
     db.execute(
         insert(Deck),
         [
@@ -67,6 +69,7 @@ def fill_name(db, user_id, name, *, skipping=(), deleted_at=None):
                 "name": name,
                 "discriminator": f"{n:04d}",
                 "deleted_at": deleted_at,
+                "inventory_id": inventory_id,
             }
             for n in range(1, 10_000)
             if f"{n:04d}" not in skipping
@@ -118,7 +121,7 @@ def test_the_only_free_discriminator_is_the_one_attributed(db, user_id):
     db.execute(
         Deck.__table__.update()
         .where(Deck.name == "Plein", Deck.discriminator < "5000")
-        .values(deleted_at=datetime.now(UTC))
+        .values(deleted_at=datetime.now(UTC), inventory_id=None)
     )
     db.commit()
 

@@ -6,8 +6,25 @@ export type ApiClient = Client<paths>;
 
 type Schemas = components["schemas"];
 
+/**
+ * Les quatre types `/sync` du Lot 14 (rangements et transfert), au contrat
+ * depuis l'étape A1 mais pas encore produits par la file : le serveur les
+ * refuse en 501 jusqu'à l'étape B2, et la couche hors ligne (surcouche,
+ * références, libellés) les prend en charge à l'étape C1. Les retirer de
+ * l'union garde ses contrôles d'exhaustivité tels quels ; **C1 supprime cette
+ * exclusion**, et `tsc` désigne alors chaque endroit à compléter.
+ */
+type NotYetQueuedOperationType =
+  | "inventory.create"
+  | "inventory.update"
+  | "inventory.delete"
+  | "stock.transfer";
+
 /** Une opération du contrat `POST /sync`, union discriminée par `type`. */
-export type VtesOperation = Schemas["SyncRequest"]["operations"][number];
+export type VtesOperation = Exclude<
+  Schemas["SyncRequest"]["operations"][number],
+  { type: NotYetQueuedOperationType }
+>;
 export type VtesOperationType = VtesOperation["type"];
 export type OperationOf<T extends VtesOperationType> = Extract<VtesOperation, { type: T }>;
 

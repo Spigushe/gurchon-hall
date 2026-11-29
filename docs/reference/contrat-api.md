@@ -1,6 +1,7 @@
 # Contrat d'API
 
-> Statut : référence, état en v1.2.2 (contrat 1.2.2, 71 opérations sur 45 chemins)
+> Statut : référence, état en v1.2.2 (contrat 1.2.2, 71 opérations sur 45 chemins) ;
+> Lot 14 en cours sur `lot14-inventaires` : 77 opérations sur 48 chemins, six gardées en 501 jusqu'à l'étape B1
 > Lot : contrat posé au Lot 1, conventions au Lot 2, puis chaque lot qui ajoute une route
 > Voir aussi : [routes.md](routes.md) (suivi route par route), [sync.md](sync.md), [modele-donnees.md](modele-donnees.md), CLAUDE.md §7, `contracts/openapi.json`
 
@@ -35,12 +36,14 @@ Rôle de chacune :
 | `GET /cartes`, `GET /cartes/{id}` | recherche (`q`, `category`, `clan_id`, `limit`, `offset`) et fiche complète du catalogue, en lecture seule ; chaque carte porte `card_set_ids` (ses impressions) et `latest_card_set_id` (sa dernière version, `docs/lots/04-inventaire/decisions.md`). Depuis le lot Chercher, la liste rend `CardSearchItem` : tout ce que les filtres hors ligne demandent (secte, types et disciplines dans un ordre stable, texte, coûts, prérequis, dates de légalité, exigence lue en `required_sects`, `required_titles`, `requires_titled`, `requires_non_titled`, `other_requirements`) et les noms traduits (`translated_names`) ; la fiche gagne l'exigence |
 | `GET /extensions` | liste des extensions du catalogue, marqueur `is_placeholder` compris (Lot 4) |
 | `GET /bundles`, `GET /bundles/{id}` | produits et leur contenu (carte × exemplaires) |
-| `POST /bundles/{id}/stock` | verse le contenu d'un produit dans le stock (`language_code`, `count`), chaque carte sous l'extension du produit ; 409 si un total dépasserait le plafond entier |
+| `POST /bundles/{id}/stock` | verse le contenu d'un produit dans le stock (`language_code`, `count`, et depuis le Lot 14 `inventory`, une `InventoryRef` facultative, « Non rangé » si elle est omise), chaque carte sous l'extension du produit ; 409 si un total dépasserait le plafond entier |
 | `GET/POST /langues` | liste ouverte des langues ; lecture publique, ajout réservé au rôle `admin` (403 pour un compte `user`, Lot 6) |
-| `GET/POST /stock`, `GET/PATCH/DELETE /stock/{card_id}/{language_code}/{card_set_id}` | collection, une entrée par carte, langue et extension ; filtre `card_set_id` sur la liste ; 404 pour une extension où la carte n'a pas été imprimée |
+| `GET/POST /stock`, `GET/PATCH/DELETE /stock/{card_id}/{language_code}/{card_set_id}` | collection, une entrée par carte, langue et extension ; filtre `card_set_id` sur la liste ; 404 pour une extension où la carte n'a pas été imprimée. Depuis le Lot 14, une entrée appartient aussi à un rangement : `CardCopyRead.inventory_id` ; paramètre de requête facultatif `inventory_id` sur les trois routes par clé (« Non rangé » s'il est omis) et filtre `inventory_id` sur la liste (tous les rangements sinon) ; `CardCopyCreate.inventory`, `InventoryRef` facultative. Les chemins ne changent pas : un appel d'avant le lot vise « Non rangé », où se trouvait toute la collection |
+| `GET/POST /inventaires`, `GET/PATCH/DELETE /inventaires/{inventory_id}` (`listInventories`, `createInventory`, `getInventory`, `updateInventory`, `deleteInventory`) | Lot 14. Rangements du compte (`InventoryRead` : `id`, `name`, `kind`, `icon`, `color`, `notes`, compteurs `entry_count`, `copy_count`, `deck_count`, horodatages), « Non rangé » en tête ; création (`InventoryCreate` : `name`, `kind` parmi `binder`, `box`, `drawer`, `other`, `unsorted` refusé en 422, `icon` et `color` facultatifs, ceux du genre et `violet` sinon), 409 pour un nom pris, casse et accents ignorés ; `InventoryUpdate` partiel, 409 sur « Non rangé » pour tout autre champ que `notes` ; suppression qui verse le contenu dans « Non rangé » et rend `InventoryDeleteResult` (`unsorted_inventory_id`, `moved_entries`, `moved_copies`), 409 pour « Non rangé ». **501 jusqu'à l'étape B1** |
+| `POST /stock/transferts` (`transferStock`) | Lot 14. Transfert d'exemplaires d'un rangement à un autre (`StockTransfer` : `source`, `destination` en `InventoryRef`, carte, langue, extension, `quantity` ≥ 1), un delta ; rend `StockTransferResult` (`source`, nulle si vidée et supprimée, `destination`) ; 404, 409 au-delà du disponible à la source, 422 si source et destination sont le même rangement. **501 jusqu'à l'étape B1** |
 | `GET /decks` | liste filtrée par `state` (`active` par défaut, `archived`, `all`), `status` et `q` ; tri nom puis discriminant. Les decks supprimés n'y figurent jamais |
 | `POST /decks` | crée un deck, avec son autorisation de proxy (`proxy_allowed`, faux par défaut) ; le discriminant est tiré par le serveur, jamais fourni par le client ; depuis le Lot 8, `archetype` est un des six codes de `DeckArchetype` ou nul (422 sinon, sans repli de casse), dans `DeckCreate`, `DeckUpdate` et `DeckRead` ; depuis le Lot 9, `vdb_deck_id` facultatif dans `DeckCreate` (même motif que la route VDB, 422 sinon), obligatoire et nullable dans `DeckRead`, absent de `DeckUpdate` (ni lien après coup, ni « délier ») |
-| `GET /decks/{id}` | deck et composition ; un deck supprimé se lit encore, en lecture seule, depuis sa decklist figée |
+| `GET /decks/{id}` | deck et composition ; depuis le Lot 14, `DeckRead.inventory_id` dit d'où le deck puise (« Non rangé » pour tout deck non supprimé, nul pour un deck supprimé), en lecture seule : `DeckCreate` et `DeckUpdate` ne le portent pas avant le Lot 15 ; un deck supprimé se lit encore, en lecture seule, depuis sa decklist figée |
 | `PATCH /decks/{id}` | modification partielle, `proxy_allowed` compris (409 s'il est retiré à un deck qui joue des proxies), et archivage ou désarchivage par le champ `archived` (`true` / `false`) |
 | `DELETE /decks/{id}` | suppression **logique**, réservée à un deck archivé |
 | `GET /decks/{id}/legalite` | verdict daté (`evaluated_on`) : les cinq règles de [regles-vtes.md](regles-vtes.md), les seuils, les groupes de crypt, les cartes bannies et pas encore légales, et `issues` en clair |
@@ -61,7 +64,7 @@ Rôle de chacune :
 | `GET/POST /tournois`, `GET/PATCH/DELETE /tournois/{id}` | Lot 7. Liste (`q`, `from`, `to`) avec mon bilan (`my_summary` : GW et VP des préliminaires, rondes jouées, VP et GW de finale) ; détail avec mes parties et `admissible_final_decks` ; 422 multi-deck à un niveau de championnat ou classement contredit, 409 si le passage en mono ou un changement de règle de finale contredit les parties ; suppression refusée (409) tant qu'il contient des parties |
 | `GET/POST /parties`, `GET/PATCH/DELETE /parties/{id}` | Lot 7. Liste filtrée (`tournament_id`, `casual`, `deck_id`, `venue_id`, `from`, `to`), avec ma ligne en résumé (`me`) et `tournament_name` ; création avec la table complète, qui contient exactement une ligne du « Moi » ; suppression physique. Depuis le Lot 8 : chaque ligne rend `deck_version_id` et `deck_version_number` (jamais écrits par le client), une ligne d'adversaire peut omettre `player` et porter `opponent_deck_name`, `opponent_deck_archetype`, `opponent_clan_id` ; `GameUpdate.refreeze_decklists` refige la liste courante (sur tout le tournoi pour ce deck) ; `TournamentDetailRead.deck_versions` donne, par deck joué, sa version et la partie qui l'a figée |
 | `PUT /parties/{id}/participations` (`replaceGameParticipations`) | Lot 7. Remplace la table entière (`GameTableReplace`) : pas de verbe par participation |
-| `POST /sync` | lot d'opérations idempotentes de la file offline (vingt types : `stock.upsert/delete`, `deck.create/update/delete`, `deck_card.upsert/delete`, `bundle.deposit`, et depuis le Lot 7 `player.*`, `venue.*`, `tournament.*`, `game.*` en `create/update/delete`), avec `card_set_id` obligatoire partout où figure `language_code` depuis le Lot 4 ; un verdict par opération, jamais une bascule en bloc du lot. Détail dans [sync.md](sync.md) |
+| `POST /sync` | lot d'opérations idempotentes de la file offline (vingt types : `stock.upsert/delete`, `deck.create/update/delete`, `deck_card.upsert/delete`, `bundle.deposit`, et depuis le Lot 7 `player.*`, `venue.*`, `tournament.*`, `game.*` en `create/update/delete` ; vingt-quatre au contrat depuis le Lot 14, avec `inventory.create/update/delete` et `stock.transfer`, refusés en 501 jusqu'à l'étape B2), avec `card_set_id` obligatoire partout où figure `language_code` depuis le Lot 4 ; un verdict par opération, jamais une bascule en bloc du lot. Détail dans [sync.md](sync.md) |
 
 Les routes `/decks/{id}/archiver` et `/decks/{id}/restaurer` n'existent pas :
 l'archivage passe par le `PATCH`, seul point d'entrée de la modification d'un deck.
@@ -73,7 +76,7 @@ l'archivage passe par le `PATCH`, seul point d'entrée de la modification d'un d
   `GET /comptes-rendus/{token}` et `GET /comptes-rendus/{token}/versions/{number}`,
   `POST /inscription` et `POST /connexion`. `POST /deconnexion` accepte une session
   sans l'exiger (204 toujours).
-- Sous session : toutes les autres, soit 58 opérations, toutes dans la matrice
+- Sous session : toutes les autres, soit 64 opérations depuis le Lot 14 (58 avant), toutes dans la matrice
   d'autorisation (`backend/tests/test_lot6_authorization_matrix.py`,
   `_PROTECTED_ROUTES`).
 - Cookie `HttpOnly`, `Secure`, `SameSite=Lax` (`__Host-gurchon_session` ;
@@ -111,14 +114,24 @@ ou une référence inconnue (`not_found`), jamais comme un `replayed` ou un
 
 Toute écriture de la pratique désigne une autre ressource par
 une référence, jamais par un identifiant nu : `DeckRef`, `PlayerRef`, `VenueRef`,
-`TournamentRef`, `GameRef` valent `{"x_id": n}` ou `{"client_ref": "…"}`, jamais les
+`TournamentRef`, `GameRef` et, depuis le Lot 14, `InventoryRef` valent `{"x_id": n}` ou `{"client_ref": "…"}`, jamais les
 deux, et la ligne du « Moi » s'écrit `{"me": true}` (`backend/app/schemas/refs.py`).
 Les opérations `/sync` reprennent ainsi la charge utile de la route telle quelle. Une
 `client_ref` envoyée à une route en ligne rend 422 : seule `/sync` connaît les
 références client. Les schémas ne vérifient que la forme (bornes de champ) ; les règles
 de table, de ronde, de score, de niveau et de classement sont au service, pour qu'un
 refus par `/sync` soit le verdict d'une seule opération et non un 422 du lot entier.
-Détail dans [sync.md](sync.md), section « Lot 7 ».
+Détail dans [sync.md](sync.md), section « Lot 7 ». `InventoryRef` est **facultative**
+partout où elle apparaît (`CardCopyCreate`, `BundleDeposit`, `stock.delete`) : omise,
+elle vaut « Non rangé », si bien qu'une écriture d'avant le Lot 14 garde son sens.
+
+**Gardes provisoires du Lot 14 (étape A1).** Les six opérations nouvelles et tout
+rangement explicite d'une route existante (paramètre `inventory_id`, `inventory` dans
+un corps) rendent 501 « Rangements pas encore livrés (Lot 14, étape B1). », après la
+session, la validation et le refus en 422 d'une `client_ref` ; `POST /sync` rend 501
+(étape B2) pour un lot qui contient un type du Lot 14 ou désigne un rangement, avant
+le verrou, sans rien appliquer ni journaliser. Le 501 n'est pas déclaré au contrat,
+comme au Lot 13 : il disparaît à B1 et B2.
 
 ## Erreurs
 

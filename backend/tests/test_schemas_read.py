@@ -363,6 +363,7 @@ def test_deck_read_exposes_the_deletion_instant(db, world):
     assert DeckRead.model_validate(world.deck).deleted_at is None
 
     world.deck.deleted_at = datetime(2026, 3, 1, 12, 0)
+    world.deck.inventory_id = None  # un deck supprimé ne puise nulle part (Lot 14)
     db.commit()
     read = DeckRead.model_validate(world.deck)
     # Stocké naïf, relu comme un instant UTC explicite (cf. `ReadModel`).

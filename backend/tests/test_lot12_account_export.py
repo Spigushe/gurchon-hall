@@ -65,6 +65,10 @@ EXCLUDED_TABLES = {
     "auth_session",  # les sessions : un secret, pas une donnée de l'utilisateur
     "sync_operation",  # le journal : technique, volumineux, sans valeur lisible
 }
+# Table privée du Lot 14, au modèle depuis l'étape A1 et exportée à B1 (A9 de
+# `docs/lots/14-inventaires/plan.md`) : à verser dans `EXPORTED_TABLES` à ce
+# moment, avec le rangement de chaque entrée de collection.
+PENDING_EXPORT_TABLES = {"inventory"}
 # Tables privées sans `user_id`, lues à travers leur deck (ou leur lien, Lot 13).
 EXPORTED_THROUGH_DECK = {
     "deleted_deck_card",
@@ -481,7 +485,7 @@ def test_every_private_table_is_exported_or_excluded_on_purpose():
     with_owner = {
         table.name for table in Base.metadata.sorted_tables if "user_id" in table.c
     }
-    assert with_owner == EXPORTED_TABLES | EXCLUDED_TABLES, (
+    assert with_owner == EXPORTED_TABLES | EXCLUDED_TABLES | PENDING_EXPORT_TABLES, (
         "Une table privée a été ajoutée ou retirée : l'exporter dans "
         "app/services/account_export.py, ou l'exclure par décision écrite "
         "(docs/lots/12-consolidation/plan.md, A4), puis mettre ce test à jour."

@@ -146,6 +146,7 @@ def test_an_applied_operation_answers_with_its_verdict(api, world, spare):
         "venue_id": None,
         "tournament_id": None,
         "game_id": None,
+        "inventory_id": None,
     }
     assert result["processed_at"].endswith("Z")
     assert body["synced_at"].endswith("Z")

@@ -21,6 +21,7 @@ from tests.helpers import (
     make_card,
     make_copy,
     make_deck,
+    unsorted_inventory_id,
 )
 
 MAX_INT = 2**31 - 1
@@ -81,7 +82,10 @@ def free(db, card, language="EN", *, card_set_id):
     """Exemplaires réels encore disponibles pour l'entrée (carte, langue, extension)."""
     db.rollback()  # fin de la transaction courante : on relit la base
     user_id = default_user_id(db)
-    copy = db.get(CardCopy, (user_id, card.id, language, card_set_id))
+    copy = db.get(
+        CardCopy,
+        (user_id, unsorted_inventory_id(db, user_id), card.id, language, card_set_id),
+    )
     return copy.quantity_owned - stock.allocated_real(
         db, user_id, card.id, language, card_set_id
     )
