@@ -1,5 +1,9 @@
 # Lot Chercher : recherche dans le catalogue, hors ligne
 
+> Statut : clos le 2026-11-06
+> Lot : Chercher
+> Voir aussi : [lot-chercher-brief.md](lot-chercher-brief.md), [design-handoff/CHERCHER.md](design-handoff/CHERCHER.md)
+
 Statut : A0 close le 2026-11-03 : propositions tranchées ; E0, D1a, D1b et A1
 livrées le même jour ; neuf précisions tranchées après A1 ; B1 livrée le
 2026-11-05, essai de mise en service sur copie compris ; C1a, C1b et E1

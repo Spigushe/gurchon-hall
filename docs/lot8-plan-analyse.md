@@ -1,5 +1,9 @@
 # Lot 8 — Analyse : plan d'implémentation
 
+> Statut : clos le 2026-11-13
+> Lot : 8 — Analyse
+> Voir aussi : [design-handoff/LOT8.md](design-handoff/LOT8.md)
+
 Statut : **A0 close le 2026-11-08 ; A1 et A2 livrées le 2026-11-08, B1 et B2
 le 2026-11-12** (modèles et R13, `ac6cda5ad252`, puis schémas et contrat, puis
 gel des versions, deck adverse et route des versions, puis tests `/sync`, cf.

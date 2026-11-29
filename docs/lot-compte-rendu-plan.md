@@ -1,5 +1,9 @@
 # Lot Compte-rendu de tournoi (v1.2.1) : plan d'implémentation
 
+> Statut : clos le 2026-11-27 — v1.2.1 en production depuis le 2026-11-26
+> Lot : Compte-rendu de tournoi (v1.2.1)
+> Voir aussi : [design-handoff/COMPTE-RENDU.md](design-handoff/COMPTE-RENDU.md), [v1.2.2-plan.md](v1.2.2-plan.md)
+
 Statut : **ouvert le 2026-11-23, P1 à P12 tranchées le même jour (A0),
 handoff d'impression reçu le même jour, A1 à E livrées le 2026-11-23 sur la
 branche `issue71-compte-rendu`** (cf. « Livré le 2026-11-23 »), commitées le

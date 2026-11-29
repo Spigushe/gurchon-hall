@@ -1,5 +1,9 @@
 # Prendre au stock : remplacer les proxies d'un deck par ses propres cartes
 
+> Statut : proposition — tranchée le 2026-11-23 sauf P6, rattachée au Lot 15
+> Lot : 15 — Decks par inventaire
+> Voir aussi : [lot-inventaires-plan.md](lot-inventaires-plan.md)
+
 Piste ouverte le 2026-11-23, à la suite d'une question de l'utilisateur : « y
 a-t-il une option pour mettre les cartes de sa collection dans le deck sans
 avoir à tout ressaisir ? ». Ce plan dit ce que ferait l'action, ce qu'elle

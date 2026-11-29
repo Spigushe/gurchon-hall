@@ -1,5 +1,9 @@
 # Refus « Deck inconnu » après la suppression d'un deck qui avait des lignes en attente
 
+> Statut : clos — soldé le 2026-10-01
+> Lot : 5c
+> Voir aussi : [../lot5c-plan-design.md](../lot5c-plan-design.md)
+
 Constaté le 2026-10-01 pendant l'audit du Lot 5c, par qa-tests, dans un parcours
 Playwright exploratoire (script jetable, hors suite versionnée) joué contre un vrai
 back sur base éphémère. Une opération est ressortie refusée, avec ce message :

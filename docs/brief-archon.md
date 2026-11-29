@@ -1,5 +1,9 @@
 # Brief : synchronisation d'un tournoi depuis Archon
 
+> Statut : proposition — non commencé, faisabilité à évaluer à l'ouverture
+> Lot : Synchronisation Archon (v2.x, conditionnelle)
+> Voir aussi : [roadmap-v2-proposition.md](roadmap-v2-proposition.md), CLAUDE.md §12
+
 Souhait de l'utilisateur du 2026-11-02, exprimé pendant l'étape F du Lot 7 :
 récupérer depuis Archon (archon.vekn.net) les informations des tournois auxquels
 il participe. Ce brief garde la forme voulue et ce que l'exploration de l'API a

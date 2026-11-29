@@ -1,5 +1,9 @@
 # Lot 5c — symétrie mobile / bureau : brief d'intention et de méthode
 
+> Statut : clos — Lot 5c livré
+> Lot : 5c — Symétrie mobile / bureau
+> Voir aussi : [lot5bis-plan-design.md](lot5bis-plan-design.md)
+
 Ce document ouvre un lot qui n'a pas encore d'objet précis, et c'est voulu. Le Lot 5 a
 livré la passe mobile du système Nocturne, le Lot 5bis livre la passe bureau ; le Lot 5c
 vient après les deux pour regarder le résultat d'ensemble et répondre à une seule

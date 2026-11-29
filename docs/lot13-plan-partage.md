@@ -1,5 +1,9 @@
 # Lot 13 — Partage (v1.2) : plan d'implémentation
 
+> Statut : clos le 2026-11-23 — v1.2.0 en production depuis le 2026-11-22
+> Lot : 13 — Partage (v1.2)
+> Voir aussi : [lot9-plan-import-vdb.md](lot9-plan-import-vdb.md)
+
 Statut : **proposé le 2026-11-20, P1 à P10 tranchées le même jour (A0)**,
 décisions de conception reprises en conséquence ; **A1, B1, B2, C1 et D1 à
 D6 livrées les 2026-11-20 et 21** (cf. « Livré à … » et les deux sections

@@ -1,5 +1,9 @@
 # Lot 4b — une ligne de deck 100 % proxy ne peut jamais s'écrire
 
+> Statut : clos — corrigé par la révision `f3a91c47b2de` (correction hors lot du 2026-09-29)
+> Lot : après le Lot 5
+> Voir aussi : [../lot4b-acquisition-depuis-deck.md](../lot4b-acquisition-depuis-deck.md)
+
 Constaté le 2026-09-29 sur l'écran Synchronisation : 19 opérations refusées sur
 le deck « Banu Princes », toutes avec le même message :
 
@@ -40,7 +44,7 @@ et la borne :
 ```python
 added = max(real_after - real_before, 0)
 if acquired > added:
-    raise InvalidRequestError(...)   # 422 / `invalid` par /sync
+    raise InvalidRequestError(...)  # 422 / `invalid` par /sync
 ```
 
 Pour une ligne neuve où `quantity == proxy_quantity` (tout en proxy), `added`

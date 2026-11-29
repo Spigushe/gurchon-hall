@@ -1,5 +1,9 @@
 # Lot 4 — inventaire par impression : plan d'implémentation
 
+> Statut : clos — Lot 4 livré
+> Lot : 4 — Inventaire par impression
+> Voir aussi : [lot4b-acquisition-depuis-deck.md](lot4b-acquisition-depuis-deck.md)
+
 Brief d'entrée de lot, écrit avant toute implémentation, sur le même principe
 que `docs/lot3-sync-contrat.md` et `docs/lot5-plan-design.md` : il fixe ce qui
 a été tranché avant d'écrire du code, découpe le travail, dit quel agent le

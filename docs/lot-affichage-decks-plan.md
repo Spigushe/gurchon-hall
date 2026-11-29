@@ -1,5 +1,9 @@
 # Lot Affichage des decks : tableaux crypte / bibliothèque
 
+> Statut : clos le 2026-11-07 selon CLAUDE.md §12 (ce plan écrit 2026-11-06)
+> Lot : Affichage des decks
+> Voir aussi : [design-handoff/DECKS.md](design-handoff/DECKS.md)
+
 Statut : **lot clos le 2026-11-06.** Plan rédigé le même jour ; A0 close aussitôt,
 P1 à P10 et A3 tranchées par l'utilisateur (« Tranché à A0 » sous chaque
 proposition), P5 complété par la capture VDB pour la crypte au téléphone, puis

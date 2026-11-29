@@ -1,5 +1,9 @@
 # Lot 4b — Ajouter une carte à la collection depuis un deck
 
+> Statut : clos — amendé le 2026-09-29
+> Lot : 4b — Acquisition depuis un deck (pris pendant le Lot 5)
+> Voir aussi : [issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md](issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md)
+
 Décision de contrat prise le 2026-09-25 par l'architecte-contrat. Elle assouplit
 la décision §11.2 de CLAUDE.md sans la contourner : ce qui change, c'est qu'une
 écriture de ligne de deck peut créer l'entrée de collection dont elle a besoin,

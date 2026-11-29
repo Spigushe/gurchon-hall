@@ -1,5 +1,9 @@
 # Lot 7 — parties et tournois : plan d'implémentation
 
+> Statut : clos — Lot 7 livré, vérifié sur téléphone le 2026-11-02
+> Lot : 7 — Parties et tournois
+> Voir aussi : [design-handoff/LOT7.md](design-handoff/LOT7.md)
+
 Brief d'entrée de lot, sur le principe de `docs/lot6-plan-comptes.md` et de
 `docs/lot4-plan-inventaire.md`. Il fixe ce qui est déjà tranché, propose ce qui
 reste à trancher, découpe le travail par agent et liste ce qui peut casser. Il

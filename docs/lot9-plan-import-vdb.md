@@ -1,5 +1,9 @@
 # Lot 9 — Import de decks depuis VDB : plan d'implémentation
 
+> Statut : clos le 2026-11-17
+> Lot : 9 — Import de decks depuis VDB
+> Voir aussi : [lot3-sync-contrat.md](lot3-sync-contrat.md)
+
 Statut : **A0 tranché le 2026-11-13 (P1 à P10) ; A1 livrée le 2026-11-13 ;
 B1, C1, D1, D2, D4 et D3 livrées le 2026-11-14 ; E et F le 2026-11-17, lot
 clos et vérifié sur téléphone** (cf.

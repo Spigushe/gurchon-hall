@@ -1,5 +1,9 @@
 # Score CRAP
 
+> Statut : référence — propriétaire : agent `qa-tests`
+> Lot : mis en place pendant le Lot 7
+> Voir aussi : `qa-baselines/crap/`
+
 Mis en place le 2026-11-02, pendant le Lot 7. Ce document fixe ce que l'on mesure,
 comment on le compte et ce qui fait échouer la CI. L'agent `qa-tests` en est le
 propriétaire.

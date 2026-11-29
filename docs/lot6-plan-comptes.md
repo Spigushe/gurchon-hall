@@ -1,5 +1,9 @@
 # Lot 6 — comptes et multi-utilisateur : plan d'implémentation
 
+> Statut : clos — Lot 6 livré (PR #39)
+> Lot : 6 — Comptes et multi-utilisateur
+> Voir aussi : [lot3-sync-contrat.md](lot3-sync-contrat.md)
+
 Brief d'entrée de lot, écrit par l'architecte-contrat avant toute
 implémentation, sur le principe de `docs/lot4-plan-inventaire.md` et de
 `docs/lot3-sync-contrat.md`. Il fixe ce qui est tranché, propose ce qui reste à

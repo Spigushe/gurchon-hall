@@ -1,5 +1,9 @@
 # Lot 5 — passe design Nocturne : plan d'implémentation
 
+> Statut : clos — Lot 5 livré ; document d'époque, il cite `docs/design-handoff-mobile/`, aujourd'hui `docs/design-handoff/`
+> Lot : 5 — Passe design mobile
+> Voir aussi : [design-handoff/MOBILE.md](design-handoff/MOBILE.md)
+
 Brief de mise en œuvre du handoff `docs/design-handoff-mobile/` (direction « 1b »,
 système Nocturne), écrit avant toute implémentation, sur le même principe que
 `docs/lot3-sync-contrat.md` : il découpe le travail, dit qui le porte et liste

@@ -16,8 +16,9 @@ stockage hors ligne.
 
 Le détail complet (objectifs, modèle de données, contrat d'API, décisions,
 agents et skills Claude Code, feuille de route) est dans
-[CLAUDE.md](CLAUDE.md). Les conventions de travail pour les agents sont dans
-[AGENTS.md](AGENTS.md).
+[CLAUDE.md](CLAUDE.md). Les plans de lot, guides et handoffs sont indexés dans
+[docs/README.md](docs/README.md). Les conventions de travail pour les agents sont
+dans [AGENTS.md](AGENTS.md).
 
 Les assistants compatibles MCP peuvent utiliser Primogen, le serveur public de
 KRCG pour les cartes, les règles et leurs rulings. Il est configuré au niveau du

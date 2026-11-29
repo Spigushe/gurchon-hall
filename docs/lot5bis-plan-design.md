@@ -1,5 +1,9 @@
 # Lot 5bis — passe design desktop Nocturne : plan d'implémentation
 
+> Statut : clos — Lot 5bis livré (PR #17) ; document d'époque, chemins d'avant le renommage de l'étape 15
+> Lot : 5bis — Passe design bureau
+> Voir aussi : [design-handoff/DESKTOP.md](design-handoff/DESKTOP.md), [lot5c-plan-design.md](lot5c-plan-design.md)
+
 > **Chemin renommé à l'étape 15** : ce plan a été écrit et suivi pendant tout le lot en
 > citant `docs/design-handoff-mobile/`, chemin réel jusqu'à l'étape 15. Ce dossier
 > s'appelle maintenant `docs/design-handoff/` (`README.md` + `MOBILE.md` + `DESKTOP.md`,

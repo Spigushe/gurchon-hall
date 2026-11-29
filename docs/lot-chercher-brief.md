@@ -1,5 +1,9 @@
 # Brief : page « Chercher » (lot à numéroter après le Lot 5)
 
+> Statut : clos le 2026-11-06 — n'est plus tenu à jour, le plan fait foi
+> Lot : Chercher
+> Voir aussi : [lot-chercher-plan.md](lot-chercher-plan.md)
+
 Décisions du 2026-09-25. Le Lot 5 laisse l'onglet Chercher désactivé, sans écran ; ce
 lot le remplace par une page qui parcourt le catalogue et permet d'ajouter les cartes
 au deck, à la collection, ou aux deux.

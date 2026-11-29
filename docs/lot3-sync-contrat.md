@@ -1,5 +1,9 @@
 # `POST /sync` — contrat de la file hors ligne
 
+> Statut : référence — contrat de `POST /sync`, complété par lot jusqu'au Lot 9
+> Lot : 3 — Offline-first, puis Lots 4 à 9
+> Voir aussi : `frontend/src/offline/README.md`, `contracts/openapi.json`
+
 Brief de départ du Lot 3, écrit par l'architecte contrat avant toute
 implémentation. Il décrit ce que la route promet ; le service qui la tiendra
 revient au backend, la file qui l'alimentera à la couche offline, et les deux

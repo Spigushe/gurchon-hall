@@ -1,5 +1,9 @@
 # Pistes d'évolution
 
+> Statut : pilotage — réserve d'idées non décidées
+> Lot : aucun
+> Voir aussi : [roadmap-v2-proposition.md](roadmap-v2-proposition.md), CLAUDE.md §12
+
 Réserve d'idées relevée le 2026-11-03, en même temps que le plan du lot
 Inventaires (`docs/lot-inventaires-plan.md`). Rien ici n'est décidé ni planifié :
 une piste n'entre dans la feuille de route (CLAUDE.md §12) que par une décision

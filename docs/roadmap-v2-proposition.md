@@ -1,5 +1,9 @@
 # Feuille de route de la v2
 
+> Statut : clos le 2026-11-17 — décisions reportées au §12 de CLAUDE.md, qui fait foi
+> Lot : feuille de route de la v2
+> Voir aussi : [pistes-evolution.md](pistes-evolution.md)
+
 Proposition rédigée le 2026-11-17, le jour où la v1.0.0 est passée en
 production sur `gurchon.spigushe.com` (Lot 11), puis tranchée par
 l'utilisateur le même jour (sections « Décisions du 2026-11-17 » et « Points

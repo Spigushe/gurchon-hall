@@ -1,5 +1,9 @@
 # Lot 12 — Consolidation (v1.1) : plan d'implémentation
 
+> Statut : clos le 2026-11-21 — v1.1.0 en production depuis le 2026-11-20
+> Lot : 12 — Consolidation (v1.1)
+> Voir aussi : [design-handoff/LOT12.md](design-handoff/LOT12.md)
+
 Statut : **proposé le 2026-11-17, P1 à P10 tranchées et brief Claude Design
 écrit le 2026-11-18, D0 close le 2026-11-18 ; A1, B1, B2, B3, B4, D4 et C1
 livrées le 2026-11-18, D1, D5, D2 et D3 le 2026-11-19, E le 2026-11-20**
