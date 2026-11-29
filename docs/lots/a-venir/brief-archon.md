@@ -2,7 +2,7 @@
 
 > Statut : proposition, non commencé, faisabilité à évaluer à l'ouverture
 > Lot : Synchronisation Archon (v2.x, conditionnelle)
-> Voir aussi : [roadmap-v2-proposition.md](../../roadmap-v2-proposition.md), `docs/roadmap.md`
+> Voir aussi : [roadmap.md](../../roadmap.md)
 
 Souhait de l'utilisateur du 2026-11-02, exprimé pendant l'étape F du Lot 7 :
 récupérer depuis Archon (archon.vekn.net) les informations des tournois auxquels

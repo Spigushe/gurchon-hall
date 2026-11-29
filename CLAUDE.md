@@ -127,7 +127,7 @@ Historique : jusqu'à la v1, le projet avait un objectif premier, servir de pilo
 à faible enjeu pour dérisquer une PWA offline-first avant de porter l'approche sur
 **barrins-project**, le domaine VtES n'étant qu'un support. Ce pilote est validé
 (§3), et l'utilisateur a **décorrélé les deux projets le 2026-11-17** (V1 de
-`docs/roadmap-v2-proposition.md`) : plus de portage prévu (le Lot 10 est retiré),
+`docs/roadmap.md`) : plus de portage prévu (le Lot 10 est retiré),
 plus de critère « transfert vers Barrin ». Les mentions de Barrin dans `docs/lots/` décrivent
 les décisions de leur époque. La séparation de la couche offline entre un cœur
 générique (`core/`, `react/`) et l'adaptateur `vtes/` reste une organisation du
@@ -401,5 +401,5 @@ decks, Lot 11 (v1.0.0), Lot 12 (v1.1.0), correction de connexion (v1.1.1), Lot 1
 6. puis, sans numéro : commentaires, suggestions de decklists, synchronisation
    Archon (conditionnelle).
 
-Une idée non décidée va dans [`docs/pistes-evolution.md`](docs/pistes-evolution.md) ;
-elle n'entre dans la feuille de route que par décision de l'utilisateur.
+Une idée non décidée va dans la réserve d'idées de [`docs/roadmap.md`](docs/roadmap.md) ;
+elle n'entre dans la liste des lots que par décision de l'utilisateur.

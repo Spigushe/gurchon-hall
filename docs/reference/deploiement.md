@@ -6,7 +6,7 @@
 
 gurchon-hall est hébergé sur le même VPS que barrins-project, mais son
 déploiement ne dépend plus de ce dépôt depuis le 2026-11-17 (O1 de
-`docs/roadmap-v2-proposition.md`). Le playbook Ansible `ops/gurchon_hall.yml`
+`docs/roadmap.md`). Le playbook Ansible `ops/gurchon_hall.yml`
 assemble des rôles rangés dans `ops/roles/` : `github_token`, `register_ssl`,
 `fastapi_backend`, `backend_website` et `react_frontend`, copiés de
 barrins-project (`ops/my-server/roles/`, commit `3c5b48cd`) sans modification,

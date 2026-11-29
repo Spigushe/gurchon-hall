@@ -24,12 +24,12 @@ reprendront ou amenderont dans ce fichier. La forme suit
 ## Portée
 
 La feuille de route (`docs/roadmap.md`, point 15, et
-`docs/roadmap-v2-proposition.md`) donne au Lot 13 trois sujets, indépendants
+ses décisions de la v2) donne au Lot 13 trois sujets, indépendants
 des inventaires, d'où sa place avant eux (V4) :
 
 - **un lien public vers une decklist**, vivant ou figé, qui s'ouvre sans
   compte et montre la liste en lecture seule ; conception de départ et cinq
-  points ouverts dans `docs/pistes-evolution.md` (section « Lien public vers
+  points ouverts dans la réserve d'idées de `docs/roadmap.md` (section « Lien public vers
   une decklist ») ; A0 y a ajouté « Dupliquer », « Comparer » et « Réviser »
   depuis la page publique ;
 - **l'export aux formats `TWD`, `JOL` et `LACKEY` de VDB**, à côté du `TEXT`
@@ -1578,7 +1578,7 @@ depuis `backend/`.
 - [X] Versions à `1.2.0` dans `frontend/package.json`, `backend/pyproject.toml` et les
   deux lockfiles. Contrat réexporté : seule sa version change ; client TS inchangé.
 - [X] CLAUDE.md (en-tête, §6, §7, `docs/lots/13-partage/decisions.md`, `docs/roadmap.md`), README, `docs/reference/deploiement.md`,
-  `docs/pistes-evolution.md`.
+  la réserve d'idées de `docs/roadmap.md`.
 - [X] Suites relancées sur l'arbre préparé, rebasé sur `ae63dec` (les tests de la #67
   expliquent la hausse depuis E) : `ruff` propre, pytest **3159 verts et 2 `xfail`**,
   `export_openapi.py --check` à jour ; lint, `tsc` (application et tests) propres, vitest

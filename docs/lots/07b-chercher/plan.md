@@ -87,7 +87,7 @@ au lot Inventaires (P0 de `docs/lots/a-venir/inventaires-plan.md`). Pas de stati
 de deck. Pas de légende des raccourcis `?`. Pas de recherche dans les textes
 traduits. Les filtres de VDB laissés hors du cœur (traits, regex libre,
 capacité exigée, artiste, précon, « Not in TWD », options d'extension) sont
-versés à `docs/pistes-evolution.md`. Aucune règle de légalité de deck ne
+versés à la réserve d'idées de `docs/roadmap.md`. Aucune règle de légalité de deck ne
 change.
 
 ## Ce qui a changé depuis le brief
@@ -239,7 +239,7 @@ Les filtres de VDB ont été relevés le 2026-11-03 dans son code source
 (`smeea/vdb`, branche `master`, commit `99520ec991fac52c57cb629b0585d796aecb27ee`,
 `frontend/src/utils/cardFilters.js` et `components/search_forms/`). VDB filtre
 entièrement côté client, sur des fichiers générés depuis les CSV de vtescsv.
-Les tableaux utiles du relevé sont recopiés dans `docs/pistes-evolution.md`
+Les tableaux utiles du relevé sont recopiés dans la réserve d'idées de `docs/roadmap.md`
 (entrée « Filtres de VDB non repris par le lot Chercher ») ; le cœur retenu
 est décrit en P1.
 

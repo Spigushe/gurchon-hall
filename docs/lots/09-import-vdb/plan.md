@@ -270,7 +270,7 @@ jour de P7 (« en ajoutant en proxy les nouvelles cartes ») confirment.
 
 Une seconde passe, après la mise en ligne et les premiers retours, dira s'il
 faut prendre au stock d'abord, acheter le manque ou laisser une carte hors du
-deck (`docs/pistes-evolution.md`). Effet de bord utile : une ligne tout en
+deck (réserve d'idées de `docs/roadmap.md`). Effet de bord utile : une ligne tout en
 proxy ne demande rien à la collection, donc **un import ne peut pas être
 refusé au rejeu pour exemplaires insuffisants**.
 
@@ -1192,7 +1192,7 @@ complètes. Aucun code applicatif touché, aucun défaut trouvé.
   même liste. Conforme, aucun défaut relevé. La copie par le presse-papiers ne
   se vérifie pas sans HTTPS : elle reste à voir au Lot 11.
 - **Documentation** : CLAUDE.md (en-tête et commandes, §5, §6, §7, `docs/lots/09-import-vdb/decisions.md`, `docs/roadmap.md`) ;
-  `docs/pistes-evolution.md` : l'export texte livré devient une piste pour les
+  la réserve d'idées de `docs/roadmap.md` : l'export texte livré devient une piste pour les
   autres formats (`TWD`, `JOL`, `LACKEY`), « mettre à jour depuis une liste
   texte » ajoutée (P8), stock ou achat à l'import et lier ou délier gardés tels
   quels, et les comptes « 0 / 0 » juste après la première connexion versés aux

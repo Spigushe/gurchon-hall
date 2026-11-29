@@ -76,8 +76,8 @@ docs/
 │  ├─ qa-crap.md              ← inchangé
 │  └─ limites-connues.md      ← les limites encore ouvertes, regroupées (aujourd'hui
 │                               éparpillées dans 15 blocs « Limites connues »)
-├─ roadmap.md                 ← section « Roadmap » de CLAUDE.md, fusionné avec roadmap-v2-proposition.md
-├─ pistes-evolution.md        ← inchangé
+├─ roadmap.md                 ← section « Roadmap » de CLAUDE.md, fusionnée le 2026-11-29 avec
+│                               roadmap-v2-proposition.md et pistes-evolution.md (§17)
 ├─ lots/                      ← historique, un dossier par lot, dans l'ordre de livraison
 │  ├─ 03-sync/
 │  ├─ 04-inventaire/          ← plan.md + 04b-acquisition-depuis-deck.md
@@ -464,3 +464,15 @@ l'index, dit qu'ils visent CLAUDE.md au commit `5376a8c`.
    le titre de sa section (« Décisions », « Roadmap ») et non plus par son numéro,
    et leur règle de lecture ne vise plus que les §5 à §7 : les renvois à ces deux
    sections qu'elle couvrait ont été réécrits au point 3.
+
+## 17. Feuille de route, décisions de la v2 et pistes réunies (2026-11-29)
+
+Sur demande de l'utilisateur, `roadmap-v2-proposition.md` et
+`pistes-evolution.md` sont versés dans `docs/roadmap.md`, qui a désormais trois
+sections : « Lots » (la liste d'avant), « Décisions de la v2 » et « Réserve
+d'idées ». Les deux textes sont recopiés tels quels, leurs titres descendus d'un
+niveau. Seuls changent leurs renvois l'un à l'autre et à `docs/roadmap.md`,
+devenus internes (« plus haut », « plus bas »), et le titre « Feuille de route »
+de la proposition, devenu « Feuille de route proposée » pour ne pas se confondre
+avec celui du fichier. Les renvois du reste du dépôt visent `docs/roadmap.md`,
+et sa réserve d'idées pour les anciennes pistes.

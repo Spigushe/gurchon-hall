@@ -14,7 +14,7 @@ en production depuis le 2026-11-22, Lot 13 clos le 2026-11-23). Les décisions A
 décisions de conception que les agents de couche reprendront ou amenderont
 dans ce fichier. La forme suit `docs/lots/13-partage/plan.md`.
 
-A0 amende trois points de la décision V7 (`docs/roadmap-v2-proposition.md`) :
+A0 amende trois points de la décision V7 (`docs/roadmap.md`) :
 le PDF ne vient plus du serveur mais de l'impression de la page (P6, P11), et
 aucune adresse ne porte plus `?v=<n>` (P9).
 
@@ -574,7 +574,8 @@ commandes `uv` depuis `backend/`. La v1.2.1 porte trois sujets : l'issue #71
   configuration Vite, tests) et le lint passent. Le VPS et la CI restent en
   Node 22 : les types ne changent rien à l'exécution.
 - [X] Trois documents hors du lot (« Prendre au stock » rangé au Lot 15 :
-  `docs/roadmap.md`, `docs/pistes-evolution.md`, `docs/lots/a-venir/prendre-au-stock-plan.md`),
+  la feuille de route et la réserve d'idées, aujourd'hui réunies dans `docs/roadmap.md`,
+  et `docs/lots/a-venir/prendre-au-stock-plan.md`),
   commités à part le 2026-11-26 (`204abb7`).
 - [X] **Avant de toucher à la production**, sur le téléphone encore en v1.2.0 :
   laisser une saisie hors ligne en file (mode avion, fermer l'application),

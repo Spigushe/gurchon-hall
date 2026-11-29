@@ -7,7 +7,7 @@ qui fait foi pour les règles du jeu et des données ; ce document fixe la forme
 la **page imprimée** du compte-rendu (lot Compte-rendu de tournoi, v1.3). D'après la décision
 P12 citée par le brief, le PDF sort de l'impression du navigateur (« Enregistrer au format
 PDF » de Chrome Android et Chrome Windows) : aucun PDF n'est fabriqué par le serveur, ce qui
-remplace le point 2 de la décision V7 (`docs/roadmap-v2-proposition.md`). Les écrans du
+remplace le point 2 de la décision V7 (`docs/roadmap.md`). Les écrans du
 compte-rendu se font avec les composants en place et ne sont pas couverts ici.
 
 > Le plan `docs/lots/13b-compte-rendu/plan.md`, où le brief situe P12, n'est pas encore dans le

@@ -2,11 +2,19 @@
 
 > Statut : pilotage, fait foi pour la portée et l'ordre des lots ; à tenir à jour à chaque ouverture et clôture de lot
 > Lot : tous
-> Voir aussi : [CHANGELOG.md](CHANGELOG.md), [roadmap-v2-proposition.md](roadmap-v2-proposition.md), [pistes-evolution.md](pistes-evolution.md)
+> Voir aussi : [CHANGELOG.md](CHANGELOG.md), [lots/a-venir/inventaires-plan.md](lots/a-venir/inventaires-plan.md)
 
 Recopiée de la section « Roadmap » de CLAUDE.md le 2026-11-28 (commit `5376a8c`), qui ne garde plus
 qu'un résumé, puis retouchée le 2026-11-29 pour la ponctuation des titres de lot. Les renvois « §5 » à « §7 » visent CLAUDE.md tel qu'il
 était à ce commit ; les décisions de chaque lot sont dans `docs/lots/`.
+
+Ce fichier réunit depuis le 2026-11-29 trois textes : la liste des lots, les
+décisions de la feuille de route de la v2 (section « Décisions de la v2 », qui
+formait jusque-là `roadmap-v2-proposition.md`) et la réserve des idées non
+décidées (section « Réserve d'idées », jusque-là `pistes-evolution.md`). Les deux
+dernières sont recopiées telles quelles, à leurs renvois mutuels près.
+
+## Lots
 
 1. **Lot 0 : Squelette + PWA minimale**, *livré.*
    Monorepo, FastAPI `/health`, React+Vite, manifest + service worker, tests
@@ -236,7 +244,7 @@ qu'un résumé, puis retouchée le 2026-11-29 pour la ponctuation des titres de 
 
 **Feuille de route de la v2**, arrêtée par l'utilisateur le 2026-11-17 et
 complétée le 2026-11-21 par le compte-rendu de tournoi (décisions V1 à V7, O1 et
-O2 dans `docs/roadmap-v2-proposition.md`, qui fait foi pour le détail).
+O2 dans la section « Décisions de la v2 », plus bas, qui fait foi pour le détail).
 Versions : v1.1 à la fin du Lot 12, v1.2 à la fin du Lot 13, v1.2.1 pour
 l'issue #71, l'ordre des types de VDB et le lot Compte-rendu ensemble (décision du
 2026-11-23, qui remplace la v1.3 prévue), v1.2.2 pour les issues #72 et #73
@@ -299,7 +307,7 @@ changeant ; les lots suivants donnent des v2.x.
     l'utilisateur, pas sur une date.
 
     **v1.2.1 : issue #71, ordre des types, compte-rendu** (« shared decklist > card image
-    on hover »), ajoutée le 2026-11-23 (V8 de `docs/roadmap-v2-proposition.md`),
+    on hover »), ajoutée le 2026-11-23 (V8, plus bas),
     avant le lot Compte-rendu et sans en dépendre. Sur la page publique d'une
     liste partagée (`#/liste/<jeton>`), l'image de la carte s'affiche au survol
     d'une ligne au bureau, comme l'aperçu du tableau de la Collection, et au
@@ -372,7 +380,7 @@ changeant ; les lots suivants donnent des v2.x.
     inclut, dans les options du compte-rendu. Les **commentaires** sont **reportés en v2.x** (entrée 21 ci-dessous),
     avec leur extension aux listes partagées du Lot 13 ; une version verrouillera
     alors aussi les commentaires. Décisions prises par l'utilisateur le 2026-11-21
-    (V7 de `docs/roadmap-v2-proposition.md`). Une version du compte-rendu
+    (V7, plus bas). Une version du compte-rendu
     désigne les versions de decklist du Lot 8 qu'elle montre : après un « Figer
     sur la liste actuelle », il faut régénérer le compte-rendu pour afficher la
     nouvelle liste.
@@ -479,5 +487,666 @@ changeant ; les lots suivants donnent des v2.x.
 Hors feuille de route, une réserve d'idées non décidées (filtres de VDB restants,
 inventaire partagé, prêt de cartes, historique des versions, statistiques de deck,
 garde optimiste et verrou par compte de `/sync`, cache des images) est tenue dans
-`docs/pistes-evolution.md`. Une piste n'entre ici que par décision de
-l'utilisateur.
+la section « Réserve d'idées », plus bas. Une piste n'entre dans la liste des lots
+que par décision de l'utilisateur.
+
+## Décisions de la v2
+
+Proposition rédigée le 2026-11-17, le jour où la v1.0.0 est passée en
+production sur `gurchon.spigushe.com` (Lot 11), puis tranchée par
+l'utilisateur le même jour (sections « Décisions du 2026-11-17 » et « Points
+ouverts, puis tranchés »), puis **intégrée au dépôt le même jour** (section
+« Report dans le dépôt »). Seule la demande du rôle DEV sur Archon reste en
+attente (V6), sans rien bloquer. Close le 2026-11-17 : la liste des lots, plus
+haut, porte la feuille de route et fait foi ; cette section garde l'analyse et
+les décisions qui la justifient.
+
+Sources relues : la réserve d'idées (plus bas), `docs/lots/a-venir/inventaires-plan.md`,
+`docs/lots/a-venir/brief-archon.md`, les limites connues de `docs/lots/11-deploiement/decisions.md` après la
+première mise en ligne, et les deux issues ouvertes (#48 « Multiples
+inventaires », #49 « utiliser un inventaire spécifique pour builder un deck »).
+
+### Décisions du 2026-11-17
+
+**V1. Barrin est décorrélé de ce produit.** La décision va plus loin que la
+recommandation, qui gardait Barrin en second objectif. gurchon-hall n'est plus
+le pilote d'un autre projet : l'outil VtES devient son seul objectif, et le
+critère d'arbitrage du §1 (« privilégier ce qui rend le transfert vers Barrin
+plus fiable ») disparaît. Les conséquences sont listées plus bas.
+
+**V2. Le Lot 10 est retiré totalement**, de la v2 comme de la feuille de route.
+Le mode `prompt` du service worker, qui y était rangé, passe au Lot 12 pour
+une raison propre à gurchon.
+
+**V3. Inventaires est découpé en autant de lots que nécessaire, les classeurs
+avant les suggestions.** Les suggestions de decklists (TWDA) pourront venir en
+fin de v2 ou en v3. Découpage proposé ci-dessous, en quatre lots plus les
+suggestions.
+
+**V4. Partage avant Inventaires.** Accepté.
+
+**V5. Une période de retours d'usage** après le Lot 12, avant d'ouvrir les
+inventaires. Acceptée.
+
+**V6. Le rôle DEV sur Archon** : à confirmer plus tard. Le lot Archon reste
+conditionnel et sans numéro.
+
+### Décision du 2026-11-21
+
+**V7. Le compte-rendu de tournoi (issue #68) entre dans la v2, juste après le
+Lot 13.** Il devient le lot Compte-rendu de tournoi (v1.3). D'abord prise en
+entier, l'issue a été précisée le même jour par cinq réponses de l'utilisateur :
+
+1. Hors ligne et versionné. La page du compte-rendu marche hors ligne.
+   Chaque changement donne une nouvelle version. Tout visiteur du lien peut lire
+   les versions antérieures (`…/compte-rendu?v=1`) si le propriétaire l'autorise
+   dans les paramètres du compte-rendu. *Amendé le 2026-11-23 (V9)* : aucune
+   adresse ne porte `?v=<n>`, la version se choisit dans la page.
+2. **PDF côté serveur**, pour une mise en page propre, à demander à Claude
+   Design. *Remplacé le 2026-11-23 (V9)* : le PDF est l'impression de la page
+   de l'application, sur une feuille de styles d'impression dédiée.
+3. Noms et decks publics. Les noms des adversaires et les decks joués
+   figurent dans un compte-rendu partagé.
+4. **Commentaires reportés en v2.x**, avec leur extension aux listes partagées
+   du Lot 13.
+5. **Une version verrouille** les notes saisies, et plus tard les commentaires.
+   Le lien de partage est toujours vivant et montre la dernière version.
+
+Cinq précisions ont suivi, le même jour :
+
+6. **La coupure d'une version est une action manuelle**, « Mettre à jour le
+   compte-rendu », qui intègre les changements de notes. Ce n'est pas un
+   enregistrement automatique (précise le point 1).
+7. **Un changement est une différence dans n'importe quel élément nécessaire à
+   la génération** du compte-rendu : notes du tournoi et des parties, parties,
+   classement, listes jouées. Sans différence, la mise à jour ne coupe pas de
+   version.
+8. **Tout peut être modifié lors de la régénération** : rien du texte d'une
+   version n'est figé pour les suivantes.
+9. **La bibliothèque PDF côté serveur** se choisit pendant le lot. *Sans
+   objet depuis le 2026-11-23 (V9).*
+10. Il faut régénérer le compte-rendu pour afficher une nouvelle liste.
+    Une version du compte-rendu désigne les versions de decklist du Lot 8
+    qu'elle montre, et celles-ci ne se modifient jamais. Un « Figer sur la
+    liste actuelle » fait après coup sur le tournoi crée une version de liste
+    nouvelle, que le compte-rendu ne montre qu'après « Mettre à jour le
+    compte-rendu ». Une version déjà publiée garde la liste qu'elle montrait.
+
+Il passe avant les inventaires pour la même raison que le partage (V4) : il
+n'en dépend pas, et il reprend le lien public du Lot 13 tant que celui-ci est
+frais. Il ne convertit aucune donnée existante, si bien qu'il peut se faire
+pendant la période de retours d'usage (V5). Il est nommé et non numéroté, comme
+Chercher, pour que les Lots 14 à 17 et les issues #48 et #49 gardent leur
+numéro.
+
+### Décision du 2026-11-23
+
+**V8. L'issue #71 sort en version corrective v1.2.1, et le lot Compte-rendu
+s'ouvre.** L'issue (« shared decklist > card image on hover », ouverte le
+2026-11-23, sans description) demande l'image de la carte au survol sur la
+page publique d'une liste partagée. C'est une correction du front seul, le
+contrat rendant déjà `image_url` : elle passe en v1.2.1, avant la v1.3, sans
+attendre le lot Compte-rendu ni en dépendre. Le lot Compte-rendu est ouvert
+le même jour, plan dans `docs/lots/13b-compte-rendu/plan.md`.
+
+**V9. A0 du lot Compte-rendu amende V7**, le même jour (P1 à P12 du plan).
+Le PDF n'est plus rendu par le serveur : c'est l'impression de la page de
+l'application, sur une feuille de styles d'impression dédiée, dont Claude
+Design fait la mise en page pour le papier blanc (remplace les points 2 et 9).
+Aucune adresse ne porte plus `?v=<n>` : une version antérieure, quand le
+propriétaire l'autorise, se choisit dans la page (amende le point 1). Le
+compte-rendu est généré dans une trame type de l'application et se modifie
+par les notes ; les notes sur les adversaires ne sont publiques que si
+l'utilisateur les inclut dans les options du compte-rendu (précise le
+point 3).
+
+**V10. La v1.2.1 reprend toute la branche `issue71-compte-rendu`**, le même
+jour : l'issue #71, l'ordre des types de bibliothèque repris de VDB et le lot
+Compte-rendu sortent ensemble en v1.2.1. La v1.3 prévue par V7 disparaît ; V8,
+qui faisait de #71 une corrective à part, est remplacée sur ce point.
+
+### Ce que V1 change
+
+Le §1 de CLAUDE.md est à réécrire : un seul objectif, suivre sa pratique de
+VtES (collection, decks, parties, tournois), avec l'offline-first comme
+exigence de l'outil (saisir au club sans réseau) et non plus comme objet
+d'expérience. Le §3 (« ce qui doit être dérisqué ») devient un acquis de la
+v1, à garder comme critères de non-régression : coquille en cache, saisie hors
+ligne, synchronisation, installabilité.
+
+Ailleurs dans le dépôt, Barrin apparaît comme destinataire d'un portage :
+
+- `frontend/src/offline/README.md` et la séparation `core/` / `react/` /
+  `vtes/` de la couche offline, « packagée pour Barrin ». Proposition : garder
+  la séparation, qui reste une bonne organisation du code, sans plus la
+  défendre au prix d'un détour. Une évolution n'a plus à se demander si
+  `core/` reste générique ;
+- la description de l'agent `devops-deploiement` et la skill
+  `ci-cd-deploiement` (« préparation du portage vers barrins-project »),
+  l'agent `pwa-offline` (« cœur du pilote réutilisable ») ;
+- la section « Socle hors ligne (valeur pour Barrin) » de
+  la réserve d'idées, dont les pistes restent mais se jugent désormais
+  sur ce qu'elles apportent à gurchon ;
+- les nombreuses mentions historiques des `decisions.md` de `docs/lots/` (« choix de pilote, à ne pas
+  reproduire sur Barrin », « patron proposé à Barrin »), qui décrivent le
+  passé et peuvent rester telles quelles.
+
+Reste un lien qui n'est pas du produit mais de l'infrastructure : le
+déploiement (point ouvert O1).
+
+### Ce que la relecture avait fait ressortir
+
+#### Des pistes promises « avant le Lot 11 » ne sont pas faites
+
+Quatre lignes de la réserve d'idées (section « Comptes et mise en
+service ») étaient rangées avant la mise en ligne : changement de mot de passe
+dans l'application, liste des sessions et révocation par l'utilisateur, export
+complet du compte, observabilité minimale. Aucune n'a été livrée, et
+l'inscription est ouverte en production. Concrètement, quelqu'un qui perd son
+téléphone ne peut aujourd'hui fermer sa session que si l'administrateur lance
+`manage_accounts.py revoke-sessions` sur le VPS.
+
+S'y ajoutent les limites relevées après la mise en ligne (`docs/lots/11-deploiement/decisions.md`, « Limites
+connues après la première mise en ligne ») : la release v1.0.0 ne reflète pas
+l'état du dépôt (coupée avant la correction du domaine), la copie par le
+presse-papiers et la réponse de `persist()` restent à relever en HTTPS, et les
+sauvegardes ne vivent que quatorze jours, sur le VPS seulement.
+
+#### Trois pistes changent de statut avec la mise en ligne
+
+Le **lien public vers une decklist** attendait HTTPS et une application
+joignable depuis Internet. C'est fait : la piste devient réalisable.
+
+Le **mode `prompt` du service worker** était rangé au Lot 10, « si Barrin en a
+besoin ». C'est gurchon qui en a besoin maintenant. Les inventaires apporteront
+la première montée de version Dexie et le premier changement de forme des
+opérations `/sync` en production, avec peut-être des files en attente sur des
+téléphones. En `autoUpdate`, la nouvelle version s'installe quand elle veut ;
+en `prompt`, l'utilisateur la prend quand sa file est vide, et on peut le lui
+dire.
+
+Le **verrou `/sync` par compte** était daté « si la migration Postgres a lieu
+(Lot 11 ou après) ». Le Lot 11 est resté sur SQLite : la piste reste en
+réserve, sans date.
+
+#### Le lot Inventaires était trop gros pour un seul lot
+
+Son plan compte treize étapes (A0 à F), deux révisions de base, l'import de la
+TWDA (environ 30 Mo, 4708 decks au 2026-11-03), un écran neuf qui demande un
+handoff, et la conversion de la collection réelle, qui portera désormais sur
+des données de production.
+
+#### Deux besoins sont déjà couverts hors de l'application
+
+L'utilisateur se sert aujourd'hui de deux skills Claude, l'une pour produire
+une checklist d'assemblage d'un deck en PDF, l'autre pour lire une checklist
+cochée et en tirer la liste des cartes manquantes à commander en impression à
+la demande. Ce sont les pistes « liste des manques » et « checklist
+d'assemblage » de la réserve d'idées. Elles ne dépendent pas des
+suggestions, seulement des inventaires : elles restent dans la v2.
+
+### Feuille de route proposée
+
+La numérotation continue à partir du Lot 11 ; le numéro 10 n'est pas
+réattribué.
+
+#### Lot 12 : consolidation (v1.1)
+
+Ce qui manque à une application en production, sans fonctionnalité métier
+nouvelle.
+
+- Mise en service : réaligner tag et release (v1.0.1), relever en HTTPS la
+  copie par le presse-papiers (Lot 9) et `persist()` (lot Chercher), recopier
+  les sauvegardes hors du VPS, documenter `--tags backend` / `--tags frontend`
+  à la place de `--tags deploy` dans `docs/reference/deploiement.md`.
+- Comptes : changement de mot de passe dans l'application (avec révocation des
+  autres sessions, comme `set-password`), liste de ses sessions et révocation
+  d'une session, export complet du compte en JSON lisible.
+- Observabilité minimale : journaux structurés côté API, compte des refus
+  `/sync` par motif.
+- Service worker en mode `prompt`, avec un bandeau « nouvelle version » qui
+  attend une file vide, ou le dit.
+- Dettes : tris sur `fold_text` (cartes, collection et decks côté API, listes
+  du miroir dans `reads.ts`), état « catalogue en cours de chargement » à la
+  place des « 0 / 0 » de la première connexion, légende des raccourcis `?`
+  (reliquat du Lot 5bis), attribution de la flakiness vitest si elle revient.
+
+Les sessions et le mot de passe touchent le contrat (deux ou trois routes).
+`auth_session` ne garde que la date de création et celle d'expiration : une
+liste des sessions qui montre l'appareil ou la dernière utilisation demande
+des colonnes de plus, donc une révision, à décider à l'ouverture.
+
+#### Lot 13 : partage
+
+- **Lien public vers une decklist**, vivant ou figé, sur la conception déjà
+  écrite dans la réserve d'idées (cinq points à trancher, dont le
+  rapport entre le lien figé et les versions du Lot 8). Première route publique
+  sur une donnée privée : jeton opaque, même 404 pour tout jeton invalide,
+  limitation de débit.
+- **Export aux autres formats de VDB** : `TWD`, `JOL`, `LACKEY`, à côté du
+  `TEXT` livré au Lot 9.
+- **Art de l'extension dans la Collection**, front seul : brancher
+  `ChosenCardImage` sur l'aperçu bureau, la feuille d'entrée et une image à
+  toucher au mobile.
+
+#### Période de retours d'usage (V5)
+
+Après le Lot 12 et, si elle tombe ainsi, pendant le Lot 13. Son but : vivre
+avec la v1.1 en production avant la première conversion de données réelles,
+recueillir les premiers retours qu'attendent plusieurs pistes du Lot 9 (import
+VDB qui prend au stock, lier un deck après coup), et tenir une collection
+réelle dans l'outil avant de concevoir les classeurs. Elle se termine sur une
+décision de l'utilisateur, pas sur une date. Les retours sont consignés dans
+la réserve d'idées ou dans des issues.
+
+#### Lot Compte-rendu de tournoi (v1.3)
+
+Ajouté le 2026-11-21 (V7). Il répond à #68, sauf les commentaires, et part de
+ce que l'outil sait déjà d'un tournoi :
+
+- ses notes et celles de ses parties (`tournament.notes`, `game.notes`,
+  `participation.notes`, depuis le Lot 7) ;
+- mes rondes, ma finale et mon classement ;
+- la liste jouée de chaque deck : une seule, ou plusieurs en multi-deck
+  (versions du Lot 8, `tournament_deck_version`).
+
+Le lot livre :
+
+- **un compte-rendu au format texte** sur le tournoi, qui s'ouvre, se génère
+  et se modifie hors ligne (`#/tournois/<clé>/compte-rendu`, en français comme
+  les autres routes, là où l'issue écrit `/report`) ;
+- **des versions**, coupées par une action manuelle, « Mettre à jour le
+  compte-rendu » (point 6). Elle intègre tout ce qui a changé depuis la
+  version précédente parmi les éléments de la génération (point 7), et peut
+  modifier tout le texte (point 8). Chaque version verrouille ce qu'elle
+  contient, notes saisies comprises ;
+- **un lien public toujours vivant**, sur le patron des listes du Lot 13
+  (jeton opaque, même 404 pour tout jeton invalide, limitation de débit, page
+  hors `AuthGate`), mais sans lien figé. Il montre la dernière version ;
+- **les versions antérieures**, lisibles par tout visiteur si le
+  propriétaire l'autorise dans les paramètres du compte-rendu, choisies dans
+  la page et jamais par l'adresse (V9) ;
+- **un PDF obtenu en imprimant la page**, sur une feuille de styles
+  d'impression mise en page par un handoff de Claude Design pour le papier
+  blanc (V9). Il marche donc aussi hors ligne.
+
+Les noms des adversaires et les decks joués sont publics dans un compte-rendu
+partagé : l'outil publie pour la première fois des noms tirés du carnet.
+
+Une version du compte-rendu désigne les versions de decklist du Lot 8 qu'elle
+montre ; une nouvelle liste n'apparaît qu'à la régénération (point 10). Le
+back ne gagne aucune dépendance de rendu (V9).
+
+Les versions et les paramètres de partage demandent des tables neuves, donc une
+révision, mais ne convertissent aucune donnée.
+
+#### Commentaires (v2.x)
+
+Reportés du lot Compte-rendu le 2026-11-21 (V7, point 4). Ils ferment #68 :
+
+- discuter d'un compte-rendu partagé, puis d'une liste partagée du Lot 13 ;
+- une version du compte-rendu verrouille les commentaires qui la précèdent.
+
+Ce sera la première interaction entre comptes de l'outil. À trancher à
+l'ouverture : qui peut commenter (comptes seulement ou visiteurs), modération,
+suppression, avis à l'auteur. Numéro et place attribués à l'ouverture.
+
+#### Lot 14 : inventaires et classeurs
+
+Le socle, qui ferme #48. Repris des étapes A1, B1, C1 et D1 du plan existant :
+
+- la ressource inventaire, privée au compte, avec un inventaire principal
+  toujours présent (sur le patron du « Moi » du Lot 7), et un genre
+  (`collection`, `binder`, `box`, `other` ; P1, P2) ;
+- l'inventaire dans la clé de `card_copy` (A2), et `deck.inventory_id` posé
+  par la même révision, fixé à l'inventaire principal pour tous les decks : la
+  comptabilité du stock se lit déjà par inventaire (A4), mais aucun deck ne
+  change encore d'inventaire ;
+- la Collection avec son sélecteur d'inventaire et sa vue « Tout » (P4),
+  masqué tant qu'un compte n'a qu'un inventaire ;
+- la gestion des inventaires (créer, renommer, supprimer) et le **transfert**
+  d'exemplaires d'un inventaire à l'autre, hors ligne (A6) ;
+- la migration de données de production : essai sur une copie de la base
+  servie, sauvegarde datée, comparaison par `scripts/compare_db.py`, références
+  d'inventaire facultatives dans `/sync` pour les files en attente (A8, A9).
+
+Le transfert couvre déjà l'usage d'un classeur pour un deck : on déplace dans
+la collection principale les cartes qu'on veut jouer.
+
+#### Lot 15 : decks par inventaire
+
+Ce qui ferme #49. Repris de A3, A5 et D2 :
+
+- choisir l'inventaire d'un deck à sa création, et le changer ensuite, refusé
+  puis accepté avec `carry_copies` (A5) ;
+- le picker, le `+` des tableaux (`plusDecision`) et les disponibilités
+  (`useDeckStockAvailability`) lus dans l'inventaire du deck ;
+- la piste du Lot 9 « Import VDB : stock, achat ou carte laissée » : l'import
+  d'un deck prend d'abord les exemplaires libres de l'inventaire choisi au lieu
+  de tout mettre en proxy. À confirmer par les retours d'usage (V5).
+
+Sans nouvelle révision si le Lot 14 a bien posé `deck.inventory_id` ; le
+changement d'inventaire demande en revanche un type d'opération `/sync`.
+
+#### Lot 16 : import d'une collection VDB
+
+L'étape B3 du plan, moins la TWDA (A10, P7). Un lot à part parce qu'il est
+bloqué par une donnée que seul l'utilisateur peut fournir : un vrai export de
+collection tiré de VDB, à verser tel quel dans les fixtures avant toute ligne
+de code. Les deux relevés du 2026-11-03 ne disent pas la même chose (CSV à
+identifiant VEKN, ou Excel par nom). Il faudra aussi choisir où vit
+l'appariement : côté client, comme au Lot 9, ou dans un jumeau Python sur la
+même table de cas. L'export de la collection (vers VDB, ou en sauvegarde)
+peut l'accompagner.
+
+Il peut passer avant le Lot 15 si le fichier est disponible plus tôt : il ne
+dépend que du Lot 14.
+
+#### Lot 17 : manques et assemblage
+
+Les deux besoins que les skills couvrent aujourd'hui, ramenés dans l'outil :
+
+- la **liste des manques** : ce que mes decks jouent en proxy, moins ce qui
+  dort dans mes inventaires, avec un export texte pour une commande en
+  impression à la demande ;
+- la **checklist d'assemblage** imprimable, une case par exemplaire, qui dit
+  dans quel inventaire prendre chaque carte, rendue par la feuille de style
+  d'impression du navigateur.
+
+Lectures dérivées, sans table nouvelle prévue. Dépend du Lot 15 pour savoir
+dans quel inventaire puise chaque deck.
+
+#### Fin de v2 ou v3 : suggestions de decklists
+
+L'étape B3 pour la TWDA, puis B4, D0 et D3 du plan existant : import rejouable
+de la TWDA de krcg, suggestions classées par cartes manquantes (P8, P9, A11),
+handoff de l'écran (P6), construction d'un deck depuis une suggestion. Numéro
+attribué à l'ouverture. Le plan Inventaires reste la référence pour sa
+conception ; le Lot 17 lui aura préparé la lecture « ce qui manque à un deck
+pour cet inventaire ».
+
+#### Lot Archon (conditionnel)
+
+Sur `docs/lots/a-venir/brief-archon.md`, inchangé. Bloqué par le rôle DEV sur Archon,
+accordé par un IC, dont la demande est à confirmer plus tard (V6). Numéro
+attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-là.
+
+#### Résumé
+
+| Lot | Contenu | Dépend de | Ferme |
+| --- | --- | --- | --- |
+| 12 | consolidation v1.1 : comptes, observabilité, `prompt`, §1 réécrit, dettes | rien | |
+| 13 | partage : lien public, exports, art de l'extension | rien | |
+| | retours d'usage | Lot 12 | |
+| v1.2.1 | image de la carte au survol sur la page d'une liste partagée | Lot 13 | #71 |
+| Compte-rendu | compte-rendu de tournoi v1.2.1 : trame hors ligne, versions, lien vivant, PDF par l'impression | Lot 13 | #68 en partie |
+| 14 | inventaires et classeurs, transfert, migration de production | Lot 12, retours | #48 |
+| 15 | decks par inventaire | Lot 14 | #49 |
+| 16 | import d'une collection VDB | Lot 14, un vrai export | |
+| 17 | manques et checklist d'assemblage | Lot 15 | |
+| … | commentaires sur un compte-rendu, puis sur une liste partagée | lot Compte-rendu | #68, v2.x |
+| … | suggestions de decklists (TWDA) | Lot 17 | fin de v2 ou v3 |
+| … | Archon | rôle DEV (V6) | conditionnel |
+
+### Points ouverts, puis tranchés
+
+**O1. Le déploiement dépendait de barrins-project.** Le playbook
+`ops/gurchon_hall.yml` prenait dans `../../barrins-project/ops/my-server` les
+rôles, l'inventaire, le fichier de mot de passe du coffre et le jeton GitHub
+(`docs/lots/11-deploiement/decisions.md`). Le produit étant décorrélé (V1), une modification des rôles de
+Barrin pouvait casser un déploiement de gurchon sans que rien n'ait changé
+dans ce dépôt.
+
+*Tranché le 2026-11-17 : réintégrer les fichiers nécessaires, fait le même
+jour, sans attendre le Lot 12.* Copiés tels quels dans `ops/` depuis le commit
+`3c5b48cd` de barrins-project : les cinq rôles utilisés (`github_token`,
+`register_ssl`, `fastapi_backend`, `backend_website`, `react_frontend`) et
+l'inventaire (`hosts.ini`). Ajoutés : `requirements.yml` (la collection
+`community.general`, appelée par `react_frontend`) et le modèle
+`secrets/github/token.txt.example`, le jeton lui-même restant hors de git
+(`.gitignore`). Le coffre n'est pas repris : aucun des rôles ne lit de
+variable chiffrée. `ops/ansible.cfg` ne vise plus que ce dossier ; la syntaxe
+du playbook et la configuration effective ont été vérifiées dans WSL
+(`--syntax-check`, `ansible-config dump`), puis par un premier passage complet
+sur le staging le même jour, sans échec (certificats émis, API et PWA servies,
+catalogue importé, `/health` et `/cartes` à 200). La production a suivi le
+même jour, elle aussi sans échec : sauvegarde de la base avant le
+déploiement, migration, catalogue réimporté, v1.0.0 servie.
+Guide à jour dans `docs/reference/deploiement.md`.
+
+**O2. Quand couper la v2.0.0.** *Tranché le 2026-11-17, comme proposé* :
+v1.1 à la fin du Lot 12, v1.2 à la fin du Lot 13, puis v2.0.0 quand les
+inventaires sont en production (Lot 14), parce que l'identité d'une entrée de
+collection change. Les lots suivants donnent des v2.x. Les suggestions sont
+alors une v2.x ou la v3, selon leur ampleur.
+
+### Ce qui reste en réserve
+
+Ces pistes restent dans la réserve d'idées, hors v2, sans date :
+
+- les filtres de VDB non repris par le lot Chercher (traits, regex, précon,
+  options d'extension, alias) ;
+- Background Sync, garde optimiste, verrou `/sync` par compte et la course
+  entre `/sync` et une écriture en ligne (dernier `xfail` du Lot 3), jugés
+  désormais sur leur valeur pour gurchon seul ;
+- l'inventaire partagé entre comptes, à reconsidérer quand plusieurs vrais
+  comptes existeront ; le prêt de cartes, le classeur d'échange, l'emplacement
+  fin dans un classeur ;
+- l'historique et la comparaison de versions, la légalité d'un deck vivant à
+  une date choisie, les statistiques de deck ;
+- lier ou délier un deck VDB après coup, la mise à jour depuis un texte ;
+- l'`ETag` sur le catalogue, le cache des images et les images par impression
+  dans le miroir, à rouvrir si l'image manque au club.
+
+### Report dans le dépôt
+
+Fait le 2026-11-17 :
+
+- CLAUDE.md : en-tête, §1 (un seul objectif, l'outil VtES, avec un paragraphe
+  d'historique sur le pilote), §3 (les quatre acquis de la v1 comme critères de
+  non-régression), §4 et `docs/lots/11-deploiement/decisions.md` (playbook autonome, O1), §8 (périmètre de
+  l'agent DevOps), la liste des lots (Lot 10 retiré, Lots 12 à 17, suggestions et Archon) ;
+- la réserve d'idées : table des pistes entrées dans la v2, lignes
+  retirées ou reclassées, sections « À regarder en premier » et « Comptes et
+  mise en service » supprimées, « Socle hors ligne » sans Barrin ;
+- `docs/lots/a-venir/inventaires-plan.md` : révision de P0 qui répartit ses étapes entre
+  les Lots 14 à 17 et les suggestions ;
+- agents `devops-deploiement` et `pwa-offline`, skills `ci-cd-deploiement` et
+  `pwa-offline` : plus de portage vers Barrin ; note en tête de
+  `frontend/src/offline/README.md` ;
+- `ops/` et `docs/reference/deploiement.md` : rôles, inventaire et jeton réintégrés (O1).
+
+## Réserve d'idées
+
+Réserve d'idées relevée le 2026-11-03, en même temps que le plan du lot
+Inventaires (`docs/lots/a-venir/inventaires-plan.md`). Rien ici n'est décidé ni planifié :
+une piste n'entre dans la liste des lots que par une décision
+de l'utilisateur. Chaque piste dit d'où elle vient, ce qu'elle apporterait, et
+où elle trouverait sa place.
+
+Le tri suivait d'abord deux critères, dans l'ordre de l'ancien §1 de CLAUDE.md :
+ce qui rend le socle hors ligne plus fiable pour Barrin, puis ce qui sert la
+pratique de VtES. Depuis le 2026-11-17, gurchon-hall est décorrélé de
+barrins-project : il ne reste que le second critère.
+
+### Pistes entrées dans la feuille de route de la v2 (2026-11-17)
+
+La feuille de route de la v2 (liste des lots et décisions de la v2, plus haut) a
+repris les pistes suivantes. Celles qui portaient une conception écrite la gardent
+plus bas, marquée du lot qui la reprend ; les autres ont quitté ce fichier.
+
+| Piste | Lot |
+| --- | --- |
+| Changement de mot de passe, liste des sessions et révocation, export complet du compte, observabilité minimale | Lot 12 |
+| Mode `prompt` du service worker | Lot 12 |
+| Tris sur `fold_text`, légende des raccourcis `?`, état « catalogue en cours de chargement », flakiness vitest | Lot 12 |
+| Lien public vers une decklist, vivant ou figé | Lot 13 (conception plus bas) |
+| Export d'un deck aux formats `TWD`, `JOL`, `LACKEY` | Lot 13 |
+| L'art de l'extension dans la Collection | Lot 13 (conception plus bas) |
+| Import VDB : prendre au stock avant de mettre en proxy | Lot 15 |
+| Prendre au stock dans un deck (remplacer ses proxies par les exemplaires libres, décidé le 2026-11-23) | Lot 15 (plan dans `docs/lots/a-venir/prendre-au-stock-plan.md`) |
+| Export de la collection | Lot 16, avec l'import d'une collection VDB |
+| La liste des manques, la checklist d'assemblage | Lot 17 |
+| Not in TWD (filtre de Chercher), suggestions à partir des decks des adversaires | avec les suggestions de decklists, fin de v2 ou v3 |
+
+### Collection et decks
+
+| Piste | Ce qu'elle apporterait | Place proposée |
+| --- | --- | --- |
+| Inventaire partagé entre comptes | la boîte du club, utilisée par plusieurs membres (P5 du lot Inventaires) | après les Lots 14 et 15, quand plusieurs comptes réels existent |
+| Prêt de cartes à un ami | savoir ce qui est sorti, chez qui, depuis quand ; un genre d'inventaire ou un mouvement daté | après les Lots 14 et 15 |
+| Classeur d'échange et liste de souhaits | marquer des exemplaires proposés à l'échange, noter des cartes voulues sans les posséder | après le Lot 14, si P2 ne les absorbe pas |
+| Emplacement fin dans un classeur | page et pochette d'un exemplaire | seulement si le besoin apparaît à l'usage |
+| Lier ou délier un deck VDB | lier après coup à un deck VDB un deck créé autrement, ou couper le lien ; le Lot 9 ne lie qu'à l'import par l'URL d'un deck (P7, P8) | quand le besoin apparaît |
+| Mettre à jour un deck depuis une liste texte | appliquer les règles de mise à jour de P7 à un texte collé, pour un deck que VDB ne connaît pas par son identifiant ; le Lot 9 ne met à jour que par le lien gardé (P8) | quand le besoin apparaît, le plan de mise à jour (`planDeckRefresh`) prend déjà une liste quelconque |
+| Statistiques de deck | répartition des disciplines de la bibliothèque et courbe des coûts ; le compte par type, les totaux de sang et de pool, les groupes et la capacité moyenne de la crypte sont livrés par le lot Affichage des decks | quand le besoin apparaît, le miroir a déjà tout |
+| Historique des versions d'un deck | comparer deux versions quelconques, revenir à une version passée ; le Lot 8 livre les versions figées au jeu et les changements depuis la version précédente | quand le besoin apparaît, les versions sont au miroir |
+| Légalité d'un deck vivant à une date choisie | `GET /decks/{id}/legalite` reste évalué au jour ; le Lot 8 n'a ouvert la date que pour une version jouée | si un verdict rétrospectif sur un deck non joué se demande |
+
+#### Lien public vers une decklist, vivant ou figé (livré au Lot 13)
+
+*Livrée au Lot 13 (`docs/lots/13-partage/plan.md`, P1 à P8, qui fait foi) ; le texte
+ci-dessous est la conception de départ, gardée pour mémoire.*
+
+Demandée par l'utilisateur le 2026-11-08, entrée au Lot 13 le 2026-11-17 ; les
+points à trancher ci-dessous se tranchent à l'ouverture du lot. Il s'agit de partager un deck avec
+quelqu'un qui n'a pas de compte : un lien qu'on colle dans un message, qui
+s'ouvre sans session et affiche la decklist en lecture seule. On choisit
+l'option à la création du lien.
+
+Le lien **vivant** suit le deck : chaque consultation montre la composition du
+moment. C'est celui qu'on envoie pendant la construction, pour demander un
+avis. Le lien **figé** (snapshot) montre la liste telle qu'elle était à sa
+création, même si le deck change ensuite ; c'est celui qu'on donne à un
+organisateur de tournoi, ou qu'on garde pour une liste publiée.
+
+La page montrerait le nom du deck, son archétype et sa composition par carte,
+dans les tableaux à icônes du lot Affichage des decks (`DeckTables` en lecture
+seule). Rien de la collection : ni langue, ni extension, ni proxies, ni
+disponibilités. Le handle du compte (`username`) seulement si l'utilisateur le
+choisit.
+
+Points à trancher, relevés en écrivant la piste :
+
+1. Le figé et les versions du Lot 8. `deck_version` (A1 de
+   `docs/lots/08-analyse/plan.md`) garde déjà carte × quantité, sans langue ni
+   extension, soit exactement ce qu'un lien figé doit montrer. On peut couper
+   une version au moment du partage, mais une version naîtrait alors sans
+   partie et l'analyse par version en verrait une de plus. Ou bien une copie
+   propre au lien, sur le patron de `deleted_deck_card`, qui laisse les
+   versions du Lot 8 liées au seul jeu au prix d'une troisième table de liste
+   figée.
+2. Première route publique sur une donnée privée. Hors catalogue et
+   authentification, toute route exige aujourd'hui une session (CLAUDE.md §7).
+   Une route du genre `GET /listes/{jeton}` ferait exception : jeton opaque
+   impossible à deviner (32 octets, comme la session ; jamais l'identifiant du
+   deck, qui est séquentiel), même 404 pour un jeton inconnu, révoqué ou visant
+   un deck supprimé, limitation de débit contre l'énumération, `Cache-Control`
+   court pour le vivant et long pour le figé. Garder le jeton en clair permet
+   de recopier le lien plus tard ; n'en garder que l'empreinte, comme
+   `auth_session`, oblige à ne le montrer qu'une fois. Une decklist n'étant pas
+   un secret, le clair se défend.
+3. Révocation et cycle de vie. Plusieurs liens par deck, chacun
+   révocable. Reste à dire ce que deviennent les liens d'un deck archivé, et
+   d'un deck supprimé : le vivant tomberait en 404, le figé pourrait survivre
+   puisqu'il ne dépend plus du deck.
+4. Hors ligne. Créer un lien suppose de l'envoyer, donc du réseau : un
+   geste en ligne, comme la légalité, plutôt qu'un type d'opération `/sync` de
+   plus. Un jeton tiré par le client (UUID v4) permettrait de le créer hors
+   ligne, mais le lien ne marcherait qu'après synchronisation.
+5. Page publique côté client. Sans session, la coquille affiche l'écran de
+   connexion. Une route à hash `#/liste/<jeton>` devrait s'afficher sans compte
+   et sans ouvrir de base IndexedDB.
+
+Le lien ne servait qu'une fois l'application joignable depuis Internet, ce qui
+est le cas depuis le Lot 11 (HTTPS, 2026-11-17).
+
+### Recherche dans le catalogue (après le lot Chercher)
+
+#### Filtres de VDB non repris par le lot Chercher
+
+Versée le 2026-11-03, à l'étape A0 du lot Chercher (`docs/lots/07b-chercher/plan.md`,
+P1). L'utilisateur a décidé que les filtres de Chercher suivent ceux de VDB,
+dans leur cœur ; ce qui suit est le reste. Relevé fait dans le code source de
+VDB (`smeea/vdb`, branche `master`, commit
+`99520ec991fac52c57cb629b0585d796aecb27ee`, 2026-11-01) :
+`frontend/src/utils/cardFilters.js` (`filterCrypt`, `filterLibrary`),
+`frontend/src/components/search_forms/` pour les formulaires,
+`frontend/src/utils/traitsRegexMaps.js` pour les traits. VDB filtre côté client
+sur des fichiers générés depuis les CSV de vtescsv
+(`update/generate_crypt.py`, `update/generate_library.py`).
+
+| Filtre de VDB | Ce qu'il fait chez VDB | Pourquoi il attend |
+| --- | --- | --- |
+| Traits de crypte | +1 intercept, +1 stealth, +1/+2 bleed, +1/+2 strength, Maneuver, Additional Strike, Aggravated, Prevent, Press, Enter combat, Unlock, Black Hand, Seraph, Infernal, Red List, Flight, Hand Size, Advancement, Banned, Not in TWD, Playtest ; en ET, par expressions régulières sur le texte (`CryptTraitsRegexMap`) | une table d'expressions à écrire, tenir et tester ; la recherche dans le texte en couvre une partie |
+| Traits de bibliothèque | une trentaine (+Intercept/−Stealth, +Bleed, Dodge, Burn Option, Multi-Type, Multi-Discipline, No Requirement…), en ET, par expressions régulières | même raison |
+| Regex libre | une ligne de texte peut être une expression régulière (`RegExp(saisie, "i")`) ; une expression invalide fait tout correspondre | utile aux joueurs avancés ; si elle entre, une expression invalide ne correspondra à rien et le dira |
+| Capacité exigée (bibliothèque) | `≤` ou `≥` suivi de 1 à 11, par expression régulière sur le texte | à faire avec les exigences brutes de `vteslibmeta.csv` (« capacity 7 or … »), mieux qu'en lisant le texte |
+| Artiste | égalité exacte | une seule colonne `card.artist`, artistes joints par une virgule |
+| Précon | OU entre produits, avec Only In, First Print, Reprint | les occurrences `precon` sont en base ; demande une lecture par produit dans le miroir |
+| Not in TWD | cartes jamais jouées dans un deck de la TWDA (nombre `twd` calculé depuis l'archive) | dépend de l'import de la TWDA, prévu avec les suggestions de decklists (fin de v2 ou v3) |
+| Options d'extension | pour une extension seule : Or Newer, Or Older, Not Newer, Not Older ; Only In, First Print, Reprint ; « ANY BCP (incl. Promo) », extensions datées du 2018-01-01 ou après | Or Newer serait bon marché (dates d'extension dans le miroir) ; First Print et Reprint demandent une chronologie des impressions par carte |
+| Alias de nom | `aka` chez VDB | krcg publie `name_variants`, non importé (décision 1 de `docs/lots/00-02-socle/decisions.md`) |
+| Titre fusionné | un *advanced* répond aussi par un titre nommé après `[MERGED]` | le lot Chercher prend le titre de la face ; 52 textes `[MERGED]` |
+| Exigences de bibliothèque autres que secte et titre | `non-sterile`, `Gehenna`, `capacity …`, `black hand`, `red list`, lues dans `vteslibmeta.csv` | stockées brutes par le lot Chercher, non filtrées |
+| Format limité, playtest | modes globaux de VDB | sans usage aujourd'hui |
+
+Barème des votes de VDB, repris tel quel par le lot Chercher pour mémoire :
+primogen 1, prince 2, justicar 3, imperator 3, inner circle 4, bishop 1,
+archbishop 2, priscus 3, cardinal 3, regent 4, 1 vote 1, 2 votes 2, magaji 2,
+kholo 2, baron 2.
+
+Comportements de VDB que le lot Chercher ne reprend pas, par choix : la
+recherche dans le texte sensible aux accents (Chercher replie par
+`fold_text`), une expression invalide qui fait tout correspondre, l'exclusion
+des cartes de groupe « Any » dès qu'un groupe est coché, et le sens par
+sous-chaîne des modes ET et SEULEMENT des disciplines de bibliothèque (Chercher
+lit l'exigence `mono` / `choice` / `combo` de krcg).
+
+#### Autres pistes de la recherche
+
+| Piste | Ce qu'elle apporterait | Place proposée |
+| --- | --- | --- |
+| `ETag` sur le catalogue | une relecture du catalogue sans changement coûterait un 304 au lieu de 440 Ko ; dérivé de la date du dernier import (revue backend du lot Chercher) | quand le catalogue se relira plus souvent |
+| Cache des images de cartes | garder les images déjà vues hors ligne (Workbox, expiration bornée) ; exige `crossOrigin="anonymous"` sur `CardImage`, sinon la réponse est opaque et pèse très lourd dans le quota | si l'image manque à l'usage au club |
+| Images par impression dans le miroir | environ 0,8 Mo par base de compte | si la lecture à la demande se révèle trop lente |
+| Black Hand et Seraph exigés par une carte de bibliothèque | ce sont des traits du Sabbat : une carte qui exige un vampire Black Hand ou Seraph exige de fait un vampire Sabbat. Le lot Chercher les laisse dans les autres valeurs de l'exigence (`other_requirements`), sans impliquer le Sabbat ni les rendre filtrables (décision de l'utilisateur du 2026-11-03, après A1). Les traiter demanderait de décider s'ils impliquent le Sabbat, comme un titre implique sa secte, et d'en faire une valeur de filtre, côté bibliothèque comme côté crypte (où VDB les range parmi les traits) | avec les traits de VDB ci-dessus, ou dès qu'un deck Black Hand le demande |
+
+#### L'art de l'extension dans la Collection (→ Lot 13)
+
+Demandée par l'utilisateur le 2026-11-12, entrée au Lot 13 le 2026-11-17. Une entrée de collection désigne un
+exemplaire précis (carte × langue × extension), mais la Collection montre
+encore l'image générique de la carte : l'aperçu au survol du tableau bureau
+lit `CardRow.imageUrl` du miroir (`StockList.tsx`), et le mobile n'affiche
+aucune image, ni dans la liste ni dans la feuille d'entrée (`StockForm.tsx`).
+On veut voir l'art de l'extension de l'exemplaire.
+
+**L'extension.** Le patron existe depuis le lot Chercher : `ChosenCardImage`
+lit la fiche `GET /cartes/{id}` à la demande (`useCardOnline`), prend l'image
+de l'impression (`printingImage`), puis l'image générique, puis le
+pictogramme. Il suffit de le brancher sur l'aperçu bureau, sur la feuille
+d'entrée (l'image suit le sélecteur d'extension pendant une création) et, au
+mobile, sur une image à toucher comme dans le picker. Couverture relevée dans
+la base de développement : 9397 impressions sur 10 131 ont une image.
+
+**La langue, plus tard.** Écartée par l'utilisateur le 2026-11-12 : krcg ne
+publie pas de scan par extension et par langue. Ses impressions n'ont que le
+scan anglais (`card/set/<extension>/<nom>.jpg`), ses traductions un seul scan
+par langue sans extension (`card/fr/<nom>.jpg`, 370 cartes en français et 297
+en espagnol sur 428 traductions), et `card/set/<extension>/fr/<nom>.jpg`
+répond 404 (vérifié le même jour). Montrer le scan français reviendrait à
+perdre l'art de l'extension, puisque ce scan peut venir d'une autre extension.
+La piste revient si une source publie l'image par extension et par langue.
+
+En ligne seulement, comme toutes les images (P7 du lot Chercher) : hors ligne,
+la Collection garde son pictogramme. Front seul, sans route, champ de contrat,
+type d'opération `/sync`, migration ni version Dexie.
+
+### Socle hors ligne
+
+| Piste | Ce qu'elle apporterait | Place proposée |
+| --- | --- | --- |
+| Garde optimiste par version | refuser une écriture faite sur un état périmé, au lieu de « dernière écriture gagnante » ; extension notée au Lot 3, plus utile depuis que plusieurs appareils saisissent des parties | si des conflits entre appareils apparaissent à l'usage |
+| Verrou `/sync` par compte | limite connue du Lot 6 ; sous Postgres, `pg_advisory_xact_lock(user_id)` | si la migration Postgres a lieu (le Lot 11 est resté sur SQLite) |
+| Background Sync du service worker | rejouer la file même application fermée ; Chromium seulement, le moteur actuel couvre déjà retour réseau et premier plan | faible priorité |
+| Fermer la course entre `/sync` et une écriture en ligne | dernier `xfail` lié au Lot 3 | si une écriture en ligne gagne en usage |

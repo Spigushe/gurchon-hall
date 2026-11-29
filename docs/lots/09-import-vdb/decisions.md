@@ -45,7 +45,7 @@ validés sur captures dans `docs/qa-baselines/lot9-mobile-390x844/` et
   acheté ; la conversion se fait ensuite dans le deckbuilder. Effet de bord voulu : un
   import ne peut pas être refusé au rejeu pour exemplaires insuffisants. Prendre au
   stock ou acheter attend les retours après la mise en ligne
-  (`docs/pistes-evolution.md`).
+  (réserve d'idées de `docs/roadmap.md`).
 - Nom, notes, archétype, statut (P7). Nom de la liste, modifiable, « Deck
   importé » à défaut ; archétype choisi parmi les six ; toujours en brouillon ; notes
   « Auteur : … », la description, puis « Importé de VDB le … » pour un deck non lié,

@@ -31,14 +31,14 @@ un préalable relevé le 2026-11-03 :
 
 1. **figer la decklist jouée** à chaque partie, pour qu'un deck modifié après
    un tournoi ne réécrive pas l'historique de ce tournoi (préalable, première
-   piste de `docs/pistes-evolution.md`) ;
+   piste de la réserve d'idées de `docs/roadmap.md`) ;
 2. **le deck de chaque adversaire nommé** (nom et archétype), pour lire les
    résultats d'un de mes decks face au deck de ma proie et à celui de mon
    prédateur (décision 3 de `docs/lots/08-analyse/decisions.md`, revue le 2026-11-02) ;
 3. **l'analyse elle-même** : performance par deck, historique par lieu et par
    date.
 
-Un quatrième objet, facultatif, vient de `docs/pistes-evolution.md` : la
+Un quatrième objet, facultatif, vient de la réserve d'idées de `docs/roadmap.md` : la
 légalité d'un deck à la date d'un tournoi (P11).
 
 Ce que le lot ne fait pas : suivre les résultats des adversaires (décision 3
@@ -418,7 +418,7 @@ Points relevés, à trancher ou à appliquer :
 
 ### P11. La légalité d'un deck à la date d'un tournoi
 
-Piste de `docs/lots/00-02-socle/decisions.md` (limite n°6 du Lot 2), rangée au Lot 8 par `pistes-evolution.md`.
+Piste de `docs/lots/00-02-socle/decisions.md` (limite n°6 du Lot 2), rangée au Lot 8 par la réserve d'idées de `docs/roadmap.md`.
 Avec les versions, la question devient précise : la liste jouée était-elle
 légale le jour du tournoi ?
 
@@ -1327,7 +1327,7 @@ Dexie, ni aucun `data-testid` n'ont bougé.
     passent, avec les projets `chromium` et `desktop` au complet : 43 tests
     au second passage.
 - **Reste du critère de fin de lot, hors E** : la vérification sur téléphone
-  et l'étape F (CLAUDE.md, pistes retirées de `docs/pistes-evolution.md`).
+  et l'étape F (CLAUDE.md, pistes retirées de la réserve d'idées de `docs/roadmap.md`).
 
 ### Livré à F (2026-11-13)
 
@@ -1355,7 +1355,7 @@ Dexie, ni aucun `data-testid` n'ont bougé.
   `tests/unit/components/preloadGlyphFonts.test.ts` (4).
 - **Documentation** : CLAUDE.md (en-tête, §5 versions, archétypes et
   positions, §6, §7, `docs/lots/08-analyse/decisions.md`, `docs/roadmap.md`) ; « figer la decklist jouée » et « légalité à la
-  date d'un tournoi » retirées de `docs/pistes-evolution.md`, avec deux lignes
+  date d'un tournoi » retirées de la réserve d'idées de `docs/roadmap.md`, avec deux lignes
   pour ce qui reste (comparer deux versions quelconques, légalité datée d'un
   deck vivant) ; référence de clôture des `data-testid`,
   `docs/qa-baselines/testids-lot8-cloture.txt` (563 littéraux statiques
@@ -1439,4 +1439,4 @@ Dexie, ni aucun `data-testid` n'ont bougé.
   sa liste et le bilan la comptant face à ce deck.
 - CLAUDE.md mis à jour (§ 5 pour les archétypes et les positions à la table,
   § 6, 7, 11, 12) ; les pistes « figer la decklist jouée » et « légalité à la
-  date d'un tournoi » retirées de `docs/pistes-evolution.md`.
+  date d'un tournoi » retirées de la réserve d'idées de `docs/roadmap.md`.

@@ -19,7 +19,7 @@ dans ce fichier. La forme suit `docs/lots/09-import-vdb/plan.md`.
 ## Portée
 
 La feuille de route (`docs/roadmap.md`, point 14, et
-`docs/roadmap-v2-proposition.md`) donne au Lot 12 un objet : ce qui manque à
+ses décisions de la v2) donne au Lot 12 un objet : ce qui manque à
 une application en production, **sans fonctionnalité métier nouvelle**. Il
 fait :
 
@@ -52,7 +52,7 @@ Ce que le lot ne fait pas :
   pas de format d'échange ;
 - ni métriques exposées par une route, ni Prometheus, ni tableau de bord ;
 - ni verrou `/sync` par compte, ni garde optimiste, ni Background Sync (restés
-  en réserve, `docs/pistes-evolution.md`) ;
+  dans la réserve d'idées de `docs/roadmap.md`) ;
 - le lien public, les autres formats d'export et l'art de l'extension, qui
   sont au Lot 13.
 

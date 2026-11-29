@@ -48,10 +48,8 @@ est aujourd'hui dans `reference/`.
 
 | Document | Contenu |
 | --- | --- |
-| [`roadmap.md`](roadmap.md) | feuille de route, fait foi |
+| [`roadmap.md`](roadmap.md) | feuille de route, fait foi ; décisions de la v2 et réserve d'idées non décidées |
 | [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v1.2.2 |
-| [`roadmap-v2-proposition.md`](roadmap-v2-proposition.md) | analyse et décisions de la feuille de route de la v2 (clos le 2026-11-17) |
-| [`pistes-evolution.md`](pistes-evolution.md) | idées non décidées |
 
 ## Lots, dans l'ordre de livraison
 

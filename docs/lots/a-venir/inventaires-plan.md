@@ -2,7 +2,7 @@
 
 > Statut : proposition, points P1 à P9 à trancher à l'ouverture du Lot 14
 > Lot : Lots 14 à 17 et suggestions de decklists
-> Voir aussi : [roadmap-v2-proposition.md](../../roadmap-v2-proposition.md), [prendre-au-stock-plan.md](prendre-au-stock-plan.md)
+> Voir aussi : [roadmap.md](../../roadmap.md), [prendre-au-stock-plan.md](prendre-au-stock-plan.md)
 
 Plan d'implémentation proposé le 2026-11-03 et revu le même jour après une
 précision de l'utilisateur, **avant toute décision et avant tout code**. Il
@@ -134,10 +134,10 @@ v1, reste à trancher. Ce que le report change, à reprendre à l'ouverture :
 - **le décompte des révisions et des tables** (A9) est à refaire contre ce que
   les Lots 9 à 11 auront ajouté ;
 - les pistes « liste des manques » et « checklist d'assemblage », rangées
-  « après Inventaires » dans `docs/pistes-evolution.md`, suivent le report.
+  « après Inventaires » dans la réserve d'idées de `docs/roadmap.md`, suivent le report.
 
 **Révisé le 2026-11-17, par l'utilisateur : découpé en plusieurs lots, les
-classeurs avant les suggestions** (V3 de `docs/roadmap-v2-proposition.md`,
+classeurs avant les suggestions** (V3 de
 `docs/roadmap.md`). Le lot n'existe plus sous ce nom ; ce document reste la
 référence de conception de ses successeurs, et ses propositions P1 à P9 se
 tranchent à l'ouverture de chacun :
@@ -147,7 +147,7 @@ tranchent à l'ouverture de chacun :
 | 14, inventaires et classeurs (v2.0.0) | ressource inventaire, inventaire dans la clé de `card_copy`, `deck.inventory_id` posé et fixé au principal, comptabilité par inventaire, Collection avec sélecteur, transfert, migration de production | A1, B1, une partie de B2 (A4, A8), C1, D1, E, F | #48 |
 | 15, decks par inventaire | choisir et changer l'inventaire d'un deck (A3, A5), picker et disponibilités par inventaire, import d'un deck VDB qui prend au stock | le reste de B2, D2 | #49 |
 | 16, import d'une collection VDB | import (A10, P7) et export d'une collection | B3 sans la TWDA | |
-| 17, manques et assemblage | liste des manques, checklist d'assemblage (pistes de `docs/pistes-evolution.md`) | aucune, lot nouveau | |
+| 17, manques et assemblage | liste des manques, checklist d'assemblage (pistes de la réserve d'idées de `docs/roadmap.md`) | aucune, lot nouveau | |
 | suggestions (fin de v2 ou v3) | TWDA, suggestions, construction depuis une suggestion (P6, P8, P9, A11) | B3 pour la TWDA, B4, D0, D3 | |
 
 Conséquences pour la conception : `deck.inventory_id` entre au Lot 14, dans la
@@ -215,7 +215,7 @@ d'inventaires.
 ou un lieu (Lot 6, P5). Le cas « la boîte du club, que trois comptes
 utilisent » est réel, mais il demande une notion de membre, des droits, et une
 comptabilité qui traverse les comptes, ce que le Lot 6 a justement cloisonné.
-Rangé dans `docs/pistes-evolution.md`.
+Rangé dans la réserve d'idées de `docs/roadmap.md`.
 
 ### P6. Faut-il un handoff de design ?
 

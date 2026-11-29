@@ -29,7 +29,7 @@ qui fait foi pour le détail, handoff dans `docs/lots/07b-chercher/handoff/CHERC
   nom, le texte ou les deux. Les modes ET et SEULEMENT des disciplines de bibliothèque
   suivent krcg et non VDB (SEULEMENT : « jouable avec les seules disciplines cochées ») ;
   l'aide de chaque mode le dit, et la table de cas de `filterCards` (80 cas) le fige.
-  Le reste de VDB est versé dans `docs/pistes-evolution.md`.
+  Le reste de VDB est versé dans la réserve d'idées de `docs/roadmap.md`.
 - Champ principal sur le nom et le texte (précision 5). Comme VDB, contre la
   recommandation « nom seul » : nom anglais, noms FR et ES (P2, `translated_names`) et
   texte anglais (P3). Sous le tri par défaut (nom replié, P9), les cartes trouvées par

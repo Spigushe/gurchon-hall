@@ -20,7 +20,7 @@ Tranchées pendant le Lot 11 (2026-11-17 ; guide complet dans `docs/reference/de
   l'inventaire et le coffre, et le jeton GitHub est celui de Barrin. Aucun fichier
   de barrins-project n'est modifié ; les deux dépôts doivent être côte à côte.
   *Remplacé le 2026-11-17, après la mise en ligne* (O1 de
-  `docs/roadmap-v2-proposition.md`) : les cinq rôles utilisés sont copiés tels
+  `docs/roadmap.md`) : les cinq rôles utilisés sont copiés tels
   quels dans `ops/roles/` (commit `3c5b48cd` de barrins-project), avec
   l'inventaire (`ops/hosts.ini`), la collection requise (`ops/requirements.yml`)
   et un jeton propre (`ops/secrets/github/token.txt`, ignoré par git). Aucun
