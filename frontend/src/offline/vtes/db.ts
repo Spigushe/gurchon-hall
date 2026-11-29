@@ -300,7 +300,7 @@ export interface GameMeRow {
  * Partie (miroir de `GET /parties`). La table (`table`) se remplace d'un bloc
  * (A3), elle vit donc dans la ligne de la partie : `null` tant que le détail
  * n'a pas été lu, `GameTableLineRow[]` sinon. L'édition de la table n'est offerte
- * que pour une table connue (cf. `docs/lot7-plan-parties.md`, « Livré à
+ * que pour une table connue (cf. `docs/lots/07-parties/plan.md`, « Livré à
  * l'étape C1a ») : remplacer une table qu'on ignore effacerait les adversaires.
  */
 export interface GameRow {

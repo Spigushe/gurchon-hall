@@ -1,6 +1,6 @@
 ---
 name: tests-frontend
-description: Tests frontend — vitest + Testing Library pour les composants, et Playwright pour l'e2e incluant les scénarios offline (coupure réseau, saisie hors-ligne, retour réseau et synchronisation). À utiliser pour écrire ou vérifier les tests d'interface et de bout en bout.
+description: Tests frontend : vitest + Testing Library pour les composants, et Playwright pour l'e2e incluant les scénarios offline (coupure réseau, saisie hors-ligne, retour réseau et synchronisation). À utiliser pour écrire ou vérifier les tests d'interface et de bout en bout.
 ---
 
 # Tests frontend
@@ -19,7 +19,7 @@ puis `npm run crap` (`scripts/crap-report.mjs`) : score
 `comp² × (1 − cov)³ + comp` pour chaque fonction de `src/`, seuil 30, comparé à
 `docs/qa-baselines/crap/frontend.json`, vide depuis le 2026-11-02 : toute fonction
 au-dessus de 30 fait échouer. Règles et politique de la référence dans
-`docs/qa-crap.md`.
+`docs/reference/qa-crap.md`.
 - Un composant de page qui grossit dépasse vite 30 par son JSX seul (chaque
   `cond && <X />` et chaque ternaire compte) : le découper en sous-composants qui
   rendent le même DOM, `data-testid` compris.

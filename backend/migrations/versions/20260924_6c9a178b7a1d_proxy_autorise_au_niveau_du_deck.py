@@ -2,7 +2,7 @@
 
 Ouvre le Lot 4 (passe A) : l'autorisation de jouer des proxies quitte l'entrée
 de collection pour le deck. Elle dépend du tournoi auquel le deck est destiné,
-pas de la carte ni de l'exemplaire possédé (CLAUDE.md §5, §11).
+pas de la carte ni de l'exemplaire possédé (CLAUDE.md §5, `docs/lots/04-inventaire/decisions.md`).
 
 * `deck.proxy_allowed` — booléen NOT NULL, `false` par défaut, côté ORM comme
   côté base (`server_default`) ;

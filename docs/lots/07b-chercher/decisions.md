@@ -1,19 +1,19 @@
 # Décisions : Chercher
 
-> Statut : clos le 2026-11-06, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Statut : clos le 2026-11-06, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Chercher
-> Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
+> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
 puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
+renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
 
 Tranchées pendant le lot Chercher (P1 à P15 tranchées par l'utilisateur le
 2026-11-03 à l'étape A0, neuf précisions le même jour après A1, décisions A1 à A10 de
-conception ; plan, livraisons par étape et mesures dans `docs/lot-chercher-plan.md`,
-qui fait foi pour le détail, handoff dans `docs/design-handoff/CHERCHER.md`) :
+conception ; plan, livraisons par étape et mesures dans `docs/lots/07b-chercher/plan.md`,
+qui fait foi pour le détail, handoff dans `docs/lots/07b-chercher/handoff/CHERCHER.md`) :
 
 - Hors ligne complet, filtres côté client (P5, A6). Tous les filtres tournent sur
   le miroir local, en fonctions pures (`frontend/src/offline/vtes/cardSearch.ts`,
@@ -110,7 +110,7 @@ Limites connues à la clôture du lot Chercher :
 - **Le catalogue est copié dans la base de chaque compte**, puisqu'il y a une base
   IndexedDB par compte depuis le Lot 6 : deux comptes sur le même appareil le stockent
   deux fois.
-- **`vteslibmeta.csv` sur la branche `main`**, sans version ni licence (§11.1) : un
+- **`vteslibmeta.csv` sur la branche `main`**, sans version ni licence (`docs/lots/00-02-socle/decisions.md` (décision 1)) : un
   changement de forme du fichier fait échouer l'import au rejeu, visiblement.
 - **Les sectes reposent sur la forme des textes krcg** : une carte nouvelle qui ne
   commence pas par une secte est signalée, pas devinée. Black Hand et Seraph

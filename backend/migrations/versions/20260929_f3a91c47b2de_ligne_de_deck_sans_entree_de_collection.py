@@ -9,7 +9,7 @@ Pourquoi : tant que `deck_card` portait une clé étrangère composite vers
 `acquired_quantity` ne la faisait passer : 0 butait sur « la carte n'est pas en
 collection », et toute valeur supérieure dépassait la borne des exemplaires
 réels ajoutés. Le diagnostic complet et la conception retenue (piste A1) sont
-dans `docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`.
+dans `docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`.
 
 Ce que la révision change, sur `deck_card` et rien d'autre :
 
@@ -139,7 +139,7 @@ def _require_every_line_backed_by_a_collection_entry() -> None:
         f'{len(orphans)} ligne(s) de deck ne correspondent à aucune entrée de '
         'collection — des lignes entièrement jouées en proxy, que la révision '
         'montante rend justement possibles '
-        '(docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md). '
+        '(docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md). '
         f'Par exemple : {sample}. Supprimez ces lignes (ou déclarez les '
         'exemplaires en collection) avant de redescendre.'
     )

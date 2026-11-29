@@ -8,8 +8,8 @@ import { openAppDesktop } from "../e2e-desktop-real/support/nav";
 
 /**
  * Captures de l'écran Compte et de l'accès à Synchronisation (Lot 12, étapes
- * D1 et D5, `docs/lot12-plan-consolidation.md`), à 390 et 1440 px, contre un
- * vrai back : à comparer au handoff (`docs/design-handoff/LOT12.md`, 1b-59 à
+ * D1 et D5, `docs/lots/12-consolidation/plan.md`), à 390 et 1440 px, contre un
+ * vrai back : à comparer au handoff (`docs/lots/12-consolidation/handoff/LOT12.md`, 1b-59 à
  * 1b-71, d35 à d43).
  *
  * Outil de capture, comme `lot12-d4.spec.ts` : aucune assertion sur les

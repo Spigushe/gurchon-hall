@@ -7,7 +7,7 @@ ligne de deck (`DeckCard`) est une *allocation* prise sur ces exemplaires.
 
 Lot 4 : l'extension (`card_set_id`) complète la clé partout où figure la
 langue, en lecture comme en écriture, et elle est **obligatoire** (décisions
-D1 et D4 de `docs/lot4-plan-inventaire.md`). Le couple (carte, extension) doit
+D1 et D4 de `docs/lots/04-inventaire/plan.md`). Le couple (carte, extension) doit
 être une impression du catalogue (`CardRead.card_set_ids`) ; sinon 404.
 """
 
@@ -189,10 +189,10 @@ class DeckCardCreate(DeckCardWrite):
     doivent être dans la collection pour la langue et l'extension demandées,
     **ou y entrer par cette écriture** : `acquired_quantity` crée ou incrémente
     l'entrée de collection dans la même transaction que la ligne (Lot 4b,
-    `docs/lot4b-acquisition-depuis-deck.md`). Une ligne entièrement jouée en
-    proxy ne consomme rien et n'a donc pas besoin d'entrée du tout ; le deck
-    doit en revanche autoriser les proxies. La vérification de disponibilité
-    relève du service.
+    `docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`). Une ligne
+    entièrement jouée en proxy ne consomme rien et n'a donc pas besoin d'entrée
+    du tout ; le deck doit en revanche autoriser les proxies. La vérification de
+    disponibilité relève du service.
     """
 
     card_id: int = Field(ge=1, le=MAX_DB_INT)

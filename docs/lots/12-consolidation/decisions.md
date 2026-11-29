@@ -1,19 +1,19 @@
 # Décisions : Lot 12, Consolidation (v1.1.0)
 
-> Statut : clos le 2026-11-21, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Statut : clos le 2026-11-21, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Lot 12, Consolidation (v1.1.0)
-> Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
+> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
 puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
+renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
 
 Tranchées pendant le Lot 12 (P1 à P10 tranchées par l'utilisateur le 2026-11-18,
 décisions A1 à A11 de conception, filtres des decks ajoutés le 2026-11-20 ; plan,
-livraisons par étape et écarts dans `docs/lot12-plan-consolidation.md`, qui fait foi
-pour le détail, handoff dans `docs/design-handoff/LOT12.md`) :
+livraisons par étape et écarts dans `docs/lots/12-consolidation/plan.md`, qui fait foi
+pour le détail, handoff dans `docs/lots/12-consolidation/handoff/LOT12.md`) :
 
 - Pas de v1.0.1 (P7). La v1.1.0 réaligne tag et release ; elle cumule le premier
   passage du playbook sur une release ordinaire, la première migration en production
@@ -96,13 +96,13 @@ pour le détail, handoff dans `docs/design-handoff/LOT12.md`) :
   consommé comme une intention ; les compteurs de l'Atelier ouvrent l'onglet
   correspondant. « Joués » entre en collision avec le vocabulaire du Lot 8 (« deck
   jamais joué »), choix de l'utilisateur. Le renommage des statuts est reporté au
-  Lot 17 (§12).
+  Lot 17 (`docs/roadmap.md`).
 - **`data-testid`** : référence de clôture `docs/qa-baselines/testids-lot12-cloture.txt`
   (674 littéraux statiques distincts, 611 à la clôture du Lot 9) ; disparus et
   justifiés, `topnav-sync` et `sync-alert-link` (A11).
 
 Appliqué le 2026-11-20 (mise en service de la v1.1.0, étape F ; checklist et
-relevés complets dans « Avancement de F » de `docs/lot12-plan-consolidation.md`) :
+relevés complets dans « Avancement de F » de `docs/lots/12-consolidation/plan.md`) :
 
 - **Staging d'abord** : R15 appliquée sur `gurchon-staging.spigushe.com`, écran
   Compte, Synchronisation, légende `?` et onglets de Decks parcourus, bandeau du mode

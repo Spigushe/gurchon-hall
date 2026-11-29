@@ -2,10 +2,10 @@
 
 > Statut : référence, tenu à jour à chaque release qui touche `/sync`
 > Lot : 3 (création), puis chaque lot ou version qui le modifie
-> Voir aussi : [routes.md](routes.md), [../lot3-sync-contrat.md](../lot3-sync-contrat.md) (brief du Lot 3), `frontend/src/offline/README.md`, `contracts/openapi.json`
+> Voir aussi : [routes.md](routes.md), [../lots/03-sync/brief.md](../lots/03-sync/brief.md) (brief du Lot 3), `frontend/src/offline/README.md`, `contracts/openapi.json`
 
 Ce fichier suit le contrat de la file hors ligne d'une version à l'autre. Il
-reprend, le 2026-11-28, le texte que `docs/lot3-sync-contrat.md` avait accumulé
+reprend, le 2026-11-28, le texte que `docs/lots/03-sync/brief.md` avait accumulé
 du Lot 3 au Lot 9, puis le complète jusqu'à la v1.2.2. Le brief du Lot 3, lui,
 est revenu à son état de la fin de son lot. La description formelle reste dans
 `contracts/openapi.json` (`SyncRequest`, `SyncResult`) et dans
@@ -18,18 +18,18 @@ ne touche pas `/sync` n'ajoute rien.
 
 ## État en v1.2.2
 
-- **20 types d'opérations** (`SyncOperationType`), un par écriture de la
+- 20 types d'opérations (`SyncOperationType`), un par écriture de la
   collection, des decks et de la pratique : tableau du Lot 3 ci-dessous pour les
   huit premiers, tableau de la section « Lot 7 » pour les douze autres.
-- **3 issues** (`applied`, `replayed`, `rejected`) et **5 codes de refus**
+- 3 issues (`applied`, `replayed`, `rejected`) et **5 codes de refus**
   (`not_found`, `conflict`, `invalid`, `unresolved_client_ref`,
   `mismatched_replay`), un verdict par opération dans une réponse 200.
-- **Hors verdict** : 401 (pas de session), 422 (lot mal formé), 503 +
+- Hors verdict : 401 (pas de session), 422 (lot mal formé), 503 +
   `Retry-After` (verrou non obtenu) ; dans les trois cas rien n'a été appliqué.
-- **Lot plafonné à 200 opérations**, appliqué dans l'ordre reçu sous un verrou
+- Lot plafonné à 200 opérations, appliqué dans l'ordre reçu sous un verrou
   d'écriture, avec un point de sauvegarde par opération et un seul `COMMIT`.
-- **Idempotence et références client par compte** depuis le Lot 6.
-- **Hors file** : `POST /langues`, les liens partagés (Lot 13), le lien et les
+- Idempotence et références client par compte depuis le Lot 6.
+- Hors file : `POST /langues`, les liens partagés (Lot 13), le lien et les
   réglages en ligne du compte-rendu, `PATCH /moi` (v1.2.2) et toutes les
   lectures.
 
@@ -99,7 +99,7 @@ plus à l'entrée de collection. `deck.create` et `deck.update` la transportent
 dans `data.proxy_allowed` (`DeckCreate` : facultatif, `false` par défaut ;
 `DeckUpdate` : facultatif, non nullable). `stock.upsert` ne la porte plus :
 `CardCopyCreate` a perdu le champ, sans période de compatibilité (décision D4,
-`docs/lot4-plan-inventaire.md`). Une ancienne opération `stock.upsert` qui le
+`docs/lots/04-inventaire/plan.md`). Une ancienne opération `stock.upsert` qui le
 contiendrait encore serait refusée en 422 (champ inconnu), et la bissection du
 client l'isolerait.
 
@@ -124,8 +124,9 @@ Le serveur journalise chaque verdict dans `sync_operation`
 (`backend/app/models/sync.py`), indexé sur cette clé. Une clé déjà tranchée
 n'est pas réappliquée : le serveur rend le verdict mémorisé, et l'issue devient
 `replayed`. C'est ce qui rend `bundle.deposit` sûr au rejeu, là où
-`POST /bundles/{id}/stock` additionne à chaque appel — la limite connue n° 2 du
-§11 de CLAUDE.md se solde ainsi, pour les écritures qui passent par la file.
+`POST /bundles/{id}/stock` additionne à chaque appel. La limite connue n° 2 du
+Lot 2 (`docs/lots/00-02-socle/decisions.md`) se solde ainsi, pour les écritures qui
+passent par la file.
 
 Le journal mémorise aussi une empreinte du corps reçu (sha256 de la
 représentation JSON des champs fournis, clés triées ; recette figée dans
@@ -171,7 +172,7 @@ Ce qui n'ordonne rien, en revanche, c'est `recorded_at`. Ce champ existe (fuseau
 obligatoire, normalisé en UTC), il est journalisé, et il documente quand
 l'utilisateur a agi. Aucune règle ne s'y adosse : l'horloge d'un téléphone
 dérive, se remet à l'heure d'un coup et voyage avec son propriétaire. Un
-`recorded_at` dans le futur est accepté sans broncher — perdre une saisie parce
+`recorded_at` dans le futur est accepté sans broncher : perdre une saisie parce
 que le téléphone avance de deux minutes serait absurde.
 
 ## Politique de conflit
@@ -242,17 +243,17 @@ Deux codes sortent de `/sync` sans porter de verdict sur une seule opération.
 Ils se ressemblent par là, et il ne faut les confondre ni l'un avec l'autre, ni
 avec un refus.
 
-**422 — le lot est mal formé.** Clé d'idempotence répétée, deck désigné à la
+**422 : le lot est mal formé.** Clé d'idempotence répétée, deck désigné à la
 fois par son identifiant et par sa référence, borne dépassée, champ inconnu :
 Pydantic refuse avant que le service ne soit appelé. Rien n'a été écrit, et
-renvoyer le même lot ne servirait à rien — c'est la file qu'il faut corriger.
+renvoyer le même lot ne servirait à rien, c'est la file qu'il faut corriger.
 
-**503 — le verrou d'écriture n'a pas été obtenu.** Un lot est traité sous
+**503 : le verrou d'écriture n'a pas été obtenu.** Un lot est traité sous
 transaction exclusive (`app.db.locking`), prise avant toute lecture ; si une
 autre écriture tient la base au-delà du délai d'attente du pilote SQLite (5 s
 par défaut), la route rend un 503 au format `ErrorResponse`
-(`{"detail": "…"}`), assorti d'un en-tête `Retry-After` en secondes — une
-seconde, le verrou ne couvrant que le temps d'un lot. Ce n'est pas un refus,
+(`{"detail": "…"}`), assorti d'un en-tête `Retry-After` en secondes (une
+seconde, le verrou ne couvrant que le temps d'un lot). Ce n'est pas un refus,
 c'est une indisponibilité passagère : le verrou est pris *avant* la première
 lecture, donc le lot n'a pas commencé, et **rien n'a été appliqué**.
 
@@ -260,7 +261,7 @@ Le client réessaie après ce délai et renvoie **le même lot, clés comprises*
 renvoi est sûr même dans le cas limite où le verrou aurait bien été pris et la
 réponse perdue en route : les clés d'idempotence sont là pour ça, les
 opérations déjà tranchées reviendraient simplement en `replayed`. Ce qu'il ne
-faut surtout pas faire, c'est traiter le 503 comme un verdict — vider la file,
+faut surtout pas faire, c'est traiter le 503 comme un verdict : vider la file,
 marquer les opérations comme refusées, ou leur tirer de nouvelles clés (ce
 dernier geste transformerait un rejeu sûr en double écriture).
 
@@ -285,7 +286,7 @@ et jamais réutilisée, même entre deux installations.
 
 Au retour d'un `replayed`, il n'y a rien à faire de plus qu'au retour d'un
 `applied` : dans les deux cas, l'opération est tranchée et sort de la file.
-Un `rejected` ne doit pas être rejoué tel quel — la même clé rendrait
+Un `rejected` ne doit pas être rejoué tel quel : la même clé rendrait
 éternellement le même refus. C'est une saisie à corriger, donc une nouvelle
 opération avec une nouvelle clé.
 
@@ -293,7 +294,7 @@ opération avec une nouvelle clé.
 
 **Le verrou ferme une course, pas toutes.** Un lot est sérialisé vis-à-vis d'un
 autre lot : deux `/sync` concurrents se font la queue, et la comptabilité du
-stock — « vérifier puis écrire », limite connue n° 1 du §11 de CLAUDE.md —
+stock (« vérifier puis écrire », limite connue n° 1 du Lot 2)
 devient sûre entre eux. Elle ne l'est pas vis-à-vis des routes en ligne :
 `POST /decks/{id}/cartes`, `PATCH /stock/{card_id}/{language_code}/{card_set_id}` et leurs
 voisines écrivent sur une session ordinaire, sans passer par
@@ -330,7 +331,7 @@ langues reste ouverte côté base, donc rien n'interdit d'ajouter
 
 Faire passer les écritures en ligne par le même verrou reste à trancher. Cela
 fermerait la dernière course décrite plus haut, au prix d'une sérialisation de
-toutes les écritures de l'application — cher payé tant qu'un seul utilisateur
+toutes les écritures de l'application, cher payé tant qu'un seul utilisateur
 écrit, à reconsidérer si ce n'est plus le cas.
 
 Enfin, un retour arrière sur la migration `8cc70f4bbbcc` supprime le journal.
@@ -341,7 +342,7 @@ produits compris. Vider la file côté client avant tout `downgrade`.
 
 Décisions de schéma prises à l'étape B1 (architecte-contrat), à l'usage du
 backend (B2) et du front (C, D, E). Le cadre est dans
-`docs/lot4-plan-inventaire.md` (D1 à D6) ; ce qui suit en est la traduction
+`docs/lots/04-inventaire/plan.md` (D1 à D6) ; ce qui suit en est la traduction
 dans le modèle et le contrat.
 
 **Révision `b7e41d0c9a52`**, à la suite de `6c9a178b7a1d`. Même garde que la
@@ -435,12 +436,12 @@ fallu migrer le CHECK de `operation_type`). Le champ est un delta, borné par ce
 que l'upsert ajoute d'exemplaires réels à la ligne (`invalid` au-delà) ; le
 journal empêche de le rejouer, la borne empêche de compter deux fois une saisie
 mise en file sous deux clés. Détail et cas de test :
-`docs/lot4b-acquisition-depuis-deck.md`.
+`docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`.
 
 ## Lot 6 : un journal par compte
 
 Le Lot 6 met un propriétaire sur chaque donnée privée
-(`docs/lot6-plan-comptes.md`). Pour `/sync`, les huit types d'opérations et
+(`docs/lots/06-comptes/plan.md`). Pour `/sync`, les huit types d'opérations et
 leurs charges utiles ne changent pas, et aucun corps ne porte de `user_id` :
 le compte vient de la session, jamais du client. Un `user_id` glissé dans une
 opération est un champ inconnu, donc un 422 comme les autres.
@@ -513,7 +514,7 @@ compte.
 
 ## Lot 7 : joueurs, lieux, tournois, parties
 
-Le Lot 7 (`docs/lot7-plan-parties.md`) ajoute douze types d'opérations, ce qui
+Le Lot 7 (`docs/lots/07-parties/plan.md`) ajoute douze types d'opérations, ce qui
 porte `/sync` à vingt. Le principe du Lot 3 ne bouge pas : chaque opération
 reprend telle quelle la charge utile de la route en ligne, et
 `app.services.sync` appelle le service de cette route, avec
@@ -719,7 +720,7 @@ réattribués ») et `backend/tests/test_migrations.py` (section R11).
 
 ## Lot 8 : versions jouées, deck adverse, archétype fermé
 
-Le Lot 8 (`docs/lot8-plan-analyse.md`, A4 et A5) n'ajoute **aucun type
+Le Lot 8 (`docs/lots/08-analyse/plan.md`, A4 et A5) n'ajoute **aucun type
 d'opération** : `/sync` en garde vingt. Les charges utiles de partie gagnent des
 champs, tous facultatifs, et celles de deck ferment leur archétype. Rédigé à
 l'étape A2, appliqué par le service à B1 ; les tests de la file sont dans
@@ -795,7 +796,7 @@ lecture.
 
 ## Lot 9 : un deck importé de VDB
 
-Le Lot 9 (`docs/lot9-plan-import-vdb.md`, A4 et A6) n'ajoute **aucun type
+Le Lot 9 (`docs/lots/09-import-vdb/plan.md`, A4 et A6) n'ajoute **aucun type
 d'opération** : `/sync` en garde vingt. Un import et une mise à jour depuis VDB
 s'écrivent avec les opérations de deck existantes, rangées par le client en
 une seule transaction de la file (`Outbox.enqueueAll`, étape C1). Rédigé à
@@ -843,23 +844,23 @@ récent.
 
 ## Lot 12 : rien dans la forme, deux voisins
 
-Le Lot 12 (`docs/lot12-plan-consolidation.md`) ne change ni type ni forme
+Le Lot 12 (`docs/lots/12-consolidation/plan.md`) ne change ni type ni forme
 d'opération : une file écrite par la v1.0 se rejoue telle quelle. Deux choses
 touchent la route sans toucher son contrat :
 
-- **Renouvellement de la session** (P10, A10) : la dépendance de session
+- Renouvellement de la session (P10, A10) : la dépendance de session
   prolonge une session au plus une fois par jour, dans une écriture courte à
   part, commitée avant le `BEGIN IMMEDIATE` du lot, sous un `busy_timeout`
   abaissé ; un verrou occupé fait sauter le renouvellement, jamais le lot
   (`renew_session`, `backend/app/services/auth.py`).
-- **Journal** (A5) : une ligne `sync.batch` par lot, écrite après le `COMMIT`,
+- Journal (A5) : une ligne `sync.batch` par lot, écrite après le `COMMIT`,
   avec les issues et les refus comptés par code et par type
   (`batch_summary_fields`, `backend/app/services/sync.py`), sans corps ni nom de
   deck. `scripts/sync_report.py` lit `sync_operation` en lecture seule.
 
 ## Lot 13 : la suppression d'un deck retire ses liens vivants
 
-Le Lot 13 (`docs/lot13-plan-partage.md`, P5) n'ajoute aucun type : les liens
+Le Lot 13 (`docs/lots/13-partage/plan.md`, P5) n'ajoute aucun type : les liens
 publics se créent et se purgent en ligne, hors file. Un seul effet change :
 `deck.delete`, comme `DELETE /decks/{id}`, supprime dans la même transaction les
 liens **vivants** du deck ; ses liens figés restent
@@ -869,7 +870,7 @@ suppression de l'UI l'annonce avant la saisie.
 
 ## Compte-rendu (v1.2.1) : le champ `report` de `tournament.update`
 
-Le lot Compte-rendu (`docs/lot-compte-rendu-plan.md`, P5, P6, P10) n'ajoute aucun
+Le lot Compte-rendu (`docs/lots/13b-compte-rendu/plan.md`, P5, P6, P10) n'ajoute aucun
 type : un type nouveau aurait obligé à recréer `sync_operation` pour ses CHECK.
 « Mettre à jour le compte-rendu » est un `tournament.update` dont `data` porte
 `report` (`TournamentReportRequest`) :

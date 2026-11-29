@@ -47,7 +47,7 @@ import type {
  * **Versions jouées (Lot 8).** Le serveur seul fige une liste ; la surcouche ne
  * fabrique jamais de version. Pour une écriture en file, elle applique les
  * règles du serveur à ce qu'elle sait déjà (précisions pour B1 de
- * `docs/lot8-plan-analyse.md`) : la version du tournoi pour ce deck s'il en a
+ * `docs/lots/08-analyse/plan.md`) : la version du tournoi pour ce deck s'il en a
  * une, sinon celle que la partie avait déjà pour ce deck, sinon rien. « Rien »
  * (`deckVersionId === null` sur une ligne qui a un deck) se lit « liste figée à
  * la synchronisation ». Un regel en file efface la version des decks regelés,

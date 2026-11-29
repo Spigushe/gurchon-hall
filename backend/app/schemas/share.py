@@ -1,4 +1,4 @@
-"""Schémas du Lot 13 : liens publics vers une decklist (`docs/lot13-plan-partage.md`).
+"""Schémas du Lot 13 : liens publics vers une decklist (`docs/lots/13-partage/plan.md`).
 
 Cinq opérations (A1) : lister et créer les liens d'un deck
 (`/decks/{id}/partages`), lister et purger tous les liens du compte

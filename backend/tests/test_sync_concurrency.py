@@ -1,6 +1,7 @@
 """`POST /sync` sous concurrence réelle : le verrou d'écriture tient-il ?
 
-Ce qui est en jeu, c'est la limite connue n° 1 du §11 : la comptabilité du stock
+Ce qui est en jeu, c'est la limite connue n° 1 de `docs/lots/00-02-socle/decisions.md` :
+la comptabilité du stock
 est un « vérifier puis écrire », donc deux écritures simultanées pouvaient
 chacune trouver assez d'exemplaires et, ensemble, en allouer trop. Ces tests
 lancent de **vrais fils d'exécution** contre une **vraie base SQLite** (fichier),

@@ -64,7 +64,7 @@ def sync_operations(
     # La session injectée ne sert qu'à retrouver le moteur : la transaction du
     # lot, exclusive, est ouverte par le service sur sa propre connexion. Le
     # compte est résolu (et la session vérifiée) avant la prise du verrou
-    # d'écriture, jamais pendant le lot (Lot 6, §11).
+    # d'écriture, jamais pendant le lot (Lot 6, `docs/lots/06-comptes/decisions.md`).
     try:
         return sync.apply_batch(db.get_bind(), payload, user.id)
     except WriteLockTimeout as error:

@@ -286,7 +286,8 @@ def test_proxy_needs_the_proxy_status(api, db):
 
 
 def test_disabling_proxy_on_a_deck_that_plays_one_is_refused(api, db):
-    """Lot 4 : le refus se déplace sur le `PATCH` du deck (§11, A2). Couvert
+    """Lot 4 : le refus se déplace sur le `PATCH` du deck
+    (`docs/lots/04-inventaire/decisions.md`, A2). Couvert
     par `/sync` dans `test_sync_service.py::
     test_disabling_proxy_on_a_deck_that_plays_one_is_refused` ; ce test-ci
     vérifie la même règle en ligne."""

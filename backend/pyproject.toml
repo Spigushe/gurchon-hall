@@ -45,7 +45,7 @@ select = ["E", "F", "I", "UP"]
 # règles, lui, s'applique.
 "migrations/versions/*.py" = ["E501"]
 
-# Couverture mesurée pour le score CRAP (docs/qa-crap.md) : `app/` seulement,
+# Couverture mesurée pour le score CRAP (docs/reference/qa-crap.md) : `app/` seulement,
 # en lignes. `coverage json` écrit `coverage.json`, lu par
 # `scripts/crap_report.py`.
 [tool.coverage.run]

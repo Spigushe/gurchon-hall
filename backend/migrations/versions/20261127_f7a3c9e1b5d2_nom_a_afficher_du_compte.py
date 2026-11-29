@@ -1,6 +1,6 @@
 """Nom à afficher du compte
 
-Dix-neuvième révision, seconde de la v1.2.2 (`docs/v1.2.2-plan.md`, A9). Elle
+Dix-neuvième révision, seconde de la v1.2.2 (`docs/lots/13c-retours-usage/plan.md`, A9). Elle
 ajoute `user_account.display_name` (`VARCHAR(64)`, nullable) : le nom que
 l'utilisateur choisit, depuis l'écran Compte, pour signer sa ligne dans un
 compte-rendu de tournoi (P4). Ce n'est pas le « Moi » du carnet, qui reste un

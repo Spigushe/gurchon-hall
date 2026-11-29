@@ -1,17 +1,17 @@
 # Décisions : Lot 6, Comptes et multi-utilisateur
 
-> Statut : clos, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Statut : clos, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Lot 6, Comptes et multi-utilisateur
-> Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
+> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
 puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
+renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
 
 Tranchées pendant le Lot 6 (décisions prises le 2026-10-01 ; plan, justifications et
-points d'interprétation dans `docs/lot6-plan-comptes.md`, qui fait foi pour le détail) :
+points d'interprétation dans `docs/lots/06-comptes/plan.md`, qui fait foi pour le détail) :
 
 - Ordre des lots (D0). Le Lot 6 a démarré juste après le Lot 5c, **avant** le lot
   Chercher, qui reste reporté. Écart assumé à l'ordre proposé à l'ouverture du Lot 5bis
@@ -39,7 +39,7 @@ points d'interprétation dans `docs/lot6-plan-comptes.md`, qui fait foi pour le 
   hachage.
 - Périmètre du compte (P2). L'adresse e-mail est l'identifiant de connexion, un nom
   d'utilisateur séparé sert de handle public. *Amendé le 2026-11-21* : le nom
-  d'utilisateur permet aussi de se connecter (§11, correction hors lot). Inscription ouverte, sans invitation ni
+  d'utilisateur permet aussi de se connecter (`docs/lots/06-comptes/decisions.md`, correction hors lot). Inscription ouverte, sans invitation ni
   vérification d'e-mail : le compte est actif et la session ouverte dès la réponse. Le
   serveur pose le rôle `user` lui-même. Oracle accepté : un 409 « adresse déjà
   utilisée » révèle qu'un compte existe, ce qui est inhérent à une inscription ouverte.
@@ -118,7 +118,7 @@ Limites connues à la clôture du Lot 6 :
   `Retry-After` après 5 s (environ une seconde pour un lot plein de 200). Les invariants
   étant tous par compte, un portage Postgres pourrait prendre un verrou consultatif par
   compte (`pg_advisory_xact_lock(user_id)`). La course entre un lot et une écriture en
-  ligne (§11 Lot 3, `xfail` de `test_sync_online_race.py`) reste ouverte, sans
+  ligne (`docs/lots/03-sync/decisions.md`, `xfail` de `test_sync_online_race.py`) reste ouverte, sans
   s'élargir entre comptes puisque deux comptes ne partagent aucune ligne écrite.
 - **Flakiness vitest résiduelle, même nature qu'au Lot 5c, pas une régression du
   Lot 6** : deux exécutions de la suite complète sur quatre ont vu échouer un test,

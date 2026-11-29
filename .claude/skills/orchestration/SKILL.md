@@ -25,7 +25,7 @@ Toute demande qui touche plusieurs couches (contrat, back, front, PWA, tests, d�
 - Services de validation VtES (architecte → back/QA).
 - Couche offline packagée (pwa → front/QA/devops).
 
-## Revue d'intégration — checklist
+## Revue d'intégration : checklist
 - Contrat, back et front cohérents (client TS régénéré).
 - Règles VtES testées ; règles « [à confirmer] » signalées, pas figées.
 - Scénario offline de bout en bout vérifié par `qa-tests`.

@@ -29,7 +29,7 @@ export interface AddLineState {
 
 /**
  * Calcule l'état complet voulu de la ligne après ajout (`deck_card.upsert`
- * porte un état, pas un delta, §11 Lot 3) : quantité et proxies de la ligne
+ * porte un état, pas un delta, `docs/lots/03-sync/decisions.md`) : quantité et proxies de la ligne
  * existante, plus ceux des copies ajoutées. L'acquisition couvre le manque
  * pour que **tous** les exemplaires réels de la ligne (anciens et nouveaux)
  * tiennent dans la collection, sans dépasser les exemplaires réels que

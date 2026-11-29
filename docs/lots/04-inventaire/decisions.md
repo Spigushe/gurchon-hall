@@ -1,17 +1,17 @@
 # Décisions : Lot 4, Inventaire par impression
 
-> Statut : clos, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Statut : clos, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Lot 4, Inventaire par impression
-> Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
+> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
 puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
+renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
 
 Tranchées pendant le Lot 4 (plan et justification complète dans
-`docs/lot4-plan-inventaire.md`, décisions validées le 2026-09-24) :
+`docs/lots/04-inventaire/plan.md`, décisions validées le 2026-09-24) :
 
 - Le proxy est une propriété du deck. `deck.proxy_allowed` remplace
   `card_copy.proxy_allowed`. Les refus 409 suivent : ajout ou modification d'une ligne à
@@ -59,7 +59,7 @@ Limites connues à la clôture du Lot 4 :
 - **Deux révisions de plus ne se rejouent pas hors ligne** (`upgrade head --sql`), à cause
   du mode batch ; le `xfail` existant couvre la plage, puisqu'il vise la tête.
 - **Le handoff de design ne connaît pas l'extension** : l'UI du Lot 4 se contente d'un
-  champ fonctionnel, le Lot 5 devra l'intégrer (noté dans `docs/lot5-plan-design.md`).
+  champ fonctionnel, le Lot 5 devra l'intégrer (noté dans `docs/lots/05-design-mobile/plan.md`).
 - Sous OneDrive, uv et Playwright demandent une précaution. Les liens physiques de uv
   échouent dans le dossier synchronisé (`UV_LINK_MODE=copy`). Les fichiers que OneDrive
   n'a pas réécrits localement apparaissent à Node comme des liens symboliques, et

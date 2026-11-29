@@ -7,7 +7,7 @@ import { openAppAt } from "../e2e-real/support/play";
 
 /**
  * Captures de la page publique d'une liste partagée (Lot 13, D3,
- * `docs/lot13-plan-partage.md`) à 390 et 1440 px, contre un vrai back : liste
+ * `docs/lots/13-partage/plan.md`) à 390 et 1440 px, contre un vrai back : liste
  * vivante sans notes, liste figée avec notes, feuille d'export depuis la page,
  * « Liste introuvable », hors ligne.
  *

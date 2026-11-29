@@ -4,7 +4,7 @@ import { goToDecksDesktop, goToSyncDesktop, openAppDesktop } from "./support/nav
 
 /**
  * Synchronisation bureau à deux colonnes (Lot 5bis, étape 12,
- * `docs/design-handoff/DESKTOP.md` « d06 ») : la liste « Refusées »
+ * `docs/lots/05bis-design-bureau/handoff/DESKTOP.md` « d06 ») : la liste « Refusées »
  * devient sélectionnable, et la correction de l'entrée choisie s'affiche dans
  * le panneau de droite (`sync-detail`), sans jamais ouvrir de feuille. Deux
  * refus distincts (deux decks archivés pendant que l'appareil est hors ligne,
@@ -47,7 +47,7 @@ test("sélectionner une opération refusée change la correction affichée dans 
   await expectSynced(page);
 
   await context.setOffline(true);
-  // La file fait foi, les invariants font loi (§11 CLAUDE.md) : les deux decks
+  // La file fait foi, les invariants font loi (`docs/lots/03-sync/decisions.md` CLAUDE.md) : les deux decks
   // sont archivés ailleurs pendant que l'appareil, hors ligne, les croit
   // encore actifs sur sa dernière lecture.
   await api.patch(`/decks/${deckAlpha.id}`, { archived: true });

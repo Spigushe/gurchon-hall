@@ -1,6 +1,6 @@
 # Proposition : réorganiser la documentation
 
-> Statut : proposition, principe adopté le 2026-11-28, étapes 1 à 3 faites, étapes 4 et 5 en attente
+> Statut : proposition, principe adopté le 2026-11-28, étapes 1 à 4 faites, étape 5 en attente
 > Lot : aucun
 > Voir aussi : [README.md](README.md)
 
@@ -16,10 +16,10 @@ Chiffres relevés dans le dépôt (`wc -l`, `du -sh`, `grep`) :
 | --- | --- |
 | `CLAUDE.md` est à la fois brief, référence, journal et feuille de route | 3392 lignes |
 | dont l'en-tête « État actuel » | lignes 1 à 275 |
-| dont le §11 « Décisions » | lignes 1012 à 2917, soit environ 1900 lignes, 46 blocs « Tranchées / Limites / Appliqué » |
+| dont la section « Décisions » | lignes 1012 à 2917, soit environ 1900 lignes, 46 blocs « Tranchées / Limites / Appliqué » |
 | `docs/` est à plat : plans, briefs, contrat de sync, guide de déploiement, pistes, roadmap | 24 fichiers `.md` à la racine de `docs/` |
 | Les plans de lot sont longs | 5 dépassent 1400 lignes (`lot-chercher-plan.md` : 2245) |
-| Les handoffs mélangent Markdown, prototypes `.dc.html`, briefs, CSS, JS et captures | `docs/design-handoff/` : 21 Mo |
+| Les handoffs mélangent Markdown, prototypes `.dc.html`, briefs, CSS, JS et captures | `docs/design/` : 21 Mo |
 | Captures de QA | `docs/qa-baselines/` : 13 Mo |
 | Chemins `docs/…` cités dans le dépôt | 624 occurrences dans 189 fichiers |
 | `AGENTS.md` est en retard | il annonce encore « Lots 0 to 6 are delivered; Lot 7 next » |
@@ -31,15 +31,15 @@ Conséquences :
   durée de session, Lot 6 puis Lot 12 ; ordre des types de bibliothèque, lot
   Affichage des decks puis 2026-11-23). L'état courant et l'historique sont mêlés.
 - Coût pour les assistants. `CLAUDE.md` est chargé en entier à chaque session :
-  les 1900 lignes du §11 et les 275 de l'en-tête pèsent sur chaque conversation,
+  les 1900 lignes de la section « Décisions » et les 275 de l'en-tête pèsent sur chaque conversation,
   alors qu'elles ne servent qu'à une tâche sur un lot précis.
 - Repérage. Rien dans un nom de fichier ne dit si un document est clos, en cours
   ou de référence ; un plan de lot et un guide toujours valable (`deploiement.md`,
   `lot3-sync-contrat.md`) sont rangés au même niveau. Le nom `lot3-sync-contrat.md`
   cache qu'il décrit le contrat de `/sync` jusqu'au Lot 13.
-- Dispersion d'un lot. Le Lot 8 vit dans `docs/lot8-plan-analyse.md`,
-  `docs/design-handoff/LOT8.md`, `LOT8-README.md`, `lot8-brief-claude-design.md`,
-  `lot8-data.js`, deux `.dc.html` « Bilan » et le §11 de `CLAUDE.md`.
+- Dispersion d'un lot. Le Lot 8 vit dans `docs/lots/08-analyse/plan.md`,
+  `docs/lots/08-analyse/handoff/LOT8.md`, `LOT8-README.md`, `lot8-brief-claude-design.md`,
+  `lot8-data.js`, deux `.dc.html` « Bilan » et la section « Décisions » de `CLAUDE.md`.
 
 ## 2. Principe
 
@@ -76,7 +76,7 @@ docs/
 │  ├─ qa-crap.md              ← inchangé
 │  └─ limites-connues.md      ← les limites encore ouvertes, regroupées (aujourd'hui
 │                               éparpillées dans 15 blocs « Limites connues »)
-├─ roadmap.md                 ← §12 de CLAUDE.md, fusionné avec roadmap-v2-proposition.md
+├─ roadmap.md                 ← section « Roadmap » de CLAUDE.md, fusionné avec roadmap-v2-proposition.md
 ├─ pistes-evolution.md        ← inchangé
 ├─ lots/                      ← historique, un dossier par lot, dans l'ordre de livraison
 │  ├─ 03-sync/
@@ -94,7 +94,7 @@ docs/
 │  ├─ 12-consolidation/
 │  ├─ 13-partage/
 │  ├─ 13b-compte-rendu/
-│  ├─ v1.2.2/
+│  ├─ 13c-retours-usage/
 │  ├─ hors-lot/               ← corrections hors lot (2026-09-29, 2026-10-01, score CRAP,
 │  │                            v1.1.1), ajouté à l'étape 3
 │  └─ a-venir/                ← inventaires, prendre-au-stock, brief-archon
@@ -107,8 +107,8 @@ docs/
                                 testid-census.mjs et la CI)
 ```
 
-Dans chaque dossier de lot, les mêmes noms : `plan.md`, `decisions.md` (le bloc du
-§11 qui le concerne, « Tranchées », « Appliqué » et « Limites » à la clôture),
+Dans chaque dossier de lot, les mêmes noms : `plan.md`, `decisions.md` (le bloc de la
+section « Décisions » qui le concerne, « Tranchées », « Appliqué » et « Limites » à la clôture),
 `brief.md` s'il y en a un, `handoff/`, `captures/`. On sait où regarder sans
 connaître le lot.
 
@@ -139,8 +139,8 @@ par un lien vers la référence plutôt que par une réécriture.
 | Commandes, « Avant de lancer Alembic », piège du 2026-09-29 | restent, raccourcis (l'historique de la base de développement part dans `lots/08-analyse/decisions.md`) |
 | §1 à §4, §8 à §10 | restent |
 | §5, §6, §7 | un paragraphe chacun + lien vers `docs/reference/` |
-| §11 | une règle : « les décisions d'un lot sont dans `docs/lots/<lot>/decisions.md` ; ce qui vaut aujourd'hui est dans `docs/reference/` » |
-| §12 | 15 lignes : lots à venir, lien vers `docs/roadmap.md` |
+| « Décisions » | une règle : « les décisions d'un lot sont dans `docs/lots/<lot>/decisions.md` ; ce qui vaut aujourd'hui est dans `docs/reference/` » |
+| « Roadmap » | 15 lignes : lots à venir, lien vers `docs/roadmap.md` |
 
 Les skills (`.claude/skills/*/SKILL.md`) et agents qui citent le §5, §6 ou §7
 pointent alors vers le fichier de référence correspondant, qu'ils ne chargent que
@@ -153,14 +153,14 @@ Chaque étape est une PR à part, revue seule, et laisse le dépôt cohérent.
 1. Index et en-têtes, sans rien déplacer (*fait le 2026-11-28*). `docs/README.md`, en-tête de statut
    sur les 24 fichiers, `AGENTS.md` réduit à un renvoi. Aucun risque.
 2. Références (*faite le 2026-11-28*, §12). Écrire `docs/reference/` à partir des §5, §6, §7 et des
-   amendements dispersés au §11, en version « état courant ». C'est l'étape qui
+   amendements dispersés dans la section « Décisions », en version « état courant ». C'est l'étape qui
    demande du soin : chaque règle doit être relue contre le code (par exemple
    `vtes_rules.py`, `schemas/`, `migrations/versions/`), pas seulement recopiée.
-3. Découpage du §11 (*fait le 2026-11-28*, §13) en `lots/*/decisions.md`, texte recopié tel quel, puis
+3. Découpage de la section « Décisions » (*fait le 2026-11-28*, §13) en `lots/*/decisions.md`, texte recopié tel quel, puis
    `CLAUDE.md` allégé (§5) ; création de `docs/CHANGELOG.md`, mentionné dans le
    `README.md` racine, et ajout d'une ligne au changelog dans la checklist de
    `deploiement.md`.
-4. Déplacements par `git mv` (l'historique Git des fichiers suit avec
+4. Déplacements (*faits le 2026-11-29*, §15) par `git mv` (l'historique Git des fichiers suit avec
    `git log --follow`), puis réécriture des chemins par un script : 624 occurrences
    dans 189 fichiers, dont des commentaires dans le code, les scripts, la CI et
    `ops/fetch_backups.sh`. `docs/qa-baselines/` ne bouge pas, ce qui évite de
@@ -207,7 +207,7 @@ Par l'utilisateur, le 2026-11-28 :
 - `README.md` racine : lien vers `docs/README.md`. La mention du changelog viendra
   avec sa création, à l'étape 3, pour ne pas pointer vers un fichier absent.
 - Écart relevé : `lot-affichage-decks-plan.md` disait le lot clos le 2026-11-06,
-  CLAUDE.md §11 et §12 le 2026-11-07. L'utilisateur a retenu le 2026-11-07, corrigé
+  les sections « Décisions » et « Roadmap » de CLAUDE.md le 2026-11-07. L'utilisateur a retenu le 2026-11-07, corrigé
   dans le plan le 2026-11-28.
 
 ## 10. Analyse de l'étape 2, avant toute modification (2026-11-28)
@@ -239,7 +239,7 @@ fonde.
 1. Format de l'export : la ligne `GET /moi/export` du §7 dit
    « `format_version` 2 depuis le Lot 13 ». Le code est à 3
    (`ACCOUNT_EXPORT_FORMAT_VERSION = 3`, `backend/app/schemas/account_export.py:52`)
-   et le schéma porte `tournament_reports`. Le §11 (lot Compte-rendu) dit bien
+   et le schéma porte `tournament_reports`. La section « Décisions » (lot Compte-rendu) dit bien
    « forme 3 » : seule la ligne du §7 n'a pas suivi.
 2. Routes publiques : le paragraphe « Authentification et cloisonnement » du
    §7 cite comme publiques `/health`, le catalogue, `GET /listes/{token}` et les
@@ -251,8 +251,8 @@ fonde.
    les six opérations du compte-rendu sous session et `PATCH /moi` ; le contrat
    compte aujourd'hui 59 opérations sous session, la matrice 58 entrées.
 4. Contrat de `/sync` (`lot3-sync-contrat.md`) : ses sections s'arrêtent au
-   Lot 9. Il n'y est rien dit de ce que `/sync` a gagné depuis, que décrit le
-   §11 : la suppression d'un deck qui fait tomber ses liens vivants dans la même
+   Lot 9. Il n'y est rien dit de ce que `/sync` a gagné depuis, que décrit la
+   section « Décisions » : la suppression d'un deck qui fait tomber ses liens vivants dans la même
    transaction (Lot 13, P5) ; le champ `report` de `tournament.update`, la version
    coupée dans l'ordre de la file, le refus de `tournament.delete` tant qu'un
    compte-rendu existe (lot Compte-rendu) ; la case `include_my_notes` (v1.2.2).
@@ -283,7 +283,7 @@ fonde.
   de l'utilisateur. Le §5 le dit au cas par cas ; une référence les séparerait en
   deux parties.
 - Conventions hors §5 à §7, à rapatrier : l'ordre des types de bibliothèque
-  de VDB (amendement du 2026-11-23, rangé au §11 sous le lot Affichage des decks)
+  de VDB (amendement du 2026-11-23, rangé dans la section « Décisions » sous le lot Affichage des decks)
   vaut pour toutes les decklists, exports et comptes-rendus, et n'apparaît que
   là.
 
@@ -357,27 +357,27 @@ sont dans `routes.md`, tirés du contrat).
 
 ## 13. Étape 3, faite le 2026-11-28
 
-- Le §11 de CLAUDE.md est découpé en 18 fichiers `docs/lots/<lot>/decisions.md`,
+- La section « Décisions » de CLAUDE.md est découpée en 18 fichiers `docs/lots/<lot>/decisions.md`,
   texte recopié tel quel, ligne à ligne (un contrôle du script vérifie que chaque
-  ligne du §11 est allée dans un fichier et un seul). Les quatre corrections hors
+  ligne de la section est allée dans un fichier et un seul). Les quatre corrections hors
   lot (2026-09-29, 2026-10-01, score CRAP du 2026-11-02, connexion par le nom de la
   v1.1.1) vont dans `lots/hors-lot/`, dossier que l'arborescence ne prévoyait pas.
 - L'historique de la base de développement, tiré de l'en-tête, va en annexe de
   `lots/08-analyse/decisions.md`.
-- Le §12 est recopié tel quel dans `docs/roadmap.md`.
+- La section « Roadmap » est recopiée telle quelle dans `docs/roadmap.md`.
 - `docs/CHANGELOG.md` est créé (v1.0.0 à v1.2.2), mentionné dans le `README.md`
-  racine ; `docs/deploiement.md` gagne une section « Après chaque mise en
+  racine ; `docs/reference/deploiement.md` gagne une section « Après chaque mise en
   production », qui demande l'entrée du changelog.
 - CLAUDE.md passe de 3410 à environ 400 lignes. Il garde l'état actuel, les
   commandes, l'avertissement Alembic, le piège du 2026-09-29, les routes clientes,
   les §1 à §4 et §8 à §10 ; les §5 à §7 sont résumés avec un renvoi à
-  `docs/reference/` ; le §11 dit où sont les décisions et garde sept pièges à
-  connaître avant de coder ; le §12 résume la suite.
+  `docs/reference/` ; la section « Décisions » dit où sont les décisions et garde sept pièges à
+  connaître avant de coder ; la section « Roadmap » résume la suite.
 - Agents, skills, `AGENTS.md`, `README.md` et `docs/README.md` pointent vers les
   nouveaux fichiers.
 
 Laissé pour l'étape 4 : environ 90 fichiers (code, tests, docs) citent encore
-« CLAUDE.md §11 » ou « §12 ». Ces renvois mènent au §11 actuel, qui dit où
+« CLAUDE.md §11 » ou « §12 ». Ces renvois mènent à la section « Décisions » actuelle, qui dit où
 chercher, et la version complète reste au commit `5376a8c`. `contracts/openapi.json`
 et `schema.d.ts` en contiennent aussi, tirés des docstrings : les changer demande
 de régénérer le contrat.
@@ -395,3 +395,72 @@ phrase entière. Restent volontairement les tirets des libellés d'interface ent
 Gurchon Hall », ainsi que les cases vides de tableau. Les mots de la liste à éviter
 relevés dans ces documents sont au sens propre (« soulignement », « l'essentiel »)
 et n'ont pas été changés.
+
+## 15. Étape 4, faite le 2026-11-29
+
+Avant de déplacer : aucun corps de PR ne pointe vers un fichier de `docs/` par une
+adresse GitHub absolue (relevé sur les 30 PR que la recherche rend pour « docs »).
+Les commentaires d'issues et de PR n'ont pas été relevés.
+
+Déplacements, tous par `git mv` (l'historique suit avec `git log --follow`) :
+
+- `deploiement.md` et `qa-crap.md` vont dans `reference/` ;
+- chaque plan devient `lots/<lot>/plan.md`, chaque brief `lots/<lot>/brief.md`
+  (le brief du Lot 3 devient `lots/03-sync/brief.md`, celui du lot Chercher
+  `lots/07b-chercher/brief.md`), le plan du Lot 4b reste à côté de celui du Lot 4 ;
+- les spécifications de Claude Design et leurs briefs vont dans
+  `lots/<lot>/handoff/` (`COMPTE-RENDU-ECRAN.md` avec la v1.2.2, dont il est le
+  handoff), avec une ligne qui dit où sont les prototypes ;
+- `design-handoff/` devient `design/`, avec ce qui reste : prototypes, captures,
+  `nocturne/`, `sources/`, `support.js` ;
+- `issues/` devient `incidents/` ;
+- les plans des Lots 14 et suivants, de « Prendre au stock » et le brief Archon
+  vont dans `lots/a-venir/`.
+
+Écarts à l'arborescence du §3 : pas de `design/prototypes/` (les prototypes
+chargent `./support.js` et `nocturne/styles.css` par des chemins relatifs, et
+`../../frontend/…` pour une icône, qui tiennent dans `design/`) ; les captures
+restent dans `qa-baselines/` (les scripts de capture y écrivent) ;
+`reference/offline.md` n'est pas créé (l'index pointe directement sur
+`frontend/src/offline/README.md`) ; `reference/limites-connues.md` n'est pas écrit,
+il demanderait de trier une à une les limites encore ouvertes.
+
+Réécriture : les liens Markdown relatifs ont été recalculés depuis la nouvelle place
+de chaque fichier, et les chemins `docs/…` cités dans le code, les tests, les
+scripts, la CI et la documentation ont été remplacés (194 fichiers), sauf dans les
+migrations Alembic. Une docstring de schéma (`DeckCardCreate`) citait le plan du
+Lot 4b : `contracts/openapi.json` et `schema.d.ts` ont été régénérés pour cette seule
+description (`export_openapi.py`, `npm run generate:client`), et quatre lignes
+Python recoupées pour `ruff`. Vérifié : `ruff check`, `export_openapi.py --check`,
+les tests du contrat et du client, `npm run lint`, `tsc`. Restent volontairement
+l'ancien nom `docs/design-handoff-mobile/`, d'avant le Lot 5bis, que les plans des
+Lots 5 et 5bis expliquent déjà, et le chemin `docs/issues/…` du message d'erreur de
+la migration `f3a91c47b2de`, qu'on ne modifie pas.
+
+Les renvois « CLAUDE.md §11 » et « §12 » (environ 250, surtout dans des documents
+clos) ne sont pas réécrits : une règle de lecture, dans la section « Décisions » de CLAUDE.md et dans
+l'index, dit qu'ils visent CLAUDE.md au commit `5376a8c`.
+
+## 16. Les trois points laissés à l'étape 4, corrigés le 2026-11-29
+
+1. L'ancien nom `docs/design-handoff-mobile/` est remplacé par la place actuelle des
+   fichiers dans les plans des Lots 4, 5 et 5bis. La section « Étape 15 » du plan du
+   Lot 5bis garde les noms de l'époque, qu'elle décrit ; le passage du script de
+   l'étape 4 y avait écrit `docs/design/` à la place de `docs/design-handoff/`, ce
+   qui faussait le récit du renommage, et c'est rétabli.
+2. La migration `f3a91c47b2de` cite `docs/incidents/…` dans sa docstring et dans le
+   message de refus de sa descente. Seul du texte change, rien du schéma.
+3. 282 renvois aux sections « Décisions » ou « Roadmap » de CLAUDE.md sont réécrits vers le `decisions.md`
+   du lot qu'ils citent (« §11 Lot 4 », « § 11, Lot 6 »), la décision numérotée du
+   Lot 0 à 2 qu'ils désignent (« §11.2 », « §11 point 2 »), le lot du document ou de
+   l'entrée de feuille de route où ils figurent, ou, faute de mieux, le lot que
+   désigne le sujet (Argon2 pour le Lot 6, `/api` pour le Lot 0…) ; `docs/roadmap.md`
+   pour la section « Roadmap ». Quatre renvois sans lot déterminable pointent vers `docs/lots/` ou le
+   `decisions.md` du lot. Laissés : les renvois de CLAUDE.md et de ce document à leurs
+   propres sections, ceux d'un plan à ses propres sections (« §7 et §11 du plan »),
+   et les phrases qui décrivent l'ancien CLAUDE.md. Les renvois aux §5 à §7, moins
+   nombreux, gardent la règle de lecture.
+4. Les en-têtes des `decisions.md` et de `docs/roadmap.md` nomment leur source par
+   le titre de sa section (« Décisions », « Roadmap ») et non plus par son numéro,
+   et leur règle de lecture ne vise plus que les §5 à §7 : les renvois à ces deux
+   sections qu'elle couvrait ont été réécrits au point 3.

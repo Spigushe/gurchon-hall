@@ -1,4 +1,5 @@
-"""Règles de comptage du score CRAP (`scripts/crap_report.py`, docs/qa-crap.md).
+"""Règles de comptage du score CRAP (`scripts/crap_report.py`,
+`docs/reference/qa-crap.md`).
 
 Les mêmes cas figurent côté front (`frontend/tests/unit/crapReport.test.ts`) :
 les deux analyseurs doivent compter de la même façon.

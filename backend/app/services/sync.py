@@ -9,7 +9,7 @@ Déroulé d'un lot, dans `apply_batch` :
 
 1. la transaction d'écriture exclusive est prise (`app.db.locking`), **avant**
    toute lecture — c'est ce qui rend « vérifier puis écrire » sûr et solde la
-   limite connue n° 1 du §11 pour les lots ;
+   limite connue n° 1 de `docs/lots/00-02-socle/decisions.md` pour les lots ;
 2. les clés d'idempotence du lot sont cherchées au journal, sous ce verrou (un
    lot concurrent qui porte les mêmes clés a donc déjà été validé, ou attend) ;
 3. chaque opération est traitée dans l'ordre reçu, sous son propre point de
@@ -511,7 +511,8 @@ def apply_batch(engine: Engine, request: SyncRequest, user_id: int) -> SyncResul
 
     `user_id` est le compte de la session qui a envoyé le lot (résolu et
     vérifié par le routeur, une fois, avant l'appel) : l'idempotence et les
-    références client sont filtrées par ce compte (Lot 6, §11) — une clé ou
+    références client sont filtrées par ce compte (Lot 6,
+    `docs/lots/06-comptes/decisions.md`) — une clé ou
     une référence prise par un autre compte est traitée comme neuve, jamais
     comme un rejeu ni comme un conflit qui le révélerait.
 

@@ -3,7 +3,7 @@ import { openAppMocked } from "../e2e/support/mockAuth";
 
 /**
  * Panneau latéral bureau (`Sheet` en disposition ≥1024px, Lot 5bis étape 3,
- * `docs/lot5bis-plan-design.md`) : focus piégé, retour du focus au
+ * `docs/lots/05bis-design-bureau/plan.md`) : focus piégé, retour du focus au
  * déclencheur, fond `inert` pendant l'ouverture. Sans vrai back : la feuille
  * « Nouveau deck » s'ouvre et se referme sans jamais valider (Échap, pas de
  * clic sur « Créer »), donc aucune écriture ne part en file et aucun backend

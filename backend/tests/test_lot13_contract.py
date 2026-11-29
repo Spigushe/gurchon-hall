@@ -1,4 +1,4 @@
-"""Lot 13, étape A1 : le contrat des liens publics (`docs/lot13-plan-partage.md`).
+"""Lot 13, étape A1 : le contrat des liens publics (`docs/lots/13-partage/plan.md`).
 
 Ce que ce fichier fige (A1, A2) :
 

@@ -1,18 +1,18 @@
 # Décisions : Lot 7, Parties et tournois
 
-> Statut : clos, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Statut : clos, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Lot 7, Parties et tournois
-> Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
+> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
 puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
+renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
 
 Tranchées pendant le Lot 7 (P1 à P9 tranchés par l'utilisateur les 2026-10-28 et
 2026-10-29, décisions A1 à A14 de l'architecte ; plan, justifications et livrables par
-étape dans `docs/lot7-plan-parties.md`, qui fait foi pour le détail) :
+étape dans `docs/lots/07-parties/plan.md`, qui fait foi pour le détail) :
 
 - Règles VEKN relues et codées (P1). §5 corrigé avant le code (étape A0) ; le
   multi-deck et ses contrôles sont dans le lot, pas seulement notés.
@@ -72,7 +72,7 @@ Tranchées pendant le Lot 7 (P1 à P9 tranchés par l'utilisateur les 2026-10-28
   `games`, la table d'une partie rangée dans sa ligne), sans changement de clé, donc
   sans perte. Un objet créé hors ligne garde sa clé `ref:<uuid>` après
   synchronisation, `id:<n>` s'y ajoutant comme alias.
-- Écrans (P2, P3, P8). Handoff Claude Design (`docs/design-handoff/LOT7.md`) ;
+- Écrans (P2, P3, P8). Handoff Claude Design (`docs/lots/07-parties/handoff/LOT7.md`) ;
   cinquième onglet **Parties** entre Decks et Chercher, sélecteur « Parties |
   Tournois », carnet atteint depuis Parties, raccourci « Nouvelle partie » et carte
   « Tournoi en cours » dans l'Atelier, raccourcis bureau `N`, `E`, `T`, `R`, `F` et
@@ -80,7 +80,7 @@ Tranchées pendant le Lot 7 (P1 à P9 tranchés par l'utilisateur les 2026-10-28
   (lot Chercher) ; « Enregistrer » le classement actif dès que la place est saisie,
   et non « quand le tournoi est fini », notion définie nulle part.
 - **Ordre des lots suivants (P9)** : Lot 7, puis Chercher, puis Lot 8, pour que les
-  vraies parties s'accumulent avant l'analyse (§12).
+  vraies parties s'accumulent avant l'analyse (`docs/roadmap.md`).
 - **Démarrage refusé contre une base en retard** (2026-11-02, après l'étape E) :
   l'API compare `alembic_version` à la tête des scripts et refuse de démarrer à
   l'écart, plutôt que de répondre puis d'échouer en 500 sur une colonne absente

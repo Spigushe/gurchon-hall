@@ -71,7 +71,7 @@ _WRITE_METHODS = {"POST", "PATCH", "DELETE"}
 # Seuil et niveau de compression (lot Chercher, B1). Le niveau 6 est le
 # défaut de zlib. Mesuré sur la lecture complète du catalogue (22 pages de
 # 200), le niveau 9, défaut de Starlette, gagne 1 % en taille (496 Ko contre
-# 501) pour 50 % de temps de compression en plus (docs/lot-chercher-plan.md,
+# 501) pour 50 % de temps de compression en plus (docs/lots/07b-chercher/plan.md,
 # livraison de B1).
 GZIP_MINIMUM_SIZE = 1000
 GZIP_LEVEL = 6

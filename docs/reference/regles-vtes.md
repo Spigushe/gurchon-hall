@@ -185,7 +185,7 @@ Secte et titre demandés au vampire qui joue la carte, lus dans la colonne
   les valeurs non filtrables (`non-sterile`, `capacity 7 or …`).
 
 Écart volontaire à VDB : dans Chercher, les modes ET et SEULEMENT des disciplines
-de bibliothèque suivent le sens de krcg (P1 de `docs/lot-chercher-plan.md`).
+de bibliothèque suivent le sens de krcg (P1 de `docs/lots/07b-chercher/plan.md`).
 
 ### Version jouée d'un deck (Lot 8, P1 à P3)
 

@@ -1724,10 +1724,10 @@ export interface components {
          *     doivent être dans la collection pour la langue et l'extension demandées,
          *     **ou y entrer par cette écriture** : `acquired_quantity` crée ou incrémente
          *     l'entrée de collection dans la même transaction que la ligne (Lot 4b,
-         *     `docs/lot4b-acquisition-depuis-deck.md`). Une ligne entièrement jouée en
-         *     proxy ne consomme rien et n'a donc pas besoin d'entrée du tout ; le deck
-         *     doit en revanche autoriser les proxies. La vérification de disponibilité
-         *     relève du service.
+         *     `docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`). Une ligne
+         *     entièrement jouée en proxy ne consomme rien et n'a donc pas besoin d'entrée
+         *     du tout ; le deck doit en revanche autoriser les proxies. La vérification de
+         *     disponibilité relève du service.
          */
         DeckCardCreate: {
             /** Quantity */
@@ -1916,7 +1916,8 @@ export interface components {
          *     `client_ref` est **obligatoire** : sans elle, aucune des opérations
          *     suivantes de la file ne pourrait désigner le deck, puisque son identifiant
          *     n'existe pas encore. Le discriminant, lui, reste tiré par le serveur
-         *     (CLAUDE.md §11) — un client ne le fournit jamais, hors ligne pas plus
+         *     (`docs/lots/04-inventaire/decisions.md`) — un client ne le fournit jamais, hors
+         *     ligne pas plus
          *     qu'en ligne. `data.proxy_allowed` fixe l'autorisation de proxy du deck
          *     (interdite si omise).
          */
@@ -3237,7 +3238,8 @@ export interface components {
          * @description Une langue d'exemplaire.
          *
          *     Liste ouverte servie par l'API plutôt que codée en dur dans le front : le
-         *     jeu exact des langues reste à confirmer (CLAUDE.md §11 point 2), et une
+         *     jeu exact des langues reste à confirmer (`docs/lots/00-02-socle/decisions.md`
+         *     (décision 2)), et une
          *     langue ajoutée en base doit apparaître dans l'UI sans redéploiement.
          */
         LanguageRead: {
@@ -4114,7 +4116,8 @@ export interface components {
          *     Une valeur par intention de l'utilisateur : collection, decks, composition,
          *     versement d'un produit, et depuis le Lot 7 joueurs, lieux, tournois et
          *     parties. Le catalogue reste en lecture seule (il ne bouge que par l'import,
-         *     CLAUDE.md §11). Les douze valeurs du Lot 7 sont entrées dans la contrainte
+         *     `docs/lots/00-02-socle/decisions.md`). Les douze valeurs du Lot 7 sont entrées dans
+         *     la contrainte
          *     de la base par la révision R10, avant que `/sync` sache les appliquer :
          *     élargir ce CHECK oblige à recréer le journal, et on ne le fait qu'une fois.
          *     Une participation n'a pas d'opération propre : la table d'une partie se

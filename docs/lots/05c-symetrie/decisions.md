@@ -1,17 +1,17 @@
 # Décisions : Lot 5c, Symétrie mobile / bureau
 
-> Statut : clos, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Statut : clos, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Lot 5c, Symétrie mobile / bureau
-> Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
+> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
 puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
+renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
 
 Tranchées pendant le Lot 5c (2026-10-01 ; table d'écarts complète, avec un verdict par
-ligne, dans `docs/lot5c-plan-design.md`) :
+ligne, dans `docs/lots/05c-symetrie/plan.md`) :
 
 - **Portés vers le mobile** : un lien vers l'écran Synchronisation dans l'alerte de
   l'Atelier quel que soit le motif (avant, seulement en cas de refus : hors ligne ou
@@ -45,7 +45,7 @@ ligne, dans `docs/lot5c-plan-design.md`) :
   champ de recherche global de la barre haute, qui ne faisait rien (ni filtre ni focus
   par `/`) et qui est **masqué** jusqu'à ce que Chercher le rétablisse. *Soldés au
   lot Chercher* : image par impression dans le picker aux deux largeurs, image
-  générique dans la fiche, champ global rétabli au bureau avec `/` (§11, lot
+  générique dans la fiche, champ global rétabli au bureau avec `/` (`docs/lots/05c-symetrie/decisions.md`, lot
   Chercher).
 - **Reliquat du Lot 5bis** : la légende des raccourcis `?`, annoncée par le handoff
   bureau, n'a été livrée dans aucun mode. Pas de lot dédié. *Livrée au Lot 12 (P8).*
@@ -67,5 +67,5 @@ Limites connues à la clôture du Lot 5c :
   attribué à un test. À identifier s'il revient (relancer avec la sortie complète).
 - **Refus « Deck inconnu »** observé après la suppression d'un deck qui avait des lignes
   en attente : hors du Lot 5c, ouvert pour pwa-offline dans
-  `docs/issues/2026-10-01-deck-inconnu-apres-suppression.md`. *Soldé le 2026-10-01, cf.
+  `docs/incidents/2026-10-01-deck-inconnu-apres-suppression.md`. *Soldé le 2026-10-01, cf.
   l'entrée « Tranchées en correction, hors lot (2026-10-01) » ci-dessous.*

@@ -5,7 +5,7 @@ valeurs explicites quand un test veut contrôler un champ précis.
 
 **Propriétaire par défaut (Lot 6).** `card_copy`, `deck`, `player`,
 `tournament` et `game` portent désormais un `user_id` obligatoire
-(`docs/lot6-plan-comptes.md`). Les fabriques correspondantes (`make_copy`,
+(`docs/lots/06-comptes/plan.md`). Les fabriques correspondantes (`make_copy`,
 `make_deck`, `make_player`, `make_tournament`, `make_game`) acceptent un
 paramètre `user_id: int | None = None` : omis, elles l'attribuent au **compte
 de test par défaut** (`default_user_id`), créé au besoin, une fois par base de

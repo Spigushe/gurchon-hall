@@ -4,7 +4,7 @@ import { API_ROUTE_PREFIXES, navigateFallbackDenylist } from "../../../src/offli
 
 /**
  * Le service worker ne doit jamais servir la coquille HTML à la place d'une
- * réponse d'API (CLAUDE.md §11 : pas de préfixe `/api`, donc une liste
+ * réponse d'API (`docs/lots/00-02-socle/decisions.md` : pas de préfixe `/api`, donc une liste
  * explicite). Ce test est le garde-fou : une nouvelle ressource au contrat
  * sans entrée dans la liste fait échouer la suite.
  */

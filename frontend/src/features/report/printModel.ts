@@ -18,7 +18,7 @@ import {
 } from "./reportModel";
 
 /**
- * La page imprimée du compte-rendu (handoff `docs/design-handoff/COMPTE-RENDU.md`,
+ * La page imprimée du compte-rendu (handoff `docs/lots/13b-compte-rendu/handoff/COMPTE-RENDU.md`,
  * trame A « Fiche »), en fonctions pures : ce que chaque bloc écrit. La mise en
  * page vit dans `ReportPrint.tsx` et `reportPrint.css`.
  */

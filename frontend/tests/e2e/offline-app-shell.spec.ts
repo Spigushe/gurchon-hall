@@ -51,7 +51,7 @@ test.describe("app shell hors-ligne", () => {
     context,
     baseURL,
   }) => {
-    // Ce projet (`chromium`, sans API réelle, CLAUDE.md §12) n'a aucun back à
+    // Ce projet (`chromium`, sans API réelle, `docs/roadmap.md`) n'a aucun back à
     // authentifier : sur un contexte neuf (`localStorage` vide), `AuthGate`
     // affiche donc toujours le mur de connexion (Lot 6, mode "gate") plutôt
     // que la coquille `<App/>`. C'est lui, désormais, qui matérialise l'« app

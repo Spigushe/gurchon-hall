@@ -1,20 +1,20 @@
 # Décisions : Lot 8, Analyse
 
-> Statut : clos le 2026-11-13, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Statut : clos le 2026-11-13, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Lot 8, Analyse
-> Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
+> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
 puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
+renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
 
 Tranchées pendant le Lot 8 (P4 et P10 tranchées par l'utilisateur le 2026-11-07, les
 autres le 2026-11-08 à l'étape A0, A9 le même jour après le handoff, précisions pour B1
 le 2026-11-12 ; plan, livraisons par étape et écarts dans
-`docs/lot8-plan-analyse.md`, qui fait foi pour le détail, handoff dans
-`docs/design-handoff/LOT8.md`) :
+`docs/lots/08-analyse/plan.md`, qui fait foi pour le détail, handoff dans
+`docs/lots/08-analyse/handoff/LOT8.md`) :
 
 - Versions coupées au jeu (P1, P2). Ni une copie par partie, qui aurait donné trois
   copies identiques pour trois rondes, ni une version à chaque modification du deck,
@@ -141,7 +141,7 @@ elle est repartie de zéro** : supprimée, montée par `upgrade head` à `ac6cda
 recette et deux comptes, le compte historique (`id = 1`) laissé non réclamé et un
 compte créé par `manage_accounts.py create` (`id = 2`). Ce qui suit, jusqu'à la
 réclamation du 2026-10-02, décrit l'ancienne base, et les sauvegardes `.bak` qu'il
-cite n'ont plus d'usage (P4 de `docs/lot8-plan-analyse.md`). Elle avait été reconstruite le 2026-09-29 à la révision `b7e41d0c9a52`,
+cite n'ont plus d'usage (P4 de `docs/lots/08-analyse/plan.md`). Elle avait été reconstruite le 2026-09-29 à la révision `b7e41d0c9a52`,
 avec le catalogue krcg importé (4149 cartes, 51 extensions, 113 produits), puis migrée
 le même jour à `f3a91c47b2de`, puis le 2026-10-02 à `89695b77ef45` (Lot 6), puis le
 2026-11-02 à `e2a7819dd4a2` (Lot 7 : R10 puis R11 en un seul `upgrade head`), puis

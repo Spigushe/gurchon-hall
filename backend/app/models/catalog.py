@@ -12,7 +12,8 @@ Niveau 1 du modèle (cf. rapport de Lot 1) :
   seulement, celles des sets imprimés dans ces langues. L'absence de ligne
   vaut « pas de traduction connue » et l'affichage retombe sur le nom anglais.
 * La possession, elle, se joue un cran plus bas, dans `app.models.collection`
-  (`CardCopy`), qui porte la langue des exemplaires (CLAUDE.md §11 point 4).
+  (`CardCopy`), qui porte la langue des exemplaires
+  (`docs/lots/00-02-socle/decisions.md` (décision 4)).
 
 Clé naturelle : `vekn_id` (le champ `id` de krcg, identique à l'identifiant
 VEKN). Le nom ne suffit pas — plusieurs cartes le partagent (vampires de

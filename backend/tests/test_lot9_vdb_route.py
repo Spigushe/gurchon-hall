@@ -1,4 +1,4 @@
-"""Lot 9, étape B1 : lecture d'un deck chez VDB (`docs/lot9-plan-import-vdb.md`, A7).
+"""Lot 9, étape B1 : lecture d'un deck chez VDB (`docs/lots/09-import-vdb/plan.md`, A7).
 
 Deux niveaux :
 

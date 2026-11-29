@@ -1,17 +1,17 @@
 # Décisions : Lot 5, Passe design mobile
 
-> Statut : clos, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Statut : clos, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Lot 5, Passe design mobile
-> Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
+> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
 puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
+renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
 
-Tranchées pendant le Lot 5 (plan dans `docs/lot5-plan-design.md`, handoff mobile
-« 1b » dans `docs/design-handoff/MOBILE.md`, `docs/design-handoff-mobile/` avant le
+Tranchées pendant le Lot 5 (plan dans `docs/lots/05-design-mobile/plan.md`, handoff mobile
+« 1b » dans `docs/lots/05-design-mobile/handoff/MOBILE.md`, `docs/design-handoff-mobile/` avant le
 renommage de l'étape 15 du Lot 5bis) :
 
 - Acquisition depuis un deck (Lot 4b, pris en cours de lot). Une ligne de deck porte
@@ -24,7 +24,7 @@ renommage de l'étape 15 du Lot 5bis) :
   type d'opération `/sync` ni de migration. Le client ne refuse pas une carte absente du
   stock sans acquisition : c'est le serveur qui tranche, `conflict` s'il manque des
   exemplaires réels, accepté si la ligne est tout en proxy (correction A1 ci-dessous).
-  Brief dans `docs/lot4b-acquisition-depuis-deck.md`.
+  Brief dans `docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`.
 - Picker fusionné, une carte à la fois. `CardPicker` et l'ancien formulaire d'ajout
   limité au stock ne forment plus qu'un écran (`AddDeckCardForm`), qui cherche dans le
   catalogue entier. Le « panier » multi-cartes du handoff n'est pas repris.
@@ -53,7 +53,7 @@ renommage de l'étape 15 du Lot 5bis) :
   la clé) ; puces de langue EN/FR/ES/Autre partagées ; « proxies autorisés » et
   « archivé » rendus en texte dans la méta d'une ligne de deck, sans badge.
 - **Écran « Chercher » reporté** à un lot à part, hors ligne complet sur un miroir
-  enrichi (`docs/lot-chercher-brief.md`). Son onglet reste désactivé jusque-là.
+  enrichi (`docs/lots/07b-chercher/brief.md`). Son onglet reste désactivé jusque-là.
   *Livré par le lot Chercher (2026-11-06).*
 - **`data-testid`** : 170 occurrences sur 23 fichiers à la clôture (108 sur 17 avant le
   lot) ; ce recensement sert de repère de non-régression au Lot 5bis.

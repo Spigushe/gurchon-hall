@@ -1,4 +1,4 @@
-"""Comptes-rendus de tournoi (lot Compte-rendu, `docs/lot-compte-rendu-plan.md`).
+"""Comptes-rendus de tournoi (lot Compte-rendu, `docs/lots/13b-compte-rendu/plan.md`).
 
 Un compte-rendu par tournoi, généré dans une trame fixe (P1, P2) : ce module ne
 connaît aucun texte, seulement l'**instantané** de ce que la trame affiche.

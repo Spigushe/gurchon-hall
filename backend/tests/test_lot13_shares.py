@@ -1,5 +1,5 @@
 """Lot 13, étapes B1 et B2 : les liens publics vers une decklist
-(`docs/lot13-plan-partage.md`, P1 à P5, A3 à A5).
+(`docs/lots/13-partage/plan.md`, P1 à P5, A3 à A5).
 
 Ce que ce fichier éprouve :
 

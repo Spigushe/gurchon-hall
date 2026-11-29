@@ -5,9 +5,10 @@ extension datée avant une extension sans date à égalité, puis l'abréviation
 par ordre alphabétique. L'extension tampon (D2b) ne compte que si elle est la
 seule impression de la carte.
 
-Le plan de lot (`docs/lot4-plan-inventaire.md`) cite quatre égalités réelles du
+Le plan de lot (`docs/lots/04-inventaire/plan.md`) cite quatre égalités réelles du
 catalogue complet (*Ashur Tablets*, *Emerald Legionnaire*, *Carlton Van Wyk*,
-*The Unmasking*), vérifiées à la main sur les 4149 cartes de krcg (§11 de
+*The Unmasking*), vérifiées à la main sur les 4149 cartes de krcg
+(`docs/lots/00-02-socle/decisions.md` de
 CLAUDE.md). Le fixture de test backend n'embarque qu'un échantillon de dix
 cartes (`tests/fixtures/`) : les reproduire à l'identique demanderait le
 catalogue complet. Les tests ci-dessous exercent donc les trois mêmes règles,

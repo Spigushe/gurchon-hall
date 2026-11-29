@@ -1,6 +1,6 @@
 # Feuille de route de la v2
 
-> Statut : clos le 2026-11-17, décisions reportées au §12 de CLAUDE.md, qui fait foi
+> Statut : clos le 2026-11-17, décisions reportées dans `docs/roadmap.md`, qui fait foi
 > Lot : feuille de route de la v2
 > Voir aussi : [pistes-evolution.md](pistes-evolution.md)
 
@@ -9,12 +9,12 @@ production sur `gurchon.spigushe.com` (Lot 11), puis tranchée par
 l'utilisateur le même jour (sections « Décisions du 2026-11-17 » et « Points
 ouverts, puis tranchés »), puis **intégrée au dépôt le même jour** (section
 « Report dans le dépôt »). Seule la demande du rôle DEV sur Archon reste en
-attente (V6), sans rien bloquer. Le §12 de CLAUDE.md porte désormais la
+attente (V6), sans rien bloquer. Le `docs/roadmap.md` porte désormais la
 feuille de route ; ce fichier garde l'analyse et les décisions qui la
 justifient.
 
-Sources relues : `docs/pistes-evolution.md`, `docs/lot-inventaires-plan.md`,
-`docs/brief-archon.md`, les limites connues du §11 de CLAUDE.md après la
+Sources relues : `docs/pistes-evolution.md`, `docs/lots/a-venir/inventaires-plan.md`,
+`docs/lots/a-venir/brief-archon.md`, les limites connues de `docs/lots/11-deploiement/decisions.md` après la
 première mise en ligne, et les deux issues ouvertes (#48 « Multiples
 inventaires », #49 « utiliser un inventaire spécifique pour builder un deck »).
 
@@ -99,7 +99,7 @@ s'ouvre.** L'issue (« shared decklist > card image on hover », ouverte le
 page publique d'une liste partagée. C'est une correction du front seul, le
 contrat rendant déjà `image_url` : elle passe en v1.2.1, avant la v1.3, sans
 attendre le lot Compte-rendu ni en dépendre. Le lot Compte-rendu est ouvert
-le même jour, plan dans `docs/lot-compte-rendu-plan.md`.
+le même jour, plan dans `docs/lots/13b-compte-rendu/plan.md`.
 
 **V9. A0 du lot Compte-rendu amende V7**, le même jour (P1 à P12 du plan).
 Le PDF n'est plus rendu par le serveur : c'est l'impression de la page de
@@ -139,7 +139,7 @@ Ailleurs dans le dépôt, Barrin apparaît comme destinataire d'un portage :
 - la section « Socle hors ligne (valeur pour Barrin) » de
   `docs/pistes-evolution.md`, dont les pistes restent mais se jugent désormais
   sur ce qu'elles apportent à gurchon ;
-- les nombreuses mentions historiques du §11 (« choix de pilote, à ne pas
+- les nombreuses mentions historiques des `decisions.md` de `docs/lots/` (« choix de pilote, à ne pas
   reproduire sur Barrin », « patron proposé à Barrin »), qui décrivent le
   passé et peuvent rester telles quelles.
 
@@ -158,7 +158,7 @@ l'inscription est ouverte en production. Concrètement, quelqu'un qui perd son
 téléphone ne peut aujourd'hui fermer sa session que si l'administrateur lance
 `manage_accounts.py revoke-sessions` sur le VPS.
 
-S'y ajoutent les limites relevées après la mise en ligne (§11, « Limites
+S'y ajoutent les limites relevées après la mise en ligne (`docs/lots/11-deploiement/decisions.md`, « Limites
 connues après la première mise en ligne ») : la release v1.0.0 ne reflète pas
 l'état du dépôt (coupée avant la correction du domaine), la copie par le
 presse-papiers et la réponse de `persist()` restent à relever en HTTPS, et les
@@ -210,7 +210,7 @@ nouvelle.
 - Mise en service : réaligner tag et release (v1.0.1), relever en HTTPS la
   copie par le presse-papiers (Lot 9) et `persist()` (lot Chercher), recopier
   les sauvegardes hors du VPS, documenter `--tags backend` / `--tags frontend`
-  à la place de `--tags deploy` dans `docs/deploiement.md`.
+  à la place de `--tags deploy` dans `docs/reference/deploiement.md`.
 - Comptes : changement de mot de passe dans l'application (avec révocation des
   autres sessions, comme `set-password`), liste de ses sessions et révocation
   d'une session, export complet du compte en JSON lisible.
@@ -379,7 +379,7 @@ pour cet inventaire ».
 
 ### Lot Archon (conditionnel)
 
-Sur `docs/brief-archon.md`, inchangé. Bloqué par le rôle DEV sur Archon,
+Sur `docs/lots/a-venir/brief-archon.md`, inchangé. Bloqué par le rôle DEV sur Archon,
 accordé par un IC, dont la demande est à confirmer plus tard (V6). Numéro
 attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-là.
 
@@ -405,7 +405,7 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 **O1. Le déploiement dépendait de barrins-project.** Le playbook
 `ops/gurchon_hall.yml` prenait dans `../../barrins-project/ops/my-server` les
 rôles, l'inventaire, le fichier de mot de passe du coffre et le jeton GitHub
-(§11, Lot 11). Le produit étant décorrélé (V1), une modification des rôles de
+(`docs/lots/11-deploiement/decisions.md`). Le produit étant décorrélé (V1), une modification des rôles de
 Barrin pouvait casser un déploiement de gurchon sans que rien n'ait changé
 dans ce dépôt.
 
@@ -424,7 +424,7 @@ sur le staging le même jour, sans échec (certificats émis, API et PWA servies
 catalogue importé, `/health` et `/cartes` à 200). La production a suivi le
 même jour, elle aussi sans échec : sauvegarde de la base avant le
 déploiement, migration, catalogue réimporté, v1.0.0 servie.
-Guide à jour dans `docs/deploiement.md`.
+Guide à jour dans `docs/reference/deploiement.md`.
 
 **O2. Quand couper la v2.0.0.** *Tranché le 2026-11-17, comme proposé* :
 v1.1 à la fin du Lot 12, v1.2 à la fin du Lot 13, puis v2.0.0 quand les
@@ -456,14 +456,14 @@ Fait le 2026-11-17 :
 
 - CLAUDE.md : en-tête, §1 (un seul objectif, l'outil VtES, avec un paragraphe
   d'historique sur le pilote), §3 (les quatre acquis de la v1 comme critères de
-  non-régression), §4 et §11 Lot 11 (playbook autonome, O1), §8 (périmètre de
-  l'agent DevOps), §12 (Lot 10 retiré, Lots 12 à 17, suggestions et Archon) ;
+  non-régression), §4 et `docs/lots/11-deploiement/decisions.md` (playbook autonome, O1), §8 (périmètre de
+  l'agent DevOps), `docs/roadmap.md` (Lot 10 retiré, Lots 12 à 17, suggestions et Archon) ;
 - `docs/pistes-evolution.md` : table des pistes entrées dans la v2, lignes
   retirées ou reclassées, sections « À regarder en premier » et « Comptes et
   mise en service » supprimées, « Socle hors ligne » sans Barrin ;
-- `docs/lot-inventaires-plan.md` : révision de P0 qui répartit ses étapes entre
+- `docs/lots/a-venir/inventaires-plan.md` : révision de P0 qui répartit ses étapes entre
   les Lots 14 à 17 et les suggestions ;
 - agents `devops-deploiement` et `pwa-offline`, skills `ci-cd-deploiement` et
   `pwa-offline` : plus de portage vers Barrin ; note en tête de
   `frontend/src/offline/README.md` ;
-- `ops/` et `docs/deploiement.md` : rôles, inventaire et jeton réintégrés (O1).
+- `ops/` et `docs/reference/deploiement.md` : rôles, inventaire et jeton réintégrés (O1).

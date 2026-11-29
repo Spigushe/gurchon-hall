@@ -1,4 +1,4 @@
-"""Comptes-rendus de tournoi (lot Compte-rendu, `docs/lot-compte-rendu-plan.md`).
+"""Comptes-rendus de tournoi (lot Compte-rendu, `docs/lots/13b-compte-rendu/plan.md`).
 
 Un compte-rendu par tournoi, au plus. Il est généré dans une trame fixe à
 partir de ce que l'outil sait du tournoi (P1, P2) ; ce qu'on y écrit, ce sont

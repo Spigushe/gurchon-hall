@@ -69,7 +69,7 @@ défaut `http://localhost:8000`, le port de dev du backend, cf.
 pour que le cookie de session parte avec chaque requête (Lot 6).
 
 **Politique de commit de `schema.d.ts`** : versionné dans git, pour la même
-raison qu'`openapi.json` l'est (cf. plus haut) — le diff du fichier généré dans
+raison qu'`openapi.json` l'est (cf. plus haut) : le diff du fichier généré dans
 une pull request montre directement l'effet d'un changement de contrat côté
 types front, sans obliger chaque relecteur à relancer la génération pour
 vérifier. Générer ce fichier est déterministe (même entrée → même sortie,
@@ -102,11 +102,11 @@ corps ne porte de `user_id` : le propriétaire vient de la session.
 
 Un deck se retire en deux temps. Archiver n'est pas une route à part : c'est un
 `PATCH /decks/{id}` avec `{"archived": true}`, et `false` fait l'inverse. La liste
-se filtre sur `state`, à trois valeurs — `active` (défaut), `archived`, `all`.
+se filtre sur `state`, à trois valeurs : `active` (défaut), `archived`, `all`.
 `DELETE /decks/{id}` n'accepte qu'un deck archivé (409 sinon) et n'est qu'une
 suppression logique : la ligne reste en base, le deck sort de toutes les listes,
 mais `GET /decks/{id}` continue de le rendre, en lecture seule, avec son
-`deleted_at` renseigné — de quoi afficher un historique de parties sans trou.
+`deleted_at` renseigné, de quoi afficher un historique de parties sans trou.
 
 Deux champs de lecture méritent un mot. `discriminator` est un nombre à quatre
 chiffres tiré par le serveur, qui distingue deux decks de même nom : le nom seul

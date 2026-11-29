@@ -1,7 +1,7 @@
 """Authentification : mots de passe et sessions (Lot 6, étape A2).
 
 Deux familles de fonctions, indépendantes du transport HTTP (les routers s'en
-chargent, `docs/lot6-plan-comptes.md`) :
+chargent, `docs/lots/06-comptes/plan.md`) :
 
 * **mots de passe** — hachage Argon2id (`argon2-cffi`), coûts de
   barrins-project (P1), surchargeables par variable d'environnement ;
@@ -11,7 +11,7 @@ chargent, `docs/lot6-plan-comptes.md`) :
   l'empreinte SHA-256 est stockée (`AuthSession.token_hash`, D1) ; créer,
   résoudre, supprimer une session, et purger les sessions expirées.
 
-Lot 12 (`docs/lot12-plan-consolidation.md`, étape B1) : une session n'a plus
+Lot 12 (`docs/lots/12-consolidation/plan.md`, étape B1) : une session n'a plus
 une échéance fixe. Elle expire après `SESSION_IDLE_DAYS` jours sans usage
 (14 par défaut) et au plus tard `SESSION_MAX_DAYS` jours après la connexion
 (90 par défaut) ; `renew_session` la prolonge au plus une fois par jour (P10,

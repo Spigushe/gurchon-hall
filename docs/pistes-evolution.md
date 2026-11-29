@@ -2,11 +2,11 @@
 
 > Statut : pilotage, réserve d'idées non décidées
 > Lot : aucun
-> Voir aussi : [roadmap-v2-proposition.md](roadmap-v2-proposition.md), CLAUDE.md §12
+> Voir aussi : [roadmap.md](roadmap.md), [roadmap-v2-proposition.md](roadmap-v2-proposition.md)
 
 Réserve d'idées relevée le 2026-11-03, en même temps que le plan du lot
-Inventaires (`docs/lot-inventaires-plan.md`). Rien ici n'est décidé ni planifié :
-une piste n'entre dans la feuille de route (CLAUDE.md §12) que par une décision
+Inventaires (`docs/lots/a-venir/inventaires-plan.md`). Rien ici n'est décidé ni planifié :
+une piste n'entre dans la feuille de route (`docs/roadmap.md`) que par une décision
 de l'utilisateur. Chaque piste dit d'où elle vient, ce qu'elle apporterait, et
 où elle trouverait sa place.
 
@@ -17,7 +17,7 @@ barrins-project : il ne reste que le second critère.
 
 ## Pistes entrées dans la feuille de route de la v2 (2026-11-17)
 
-La feuille de route de la v2 (CLAUDE.md §12, `docs/roadmap-v2-proposition.md`) a
+La feuille de route de la v2 (`docs/roadmap.md`, `docs/roadmap-v2-proposition.md`) a
 repris les pistes suivantes. Celles qui portaient une conception écrite la gardent
 plus bas, marquée du lot qui la reprend ; les autres ont quitté ce fichier.
 
@@ -30,7 +30,7 @@ plus bas, marquée du lot qui la reprend ; les autres ont quitté ce fichier.
 | Export d'un deck aux formats `TWD`, `JOL`, `LACKEY` | Lot 13 |
 | L'art de l'extension dans la Collection | Lot 13 (conception plus bas) |
 | Import VDB : prendre au stock avant de mettre en proxy | Lot 15 |
-| Prendre au stock dans un deck (remplacer ses proxies par les exemplaires libres, décidé le 2026-11-23) | Lot 15 (plan dans `docs/prendre-au-stock-plan.md`) |
+| Prendre au stock dans un deck (remplacer ses proxies par les exemplaires libres, décidé le 2026-11-23) | Lot 15 (plan dans `docs/lots/a-venir/prendre-au-stock-plan.md`) |
 | Export de la collection | Lot 16, avec l'import d'une collection VDB |
 | La liste des manques, la checklist d'assemblage | Lot 17 |
 | Not in TWD (filtre de Chercher), suggestions à partir des decks des adversaires | avec les suggestions de decklists, fin de v2 ou v3 |
@@ -51,7 +51,7 @@ plus bas, marquée du lot qui la reprend ; les autres ont quitté ce fichier.
 
 ### Lien public vers une decklist, vivant ou figé (livré au Lot 13)
 
-*Livrée au Lot 13 (`docs/lot13-plan-partage.md`, P1 à P8, qui fait foi) ; le texte
+*Livrée au Lot 13 (`docs/lots/13-partage/plan.md`, P1 à P8, qui fait foi) ; le texte
 ci-dessous est la conception de départ, gardée pour mémoire.*
 
 Demandée par l'utilisateur le 2026-11-08, entrée au Lot 13 le 2026-11-17 ; les
@@ -74,15 +74,15 @@ choisit.
 
 Points à trancher, relevés en écrivant la piste :
 
-1. **Le figé et les versions du Lot 8.** `deck_version` (A1 de
-   `docs/lot8-plan-analyse.md`) garde déjà carte × quantité, sans langue ni
+1. Le figé et les versions du Lot 8. `deck_version` (A1 de
+   `docs/lots/08-analyse/plan.md`) garde déjà carte × quantité, sans langue ni
    extension, soit exactement ce qu'un lien figé doit montrer. On peut couper
    une version au moment du partage, mais une version naîtrait alors sans
    partie et l'analyse par version en verrait une de plus. Ou bien une copie
    propre au lien, sur le patron de `deleted_deck_card`, qui laisse les
    versions du Lot 8 liées au seul jeu au prix d'une troisième table de liste
    figée.
-2. **Première route publique sur une donnée privée.** Hors catalogue et
+2. Première route publique sur une donnée privée. Hors catalogue et
    authentification, toute route exige aujourd'hui une session (CLAUDE.md §7).
    Une route du genre `GET /listes/{jeton}` ferait exception : jeton opaque
    impossible à deviner (32 octets, comme la session ; jamais l'identifiant du
@@ -92,15 +92,15 @@ Points à trancher, relevés en écrivant la piste :
    de recopier le lien plus tard ; n'en garder que l'empreinte, comme
    `auth_session`, oblige à ne le montrer qu'une fois. Une decklist n'étant pas
    un secret, le clair se défend.
-3. **Révocation et cycle de vie.** Plusieurs liens par deck, chacun
+3. Révocation et cycle de vie. Plusieurs liens par deck, chacun
    révocable. Reste à dire ce que deviennent les liens d'un deck archivé, et
    d'un deck supprimé : le vivant tomberait en 404, le figé pourrait survivre
    puisqu'il ne dépend plus du deck.
-4. **Hors ligne.** Créer un lien suppose de l'envoyer, donc du réseau : un
+4. Hors ligne. Créer un lien suppose de l'envoyer, donc du réseau : un
    geste en ligne, comme la légalité, plutôt qu'un type d'opération `/sync` de
    plus. Un jeton tiré par le client (UUID v4) permettrait de le créer hors
    ligne, mais le lien ne marcherait qu'après synchronisation.
-5. **Page publique côté client.** Sans session, la coquille affiche l'écran de
+5. Page publique côté client. Sans session, la coquille affiche l'écran de
    connexion. Une route à hash `#/liste/<jeton>` devrait s'afficher sans compte
    et sans ouvrir de base IndexedDB.
 
@@ -111,7 +111,7 @@ est le cas depuis le Lot 11 (HTTPS, 2026-11-17).
 
 ### Filtres de VDB non repris par le lot Chercher
 
-Versée le 2026-11-03, à l'étape A0 du lot Chercher (`docs/lot-chercher-plan.md`,
+Versée le 2026-11-03, à l'étape A0 du lot Chercher (`docs/lots/07b-chercher/plan.md`,
 P1). L'utilisateur a décidé que les filtres de Chercher suivent ceux de VDB,
 dans leur cœur ; ce qui suit est le reste. Relevé fait dans le code source de
 VDB (`smeea/vdb`, branche `master`, commit
@@ -132,7 +132,7 @@ sur des fichiers générés depuis les CSV de vtescsv
 | Précon | OU entre produits, avec Only In, First Print, Reprint | les occurrences `precon` sont en base ; demande une lecture par produit dans le miroir |
 | Not in TWD | cartes jamais jouées dans un deck de la TWDA (nombre `twd` calculé depuis l'archive) | dépend de l'import de la TWDA, prévu avec les suggestions de decklists (fin de v2 ou v3) |
 | Options d'extension | pour une extension seule : Or Newer, Or Older, Not Newer, Not Older ; Only In, First Print, Reprint ; « ANY BCP (incl. Promo) », extensions datées du 2018-01-01 ou après | Or Newer serait bon marché (dates d'extension dans le miroir) ; First Print et Reprint demandent une chronologie des impressions par carte |
-| Alias de nom | `aka` chez VDB | krcg publie `name_variants`, non importé (§11, décision 1) |
+| Alias de nom | `aka` chez VDB | krcg publie `name_variants`, non importé (décision 1 de `docs/lots/00-02-socle/decisions.md`) |
 | Titre fusionné | un *advanced* répond aussi par un titre nommé après `[MERGED]` | le lot Chercher prend le titre de la face ; 52 textes `[MERGED]` |
 | Exigences de bibliothèque autres que secte et titre | `non-sterile`, `Gehenna`, `capacity …`, `black hand`, `red list`, lues dans `vteslibmeta.csv` | stockées brutes par le lot Chercher, non filtrées |
 | Format limité, playtest | modes globaux de VDB | sans usage aujourd'hui |

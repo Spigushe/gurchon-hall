@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Recopie sur ce poste les sauvegardes SQLite de gurchon-hall prises sur le VPS
-# (Lot 12, D3, P6 de docs/lot12-plan-consolidation.md). À lancer dans WSL, avec
+# (Lot 12, D3, P6 de docs/lots/12-consolidation/plan.md). À lancer dans WSL, avec
 # la clé ssh du playbook.
 #
 # Le VPS garde quatorze jours de copies (une par nuit, une avant chaque
@@ -24,7 +24,7 @@
 # Par défaut, l'hôte et l'utilisateur viennent de ops/hosts.ini (l'inventaire du
 # playbook). ssh tourne en BatchMode : sans clé utilisable, le script échoue au
 # lieu d'attendre un mot de passe, ce qui convient à cron. Planification et
-# restauration : docs/deploiement.md, section « Sauvegardes et restauration ».
+# restauration : docs/reference/deploiement.md, section « Sauvegardes et restauration ».
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

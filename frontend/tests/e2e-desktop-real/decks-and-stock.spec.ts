@@ -77,7 +77,7 @@ test("tableau bureau de la Collection : tri par colonne et édition en place de 
 
   // Édition en place : double-clic sur la cellule « Ex. », saisie, Entrée —
   // même écriture (`actions.saveStock`) que le stepper mobile, sans second
-  // chemin (revue pwa-offline de l'étape 8, `docs/lot5bis-plan-design.md`).
+  // chemin (revue pwa-offline de l'étape 8, `docs/lots/05bis-design-bureau/plan.md`).
   const aweRow = rows.filter({ hasText: CARDS.awe });
   await aweRow.getByTestId("stock-entry-quantity-cell").dblclick();
   const input = aweRow.getByTestId("stock-table-qty-input");

@@ -1,18 +1,18 @@
 # Décisions : Corrections et décisions hors lot
 
-> Statut : clos, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Statut : clos, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Corrections et décisions hors lot
-> Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
+> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
 puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
+renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
 
 Tranchées en correction, hors lot (2026-09-29) : **la ligne de deck se détache de la
 collection**. Diagnostic, pistes écartées et conception dans
-`docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md` (piste « A1 ») ; l'essentiel
+`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md` (piste « A1 ») ; l'essentiel
 tient en quelques points :
 
 - **Le défaut.** Une ligne de deck entièrement jouée en proxy, pour une carte absente de
@@ -35,7 +35,7 @@ tient en quelques points :
   déjà une clé absente comme une somme vide. En revanche la base ne garantit plus qu'une
   ligne de deck référence un exemplaire existant : ce sont les services qui le font. La
   course « suppression d'une entrée pendant l'ajout d'une ligne réelle » devient possible
-  en écriture directe, ce qui élargit une brèche déjà documentée (§11 Lot 3, avec son
+  en écriture directe, ce qui élargit une brèche déjà documentée (`docs/lots/03-sync/decisions.md`, avec son
   `xfail`) plutôt que d'en ouvrir une nouvelle ; elle reste fermée pour les lots `/sync`
   par le verrou d'écriture.
 - Deux conséquences à connaître. `deck_card` devient un second endroit où vivent des
@@ -53,7 +53,7 @@ tient en quelques points :
 
 Tranchées en correction, hors lot (2026-10-01) : **un refus visant un deck supprimé
 depuis**. Diagnostic et scénario dans
-`docs/issues/2026-10-01-deck-inconnu-apres-suppression.md` :
+`docs/incidents/2026-10-01-deck-inconnu-apres-suppression.md` :
 
 - Le refus était légitime, le libellé fautif. La ligne avait été refusée pour une
   raison sans lien avec la suppression (exemplaires insuffisants, un autre appareil
@@ -77,7 +77,7 @@ depuis**. Diagnostic et scénario dans
   pas prioritaire.
 
 Tranchées hors lot (2026-11-02, pendant le Lot 7) : **score CRAP**. Règles complètes dans
-`docs/qa-crap.md` :
+`docs/reference/qa-crap.md` :
 
 - Métrique et seuil. CRAP = comp² × (1 − cov)³ + comp, par fonction, seuil 30
   (strictement au-dessus = en défaut), celui de crap4j. Une fonction de complexité 31

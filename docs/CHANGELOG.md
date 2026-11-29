@@ -1,8 +1,8 @@
 # Journal des versions
 
-> Statut : pilotage, une entrée par mise en production (checklist de [deploiement.md](deploiement.md))
+> Statut : pilotage, une entrée par mise en production (checklist de [deploiement.md](reference/deploiement.md))
 > Lot : tous, depuis la v1.0.0
-> Voir aussi : [roadmap.md](roadmap.md), [lots/](README.md), releases GitHub (`Spigushe/gurchon-hall`)
+> Voir aussi : [roadmap.md](roadmap.md), [README.md](README.md), releases GitHub (`Spigushe/gurchon-hall`)
 
 Une version par entrée, la plus récente en tête. La date est celle de la mise en
 production ; la release GitHub porte sa propre date de publication, parfois le
@@ -23,7 +23,7 @@ Retours d'usage, PR #78, tag sur `e68a3a7`. Révisions R18 et R19.
   repris dans l'export du compte sans changer `format_version`.
 - Mises à jour Dependabot #75, #76 et #77.
 
-Décisions : [lots/v1.2.2/decisions.md](lots/v1.2.2/decisions.md). Les issues #72 et
+Décisions : [lots/13c-retours-usage/decisions.md](lots/13c-retours-usage/decisions.md). Les issues #72 et
 #73 ont été fermées à la mise en production.
 
 ## v1.2.1, 2026-11-26

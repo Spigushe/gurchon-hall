@@ -19,11 +19,11 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Coûts Argon2id réduits pour la CI (Lot 6, docs/lot6-plan-comptes.md §P1,
+# Coûts Argon2id réduits pour la CI (Lot 6, docs/lots/06-comptes/plan.md §P1,
 # backend/app/services/auth.py) : la suite pytest est passée de quelques
 # minutes à ~8 min 26 s une fois l'authentification posée, la quasi-totalité
 # des tests passant désormais par un hachage Argon2 à coût plein (65536 KiB,
-# time_cost=3). Décision DevOps (CLAUDE.md §11 à reporter) : abaisser le coût
+# time_cost=3). Décision DevOps (`docs/lots/06-comptes/decisions.md` à reporter) : abaisser le coût
 # en CI (8192 KiB, time_cost=1) plutôt que d'accepter la durée telle quelle —
 # les valeurs restent au-dessus d'un minimum dérisoire pour continuer
 # d'exercer le mécanisme Argon2 lui-même (temps de hachage non nul, mémoire
@@ -61,7 +61,7 @@ jobs:
         working-directory: backend
         run: uv run ruff check .
 
-      # La suite tourne sous coverage.py pour le score CRAP (docs/qa-crap.md) :
+      # La suite tourne sous coverage.py pour le score CRAP (docs/reference/qa-crap.md) :
       # même enchaînement qu'en local (scripts/run.* test), un seul passage de
       # pytest. Le contrôle échoue si une fonction de app/ dépasse 30 sans
       # figurer dans docs/qa-baselines/crap/backend.json, ou y a monté.
@@ -158,7 +158,7 @@ jobs:
         run: node scripts/check-pwa-installability.mjs
 
       # vitest sous couverture (fournisseur v8) pour le score CRAP
-      # (docs/qa-crap.md) ; la couverture des e2e n'y entre pas.
+      # (docs/reference/qa-crap.md) ; la couverture des e2e n'y entre pas.
       - name: Tests unitaires frontend (vitest sous couverture)
         if: steps.fe_scripts.outputs.has_test == 'true'
         working-directory: frontend

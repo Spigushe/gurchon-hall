@@ -128,7 +128,7 @@ describe("useCardSearch", () => {
       </VtesOfflineProvider>,
     );
     await waitFor(() => expect(screen.getByTestId("results")).toHaveTextContent("Élan vital,Theo Bell,Œuvre"));
-    // « œ » ne se décompose pas (limite connue du §11) : il se range après « t ».
+    // « œ » ne se décompose pas (limite connue de `docs/lots/00-02-socle/decisions.md`) : il se range après « t ».
     expect(screen.getByTestId("complete")).toHaveTextContent("true");
     const loads = runtime.catalog.loads;
 

@@ -22,7 +22,7 @@ import { cardDetailRowOf, cardRowOf } from "../../../../src/offline/vtes/refresh
 import { crypt, library } from "../../offline/fixtures/syntheticCatalog";
 
 /**
- * La page imprimée du compte-rendu (handoff `docs/design-handoff/COMPTE-RENDU.md`) :
+ * La page imprimée du compte-rendu (handoff `docs/lots/13b-compte-rendu/handoff/COMPTE-RENDU.md`) :
  * ce que chaque bloc écrit, d'après la copie du handoff.
  */
 

@@ -1,6 +1,6 @@
 """Mes notes de table au compte-rendu
 
-Dix-huitième révision, seule de la v1.2.2 (`docs/v1.2.2-plan.md`, A8). Elle
+Dix-huitième révision, seule de la v1.2.2 (`docs/lots/13c-retours-usage/plan.md`, A8). Elle
 ajoute `tournament_report.include_my_notes`, booléen non nul, vrai par défaut :
 la case « Inclure mes notes de table » des options du compte-rendu. Cochée,
 l'instantané porte la note de ma ligne (`participation.notes` du « Moi »),

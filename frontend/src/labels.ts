@@ -26,7 +26,7 @@ export function plural(count: number, one: string, many: string = `${one}s`): st
   return `${count} ${count > 1 ? many : one}`;
 }
 
-/** « Theo Bell (G2, Adv) » : le nom ne suffit pas à désigner un vampire (§11). */
+/** « Theo Bell (G2, Adv) » : le nom ne suffit pas à désigner un vampire (`docs/lots/00-02-socle/decisions.md`). */
 export function cardLabel(card: Pick<CardRow, "name" | "groupCode" | "advanced" | "category">): string {
   if (card.category !== "crypt" || !card.groupCode) return card.name;
   return `${card.name} (${card.groupCode}${card.advanced ? ", Adv" : ""})`;

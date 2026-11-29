@@ -1,16 +1,17 @@
 """Decks et decklists.
 
 Une carte n'entre dans un deck qu'à la condition d'être **en collection dans
-cette langue pour l'exemplaire réel qu'elle y consomme** (CLAUDE.md §11,
+cette langue pour l'exemplaire réel qu'elle y consomme**
+(`docs/lots/04-inventaire/decisions.md`,
 décision 2, révisée par le Lot 4b piste A1 —
-`docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`). Une ligne qui
+`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`). Une ligne qui
 consomme au moins un exemplaire réel (`quantity > proxy_quantity`) exige
 toujours l'entrée de collection correspondante ; une ligne **intégralement en
 proxy** (`quantity == proxy_quantity`) n'en exige, n'en crée et n'en réserve
 aucune — la FK de `deck_card` vers `card_copy` a cédé la place à une FK vers
 `card_printing` et `language` séparément, pour le permettre. Assouplissement du
-Lot 4b (`docs/lot4b-acquisition-depuis-deck.md`) : une écriture de ligne qui
-consomme du réel peut **faire entrer** la carte en collection
+Lot 4b (`docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`) : une écriture
+de ligne qui consomme du réel peut **faire entrer** la carte en collection
 (`acquired_quantity`), pour monter un deck déjà construit à la main ou
 remplacer un proxy par un exemplaire obtenu depuis. L'entrée de collection est
 alors créée ou incrémentée dans la même transaction que la ligne.
@@ -42,7 +43,7 @@ par son identifiant, jamais en liste, et n'accepte plus aucune écriture.
 paramètre obligatoire, sans valeur par défaut. Un deck d'un autre compte,
 vivant ou supprimé, n'existe pas pour ce module : il rend 404 avec le même
 message qu'un identifiant inconnu (`_get_deck`), jamais 403. Le discriminant
-est unique par (compte, nom) — D2 de `docs/lot6-plan-comptes.md` — : le tirage
+est unique par (compte, nom) — D2 de `docs/lots/06-comptes/plan.md` — : le tirage
 et le 409 d'épuisement ne regardent que les decks du compte courant.
 """
 
@@ -169,7 +170,8 @@ def _get_deck(db: Session, user_id: int, deck_id: int) -> Deck:
     """Un deck lisible du compte : vivant, archivé ou supprimé (lecture seule).
 
     Un deck d'un autre compte n'existe pas pour ce service : même 404, même
-    message qu'un identifiant inconnu (§11, Lot 6) — jamais 403.
+    message qu'un identifiant inconnu (`docs/lots/06-comptes/decisions.md`) — jamais
+    403.
     """
     deck = db.get(Deck, deck_id)
     if deck is None or deck.user_id != user_id:
@@ -660,8 +662,9 @@ def add_card(
     (`quantity == proxy_quantity`) ne consomme aucun exemplaire réel : elle est
     acceptée même sans entrée de collection, et n'en crée aucune (Lot 4b,
     piste A1,
-    `docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`) —
-    CLAUDE.md §11 point 2 se lit désormais « une carte doit être en
+    `docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`) —
+    `docs/lots/00-02-socle/decisions.md` (décision 2) se lit désormais « une carte doit
+    être en
     collection pour qu'un deck en consomme un exemplaire réel ».
     """
     deck = _get_editable_deck(db, user_id, deck_id)
@@ -736,7 +739,7 @@ def update_card(
     existait forcément puisque la ligne la référençait par une clé étrangère
     composite ; depuis la piste A1, une ligne intégralement en proxy peut
     exister sans entrée
-    (`docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
+    (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
     Elle est incrémentée si elle existe, créée au besoin sinon — `_acquire` et
     `_check_allocation` traitent déjà ce cas sans condition sur `copy`.
     """

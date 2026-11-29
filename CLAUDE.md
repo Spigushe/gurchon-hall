@@ -1,4 +1,4 @@
-# CLAUDE.md — Suivi VtES (React + FastAPI + PWA)
+# CLAUDE.md : suivi VtES (React + FastAPI + PWA)
 
 > Fichier de contexte projet pour Claude Code. Décrit l'objectif, la stack, le
 > modèle de données, le contrat d'API, les agents et les skills. À lire avant
@@ -7,12 +7,12 @@
 **État actuel** : v1.2.2 en production depuis le 2026-11-28 (PR #78, tag sur
 `e68a3a7`) ; issues #72 et #73 fermées à la mise en production. Le prochain lot
 est le Lot 14 (inventaires et classeurs, v2.0.0), après la période de retours
-d'usage (§12). Le modèle compte 32 tables et dix-neuf révisions Alembic, toutes
+d'usage ([`docs/roadmap.md`](docs/roadmap.md)). Le modèle compte 32 tables et dix-neuf révisions Alembic, toutes
 appliquées en production ; le contrat, 71 opérations sur 45 chemins.
 
 Où lire le reste : [`docs/README.md`](docs/README.md) indexe toute la
 documentation ; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) dit ce que contient
-chaque version ; [`docs/reference/`](docs/reference/regles-vtes.md) décrit l'état
+chaque version ; [`docs/reference/regles-vtes.md`](docs/reference/regles-vtes.md) décrit l'état
 courant (règles, modèle, contrat, routes, `/sync`) ; `docs/lots/<lot>/decisions.md`
 garde les décisions et limites de chaque lot. La version complète de ce fichier,
 avant ce découpage, est au commit `5376a8c`.
@@ -42,8 +42,8 @@ Front (depuis `frontend/`) : `npm run lint`, `npm run typecheck:tests` (contrôl
 types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 2040 tests sur 120 fichiers, à lancer depuis PowerShell en
 `C:\…` et non depuis Git Bash en `/c/…`, où chaque fichier échoue),
 `npm run test:e2e` (Playwright, 112 tests sur quatre projets : à 390 × 844, 9 dans
-`chromium` et 57 contre un vrai back sur base éphémère — projet `real-backend`, cf.
-`frontend/tests/e2e-real/` ; à 1440 × 900, 4 dans `desktop` et 42 dans
+`chromium` et 57 contre un vrai back sur base éphémère (projet `real-backend`, cf.
+`frontend/tests/e2e-real/`) ; à 1440 × 900, 4 dans `desktop` et 42 dans
 `desktop-real-backend` ; si un back de développement tourne et que
 `frontend/.env.local` pointe dessus, comme après `run.ps1 preview`, deux tests du
 projet `desktop` tombent sur « Reconnexion nécessaire » sans que ce soit un défaut ; il reconstruit `dist/` et `dist-real/` avant de lancer
@@ -54,7 +54,7 @@ si le code a changé depuis),
 `npx tsc --noEmit -p tsconfig.app.json` (le `tsconfig.json` racine ne liste aucun
 fichier : un `tsc --noEmit` sans `-p` ne vérifie rien),
 `npm run generate:client` (régénère `src/api-client/schema.d.ts`).
-Score CRAP (depuis le 2026-11-02, `docs/qa-crap.md`) : `scripts/run.ps1 crap` pour les
+Score CRAP (depuis le 2026-11-02, `docs/reference/qa-crap.md`) : `scripts/run.ps1 crap` pour les
 deux couches ; côté back `uv run coverage run -m pytest`, `uv run coverage json -q` puis
 `uv run python scripts/crap_report.py` ; côté front `npm run test:coverage` puis
 `npm run crap`. Les deux rapports échouent sur une fonction nouvelle au-dessus de 30 ou
@@ -81,7 +81,7 @@ par `upgrade head` suivi de `uv run python scripts/import_catalog.py`.
 **Piège vécu (2026-09-29)** : les deux migrations du Lot 4 (`6c9a178b7a1d`,
 `b7e41d0c9a52`) ne convertissent aucune donnée et refusent de s'exécuter
 (`RuntimeError`) si `card_copy`, `deck_card` ou `deleted_deck_card` contiennent une
-ligne (D3, `docs/lot4-plan-inventaire.md`). Une base locale restée en retard sur ces
+ligne (D3, `docs/lots/04-inventaire/plan.md`). Une base locale restée en retard sur ces
 deux révisions à cause d'une ligne de test oubliée bloque du même coup l'import du
 catalogue : le code sur `main` lit `card_set.is_placeholder` (ajoutée par
 `b7e41d0c9a52`), absente tant que la base n'est pas à la tête, d'où une
@@ -164,12 +164,12 @@ Ces quatre points étaient l'objet du pilote (§1, historique). Ils sont tenus e
 production depuis la v1.0.0 et servent désormais de **critères de
 non-régression** :
 
-1. **App shell en cache** — l'appli s'ouvre et s'affiche sans réseau (precache Workbox).
-2. **Saisie hors-ligne** — enregistrer une partie / un tournoi au club sans
+1. **App shell en cache** : l'appli s'ouvre et s'affiche sans réseau (precache Workbox).
+2. **Saisie hors-ligne** : enregistrer une partie / un tournoi au club sans
    connexion fiable, stockée en **IndexedDB**.
-3. **Synchronisation** — rejouer la file d'attente vers l'API au retour du
+3. **Synchronisation** : rejouer la file d'attente vers l'API au retour du
    réseau, avec gestion des conflits et de l'idempotence.
-4. **Installabilité** — manifest valide, service worker enregistré, HTTPS,
+4. **Installabilité** : manifest valide, service worker enregistré, HTTPS,
    installable sur téléphone. Vérification via le panneau Application de Chrome
    DevTools : la catégorie PWA de Lighthouse a été retirée en v12, donc pas de
    « score PWA » à viser.
@@ -195,11 +195,12 @@ sans perte après une mise à jour.
 │  ├─ src/ (features, components, api-client généré, offline/)
 │  └─ tests/
 ├─ contracts/openapi.json     ← source du contrat (généré depuis le back)
-├─ docs/                      ← index (README.md), état courant (reference/), décisions
-│                               par lot (lots/), feuille de route (roadmap.md), journal des
-│                               versions (CHANGELOG.md), plans de lot, handoffs de design
-│                               (design-handoff/), incidents (issues/), références QA
-│                               (qa-baselines/) et mise en service (deploiement.md)
+├─ docs/                      ← index (README.md), état courant (reference/, dont
+│                               deploiement.md et qa-crap.md), un dossier par lot (lots/ :
+│                               plan, décisions, handoff ; a-venir/ pour la suite), feuille
+│                               de route (roadmap.md), journal des versions (CHANGELOG.md),
+│                               prototypes et design system (design/), incidents
+│                               (incidents/) et références QA (qa-baselines/)
 ├─ scripts/                   ← commandes unifiées (install/test/build/dev, .ps1 + .sh)
 │                               et check-pwa-installability.mjs
 ├─ ops/                       ← playbook Ansible de mise en ligne (Lot 11), autonome :
@@ -340,7 +341,7 @@ Vue par agent :
   synchroniser (pas d'appel API bloquant dans le chemin de saisie).
 - **Docs** rédigées avec la skill `ecriture-naturelle`.
 - **Score CRAP** : aucune fonction nouvelle au-dessus de 30, aucun score en hausse par
-  rapport aux références `docs/qa-baselines/crap/` (`docs/qa-crap.md`, propriétaire
+  rapport aux références `docs/qa-baselines/crap/` (`docs/reference/qa-crap.md`, propriétaire
   `qa-tests`). On corrige par des tests ou en découpant la fonction ; ajouter une entrée
   à une référence est une décision justifiée dans la PR, pas un correctif.
 
@@ -353,6 +354,12 @@ Les décisions, limites connues et mises en service de chaque lot sont dans
 ponctuation retouchée le 2026-11-29 ; les corrections hors lot dans
 [`docs/lots/hors-lot/decisions.md`](docs/lots/hors-lot/decisions.md). Ce qui vaut
 aujourd'hui est dans `docs/reference/`.
+
+Les renvois à cette section et à la section « Roadmap » écrits avant le découpage ont été réécrits le
+2026-11-29 vers le `decisions.md` du lot cité, ou `docs/roadmap.md`. Un renvoi
+« CLAUDE.md §5 », « §6 » ou « §7 » resté dans un document clos ou un commentaire de
+code vise ce fichier au commit `5376a8c` ; ce texte se lit aujourd'hui dans
+`docs/reference/`.
 
 Pendant un lot, une décision s'écrit dans le `decisions.md` du lot. Si elle change
 une règle, le modèle, une route ou `/sync`, le fichier de `docs/reference/`
@@ -370,7 +377,7 @@ convention du §10 ou un piège à connaître avant de coder, comme ceux-ci :
   nombre de tests (des fichiers non réécrits localement sont ignorés sans prévenir).
 - Mise en service : les scénarios d'écriture (créer, couper, partager, purger) se
   jouent sur `gurchon-staging.spigushe.com` ; en production, seulement des relevés
-  en lecture seule et les saisies réelles de l'utilisateur (`docs/deploiement.md`).
+  en lecture seule et les saisies réelles de l'utilisateur (`docs/reference/deploiement.md`).
 - Le `downgrade` de `5dc50e3c1701` supprime `deleted_deck_card`, celui de
   `8cc70f4bbbcc` le journal `sync_operation` : à garder en tête avant tout retour
   arrière.

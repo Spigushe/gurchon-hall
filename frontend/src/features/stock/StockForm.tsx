@@ -43,7 +43,7 @@ interface Chosen {
  * L'extension identifie l'impression précise (Lot 4) : à 0 exemplaire (une
  * carte entrée uniquement pour être jouée en proxy, non possédée), elle est
  * fixée à la dernière version de la carte sans poser la question (D2a,
- * `docs/lot4-plan-inventaire.md`) ; dès qu'on possède au moins un exemplaire,
+ * `docs/lots/04-inventaire/plan.md`) ; dès qu'on possède au moins un exemplaire,
  * l'utilisateur choisit l'impression parmi celles du catalogue.
  */
 export function StockForm({

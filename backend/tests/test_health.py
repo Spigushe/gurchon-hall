@@ -1,7 +1,7 @@
 """Tests de l'endpoint `GET /health` (Lot 0).
 
 Sert de test de bout en bout du squelette FastAPI : disponibilité, forme et
-contenu de la réponse. Voir CLAUDE.md §12 (Lot 0) et contracts/README.md.
+contenu de la réponse. Voir `docs/roadmap.md` (Lot 0) et contracts/README.md.
 """
 
 from app import __version__

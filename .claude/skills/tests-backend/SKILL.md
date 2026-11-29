@@ -1,6 +1,6 @@
 ---
 name: tests-backend
-description: Tests backend avec pytest — unités, services, conformité au contrat, avec base SQLite de test isolée. Couvre en priorité les règles VtES et l'idempotence de /sync. À utiliser pour écrire ou vérifier les tests serveur.
+description: Tests backend avec pytest : unités, services, conformité au contrat, avec base SQLite de test isolée. Couvre en priorité les règles VtES et l'idempotence de /sync. À utiliser pour écrire ou vérifier les tests serveur.
 ---
 
 # Tests backend (pytest)
@@ -38,7 +38,7 @@ La suite tourne sous couverture (`uv run coverage run -m pytest`, puis
 `uv run coverage json -q`) et `uv run python scripts/crap_report.py` calcule
 `comp² × (1 − cov)³ + comp` pour chaque fonction de `app/`. Seuil 30, référence
 `docs/qa-baselines/crap/backend.json`, vide au départ : toute fonction qui
-dépasse 30 fait échouer la CI. Règles de comptage dans `docs/qa-crap.md`.
+dépasse 30 fait échouer la CI. Règles de comptage dans `docs/reference/qa-crap.md`.
 - Une fonction en défaut de complexité ≤ 30 se corrige par des tests ; au-delà,
   par un découpage, demandé à backend-fastapi.
 - Le comptage est testé dans `tests/test_crap_report.py`, miroir de

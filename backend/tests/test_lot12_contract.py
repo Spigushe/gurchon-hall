@@ -1,4 +1,4 @@
-"""Lot 12, étape A1 : le contrat du compte (`docs/lot12-plan-consolidation.md`).
+"""Lot 12, étape A1 : le contrat du compte (`docs/lots/12-consolidation/plan.md`).
 
 Ce que ce fichier fige (A1, A2, A4) :
 

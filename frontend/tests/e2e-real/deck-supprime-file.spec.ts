@@ -18,7 +18,7 @@ import {
 
 /**
  * Deck composé hors ligne, archivé puis supprimé avant que la file se vide
- * (`docs/issues/2026-10-01-deck-inconnu-apres-suppression.md`).
+ * (`docs/incidents/2026-10-01-deck-inconnu-apres-suppression.md`).
  *
  * Tout part dans un seul lot, dans l'ordre de saisie : création, lignes,
  * archivage, suppression. Les lignes passent donc avant la suppression : le

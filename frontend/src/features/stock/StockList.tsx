@@ -76,7 +76,7 @@ function QuickRemoveButton({
  * (`StockTable`, ci-dessous) est un composant distinct plutôt qu'une simple
  * variante CSS, parce que l'interaction y change réellement (tri, édition en
  * place, aperçu au survol, sélection clavier) — même principe que le
- * Deckbuilder/panier du plan du Lot 5bis (`docs/lot5bis-plan-design.md`,
+ * Deckbuilder/panier du plan du Lot 5bis (`docs/lots/05bis-design-bureau/plan.md`,
  * § Risques : « seulement là où l'interaction change réellement »).
  */
 function StockRow({
@@ -207,7 +207,7 @@ const pairKeyOf = (entry: Pick<LocalStockEntry, "cardId" | "languageCode" | "car
 
 /**
  * Vue tableau bureau de la Collection (Lot 5bis, étape 8 ;
- * `docs/design-handoff/DESKTOP.md` « d02 »).
+ * `docs/lots/05bis-design-bureau/handoff/DESKTOP.md` « d02 »).
  *
  * - **Tri** : colonne + direction tenues par `StockPage` (partagées avec la
  *   feuille de filtres mobile, Lot 5c étape 3), appliquées par `StockList` avec
@@ -222,7 +222,7 @@ const pairKeyOf = (entry: Pick<LocalStockEntry, "cardId" | "languageCode" | "car
  *   souris quitte la ligne avant l'échéance.
  * - **Édition en place** : double-clic sur « Ex. » ouvre un input contrôlé ;
  *   `↵` appelle `actions.saveStock` (même fonction que le stepper mobile et
- *   la feuille « Modifier une entrée », `docs/lot5bis-plan-design.md` §8
+ *   la feuille « Modifier une entrée », `docs/lots/05bis-design-bureau/plan.md` §8
  *   revue pwa-offline : aucun second chemin d'écriture) avec l'état complet
  *   de la ligne (quantité modifiée, notes inchangées) ; `Échap` referme sans
  *   écrire. Géré par un `onKeyDown` local sur l'input plutôt que
@@ -235,7 +235,7 @@ const pairKeyOf = (entry: Pick<LocalStockEntry, "cardId" | "languageCode" | "car
  *   « Modifier une entrée » (d03), via un `onKeyDown` local plutôt qu'un
  *   raccourci global — la « ligne sélectionnée » est donc le focus lui-même,
  *   sans état de sélection dupliqué (choix délibérément simple,
- *   `docs/lot5bis-plan-design.md` § répartition, note pwa-offline de l'étape :
+ *   `docs/lots/05bis-design-bureau/plan.md` § répartition, note pwa-offline de l'étape :
  *   « sinon reste simple »).
  */
 function StockTable({

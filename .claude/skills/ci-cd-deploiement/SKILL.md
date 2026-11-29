@@ -1,6 +1,6 @@
 ---
 name: ci-cd-deploiement
-description: Pipeline monorepo — lint + tests + build pour back et front, HTTPS requis par la PWA, validation d'installabilité (par les critères réels, la catégorie Lighthouse PWA ayant été retirée), déploiement par le playbook Ansible de `ops/`. À utiliser pour tout ce qui touche build, intégration continue et déploiement.
+description: Pipeline monorepo : lint + tests + build pour back et front, HTTPS requis par la PWA, validation d'installabilité (par les critères réels, la catégorie Lighthouse PWA ayant été retirée), déploiement par le playbook Ansible de `ops/`. À utiliser pour tout ce qui touche build, intégration continue et déploiement.
 ---
 
 # CI/CD & déploiement
@@ -14,7 +14,7 @@ description: Pipeline monorepo — lint + tests + build pour back et front, HTTP
    build`), `scripts/check-pwa-installability.mjs`, `npm run test:coverage`,
    `npm run crap`, puis
    `npm run test:e2e` (Playwright, dont les projets contre un vrai back).
-Le score CRAP (`docs/qa-crap.md`, propriétaire `qa-tests`) échoue sur une
+Le score CRAP (`docs/reference/qa-crap.md`, propriétaire `qa-tests`) échoue sur une
 fonction nouvelle au-dessus de 30 ou sur un score en hausse par rapport aux
 références `docs/qa-baselines/crap/` ; ne jamais réécrire une référence pour
 débloquer un pipeline.
@@ -26,7 +26,7 @@ et `build`.
 ## Contraintes PWA
 - **HTTPS obligatoire** en dehors de `localhost` : sans lui, pas de service
   worker ni d'installation.
-- **Validation d'installabilité** : vérifier les critères réels — manifest valide
+- **Validation d'installabilité** : vérifier les critères réels : manifest valide
   (icônes requises, start_url, display), service worker enregistré, HTTPS. La
   catégorie **PWA de Lighthouse a été retirée en v12.0.0** ; ne pas s'appuyer sur
   un « score PWA ». Utiliser le panneau Application de Chrome DevTools et/ou un
@@ -40,7 +40,7 @@ et `build`.
 
 ## Déploiement
 - Ordre de mise en service (Lot 6) et variables de production :
-  `docs/deploiement.md`. Migrer, réclamer le compte historique par CLI, puis
+  `docs/reference/deploiement.md`. Migrer, réclamer le compte historique par CLI, puis
   seulement ouvrir l'application.
 - Le cookie de session `__Host-` exige HTTPS hors `localhost`, comme la PWA.
 - Hébergement : Lot 11, playbook Ansible `ops/gurchon_hall.yml`, autonome depuis

@@ -8,7 +8,7 @@ règles métier, cas limites, validation de deck — est du ressort de `qa-tests
 et du Lot 2.
 
 Deux vérifications dépassent l'insertion nue, parce qu'elles portent sur les
-décisions de CLAUDE.md §11 que ce lot devait trancher :
+décisions de `docs/lots/00-02-socle/decisions.md` que ce lot devait trancher :
 
 * une langue inconnue de la table `language` ne peut pas entrer dans un deck
   (dernier filet de base ; la collection, elle, n'est plus exigée à ce niveau
@@ -374,7 +374,7 @@ def test_deck_card_no_longer_requires_a_collection_entry(session, seeded):
     la langue aussi, mais aucun exemplaire espagnol n'est déclaré — la ligne
     s'écrit tout de même. C'est `services/decks.add_card` qui exige encore une
     entrée pour une ligne qui consomme du réel
-    (`docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
+    (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
     """
     session.add(Language(code="ES", label="Espagnol", sort_order=30))
     session.commit()
@@ -393,7 +393,8 @@ def test_deck_card_no_longer_requires_a_collection_entry(session, seeded):
 
 
 def test_deck_mixes_languages_for_the_same_card(session, seeded):
-    """Un même deck accepte la même carte en plusieurs langues (§11 point 4)."""
+    """Un même deck accepte la même carte en plusieurs langues
+    (`docs/lots/00-02-socle/decisions.md` (décision 4))."""
     session.add(
         DeckCard(
             deck_id=seeded["deck"].id,

@@ -2,7 +2,7 @@
 /**
  * Calcule le score CRAP de chaque fonction de `src/` et le compare à la
  * référence. Pendant TypeScript de `backend/scripts/crap_report.py`, avec les
- * mêmes règles de comptage et le même format de référence (`docs/qa-crap.md`).
+ * mêmes règles de comptage et le même format de référence (`docs/reference/qa-crap.md`).
  *
  *   CRAP(f) = comp(f)² × (1 − cov(f))³ + comp(f)
  *
@@ -100,7 +100,7 @@ const LOGICAL_OPERATORS = new Set([
 /**
  * McCabe : 1 + un point par décision, sans descendre dans les fonctions
  * imbriquées. Ni `?.` ni les valeurs par défaut ne comptent, pour garder les
- * mêmes règles que le back (docs/qa-crap.md).
+ * mêmes règles que le back (docs/reference/qa-crap.md).
  */
 export function cyclomaticComplexity(func) {
   let complexity = 1;

@@ -1,6 +1,6 @@
 """Lot 12, étape B2 : l'export du compte, `GET /moi/export` (P3, A4).
 
-Ce que ce fichier éprouve (`docs/lot12-plan-consolidation.md`) :
+Ce que ce fichier éprouve (`docs/lots/12-consolidation/plan.md`) :
 
 * la réponse : pièce jointe nommée `gurchon-hall-<username>-<date>.json`,
   `Cache-Control: private, no-store`, corps conforme à `AccountExport` ;
@@ -484,7 +484,7 @@ def test_every_private_table_is_exported_or_excluded_on_purpose():
     assert with_owner == EXPORTED_TABLES | EXCLUDED_TABLES, (
         "Une table privée a été ajoutée ou retirée : l'exporter dans "
         "app/services/account_export.py, ou l'exclure par décision écrite "
-        "(docs/lot12-plan-consolidation.md, A4), puis mettre ce test à jour."
+        "(docs/lots/12-consolidation/plan.md, A4), puis mettre ce test à jour."
     )
     assert EXPORTED_THROUGH_DECK <= set(Base.metadata.tables)
 

@@ -39,7 +39,7 @@ export interface CardImageProps {
  * Prend l'URL déjà exposée par le catalogue (`CardSummary.image_url` /
  * `CardRow.imageUrl` dans le miroir Dexie), sans la reconstruire : la forme
  * « carte d'un set précis » du handoff (`.../card/set/<set>/<nom>.jpg`) est
- * hors périmètre du Lot 5bis (`docs/lot5bis-plan-design.md`, « Images KRCG et
+ * hors périmètre du Lot 5bis (`docs/lots/05bis-design-bureau/plan.md`, « Images KRCG et
  * normalisation du nom ») — reportée au lot Chercher, aux côtés du repli en
  * cas de 404 sur cette forme-là.
  *

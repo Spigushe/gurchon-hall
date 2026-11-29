@@ -7,7 +7,7 @@ croise la complexité cyclomatique d'une fonction et sa couverture par les tests
 
 Une fonction simple et testée vaut à peu près sa complexité ; une fonction
 complexe et non testée explose. Au-delà de 30, la fonction est dite « crappy ».
-Règles de comptage et politique de la référence : `docs/qa-crap.md`.
+Règles de comptage et politique de la référence : `docs/reference/qa-crap.md`.
 
 Usage (depuis `backend/`) :
 

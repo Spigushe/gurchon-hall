@@ -21,7 +21,7 @@ import {
 
 /**
  * Lot 6, trois scénarios `e2e-real` listés dans la section « Tests attendus
- * (E) » de `docs/lot6-plan-comptes.md` et jamais écrits jusqu'ici : pause du
+ * (E) » de `docs/lots/06-comptes/plan.md` et jamais écrits jusqu'ici : pause du
  * moteur sur session révoquée, étanchéité entre deux comptes successifs, et
  * avertissement de déconnexion avec file non vide. Chacun démarre contre un
  * vrai back (`api`), sur une base jetable qui ne contient que `TEST_ACCOUNT`

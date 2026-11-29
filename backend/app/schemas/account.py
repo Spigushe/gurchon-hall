@@ -1,6 +1,6 @@
 """Schémas des comptes et de l'authentification (Lot 6).
 
-Quatre routes les consomment (`docs/lot6-plan-comptes.md`, « Contrat d'API ») :
+Quatre routes les consomment (`docs/lots/06-comptes/plan.md`, « Contrat d'API ») :
 `POST /inscription` (`UserSignUp` → `UserRead`), `POST /connexion`
 (`UserLogIn` → `UserRead`), `POST /deconnexion` (sans corps) et `GET /moi`
 (→ `UserRead`). Aucun jeton ni aucune empreinte ne figure dans un corps : le
@@ -309,7 +309,7 @@ class UserRead(ReadModel):
 
 
 # ---------------------------------------------------------------------------
-# v1.2.2 : nom à afficher (`docs/v1.2.2-plan.md`, A9, A10)
+# v1.2.2 : nom à afficher (`docs/lots/13c-retours-usage/plan.md`, A9, A10)
 # ---------------------------------------------------------------------------
 
 
@@ -371,7 +371,7 @@ class UserUpdate(WriteModel):
 
 
 # ---------------------------------------------------------------------------
-# Lot 12 : mot de passe et sessions (`docs/lot12-plan-consolidation.md`, A1)
+# Lot 12 : mot de passe et sessions (`docs/lots/12-consolidation/plan.md`, A1)
 # ---------------------------------------------------------------------------
 
 

@@ -1,18 +1,18 @@
 # Décisions : Lot 13, Partage (v1.2.0)
 
-> Statut : clos le 2026-11-23, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Statut : clos le 2026-11-23, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Lot 13, Partage (v1.2.0)
-> Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
+> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
 puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
+renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
 
 Tranchées pendant le Lot 13 (P1 à P10 tranchées par l'utilisateur le 2026-11-20 à
 l'étape A0, décisions A1 à A12 de conception, retours sur le preview le 2026-11-21 ;
-plan, livraisons par étape et écarts dans `docs/lot13-plan-partage.md`, qui fait foi
+plan, livraisons par étape et écarts dans `docs/lots/13-partage/plan.md`, qui fait foi
 pour le détail ; pas de handoff, écrans validés sur captures) :
 
 - Deux genres de lien (P1). Un vivant suit le deck à chaque lecture ; un figé a sa
@@ -67,7 +67,7 @@ pour le détail ; pas de handoff, écrans validés sur captures) :
   (768 littéraux statiques distincts, 674 à la clôture du Lot 12), aucun disparu.
 
 Appliqué le 2026-11-22 (mise en service de la v1.2.0, étape F ; checklist et
-relevés complets dans « Avancement de F » de `docs/lot13-plan-partage.md`) :
+relevés complets dans « Avancement de F » de `docs/lots/13-partage/plan.md`) :
 
 - **Staging d'abord** : R16 appliquée sur `gurchon-staging.spigushe.com`, liens
   vivant et figé ouverts dans une fenêtre privée, trois purges, Réviser, Dupliquer et
@@ -105,7 +105,7 @@ Limites connues à la clôture du Lot 13 :
 
 - **Journaux de nginx** : l'hôte de l'API y écrit le chemin complet, donc les jetons
   (`/listes/<jeton>`) ; ceux de l'API n'ont que le gabarit. Acceptable sur un VPS que
-  seul l'utilisateur administre (`docs/deploiement.md`).
+  seul l'utilisateur administre (`docs/reference/deploiement.md`).
 - **Une révision ne se purge pas** : elle tombe avec sa liste d'origine.
 - **Un vampire réimprimé ajouté par une révision s'exporte sans groupe** :
   `reprinted_card_ids` vient de la liste d'origine.

@@ -1,6 +1,6 @@
 """Lot 9, étape A1 : le contrat de l'import depuis VDB.
 
-Ce que ce fichier fige (`docs/lot9-plan-import-vdb.md`, A6 et A7) :
+Ce que ce fichier fige (`docs/lots/09-import-vdb/plan.md`, A6 et A7) :
 
 * le motif fermé d'un identifiant de deck VDB, éprouvé sur les identifiants
   réels des fixtures (deck d'utilisateur, deck de la TWDA, précon) ;

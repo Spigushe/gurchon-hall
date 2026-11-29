@@ -3,11 +3,12 @@
 `test_lot6_isolation.py` documente lui-même son périmètre réduit : « les
 trois scénarios que l'étape A3 doit garantir elle-même », pas la matrice
 complète. Celui-ci la complète, en énumérant systématiquement, pour chaque
-route protégée du contrat (§7 et §11 du plan `docs/lot6-plan-comptes.md`) :
+route protégée du contrat (§7 et §11 du plan `docs/lots/06-comptes/plan.md`) :
 
 * **401** sans aucune session, sur chaque route protégée, avec le même
   message (« Authentification requise. »), jamais un autre code — y compris
-  sur un identifiant qui ne désigne la ressource de personne (§11, « l'ordre
+  sur un identifiant qui ne désigne la ressource de personne
+  (`docs/lots/06-comptes/decisions.md`, « l'ordre
   des contrôles ») ;
 * **404**, jamais 403, pour toute ressource d'un autre compte, avec le même
   message qu'un identifiant inconnu ;
@@ -85,7 +86,8 @@ def _deck_create_operation(name: str) -> dict:
 # Une route par entrée du contrat qui exige une session (§7, tableau « Ce qui
 # est public, ce qui est protégé »). Les corps sont des formes valides du
 # schéma d'écriture : l'authentification doit être tranchée avant toute
-# validation de corps ou de chemin (§11, « l'ordre des contrôles »), donc un
+# validation de corps ou de chemin (`docs/lots/06-comptes/decisions.md`, « l'ordre des
+# contrôles »), donc un
 # 401 doit sortir même d'une requête par ailleurs recevable.
 _PROTECTED_ROUTES = [
     ("GET", "/stock", None),
@@ -479,7 +481,8 @@ def test_stock_list_of_b_never_shows_a_s_entries(two_accounts, db):
 
 def test_create_language_by_role_level_not_by_name(api_client_factory, db):
     """401 sans session, 403 pour `user`, 201 pour `admin` : la comparaison se
-    fait par niveau (`role.level`), jamais par le nom du rôle (§11, P4)."""
+    fait par niveau (`role.level`), jamais par le nom du rôle
+    (`docs/lots/06-comptes/decisions.md`, P4)."""
     make_account(
         db, email="role-user@example.com", username="role-user", role=UserRole.USER
     )
@@ -509,7 +512,7 @@ def test_sync_mismatched_replay_is_only_detected_within_an_account(two_accounts)
     """Même `operation_id`, corps différents, envoyés par deux comptes
     différents : chacun est neuf pour son compte, ce n'est jamais un
     `mismatched_replay` — ce verdict ne doit comparer qu'au sein d'un même
-    compte (§11, « Les oracles d'existence »)."""
+    compte (`docs/lots/06-comptes/decisions.md`, « Les oracles d'existence »)."""
     api_a, api_b = two_accounts
     shared_operation_id = str(uuid4())
 

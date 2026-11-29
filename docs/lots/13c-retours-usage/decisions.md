@@ -1,8 +1,8 @@
 # Décisions : Lot 13c, Retours d'usage (v1.2.2)
 
-> Statut : livré, en production depuis le 2026-11-28, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Statut : livré, en production depuis le 2026-11-28, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : v1.2.2, Retours d'usage
-> Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
+> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Les issues #72 et #73, dites ouvertes plus bas, ont été fermées le 2026-11-28 à la
 mise en production (21:12 UTC sur GitHub).
@@ -10,12 +10,12 @@ mise en production (21:12 UTC sur GitHub).
 Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
 puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
+renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
 
 Tranchées pendant la v1.2.2 (contenu arrêté par l'utilisateur le 2026-11-26, P1 à P3
 tranchées et A8 amendée le 2026-11-27 ; plan, décisions et écarts dans
-`docs/v1.2.2-plan.md`, qui fait foi pour le détail) :
+`docs/lots/13c-retours-usage/plan.md`, qui fait foi pour le détail) :
 
 - Mises à jour Dependabot embarquées (étape 0). Les PR ouvertes (#75, #76, #77)
   entrent dans la branche par fusion de leur tête, avant le code, pour qu'une seule
@@ -55,7 +55,7 @@ tranchées et A8 amendée le 2026-11-27 ; plan, décisions et écarts dans
   `legality-refresh`) et `deck-legality-refresh`, devenu `deck-legality-toggle`.
 
 Appliqué le 2026-11-28 (mise en service de la v1.2.2, étape F ; checklist et relevés
-complets dans « Avancement de F » de `docs/v1.2.2-plan.md`) :
+complets dans « Avancement de F » de `docs/lots/13c-retours-usage/plan.md`) :
 
 - **Dependabot remis en ascendance** : le commit qui reprenait les PR #75, #76 et #77
   n'avait qu'un parent, si bien que GitHub ne les aurait pas marquées fusionnées. Une

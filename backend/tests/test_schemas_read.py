@@ -336,7 +336,8 @@ def test_card_copy_read_with_nested_card(db, world):
 
 def test_card_copy_read_of_a_proxy_only_entry(db, world):
     """0 possédé se lit tel quel : c'est ainsi qu'une carte jouée uniquement
-    en proxy entre en collection (§11.2). L'autorisation de proxy elle-même
+    en proxy entre en collection (`docs/lots/00-02-socle/decisions.md` (décision 2)).
+    L'autorisation de proxy elle-même
     n'est plus portée par l'entrée (Lot 4) : elle vit sur le deck.
     """
     read = CardCopyRead.model_validate(world.copy_fr)
@@ -483,7 +484,8 @@ def test_participation_read_of_my_result(db, world):
 
 
 def test_participation_read_of_an_adversary_is_mostly_empty(db, world):
-    """§11.3 et A13 : un adversaire n'a pas de résultat."""
+    """`docs/lots/00-02-socle/decisions.md` (décision 3) et A13 : un adversaire n'a pas
+    de résultat."""
     read = ParticipationRead.model_validate(world.theirs)
     assert read.is_me is False
     assert read.seat == 1

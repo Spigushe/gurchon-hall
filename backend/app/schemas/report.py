@@ -1,5 +1,5 @@
 """Schémas du lot Compte-rendu : comptes-rendus de tournoi
-(`docs/lot-compte-rendu-plan.md`, A1, A3).
+(`docs/lots/13b-compte-rendu/plan.md`, A1, A3).
 
 Un compte-rendu est généré dans une trame fixe à partir du tournoi (P1, P2). Ce
 module décrit :

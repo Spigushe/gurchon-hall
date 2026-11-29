@@ -1,8 +1,8 @@
 /*
  * Nocturne — feuille de tokens et de classes pour Gurchon Hall (Lot 5).
- * Valeurs reprises de `docs/design-handoff/nocturne/styles.css` et du
- * handoff `docs/design-handoff/MOBILE.md`. Système exclusivement sombre
- * (décision du lot, CLAUDE.md §11) : pas de `color-scheme: light dark`, pas de
+ * Valeurs reprises de `docs/design/nocturne/styles.css` et du
+ * handoff `docs/lots/05-design-mobile/handoff/MOBILE.md`. Système exclusivement sombre
+ * (décision du lot, `docs/lots/05-design-mobile/decisions.md`) : pas de `color-scheme: light dark`, pas de
  * bloc `prefers-color-scheme`. `color-scheme: dark` seul fait dessiner en sombre
  * ce que le navigateur rend lui-même (liste d'un `<select>`, barres de
  * défilement, calendrier d'un champ de date), qui sortait en blanc.
@@ -60,14 +60,14 @@
   --page-max-width: 560px;
   --page-padding: 26px;
 
-  /* Bureau (≥ 1024px, Lot 5bis) : `docs/design-handoff/DESKTOP.md`. */
+  /* Bureau (≥ 1024px, Lot 5bis) : `docs/lots/05bis-design-bureau/handoff/DESKTOP.md`. */
   --topbar-height: 56px;
   --page-max-width-desktop: 1200px;
   --page-padding-desktop: 32px;
 }
 
 /*
- * Breakpoint unique du projet (Lot 5bis, `docs/lot5bis-plan-design.md` étape 1) :
+ * Breakpoint unique du projet (Lot 5bis, `docs/lots/05bis-design-bureau/plan.md` étape 1) :
  * < 1024px reste l'implémentation mobile de référence du Lot 5, telle quelle.
  * À partir de 1024px, la barre haute (`.topbar`) remplace visuellement la
  * barre d'onglets basse (`.tabbar`) et la colonne de contenu s'élargit.
@@ -514,7 +514,7 @@ main:focus {
 
 /* Champ de recherche global de la barre haute retiré du rendu au Lot 5c (étape 6) :
    ses règles (`.topbar__search*`) n'étaient référencées nulle part ailleurs. Il reviendra
-   avec l'écran Chercher (`docs/lot-chercher-brief.md`). */
+   avec l'écran Chercher (`docs/lots/07b-chercher/brief.md`). */
 
 /* — kbd (raccourcis visibles, DESKTOP.md « Style kbd ») — */
 .kbd {
@@ -1985,7 +1985,7 @@ fieldset:disabled .chip {
 
 /*
  * Tableaux crypte / bibliothèque d'un deck (lot Affichage des decks, handoff
- * `docs/design-handoff/DECKS.md`, `DeckTables.tsx`). Une section par
+ * `docs/lots/07c-affichage-decks/handoff/DECKS.md`, `DeckTables.tsx`). Une section par
  * catégorie, côte à côte à partir de 2 × 440px. Chaque section est un
  * conteneur de requête (`container-type`) : la disposition étroite (P5) se
  * règle sur la largeur de la section, pas sur celle de l'écran.
@@ -3406,7 +3406,7 @@ fieldset:disabled .chip {
 }
 
 /*
- * — Parties (Lot 7, étape D1 ; `docs/design-handoff/LOT7.md`) —
+ * — Parties (Lot 7, étape D1 ; `docs/lots/07-parties/handoff/LOT7.md`) —
  * Aucun token nouveau : seuls ceux de Nocturne servent ici. Mobile d'abord, la
  * disposition bureau (≥ 1024px) vient dans le `@media` en fin de bloc.
  */
@@ -3919,7 +3919,7 @@ select option {
 }
 
 /*
- * — Tournois, Carnet et Atelier (Lot 7, étape D2 ; `docs/design-handoff/LOT7.md`) —
+ * — Tournois, Carnet et Atelier (Lot 7, étape D2 ; `docs/lots/07-parties/handoff/LOT7.md`) —
  * Aucun token nouveau. Mobile d'abord, la disposition bureau (≥ 1024px) vient dans le
  * `@media` en fin de bloc.
  */
@@ -4432,7 +4432,7 @@ select option {
 
 
 /*
- * Chercher (lot Chercher, D1c ; handoff `docs/design-handoff/CHERCHER.md`).
+ * Chercher (lot Chercher, D1c ; handoff `docs/lots/07b-chercher/handoff/CHERCHER.md`).
  * Les deux polices d'icônes de krcg sont auto-hébergées et précachées
  * (`vite.config.ts`, `globPatterns`) : aucune icône ne dépend du réseau.
  */
@@ -6043,7 +6043,7 @@ select option {
 
 /*
  * — Lot 8, D2 : bilan, liste d'une version, résultats d'un deck, decks d'un tournoi —
- * (docs/design-handoff/LOT8.md). Aucun token nouveau. Les barres se dessinent
+ * (docs/lots/08-analyse/handoff/LOT8.md). Aucun token nouveau. Les barres se dessinent
  * en flex-grow à partir des comptes : aucune part sur cent n'est calculée (P8).
  */
 

@@ -277,7 +277,7 @@ export function HomePage() {
        * exactement comme avant cette étape — même ordre, même espacement
        * (chacun garde le `gap: 26px` que `.page` portait seul jusqu'ici).
        * Un seul jeu de composants pour les deux dispositions
-       * (`docs/lot5bis-plan-design.md`, § Risques), pas une deuxième copie.
+       * (`docs/lots/05bis-design-bureau/plan.md`, § Risques), pas une deuxième copie.
        */}
       <div className="home-grid">
         <div className="home-main">

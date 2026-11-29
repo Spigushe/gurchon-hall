@@ -19,7 +19,7 @@ import { formatVp } from "../games/gameFormat";
 import { FORMAT_LABELS, POLICY_LABELS, TIER_LABELS } from "../games/tournamentModel";
 
 /**
- * Compte-rendu de tournoi (lot Compte-rendu, `docs/lot-compte-rendu-plan.md`),
+ * Compte-rendu de tournoi (lot Compte-rendu, `docs/lots/13b-compte-rendu/plan.md`),
  * en fonctions pures.
  *
  * Une version est un **instantané** que le serveur fige (P5, P6). Hors ligne,

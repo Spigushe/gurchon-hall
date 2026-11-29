@@ -20,6 +20,6 @@ and in [docs/README.md](docs/README.md), not in this file.
 - Contract-first: API changes start with the Pydantic schemas and the OpenAPI contract, then the generated TS client.
 - Every private resource belongs to an account: scope every query by the session user and answer 404 (never 403) for another account's resource.
 - No schema change without an Alembic migration.
-- Keep the CRAP gate green ([docs/qa-crap.md](docs/qa-crap.md)): no new function above 30, no score increase over `docs/qa-baselines/crap/`.
+- Keep the CRAP gate green ([docs/reference/qa-crap.md](docs/reference/qa-crap.md)): no new function above 30, no score increase over `docs/qa-baselines/crap/`.
 - VtES rules marked [à confirmer] are not established facts.
 - Code in technical English; UI labels and docs in French.

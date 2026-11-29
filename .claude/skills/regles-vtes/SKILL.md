@@ -1,6 +1,6 @@
 ---
 name: regles-vtes
-description: Règles métier VtES pour valider decks, scores et tournois, avec recherche sourcée de cartes et rulings par Primogen — légalité de deck, VP, Game Win, mono/multi-deck, deck de finale, classement saisi. Source de vérité métier, à exposer en fonctions pures testables. Marque explicitement toute règle non confirmée par le règlement VEKN.
+description: Règles métier VtES pour valider decks, scores et tournois, avec recherche sourcée de cartes et rulings par Primogen : légalité de deck, VP, Game Win, mono/multi-deck, deck de finale, classement saisi. Source de vérité métier, à exposer en fonctions pures testables. Marque explicitement toute règle non confirmée par le règlement VEKN.
 ---
 
 # Règles métier VtES
@@ -36,7 +36,7 @@ reproduire le texte complet.
 
 Les règles de partie et de tournoi ci-dessous ont été relues le 2026-10-28 dans
 les règles de tournoi de la VEKN (vekn.net/tournament-rules, sections entre
-parenthèses) et adoptées pour le Lot 7 (P1 de `docs/lot7-plan-parties.md`) : elles
+parenthèses) et adoptées pour le Lot 7 (P1 de `docs/lots/07-parties/plan.md`) : elles
 ne sont plus **[à confirmer]**. Le § 5 de CLAUDE.md en est la version de référence.
 
 ## Règles

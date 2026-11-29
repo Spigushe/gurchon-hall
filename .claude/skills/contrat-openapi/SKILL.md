@@ -1,6 +1,6 @@
 ---
 name: contrat-openapi
-description: Piloter le contrat en approche contract-first — schémas Pydantic v2 → OpenAPI exposé par FastAPI → client TypeScript typé côté front. À utiliser dès qu'une API est créée ou modifiée, pour garder back et front alignés.
+description: Piloter le contrat en approche contract-first : schémas Pydantic v2 → OpenAPI exposé par FastAPI → client TypeScript typé côté front. À utiliser dès qu'une API est créée ou modifiée, pour garder back et front alignés.
 ---
 
 # Contrat OpenAPI (contract-first)

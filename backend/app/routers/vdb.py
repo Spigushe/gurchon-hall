@@ -1,6 +1,6 @@
 """Lecture d'un deck VDB par son identifiant : `GET /vdb/decks/{vdb_deck_id}`.
 
-Lot 9 (`docs/lot9-plan-import-vdb.md`, P3, A7). La route relaie l'API de VDB
+Lot 9 (`docs/lots/09-import-vdb/plan.md`, P3, A7). La route relaie l'API de VDB
 (`https://vdb.im/api/deck/<id>`, non documentée) et rend la liste du deck par
 identifiant VEKN : elle ne stocke rien, ne crée aucun deck et n'apparie aucun
 nom. Le navigateur apparie, puis écrit le deck par la file `/sync`.

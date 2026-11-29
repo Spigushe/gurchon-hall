@@ -3,7 +3,7 @@
 Outil de mise en service, pas de l'application : il sert à vérifier qu'une
 migration suivie d'un rejeu de l'import laisse intactes les données de
 l'utilisateur et conserve les identifiants du catalogue. Procédure complète,
-éprouvée sur une copie de `backend/vtes.db`, dans `docs/lot-chercher-plan.md`
+éprouvée sur une copie de `backend/vtes.db`, dans `docs/lots/07b-chercher/plan.md`
 (livraison de B1). Usage, depuis `backend/` :
 
     uv run python scripts/compare_db.py backup BASE COPIE

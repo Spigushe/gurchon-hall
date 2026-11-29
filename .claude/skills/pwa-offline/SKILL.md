@@ -1,6 +1,6 @@
 ---
 name: pwa-offline
-description: Construire l'offline-first — vite-plugin-pwa/Workbox (manifest, service worker, precache, stratégies de cache), stockage IndexedDB via Dexie, file d'attente d'écritures et synchronisation idempotente, installabilité. Exigence de l'outil, tenue en production depuis la v1. À utiliser pour tout ce qui touche au hors-ligne et à l'installation.
+description: Construire l'offline-first : vite-plugin-pwa/Workbox (manifest, service worker, precache, stratégies de cache), stockage IndexedDB via Dexie, file d'attente d'écritures et synchronisation idempotente, installabilité. Exigence de l'outil, tenue en production depuis la v1. À utiliser pour tout ce qui touche au hors-ligne et à l'installation.
 ---
 
 # PWA & offline-first
@@ -56,7 +56,7 @@ adaptateur `vtes/`), API détaillée dans `frontend/src/offline/README.md`.
 - La recherche locale reproduit `fold_text` du back à l'identique
   (`core/foldText.ts`, tables générées par `tools/`).
 
-## 4. Installabilité — validation
+## 4. Installabilité : validation
 Critères réels : **HTTPS**, **manifest valide** (icônes aux tailles requises,
 start_url, display), **service worker enregistré**.
 - **Lighthouse a retiré la catégorie PWA en v12.0.0** : ne pas viser un « score

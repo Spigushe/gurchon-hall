@@ -6,7 +6,7 @@ tournois, références) et insère les langues de départ.
 Révision autogénérée puis relue à la main. Deux ajouts manuels :
 
 * les données de départ de `language` — la liste des langues n'est pas figée
-  dans le code (CLAUDE.md §11 point 2, énumération « à confirmer »), donc
+  dans le code (`docs/lots/00-02-socle/decisions.md` (décision 2), énumération « à confirmer »), donc
   quatre lignes suffisent à démarrer et une cinquième langue s'ajoutera par
   simple `INSERT`, sans migration de schéma ;
 * le `downgrade` supprime tout, y compris ces données — c'est cohérent pour

@@ -1,7 +1,8 @@
 """Énumérations métier réellement fermées.
 
 Règle : une valeur n'a sa place ici que si la liste est **close et connue**.
-Tout ce qui est encore ouvert (les langues, cf. CLAUDE.md §11 point 2 ; les
+Tout ce qui est encore ouvert (les langues, cf. `docs/lots/00-02-socle/decisions.md`
+(décision 2) ; les
 lieux ; les clans du catalogue VEKN) reste une table de référence dans
 `app.models.reference`, pas une énumération figée dans le code.
 """
@@ -219,7 +220,8 @@ class SyncOperationType(StrEnum):
     Une valeur par intention de l'utilisateur : collection, decks, composition,
     versement d'un produit, et depuis le Lot 7 joueurs, lieux, tournois et
     parties. Le catalogue reste en lecture seule (il ne bouge que par l'import,
-    CLAUDE.md §11). Les douze valeurs du Lot 7 sont entrées dans la contrainte
+    `docs/lots/00-02-socle/decisions.md`). Les douze valeurs du Lot 7 sont entrées dans
+    la contrainte
     de la base par la révision R10, avant que `/sync` sache les appliquer :
     élargir ce CHECK oblige à recréer le journal, et on ne le fait qu'une fois.
     Une participation n'a pas d'opération propre : la table d'une partie se

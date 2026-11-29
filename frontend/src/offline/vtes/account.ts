@@ -5,7 +5,7 @@ type Schemas = components["schemas"];
 
 /**
  * Copie locale, non secrète, du dernier `GET /moi` reçu (Lot 6, § P3 de
- * `docs/lot6-plan-comptes.md` : « qui est connecté ? »). Jamais de jeton ni
+ * `docs/lots/06-comptes/plan.md` : « qui est connecté ? »). Jamais de jeton ni
  * d'empreinte : le cookie de session est `HttpOnly`, ce client ne le lit
  * jamais et n'en a pas besoin pour savoir qui est connecté hors ligne.
  */
@@ -59,11 +59,11 @@ function storage(): Storage | null {
  * ouvrir, le problème de l'œuf et de la poule que `dbName` pose à l'ouverture
  * de la base.
  *
- * Choix non dicté mot pour mot par `docs/lot6-plan-comptes.md` (qui place la
+ * Choix non dicté mot pour mot par `docs/lots/06-comptes/plan.md` (qui place la
  * copie de `/moi` « dans la base locale », sans trancher comment retrouver
  * cette base avant de l'avoir ouverte) : stocké en `localStorage`, lu de
  * façon synchrone, jamais envoyé au serveur. Un identifiant de compte n'est
- * pas secret (CLAUDE.md § 11, Lot 6 : les identifiants séquentiels sont déjà
+ * pas secret (`docs/lots/06-comptes/decisions.md` : les identifiants séquentiels sont déjà
  * un oracle mineur accepté). Voir `README.md`, section « Multi-compte ».
  */
 export function rememberActiveAccountId(userId: number): void {

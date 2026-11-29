@@ -14,7 +14,7 @@ et respecte le contrat et les décisions de `CLAUDE.md`.
 Construire l'UI React/TS : vues et formulaires pour la collection (une entrée
 par carte × langue × extension), les decks et leur composition, les comptes, puis
 les parties et les tournois (Lot 7). L'UI suit le design system Nocturne
-(`docs/design-handoff/`) en deux dispositions, mobile et bureau (≥ 1024 px) : un
+(`docs/design/`) en deux dispositions, mobile et bureau (≥ 1024 px) : un
 écran neuf naît dans les deux.
 
 ## Ce que tu fais

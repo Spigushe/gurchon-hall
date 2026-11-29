@@ -1,19 +1,19 @@
 # Décisions : Compte-rendu de tournoi (v1.2.1)
 
-> Statut : clos le 2026-11-27, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Statut : clos le 2026-11-27, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Compte-rendu de tournoi (v1.2.1)
-> Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
+> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
 puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
+renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
 
 Tranchées pendant le lot Compte-rendu (P1 à P12 tranchées par l'utilisateur le
 2026-11-23 à l'étape A0, handoff d'impression reçu le même jour ; plan et écarts dans
-`docs/lot-compte-rendu-plan.md`, qui fait foi pour le détail, handoff dans
-`docs/design-handoff/COMPTE-RENDU.md`) :
+`docs/lots/13b-compte-rendu/plan.md`, qui fait foi pour le détail, handoff dans
+`docs/lots/13b-compte-rendu/handoff/COMPTE-RENDU.md`) :
 
 - Une trame fixe, modifiée par les notes (P1, P2). Le compte-rendu n'a aucun
   texte propre : il met en forme le tournoi, ses parties et leurs notes, qu'on édite
@@ -64,10 +64,10 @@ Tranchées pendant le lot Compte-rendu (P1 à P12 tranchées par l'utilisateur l
   pour vérifier se fait sur `gurchon-staging.spigushe.com`. En production, la
   checklist s'en tient aux relevés en lecture seule (`/health`, jeton inconnu,
   journaux, pied de page) et aux saisies réelles de l'utilisateur, comme la saisie
-  laissée en file pour le bandeau de mise à jour (`docs/deploiement.md`).
+  laissée en file pour le bandeau de mise à jour (`docs/reference/deploiement.md`).
 
 Appliqué le 2026-11-26 (mise en service de la v1.2.1, étape F ; checklist et
-relevés complets dans « Avancement de F » de `docs/lot-compte-rendu-plan.md`) :
+relevés complets dans « Avancement de F » de `docs/lots/13b-compte-rendu/plan.md`) :
 
 - **Préparation** : versions à 1.2.1, contrat réexporté (seule sa version change),
   sept e2e restés en retard sur le lot remis d'accord (Dexie version 8, export en

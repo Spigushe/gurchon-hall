@@ -207,7 +207,7 @@ ne lance que les tests unitaires des deux couches sous couverture et le
 contrôle du score CRAP : complexité cyclomatique croisée avec la couverture,
 fonction par fonction, seuil 30, comparée aux références de
 `docs/qa-baselines/crap/`. Règles de comptage et politique de la référence
-dans `docs/qa-crap.md`.
+dans `docs/reference/qa-crap.md`.
 
 ## Build et validation d'installabilité PWA
 
@@ -383,7 +383,7 @@ ignoré par git, est à fournir.
   dans `ops/sauvegardes/` (ignoré par git).
 
 Commandes, ordre d'une première mise en service, journaux, restauration d'une
-sauvegarde et retour arrière : [docs/deploiement.md](docs/deploiement.md).
+sauvegarde et retour arrière : [docs/reference/deploiement.md](docs/reference/deploiement.md).
 
 ## Couche offline
 

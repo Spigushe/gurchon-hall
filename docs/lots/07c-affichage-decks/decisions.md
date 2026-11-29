@@ -1,20 +1,20 @@
 # Décisions : Affichage des decks
 
-> Statut : clos le 2026-11-07, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Statut : clos le 2026-11-07, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Affichage des decks
-> Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
+> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
 puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
+renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
 
 Tranchées pendant le lot Affichage des decks (P1 à P10 et A3 tranchées par
 l'utilisateur le 2026-11-06 à l'étape A0, captures validées et légalité du
 deckbuilder choisie à la clôture le 2026-11-07 ; plan, livraisons par étape et
-écarts dans `docs/lot-affichage-decks-plan.md`, qui fait foi pour le détail, handoff
-et écarts retenus dans `docs/design-handoff/DECKS.md`) :
+écarts dans `docs/lots/07c-affichage-decks/plan.md`, qui fait foi pour le détail, handoff
+et écarts retenus dans `docs/lots/07c-affichage-decks/handoff/DECKS.md`) :
 
 - **Front seul.** Ni route, ni champ de contrat, ni type d'opération `/sync`, ni
   migration, ni version Dexie : tout ce que les tableaux affichent est au miroir

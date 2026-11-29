@@ -1,4 +1,4 @@
-"""v1.2.2 : nom à afficher du compte (`docs/v1.2.2-plan.md`, A9 à A11).
+"""v1.2.2 : nom à afficher du compte (`docs/lots/13c-retours-usage/plan.md`, A9 à A11).
 
 Ce que ce fichier éprouve :
 

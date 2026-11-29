@@ -1,13 +1,13 @@
 # Décisions : Lots 0 à 2, Socle, contrat, CRUD
 
-> Statut : clos, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Statut : clos, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Lots 0 à 2, Socle, contrat, CRUD
-> Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
+> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
 puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
+renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
 
 **Tranchées** : stack React + FastAPI + SQLite ; PWA offline-first comme objectif
@@ -73,7 +73,7 @@ Tranchées (contexte VtES, avant Lot 1) :
   ajoutée à un deck »), corrigée après le Lot 5 : un deck qui autorise les proxies
   peut jouer une carte qu'on ne possède pas, et l'exiger quand même rendait la
   ligne tout-proxy impossible à écrire
-  (`docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`). Le deck porte
+  (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`). Le deck porte
   `proxy_allowed`, une autorisation globale indiquant qu'il est compatible avec un
   tournoi acceptant les proxies ; cette propriété ne décrit ni la carte ni l'entrée
   de collection. Le nombre de proxies reste porté par chaque ligne
@@ -86,10 +86,10 @@ Tranchées (contexte VtES, avant Lot 1) :
    *Revu le 2026-11-02, pour le Lot 8* : le **deck** d'un adversaire nommé
    (nom et archétype) entrera dans le suivi, pour analyser les résultats d'un de
    mes decks selon le deck de ma proie et celui de mon prédateur. Ses
-   **résultats** restent hors suivi (A13 et P7 de `docs/lot7-plan-parties.md`).
+   **résultats** restent hors suivi (A13 et P7 de `docs/lots/07-parties/plan.md`).
    Le Lot 7 applique encore la règle d'origine. *Appliqué au Lot 8* : clan
    principal, archétype (un des six) et nom de deck sur une ligne d'adversaire,
-   nommé ou non (P5, P6 de `docs/lot8-plan-analyse.md`) ; ni VP ni GW pour lui.
+   nommé ou non (P5, P6 de `docs/lots/08-analyse/plan.md`) ; ni VP ni GW pour lui.
 4. **Langue au niveau de la carte** (pas seulement du stock ni du deck) : un
    deck peut donc contenir des cartes de langues différentes d'un exemplaire à
    l'autre.
@@ -163,7 +163,7 @@ Tranchées pendant le Lot 2, passe 2 :
   supprimés compris : rien ne réattribue l'identité d'affichage d'un deck disparu.
   *Remplacé au Lot 6 (D2)* : l'unicité vaut désormais parmi les decks d'un même compte,
   supprimés compris, et le tirage comme le 409 d'épuisement ne regardent que ce compte
-  (§6, §11 Lot 6).
+  (§6, `docs/lots/06-comptes/decisions.md`).
 - **Archivage, puis suppression logique**. Un deck s'archive par
   `PATCH /decks/{id}` `{"archived": true}`, opération idempotente, qui garde la date
   d'origine si on la rejoue ; `false` le sort de l'archive et remet `archived_at` à NULL.
@@ -247,7 +247,7 @@ Limites connues et décisions en attente, à la clôture du Lot 2 :
 4. **Le `downgrade` de `5dc50e3c1701` supprime `deleted_deck_card`** : les decks supprimés
    redeviendraient des decks vivants sans composition. À garder en tête avant tout retour
    arrière sur une base qui compte. Le `downgrade` de `8cc70f4bbbcc` a le même effet sur le
-   journal de sync (§6, §11).
+   journal de sync (§6, `docs/lots/00-02-socle/decisions.md`).
 5. **Les tris restent sensibles à la casse et aux accents** : les `ORDER BY name` des
    listes (cartes, collection, decks) s'appuient sur la collation par défaut de SQLite,
    qui range les majuscules avant les minuscules et « Élan » après « Zoé ». Seule la

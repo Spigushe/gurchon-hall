@@ -1,7 +1,7 @@
 /**
  * Préfixes des routes de l'API, hors du perimètre du service worker.
  *
- * L'API FastAPI n'a PAS de préfixe `/api` (CLAUDE.md §7, §11) : ses routes sont
+ * L'API FastAPI n'a PAS de préfixe `/api` (CLAUDE.md §7, `docs/lots/00-02-socle/decisions.md`) : ses routes sont
  * à la racine, à côté de l'app shell. Rien ne les distingue de façon
  * générique d'une route de la SPA, d'où cette liste explicite. Elle sert de
  * `navigateFallbackDenylist` à Workbox (`vite.config.ts`) : une **navigation**

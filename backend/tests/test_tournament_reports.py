@@ -1,4 +1,4 @@
-"""Lot Compte-rendu : comptes-rendus de tournoi (`docs/lot-compte-rendu-plan.md`).
+"""Lot Compte-rendu : comptes-rendus de tournoi (`docs/lots/13b-compte-rendu/plan.md`).
 
 Ce que ce fichier éprouve :
 
@@ -7,7 +7,7 @@ Ce que ce fichier éprouve :
 * le contenu de l'instantané : tournoi, bilan, tables dans l'ordre des sièges,
   adversaire nommé ou non, deck prêté ou adverse, listes jouées (P3), notes
   sur les adversaires selon l'option (P4), mes notes de table selon la
-  sienne, cochée par défaut (A8 de la v1.2.2, `docs/v1.2.2-plan.md`) ;
+  sienne, cochée par défaut (A8 de la v1.2.2, `docs/lots/13c-retours-usage/plan.md`) ;
 * la permanence : une partie supprimée reste dans la version qui la montrait,
   un tournoi ne se supprime pas tant qu'il a un compte-rendu (P10) ;
 * `/sync` : la demande voyage dans `tournament.update`, rejouable ;

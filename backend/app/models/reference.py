@@ -1,12 +1,14 @@
 """Tables de référence (listes fermées ou semi-fermées) — CLAUDE.md §6.
 
 `Language` mérite une note : l'énumération des langues n'est **pas** figée
-(CLAUDE.md §11, point 2 : « FR, ES, EN, ou autre — énumération exacte à
+(`docs/lots/00-02-socle/decisions.md` (décision 2) : « FR, ES, EN, ou autre —
+énumération exacte à
 confirmer »). Elle est donc portée par une table de référence alimentée en
 données de départ par la migration initiale, et non par un `Enum` Python ou une
 contrainte `CHECK` : ajouter une langue reste une simple insertion de ligne.
 
-Constat d'import (JSON krcg, cf. §11 point 1) : le catalogue est publié en
+Constat d'import (JSON krcg, cf. `docs/lots/00-02-socle/decisions.md` (décision 1)) : le
+catalogue est publié en
 anglais, avec des traductions partielles (fr et es, 428 cartes sur 4149). La
 langue n'est donc pas une propriété du catalogue mais de l'exemplaire possédé
 (`CardCopy`) et, pour les libellés localisés, de `CardTranslation`.

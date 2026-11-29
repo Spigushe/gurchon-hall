@@ -203,7 +203,8 @@ def test_card_copy_requires_a_real_printing(db):
 
 
 def test_card_copy_accepts_a_zero_owned_entry(db):
-    """0 exemplaire possédé : le cas « joué uniquement en proxy » (§11.2). Le
+    """0 exemplaire possédé : le cas « joué uniquement en proxy »
+    (`docs/lots/00-02-socle/decisions.md` (décision 2)). Le
     proxy lui-même s'autorise sur le deck, pas ici (Lot 4)."""
     add_languages(db)
     copy = make_copy(db, make_card(db), "EN", quantity_owned=0)
@@ -232,7 +233,7 @@ def test_card_copy_rejects_negative_quantity(db):
 # --------------------------------------------------------------------------
 # deck_card : PK (deck_id, card_id, language_code, card_set_id, Lot 4). Depuis
 # le Lot 4b (piste A1,
-# docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md), la ligne
+# docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md), la ligne
 # ne référence plus `card_copy` : ses clés étrangères visent `card_printing`
 # (carte + extension) et `language` séparément, pour permettre une ligne
 # intégralement en proxy sans entrée de collection.
@@ -294,7 +295,7 @@ def test_deck_card_no_longer_requires_a_collection_entry(db):
     du réel (`proxy_quantity=0` par défaut). Le modèle ne relie plus
     `deck_card` à `card_copy` ; c'est désormais au service (`decks.add_card`)
     d'exiger une entrée pour une consommation réelle, pas à la base
-    (`docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`)."""
+    (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`)."""
     add_languages(db)
     card = make_card(db)
     printing = make_printing(db, card)
@@ -379,7 +380,8 @@ def test_deck_card_requires_existing_deck(db):
 
 
 def test_deck_card_accepts_same_card_in_two_languages(db):
-    """§11.4 : un deck peut mêler les langues d'une même carte."""
+    """`docs/lots/00-02-socle/decisions.md` (décision 4) : un deck peut mêler les
+    langues d'une même carte."""
     add_languages(db)
     card = make_card(db)
     printing = make_printing(db, card)
@@ -562,7 +564,7 @@ def test_deleting_a_collection_entry_no_longer_trips_on_a_live_or_frozen_line(db
     suppression du stock à la base : `deck_card` ne référence plus
     `card_copy`. C'est `services/stock.delete_copy` qui refuse désormais, et
     seulement si l'entrée est encore consommée par du réel
-    (`docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
+    (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
     Une ligne figée (`deleted_deck_card`), elle, n'a jamais bloqué : elle ne
     pointait déjà pas la collection avant ce lot.
     """
@@ -999,7 +1001,8 @@ def test_enum_values_are_stored_as_values_not_member_names(db):
 
 
 def test_language_is_an_open_list_without_check_constraint(db_engine, db):
-    """§11.2 : la liste des langues n'est pas fermée, aucune contrainte CHECK.
+    """`docs/lots/00-02-socle/decisions.md` (décision 2) : la liste des langues n'est
+    pas fermée, aucune contrainte CHECK.
 
     Ajouter une langue est une simple insertion de ligne.
     """
@@ -1492,7 +1495,8 @@ def test_participation_requires_game_and_player(db):
 
 
 def test_adversary_participation_may_be_almost_empty(db):
-    """§11.3 : pour un adversaire, ni deck, ni VP, ni GW, ni siège."""
+    """`docs/lots/00-02-socle/decisions.md` (décision 3) : pour un adversaire, ni deck,
+    ni VP, ni GW, ni siège."""
     game = make_game(db)
     player = make_player(db, "Adversaire", user_id=game.user_id)
     participation = Participation(
@@ -1601,9 +1605,9 @@ def test_card_translation_is_unique_per_card_and_language(db):
 # Lot 6 : FK composites entre tables du Lot 7, par compte
 # --------------------------------------------------------------------------
 #
-# Pas de routes pour ces tables avant le Lot 7 (CLAUDE.md §12) : la seule
+# Pas de routes pour ces tables avant le Lot 7 (`docs/roadmap.md`) : la seule
 # façon d'éprouver ces contraintes est un test de modèle, comme demandé par
-# `docs/lot6-plan-comptes.md` (étape A3, « tables du Lot 7 »). Chaque FK
+# `docs/lots/06-comptes/plan.md` (étape A3, « tables du Lot 7 »). Chaque FK
 # composite vise `(x.id, x.user_id)` : associer une ligne au compte A tout en
 # pointant une ressource du compte B doit être refusé par la base elle-même,
 # indépendamment de tout service.
@@ -1616,7 +1620,8 @@ def _second_account_id(db) -> int:
 
 
 def test_participation_deck_fk_rejects_deck_of_another_account(db):
-    """CLAUDE.md §11 (Lot 6) : une participation ne peut pas pointer le deck
+    """`docs/lots/06-comptes/decisions.md` (Lot 6) : une participation ne peut pas
+    pointer le deck
     d'un autre compte."""
     other_user_id = _second_account_id(db)
     other_deck = make_deck(db, user_id=other_user_id)

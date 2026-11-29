@@ -10,7 +10,7 @@ l'interface. Equivalent bash : scripts/run.sh <commande>.
 Usage :
   scripts\run.ps1 install
   scripts\run.ps1 test [-SkipFrontendE2e]
-  scripts\run.ps1 crap        (tests unitaires sous couverture + score CRAP, docs/qa-crap.md)
+  scripts\run.ps1 crap        (tests unitaires sous couverture + score CRAP, docs/reference/qa-crap.md)
   scripts\run.ps1 build
   scripts\run.ps1 dev [-BackendPort <int>] [-FrontendPort <int>]
   scripts\run.ps1 preview [-SkipBuild] [-BackendPort <int>] [-PreviewPort <int>]
@@ -88,7 +88,7 @@ function Invoke-TestCommand {
         try { uv run ruff check . } finally { Pop-Location }
     }
 
-    # pytest tourne sous couverture pour le score CRAP (docs/qa-crap.md),
+    # pytest tourne sous couverture pour le score CRAP (docs/reference/qa-crap.md),
     # controle juste apres la suite.
     Invoke-BackendCrap
 

@@ -25,7 +25,7 @@ compatibles PWA, sur le VPS de production (`gurchon.spigushe.com`).
 - Tenir le playbook Ansible `ops/gurchon_hall.yml` et ses rôles (`ops/roles/`),
   autonomes depuis le 2026-11-17 : copiés de barrins-project, ils ne suivent
   plus ses évolutions. L'ordre de mise en service, les variables de production,
-  les sauvegardes et le retour arrière sont dans `docs/deploiement.md`.
+  les sauvegardes et le retour arrière sont dans `docs/reference/deploiement.md`.
 - Préparer les mises en production qui convertissent des données (essai sur une
   copie de la base servie, sauvegarde datée, `backend/scripts/compare_db.py`).
 

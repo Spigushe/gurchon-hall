@@ -24,4 +24,4 @@ bash fetch_backups.sh
 ```
 
 Prérequis, domaines, journaux, sauvegardes, premier compte et retour arrière :
-[`docs/deploiement.md`](../docs/deploiement.md).
+[`docs/reference/deploiement.md`](../docs/reference/deploiement.md).

@@ -13,7 +13,7 @@ Ces tests **documentent** cette limite, ils ne la corrigent pas (décision du Lo
   `xfail(strict=True)` qui exprime l'invariant voulu (jamais plus d'exemplaires
   alloués que possédés). Il échoue aujourd'hui ; le jour où les routes en ligne
   passent par le verrou, il passera, `strict` le signalera, et la limite sera à
-  retirer du document de contrat et de CLAUDE.md §11 ;
+  retirer du document de contrat et de `docs/lots/03-sync/decisions.md` ;
 * `test_an_online_write_meeting_a_batch_fails_with_a_500_not_a_503` fige l'autre
   face : une route en ligne qui tombe sur le verrou tenu par un lot n'a pas le
   503 + `Retry-After` de `/sync` ; l'erreur du pilote sort telle quelle.

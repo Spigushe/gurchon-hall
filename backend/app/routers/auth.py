@@ -1,6 +1,6 @@
 """Comptes : inscription, connexion, déconnexion, compte courant (Lot 6).
 
-**Étape A2** (`docs/lot6-plan-comptes.md`) : les quatre routes déclarées à
+**Étape A2** (`docs/lots/06-comptes/plan.md`) : les quatre routes déclarées à
 l'étape A1 sont ici réellement implémentées.
 
 Ce que l'implémentation tient :
@@ -22,14 +22,14 @@ Les adresses sont comparées sous leur forme normalisée
 corps de la route ne s'exécute (429 + `Retry-After`, gérés par le handler
 enregistré dans `app.main`).
 
-**Lot 12** (`docs/lot12-plan-consolidation.md`, A1) : cinq routes sous
+**Lot 12** (`docs/lots/12-consolidation/plan.md`, A1) : cinq routes sous
 `/moi`, toutes sous session et en ligne seulement : changer son mot de passe,
 lister et fermer ses sessions (étape B1), exporter son compte (étape B2,
 `app.services.account_export`). Depuis B1, la connexion et
 l'inscription notent l'appareil (`User-Agent`, A2) sur la session qu'elles
 ouvrent, et le changement de mot de passe est limité en débit comme elles.
 
-**v1.2.2** (`docs/v1.2.2-plan.md`, A10) : `PATCH /moi` règle le nom à afficher
+**v1.2.2** (`docs/lots/13c-retours-usage/plan.md`, A10) : `PATCH /moi` règle le nom à afficher
 dans les comptes-rendus (`display_name`), sous session, en ligne seulement.
 """
 
@@ -233,7 +233,7 @@ def update_current_user(
 
 
 # ---------------------------------------------------------------------------
-# Lot 12 : mot de passe, sessions, export (`docs/lot12-plan-consolidation.md`)
+# Lot 12 : mot de passe, sessions, export (`docs/lots/12-consolidation/plan.md`)
 # ---------------------------------------------------------------------------
 
 

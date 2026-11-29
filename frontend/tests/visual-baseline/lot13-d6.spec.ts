@@ -4,7 +4,7 @@ import { expect, test } from "../e2e-real/support/backend";
 import { WEB_ORIGIN, FRONTEND_DIR } from "../e2e-real/support/env";
 
 /**
- * Captures de la révision d'une liste partagée (Lot 13, D6, `docs/lot13-plan-partage.md`)
+ * Captures de la révision d'une liste partagée (Lot 13, D6, `docs/lots/13-partage/plan.md`)
  * à 390 et 1440 px, contre un vrai back : liste en édition (steppers, recherche), révision
  * relue depuis son adresse (écarts marqués, cartes retirées), avis d'écarts ignorés.
  *
