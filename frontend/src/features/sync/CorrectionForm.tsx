@@ -26,7 +26,7 @@ function playCorrection(operation: VtesOperation, draft: PlayDraft): CorrectionR
  * file (`outbox.reissue`). L'ancienne opération n'est jamais modifiée.
  *
  * Deux présentations d'une même logique de champ et de soumission, choisies
- * par `useIsDesktop()` (Lot 5bis, étape 12, `docs/design-handoff/DESKTOP.md`
+ * par `useIsDesktop()` (Lot 5bis, étape 12, `docs/lots/05bis-design-bureau/handoff/DESKTOP.md`
  * « d06 »), sur le même principe que `AddDeckCardForm` (étape 11) :
  * - mobile (< 1024px, inchangé depuis le Lot 5) : feuille plein écran
  *   (`Sheet`), pied « Renvoyer la correction » + « Annuler » (referme la

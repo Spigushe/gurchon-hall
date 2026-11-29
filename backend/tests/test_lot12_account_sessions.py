@@ -1,6 +1,6 @@
 """Lot 12, étape B1 : mot de passe, sessions et renouvellement.
 
-Ce que ce fichier éprouve (`docs/lot12-plan-consolidation.md`, A1 à A3, A10) :
+Ce que ce fichier éprouve (`docs/lots/12-consolidation/plan.md`, A1 à A3, A10) :
 
 * `POST /moi/mot-de-passe` : l'actuel faux rend 422 et jamais 401, le nouveau
   remplace l'ancien, les autres sessions sont fermées et la courante gardée

@@ -10,7 +10,7 @@ import { WEB_PORT as REAL_PORT } from "./tests/e2e-real/support/env";
 // que dans un contexte sécurisé, et `localhost`/`127.0.0.1` en font partie
 // sans HTTPS (cf. CLAUDE.md §2, rappel PWA).
 //
-// Quatre projets, deux largeurs (Lot 5bis, étape 0 — CLAUDE.md §12) :
+// Quatre projets, deux largeurs (Lot 5bis, étape 0 — `docs/roadmap.md`) :
 //   - `chromium` (tests/e2e) : sans API réelle, sur le build `dist/` ;
 //   - `real-backend` (tests/e2e-real) : contre le VRAI back FastAPI, sur le build
 //     `dist-real/` (`vite build --mode e2e`, l'URL de l'API y est compilée depuis
@@ -33,9 +33,9 @@ import { WEB_PORT as REAL_PORT } from "./tests/e2e-real/support/env";
 // aurait fait basculer ces deux projets en disposition bureau (barre d'onglets basse
 // absente, `nav-home`/`nav-stock`/`nav-decks` à retrouver dans la barre haute) et plus
 // personne n'aurait vérifié la non-régression mobile. 390×844 reprend la taille de
-// repère du handoff mobile « 1b » (`docs/design-handoff/MOBILE.md`, proche d'un
+// repère du handoff mobile « 1b » (`docs/lots/05-design-mobile/handoff/MOBILE.md`, proche d'un
 // iPhone 12/13) ; 1440×900 reprend la référence du handoff bureau
-// (`docs/design-handoff/DESKTOP.md`).
+// (`docs/lots/05bis-design-bureau/handoff/DESKTOP.md`).
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
 const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
 

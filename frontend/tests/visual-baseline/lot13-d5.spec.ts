@@ -7,7 +7,7 @@ import { openAppAt } from "../e2e-real/support/play";
 
 /**
  * Captures de « Dupliquer » et « Comparer » une liste partagée (Lot 13, D5,
- * `docs/lot13-plan-partage.md`) à 390 et 1440 px, contre un vrai back : feuille de duplication,
+ * `docs/lots/13-partage/plan.md`) à 390 et 1440 px, contre un vrai back : feuille de duplication,
  * feuille de choix du deck, écran de comparaison (listes différentes, puis avec une révision),
  * message hors ligne. Le propriétaire duplique son propre lien (P7 l'autorise), ce qui évite un
  * second compte.

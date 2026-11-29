@@ -21,7 +21,7 @@ const execFileAsync = promisify(execFile);
  *   neuf : les scénarios ne se voient jamais, mais tous démarrent avec le même
  *   compte déjà en base (pas de nouvel appel `POST /inscription`, donc pas de
  *   hachage Argon2 de plus, par test).
- * - Le compte historique (id 1, `CLAUDE.md` §11 Lot 6, D6) existe aussi dans
+ * - Le compte historique (id 1, `docs/lots/06-comptes/decisions.md`, D6) existe aussi dans
  *   cette base dès `alembic upgrade head`, avec un mot de passe inutilisable :
  *   c'est le comportement attendu d'une base migrée à neuf, pas une fuite à
  *   corriger. Les scénarios d'authentification se connectent avec
@@ -282,7 +282,7 @@ export const test = base.extend<{ api: Api }, { templateDb: string }>({
           ...process.env,
           DATABASE_URL: sqliteUrl(dbFile),
           BACKEND_CORS_ORIGINS: CORS_ORIGINS,
-          // Repli de développement (CLAUDE.md §11, Lot 6, cookie de session) :
+          // Repli de développement (`docs/lots/06-comptes/decisions.md`, cookie de session) :
           // vérifié à la main sur un navigateur réel, pas sur le Chromium de
           // Playwright, donc la même prudence que `backend/tests/conftest.py` —
           // sans quoi un cookie `Secure` refusé rendrait toute connexion

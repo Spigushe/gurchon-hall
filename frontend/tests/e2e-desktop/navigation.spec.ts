@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 import { openAppMocked } from "../e2e/support/mockAuth";
 
 /**
- * Navigation bureau (≥1024px, `docs/design-handoff/DESKTOP.md`), sans
+ * Navigation bureau (≥1024px, `docs/lots/05bis-design-bureau/handoff/DESKTOP.md`), sans
  * vrai back : la barre haute et le chord clavier `G` puis une lettre
- * (Lot 5bis, étapes 1 et 2, `docs/lot5bis-plan-design.md`) ne dépendent
+ * (Lot 5bis, étapes 1 et 2, `docs/lots/05bis-design-bureau/plan.md`) ne dépendent
  * d'aucune donnée serveur — le catalogue reste absent (miroir local vide),
  * sans effet sur ces écrans. Le mur de connexion (Lot 6, `AuthGate`) est
  * contourné par `openAppMocked` (`POST /connexion` simulé, cf. ce module) :

@@ -609,7 +609,7 @@ describe("collection : vue tableau bureau (Lot 5bis, étape 8)", () => {
       expect(screen.getByTestId("stock-table")).toBeInTheDocument();
 
       const namesInOrder = () => screen.getAllByTestId("stock-entry-name").map((el) => el.textContent);
-      // Comparaison par unités de code, comme le reste de l'app (§11) : « T » précède « É ».
+      // Comparaison par unités de code, comme le reste de l'app (`docs/lots/00-02-socle/decisions.md`) : « T » précède « É ».
       const initial = namesInOrder();
       expect(initial).toEqual(["Theo Bell", "Élan vital"]);
 
@@ -647,7 +647,8 @@ describe("collection : vue tableau bureau (Lot 5bis, étape 8)", () => {
     const queued = await runtime.outbox.list();
     expect(queued[queued.length - 1].operation).toMatchObject({
       type: "stock.upsert",
-      // L'état complet part avec l'écriture : les notes ne sont pas remises à zéro (§11).
+      // L'état complet part avec l'écriture : les notes ne sont pas remises à zéro
+      // (`docs/lots/03-sync/decisions.md`).
       data: { card_id: 1, language_code: "FR", card_set_id: 9, quantity_owned: 5, notes: "foil" },
     });
 

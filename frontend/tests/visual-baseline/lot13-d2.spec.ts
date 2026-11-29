@@ -8,7 +8,7 @@ import { openAppAt } from "../e2e-real/support/play";
 
 /**
  * Captures de la feuille de partage et de « Listes partagées » (D2) du Lot 13,
- * `docs/lot13-plan-partage.md`, à 390 et 1440 px, contre un vrai back.
+ * `docs/lots/13-partage/plan.md`, à 390 et 1440 px, contre un vrai back.
  *
  * Outil de capture, comme `lot13-d1-d4.spec.ts` : aucune assertion sur les
  * images. Sortie : `docs/qa-baselines/lot13-d2/<largeur>/`.

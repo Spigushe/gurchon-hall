@@ -3,7 +3,7 @@ import { compareLibraryTypeGroups, libraryTypeGroup, type LibraryTypeGroup } fro
 
 /**
  * Tableaux crypte / bibliothèque d'un deck (lot Affichage des decks, handoff
- * `docs/design-handoff/DECKS.md`, plan `docs/lot-affichage-decks-plan.md`,
+ * `docs/lots/07c-affichage-decks/handoff/DECKS.md`, plan `docs/lots/07c-affichage-decks/plan.md`,
  * A2) : tout ce que `DeckTables` affiche, calculé ici sans React pour être
  * testé sur une table de cas et garder la complexité hors des composants.
  *

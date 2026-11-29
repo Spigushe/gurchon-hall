@@ -16,7 +16,7 @@ export function normalizeLanguageCode(code: string): string {
  * `POST /langues` n'a pas d'équivalent dans la file : une langue inconnue du
  * serveur ne peut pas naître hors ligne. Une saisie dans une langue absente se
  * rabat donc sur `XX` (« autre »), quitte à la corriger en ligne
- * (docs/lot3-sync-contrat.md, points ouverts). Un code vide est une erreur de
+ * (docs/reference/sync.md, points ouverts). Un code vide est une erreur de
  * l'appelant : une entrée de collection n'est jamais sans langue.
  */
 export function resolveLanguageCode(code: string, known: Iterable<string>): string {

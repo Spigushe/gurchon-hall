@@ -47,7 +47,7 @@ const OWNED_FILTERS: Array<{ value: OwnedFilter; label: string }> = [
  * Feuille de filtres (handoff : la langue quitte la page et passe dans un menu
  * débordant). Étendue au Lot 5 avec l'extension (Lot 4) et un tri-état de
  * possession, en plus de la langue : le handoff ne dessine que la langue,
- * les deux autres sont un ajout de ce lot (CLAUDE.md § 11, Lot 5). Le Lot 5c
+ * les deux autres sont un ajout de ce lot (`docs/lots/05-design-mobile/decisions.md`). Le Lot 5c
  * (étape 3) y ajoute le tri (critère + sens) : même état que les en-têtes du
  * tableau bureau, donc le même ordre aux deux largeurs.
  */
@@ -370,7 +370,7 @@ export function StockPage({ intent }: { intent?: StockIntent } = {}) {
           </div>
         )}
         {/*
-         * Même bouton aux deux largeurs (un seul composant, cf. `docs/lot5bis-plan-design.md`
+         * Même bouton aux deux largeurs (un seul composant, cf. `docs/lots/05bis-design-bureau/plan.md`
          * § Risques) : ouvre la même `StockFilterSheet` (extension, tri-état
          * possédé/à 0). Sur mobile, rond et muet (« Plus de filtres ») ; sur
          * bureau, libellé « Filtrer le tableau » avec kbd `F` (handoff « d02 »,

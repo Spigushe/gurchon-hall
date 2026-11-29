@@ -25,7 +25,7 @@ import { myName, type ReportDeck, type ReportRound, type ReportSnapshot } from "
 import "./reportPrint.css";
 
 /**
- * La page imprimée du compte-rendu (handoff `docs/design-handoff/COMPTE-RENDU.md`,
+ * La page imprimée du compte-rendu (handoff `docs/lots/13b-compte-rendu/handoff/COMPTE-RENDU.md`,
  * trame A « Fiche ») : un bloc `.cr-print`, masqué à l'écran, frère de la trame
  * d'écran (`.cr-screen`, qui reste celle qu'on lit et partage dans
  * l'application). À l'impression, seul ce bloc reste, sur papier blanc ; le

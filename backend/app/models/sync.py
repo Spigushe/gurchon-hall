@@ -7,7 +7,7 @@ sert trois choses, et rien d'autre :
    opération déjà journalisée n'est pas rejouée : le serveur rend le verdict
    mémorisé. C'est ce qui rend `POST /bundles/{id}/stock` — qui additionne à
    chaque appel — rejouable sans double comptage dès lors qu'il passe par
-   `/sync` (limite connue n° 2 du §11).
+   `/sync` (limite connue n° 2 de `docs/lots/00-02-socle/decisions.md`).
 2. **La résolution des identifiants créés hors ligne.** Un deck créé sans
    réseau n'a pas encore d'`id` serveur ; le client le désigne par un
    `client_ref` qu'il a tiré lui-même. La ligne appliquée qui l'a créé garde ce

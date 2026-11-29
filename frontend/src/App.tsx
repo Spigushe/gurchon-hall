@@ -103,7 +103,7 @@ type NavKey = "home" | "stock" | "decks" | "games" | "search";
 /**
  * Route active par onglet. Factorisée pour que `TabBar` (< 1024px) et
  * `TopBar` (≥ 1024px) lisent la même logique plutôt que de la dupliquer
- * (`docs/lot5bis-plan-design.md`, étape 1). Synchronisation n'est plus un
+ * (`docs/lots/05bis-design-bureau/plan.md`, étape 1). Synchronisation n'est plus un
  * onglet depuis le Lot 12 (A11) : elle s'ouvre depuis l'écran Compte, et sur
  * `#/synchronisation` comme sur `#/compte`, aucun onglet n'est surligné, aux
  * deux largeurs.
@@ -133,7 +133,7 @@ function navActive(route: Route): Record<NavKey, boolean> {
  * couvre tous les `.js` de `dist/`) : passé le tout premier chargement en
  * ligne, l'affichage est quasi instantané depuis le cache. On garde donc un
  * indicateur minimal plutôt que le squelette complet de `LoadingState` (pensé
- * pour une lecture IndexedDB qui prend un instant perceptible, §11 Lot 5) :
+ * pour une lecture IndexedDB qui prend un instant perceptible, `docs/lots/05-design-mobile/decisions.md`) :
  * un squelette détaillé pour un chargement qui dure quelques millisecondes
  * ferait plus de bruit visuel qu'il n'aiderait. `data-testid="route-loading"`
  * sert de repère stable au banc d'essai vitest (`tests/unit/ui/harness.tsx`)
@@ -294,7 +294,7 @@ const TOP_NAV_ITEMS: Array<{
 /**
  * Raccourcis de navigation `G` puis `A/C/D/P/S` (handoff bureau, § « Style kbd »), seul
  * comportement de raccourci câblé de bout en bout à l'étape 2 du Lot 5bis
- * (`docs/lot5bis-plan-design.md`) : c'est le seul dont la cible (une route existante)
+ * (`docs/lots/05bis-design-bureau/plan.md`) : c'est le seul dont la cible (une route existante)
  * est déjà livrée. `/`, `N`, `V`, `?`, `⌘↵`/`Ctrl↵` restent non câblés (voir `App`
  * ci-dessous) ; `Échap` reste porté localement par `Sheet.tsx`, pas ici (idem).
  *
@@ -327,7 +327,7 @@ function NetworkStatus({ online }: { online: boolean }) {
 }
 
 /**
- * Barre haute bureau (≥ 1024px, `docs/design-handoff/DESKTOP.md`) :
+ * Barre haute bureau (≥ 1024px, `docs/lots/05bis-design-bureau/handoff/DESKTOP.md`) :
  * remplace visuellement la barre d'onglets basse (masquée par la media query
  * de `index.css`). Les deux composants restent montés en permanence — c'est
  * le CSS qui tranche laquelle s'affiche, pas React — pour ne pas dépendre
@@ -337,7 +337,7 @@ function NetworkStatus({ online }: { online: boolean }) {
  *
  * Les kbd affichés restent un gabarit visuel porté par ce composant ; l'écoute des
  * touches (`G` puis `A/C/D/P/S`) est câblée dans `App` via `useKeyboardShortcuts`
- * (étape 2 du Lot 5bis, `docs/lot5bis-plan-design.md`), pas ici, pour que la
+ * (étape 2 du Lot 5bis, `docs/lots/05bis-design-bureau/plan.md`), pas ici, pour que la
  * navigation clavier fonctionne quel que soit l'écran affiché et pas seulement quand
  * `TopBar` a le focus. Le champ de recherche global, retiré au Lot 5c faute
  * de cible, revient avec Chercher (D3) : `GlobalSearchField`.
@@ -439,7 +439,7 @@ function App() {
   // `G` puis `A/C/D/P/S` est câblée à l'étape 2 du Lot 5bis. Le reste de la liste du
   // handoff est explicitement laissé de côté ici, pas oublié :
   //  - `Échap` et `⌘↵`/`Ctrl↵` restent gérés **localement** par chaque instance de
-  //    `Sheet` (décidé à l'étape 3, `docs/lot5bis-plan-design.md`) : chaque feuille
+  //    `Sheet` (décidé à l'étape 3, `docs/lots/05bis-design-bureau/plan.md`) : chaque feuille
   //    connaît déjà son `onClose` (et, pour `⌘↵`, son éventuelle action primaire) par
   //    ses props, alors qu'`App.tsx` ne sait pas quelles feuilles sont ouvertes — un
   //    registre global ici demanderait de faire remonter cet état sans bénéfice
@@ -449,7 +449,7 @@ function App() {
   //  - `?` (aide) : laissé de côté au Lot 5bis, câblé au Lot 12 (P8) ci-dessous ;
   //  - `/` (focus recherche), `N` (nouveau), `V` (verser un produit) : leurs cibles
   //    (champ de recherche fonctionnel, panneaux bureau concrets) arrivent aux étapes
-  //    7, 9, 10 du Lot 5bis (`docs/lot5bis-plan-design.md`).
+  //    7, 9, 10 du Lot 5bis (`docs/lots/05bis-design-bureau/plan.md`).
   useKeyboardShortcuts(NAV_SHORTCUT_BINDINGS, { scope: "global" });
 
   // `/` (lot Chercher, D3, P8) : un seul à la fois. Il focalise le champ global, ou

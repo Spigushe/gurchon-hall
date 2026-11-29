@@ -9,7 +9,7 @@
 # Usage :
 #   scripts/run.sh install
 #   scripts/run.sh test [--skip-frontend-e2e]
-#   scripts/run.sh crap           (tests unitaires sous couverture + score CRAP, docs/qa-crap.md)
+#   scripts/run.sh crap           (tests unitaires sous couverture + score CRAP, docs/reference/qa-crap.md)
 #   scripts/run.sh build
 #   scripts/run.sh dev            (BACKEND_PORT / FRONTEND_PORT / PREVIEW_PORT en env pour changer les ports)
 #   scripts/run.sh preview [--skip-build]
@@ -83,12 +83,15 @@ cmd_test() {
     step "Backend : lint (ruff check)"
     (cd "$backend_dir" && uv run ruff check .)
 
-    # pytest tourne sous couverture pour le score CRAP (docs/qa-crap.md),
+    # pytest tourne sous couverture pour le score CRAP (docs/reference/qa-crap.md),
     # controle juste apres la suite.
     backend_crap
 
     step "Backend : contrat OpenAPI a jour (export --check)"
     (cd "$backend_dir" && uv run python scripts/export_openapi.py --check)
+
+    step "Documentation : liens relatifs et chemins docs/... presents"
+    node "$repo_root/scripts/check-docs-links.mjs"
 
     step "Frontend : lint (eslint)"
     (cd "$frontend_dir" && npm run lint)

@@ -6,7 +6,7 @@ prouve que **chaque règle qui gate une écriture** tient aussi quand l'écritur
 arrive par la file : `/sync` ne les assouplit ni ne les durcit (document de
 contrat, « Politique de conflit »).
 
-Règles couvertes, cf. CLAUDE.md §5 et §11 :
+Règles couvertes, cf. `docs/reference/regles-vtes.md` :
 
 * légalité de deck, cinq règles : crypt ≥ 12, groupes adjacents, library 60 à 90,
   carte bannie, carte pas encore légale, avec leurs frontières ;

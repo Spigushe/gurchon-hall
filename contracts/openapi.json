@@ -7459,7 +7459,7 @@
           "card_set_id"
         ],
         "title": "DeckCardCreate",
-        "description": "Ajout d'une carte à un deck.\n\nLes exemplaires réels que la ligne consomme (`quantity - proxy_quantity`)\ndoivent être dans la collection pour la langue et l'extension demandées,\n**ou y entrer par cette écriture** : `acquired_quantity` crée ou incrémente\nl'entrée de collection dans la même transaction que la ligne (Lot 4b,\n`docs/lot4b-acquisition-depuis-deck.md`). Une ligne entièrement jouée en\nproxy ne consomme rien et n'a donc pas besoin d'entrée du tout ; le deck\ndoit en revanche autoriser les proxies. La vérification de disponibilité\nrelève du service."
+        "description": "Ajout d'une carte à un deck.\n\nLes exemplaires réels que la ligne consomme (`quantity - proxy_quantity`)\ndoivent être dans la collection pour la langue et l'extension demandées,\n**ou y entrer par cette écriture** : `acquired_quantity` crée ou incrémente\nl'entrée de collection dans la même transaction que la ligne (Lot 4b,\n`docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`). Une ligne\nentièrement jouée en proxy ne consomme rien et n'a donc pas besoin d'entrée\ndu tout ; le deck doit en revanche autoriser les proxies. La vérification de\ndisponibilité relève du service."
       },
       "DeckCardDeleteOperation": {
         "properties": {
@@ -7746,7 +7746,7 @@
           "data"
         ],
         "title": "DeckCreateOperation",
-        "description": "Crée un deck saisi hors ligne.\n\n`client_ref` est **obligatoire** : sans elle, aucune des opérations\nsuivantes de la file ne pourrait désigner le deck, puisque son identifiant\nn'existe pas encore. Le discriminant, lui, reste tiré par le serveur\n(CLAUDE.md §11) — un client ne le fournit jamais, hors ligne pas plus\nqu'en ligne. `data.proxy_allowed` fixe l'autorisation de proxy du deck\n(interdite si omise)."
+        "description": "Crée un deck saisi hors ligne.\n\n`client_ref` est **obligatoire** : sans elle, aucune des opérations\nsuivantes de la file ne pourrait désigner le deck, puisque son identifiant\nn'existe pas encore. Le discriminant, lui, reste tiré par le serveur\n(`docs/lots/04-inventaire/decisions.md`) — un client ne le fournit jamais, hors\nligne pas plus\nqu'en ligne. `data.proxy_allowed` fixe l'autorisation de proxy du deck\n(interdite si omise)."
       },
       "DeckDeleteOperation": {
         "properties": {
@@ -10303,7 +10303,7 @@
           "sort_order"
         ],
         "title": "LanguageRead",
-        "description": "Une langue d'exemplaire.\n\nListe ouverte servie par l'API plutôt que codée en dur dans le front : le\njeu exact des langues reste à confirmer (CLAUDE.md §11 point 2), et une\nlangue ajoutée en base doit apparaître dans l'UI sans redéploiement."
+        "description": "Une langue d'exemplaire.\n\nListe ouverte servie par l'API plutôt que codée en dur dans le front : le\njeu exact des langues reste à confirmer (`docs/lots/00-02-socle/decisions.md`\n(décision 2)), et une\nlangue ajoutée en base doit apparaître dans l'UI sans redéploiement."
       },
       "MyTournamentReportRead": {
         "properties": {
@@ -12036,7 +12036,7 @@
           "game.delete"
         ],
         "title": "SyncOperationType",
-        "description": "Écritures qu'une file hors ligne peut rejouer par `POST /sync` (Lot 3).\n\nUne valeur par intention de l'utilisateur : collection, decks, composition,\nversement d'un produit, et depuis le Lot 7 joueurs, lieux, tournois et\nparties. Le catalogue reste en lecture seule (il ne bouge que par l'import,\nCLAUDE.md §11). Les douze valeurs du Lot 7 sont entrées dans la contrainte\nde la base par la révision R10, avant que `/sync` sache les appliquer :\nélargir ce CHECK oblige à recréer le journal, et on ne le fait qu'une fois.\nUne participation n'a pas d'opération propre : la table d'une partie se\nremplace d'un bloc avec la partie (`game.create`, `game.update`).\n\nLes langues n'y sont pas non plus : `POST /langues` reste une écriture en\nligne. Une saisie hors ligne dans une langue inconnue du serveur doit se\nrabattre sur « XX » (autre), cf. le point ouvert du rapport de lot.\n\nDeux nuances de vocabulaire par rapport aux routes REST :\n\n* `stock.upsert` et `deck_card.upsert` créent **ou** remplacent l'entrée,\n  là où REST distingue `POST` et `PATCH`. Une file rejouée n'a pas de\n  garantie sur ce que le serveur possède déjà ; l'upsert rend l'ordre des\n  opérations indifférent et la charge utile porte l'état complet voulu.\n* il n'y a pas d'opération d'archivage : archiver, c'est `deck.update` avec\n  `archived`, exactement comme `PATCH /decks/{id}`."
+        "description": "Écritures qu'une file hors ligne peut rejouer par `POST /sync` (Lot 3).\n\nUne valeur par intention de l'utilisateur : collection, decks, composition,\nversement d'un produit, et depuis le Lot 7 joueurs, lieux, tournois et\nparties. Le catalogue reste en lecture seule (il ne bouge que par l'import,\n`docs/lots/00-02-socle/decisions.md`). Les douze valeurs du Lot 7 sont entrées dans\nla contrainte\nde la base par la révision R10, avant que `/sync` sache les appliquer :\nélargir ce CHECK oblige à recréer le journal, et on ne le fait qu'une fois.\nUne participation n'a pas d'opération propre : la table d'une partie se\nremplace d'un bloc avec la partie (`game.create`, `game.update`).\n\nLes langues n'y sont pas non plus : `POST /langues` reste une écriture en\nligne. Une saisie hors ligne dans une langue inconnue du serveur doit se\nrabattre sur « XX » (autre), cf. le point ouvert du rapport de lot.\n\nDeux nuances de vocabulaire par rapport aux routes REST :\n\n* `stock.upsert` et `deck_card.upsert` créent **ou** remplacent l'entrée,\n  là où REST distingue `POST` et `PATCH`. Une file rejouée n'a pas de\n  garantie sur ce que le serveur possède déjà ; l'upsert rend l'ordre des\n  opérations indifférent et la charge utile porte l'état complet voulu.\n* il n'y a pas d'opération d'archivage : archiver, c'est `deck.update` avec\n  `archived`, exactement comme `PATCH /decks/{id}`."
       },
       "SyncOutcome": {
         "type": "string",

@@ -1,4 +1,5 @@
-"""Comptes-rendus de tournoi (lot Compte-rendu, `docs/lot-compte-rendu-plan.md`, A1).
+"""Comptes-rendus de tournoi (lot Compte-rendu, A1 de
+`docs/lots/13b-compte-rendu/plan.md`).
 
 Huit opérations. Couper une version et supprimer le compte-rendu passent par
 `PATCH /tournois/{id}` et `tournament.update` (champ `report`), pas par ce

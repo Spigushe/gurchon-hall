@@ -1,7 +1,8 @@
 """Lecture du catalogue : cartes, produits, langues.
 
 Le catalogue est en lecture seule côté API (il vient de l'import krcg) ; seule
-la liste des langues, ouverte par décision (§11), accepte des ajouts.
+la liste des langues, ouverte par décision (`docs/lots/00-02-socle/decisions.md`),
+accepte des ajouts.
 """
 
 from collections.abc import Sequence
@@ -289,7 +290,7 @@ def get_printing(db: Session, card_id: int, card_set_id: int) -> CardPrinting:
     `card_copy.card_set_id` (D2, Lot 4) doit toujours pointer une impression
     réelle : la clé étrangère composite vers `card_printing` le garantit déjà
     au niveau base, mais un refus 404 est plus lisible qu'un 409 d'intégrité
-    (§ B1 de `docs/lot4-plan-inventaire.md`). À vérifier avant toute écriture
+    (§ B1 de `docs/lots/04-inventaire/plan.md`). À vérifier avant toute écriture
     dans `card_copy` ou `deck_card`, avant même le contrôle « pas en
     collection ».
     """

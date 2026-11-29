@@ -1,6 +1,7 @@
 """Verrou d'écriture : une transaction qui tient la base seule pour écrire.
 
-**Le problème** (limite connue n° 1 du §11 de CLAUDE.md). Les services de stock
+**Le problème** (limite connue n° 1 de `docs/lots/00-02-socle/decisions.md`). Les
+services de stock
 et de decks « vérifient puis écrivent » : ils lisent ce qui est alloué, jugent
 qu'il reste assez d'exemplaires, puis écrivent. Entre la lecture et l'écriture,
 une autre requête peut faire la même chose ; ensemble elles sur-allouent une

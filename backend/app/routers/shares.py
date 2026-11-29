@@ -1,4 +1,4 @@
-"""Liens publics vers une decklist (Lot 13, `docs/lot13-plan-partage.md`, A1).
+"""Liens publics vers une decklist (Lot 13, `docs/lots/13-partage/plan.md`, A1).
 
 Cinq opérations :
 

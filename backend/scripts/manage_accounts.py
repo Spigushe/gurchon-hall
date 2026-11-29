@@ -17,7 +17,7 @@ L'adresse est validée et normalisée comme à l'inscription
 (`app.schemas.account.EmailAddress`, qui applique `normalize_email`).
 
 **`claim-legacy`** pose l'adresse, le nom d'utilisateur et le mot de passe du
-compte historique (`id = 1`, D6 de `docs/lot6-plan-comptes.md`), une seule
+compte historique (`id = 1`, D6 de `docs/lots/06-comptes/plan.md`), une seule
 fois : la commande refuse si son mot de passe n'est plus la valeur
 inutilisable posée par la migration R8 (`UNUSABLE_PASSWORD_HASH`). C'est la
 seule façon de réclamer ce compte — il ne se crée pas par `POST /inscription`,

@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { shortcutLegendRegistry, type ShortcutScope } from "./shortcutLegend";
 
 /**
- * Raccourcis clavier globaux (handoff bureau `docs/design-handoff/DESKTOP.md`,
+ * Raccourcis clavier globaux (handoff bureau `docs/lots/05bis-design-bureau/handoff/DESKTOP.md`,
  * section « Style kbd ») : `G` puis `A/C/D/S` navigue, `?` ouvre l'aide, `Échap` ferme un
  * panneau, `⌘↵`/`Ctrl↵` valide un panneau, `/`, `N`, `V` sont des raccourcis simples.
  *
  * Ce module fournit la mécanique générique (table déclarative + machine à séquences),
  * pas la liste des raccourcis eux-mêmes : `App.tsx` (étape 2 du Lot 5bis,
- * `docs/lot5bis-plan-design.md`) n'y enregistre pour l'instant que la navigation `G`
+ * `docs/lots/05bis-design-bureau/plan.md`) n'y enregistre pour l'instant que la navigation `G`
  * puis `A/C/D/S`, seule cible déjà livrée. Les étapes suivantes (panneau latéral, picker
  * du Deckbuilder avec `↑↓`/`+ −`/`↵`) réutiliseront `useKeyboardShortcuts` avec leurs
  * propres tables, montées et démontées avec le composant concerné plutôt que centralisées

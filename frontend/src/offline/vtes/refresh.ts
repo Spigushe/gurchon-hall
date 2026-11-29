@@ -35,7 +35,7 @@ type Schemas = components["schemas"];
  * Rafraîchissement des miroirs de lecture depuis les `GET` existants.
  *
  * `/sync` ne fait descendre que des verdicts : c'est ici, en ligne, que
- * l'instantané se met à jour (docs/lot3-sync-contrat.md). Chaque fonction lit
+ * l'instantané se met à jour (docs/reference/sync.md). Chaque fonction lit
  * **tout** ce qu'elle doit lire avant d'écrire, puis remplace la table en une
  * transaction : un réseau qui coupe à mi-course laisse l'ancien instantané
  * intact plutôt qu'à moitié remplacé. Elles lèvent en cas d'échec ; `refresh`
@@ -489,7 +489,7 @@ function tableLine(line: Schemas["ParticipationRead"]): GameTableLineRow {
 
 /**
  * Parties, tables comprises, **de façon incrémentale** (choix validé le
- * 2026-10-29, `docs/lot7-plan-parties.md`) : la liste ne rend que mon résumé, la
+ * 2026-10-29, `docs/lots/07-parties/plan.md`) : la liste ne rend que mon résumé, la
  * table d'une partie se lit par `GET /parties/{id}`. Une partie déjà connue avec sa
  * table, dont `updated_at` n'a pas changé, n'est pas relue (le serveur pose
  * `updated_at` aussi quand seule la table change). Une partie disparue entre la

@@ -1,6 +1,6 @@
 ---
 name: react-feature
-description: Pattern d'une feature React/TypeScript — composant, état, formulaire, consommation du client API typé et compatibilité offline. À utiliser pour construire des écrans (collection, decks, parties, tournois) et les composants de saisie.
+description: Pattern d'une feature React/TypeScript : composant, état, formulaire, consommation du client API typé et compatibilité offline. À utiliser pour construire des écrans (collection, decks, parties, tournois) et les composants de saisie.
 ---
 
 # Feature React
@@ -27,7 +27,7 @@ intention ponctuelle passe par la query de la route (`#/decks?action=nouveau`).
   skill `pwa-offline`), jamais un appel API bloquant dans le chemin de saisie.
 
 ## Disposition
-Design system Nocturne (`docs/design-handoff/`), app sombre uniquement, icônes
+Design system Nocturne (`docs/design/`), app sombre uniquement, icônes
 `@phosphor-icons/react`. Deux dispositions : mobile (< 1024 px, `MOBILE.md` fait
 foi) et bureau (≥ 1024 px, `DESKTOP.md` ne décrit que ce qui change). Un écran
 neuf livre les deux.

@@ -1,0 +1,171 @@
+# Contrat d'API
+
+> Statut : référence, état en v1.2.2 (contrat 1.2.2, 71 opérations sur 45 chemins)
+> Lot : contrat posé au Lot 1, conventions au Lot 2, puis chaque lot qui ajoute une route
+> Voir aussi : [routes.md](routes.md) (suivi route par route), [sync.md](sync.md), [modele-donnees.md](modele-donnees.md), CLAUDE.md §7, `contracts/openapi.json`
+
+Le **contrat OpenAPI est la source de vérité** partagée entre le front et le back :
+schémas Pydantic v2 → `contracts/openapi.json` (généré par
+`backend/scripts/export_openapi.py`, `--check` en CI) → client TypeScript typé
+(`npm run generate:client`, `frontend/src/api-client/`). Aucun type d'API n'est
+réécrit à la main côté front. Toute évolution passe par l'agent
+**architecte-contrat** avant l'implémentation.
+
+Chemins en français, sans préfixe `/api`, `operationId` en anglais camelCase. Tout
+préfixe de chemin figure dans `API_ROUTE_PREFIXES` (`frontend/src/offline/apiRoutes.ts`),
+hors precache et hors fallback de navigation du service worker.
+
+## Routes
+
+Accès, codes déclarés et lot d'origine de chaque opération : [routes.md](routes.md).
+Rôle de chacune :
+
+| Route | Rôle |
+| --- | --- |
+| `POST /inscription` (`signUp`) | Lot 6. Crée un compte (`email`, `username`, `password`), actif aussitôt, rôle `user` posé par le serveur (un `role` envoyé rend 422, comme tout champ inconnu), et ouvre la session : 201 `UserRead` + `Set-Cookie` ; 409 adresse ou nom déjà pris ; 429 + `Retry-After` |
+| `POST /connexion` (`logIn`) | Lot 6. Ouvre une session : 200 `UserRead` + `Set-Cookie` ; 401 unique pour un identifiant inconnu et un mauvais mot de passe ; 429 + `Retry-After`. Depuis le correctif du 2026-11-21, `identifier` porte l'adresse ou le nom d'utilisateur (« @ » ou non) ; `email`, obsolète, reste accepté pour une coquille v1.1.0 ; exactement l'un des deux (422 sinon) |
+| `POST /deconnexion` (`logOut`) | Lot 6. Supprime la session courante et efface le cookie ; 204 toujours, même sans session valide |
+| `GET /moi` (`readCurrentUser`) | Lot 6. Compte de la session (`UserRead` : `id`, `email`, `username`, `role`, `created_at`, et `display_name` depuis la v1.2.2) ; 401 sans session |
+| `PATCH /moi` (`updateCurrentUser`) | v1.2.2. Règle le nom à afficher dans les comptes-rendus (`UserUpdate` : `display_name`, rogné, 64 caractères au plus, une seule ligne, vide ou `null` l'efface, omis ne change rien) ; rend `UserRead` ; 422 pour un caractère de contrôle ou un champ inconnu ; en ligne seulement, hors `/sync` |
+| `POST /moi/mot-de-passe` (`changePassword`) | Lot 12. `current_password`, `new_password` (règles de l'inscription) ; 204 ; rehache et ferme les autres sessions du compte, la courante gardée, en une transaction ; **422** « Mot de passe actuel incorrect. » sur `current_password`, jamais 401 ; 429 + `Retry-After` au-delà de `PASSWORD_CHANGE_RATE_LIMIT` (5 par minute). Ordre : 401, 422, 429 |
+| `GET /moi/sessions` (`listSessions`) | Lot 12. Sessions non expirées du compte (`SessionRead` : `id`, `created_at`, `last_used_at`, `expires_at`, `user_agent`, `current`), la courante en tête puis par dernière utilisation décroissante |
+| `DELETE /moi/sessions/{session_id}` (`revokeSession`) | Lot 12. 204 ; 404 « Session N introuvable. » pour une session inconnue, expirée ou d'un autre compte ; **409 pour la session courante**, qui se ferme par la déconnexion (seule à purger la base locale) |
+| `DELETE /moi/sessions` (`revokeOtherSessions`) | Lot 12. 204 ; ferme toutes les sessions sauf la courante, idempotente |
+| `GET /moi/export` (`exportAccount`) | Lot 12. `AccountExport` en JSON (`format_version` 3 : `shares` sans les jetons depuis la forme 2, `tournament_reports` depuis la forme 3 (v1.2.1), `display_name` dans le compte depuis la v1.2.2 sans changer de forme ; `exported_at`, `schema_revision` lue dans `alembic_version`), `Content-Disposition: attachment; filename="gurchon-hall-<username>-<AAAA-MM-JJ>.json"`, exposé en CORS ; compte sans identifiant ni secret, collection, decks archivés et supprimés avec leurs lignes ou leur liste figée et leurs versions jouées, joueurs, lieux, tournois, parties et tables. Cartes par `vekn_id` et nom, extensions par abréviation ; ni `auth_session` ni `sync_operation` |
+| `GET /cartes`, `GET /cartes/{id}` | recherche (`q`, `category`, `clan_id`, `limit`, `offset`) et fiche complète du catalogue, en lecture seule ; chaque carte porte `card_set_ids` (ses impressions) et `latest_card_set_id` (sa dernière version, `docs/lots/04-inventaire/decisions.md`). Depuis le lot Chercher, la liste rend `CardSearchItem` : tout ce que les filtres hors ligne demandent (secte, types et disciplines dans un ordre stable, texte, coûts, prérequis, dates de légalité, exigence lue en `required_sects`, `required_titles`, `requires_titled`, `requires_non_titled`, `other_requirements`) et les noms traduits (`translated_names`) ; la fiche gagne l'exigence |
+| `GET /extensions` | liste des extensions du catalogue, marqueur `is_placeholder` compris (Lot 4) |
+| `GET /bundles`, `GET /bundles/{id}` | produits et leur contenu (carte × exemplaires) |
+| `POST /bundles/{id}/stock` | verse le contenu d'un produit dans le stock (`language_code`, `count`), chaque carte sous l'extension du produit ; 409 si un total dépasserait le plafond entier |
+| `GET/POST /langues` | liste ouverte des langues ; lecture publique, ajout réservé au rôle `admin` (403 pour un compte `user`, Lot 6) |
+| `GET/POST /stock`, `GET/PATCH/DELETE /stock/{card_id}/{language_code}/{card_set_id}` | collection, une entrée par carte, langue et extension ; filtre `card_set_id` sur la liste ; 404 pour une extension où la carte n'a pas été imprimée |
+| `GET /decks` | liste filtrée par `state` (`active` par défaut, `archived`, `all`), `status` et `q` ; tri nom puis discriminant. Les decks supprimés n'y figurent jamais |
+| `POST /decks` | crée un deck, avec son autorisation de proxy (`proxy_allowed`, faux par défaut) ; le discriminant est tiré par le serveur, jamais fourni par le client ; depuis le Lot 8, `archetype` est un des six codes de `DeckArchetype` ou nul (422 sinon, sans repli de casse), dans `DeckCreate`, `DeckUpdate` et `DeckRead` ; depuis le Lot 9, `vdb_deck_id` facultatif dans `DeckCreate` (même motif que la route VDB, 422 sinon), obligatoire et nullable dans `DeckRead`, absent de `DeckUpdate` (ni lien après coup, ni « délier ») |
+| `GET /decks/{id}` | deck et composition ; un deck supprimé se lit encore, en lecture seule, depuis sa decklist figée |
+| `PATCH /decks/{id}` | modification partielle, `proxy_allowed` compris (409 s'il est retiré à un deck qui joue des proxies), et archivage ou désarchivage par le champ `archived` (`true` / `false`) |
+| `DELETE /decks/{id}` | suppression **logique**, réservée à un deck archivé |
+| `GET /decks/{id}/legalite` | verdict daté (`evaluated_on`) : les cinq règles de [regles-vtes.md](regles-vtes.md), les seuils, les groupes de crypt, les cartes bannies et pas encore légales, et `issues` en clair |
+| `POST /decks/{id}/cartes`, `PATCH/DELETE /decks/{id}/cartes/{card_id}/{language_code}/{card_set_id}` | composition du deck ; une ligne qui consomme au moins un exemplaire réel est allouée depuis l'entrée de stock du même triplet, une ligne entièrement en proxy n'en exige aucune (`f3a91c47b2de`) |
+| `GET /decks/{id}/versions` (`listDeckVersions`) | Lot 8. Versions jouées par numéro croissant, chacune avec sa date, ses cartes (carte × quantité, par identifiant croissant) et ses comptes crypte et bibliothèque ; liste vide pour un deck jamais joué, lisible pour un deck supprimé |
+| `GET /decks/{id}/versions/{number}/legalite` (`getDeckVersionLegality`) | Lot 8. Les cinq règles de [regles-vtes.md](regles-vtes.md) sur la liste figée de la version, à la date `on` (jour UTC par défaut) : `DeckVersionLegality`, soit `DeckLegality` plus `deck_version_id` et `number` ; 404 pour un numéro que le deck n'a pas |
+| `GET /vdb/decks/{vdb_deck_id}` (`readVdbDeck`) | Lot 9. Lit `https://vdb.im/api/deck/<id>` et rend `VdbDeckRead` (`vdb_deck_id` rendu par VDB, `name`, `author`, `description`, `cards` en `{vekn_id, quantity}` par identifiant croissant, `fetched_at`) ; ne stocke rien, n'apparie aucun nom. Identifiant au motif fermé `^[A-Za-z0-9:_-]{1,64}$` (422 sinon), hôte et chemin fixés dans le code, délai de 10 s, réponse bornée à 256 Ko, aucune redirection suivie. 404 « Deck VDB introuvable. » quand VDB répond 400 ou 404, 502 avec un motif pour toute autre panne ou forme inattendue, 429 + `Retry-After` au-delà de `VDB_RATE_LIMIT` (20 par minute et par IP). Ordre : 401, puis 422, puis la limite |
+| `GET/POST /decks/{id}/partages` (`listDeckShares`, `createDeckShare`) | Lot 13. Liens publics du deck (`DeckShareRead` : `id`, `token`, `kind`, `show_notes`, `created_at`, `frozen_name`, `deck_version_number`, `deck`), lisibles pour un deck supprimé ; création d'un vivant (`live`) ou d'un figé (`frozen`, de la liste courante ou d'une version jouée par `deck_version_number`) : 201, 409 pour un deck supprimé, 422 pour `deck_version_number` sur un vivant |
+| `GET/DELETE /moi/partages` (`listMyShares`, `purgeShares`) | Lot 13. Tous les liens du compte, decks supprimés compris ; purge, **seul moyen de révoquer** : `scope` `selected` (avec `share_id` répété, decks supprimés compris, refusée en entier pour un lien inconnu ou d'un autre compte, 404), `deleted_decks` ou `all` ; 200 `{"revoked": n}` |
+| `GET /listes/{token}` (`readSharedDecklist`) | Lot 13. **Publique**, sans session ni cookie : `SharedDecklistRead` (`name`, `archetype`, `kind`, `frozen_at`, `author`, `notes`, `cards` en `{card: CardSearchItem, quantity}`, `reprinted_card_ids`). Jeton au motif `^[A-Za-z0-9_]{8}$` (422), puis 429 + `Retry-After` au-delà de `SHARED_LIST_RATE_LIMIT` (60 par minute et par IP), puis 404 « Liste introuvable. », le même pour tout jeton inconnu ou purgé ; `Cache-Control: public, max-age=60` et `X-Robots-Tag: noindex` |
+| `GET/PATCH /tournois/{id}/compte-rendu` (`readTournamentReport`, `updateTournamentReportSettings`) | Lot Compte-rendu. `TournamentReportRead` (réglages, `token`, versions sans instantané) ; 404 sans compte-rendu ; le `PATCH` règle `show_previous_versions`, en ligne seulement. Couper une version, régler `include_opponent_notes` et, depuis la v1.2.2, `include_my_notes` (facultatif, vrai à la création), et supprimer le compte-rendu passent par `PATCH /tournois/{id}` et `tournament.update`, champ `report` (`update` ou `delete`) ; `TournamentDetailRead.report` porte le compte-rendu |
+| `GET /tournois/{id}/compte-rendu/versions/{number}` (`readTournamentReportVersion`) | Lot Compte-rendu. Une version et son instantané (`ReportSnapshot`) |
+| `POST/DELETE /tournois/{id}/compte-rendu/lien` (`shareTournamentReport`, `revokeTournamentReportLink`) | Lot Compte-rendu. Tire le jeton (rend l'existant s'il y en a un ; 409 sans version), ou le purge, seul moyen de révoquer |
+| `GET /moi/comptes-rendus` (`listMyTournamentReports`) | Lot Compte-rendu. Les comptes-rendus du compte, avec leur lien et leur dernière version |
+| `GET /comptes-rendus/{token}`, `GET /comptes-rendus/{token}/versions/{number}` (`readPublicTournamentReport`, `readPublicTournamentReportVersion`) | Lot Compte-rendu. **Publiques** : `PublicTournamentReportRead` (`author`, version, `latest_number`, versions visibles, instantané, `cards` en `CardSearchItem`). Même ordre que `GET /listes/{token}` : 422, 429 au-delà de `REPORT_RATE_LIMIT` (60 par minute et par IP), puis 404 « Compte-rendu introuvable. », le même pour une version antérieure que l'auteur ne montre pas ; mêmes en-têtes. Aucun paramètre de version : aucune adresse ne porte `?v=` |
+| `GET/POST /joueurs`, `GET/PATCH/DELETE /joueurs/{id}` | Lot 7. Adversaires du compte, « Moi » en tête de liste (`q`) ; 409 nom déjà pris, et à la suppression du « Moi » ou d'un joueur présent à une table |
+| `GET/POST /lieux`, `GET/PATCH/DELETE /lieux/{id}` | Lot 7. Lieux du compte (`name`, `city`, `notes`), avec leurs compteurs de parties et de tournois ; 409 nom déjà pris ou lieu référencé |
+| `GET/POST /tournois`, `GET/PATCH/DELETE /tournois/{id}` | Lot 7. Liste (`q`, `from`, `to`) avec mon bilan (`my_summary` : GW et VP des préliminaires, rondes jouées, VP et GW de finale) ; détail avec mes parties et `admissible_final_decks` ; 422 multi-deck à un niveau de championnat ou classement contredit, 409 si le passage en mono ou un changement de règle de finale contredit les parties ; suppression refusée (409) tant qu'il contient des parties |
+| `GET/POST /parties`, `GET/PATCH/DELETE /parties/{id}` | Lot 7. Liste filtrée (`tournament_id`, `casual`, `deck_id`, `venue_id`, `from`, `to`), avec ma ligne en résumé (`me`) et `tournament_name` ; création avec la table complète, qui contient exactement une ligne du « Moi » ; suppression physique. Depuis le Lot 8 : chaque ligne rend `deck_version_id` et `deck_version_number` (jamais écrits par le client), une ligne d'adversaire peut omettre `player` et porter `opponent_deck_name`, `opponent_deck_archetype`, `opponent_clan_id` ; `GameUpdate.refreeze_decklists` refige la liste courante (sur tout le tournoi pour ce deck) ; `TournamentDetailRead.deck_versions` donne, par deck joué, sa version et la partie qui l'a figée |
+| `PUT /parties/{id}/participations` (`replaceGameParticipations`) | Lot 7. Remplace la table entière (`GameTableReplace`) : pas de verbe par participation |
+| `POST /sync` | lot d'opérations idempotentes de la file offline (vingt types : `stock.upsert/delete`, `deck.create/update/delete`, `deck_card.upsert/delete`, `bundle.deposit`, et depuis le Lot 7 `player.*`, `venue.*`, `tournament.*`, `game.*` en `create/update/delete`), avec `card_set_id` obligatoire partout où figure `language_code` depuis le Lot 4 ; un verdict par opération, jamais une bascule en bloc du lot. Détail dans [sync.md](sync.md) |
+
+Les routes `/decks/{id}/archiver` et `/decks/{id}/restaurer` n'existent pas :
+l'archivage passe par le `PATCH`, seul point d'entrée de la modification d'un deck.
+
+## Authentification et cloisonnement
+
+- Publiques, sans session ni cookie : `/health`, le catalogue en lecture
+  (`GET /cartes…`, `/extensions`, `/bundles…`, `GET /langues`), `GET /listes/{token}`,
+  `GET /comptes-rendus/{token}` et `GET /comptes-rendus/{token}/versions/{number}`,
+  `POST /inscription` et `POST /connexion`. `POST /deconnexion` accepte une session
+  sans l'exiger (204 toujours).
+- Sous session : toutes les autres, soit 58 opérations, toutes dans la matrice
+  d'autorisation (`backend/tests/test_lot6_authorization_matrix.py`,
+  `_PROTECTED_ROUTES`).
+- Cookie `HttpOnly`, `Secure`, `SameSite=Lax` (`__Host-gurchon_session` ;
+  `gurchon_session` si `SESSION_COOKIE_SECURE` est coupé), déclaré au contrat comme
+  schéma `apiKey` en cookie ; le jeton n'apparaît jamais dans un corps de réponse,
+  seule son empreinte SHA-256 est en base.
+- Session glissante : une requête authentifiée la renouvelle au plus une fois
+  par jour, échéance à 14 jours sans usage, plafonnée à 90 jours après la connexion
+  (`SESSION_IDLE_DAYS`, `SESSION_MAX_DAYS`), et repose le cookie avec la durée
+  restante, sans changer le jeton.
+
+Ordre des contrôles et codes :
+
+- 401 (`ErrorResponse`) sans session, ou pour une session inconnue, expirée ou
+  supprimée. Il passe avant tout : sans session, `/decks/999999` rend 401, pas 404.
+- 404, jamais 403, pour une ressource d'un autre compte, avec le même message que
+  pour un identifiant inexistant (« Deck 12 introuvable. »). Les listes ne montrent que
+  les données du compte. Aucun chemin n'a changé et aucun corps ne porte de `user_id` :
+  le propriétaire vient de la session, et un `user_id` envoyé rend 422.
+- 403 dans deux cas seulement, qui ne portent sur aucune ressource et ne révèlent
+  donc rien : un compte `user` sur `POST /langues` (« Droits insuffisants. »), et une
+  écriture (`POST`, `PATCH`, `DELETE`) dont l'en-tête `Origin` n'est pas dans
+  `BACKEND_CORS_ORIGINS`.
+
+Toute réponse authentifiée porte `Cache-Control: private, no-store`, pour que le cache
+HTTP du navigateur ne resserve pas les données d'un compte à un autre. CORS passe en
+`allow_credentials`, avec la liste fermée d'origines. Côté `POST /sync`, la session est
+vérifiée une fois, avant le verrou ; un 401 signifie, comme le 503, que rien n'a été
+appliqué. L'idempotence et les références client sont par compte : une `operation_id`
+ou une `client_ref` déjà utilisée par un autre compte se comporte comme une clé neuve
+ou une référence inconnue (`not_found`), jamais comme un `replayed` ou un
+`mismatched_replay`. Détail dans [sync.md](sync.md), section « Lot 6 ».
+
+## Références
+
+Toute écriture de la pratique désigne une autre ressource par
+une référence, jamais par un identifiant nu : `DeckRef`, `PlayerRef`, `VenueRef`,
+`TournamentRef`, `GameRef` valent `{"x_id": n}` ou `{"client_ref": "…"}`, jamais les
+deux, et la ligne du « Moi » s'écrit `{"me": true}` (`backend/app/schemas/refs.py`).
+Les opérations `/sync` reprennent ainsi la charge utile de la route telle quelle. Une
+`client_ref` envoyée à une route en ligne rend 422 : seule `/sync` connaît les
+références client. Les schémas ne vérifient que la forme (bornes de champ) ; les règles
+de table, de ronde, de score, de niveau et de classement sont au service, pour qu'un
+refus par `/sync` soit le verdict d'une seule opération et non un 422 du lot entier.
+Détail dans [sync.md](sync.md), section « Lot 7 ».
+
+## Erreurs
+
+Erreurs : 404 et 409 portent `ErrorResponse` (`{"detail": "…"}`) ; les 422 gardent le
+format standard de FastAPI, y compris ceux que le service produit lui-même. `POST /sync`
+n'utilise jamais 404 ni 409 : un refus est un verdict dans le corps d'une 200, et un 503
+(`ErrorResponse` + en-tête `Retry-After`, exposé en CORS) signale que rien n'a été
+appliqué faute d'avoir obtenu le verrou d'écriture ; le lot se renvoie alors à l'identique.
+
+## Conventions de contrat
+
+Valables pour toute ressource :
+
+- Sorties complètes : un champ de lecture à valeur par défaut est déclaré
+  *obligatoire* en réponse (option Pydantic `json_schema_serialization_defaults_required`
+  sur `ReadModel`), puisque la sérialisation le produit toujours. Côté TypeScript, plus
+  de `?:` ni de gardes inutiles sur des champs qui ne manquent jamais.
+- Dates-heures sortantes : toujours un instant UTC explicite, suffixé « Z », quelle
+  que soit la façon dont la valeur a été obtenue (posée en Python ou relue de SQLite,
+  où le stockage reste du UTC naïf).
+- Bornes plutôt que 500 : identifiants, quantités, `count`, `offset` sont plafonnés
+  à `MAX_DB_INT` (2³¹ − 1) et les identifiants valent au moins 1 ; au-delà, le client
+  reçoit un 422 au lieu d'une erreur du pilote de base. Les noms et les codes de langue
+  obligatoires sont rognés de leurs espaces de bord puis refusés s'ils sont vides
+  (`RequiredText`). L'adresse est validée (`EmailStr`, 320 caractères
+  au plus) et le mot de passe, jamais rogné, fait de 12 à 128 caractères avec une
+  minuscule, une majuscule, un chiffre et un symbole : la borne haute refuse une entrée
+  démesurée avant qu'Argon2 ne la hache.
+- Recherche `q` insensible à la casse et aux accents sur les quatre routes qui
+  l'acceptent (`/cartes`, `/bundles`, `/stock`, `/decks`) : « elan », « ÉLAN » et
+  « élan » trouvent « Élan vital ». Normalisation unique `fold_text` (`app.db.folding`), reproduite à l'identique côté client ; limite : les lettres qui ne se décomposent pas restent elles-mêmes (« oe » ne trouve pas « Œuvre »).
+
+## Comportements transverses
+
+- Compression : toute réponse de plus de 1000 octets est compressée en gzip
+  (niveau 6) quand le client l'accepte (`GZipMiddleware`, `backend/app/main.py`),
+  au plus près des routes, sous les couches `BaseHTTPMiddleware` (slowapi, contrôle
+  d'origine) ; aucun corps ne porte de secret.
+- 204 : toute réponse sans corps passe par la `Response` injectée
+  (`no_content`, `backend/app/routers/common.py`), pour garder le cookie renouvelé
+  et le `Cache-Control` posés par la dépendance de session.
+- Tris : `GET /cartes`, `/stock` et `/decks` trient par nom replié
+  (`fold_text`), puis par nom brut, puis par leurs clés (`folded_order`,
+  `backend/app/services/text_search.py`), comme le miroir local.
+- Routes publiques sur une donnée privée (`/listes`, `/comptes-rendus`) :
+  limite de débit par IP, puis 404 identique pour tout jeton inconnu ou purgé ;
+  `Cache-Control: public, max-age=60` et `X-Robots-Tag: noindex`.
+- Appel sortant : seul `GET /vdb/decks/{vdb_deck_id}` en fait un, par
+  `backend/app/services/vdb_client.py` (hôte et chemin fixés, 10 s, 256 Ko, aucune
+  redirection) ; `VDB_STUB_DIR` le détourne vers un dossier pour les e2e.

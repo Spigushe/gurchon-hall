@@ -59,6 +59,6 @@ def folded_order(column: InstrumentedAttribute) -> tuple[ColumnElement, ...]:
     rend l'ordre stable entre « Abbot » et « abbot ». Les clés propres à chaque
     liste (groupe, identifiant, langue…) suivent, à la charge de l'appelant.
     `fold_text` s'appelle en Python pour chaque ligne : mesuré sur le catalogue
-    complet au Lot 12 (`docs/lot12-plan-consolidation.md`, « Livré à B4 »).
+    complet au Lot 12 (`docs/lots/12-consolidation/plan.md`, « Livré à B4 »).
     """
     return (func.fold_text(column), column)

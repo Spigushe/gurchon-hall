@@ -464,7 +464,8 @@ def test_migration_creates_the_partial_unique_index_on_is_me(migrated):
 
 
 def test_migration_adds_no_check_on_language(migrated):
-    """§11.2 : la liste des langues reste ouverte, y compris après migration."""
+    """`docs/lots/00-02-socle/decisions.md` (décision 2) : la liste des langues reste
+    ouverte, y compris après migration."""
     engine = create_engine(url_for(migrated))
     try:
         assert inspect(engine).get_check_constraints("language") == []

@@ -1,6 +1,6 @@
 """Acquisition depuis un deck (Lot 4b) : `acquired_quantity`.
 
-Brief : `docs/lot4b-acquisition-depuis-deck.md`. Deux usages :
+Brief : `docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`. Deux usages :
 
 * monter un deck déjà construit à la main — la ligne fait entrer ses
   exemplaires en collection (entrée créée ou incrémentée) ;
@@ -183,7 +183,8 @@ def test_acquisition_with_proxies_on_a_deck_that_allows_them(api, db, card):
 
 
 def test_without_acquisition_the_card_must_already_be_in_collection(api, db, card):
-    """Décision §11.2 assouplie, pas abolie : sans acquisition, toujours 409."""
+    """Décision `docs/lots/00-02-socle/decisions.md` (décision 2) assouplie, pas abolie
+    : sans acquisition, toujours 409."""
     deck = make_deck(db)
     db.commit()
 
@@ -211,7 +212,7 @@ def test_an_all_proxy_line_needs_no_collection_entry_for_a_card_never_owned(
     eu d'entrée de collection (pas même à 0 possédé, contrairement à la
     fixture `proxied`), la ligne est intégralement en proxy et n'envoie même
     pas `acquired_quantity`. Accepté, et surtout, aucune entrée n'est créée
-    pour autant (`docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
+    pour autant (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
     """
     deck = make_deck(db, proxy_allowed=True)
     db.commit()
@@ -538,15 +539,16 @@ def test_full_conversion_lets_the_deck_drop_proxies(api, db, card, proxied):
 
 
 # --------------------------------------------------------------------------
-# `update_card` face à l'impasse d'`add_card` (docs/issues/lot4b-…, question 3)
+# `update_card` face à l'impasse d'`add_card` (docs/incidents/lot4b-…, question 3)
 #
 # Avant la correction A1, `add_card` refusait (409) une ligne sans entrée de
 # collection quand `acquired_quantity` valait 0, et refusait (422) toute valeur
 # strictement positive dès lors que la ligne ne consommait aucun exemplaire réel
 # (100 % proxy) : aucune valeur ne faisait passer l'écriture pour une carte
-# absente de la collection. Depuis A1 (`docs/issues/2026-09-29-lot4b-ligne-100-
-# pourcent-proxy-refusee.md`), `deck_card` ne référence plus `card_copy` : une
-# ligne 100 % proxy est acceptée sans entrée (tests plus bas), et `update_card`
+# absente de la collection. Depuis A1
+# (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`),
+# `deck_card` ne référence plus `card_copy` : une ligne 100 % proxy est acceptée
+# sans entrée (tests plus bas), et `update_card`
 # peut donc désormais recevoir une ligne existante sans entrée en face — ce que
 # `_check_allocation` et `_acquire` géraient déjà sans condition sur `copy`
 # (corrigé dans le même mouvement que le modèle, cf. le rapport d'incident).
@@ -615,7 +617,7 @@ def test_a_stock_entry_backing_only_proxies_can_now_be_deleted(api, db, card, pr
     alloué (`allocated_real`) ; la fixture `proxied` est une ligne 100 % proxy
     (aucun exemplaire réel consommé), donc l'entrée à 0 possédé qu'elle
     référence se supprime désormais (204), et la ligne de deck lui survit,
-    orpheline (`docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
+    orpheline (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
     Le cas symétrique — une entrée encore consommée par du réel reste protégée
     — est couvert ailleurs (`test_deck_stock_lifecycle.py`).
     """

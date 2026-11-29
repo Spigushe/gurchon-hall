@@ -21,7 +21,8 @@ Trois idées, dans l'ordre où elles s'empilent :
    collection en face. C'est le service qui exige une entrée dès qu'un
    exemplaire réel est consommé. La langue et l'extension font partie de la
    clé, donc un même deck peut contenir la même carte en plusieurs langues
-   (§11 point 4) et en plusieurs impressions (Lot 4).
+   (`docs/lots/00-02-socle/decisions.md` (décision 4)) et en plusieurs impressions (Lot
+   4).
 4. `DeletedDeckCard` — la decklist **figée** d'un deck supprimé. Mêmes colonnes
    que `DeckCard`, et une intégrité voisine, à un cran près : elle pointe
    `card_set` là où une ligne vivante pointe `card_printing`, parce qu'une
@@ -279,7 +280,7 @@ class DeckCard(Base):
     exiger une entrée de collection pour l'écrire revenait à faire apparaître
     en collection une carte qu'on ne possède pas, et rendait cette ligne
     purement et simplement impossible à enregistrer
-    (`docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`). Les clés
+    (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`). Les clés
     étrangères visent donc ce qui existe indépendamment de la collection :
     l'impression du catalogue (`card_printing`, sur carte + extension — la
     même contrainte que porte `card_copy`, décision D2 du Lot 4) et la langue.

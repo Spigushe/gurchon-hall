@@ -38,7 +38,7 @@ export function AuthWatcher({ locked, onSessionLost }: { locked: boolean; onSess
   // (coalescé avec celui que `start()` a déjà déclenché, `runtime.ts`), file
   // vide ou pas — une session peut être révoquée côté serveur alors que la
   // file contient encore des opérations. On applique donc la même garde que
-  // le premier effet (P3, `docs/lot6-plan-comptes.md`) : un 401 avec une file
+  // le premier effet (P3, `docs/lots/06-comptes/plan.md`) : un 401 avec une file
   // non vide laisse l'écran ouvert, bandeau de reconnexion compris ; seule
   // une file vide verrouille l'écran.
   useEffect(() => {

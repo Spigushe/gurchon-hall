@@ -4,7 +4,7 @@ import { DEFAULT_DB_NAME, VtesOfflineDb } from "./db";
 
 /**
  * Adoption de la base d'avant le Lot 6 (comptes), dont le nom ne portait
- * encore aucun compte : `docs/lot6-plan-comptes.md`, § P3 (« la base d'avant
+ * encore aucun compte : `docs/lots/06-comptes/plan.md`, § P3 (« la base d'avant
  * le Lot 6 »). Toute base postérieure se nomme `gurchon-hall-offline-u<id>`
  * (`dbNameForAccount`, `account.ts`) ; celle-ci reste l'ancien nom par défaut
  * (`DEFAULT_DB_NAME`, `db.ts`), inchangé pour ne pas perdre la file des

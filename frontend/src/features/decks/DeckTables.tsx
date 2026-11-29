@@ -16,7 +16,7 @@ import type { CostTotal, CryptSection, DeckTableRow, DeckTables as Tables, Libra
 
 /**
  * Tableaux crypte / bibliothèque d'un deck (lot Affichage des decks, handoff
- * `docs/design-handoff/DECKS.md`). Sans état : le calcul vient de
+ * `docs/lots/07c-affichage-decks/handoff/DECKS.md`). Sans état : le calcul vient de
  * `buildDeckTables`, et la version éditable du deckbuilder (D4) se branche
  * par les fonctions de rendu (quantité, nom, détail sous la ligne) sans que
  * la mise en page change.

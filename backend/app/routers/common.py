@@ -38,7 +38,7 @@ CONFLICT = {
 }
 
 # --------------------------------------------------------------------------
-# Session (Lot 6, `docs/lot6-plan-comptes.md`)
+# Session (Lot 6, `docs/lots/06-comptes/plan.md`)
 # --------------------------------------------------------------------------
 
 SESSION_COOKIE_NAME = "__Host-gurchon_session"
@@ -103,7 +103,8 @@ def current_session(
 ) -> AuthSession:
     """Résout le cookie de session en ligne `auth_session`, ou lève 401.
 
-    Contrôlée avant tout le reste (§ 11, Lot 6) : FastAPI résout les
+    Contrôlée avant tout le reste (`docs/lots/06-comptes/decisions.md`) : FastAPI résout
+    les
     dépendances avant le corps de la route, donc une requête sans session
     valide ne sait jamais si la ressource visée existe. `auto_error=False` sur
     `APIKeyCookie` fait que c'est ici, et nulle part ailleurs, que le code 401
@@ -169,7 +170,7 @@ def require_role(min_role: UserRole) -> Callable[[CurrentUser], UserAccount]:
     s'insérer plus tard sans toucher cette fonction. 403 (« Droits
     insuffisants. ») si le rôle est trop faible — ce refus porte sur la
     **route**, jamais sur une ressource d'un autre compte, qui reste un 404
-    (§ 11).
+    (`docs/lots/06-comptes/decisions.md`).
     """
 
     def _check(user: CurrentUser) -> UserAccount:

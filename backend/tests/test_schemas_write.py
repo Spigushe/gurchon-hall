@@ -771,7 +771,8 @@ def test_deck_status_is_reduced_to_draft_and_active():
 
 
 def test_language_is_not_a_closed_enum_in_the_contract():
-    """§11.2 : le code de langue est une chaîne libre (liste ouverte)."""
+    """`docs/lots/00-02-socle/decisions.md` (décision 2) : le code de langue est une
+    chaîne libre (liste ouverte)."""
     for code in ("EN", "FR", "ES", "XX", "DE", "pt-BR"):
         copy = CardCopyCreate(card_id=1, language_code=code, card_set_id=1)
         assert copy.language_code == code

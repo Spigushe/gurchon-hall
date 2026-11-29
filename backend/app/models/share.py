@@ -1,4 +1,4 @@
-"""Liens publics vers une decklist (Lot 13, `docs/lot13-plan-partage.md`).
+"""Liens publics vers une decklist (Lot 13, `docs/lots/13-partage/plan.md`).
 
 Un lien se lit sans session, par un jeton opaque de huit caractères
 (`GET /listes/{token}`), jamais par l'identifiant du deck, qui est séquentiel.

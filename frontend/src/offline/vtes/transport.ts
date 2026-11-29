@@ -74,7 +74,7 @@ export function parseRetryAfter(value: string | null): number | undefined {
  * pas de session, expirée ou révoquée) devient `unauthenticated` (le moteur
  * met le rejeu en pause, sans bissection ni refus — `core/syncEngine.ts`) ;
  * 200 devient `ok`. Le contrat garantit qu'un lot rend toujours 200 ou 401,
- * jamais 409 ni 404 (§7, §11 Lot 6).
+ * jamais 409 ni 404 (§7, `docs/lots/06-comptes/decisions.md`).
  */
 export function createVtesSyncTransport(client: ApiClient): SyncTransport<VtesOperation> {
   return {

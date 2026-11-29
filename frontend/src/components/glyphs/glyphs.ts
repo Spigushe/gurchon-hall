@@ -1,7 +1,7 @@
 /**
- * Icônes de krcg (lot Chercher, handoff `docs/design-handoff/CHERCHER.md`,
+ * Icônes de krcg (lot Chercher, handoff `docs/lots/07b-chercher/handoff/CHERCHER.md`,
  * « Icônes (KRCG) »), partagées depuis le lot Affichage des decks par Chercher
- * et les tableaux de deck (`docs/design-handoff/DECKS.md`) : une icône est une lettre d'une des deux polices
+ * et les tableaux de deck (`docs/lots/07c-affichage-decks/handoff/DECKS.md`) : une icône est une lettre d'une des deux polices
  * auto-hébergées (`src/assets/fonts/`), « Ankha VTES » (`ankha2.otf`) pour les
  * disciplines, types, coûts et vertus, « VTES Clans » (`vtes-clans.otf`) pour
  * les clans. Table reprise de `krcg-blogger.js` et relue sur les polices le

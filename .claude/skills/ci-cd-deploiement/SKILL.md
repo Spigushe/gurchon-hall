@@ -1,6 +1,6 @@
 ---
 name: ci-cd-deploiement
-description: Pipeline monorepo — lint + tests + build pour back et front, HTTPS requis par la PWA, validation d'installabilité (par les critères réels, la catégorie Lighthouse PWA ayant été retirée), déploiement par le playbook Ansible de `ops/`. À utiliser pour tout ce qui touche build, intégration continue et déploiement.
+description: Pipeline monorepo : lint + tests + build pour back et front, HTTPS requis par la PWA, validation d'installabilité (par les critères réels, la catégorie Lighthouse PWA ayant été retirée), déploiement par le playbook Ansible de `ops/`. À utiliser pour tout ce qui touche build, intégration continue et déploiement.
 ---
 
 # CI/CD & déploiement
@@ -14,19 +14,21 @@ description: Pipeline monorepo — lint + tests + build pour back et front, HTTP
    build`), `scripts/check-pwa-installability.mjs`, `npm run test:coverage`,
    `npm run crap`, puis
    `npm run test:e2e` (Playwright, dont les projets contre un vrai back).
-Le score CRAP (`docs/qa-crap.md`, propriétaire `qa-tests`) échoue sur une
+Le score CRAP (`docs/reference/qa-crap.md`, propriétaire `qa-tests`) échoue sur une
 fonction nouvelle au-dessus de 30 ou sur un score en hausse par rapport aux
 références `docs/qa-baselines/crap/` ; ne jamais réécrire une référence pour
 débloquer un pipeline.
 Coûts Argon2 abaissés au niveau du workflow (`ARGON2_MEMORY_COST_KIB=8192`,
-`ARGON2_TIME_COST=1`), jamais en production. Gate de merge : les deux jobs verts.
+`ARGON2_TIME_COST=1`), jamais en production. Un troisième job, `docs`, lance
+`node scripts/check-docs-links.mjs` (liens relatifs et chemins `docs/…`). Gate de
+merge : les trois jobs verts.
 En local, le même enchaînement passe par `scripts/run.ps1 test` / `run.sh test`
 et `build`.
 
 ## Contraintes PWA
 - **HTTPS obligatoire** en dehors de `localhost` : sans lui, pas de service
   worker ni d'installation.
-- **Validation d'installabilité** : vérifier les critères réels — manifest valide
+- **Validation d'installabilité** : vérifier les critères réels : manifest valide
   (icônes requises, start_url, display), service worker enregistré, HTTPS. La
   catégorie **PWA de Lighthouse a été retirée en v12.0.0** ; ne pas s'appuyer sur
   un « score PWA ». Utiliser le panneau Application de Chrome DevTools et/ou un
@@ -40,14 +42,14 @@ et `build`.
 
 ## Déploiement
 - Ordre de mise en service (Lot 6) et variables de production :
-  `docs/deploiement.md`. Migrer, réclamer le compte historique par CLI, puis
+  `docs/reference/deploiement.md`. Migrer, réclamer le compte historique par CLI, puis
   seulement ouvrir l'application.
 - Le cookie de session `__Host-` exige HTTPS hors `localhost`, comme la PWA.
 - Hébergement : Lot 11, playbook Ansible `ops/gurchon_hall.yml`, autonome depuis
   le 2026-11-17 (rôles, inventaire et modèle du jeton GitHub dans `ops/`), sur le
   VPS que gurchon partage avec barrins-project. Les rôles copiés de Barrin ne
   suivent plus ses évolutions.
-- Une release par version (v1.1 à la fin du Lot 12, etc., CLAUDE.md §12) : la
+- Une release par version (v1.1 à la fin du Lot 12, etc., `docs/roadmap.md`), notée dans `docs/CHANGELOG.md` : la
   production déploie la dernière release GitHub, jamais une pré-release.
 
 ## Ne pas faire

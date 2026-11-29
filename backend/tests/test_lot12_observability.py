@@ -1,6 +1,6 @@
 """Lot 12, étape B3 : journaux de l'API et rapport du journal `/sync` (P4, A5).
 
-Ce que ce fichier éprouve (`docs/lot12-plan-consolidation.md`) :
+Ce que ce fichier éprouve (`docs/lots/12-consolidation/plan.md`) :
 
 * la forme : une ligne JSON par enregistrement, horodatage UTC, niveau,
   journal, événement, et les seuls champs passés à l'événement ; la sortie

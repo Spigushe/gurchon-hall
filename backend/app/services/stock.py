@@ -25,7 +25,8 @@ supprimer n'est jamais bloquée par un deck supprimé.
 
 **Portée par compte (Lot 6).** Toute fonction de ce module prend `user_id` en
 paramètre obligatoire, **sans valeur par défaut** : un oubli doit échouer au
-typage, pas compter globalement (CLAUDE.md §11, `docs/lot6-plan-comptes.md`,
+typage, pas compter globalement (`docs/lots/06-comptes/decisions.md`,
+`docs/lots/06-comptes/plan.md`,
 risques). La comptabilité du stock est reformulée par compte : la somme des
 exemplaires réels alloués par les decks vivants **de ce compte** ne dépasse pas
 `quantity_owned` de ce compte — jamais les decks d'un autre compte dans la
@@ -215,7 +216,7 @@ def delete_copy(
     exemplaire réel.
 
     Depuis le Lot 4b
-    (piste A1, `docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`),
+    (piste A1, `docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`),
     une ligne de deck peut exister sans entrée de collection (ligne
     tout-proxy) : la seule
     présence d'une ligne référençant cette clé ne suffit plus à refuser la
@@ -256,7 +257,7 @@ def deposit_bundle(
     bundle = catalog.get_bundle(db, bundle_id)
     # Chaque carte est rangée sous l'extension du produit (Lot 4) : toute
     # occurrence `precon` d'un produit désigne une impression de cette
-    # extension (vérifié sur le catalogue, cf. docs/lot4-plan-inventaire.md).
+    # extension (vérifié sur le catalogue, cf. docs/lots/04-inventaire/plan.md).
     card_set_id = bundle.card_set_id
     contents = catalog.bundle_contents(db, bundle_id)
     if not contents:

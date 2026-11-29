@@ -67,7 +67,8 @@ def applied_creation(
     ce compte et, si `kind` est donné, pour ce genre de ressource.
 
     Une `client_ref` d'un autre compte ne compte pas : elle se comporte comme
-    une référence inconnue (Lot 6, §11). Sans `kind`, c'est la recherche
+    une référence inconnue (Lot 6, `docs/lots/06-comptes/decisions.md`). Sans `kind`,
+    c'est la recherche
     d'une référence déjà prise, quel que soit son genre : l'index unique
     partiel du journal vaut pour tous les genres à la fois.
     """

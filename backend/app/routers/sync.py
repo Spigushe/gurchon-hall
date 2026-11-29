@@ -3,7 +3,7 @@
 Le router valide le lot (Pydantic : un lot mal formé vaut 422 avant toute
 écriture) et délègue à `app.services.sync`, qui journalise chaque opération et
 rend un verdict par opération. La sémantique est décrite dans `app.schemas.sync`
-et `docs/lot3-sync-contrat.md`.
+et `docs/reference/sync.md`.
 
 Hors 200 et 422 de validation, deux codes sortent d'ici, et ils disent la même
 chose au client offline : **rien n'a été appliqué**, le même lot se renvoie tel
@@ -64,7 +64,7 @@ def sync_operations(
     # La session injectée ne sert qu'à retrouver le moteur : la transaction du
     # lot, exclusive, est ouverte par le service sur sa propre connexion. Le
     # compte est résolu (et la session vérifiée) avant la prise du verrou
-    # d'écriture, jamais pendant le lot (Lot 6, §11).
+    # d'écriture, jamais pendant le lot (Lot 6, `docs/lots/06-comptes/decisions.md`).
     try:
         return sync.apply_batch(db.get_bind(), payload, user.id)
     except WriteLockTimeout as error:

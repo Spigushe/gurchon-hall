@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Règles de comptage du score CRAP (`scripts/crap-report.mjs`, docs/qa-crap.md).
+// Règles de comptage du score CRAP (`scripts/crap-report.mjs`, docs/reference/qa-crap.md).
 // Mêmes cas que `backend/tests/test_crap_report.py` : les deux analyseurs
 // doivent compter de la même façon.
 import ts from "typescript";

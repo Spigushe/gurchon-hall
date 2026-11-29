@@ -21,7 +21,7 @@ import { FRONTEND_DIR } from "./env";
 import { goToAccountDesktop, goToStockDesktop, openAppDesktop } from "../../e2e-desktop-real/support/nav";
 
 /**
- * Scénarios de bout en bout du Lot 12 (`docs/lot12-plan-consolidation.md`,
+ * Scénarios de bout en bout du Lot 12 (`docs/lots/12-consolidation/plan.md`,
  * « Tests attendus (E) »), écrits une fois pour les deux largeurs : session
  * fermée depuis un autre appareil, mot de passe changé sur un autre appareil,
  * export du compte, mise à jour en mode `prompt`. Les specs

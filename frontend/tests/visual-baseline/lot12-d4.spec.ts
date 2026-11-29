@@ -10,7 +10,7 @@ import { openAppDesktop } from "../e2e-desktop-real/support/nav";
 
 /**
  * Captures avant et après des deux corrections CSS du Lot 12 (étape D4,
- * `docs/lot12-plan-consolidation.md`) : le champ « Nom du deck »
+ * `docs/lots/12-consolidation/plan.md`) : le champ « Nom du deck »
  * (`.underline-field`), « Se reconnecter → » (`.btn-ghost`), « Effacer les
  * filtres » du bilan (`.btn-ghost`, feuille du mobile seulement) et
  * « Abandonner » (`.chip-action--text`), à 390 et 1440 px.

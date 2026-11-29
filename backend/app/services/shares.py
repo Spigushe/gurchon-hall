@@ -1,4 +1,4 @@
-"""Liens publics vers une decklist (Lot 13, `docs/lot13-plan-partage.md`, A3).
+"""Liens publics vers une decklist (Lot 13, `docs/lots/13-partage/plan.md`, A3).
 
 Un lien désigne un deck par un jeton de huit caractères (P3), vivant (la page
 montre le deck au moment de la lecture) ou figé (la page montre la liste copiée
@@ -79,7 +79,7 @@ def pick_token() -> str:
 
 def _get_deck(db: Session, user_id: int, deck_id: int) -> Deck:
     """Un deck du compte, supprimé compris ; 404 sinon, même message que
-    `decks._get_deck` (§11, Lot 6)."""
+    `decks._get_deck` (`docs/lots/06-comptes/decisions.md`)."""
     deck = db.get(Deck, deck_id)
     if deck is None or deck.user_id != user_id:
         raise NotFoundError(f"Deck {deck_id} introuvable.")

@@ -1,4 +1,4 @@
-"""Comptes et sessions (Lot 6, `docs/lot6-plan-comptes.md`).
+"""Comptes et sessions (Lot 6, `docs/lots/06-comptes/plan.md`).
 
 Deux tables, et c'est tout ce que le pilote demande pour sortir du
 mono-utilisateur :
@@ -64,7 +64,7 @@ TOKEN_HASH_LENGTH = 64
 SESSION_LIFETIME = timedelta(days=14)
 """Durée initiale d'une session par défaut, et durée sans usage au bout de
 laquelle elle expire (Lot 12, P10 et A10 de
-`docs/lot12-plan-consolidation.md`).
+`docs/lots/12-consolidation/plan.md`).
 
 Au Lot 6 (D1, P3), c'était une échéance **fixe**, jamais repoussée. Depuis le
 Lot 12, l'usage la prolonge au plus une fois par jour, jusqu'à un plafond
@@ -91,9 +91,10 @@ class UserAccount(Base, TimestampMixin):
     cette forme. `username`, lui, garde la casse saisie : c'est un nom affiché,
     et son unicité est sensible à la casse comme chez Barrin.
 
-    `display_name` (v1.2.2, R19, A9 de `docs/v1.2.2-plan.md`) est le nom que
-    l'utilisateur choisit pour signer sa ligne dans un compte-rendu de tournoi,
-    figé dans l'instantané de chaque version (`ReportSnapshot.my_display_name`).
+    `display_name` (v1.2.2, R19, A9 de `docs/lots/13c-retours-usage/plan.md`) est
+    le nom que l'utilisateur choisit pour signer sa ligne dans un compte-rendu de
+    tournoi, figé dans l'instantané de chaque version
+    (`ReportSnapshot.my_display_name`).
     Nullable, ni unique ni indexé ; jamais blanc, le schéma d'entrée rognant la
     saisie et faisant d'une saisie vide un NULL. Ce n'est pas le « Moi » du
     carnet, joueur renommable du Lot 7.
@@ -137,7 +138,7 @@ class AuthSession(Base):
     compte et par le script de gestion des comptes.
 
     Deux colonnes du Lot 12 (R15, P1 et A2 de
-    `docs/lot12-plan-consolidation.md`), nullables, pour reconnaître une
+    `docs/lots/12-consolidation/plan.md`), nullables, pour reconnaître une
     session dans la liste de l'écran Compte :
 
     * `user_agent`, l'en-tête `User-Agent` de la connexion ou de l'inscription

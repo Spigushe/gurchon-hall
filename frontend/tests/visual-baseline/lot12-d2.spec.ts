@@ -7,10 +7,10 @@ import { FRONTEND_DIR } from "../e2e-real/support/env";
 import { openAppDesktop } from "../e2e-desktop-real/support/nav";
 
 /**
- * Captures de l'étape D2 du Lot 12 (`docs/lot12-plan-consolidation.md`) :
+ * Captures de l'étape D2 du Lot 12 (`docs/lots/12-consolidation/plan.md`) :
  * bandeau « nouvelle version », légende `?` et « Catalogue en cours de
  * chargement », à 390 et 1440 px, contre un vrai back : à comparer au handoff
- * (`docs/design-handoff/LOT12.md`, 1b-72 à 1b-78, d44 à d49).
+ * (`docs/lots/12-consolidation/handoff/LOT12.md`, 1b-72 à 1b-78, d44 à d49).
  *
  * Le bandeau vient d'une vraie mise à jour : `dist-real/sw.js` est réécrit
  * d'une ligne le temps que la page demande une vérification ; la nouvelle

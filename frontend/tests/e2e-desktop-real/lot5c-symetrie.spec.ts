@@ -4,7 +4,7 @@ import { goToDecksDesktop, goToStockDesktop, goToSyncDesktop, openAppDesktop } f
 
 /**
  * Lot 5c (symétrie mobile / bureau) : les écarts « mobile vers bureau » et les
- * décisions D1 à D3 (`docs/lot5c-plan-design.md`), vérifiés à 1440 px contre le
+ * décisions D1 à D3 (`docs/lots/05c-symetrie/plan.md`), vérifiés à 1440 px contre le
  * vrai back. Les écarts « bureau vers mobile » sont dans
  * `tests/e2e-real/lot5c-symetrie.spec.ts`.
  */

@@ -13,7 +13,7 @@ ce dépôt.
 > l'intention d'origine ; leur contenu technique (montée de version sur une base
 > en service, magasin de détails) vaut toujours pour gurchon.
 
-Le contrat côté serveur est décrit dans `docs/lot3-sync-contrat.md`. Ce fichier
+Le contrat côté serveur est décrit dans `docs/reference/sync.md`. Ce fichier
 ne le répète pas : il dit comment la couche client le tient.
 
 ## Organisation
@@ -91,7 +91,7 @@ suit le même protocole, rien d'autre n'est à écrire dans `core/`.
 - `vtes/languages.ts` : le repli sur `XX`.
 - `vtes/runtime.ts` : `createVtesOffline()`, qui assemble base, file, moteur et
   actions, et expose `purge()` (Lot 6).
-- `vtes/account.ts` : identité locale d'un compte — `dbNameForAccount`,
+- `vtes/account.ts` : identité locale d'un compte : `dbNameForAccount`,
   `saveLocalAccount`/`readLocalAccount` (copie du dernier `GET /moi` dans la
   base du compte), `rememberActiveAccountId`/`readActiveAccountId`/
   `forgetActiveAccountId` (pointeur hors base, cf. « Multi-compte » plus bas).
@@ -287,7 +287,7 @@ référence vers `deck_id` est dans la table `refs`, qui survit aux redémarrage
 ## Multi-compte et pause d'authentification (Lot 6)
 
 Le pilote sort du mono-utilisateur : une session côté serveur (cookie `HttpOnly`,
-14 jours fixes, `docs/lot6-plan-comptes.md`), un compte par donnée privée. Ce que la
+14 jours fixes, `docs/lots/06-comptes/plan.md`), un compte par donnée privée. Ce que la
 couche offline en tient, dans l'ordre où l'étape D (écrans, hors de ce paquet) en a
 besoin.
 
@@ -307,7 +307,7 @@ une **pause**, pas comme une panne transitoire :
 - **aucun nouvel essai automatique** tant que la pause tient : ni l'événement `online`,
   ni le retour au premier plan, ni une nouvelle saisie ne relancent l'envoi (ils le
   feraient tourner en boucle contre le même 401, en silence). Un `flush()` **manuel**
-  tente quand même, comme hors ligne — un attribut d'appel explicite, pas d'un
+  tente quand même, comme hors ligne. C'est un attribut d'appel explicite, pas d'un
   déclencheur automatique.
 
 `engine.getStatus().authRequired` (donc `useSyncStatus().authRequired`, déjà généralisé)
@@ -320,7 +320,7 @@ fois la reconnexion (`POST /connexion`) confirmée.
 
 `vtes/refresh.ts` distingue le même cas sur un `GET` : `unwrap()` lève `RefreshAuthError`
 (sous-classe de l'erreur de lecture ordinaire) sur un 401, et `runtime.ts` la convertit en
-`RefreshReport.authRequired = true` plutôt que de l'ajouter à `errors` — le miroir
+`RefreshReport.authRequired = true` plutôt que de l'ajouter à `errors` : le miroir
 concerné n'a pas bougé (l'écriture n'a lieu qu'après avoir tout lu avec succès), ce n'est
 donc ni une perte de données ni une erreur de lecture au sens où `CatalogProvider` et le
 reste de l'UI l'affichent aujourd'hui (voir « Point ouvert pour l'étape D » ci-dessous).
@@ -350,7 +350,7 @@ consomment, pas relus pour leur propre compte.
   dbName })` l'utilise directement (l'option existait déjà, elle n'attendait que d'être
   branchée à un nom par compte).
 - `saveLocalAccount(db, account)` / `readLocalAccount(db)` : copie non secrète du dernier
-  `GET /moi` (`id`, `email`, `username`, `role` — jamais de jeton ni d'empreinte, le
+  `GET /moi` (`id`, `email`, `username`, `role`, jamais de jeton ni d'empreinte : le
   cookie `HttpOnly` n'est ni lisible ni nécessaire ici), écrite **dans la base du
   compte** (table `meta`). Permet d'afficher « connecté en tant que X » hors ligne, sans
   réseau.
@@ -358,9 +358,9 @@ consomment, pas relus pour leur propre compte.
   un pointeur **hors de toute base IndexedDB** (en `localStorage`) vers le compte actif
   sur cet appareil. Nécessaire pour résoudre l'œuf et la poule : `dbName` doit être connu
   *avant* d'ouvrir une base, donc avant de pouvoir y lire quoi que ce soit. Un identifiant
-  de compte n'est pas secret (CLAUDE.md § 11, Lot 6 accepte déjà les identifiants
+  de compte n'est pas secret (`docs/lots/06-comptes/decisions.md` accepte déjà les identifiants
   séquentiels comme oracle mineur). **Décision non dictée mot pour mot par
-  `docs/lot6-plan-comptes.md`** (qui place la copie de `/moi` « dans la base locale »,
+  `docs/lots/06-comptes/plan.md`** (qui place la copie de `/moi` « dans la base locale »,
   sans trancher comment retrouver cette base avant de l'ouvrir) : à valider côté
   orchestrateur/architecte si un autre mécanisme est préféré pour Barrin (ex. lire la
   liste des bases IndexedDB existantes au démarrage plutôt qu'un pointeur `localStorage`).
@@ -388,13 +388,13 @@ if (id !== null) {
 
 `vtes/legacy.ts` :
 
-- `hasPendingLegacyOperations()` : vérification seule, sans effet de bord — y a-t-il, sur
+- `hasPendingLegacyOperations()` : vérification seule, sans effet de bord. Y a-t-il, sur
   cet appareil, une base nommée `gurchon-hall-offline` (`LEGACY_DB_NAME`, l'ancien nom par
   défaut) avec des opérations en attente ? Sert à décider si l'étape D doit proposer la
   confirmation (« Des saisies faites avant les comptes attendent sur cet appareil. Les
   rattacher à `<nom>` ? »).
 - `adoptLegacyDatabase(targetDbName)` : recopie la file, `settled` et les correspondances
-  `client_ref` **sans modification** (mêmes `operation_id`, même corps — donc la même
+  `client_ref` **sans modification** (mêmes `operation_id`, même corps, donc la même
   empreinte d'idempotence qu'avant : un rejeu reste un rejeu) dans la base du compte qui
   vient de se connecter, puis supprime l'ancienne base. Les miroirs ne sont **pas**
   recopiés : `runtime.refresh()` les recharge depuis le serveur. Seul le rang local
@@ -418,8 +418,8 @@ ne fait jamais disparaître de données sans qu'on le lui demande explicitement.
   moteur et ferme la base au passage. Le precache du service worker (coquille de
   l'application) n'est pas concerné et n'est pas touché.
 - **Ordre impératif, à respecter par l'étape D** : appeler `POST /deconnexion` **d'abord**,
-  et n'appeler `purge()` qu'**après** sa réponse — succès ou 401, qui dit que la session
-  était déjà morte côté serveur. Jamais avant : purger la base locale en laissant le
+  et n'appeler `purge()` qu'**après** sa réponse, succès ou 401 (qui dit que la session
+  était déjà morte côté serveur). Jamais avant : purger la base locale en laissant le
   cookie en place donnerait, au retour du réseau, une application « déconnectée » dont une
   éventuelle requête encore en vol partirait sous le compte précédent. `purge()` ne parle
   jamais au serveur de son côté ; c'est à l'appelant de respecter cet ordre.
@@ -452,7 +452,7 @@ ne fait jamais disparaître de données sans qu'on le lui demande explicitement.
 
 ### Pour Barrin
 
-Ce qui doit en sortir réutilisable (voir aussi CLAUDE.md § 11, Lot 6, points
+Ce qui doit en sortir réutilisable (voir aussi `docs/lots/06-comptes/decisions.md`, points
 « Côté client, une base IndexedDB par compte », « 401 = pause du moteur de sync » et
 « Déconnexion : avertir, puis purger sur confirmation ») : la pause sur 401 dans `core/syncEngine.ts` (générique, sans notion de
 compte) ; `dbNameForAccount`/l'option `dbName` pour une base par compte ; la règle
@@ -707,7 +707,7 @@ voie découpés, exigence et disciplines avec leur niveau, types, sectes et titr
 lus par le serveur, texte et texte replié, dates de légalité, noms traduits repliés)
 vit dans `cardDetails`, ajouté en version 6 sans `upgrade`. C'est le patron proposé à
 Barrin : **un miroir qu'on enrichit se double d'un magasin de détails à clé identique,
-ajouté sans migration** — aucune ligne n'est vidée, donc un téléphone qui exécute le
+ajouté sans migration** : aucune ligne n'est vidée, donc un téléphone qui exécute le
 nouveau code pour la première fois hors ligne garde son catalogue, son picker et ses
 libellés.
 
@@ -792,14 +792,14 @@ est de supprimer le magasin dans un cran (`{ stock: null }`) puis de le recréer
 sa nouvelle clé dans le suivant (`db.ts`, `VTES_STORES_V2` puis `VTES_STORES_V3`,
 déclarés en version 3 puis 4). Les deux crans se jouent dans la **même** transaction
 de mise à niveau pour un navigateur qui ouvre la base pour la première fois, et à la
-suite l'un de l'autre pour un navigateur qui a déjà une version antérieure — pas
+suite l'un de l'autre pour un navigateur qui a déjà une version antérieure. Pas
 besoin de prévoir un cas particulier pour l'un ou l'autre. Un magasin dont seule la
 *forme* des lignes change (un champ de plus, comme `cards.cardSetIds` ou
 `decks.proxyAllowed` au Lot 4), sans changement de clé, n'a pas besoin d'être
 supprimé : un `.upgrade()` qui vide la table suffit à écarter les lignes
 incomplètes, le prochain rafraîchissement les recharge dans la forme du contrat.
 
-**Note pour Barrin (D4, `docs/lot4-plan-inventaire.md`).** Un changement de contrat
+**Note pour Barrin (D4, `docs/lots/04-inventaire/plan.md`).** Un changement de contrat
 qui rend **obligatoire** un champ nouveau (ici `card_set_id`) casse toute opération
 restée dans la file d'un client qui n'a pas encore mis à jour son application : le
 serveur la refuse en 422 (champ manquant), et la bissection du moteur l'isole comme

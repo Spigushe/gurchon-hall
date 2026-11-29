@@ -16,7 +16,7 @@ import { registerServiceWorker } from "./offline/registerServiceWorker";
 // s'il existe un compte connu sur cet appareil, ouvre le runtime offline (base
 // IndexedDB, file d'écritures, rejeu vers `POST /sync`) du bon compte le cas
 // échéant, et affiche le mur de connexion sinon. Rien ici n'attend le réseau :
-// le premier rendu ne dépend ni de la file ni de l'API (`docs/lot6-plan-comptes.md`,
+// le premier rendu ne dépend ni de la file ni de l'API (`docs/lots/06-comptes/plan.md`,
 // § P3).
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>

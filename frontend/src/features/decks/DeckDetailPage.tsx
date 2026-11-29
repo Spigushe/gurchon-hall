@@ -239,10 +239,10 @@ function DeckActions({
  * Écart au handoff : le menu overflow (48px, `ph-dots-three`) qui devait porter
  * statut / archivage / renommage est disproportionné pour la portée de ce lot
  * (un seul niveau d'actions, pas de sous-menu) ; ces actions restent des
- * boutons explicites sous la composition, comme au Lot 3 (CLAUDE.md § 11, Lot 5).
+ * boutons explicites sous la composition, comme au Lot 3 (`docs/lots/05-design-mobile/decisions.md`).
  * Seule l'action principale (« Ajouter des cartes ») est une pilule flottante.
  *
- * Bureau (≥ 1024px, Lot 5bis étape 11, `docs/design-handoff/DESKTOP.md`
+ * Bureau (≥ 1024px, Lot 5bis étape 11, `docs/lots/05bis-design-bureau/handoff/DESKTOP.md`
  * « d01 ») : même page, même logique, deux différences de présentation
  * seulement — l'en-tête devient un fil (« ← Decks · Deck actif · #0001 »), et
  * la composition rejoint le picker d'`AddDeckCardForm` (repliable depuis le

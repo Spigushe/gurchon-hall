@@ -18,7 +18,7 @@ import { expect, type Page } from "@playwright/test";
  *
  * Ne remplace jamais une vérification d'authentification réelle : tout
  * scénario qui porte sur la connexion elle-même (identifiants, 401, 429…)
- * appartient à `tests/e2e-real/` (CLAUDE.md §12, Lot 6), contre le vrai back.
+ * appartient à `tests/e2e-real/` (`docs/roadmap.md`, Lot 6), contre le vrai back.
  */
 export const MOCK_ACCOUNT = {
   id: 1,

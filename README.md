@@ -16,8 +16,10 @@ stockage hors ligne.
 
 Le détail complet (objectifs, modèle de données, contrat d'API, décisions,
 agents et skills Claude Code, feuille de route) est dans
-[CLAUDE.md](CLAUDE.md). Les conventions de travail pour les agents sont dans
-[AGENTS.md](AGENTS.md).
+[CLAUDE.md](CLAUDE.md). Les plans de lot, guides et handoffs sont indexés dans
+[docs/README.md](docs/README.md), et ce que contient chaque version est dans
+[docs/CHANGELOG.md](docs/CHANGELOG.md). Les conventions de travail pour les agents sont
+dans [AGENTS.md](AGENTS.md).
 
 Les assistants compatibles MCP peuvent utiliser Primogen, le serveur public de
 KRCG pour les cartes, les règles et leurs rulings. Il est configuré au niveau du
@@ -28,7 +30,7 @@ projet dans [`.mcp.json`](.mcp.json) et n'est pas une dépendance de l'applicati
 Livré jusqu'au Lot 13 et au compte-rendu de tournoi, puis les retours d'usage de
 la v1.2.2 (légalité sans recalcul, produits en liste, notes de table, écran du
 compte-rendu refait, nom à afficher), en ligne depuis le 2026-11-28 (détail et
-limites connues aux §11 et §12 de CLAUDE.md) :
+limites connues dans [docs/CHANGELOG.md](docs/CHANGELOG.md) et `docs/lots/`) :
 
 - catalogue complet importé depuis krcg, avec une recherche hors ligne aux
   filtres de VDB (onglet Chercher) ;
@@ -54,8 +56,8 @@ limites connues aux §11 et §12 de CLAUDE.md) :
 - UI mobile et bureau (design system Nocturne).
 
 La suite (inventaires et classeurs, decks par inventaire, import d'une
-collection VDB, liste des manques) est la feuille de route de la v2, au §12 de
-CLAUDE.md.
+collection VDB, liste des manques) est la feuille de route de la v2, dans
+[docs/roadmap.md](docs/roadmap.md).
 
 ## Installation
 
@@ -205,7 +207,7 @@ ne lance que les tests unitaires des deux couches sous couverture et le
 contrôle du score CRAP : complexité cyclomatique croisée avec la couverture,
 fonction par fonction, seuil 30, comparée aux références de
 `docs/qa-baselines/crap/`. Règles de comptage et politique de la référence
-dans `docs/qa-crap.md`.
+dans `docs/reference/qa-crap.md`.
 
 ## Build et validation d'installabilité PWA
 
@@ -335,9 +337,12 @@ En production, l'unité systemd pose en plus `FORWARDED_ALLOW_IPS=127.0.0.1`
 
 ## Intégration continue
 
-`.github/workflows/ci.yml` définit deux jobs, sur push vers `main` et sur
+`.github/workflows/ci.yml` définit trois jobs, sur push vers `main` et sur
 chaque PR :
 
+- **docs** : `node scripts/check-docs-links.mjs`, qui échoue si un lien relatif
+  d'un fichier Markdown ou un chemin `docs/…` cité quelque part dans le dépôt
+  ne mène à rien (sans installation, Node seul) ;
 - **backend** : `astral-sh/setup-uv` (avec cache), `uv sync --extra dev`,
   `uv run ruff check .`, `uv run coverage run -m pytest` puis le score CRAP
   (`scripts/crap_report.py`), puis
@@ -357,7 +362,7 @@ workflows.
 
 **Coûts Argon2 réduits en CI** : `.github/workflows/ci.yml` positionne
 `ARGON2_MEMORY_COST_KIB=8192` et `ARGON2_TIME_COST=1` au niveau du workflow
-(donc pour les deux jobs, y compris le vrai back lancé par les e2e). Presque
+(donc pour tous les jobs, y compris le vrai back lancé par les e2e). Presque
 tous les tests passent par un hachage Argon2, et à coût plein la suite pytest
 durait plusieurs minutes de plus. Les valeurs choisies restent au-dessus d'un
 minimum dérisoire, pour que le mécanisme soit réellement exercé ; le
@@ -381,7 +386,7 @@ ignoré par git, est à fournir.
   dans `ops/sauvegardes/` (ignoré par git).
 
 Commandes, ordre d'une première mise en service, journaux, restauration d'une
-sauvegarde et retour arrière : [docs/deploiement.md](docs/deploiement.md).
+sauvegarde et retour arrière : [docs/reference/deploiement.md](docs/reference/deploiement.md).
 
 ## Couche offline
 

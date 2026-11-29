@@ -1,6 +1,7 @@
 """Pratique de jeu : joueurs, parties, tournois, participations.
 
-Portée volontairement réduite côté adversaires (CLAUDE.md §11 point 3) : on
+Portée volontairement réduite côté adversaires (`docs/lots/00-02-socle/decisions.md`
+(décision 3)) : on
 suit **mes** parties et **mes** résultats, VP et GW seulement (Lot 7, P7 : ni
 points de tournoi, ni place à la table). `Player` sert surtout à identifier
 « Moi » et, au besoin, à mettre un nom en face d'un siège ; on ne modélise pas

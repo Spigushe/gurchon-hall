@@ -2,7 +2,7 @@
 
 VDB (`vdb.im`, `github.com/smeea/vdb`) est le deckbuilder où l'utilisateur
 construit ses decks. Le Lot 9 en importe un de deux façons
-(`docs/lot9-plan-import-vdb.md`, P1) : une liste (texte, fichier, URL qui
+(`docs/lots/09-import-vdb/plan.md`, P1) : une liste (texte, fichier, URL qui
 porte la liste) se lit et s'apparie dans le navigateur, hors ligne, sans rien
 demander au serveur ; l'**adresse d'un deck** (`vdb.im/decks/<id>`) se lit par
 le serveur, en ligne, à `GET /vdb/decks/{vdb_deck_id}` (P3, A7). Le serveur

@@ -7,7 +7,7 @@ import { openFilter, openFilterSheet, searchRowIds, toggleChip } from "./support
 
 /**
  * Parité de la recherche, en ligne (`GET ?q=` du vrai back) et hors ligne (miroir
- * IndexedDB de l'app, repli `foldText`). CLAUDE.md §11 : « un même texte ne doit
+ * IndexedDB de l'app, repli `foldText`). `docs/lots/00-02-socle/decisions.md` : « un même texte ne doit
  * pas donner des résultats différents en ligne et hors ligne ». Le test vitest
  * `foldText.test.ts` compare le repli à Python point de code par point de code ;
  * celui-ci vérifie la chaîne complète (repli, jokers littéraux, colonne cherchée)

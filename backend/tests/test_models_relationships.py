@@ -333,7 +333,7 @@ def test_raw_sql_delete_of_an_allocated_card_copy_now_succeeds(db, world):
     c'est désormais `services/stock.delete_copy` qui le refuse, et seulement
     si l'entrée est consommée par du réel (`allocated_real(...) > 0`), pas à
     la seule existence d'une ligne
-    (`docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
+    (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
     """
     db.execute(text("DELETE FROM card_copy WHERE language_code = 'EN'"))
     db.commit()

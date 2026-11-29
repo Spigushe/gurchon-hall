@@ -18,7 +18,7 @@ import { FRONTEND_DIR } from "../e2e-real/support/env";
  * Captures de référence mobile (390×844), Lot 5bis étape 0. Pas une suite de
  * non-régression : aucune assertion sur le contenu des images, uniquement
  * `page.screenshot()`. Sert de repère visuel manuel pour le critère « aucune
- * régression mobile » de la fin de lot (`docs/lot5bis-plan-design.md`).
+ * régression mobile » de la fin de lot (`docs/lots/05bis-design-bureau/plan.md`).
  *
  * Un seul test, un seul parcours, pour partager le catalogue téléchargé, la
  * carte en collection et le deck créé entre tous les écrans capturés — refaire

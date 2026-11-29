@@ -16,7 +16,7 @@ import { openAppAt } from "../e2e-real/support/play";
 
 /**
  * Captures des exports `TEXT` / `TWD` / `JOL` / `LACKEY` (D1) et de l'art de
- * l'extension dans la Collection (D4) du Lot 13, `docs/lot13-plan-partage.md`,
+ * l'extension dans la Collection (D4) du Lot 13, `docs/lots/13-partage/plan.md`,
  * à 390 et 1440 px, contre un vrai back.
  *
  * Outil de capture, comme `lot12-d1.spec.ts` : aucune assertion sur les

@@ -2,7 +2,7 @@
 
 Les autres modules de test exercent chaque route sous un seul compte (celui
 qu'ouvre `tests.helpers.login_default_account`). Celui-ci couvre spécifiquement
-les risques énoncés par `docs/lot6-plan-comptes.md` (section « Risques et
+les risques énoncés par `docs/lots/06-comptes/plan.md` (section « Risques et
 points d'attention ») pour le périmètre de l'étape A3 : la comptabilité du
 stock ne doit jamais regarder au-delà du compte courant, un deck d'un autre
 compte doit rester un 404 indistinguable d'un identifiant inconnu, et `/sync`
@@ -43,7 +43,8 @@ def two_accounts(api_client_factory, db):
 
 
 # --------------------------------------------------------------------------
-# Comptabilité du stock (risque principal du lot, §11 / brief Lot 6)
+# Comptabilité du stock (risque principal du lot, `docs/lots/06-comptes/decisions.md` /
+# brief Lot 6)
 # --------------------------------------------------------------------------
 
 
@@ -250,7 +251,8 @@ def test_sync_client_ref_of_another_account_is_unresolved(two_accounts):
 
 
 # --------------------------------------------------------------------------
-# Ordre des contrôles : l'authentification d'abord, toujours (§11, Lot 6)
+# Ordre des contrôles : l'authentification d'abord, toujours
+# (`docs/lots/06-comptes/decisions.md`)
 # --------------------------------------------------------------------------
 
 
@@ -265,7 +267,8 @@ def test_unauthenticated_request_on_a_nonexistent_resource_is_401_not_404(api):
 
 def test_unauthenticated_sync_applies_and_journals_nothing(api, db):
     """Un 401 sur `/sync` doit être constaté **avant** toute écriture : la
-    session est vérifiée une fois, avant la prise du verrou (§11). Rien ne
+    session est vérifiée une fois, avant la prise du verrou
+    (`docs/lots/06-comptes/decisions.md`). Rien ne
     doit être appliqué ni journalisé, pour que le lot se renvoie à l'identique
     après reconnexion."""
     response = api.post(

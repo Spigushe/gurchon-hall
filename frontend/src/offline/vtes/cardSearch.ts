@@ -11,7 +11,7 @@ import type { CardCategory } from "./types";
  * qu'une frappe ne parcourt jamais la base. `context` porte ce qui ne vient pas
  * du catalogue : cartes possédées, cartes du deck choisi, date d'évaluation.
  *
- * Une fonction par filtre de P1 (`docs/lot-chercher-plan.md`), qui rend `null`
+ * Une fonction par filtre de P1 (`docs/lots/07b-chercher/plan.md`), qui rend `null`
  * quand le critère est inactif ; une fonction courte les compose en ET. Pas de
  * `switch` sur les clés : chaque mode est une petite fonction rangée dans une
  * table.

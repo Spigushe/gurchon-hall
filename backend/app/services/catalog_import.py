@@ -1,4 +1,5 @@
-"""Import rejouable du catalogue krcg (CLAUDE.md §11, décision 1).
+"""Import rejouable du catalogue krcg (`docs/lots/00-02-socle/decisions.md`, décision
+1).
 
 Deux sources depuis le lot Chercher (P15, amendement de la décision 1) :
 
@@ -37,7 +38,8 @@ jour au rejeu. La liste krcg paraît après la sortie commerciale : la règle
 s'applique telle quelle (carte pas encore légale = deck illégal), et une carte
 sans date est tenue pour légale.
 
-Non importés par choix (§11) : `rulings`, `name_variants`, `variants`, `formats`.
+Non importés par choix (`docs/lots/00-02-socle/decisions.md`) : `rulings`,
+`name_variants`, `variants`, `formats`.
 
 La logique est pure vis-à-vis du réseau : `import_catalog` reçoit les données
 déjà parsées (facile à tester contre un fixture) ; `fetch_krcg_sources` et
@@ -626,7 +628,8 @@ def _sync_printings(
     if kept:
         # Des impressions réelles existent. Une éventuelle impression tampon
         # posée par un import précédent (D2b) n'a alors plus lieu d'être — la
-        # seule suppression que l'import s'autorise (§11), limitée à ce qu'il
+        # seule suppression que l'import s'autorise
+        # (`docs/lots/00-02-socle/decisions.md`), limitée à ce qu'il
         # a lui-même fabriqué — sauf si le stock la référence encore : dans ce
         # cas on la garde et on signale la carte « à réattribuer » (D2c).
         placeholder = next(
@@ -635,7 +638,7 @@ def _sync_printings(
         )
         if placeholder is not None:
             # Depuis le Lot 4b (piste A1,
-            # `docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`),
+            # `docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`),
             # une ligne de deck peut référencer une impression sans
             # passer par une entrée de collection (ligne tout-proxy, `card_copy`
             # absente) : la compter aussi, sinon l'import supprimerait une

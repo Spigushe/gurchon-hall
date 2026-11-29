@@ -17,7 +17,8 @@ class LanguageRead(ReadModel):
     """Une langue d'exemplaire.
 
     Liste ouverte servie par l'API plutôt que codée en dur dans le front : le
-    jeu exact des langues reste à confirmer (CLAUDE.md §11 point 2), et une
+    jeu exact des langues reste à confirmer (`docs/lots/00-02-socle/decisions.md`
+    (décision 2)), et une
     langue ajoutée en base doit apparaître dans l'UI sans redéploiement.
     """
 

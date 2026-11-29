@@ -1,45 +1,25 @@
 # AGENTS.md
 
-This repository is the VtES tracking app and PWA pilot described in [CLAUDE.md](CLAUDE.md). Treat that file as the source of truth for project goals, architecture, and constraints.
+This repository is the VtES practice tracker (an offline-first PWA) described in
+[CLAUDE.md](CLAUDE.md), which is the source of truth for goals, architecture,
+rules, decisions and the roadmap. Current status and delivered lots are kept there
+and in [docs/README.md](docs/README.md), not in this file.
 
-## Priorities
+## Where things are
 
-- Keep the offline-first PWA objective as the first-class technical priority.
-- Treat the VtES domain as a real use case, but not at the expense of reusable offline/sync patterns for Barrin.
-- Prefer a contract-first workflow: API schema changes must be defined before implementation.
+- [CLAUDE.md](CLAUDE.md): project brief, commands, conventions and pitfalls; it points to the rest.
+- [docs/roadmap.md](docs/roadmap.md), [docs/CHANGELOG.md](docs/CHANGELOG.md): roadmap and released versions.
+- `docs/reference/`: current rules, data model, API contract, routes and `/sync`; `docs/lots/<lot>/decisions.md`: decisions of each lot.
+- [docs/README.md](docs/README.md): index of plans, reference documents, design handoffs and incidents, each with its status.
+- `.claude/agents/` and `.claude/skills/`: specialised agents and playbooks.
+- `backend/`, `frontend/`, `contracts/`, `scripts/`, `ops/`: see CLAUDE.md §4.
 
-## Project structure
+## Durable conventions
 
-- [CLAUDE.md](CLAUDE.md) — authoritative project brief, roadmap, architecture, and rules.
-- [README.md](README.md) — top-level project entry point.
-- .claude/agents/ — specialized agent definitions for orchestration, backend, frontend, PWA, QA, and deployment.
-- .claude/skills/ — reusable operational playbooks for the project.
-- backend/ — FastAPI app, SQLAlchemy models, Alembic migrations, and pytest tests.
-- frontend/ — React + TypeScript + Vite app, PWA assets, the reusable offline package (`src/offline/`), and vitest/Playwright tests.
-- contracts/ — generated OpenAPI contract used as the shared API source of truth.
-- docs/ — per-lot plans and briefs, design handoffs, incident notes, and the deployment note.
-- scripts/ — single tooling entry point (`run.ps1` / `run.sh` with `install`, `test`, `crap`, `build`, `dev`) and the PWA installability check.
-
-## Working conventions
-
-- Follow the project stack in [CLAUDE.md](CLAUDE.md): React + TypeScript + Vite, FastAPI + Pydantic v2, SQLAlchemy 2.0, Alembic, SQLite, and Dexie/IndexedDB for offline storage.
-- Respect the contract-first rule: design or update schemas before backend/frontend implementation.
-- Keep the PWA work grounded in real installability checks and offline/sync behavior rather than a generic "works in dev" assumption.
-- Do not treat VtES rules labeled as [à confirmer] as established facts; they need explicit verification before turning into hard logic.
-- Keep the monorepo layout and task ordering aligned with the roadmap in [CLAUDE.md](CLAUDE.md) §12. Lots 0 to 6 are delivered (skeleton and PWA, contract and model, CRUD, offline sync, inventory by printing, mobile and desktop design, accounts); games and tournaments (Lot 7) come next.
-- Since Lot 6, every private resource belongs to an account: new routes take the current user from the session, scope every query by it, and answer 404 (never 403) for another account's resource.
-
-## When modifying code
-
-- Check [CLAUDE.md](CLAUDE.md) before making architectural decisions.
-- Prefer the specialized agent context in .claude/agents/ for the relevant layer.
-- Preserve a clear separation between contract, backend, frontend, offline sync, and QA responsibilities.
-- Keep docs and agent-facing guidance concise, factual, and aligned with the project’s existing architecture.
-
-## Quality bar
-
-- Confirm any backend API change is reflected in the OpenAPI contract and generated client types.
-- Validate that offline-write flows remain functional without a network and then sync cleanly when connectivity returns.
-- Cover business rules in tests, especially VtES validation and offline synchronization behavior.
-- Keep the CRAP gate green (`docs/qa-crap.md`): no new function above a CRAP score of 30, no score increase over the baselines in `docs/qa-baselines/crap/`. Fix with tests or by splitting the function, never by editing the baseline without a written justification.
-- Keep changes compatible with the reusable Barrin porting goal.
+- Offline-first is a requirement: every front-end write must work offline, then sync (CLAUDE.md §3, §10).
+- Contract-first: API changes start with the Pydantic schemas and the OpenAPI contract, then the generated TS client.
+- Every private resource belongs to an account: scope every query by the session user and answer 404 (never 403) for another account's resource.
+- No schema change without an Alembic migration.
+- Keep the CRAP gate green ([docs/reference/qa-crap.md](docs/reference/qa-crap.md)): no new function above 30, no score increase over `docs/qa-baselines/crap/`.
+- VtES rules marked [à confirmer] are not established facts.
+- Code in technical English; UI labels and docs in French.

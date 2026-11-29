@@ -1,7 +1,8 @@
 """Schémas du catalogue de cartes.
 
 Le catalogue est **en lecture seule** côté API : il vient de l'import du JSON
-krcg (CLAUDE.md §11 point 1). Pas de `CardCreate` ni de `CardUpdate` — si une
+krcg (`docs/lots/00-02-socle/decisions.md` (décision 1)). Pas de `CardCreate` ni de
+`CardUpdate` — si une
 carte manque, c'est l'import qu'il faut rejouer, pas une saisie manuelle qui
 divergerait de la source.
 """

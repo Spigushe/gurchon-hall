@@ -5,7 +5,8 @@
 imbued, coût « X », prérequis combo/choix, carte bannie, traductions fr/es,
 précons, promos — plus une dixième, synthétique, sans aucune impression, pour
 exercer l'extension tampon du Lot 4, D2b). Le schéma krcg est versionné par un
-mainteneur unique (CLAUDE.md §11) : ce test est ce qui alerte quand il dérive.
+mainteneur unique (`docs/lots/00-02-socle/decisions.md`) : ce test est ce qui alerte
+quand il dérive.
 """
 
 import copy
@@ -246,7 +247,7 @@ def test_replay_creates_no_duplicates(db, krcg):
 def test_replay_keeps_card_set_and_card_printing_identifiers(db, krcg):
     """Lot 4 : le stock référence ces identifiants, un rejeu ne doit pas les
     faire bouger (§ « Les identifiants du catalogue deviennent des
-    références », docs/lot4-plan-inventaire.md)."""
+    références », docs/lots/04-inventaire/plan.md)."""
     import_catalog(db, *krcg)
     card_sets_before = dict(db.execute(select(CardSet.abbrev, CardSet.id)).all())
     printing_key = func.printf(
@@ -320,7 +321,8 @@ def test_placeholder_card_is_kept_and_flagged_to_reassign_when_stock_uses_it(
     db, krcg
 ):
     """La seule suppression que l'import s'autorise reste limitée à ce qu'il
-    a lui-même fabriqué et que rien d'autre ne référence (§11)."""
+    a lui-même fabriqué et que rien d'autre ne référence
+    (`docs/lots/00-02-socle/decisions.md`)."""
     vtes, expansions = krcg
     import_catalog(db, vtes, expansions)
     ghost = card_by_name(db, "Fantome Sans Extension")
@@ -356,7 +358,7 @@ def test_placeholder_card_is_kept_when_an_all_proxy_deck_line_uses_it(db, krcg):
     (`still_used_deck_cards`, `catalog_import.py`), sinon l'import supprimerait
     un tampon encore référencé par `deck_card` et échouerait par
     `IntegrityError` sur la FK `deck_card` -> `card_printing`
-    (`docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
+    (`docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`).
 
     À la différence de `test_placeholder_card_is_kept_and_flagged_to_reassign_
     when_stock_uses_it`, aucune `CardCopy` n'existe : c'est bien la ligne de

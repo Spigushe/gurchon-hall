@@ -1,6 +1,6 @@
 """Écriture en ligne pendant un lot : la limite connue du verrou, figée par des tests.
 
-`docs/lot3-sync-contrat.md` (« Limites connues du verrou ») la décrit : le verrou
+`docs/reference/sync.md` (« Limites connues du verrou ») la décrit : le verrou
 d'écriture ne ferme que la course **entre deux lots**. Les routes en ligne
 (`POST /decks/{id}/cartes`, `PATCH /stock/...`) écrivent sur une session
 ordinaire, sans `serialized_writes` : une écriture faite dans l'interface pendant
@@ -13,7 +13,7 @@ Ces tests **documentent** cette limite, ils ne la corrigent pas (décision du Lo
   `xfail(strict=True)` qui exprime l'invariant voulu (jamais plus d'exemplaires
   alloués que possédés). Il échoue aujourd'hui ; le jour où les routes en ligne
   passent par le verrou, il passera, `strict` le signalera, et la limite sera à
-  retirer du document de contrat et de CLAUDE.md §11 ;
+  retirer du document de contrat et de `docs/lots/03-sync/decisions.md` ;
 * `test_an_online_write_meeting_a_batch_fails_with_a_500_not_a_503` fige l'autre
   face : une route en ligne qui tombe sur le verrou tenu par un lot n'a pas le
   503 + `Retry-After` de `/sync` ; l'erreur du pilote sort telle quelle.
@@ -57,7 +57,7 @@ def api(api, db):
     strict=True,
     reason=(
         "Limite connue du Lot 3 : les routes en ligne écrivent hors du verrou "
-        "d'écriture de /sync (docs/lot3-sync-contrat.md, « Limites connues du "
+        "d'écriture de /sync (docs/reference/sync.md, « Limites connues du "
         "verrou »). Une ligne de deck saisie en ligne peut sur-allouer une entrée "
         "qu'un lot vient de consommer."
     ),

@@ -78,7 +78,8 @@ facultatif de plus.
 
 C'est le point structurant du lot. Un deck créé hors ligne n'a pas d'`id`
 serveur, et il ne peut pas en avoir : son **discriminant est tiré par le
-serveur** (CLAUDE.md §11), donc son identité n'est connue qu'après coup. Le
+serveur** (`docs/lots/00-02-socle/decisions.md`), donc son identité n'est connue
+qu'après coup. Le
 client lui donne alors une référence à lui, un `client_ref` (un UUID, comme
 `operation_id`, jamais réutilisé), que `DeckCreateOperation` porte et que les
 opérations suivantes réemploient via `DeckRef`.
@@ -232,7 +233,8 @@ class DeckCreateOperation(SyncOperationBase):
     `client_ref` est **obligatoire** : sans elle, aucune des opérations
     suivantes de la file ne pourrait désigner le deck, puisque son identifiant
     n'existe pas encore. Le discriminant, lui, reste tiré par le serveur
-    (CLAUDE.md §11) — un client ne le fournit jamais, hors ligne pas plus
+    (`docs/lots/04-inventaire/decisions.md`) — un client ne le fournit jamais, hors
+    ligne pas plus
     qu'en ligne. `data.proxy_allowed` fixe l'autorisation de proxy du deck
     (interdite si omise).
     """

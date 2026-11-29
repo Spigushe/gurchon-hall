@@ -15,7 +15,7 @@ import {
 
 /**
  * Lot 5c (symétrie mobile / bureau) : les écarts « bureau vers mobile » portés
- * par les étapes 2 à 5 (`docs/lot5c-plan-design.md`), vérifiés à 390 px contre
+ * par les étapes 2 à 5 (`docs/lots/05c-symetrie/plan.md`), vérifiés à 390 px contre
  * le vrai back. Ce projet (`real-backend`) tourne à la largeur mobile : les
  * éléments qui n'existaient qu'au bureau doivent y être atteignables sans
  * `isDesktop`.

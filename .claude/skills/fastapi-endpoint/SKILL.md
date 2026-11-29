@@ -1,6 +1,6 @@
 ---
 name: fastapi-endpoint
-description: Pattern d'ajout d'un endpoint FastAPI conforme au contrat — router + schéma Pydantic + service + test, avec injection de session DB et gestion des codes HTTP. À utiliser pour créer ou modifier la logique serveur.
+description: Pattern d'ajout d'un endpoint FastAPI conforme au contrat : router + schéma Pydantic + service + test, avec injection de session DB et gestion des codes HTTP. À utiliser pour créer ou modifier la logique serveur.
 ---
 
 # Endpoint FastAPI

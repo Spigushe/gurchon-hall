@@ -71,7 +71,7 @@ _WRITE_METHODS = {"POST", "PATCH", "DELETE"}
 # Seuil et niveau de compression (lot Chercher, B1). Le niveau 6 est le
 # défaut de zlib. Mesuré sur la lecture complète du catalogue (22 pages de
 # 200), le niveau 9, défaut de Starlette, gagne 1 % en taille (496 Ko contre
-# 501) pour 50 % de temps de compression en plus (docs/lot-chercher-plan.md,
+# 501) pour 50 % de temps de compression en plus (docs/lots/07b-chercher/plan.md,
 # livraison de B1).
 GZIP_MINIMUM_SIZE = 1000
 GZIP_LEVEL = 6
@@ -176,7 +176,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    # Retry-After accompagne les 503 de POST /sync (cf. docs/lot3-sync-contrat.md)
+    # Retry-After accompagne les 503 de POST /sync (cf. docs/reference/sync.md)
     # et les 429 ci-dessus : sans expose_headers, un navigateur cross-origin ne
     # peut pas le lire. Content-Disposition porte le nom du fichier de
     # `GET /moi/export` (Lot 12), que le client reprend pour le téléchargement.

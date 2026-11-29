@@ -7,8 +7,8 @@ import { useSearchPage } from "./useSearchPage";
 /**
  * Chercher (lot Chercher) : recherche dans le miroir local du catalogue, sans
  * appel réseau, avec les filtres de P1, le tri de P9 et la fiche d'une carte
- * (étape D1c ; `docs/lot-chercher-plan.md`, handoff
- * `docs/design-handoff/CHERCHER.md`). Une seule source d'état
+ * (étape D1c ; `docs/lots/07b-chercher/plan.md`, handoff
+ * `docs/lots/07b-chercher/handoff/CHERCHER.md`). Une seule source d'état
  * (`useSearchPage`) pour deux dispositions, choisies par la largeur.
  *
  * `initialQuery` (paramètre `q` du hash) et `deck` (deck cible, P12) ne sont

@@ -129,7 +129,7 @@ def api_client_factory(db_engine):
     `api` suffit à un test à un seul compte : son `TestClient` garde le
     cookie de session posé par `POST /connexion` d'un appel à l'autre, comme
     un navigateur. Un test d'**isolation entre deux comptes** (étape A3,
-    `docs/lot6-plan-comptes.md`) a besoin de deux pots de cookies distincts
+    `docs/lots/06-comptes/plan.md`) a besoin de deux pots de cookies distincts
     sur la même base ; `api_client_factory()` en crée un nouveau à chaque
     appel, sans toucher à `app.dependency_overrides` une deuxième fois (déjà
     posé par cette fixture, idempotent).
