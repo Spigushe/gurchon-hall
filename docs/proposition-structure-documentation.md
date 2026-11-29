@@ -1,6 +1,6 @@
 # Proposition : réorganiser la documentation
 
-> Statut : proposition — principe adopté le 2026-11-28, étapes 1 et 2 faites, étapes 3 à 5 en attente
+> Statut : proposition — principe adopté le 2026-11-28, étapes 1 à 3 faites, étapes 4 et 5 en attente
 > Lot : aucun
 > Voir aussi : [README.md](README.md)
 
@@ -95,6 +95,8 @@ docs/
 │  ├─ 13-partage/
 │  ├─ 13b-compte-rendu/
 │  ├─ v1.2.2/
+│  ├─ hors-lot/               ← corrections hors lot (2026-09-29, 2026-10-01, score CRAP,
+│  │                            v1.1.1), ajouté à l'étape 3
 │  └─ a-venir/                ← inventaires, prendre-au-stock, brief-archon
 ├─ incidents/                 ← ex-issues/ (évite la confusion avec les issues GitHub)
 ├─ design/
@@ -154,7 +156,7 @@ Chaque étape est une PR à part, revue seule, et laisse le dépôt cohérent.
    amendements dispersés au §11, en version « état courant ». C'est l'étape qui
    demande du soin : chaque règle doit être relue contre le code (par exemple
    `vtes_rules.py`, `schemas/`, `migrations/versions/`), pas seulement recopiée.
-3. **Découpage du §11** en `lots/*/decisions.md`, texte recopié tel quel, puis
+3. **Découpage du §11** (*fait le 2026-11-28*, §13) en `lots/*/decisions.md`, texte recopié tel quel, puis
    `CLAUDE.md` allégé (§5) ; création de `docs/CHANGELOG.md`, mentionné dans le
    `README.md` racine, et ajout d'une ligne au changelog dans la checklist de
    `deploiement.md`.
@@ -352,3 +354,30 @@ niveau 6), montée et descente hors ligne de chaque révision. Non vérifié :
 chaque garde de descente rejouée sur une base peuplée, et le détail des codes
 d'erreur ligne par ligne du tableau du §7, repris tel quel (les codes déclarés
 sont dans `routes.md`, tirés du contrat).
+
+## 13. Étape 3, faite le 2026-11-28
+
+- Le §11 de CLAUDE.md est découpé en 18 fichiers `docs/lots/<lot>/decisions.md`,
+  texte recopié tel quel, ligne à ligne (un contrôle du script vérifie que chaque
+  ligne du §11 est allée dans un fichier et un seul). Les quatre corrections hors
+  lot (2026-09-29, 2026-10-01, score CRAP du 2026-11-02, connexion par le nom de la
+  v1.1.1) vont dans `lots/hors-lot/`, dossier que l'arborescence ne prévoyait pas.
+- L'historique de la base de développement, tiré de l'en-tête, va en annexe de
+  `lots/08-analyse/decisions.md`.
+- Le §12 est recopié tel quel dans `docs/roadmap.md`.
+- `docs/CHANGELOG.md` est créé (v1.0.0 à v1.2.2), mentionné dans le `README.md`
+  racine ; `docs/deploiement.md` gagne une section « Après chaque mise en
+  production », qui demande l'entrée du changelog.
+- CLAUDE.md passe de 3410 à environ 400 lignes. Il garde l'état actuel, les
+  commandes, l'avertissement Alembic, le piège du 2026-09-29, les routes clientes,
+  les §1 à §4 et §8 à §10 ; les §5 à §7 sont résumés avec un renvoi à
+  `docs/reference/` ; le §11 dit où sont les décisions et garde sept pièges à
+  connaître avant de coder ; le §12 résume la suite.
+- Agents, skills, `AGENTS.md`, `README.md` et `docs/README.md` pointent vers les
+  nouveaux fichiers.
+
+Laissé pour l'étape 4 : environ 90 fichiers (code, tests, docs) citent encore
+« CLAUDE.md §11 » ou « §12 ». Ces renvois mènent au §11 actuel, qui dit où
+chercher, et la version complète reste au commit `5376a8c`. `contracts/openapi.json`
+et `schema.d.ts` en contiennent aussi, tirés des docstrings : les changer demande
+de régénérer le contrat.

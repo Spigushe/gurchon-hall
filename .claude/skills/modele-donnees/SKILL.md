@@ -53,7 +53,7 @@ référence, catalogue (`card`, `card_printing`, `card_translation`…), collect
   ≥ 12, comptabilité du stock, tournoi mono-deck) : elles vont dans les services
   de validation (skill `regles-vtes`, `services/stock.py`).
 - Pas de trigger SQLite pour simuler une contrainte conditionnelle : invisible à
-  SQLAlchemy et à l'autogénération, et dette de portage pour Barrin (§11).
+  SQLAlchemy et à l'autogénération, et dette de portage pour Barrin (`docs/lots/hors-lot/decisions.md`, 2026-09-29).
 - Tout changement de schéma → migration Alembic (skill `migrations-alembic`),
   jamais de modif directe.
 - Vérifier la syntaxe SQLAlchemy 2.0 contre la doc de la version figée au projet.

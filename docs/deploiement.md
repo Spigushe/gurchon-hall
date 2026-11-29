@@ -285,6 +285,14 @@ Une copie plus ancienne que la release déployée sera refusée au démarrage si
 une migration les sépare : remonter la base (`uv run alembic upgrade head`)
 ou revenir à la release de l'époque.
 
+## Après chaque mise en production
+
+Une fois la release en ligne et vérifiée, dans la PR de clôture : ajouter l'entrée
+de la version en tête de `docs/CHANGELOG.md` (date de mise en production, tag,
+révisions, contenu, lien vers le `decisions.md` du lot), mettre à jour l'état
+actuel en tête de `CLAUDE.md` et le statut du lot dans `docs/roadmap.md` et
+`docs/README.md`.
+
 ## Retour arrière
 
 `-e gurchon_release_tag=<tag>` redéploie une release antérieure. Les
@@ -292,7 +300,7 @@ migrations, elles, ne redescendent pas toutes seules : si la release fautive
 en apportait une, l'ancienne refusera de démarrer contre la base migrée.
 Dans ce cas, restaurer la copie `vtes-avant-deploiement-…` prise juste avant
 le déploiement fautif, puis redéployer l'ancienne release. Plusieurs descentes
-refusent de tourner sur une base peuplée (CLAUDE.md §6), et la restauration
+refusent de tourner sur une base peuplée (`docs/reference/modele-donnees.md`), et la restauration
 est de toute façon plus sûre.
 
 ## À vérifier à la main après la première mise en ligne

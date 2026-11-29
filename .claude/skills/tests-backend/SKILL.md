@@ -30,7 +30,7 @@ description: Tests backend avec pytest — unités, services, conformité au con
 - **Isolation entre comptes** (Lot 6) : toute route privée entre dans
   `test_lot6_authorization_matrix.py` (401 sans session, 404 pour un autre
   compte, isolation de `/sync`).
-- Limites assumées documentées par `xfail(strict=True)` (2 aujourd'hui, §11) :
+- Limites assumées documentées par `xfail(strict=True)` (2 aujourd'hui, décrits dans `docs/lots/00-02-socle/` et `docs/lots/03-sync/`) :
   ne pas les « corriger » en retirant le marqueur.
 
 ## Score CRAP

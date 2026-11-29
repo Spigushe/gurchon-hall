@@ -10,14 +10,15 @@ par trois lignes, `Statut`, `Lot` et `Voir aussi` :
 
 - **référence** : vrai aujourd'hui, mis à jour quand ça change ;
 - **clos** : document d'un lot terminé, figé ; une décision qu'il porte a pu être
-  remplacée depuis (CLAUDE.md §11 fait foi) ;
+  remplacée depuis (les fichiers de `reference/` font foi) ;
 - **en cours**, **livré** : lot ouvert, ou livré mais pas encore clos ;
 - **proposition** : rien n'est décidé, ou seulement en partie ;
 - **pilotage** : feuille de route et réserve d'idées.
 
 La réorganisation en cours (référence, historique, pilotage) est décrite dans
-[`proposition-structure-documentation.md`](proposition-structure-documentation.md) ;
-les fichiers n'ont pas encore été déplacés.
+[`proposition-structure-documentation.md`](proposition-structure-documentation.md).
+Les décisions de chaque lot sont dans `lots/` ; les plans n'y ont pas encore été
+déplacés (étape 4).
 
 ## Référence
 
@@ -33,13 +34,14 @@ les fichiers n'ont pas encore été déplacés.
 | [`design-handoff/README.md`](design-handoff/README.md) | index des handoffs de design et du design system Nocturne |
 | [`../frontend/src/offline/README.md`](../frontend/src/offline/README.md) | couche offline : Dexie, file, moteur de rejeu |
 
-Les §5, §6 et §7 de CLAUDE.md gardent leur texte jusqu'à l'étape 3 de la réorganisation ; les fichiers de `reference/` décrivent l'état courant.
+Les §5, §6 et §7 de CLAUDE.md ne gardent qu'un résumé et renvoient à ces fichiers.
 
 ## Pilotage
 
 | Document | Contenu |
 | --- | --- |
-| CLAUDE.md §12 | feuille de route, fait foi |
+| [`roadmap.md`](roadmap.md) | feuille de route, fait foi |
+| [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v1.2.2 |
 | [`roadmap-v2-proposition.md`](roadmap-v2-proposition.md) | analyse et décisions de la feuille de route de la v2 (clos le 2026-11-17) |
 | [`pistes-evolution.md`](pistes-evolution.md) | idées non décidées |
 
@@ -47,27 +49,29 @@ Les §5, §6 et §7 de CLAUDE.md gardent leur texte jusqu'à l'étape 3 de la r�
 
 | Lot | Version | Documents | Statut |
 | --- | --- | --- | --- |
-| 3 — Offline-first | | [`lot3-sync-contrat.md`](lot3-sync-contrat.md) | clos (état de la fin du Lot 3) |
-| 4 — Inventaire par impression | | [`lot4-plan-inventaire.md`](lot4-plan-inventaire.md) | clos |
-| 4b — Acquisition depuis un deck | | [`lot4b-acquisition-depuis-deck.md`](lot4b-acquisition-depuis-deck.md) | clos |
-| 5 — Design mobile | | [`lot5-plan-design.md`](lot5-plan-design.md), [`design-handoff/MOBILE.md`](design-handoff/MOBILE.md) | clos |
-| 5bis — Design bureau | | [`lot5bis-plan-design.md`](lot5bis-plan-design.md), [`design-handoff/DESKTOP.md`](design-handoff/DESKTOP.md) | clos |
-| 5c — Symétrie mobile / bureau | | [`lot5c-plan-design.md`](lot5c-plan-design.md) | clos |
-| 6 — Comptes | | [`lot6-plan-comptes.md`](lot6-plan-comptes.md) | clos |
-| 7 — Parties et tournois | | [`lot7-plan-parties.md`](lot7-plan-parties.md), [`design-handoff/LOT7.md`](design-handoff/LOT7.md) | clos |
-| Chercher | | [`lot-chercher-plan.md`](lot-chercher-plan.md), [`lot-chercher-brief.md`](lot-chercher-brief.md), [`design-handoff/CHERCHER.md`](design-handoff/CHERCHER.md) | clos le 2026-11-06 |
-| Affichage des decks | | [`lot-affichage-decks-plan.md`](lot-affichage-decks-plan.md), [`design-handoff/DECKS.md`](design-handoff/DECKS.md) | clos le 2026-11-07 |
-| 8 — Analyse | | [`lot8-plan-analyse.md`](lot8-plan-analyse.md), [`design-handoff/LOT8.md`](design-handoff/LOT8.md) | clos le 2026-11-13 |
-| 9 — Import VDB | | [`lot9-plan-import-vdb.md`](lot9-plan-import-vdb.md) | clos le 2026-11-17 |
-| 11 — Déploiement | v1.0.0 | [`deploiement.md`](deploiement.md) | référence |
-| 12 — Consolidation | v1.1.0 | [`lot12-plan-consolidation.md`](lot12-plan-consolidation.md), [`design-handoff/LOT12.md`](design-handoff/LOT12.md) | clos le 2026-11-21 |
-| 13 — Partage | v1.2.0 | [`lot13-plan-partage.md`](lot13-plan-partage.md) | clos le 2026-11-23 |
-| Compte-rendu | v1.2.1 | [`lot-compte-rendu-plan.md`](lot-compte-rendu-plan.md), [`design-handoff/COMPTE-RENDU.md`](design-handoff/COMPTE-RENDU.md) | clos le 2026-11-27 |
-| Retours d'usage | v1.2.2 | [`v1.2.2-plan.md`](v1.2.2-plan.md), [`design-handoff/COMPTE-RENDU-ECRAN.md`](design-handoff/COMPTE-RENDU-ECRAN.md) | livré le 2026-11-28 |
+| 3 — Offline-first | | [`lot3-sync-contrat.md`](lot3-sync-contrat.md), [décisions](lots/03-sync/decisions.md) | clos (état de la fin du Lot 3) |
+| 4 — Inventaire par impression | | [`lot4-plan-inventaire.md`](lot4-plan-inventaire.md), [décisions](lots/04-inventaire/decisions.md) | clos |
+| 4b — Acquisition depuis un deck | | [`lot4b-acquisition-depuis-deck.md`](lot4b-acquisition-depuis-deck.md), [décisions](lots/04-inventaire/decisions.md) | clos |
+| 5 — Design mobile | | [`lot5-plan-design.md`](lot5-plan-design.md), [`design-handoff/MOBILE.md`](design-handoff/MOBILE.md), [décisions](lots/05-design-mobile/decisions.md) | clos |
+| 5bis — Design bureau | | [`lot5bis-plan-design.md`](lot5bis-plan-design.md), [`design-handoff/DESKTOP.md`](design-handoff/DESKTOP.md), [décisions](lots/05bis-design-bureau/decisions.md) | clos |
+| 5c — Symétrie mobile / bureau | | [`lot5c-plan-design.md`](lot5c-plan-design.md), [décisions](lots/05c-symetrie/decisions.md) | clos |
+| 6 — Comptes | | [`lot6-plan-comptes.md`](lot6-plan-comptes.md), [décisions](lots/06-comptes/decisions.md) | clos |
+| 7 — Parties et tournois | | [`lot7-plan-parties.md`](lot7-plan-parties.md), [`design-handoff/LOT7.md`](design-handoff/LOT7.md), [décisions](lots/07-parties/decisions.md) | clos |
+| Chercher | | [`lot-chercher-plan.md`](lot-chercher-plan.md), [`lot-chercher-brief.md`](lot-chercher-brief.md), [`design-handoff/CHERCHER.md`](design-handoff/CHERCHER.md), [décisions](lots/07b-chercher/decisions.md) | clos le 2026-11-06 |
+| Affichage des decks | | [`lot-affichage-decks-plan.md`](lot-affichage-decks-plan.md), [`design-handoff/DECKS.md`](design-handoff/DECKS.md), [décisions](lots/07c-affichage-decks/decisions.md) | clos le 2026-11-07 |
+| 8 — Analyse | | [`lot8-plan-analyse.md`](lot8-plan-analyse.md), [`design-handoff/LOT8.md`](design-handoff/LOT8.md), [décisions](lots/08-analyse/decisions.md) | clos le 2026-11-13 |
+| 9 — Import VDB | | [`lot9-plan-import-vdb.md`](lot9-plan-import-vdb.md), [décisions](lots/09-import-vdb/decisions.md) | clos le 2026-11-17 |
+| 11 — Déploiement | v1.0.0 | [`deploiement.md`](deploiement.md), [décisions](lots/11-deploiement/decisions.md) | référence |
+| 12 — Consolidation | v1.1.0 | [`lot12-plan-consolidation.md`](lot12-plan-consolidation.md), [`design-handoff/LOT12.md`](design-handoff/LOT12.md), [décisions](lots/12-consolidation/decisions.md) | clos le 2026-11-21 |
+| 13 — Partage | v1.2.0 | [`lot13-plan-partage.md`](lot13-plan-partage.md), [décisions](lots/13-partage/decisions.md) | clos le 2026-11-23 |
+| Compte-rendu | v1.2.1 | [`lot-compte-rendu-plan.md`](lot-compte-rendu-plan.md), [`design-handoff/COMPTE-RENDU.md`](design-handoff/COMPTE-RENDU.md), [décisions](lots/13b-compte-rendu/decisions.md) | clos le 2026-11-27 |
+| Retours d'usage | v1.2.2 | [`v1.2.2-plan.md`](v1.2.2-plan.md), [`design-handoff/COMPTE-RENDU-ECRAN.md`](design-handoff/COMPTE-RENDU-ECRAN.md), [décisions](lots/v1.2.2/decisions.md) | livré le 2026-11-28 |
 
-Les Lots 0 à 2 n'ont pas de document propre (CLAUDE.md §11 et §12). Le Lot 10 a été
+Les Lots 0 à 2 n'ont pas de plan propre ; leurs décisions sont dans
+[`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Le Lot 10 a été
 retiré le 2026-11-17 ; la v1.1.1 (connexion par le nom) est une correction hors lot
-(CLAUDE.md §11).
+([`lots/hors-lot/decisions.md`](lots/hors-lot/decisions.md), avec les autres
+corrections hors lot).
 
 ## À venir
 

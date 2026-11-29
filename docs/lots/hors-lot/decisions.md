@@ -1,0 +1,141 @@
+# Décisions — Corrections et décisions hors lot
+
+> Statut : clos — texte recopié tel quel du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`)
+> Lot : Corrections et décisions hors lot
+> Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
+
+Ce texte est figé : une décision remplacée depuis y reste, avec son « *Amendé* » ou
+son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
+renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
+était au commit `5376a8c`.
+
+Tranchées en correction, hors lot (2026-09-29) — **la ligne de deck se détache de la
+collection**. Diagnostic, pistes écartées et conception dans
+`docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md` (piste « A1 ») ; l'essentiel
+tient en quelques points :
+
+- **Le défaut.** Une ligne de deck entièrement jouée en proxy, pour une carte absente de
+  la collection, était **impossible à écrire** : sans `acquired_quantity`, le serveur
+  répondait « la carte n'est pas en collection » ; avec, la valeur dépassait la borne des
+  exemplaires réels ajoutés, qui vaut zéro pour une telle ligne. Aucune valeur du champ ne
+  passait. Constaté sur 19 opérations refusées du deck « Banu Princes ».
+- **La correction.** `deck_card` ne pointe plus `card_copy` : ses clés étrangères visent
+  `card_printing` (carte + extension, la même contrainte que porte `card_copy`, D2) et
+  `language`. Une ligne qui ne consomme aucun exemplaire réel ne crée et n'exige donc
+  aucune entrée de collection. `DeletedDeckCard` faisait déjà exactement cela depuis le
+  Lot 2 ; le patron était écrit, il restait à l'appliquer aux lignes vivantes.
+- **Piste écartée : l'entrée fantôme à `quantity_owned = 0`.** Elle aurait fait
+  apparaître en collection une carte qu'on ne possède pas, du seul fait qu'un deck la
+  joue en proxy. Écartée aussi l'idée de deux triggers SQLite reproduisant une clé
+  étrangère conditionnelle : du DDL invisible à SQLAlchemy et à l'autogénération
+  Alembic, donc une dette de portage vers Barrin pour un risque déjà couvert.
+- **Ce que la comptabilité du stock y perd, et ce qu'elle n'y perd pas.** L'invariant du
+  §6 tient sans modification : une ligne tout-proxy compte pour 0, et les sommes traitent
+  déjà une clé absente comme une somme vide. En revanche la base ne garantit plus qu'une
+  ligne de deck référence un exemplaire existant — ce sont les services qui le font. La
+  course « suppression d'une entrée pendant l'ajout d'une ligne réelle » devient possible
+  en écriture directe, ce qui élargit une brèche déjà documentée (§11 Lot 3, avec son
+  `xfail`) plutôt que d'en ouvrir une nouvelle ; elle reste fermée pour les lots `/sync`
+  par le verrou d'écriture.
+- **Deux conséquences à connaître.** `deck_card` devient un second endroit où vivent des
+  triplets carte × langue × extension sans entrée de collection, à côté de
+  `deleted_deck_card`. Et il n'existe plus de vue transversale « les cartes que je joue en
+  proxy » : plus aucune ligne de collection à filtrer pour ça, il faudrait une lecture
+  dérivée si le besoin se confirme.
+- **Migration.** Septième révision, `f3a91c47b2de`, sur `deck_card` seule : aucune
+  conversion, aucune garde de vacuité, applicable sur une base peuplée (§6). La table est
+  renommée puis recréée à la main plutôt que passée au mode batch d'Alembic : celui-ci
+  recopie les contraintes dans un ordre qui change d'un processus à l'autre, ce qui
+  rendrait un aller-retour comparé au texte près vert une fois sur deux (mesuré). Effet
+  de bord bienvenu : la montée se rend hors ligne, ce qu'aucune révision depuis la
+  première ne savait faire.
+
+Tranchées en correction, hors lot (2026-10-01) — **un refus visant un deck supprimé
+depuis**. Diagnostic et scénario dans
+`docs/issues/2026-10-01-deck-inconnu-apres-suppression.md` :
+
+- **Le refus était légitime, le libellé fautif.** La ligne avait été refusée pour une
+  raison sans lien avec la suppression (exemplaires insuffisants, un autre appareil
+  ayant réservé l'exemplaire pendant la coupure). Le lot part dans l'ordre de saisie,
+  sans réordonnancement ni fusion : les lignes valides passent avant la suppression. Un
+  renvoi après la suppression est refusé en `conflict`, comme `POST /decks/{id}/cartes`
+  sur un deck supprimé l'aurait été en ligne (409). Aucun changement de contrat ni de
+  backend.
+- **« Deck deck inconnu » était un défaut d'assemblage côté client**
+  (`frontend/src/features/sync/useOperationLabels.ts`) : un deck créé hors ligne, puis
+  supprimé, n'est plus dans le miroir et sa création, appliquée, n'est plus en file ; il
+  ne reste qu'une `client_ref`, et le repli « deck inconnu » était préfixé par « Deck ».
+  Le libellé devient « Deck introuvable localement (supprimé ?) : … ». Le miroir ne
+  garde pas les decks supprimés, donc le nom exact n'est pas retrouvable.
+- **Pas de purge de la file à la suppression d'un deck.** Retirer les lignes d'un deck
+  qu'on supprime réécrirait la file et contredirait « la file fait foi » ; c'est inutile
+  de surcroît, puisque l'ordre de saisie fait déjà passer les lignes valides. Une ligne
+  refusée se règle par « Abandonner » sur l'écran Synchronisation.
+- **Piste non retenue, possible plus tard** : masquer « Renvoyer tel quel » quand le deck
+  visé est connu comme supprimé. Le renvoi est inoffensif (refus de même nature), donc
+  pas prioritaire.
+
+Tranchées hors lot (2026-11-02, pendant le Lot 7) — **score CRAP**. Règles complètes dans
+`docs/qa-crap.md` :
+
+- **Métrique et seuil.** CRAP = comp² × (1 − cov)³ + comp, par fonction, seuil 30
+  (strictement au-dessus = en défaut), celui de crap4j. Une fonction de complexité 31
+  reste en défaut même couverte à 100 % : seul un découpage la corrige.
+- **Deux analyseurs écrits dans le dépôt, pas d'outil tiers.** `backend/scripts/crap_report.py`
+  (module `ast`) et `frontend/scripts/crap-report.mjs` (compilateur TypeScript déjà
+  installé) appliquent le même barème McCabe, testé par deux suites miroirs
+  (`backend/tests/test_crap_report.py`, `frontend/tests/unit/crapReport.test.ts`). radon,
+  lizard ou la règle `complexity` d'ESLint auraient compté différemment d'une couche à
+  l'autre (ESLint compte `?.` et les valeurs par défaut), et aucun ne croise la
+  couverture. Ne comptent pas : `?.`, valeurs par défaut, décorateurs ; une fonction
+  imbriquée est mesurée à part.
+- **Couverture en lignes, vitest seul côté front.** Deux dépendances de développement
+  ajoutées : `coverage` (7.17, `[tool.coverage.run] source = ["app"]`) et
+  `@vitest/coverage-v8` (5.0.3, même version que vitest, qu'il exige). La ligne `def` est
+  retirée de la couverture d'une fonction Python, coverage.py la marquant exécutée à
+  l'import. Les e2e Playwright n'entrent pas dans la mesure.
+- **Cliquet plutôt que seuil sec.** Les références `docs/qa-baselines/crap/backend.json`
+  et `frontend.json` listent les fonctions déjà au-dessus de 30 : le contrôle échoue
+  sur une fonction nouvelle ou un score en hausse, et signale une entrée qui a baissé
+  pour qu'on resserre la référence. Désignation par fichier et nom qualifié, jamais par
+  ligne. État de départ : back, 305 fonctions et aucune au-dessus de 30 (pire 21), donc
+  une référence vide ; front, 1439 fonctions dont 13 au-dessus de 30 (pire 159,5,
+  `describeOperation`), deux seulement corrigibles par des tests, les onze autres
+  dépassant 30 en complexité seule. Les 13 ont été résorbées le même jour, par
+  découpage (tables par type d'opération, sous-composants au DOM inchangé) et par des
+  tests (`collectionCorrection.ts`) : les deux références sont vides.
+- **Intégration.** pytest et vitest passent sous couverture dans `run.ps1 test` /
+  `run.sh test` et dans les deux jobs de la CI, chacun suivi du contrôle ; une
+  sous-commande `crap` ne fait que cela. L'agent `qa-tests` est propriétaire du score,
+  des références et des deux analyseurs ; les découpages reviennent aux agents de
+  couche.
+- **Durée.** Surcoût mesuré sur le poste de développement le 2026-11-02, coûts Argon2
+  abaissés comme en CI : pytest 712 s sans couverture contre 701 s avec (écart dans le
+  bruit, coverage.py passant par `sys.monitoring` sous Python 3.14) ; vitest 179 s
+  contre 191 s (+7 %). Deux passages successifs de vitest sous couverture donnent les
+  mêmes scores, donc pas de contrôle instable à craindre de ce côté.
+
+Tranchées en correction, hors lot (2026-11-21, branche `fix/mot-de-passe-saisie`,
+partie de `main` après la v1.1.0) — **saisie du mot de passe et connexion par le
+nom** :
+
+- **Bouton « Afficher le mot de passe »** sur chaque champ de mot de passe
+  (connexion, inscription, changement), un par champ (`PasswordInput`,
+  `aria-pressed`, type `button`).
+- **Règles cochées à l'inscription**, comme au changement de mot de passe
+  (`PasswordRulesList`, sur `passwordRules.ts`) ; « Créer un compte » attend
+  qu'elles soient toutes remplies, le serveur restant juge. Revient sur le
+  Lot 6, qui affichait la règle en aide sans l'appliquer côté client.
+- **Connexion par l'adresse ou le nom d'utilisateur**, dans un seul champ :
+  `UserLogIn.identifier`, `email` gardé et marqué obsolète, si bien qu'une
+  coquille v1.1.0 en cache se connecte encore. Une saisie avec « @ » est une
+  adresse (même normalisation que l'inscription), sinon un nom : à la casse
+  près, puis sans la casse s'il ne désigne qu'un compte (« Alice » et « alice »
+  pouvant coexister, seule la forme exacte connecte alors). Une forme invalide
+  rend le 401 commun, pas un 422, et passe par `dummy_verify`. Contrat toujours à
+  57 opérations ; tests dans `backend/tests/test_login_identifier.py` et
+  `frontend/tests/unit/features/auth/authForms.test.tsx`.
+- **En production depuis le 2026-11-21**, release complète v1.1.1 sur `c954d51`.
+  Les versions n'avaient pas été montées : `/health` et le pied de l'écran Compte
+  disent encore 1.1.0. La v1.2.0 remet tag et version d'accord (*fait le
+  2026-11-22* : « Application 1.2.0 · Serveur 1.2.0 » en production).

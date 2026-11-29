@@ -1,0 +1,91 @@
+# Journal des versions
+
+> Statut : pilotage, une entrée par mise en production (checklist de [deploiement.md](deploiement.md))
+> Lot : tous, depuis la v1.0.0
+> Voir aussi : [roadmap.md](roadmap.md), [lots/](README.md), releases GitHub (`Spigushe/gurchon-hall`)
+
+Une version par entrée, la plus récente en tête. La date est celle de la mise en
+production ; la release GitHub porte sa propre date de publication, parfois le
+lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
+version est dans les notes de sa release et dans le `decisions.md` du lot.
+
+## v1.2.2, 2026-11-28
+
+Retours d'usage, PR #78, tag sur `e68a3a7`. Révisions R18 et R19.
+
+- La légalité d'un deck se relit d'elle-même, sans clic ni touche `R` (issue #72) ;
+  une seule pastille « Légal » / « Illégal », motifs au survol ou au toucher.
+- « Verser un produit » choisit dans une liste groupée par extension (issue #73).
+- Une note par ligne de la table d'une partie, la mienne comprise, et la case
+  « Inclure mes notes de table » du compte-rendu, cochée par défaut.
+- Écran du compte-rendu refait (panneau au bureau, feuille Réglages au téléphone).
+- Nom à afficher dans les comptes-rendus, réglé dans l'écran Compte (`PATCH /moi`),
+  repris dans l'export du compte sans changer `format_version`.
+- Mises à jour Dependabot #75, #76 et #77.
+
+Décisions : [lots/v1.2.2/decisions.md](lots/v1.2.2/decisions.md). Les issues #72 et
+#73 ont été fermées à la mise en production.
+
+## v1.2.1, 2026-11-26
+
+Compte-rendu de tournoi et issue #71, PR #74, tag sur `a9573ea`. Révision R17.
+
+- Compte-rendu d'un tournoi (issue #68, sans ses commentaires) : trame fixe nourrie
+  par les notes, aperçu hors ligne, versions coupées par le serveur, lien public
+  toujours vivant, PDF par l'impression de la page.
+- Image d'une carte au survol ou au toucher d'une ligne sur une liste partagée
+  (issue #71).
+- Toutes les decklists suivent l'ordre des types de bibliothèque de VDB.
+- Export du compte en `format_version` 3.
+
+Décisions : [lots/13b-compte-rendu/decisions.md](lots/13b-compte-rendu/decisions.md).
+
+## v1.2.0, 2026-11-22
+
+Lot 13, partage, tag sur `2b26ab1`. Révision R16.
+
+- Lien public vers une decklist, vivant ou figé, lu sans compte sur `#/liste/<jeton>`,
+  révoqué seulement par une purge.
+- Depuis la page publique : export, « Réviser », « Dupliquer » et « Comparer ».
+- Export aux formats `TWD`, `JOL` et `LACKEY` de VDB ; art de l'extension dans la
+  Collection.
+- Correctif de la purge d'une sélection trouvé sur le staging (PR #70).
+
+Décisions : [lots/13-partage/decisions.md](lots/13-partage/decisions.md).
+
+## v1.1.1, 2026-11-21
+
+Correction hors lot, tag sur `c954d51`, sans révision.
+
+- Connexion par l'adresse ou le nom d'utilisateur, dans un seul champ.
+- Bouton « Afficher le mot de passe » et règles du mot de passe cochées à
+  l'inscription.
+
+Les numéros de version n'avaient pas été montés : `/health` et l'écran Compte
+affichaient encore 1.1.0 jusqu'à la v1.2.0. Décisions :
+[lots/hors-lot/decisions.md](lots/hors-lot/decisions.md).
+
+## v1.1.0, 2026-11-20
+
+Lot 12, consolidation, tag sur `ddb2cf3`. Révision R15, la première appliquée à la
+base de production.
+
+- Écran Compte : mot de passe, sessions ouvertes et fermeture, export du compte.
+- Sessions glissantes, 14 jours sans usage et 90 jours au plus.
+- Service worker en mode `prompt`, avec un bandeau qui attend la file.
+- Journaux JSON de l'API, `scripts/sync_report.py`, `ops/fetch_backups.sh`.
+- Tris repliés, légende des raccourcis `?`, onglets de la liste des decks.
+- Correctif du champ « Ex. » de la Collection avec jsdom 31 (PR #66).
+
+Décisions : [lots/12-consolidation/decisions.md](lots/12-consolidation/decisions.md).
+
+## v1.0.0, 2026-11-17
+
+Première mise en ligne (Lot 11), sur `gurchon.spigushe.com`. Elle contient les
+Lots 0 à 9, Chercher et Affichage des decks. Publiée d'abord en pré-release, elle a
+été passée en release complète parce que le rôle de déploiement ne lit que
+`/releases/latest`. Le tag avait été coupé avant la correction du domaine dans
+`ops/`, réalignée par la v1.1.0.
+
+Décisions : [lots/11-deploiement/decisions.md](lots/11-deploiement/decisions.md) et
+les dossiers des lots précédents.

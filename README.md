@@ -17,7 +17,8 @@ stockage hors ligne.
 Le détail complet (objectifs, modèle de données, contrat d'API, décisions,
 agents et skills Claude Code, feuille de route) est dans
 [CLAUDE.md](CLAUDE.md). Les plans de lot, guides et handoffs sont indexés dans
-[docs/README.md](docs/README.md). Les conventions de travail pour les agents sont
+[docs/README.md](docs/README.md), et ce que contient chaque version est dans
+[docs/CHANGELOG.md](docs/CHANGELOG.md). Les conventions de travail pour les agents sont
 dans [AGENTS.md](AGENTS.md).
 
 Les assistants compatibles MCP peuvent utiliser Primogen, le serveur public de
@@ -29,7 +30,7 @@ projet dans [`.mcp.json`](.mcp.json) et n'est pas une dépendance de l'applicati
 Livré jusqu'au Lot 13 et au compte-rendu de tournoi, puis les retours d'usage de
 la v1.2.2 (légalité sans recalcul, produits en liste, notes de table, écran du
 compte-rendu refait, nom à afficher), en ligne depuis le 2026-11-28 (détail et
-limites connues aux §11 et §12 de CLAUDE.md) :
+limites connues dans [docs/CHANGELOG.md](docs/CHANGELOG.md) et `docs/lots/`) :
 
 - catalogue complet importé depuis krcg, avec une recherche hors ligne aux
   filtres de VDB (onglet Chercher) ;
@@ -55,8 +56,8 @@ limites connues aux §11 et §12 de CLAUDE.md) :
 - UI mobile et bureau (design system Nocturne).
 
 La suite (inventaires et classeurs, decks par inventaire, import d'une
-collection VDB, liste des manques) est la feuille de route de la v2, au §12 de
-CLAUDE.md.
+collection VDB, liste des manques) est la feuille de route de la v2, dans
+[docs/roadmap.md](docs/roadmap.md).
 
 ## Installation
 

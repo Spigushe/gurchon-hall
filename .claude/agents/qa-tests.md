@@ -23,7 +23,7 @@ pilote et sur les règles VtES.
   `chromium` et `real-backend` à 390 × 844, `desktop` et `desktop-real-backend`
   à 1440 × 900 ; les projets `*-real-backend` tournent contre un vrai back sur
   base éphémère. Un run n'est vert qu'avec le bon nombre de tests (sous
-  OneDrive, Playwright peut ignorer des fichiers sans prévenir, §11 Lot 4).
+  OneDrive, Playwright peut ignorer des fichiers sans prévenir, `docs/lots/04-inventaire/decisions.md`).
 - Isolation entre comptes (Lot 6) : toute nouvelle route entre dans la matrice
   d'autorisation (`backend/tests/test_lot6_authorization_matrix.py`).
 - **Score CRAP** (`docs/qa-crap.md`, propriétaire : toi) : complexité

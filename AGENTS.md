@@ -7,7 +7,9 @@ and in [docs/README.md](docs/README.md), not in this file.
 
 ## Where things are
 
-- [CLAUDE.md](CLAUDE.md): project brief, commands, data model, API contract, decisions (§11), roadmap (§12).
+- [CLAUDE.md](CLAUDE.md): project brief, commands, conventions and pitfalls; it points to the rest.
+- [docs/roadmap.md](docs/roadmap.md), [docs/CHANGELOG.md](docs/CHANGELOG.md): roadmap and released versions.
+- `docs/reference/`: current rules, data model, API contract, routes and `/sync`; `docs/lots/<lot>/decisions.md`: decisions of each lot.
 - [docs/README.md](docs/README.md): index of plans, reference documents, design handoffs and incidents, each with its status.
 - `.claude/agents/` and `.claude/skills/`: specialised agents and playbooks.
 - `backend/`, `frontend/`, `contracts/`, `scripts/`, `ops/`: see CLAUDE.md §4.

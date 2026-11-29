@@ -1,6 +1,6 @@
-# v1.2.2 — Retours d'usage : plan d'implémentation
+# v1.2.2 — Lot 13c Retours d'usage : plan d'implémentation
 
-> Statut : livré — v1.2.2 en production depuis le 2026-11-28 ; issues #72 et #73 à fermer
+> Statut : livré, v1.2.2 en production depuis le 2026-11-28 ; issues #72 et #73 fermées le même jour
 > Lot : v1.2.2 — Retours d'usage
 > Voir aussi : [lot-compte-rendu-plan.md](lot-compte-rendu-plan.md), [design-handoff/COMPTE-RENDU-ECRAN.md](design-handoff/COMPTE-RENDU-ECRAN.md)
 

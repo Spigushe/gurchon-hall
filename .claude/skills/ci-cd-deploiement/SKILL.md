@@ -47,7 +47,7 @@ et `build`.
   le 2026-11-17 (rôles, inventaire et modèle du jeton GitHub dans `ops/`), sur le
   VPS que gurchon partage avec barrins-project. Les rôles copiés de Barrin ne
   suivent plus ses évolutions.
-- Une release par version (v1.1 à la fin du Lot 12, etc., CLAUDE.md §12) : la
+- Une release par version (v1.1 à la fin du Lot 12, etc., `docs/roadmap.md`), notée dans `docs/CHANGELOG.md` : la
   production déploie la dernière release GitHub, jamais une pré-release.
 
 ## Ne pas faire
