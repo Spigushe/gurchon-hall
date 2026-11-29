@@ -349,8 +349,8 @@ Vue par agent :
 ## 11. Décisions
 
 Les décisions, limites connues et mises en service de chaque lot sont dans
-`docs/lots/<lot>/decisions.md`, recopiées telles quelles de cette section le
-2026-11-28 ; les corrections hors lot dans
+`docs/lots/<lot>/decisions.md`, recopiées de cette section le 2026-11-28, leur
+ponctuation retouchée le 2026-11-29 ; les corrections hors lot dans
 [`docs/lots/hors-lot/decisions.md`](docs/lots/hors-lot/decisions.md). Ce qui vaut
 aujourd'hui est dans `docs/reference/`.
 

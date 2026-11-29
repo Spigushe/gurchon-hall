@@ -1,15 +1,15 @@
 # Règles VtES du produit
 
-> Statut : référence — état en v1.2.2, à tenir à jour quand une règle change
+> Statut : référence, état en v1.2.2, à tenir à jour quand une règle change
 > Lot : règles VEKN relues au Lot 7, conventions décidées du Lot 2 à la v1.2.2
 > Voir aussi : [modele-donnees.md](modele-donnees.md), CLAUDE.md §5, `backend/app/services/vtes_rules.py`
 
 Ce fichier dit ce que l'outil applique aujourd'hui. Il sépare deux sources :
 
-- **Partie 1, règles VEKN** : tirées des règles de tournoi de la VEKN
+- partie 1, règles VEKN : tirées des règles de tournoi de la VEKN
   (vekn.net/tournament-rules, sections citées entre parenthèses), relues le
   2026-10-28 et adoptées par l'utilisateur pour le Lot 7 ;
-- **Partie 2, conventions de l'outil** : décisions de l'utilisateur, que le
+- partie 2, conventions de l'outil : décisions de l'utilisateur, que le
   règlement ne dit pas. Elles peuvent changer sans que le règlement change.
 
 Toutes les règles ci-dessous sont tranchées. Une règle nouvelle encore incertaine
@@ -23,7 +23,7 @@ Quand une règle est aussi appliquée hors ligne, sa jumelle TypeScript est dans
 `frontend/src/offline/vtes/`, sur une table de cas commune dans
 `backend/tests/fixtures/` : toute évolution touche les deux.
 
-## Partie 1 — Règles VEKN
+## Partie 1 : règles VEKN
 
 ### Cartes
 
@@ -56,10 +56,10 @@ règles, à la date du tournoi.
 
 ### Victory Points (3.7.2)
 
-- **1 VP** au prédateur chaque fois que sa proie est évincée ;
-- **1 VP** au dernier survivant ;
-- **0,5 VP** à chaque joueur encore en lice à la fin du temps ;
-- **0,5 VP** à un joueur qui se retire.
+- 1 VP au prédateur chaque fois que sa proie est évincée ;
+- 1 VP au dernier survivant ;
+- 0,5 VP à chaque joueur encore en lice à la fin du temps ;
+- 0,5 VP à un joueur qui se retire.
 
 Tous les VP sont des multiples de 0,5 (`VP_STEP`). Une table de *n* joueurs
 distribue au plus *n* VP ; un joueur seul n'en dépasse jamais *n* (`vp_issues`).
@@ -88,8 +88,8 @@ joueur »).
 
 ### Mono-deck et multi-deck (3.1.5)
 
-- **Mono** : le même deck sur toutes mes parties du tournoi, finale comprise.
-- **Multi** : deck variable d'une ronde à l'autre, annoncé à l'avance,
+- Mono : le même deck sur toutes mes parties du tournoi, finale comprise.
+- Multi : deck variable d'une ronde à l'autre, annoncé à l'avance,
   **interdit en championnat national, en Grand Prix et en championnat
   continental** (`MULTI_DECK_FORBIDDEN_TIERS`). Le règlement ne connaît pas de
   limite par nombre de joueurs.
@@ -98,7 +98,7 @@ joueur »).
   puis VP, puis TP ; égalité parfaite : tirage au sort) ou **choix libre**
   (n'importe quel deck joué en préliminaires).
 
-## Partie 2 — Conventions de l'outil
+## Partie 2 : conventions de l'outil
 
 ### Point de vue du joueur (Lot 7, P7)
 
@@ -131,15 +131,15 @@ foi. Le GW est refusé sous 2 VP ou sans VP (`game_win_issues`).
 
 ### Contrôles de tournoi
 
-- **Mono-deck** : toutes mes participations pointent le même deck ; les lignes
+- Mono-deck : toutes mes participations pointent le même deck ; les lignes
   sans deck sont ignorées, un deck prêté à un adversaire ne compte pas
   (`mono_deck_issues`). Le contrôle regarde le deck, pas sa version.
-- **Deck de finale** : en choix libre, un deck des préliminaires ; en meilleur
+- Deck de finale : en choix libre, un deck des préliminaires ; en meilleur
   deck, faute de TP, tous les decks à égalité de GW et de VP sont admis
   (`admissible_final_decks`). Une saisie incomplète (ronde sans deck ou sans VP)
   ne fait jamais refuser : le contrôle est plus permissif que le règlement,
   jamais plus strict.
-- **Classement final saisi** (`ranking_issues`) : au plus le nombre de joueurs ;
+- Classement final saisi (`ranking_issues`) : au plus le nombre de joueurs ;
   de 1 à 5 si j'ai joué la finale ; 1 si j'y ai le GW.
 - Ces contrôles se rejouent à toute écriture qui peut les rompre.
 
@@ -194,7 +194,7 @@ de bibliothèque suivent le sens de krcg (P1 de `docs/lot-chercher-plan.md`).
 - Deux listes ne diffèrent que par carte × quantité totale : langue, extension et
   proxies ne coupent pas de version. Liste identique à la dernière version : elle
   est reprise ; différente : la version suivante est numérotée (v1, v2…).
-- **Dans un tournoi, une version par deck** : celle de la première partie figée
+- Dans un tournoi, une version par deck : celle de la première partie figée
   qui le joue vaut pour toutes les autres, finale comprise. « Figer sur la liste
   actuelle » sur une partie de tournoi refige toutes celles qui jouent ce deck.
   Une amicale se fige partie par partie.

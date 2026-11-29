@@ -1,10 +1,11 @@
-# Décisions — Affichage des decks
+# Décisions : Affichage des decks
 
-> Statut : clos le 2026-11-07 — texte recopié tel quel du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`)
+> Statut : clos le 2026-11-07, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Affichage des decks
 > Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
 
-Ce texte est figé : une décision remplacée depuis y reste, avec son « *Amendé* » ou
+Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
+puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
 renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
@@ -21,7 +22,7 @@ et écarts retenus dans `docs/design-handoff/DECKS.md`) :
   `convertProxies`. Une seule lecture s'ajoute à la couche offline,
   `readDeckCardsByDeck` (`useLocalDeckCardsByDeck`), pour les comptes de la liste en
   une passe et non un abonnement par deck.
-- **Un composant, deux usages.** `DeckTables` remplace l'aperçu en colonnes de texte de
+- Un composant, deux usages. `DeckTables` remplace l'aperçu en colonnes de texte de
   `#/decks` (lecture seule) et la liste plate du deckbuilder (éditable, lecture seule
   pour un deck archivé). Le calcul est une fonction pure, `buildDeckTables`
   (`deckTablesModel.ts`, nommé ainsi parce qu'un `deckTables.ts` à côté de
@@ -38,12 +39,12 @@ et écarts retenus dans `docs/design-handoff/DECKS.md`) :
   compare la copie au fichier de VDB le 1er de chaque mois et ouvre une PR s'il a
   changé. Les faits de carte se lisent par `useDeckCardFacts` (`anyOf` sur
   `cards` puis `cardDetails`), pas dans le catalogue chargé en mémoire (A1).
-- **Une ligne par carte (P2).** Les lignes carte × langue × extension d'une même carte
+- Une ligne par carte (P2). Les lignes carte × langue × extension d'une même carte
   se fusionnent ; un stepper si la carte n'a qu'une ligne, sinon une icône `ph-stack`
   qui ouvre et referme le détail. Le nom ouvre pour toute carte un détail sous la ligne : chaque
   impression avec son stepper, « Retirer du deck », la conversion de proxies, puis les
   exemplaires libres d'autres langues ou extensions et « Un proxy ».
-- **Le `+` ne devine pas (P3).** Il prend au stock identique (même langue, même
+- Le `+` ne devine pas (P3). Il prend au stock identique (même langue, même
   extension) ; s'il reste la carte au stock sous une autre langue ou extension, il
   ouvre le détail pour qu'on choisisse ; sans exemplaire, il ajoute un proxy si le deck
   l'autorise ; sinon il est désactivé, raison en infobulle. Fonction pure
@@ -60,7 +61,7 @@ et écarts retenus dans `docs/design-handoff/DECKS.md`) :
   détaillés à 22px, passent partout en `--color-neutral-300` et en lissage gris
   (`filter: opacity(1)`, contre les franges du lissage sous-pixel de Windows), et en
   26px en crypte, 24px en bibliothèque, choix de l'utilisateur sur planche.
-- **Téléphone (P5).** Crypte d'après une capture de VDB fournie par l'utilisateur :
+- Téléphone (P5). Crypte d'après une capture de VDB fournie par l'utilisateur :
   disciplines en colonnes alignées (`cryptDisciplineColumns`), sur la ligne jusqu'à
   cinq colonnes, sous le nom au-delà ; bibliothèque avec les disciplines sous le nom
   sous 440px de section. Validé sur captures à 390px, faute de maquette.
@@ -70,11 +71,11 @@ et écarts retenus dans `docs/design-handoff/DECKS.md`) :
   suite (`disciplineSlots`, `packedDisciplineSlots`), un deck jouant rarement sur
   plus de trois disciplines. Sous le nom, au téléphone, les disciplines ne
   s'alignent plus : six au plus par vampire, puis « … » qui nomme les autres.
-- **Liste des decks (P7).** Icônes de clan de la crypte et « crypte / bibliothèque »
+- Liste des decks (P7). Icônes de clan de la crypte et « crypte / bibliothèque »
   sur chaque ligne, aux deux largeurs ; au bureau, la ligne sélectionne et n'ouvre
   plus. L'aperçu perd le résumé à quatre chiffres au profit d'un badge de légalité et
   des en-têtes de tableau.
-- **Deckbuilder bureau (P9, d23).** Corps en flex wrap, actions du deck à droite de
+- Deckbuilder bureau (P9, d23). Corps en flex wrap, actions du deck à droite de
   l'en-tête, picker repliable mémorisé par appareil (`gurchon-hall:deck-picker-open`,
   sous `try/catch`), ouvert par défaut ; onglets Crypte / Bibliothèque, Bibliothèque par
   défaut, repris dans la feuille d'ajout mobile. La légalité devient une **pastille

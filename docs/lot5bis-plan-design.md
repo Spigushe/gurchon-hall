@@ -1,14 +1,14 @@
-# Lot 5bis — passe design desktop Nocturne : plan d'implémentation
+# Lot 5bis, passe design desktop Nocturne : plan d'implémentation
 
-> Statut : clos — Lot 5bis livré (PR #17) ; document d'époque, chemins d'avant le renommage de l'étape 15
-> Lot : 5bis — Passe design bureau
+> Statut : clos, Lot 5bis livré (PR #17) ; document d'époque, chemins d'avant le renommage de l'étape 15
+> Lot : 5bis, Passe design bureau
 > Voir aussi : [design-handoff/DESKTOP.md](design-handoff/DESKTOP.md), [lot5c-plan-design.md](lot5c-plan-design.md)
 
 > **Chemin renommé à l'étape 15** : ce plan a été écrit et suivi pendant tout le lot en
 > citant `docs/design-handoff-mobile/`, chemin réel jusqu'à l'étape 15. Ce dossier
 > s'appelle maintenant `docs/design-handoff/` (`README.md` + `MOBILE.md` + `DESKTOP.md`,
 > cf. « Étape 15 » ci-dessous) ; le reste de ce document n'a pas été réécrit pour suivre
-> le renommage, comme `docs/lot5-plan-design.md` avant lui — c'est un document d'époque.
+> le renommage, comme `docs/lot5-plan-design.md` avant lui : c'est un document d'époque.
 
 Brief de mise en œuvre du handoff `docs/design-handoff-mobile/DESKTOP.md` (direction
 « 3a », système Nocturne), écrit avant toute implémentation, sur le même principe que
@@ -18,7 +18,7 @@ tracés d'écran) reste dans le handoff, qui fait foi ; ce document n'en est pas
 paraphrase mais un ordre de marche.
 
 Rappel de portée, tel que posé par le handoff : `DESKTOP.md` **complète**
-`docs/design-handoff-mobile/README.md` (mobile, direction « 1b », livré au Lot 5) — même
+`docs/design-handoff-mobile/README.md` (mobile, direction « 1b », livré au Lot 5), même
 copie française, mêmes tokens Nocturne, mêmes hooks et données, aucun changement de
 comportement. Il ne décrit que ce qui change à partir de **≥ 1024 px** : une barre haute
 remplace la barre d'onglets basse, les feuilles plein écran deviennent des panneaux
@@ -50,7 +50,7 @@ Chercher », CLAUDE.md § 11, Lot 5). Le Lot 5bis livre donc les colonnes et
 sections réduites de la dernière colonne du tableau ci-dessus, sans attendre
 l'enrichissement du miroir. Combler l'écart relève du lot **Chercher**
 (`docs/lot-chercher-brief.md`), qui prévoit déjà d'enrichir `CardListItem` des types,
-disciplines et coût, avec montée de version du miroir Dexie — l'ordre entre les deux
+disciplines et coût, avec montée de version du miroir Dexie : l'ordre entre les deux
 lots ne s'inverse pas, l'architecte-contrat n'a pas de rôle dans le Lot 5bis. Ne pas
 reconstruire ces données côté client à partir d'autre chose.
 
@@ -63,7 +63,7 @@ qui audite la symétrie fonctionnelle entre les deux modes une fois les deux pas
 livrées, dans les deux sens. Ce cadrage vaut aussi pour le sens inverse : une action que
 le mobile propose aujourd'hui et que la disposition bureau ne reprend pas est un écart
 comme un autre, qui se traite au Lot 5c et non ici. Corollaire : aucun journal d'écarts
-n'est attendu de ce lot — l'audit se fera sur le code livré, pas sur la mémoire du lot.
+n'est attendu de ce lot, l'audit se fera sur le code livré, pas sur la mémoire du lot.
 
 La route cliente `sync` (`/#/synchronisation`) existe déjà
 (`frontend/src/app/routes.ts`, livrée pendant le Lot 5 pour l'écran plein écran
@@ -72,7 +72,7 @@ pointe et une disposition à deux colonnes au-delà de 1024 px.
 
 Un point de vigilance repris du Lot 5 : l'onglet **Chercher** n'a toujours ni route ni
 écran (`GET /cartes` couvre déjà la recherche catalogue côté API, mais rien côté client).
-Le handoff desktop ne le construit pas non plus — le raccourci `/` de la barre haute
+Le handoff desktop ne le construit pas non plus : le raccourci `/` de la barre haute
 ouvre la recherche **existante** (dans l'écran courant), pas un nouvel écran catalogue.
 
 **Décidé avec l'utilisateur (2026-09-28)** : le handoff dessine dans la barre haute un
@@ -81,13 +81,13 @@ la Collection a en plus son propre filtre (kbd `F`) et que ni l'Atelier ni la
 Synchronisation n'ont de recherche à laquelle déléguer. Le champ de la barre haute
 délègue à la recherche de l'écran courant (Decks : filtre de liste ; Deckbuilder :
 picker ; Collection : même filtre que `F`) et, sur l'Atelier et la Synchronisation, mène
-à la Collection avec le texte saisi — solution (a) du choix initialement posé ici, qui
+à la Collection avec le texte saisi, solution (a) du choix initialement posé ici, qui
 n'invente aucun écran. Ce comportement est un **repli provisoire** : l'utilisateur
 confirme que Chercher reste un écran prévu pour un lot ultérieur
 (`docs/lot-chercher-brief.md`), pas un renoncement. Quand ce lot livrera l'écran
 Chercher, il devra **repointer** le champ global de la barre haute vers Chercher (au
 moins pour l'Atelier et la Synchronisation, qui n'ont pas d'autre recherche propre) au
-lieu de la Collection — à porter par ce futur lot, pas par le Lot 5bis, mais à garder en
+lieu de la Collection : à porter par ce futur lot, pas par le Lot 5bis, mais à garder en
 tête pour ne pas coder ce repli comme un choix définitif (éviter par exemple de coupler
 le libellé ou le raccourci à « Collection » d'une façon qui rendrait le repointage
 coûteux).
@@ -173,12 +173,12 @@ comptes locaux (crypte, bibliothèque) et signale le verdict indisponible, comme
 être réutilisé par l'en-tête du Deckbuilder (étape 11).
 
 Les étapes 8 à 10 (Collection, Modifier une entrée, Verser un produit) vont ensemble
-pour la même raison qu'au Lot 5 — elles partagent le panneau latéral et l'écran de
+pour la même raison qu'au Lot 5 : elles partagent le panneau latéral et l'écran de
 Collection ouvre les deux autres.
 
 L'étape 11 (Deckbuilder) est volontairement la plus tardive parmi les écrans : c'est la
 fusion la plus profonde (détail de deck + légalité + picker dans une seule vue à deux
-colonnes, **sans panier** contrairement au mobile — chaque ajout part immédiatement en
+colonnes, **sans panier** contrairement au mobile, chaque ajout part immédiatement en
 file). Elle a besoin de `CardImage` (aperçu de la carte sélectionnée, étape 4), des
 raccourcis clavier (navigation `↑↓`, `+ −`, validation `↵`, étape 2), des styles de
 champ bureau (étape 3 ; le panneau lui-même n'y sert pas) et du bloc verdict factorisé
@@ -190,8 +190,8 @@ l'acquisition du Lot 4b (compteur « possédés », proxies pour le reste,
 l'instant » de la ligne modifiée repose sur l'écriture optimiste du miroir, pas sur le
 retour du serveur.
 
-L'étape 12 (Synchronisation) est indépendante sur le plan visuel — elle étend
-`SyncPage.tsx`, déjà autonome depuis le Lot 5 — mais dépend de la barre haute (1) pour
+L'étape 12 (Synchronisation) est indépendante sur le plan visuel : elle étend
+`SyncPage.tsx`, déjà autonome depuis le Lot 5 : mais dépend de la barre haute (1) pour
 son onglet dédié et des raccourcis (2) pour `S` et `⌘↵`. Le handoff la présente comme une
 « nouvelle route `sync` » : c'est antérieur au Lot 5, la route existe. Sous 1024 px,
 rien ne change : la Synchronisation reste hors de la barre d'onglets basse, atteinte
@@ -200,7 +200,7 @@ depuis l'alerte de l'Atelier.
 L'étape 13 reprend le principe du Lot 5 : une passe transverse une fois que la forme
 « pleine » de chaque écran est stabilisée, pas avant.
 
-L'étape 14 (non-régression) valide que le Lot 5 (< 1024 px) n'a pas régressé — le risque
+L'étape 14 (non-régression) valide que le Lot 5 (< 1024 px) n'a pas régressé : le risque
 principal de ce lot est justement de casser la disposition mobile en généralisant un
 composant partagé (voir § Risques). Elle s'appuie sur les largeurs et les captures
 fixées à l'étape 0.
@@ -235,7 +235,7 @@ l'architecte-contrat, le backend-fastapi ou devops-deploiement dans le périmèt
 | 12 | Synchronisation (d06) | **frontend-react** | pwa-offline (revue : état « Synchroniser maintenant » désactivé hors ligne, sélection d'une opération refusée sans effet sur la file) |
 | 13 | États (d09) | **frontend-react** | qa-tests (revue : contrat `aria-busy` de `Loading`, un seul `role="status"` dans la coquille) |
 | 14 | Non-régression et validation | **qa-tests** | pwa-offline (soutien : contrôle manuel PWA aux deux largeurs) ; frontend-react (corrections des défauts trouvés) |
-| 15 | Fusion des dossiers de handoff | **orchestrateur** | — (documentation et `CLAUDE.md`, rôle propre de l'orchestrateur) |
+| 15 | Fusion des dossiers de handoff | **orchestrateur** | : (documentation et `CLAUDE.md`, rôle propre de l'orchestrateur) |
 
 L'**architecte-contrat** n'a pas d'étape : l'écart de données au handoff (disciplines,
 types, coût, image par impression, cf. « Ce que ce lot ne touche pas ») est tranché,
@@ -248,11 +248,11 @@ pas d'étape non plus ; il hérite seulement d'une note pour le Lot 11 (CSP, ci-
   `static.krcg.org`. Le handoff demande d'ajouter ce domaine à la CSP `img-src`, mais
   le dépôt **n'a aucune CSP** aujourd'hui (ni balise `meta` dans `frontend/index.html`,
   ni en-tête dans `vite.config.ts` ; vérifié le 2026-09-28) : les images se chargent donc
-  sans rien changer. Ce lot n'introduit pas de CSP — ce serait une décision de sécurité
+  sans rien changer. Ce lot n'introduit pas de CSP : ce serait une décision de sécurité
   à part entière, qui toucherait le service worker et le serveur de développement. La
   consigne est reportée au déploiement (Lot 11, devops-deploiement) : toute CSP future
-  devra inclure `img-src https://static.krcg.org`. Chargement paresseux, pas de précache
-  — CLAUDE.md § 3 exige que l'app shell s'affiche hors ligne, pas que chaque image de
+  devra inclure `img-src https://static.krcg.org`. Chargement paresseux, pas de précache :
+  CLAUDE.md § 3 exige que l'app shell s'affiche hors ligne, pas que chaque image de
   carte soit disponible hors ligne ; le handoff le dit lui-même (« hors ligne, masquer
   l'aperçu »). À vérifier : que l'échec réseau d'une image ne produit ni erreur non
   gérée ni image cassée visible. Côté service worker, `vite.config.ts` déclare
@@ -294,7 +294,7 @@ desktop sous 1024 px, ou qu'un composant desktop soit codé comme un composant s
 diverge du mobile au premier changement de comportement futur. À trancher explicitement
 à l'étape 1 : un seul composant par écran, branché par media query CSS et, seulement là
 où l'interaction change réellement (Deckbuilder : panier ou non), par une lecture de la
-largeur de fenêtre — pas une deuxième copie du composant.
+largeur de fenêtre, pas une deuxième copie du composant.
 
 **Le picker sans panier en desktop (étape 11).** Le Lot 5 a fusionné `CardPicker` et
 `AddDeckCardForm` en un seul écran, **sans** le panier du handoff mobile : une carte à la
@@ -329,7 +329,7 @@ panneau Application de Chrome DevTools (manifest, service worker, coupure résea
 revérifier à l'étape 14, cette fois en fenêtre ≥ 1024 px en plus de la fenêtre mobile
 déjà validée au Lot 5.
 
-## Étape 15 — Fusion des dossiers de handoff
+## Étape 15 : Fusion des dossiers de handoff
 
 Demande explicite pour ce lot : à ce jour, `docs/design-handoff-mobile/` contient déjà
 les deux handoffs côte à côte (le desktop y a été intégré tel quel avant l'écriture de ce
@@ -351,12 +351,12 @@ reflètent les deux dispositions.
    ≥ 1024 px) chacune dans sa section ; soit garder deux fichiers mais renommés
    symétriquement (`MOBILE.md` / `DESKTOP.md`) avec un `README.md` court qui ne fait que
    les présenter et pointer vers chacun. Choix à trancher à l'écriture plutôt
-   qu'ici — les deux options tiennent la promesse « un seul handoff, deux
+   qu'ici : les deux options tiennent la promesse « un seul handoff, deux
    dispositions » ; la première évite la duplication entre `README.md` et
    `DESKTOP.md` sur ce qu'ils ont en commun (tokens, copie, portée), que `DESKTOP.md`
    se contente aujourd'hui de renvoyer au `README.md`.
 3. **Screenshots** : dossier `screenshots/` unique, déjà organisé en
-   `screenshots/1b-*.png` (mobile) et `screenshots/desktop/d0*.png` (desktop) — aucun
+   `screenshots/1b-*.png` (mobile) et `screenshots/desktop/d0*.png` (desktop), aucun
    renommage de fichier nécessaire, seul le dossier parent change.
 4. **Mettre à jour les références** :
    - `CLAUDE.md` § 4 (arborescence, mention `design-handoff-mobile/`) et § 12
@@ -369,12 +369,12 @@ reflètent les deux dispositions.
    - `docs/lot5-plan-design.md` décrit un état passé
      (« Ce lot livre l'affichage mobile », chemin `docs/design-handoff-mobile/` tel qu'il
      était pendant le Lot 5) : c'est un document d'époque, pas une référence
-     vivante — ne pas le réécrire pour suivre le renommage. Au moment du renommage,
+     vivante, ne pas le réécrire pour suivre le renommage. Au moment du renommage,
      ajouter en tête de ce plan-ci une ligne signalant que le chemin a changé (elle n'y
      est pas encore : ce plan cite toujours `docs/design-handoff-mobile/`, qui est le
      chemin réel tant que l'étape 15 n'est pas faite).
-5. **Vérifier qu'aucun code applicatif ne référence le chemin** (peu probable — les
-   handoffs sont de la documentation, pas des assets servis par le front — mais un
+5. **Vérifier qu'aucun code applicatif ne référence le chemin** (peu probable : les
+   handoffs sont de la documentation, pas des assets servis par le front, mais un
    `grep -r "design-handoff-mobile"` sur `frontend/` et `backend/` avant de clore
    l'étape coûte peu).
 
@@ -384,7 +384,7 @@ Repris du critère du Lot 5, avec l'ajout du breakpoint :
 
 - `npm run lint` et `npm run test` (vitest) verts, sans suppression ni renommage de
   test pour faire passer la suite ;
-- `npm run test:e2e` (Playwright) vert **aux deux largeurs** — la suite existante, ramenée
+- `npm run test:e2e` (Playwright) vert **aux deux largeurs** : la suite existante, ramenée
   à une largeur mobile explicite à l'étape 0 sans autre changement, et les nouveaux
   scénarios bureau de l'étape 14 (sous OneDrive, vérifier le nombre de tests exécutés,
   cf. CLAUDE.md § 11) ;

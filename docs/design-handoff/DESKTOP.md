@@ -1,4 +1,4 @@
-# Handoff — vue bureau (direction « 3a », centrée)
+# Handoff : vue bureau (direction « 3a », centrée)
 
 Complète `MOBILE.md` (mobile, direction 1b). Mêmes tokens Nocturne, même ton, même copie
 française, mêmes hooks/données. Ce document décrit uniquement ce qui change à partir de
@@ -85,7 +85,7 @@ proxy 40×24, notes, « Utilisée dans » (liste des decks), « Retirer » à ga
 **d04 · Decks** (route `decks`). Grille `380px / 1fr`, gap 48. Gauche : titre, bouton
 « Nouveau » `N`, onglets En cours / Archivés / Tous, liste (item actif = fond
 `--color-accent-900` + filet accent 2px à gauche). Droite (`border-left`) : aperçu du
-deck sélectionné — titre 30px, verdict, 4 chiffres (crypte, bibliothèque, groupes,
+deck sélectionné, titre 30px, verdict, 4 chiffres (crypte, bibliothèque, groupes,
 bannies), crypte et bibliothèque par type en deux colonnes, bouton « Ouvrir le
 deckbuilder » `↵`.
 
@@ -118,8 +118,8 @@ alphanumériques : `Govern the Unaligned` → `governtheunaligned`, `.44 Magnum`
 - **Recherche générique** (picker, aperçu collection sans set connu) :
   `https://static.krcg.org/card/<nom>.jpg`
 - **Carte d'un set précis** (entrée de collection rattachée à une édition, contenu d'un
-  produit versé) : `https://static.krcg.org/card/set/<set>/<nom>.jpg`
-  — ex. `https://static.krcg.org/card/set/jyhad/44magnum.jpg`. Si l'image du set
+  produit versé) : `https://static.krcg.org/card/set/<set>/<nom>.jpg` :
+  ex. `https://static.krcg.org/card/set/jyhad/44magnum.jpg`. Si l'image du set
   n'existe pas (404), retomber sur l'URL générique.
 KRCG expose aussi l'URL d'image dans son API carte, à privilégier si disponible. Chargement paresseux, `alt` = nom de carte,
 fond `--color-neutral-900` pendant le chargement ; hors ligne, masquer l'aperçu (ne pas

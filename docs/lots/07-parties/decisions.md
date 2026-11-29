@@ -1,10 +1,11 @@
-# Décisions — Lot 7 — Parties et tournois
+# Décisions : Lot 7, Parties et tournois
 
-> Statut : clos — texte recopié tel quel du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`)
-> Lot : Lot 7 — Parties et tournois
+> Statut : clos, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Lot : Lot 7, Parties et tournois
 > Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
 
-Ce texte est figé : une décision remplacée depuis y reste, avec son « *Amendé* » ou
+Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
+puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
 renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
@@ -13,9 +14,9 @@ Tranchées pendant le Lot 7 (P1 à P9 tranchés par l'utilisateur les 2026-10-28
 2026-10-29, décisions A1 à A14 de l'architecte ; plan, justifications et livrables par
 étape dans `docs/lot7-plan-parties.md`, qui fait foi pour le détail) :
 
-- **Règles VEKN relues et codées (P1).** §5 corrigé avant le code (étape A0) ; le
+- Règles VEKN relues et codées (P1). §5 corrigé avant le code (étape A0) ; le
   multi-deck et ses contrôles sont dans le lot, pas seulement notés.
-- **Le suivi se fait du seul point de vue du joueur, sans points de tournoi (P7).**
+- Le suivi se fait du seul point de vue du joueur, sans points de tournoi (P7).
   On saisit ses VP, son GW, son siège et son classement final ; ni place à la table, ni
   TP, ni score des adversaires. Un adversaire est un nom (A13), avec un siège facultatif
   et, le cas échéant, un de mes decks prêté (P4, accepté en amicale comme en tournoi ;
@@ -28,7 +29,7 @@ Tranchées pendant le Lot 7 (P1 à P9 tranchés par l'utilisateur les 2026-10-28
 - **La table d'une partie se remplace d'un bloc (A3)**, par `PUT` ou dans
   `game.update` : « l'état complet voulu, pas un delta » (Lot 3), et la seule façon de
   vérifier les règles de table sans état intermédiaire faux.
-- **Le GW est vérifié, pas écrasé (A4).** Refusé sous 2 VP ou sans VP ; posé par le
+- Le GW est vérifié, pas écrasé (A4). Refusé sous 2 VP ou sans VP ; posé par le
   serveur quand il est certain, et alors un `false` est refusé ; sinon la déclaration
   fait foi. Seuil corrigé le 2026-11-02 (§5) : 2,5 VP à cinq et non 3, règle déduite du
   barème et éprouvée contre l'énumération de toutes les fins de partie. Hors ligne, le
@@ -38,23 +39,23 @@ Tranchées pendant le Lot 7 (P1 à P9 tranchés par l'utilisateur les 2026-10-28
   de la date d'une partie contre celles du tournoi (instant UTC contre date locale).
 - **Un deck joué n'a pas à être actif ni légal (A8)** ; seul un deck supprimé est refusé,
   aussi en prêt. Une partie ne consomme ni ne réserve aucun exemplaire.
-- **Suppressions (A9).** Partie physique, table comprise ; tournoi, lieu ou joueur
+- Suppressions (A9). Partie physique, table comprise ; tournoi, lieu ou joueur
   encore référencé refusé (409) ; « Moi » jamais. Pas de suppression logique.
-- **Multi-deck (A11).** `event_tier` interdit le multi aux trois niveaux de championnat
+- Multi-deck (A11). `event_tier` interdit le multi aux trois niveaux de championnat
   (422 sur l'état fusionné). `final_deck_rule` : en choix libre, le deck de finale est
   un deck des préliminaires ; en meilleur deck, celui de la meilleure ronde par GW puis
   VP, tous les decks à égalité étant admis faute de TP. Une saisie incomplète ne fait
   jamais refuser (ronde sans deck ou sans VP). Le contrôle est donc plus permissif que
   le règlement, jamais plus strict, et il se rejoue à chaque écriture qui peut le
   rompre ; un refus nomme le deck attendu.
-- **Bilan et classement (A12).** Bilan des préliminaires en GW puis VP, rondes jouées,
+- Bilan et classement (A12). Bilan des préliminaires en GW puis VP, rondes jouées,
   VP et GW de finale, calculé par le serveur et recalculé hors ligne, marqué provisoire.
   Classement saisi : au plus le nombre de joueurs, de 1 à 5 en finale (le règlement met
   les finalistes battus deuxièmes ex aequo, mais beaucoup d'organisateurs publient un
   ordre complet), 1 avec un GW en finale.
 - **Nombre de joueurs d'un tournoi saisi et corrigeable (P6)**, facultatif à la
   création ; la finale facultative sous 8 joueurs reste une information.
-- **Upsert par nom par `/sync` (P5).** `player.create` et `venue.create` lient leur
+- Upsert par nom par `/sync` (P5). `player.create` et `venue.create` lient leur
   `client_ref` à la ressource existante quand le nom (rogné, comparé par `fold_text`)
   existe déjà, sans rien modifier : deux saisies de « Marc » hors ligne ne laissent pas
   toutes les parties qui le désignent sans résolution. En ligne, `POST /joueurs` et
@@ -71,7 +72,7 @@ Tranchées pendant le Lot 7 (P1 à P9 tranchés par l'utilisateur les 2026-10-28
   `games`, la table d'une partie rangée dans sa ligne), sans changement de clé, donc
   sans perte. Un objet créé hors ligne garde sa clé `ref:<uuid>` après
   synchronisation, `id:<n>` s'y ajoutant comme alias.
-- **Écrans (P2, P3, P8).** Handoff Claude Design (`docs/design-handoff/LOT7.md`) ;
+- Écrans (P2, P3, P8). Handoff Claude Design (`docs/design-handoff/LOT7.md`) ;
   cinquième onglet **Parties** entre Decks et Chercher, sélecteur « Parties |
   Tournois », carnet atteint depuis Parties, raccourci « Nouvelle partie » et carte
   « Tournoi en cours » dans l'Atelier, raccourcis bureau `N`, `E`, `T`, `R`, `F` et
@@ -87,7 +88,7 @@ Tranchées pendant le Lot 7 (P1 à P9 tranchés par l'utilisateur les 2026-10-28
 
 Limites connues à la clôture du Lot 7 :
 
-- **Le GW se déclare.** Sans les VP des adversaires, le serveur ne le vérifie qu'aux
+- Le GW se déclare. Sans les VP des adversaires, le serveur ne le vérifie qu'aux
   extrêmes : un GW à 2 VP à cinq, ou son absence, se croit sur parole, et une erreur
   peut fausser le meilleur deck en finale sans que rien ne le signale. Contrepartie
   assumée de P7.

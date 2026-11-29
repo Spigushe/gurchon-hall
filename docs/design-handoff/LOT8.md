@@ -1,4 +1,4 @@
-# Handoff Lot 8 — analyse
+# Handoff Lot 8 : analyse
 
 Complète `MOBILE.md` (direction 1b), `DESKTOP.md` (direction 3a) et `LOT7.md`. Mêmes tokens
 Nocturne, **aucun token nouveau**, mêmes composants (`Sheet`, `BackRow`, `Pill`, puces, `.seg`,
@@ -17,7 +17,7 @@ axes en grille). Les variantes écartées (puces d'ancrage, maître/détail par 
 
 ## Règles d'affichage communes
 
-- **Jamais de pourcentage.** On écrit « 6 GW sur 14 parties » et « 1,9 VP par partie ». Le nombre
+- Jamais de pourcentage. On écrit « 6 GW sur 14 parties » et « 1,9 VP par partie ». Le nombre
   de parties reste visible derrière chaque chiffre.
 - **Barres.** Deux barres CSS de 3 px (2 px dans les tableaux bureau), sur une piste
   `--color-neutral-800` : GW sur parties en `--color-accent`, VP moyen en `--color-neutral-400`

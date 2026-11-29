@@ -1,15 +1,16 @@
-# Décisions — Corrections et décisions hors lot
+# Décisions : Corrections et décisions hors lot
 
-> Statut : clos — texte recopié tel quel du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`)
+> Statut : clos, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Corrections et décisions hors lot
 > Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
 
-Ce texte est figé : une décision remplacée depuis y reste, avec son « *Amendé* » ou
+Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
+puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
 renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
 
-Tranchées en correction, hors lot (2026-09-29) — **la ligne de deck se détache de la
+Tranchées en correction, hors lot (2026-09-29) : **la ligne de deck se détache de la
 collection**. Diagnostic, pistes écartées et conception dans
 `docs/issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md` (piste « A1 ») ; l'essentiel
 tient en quelques points :
@@ -19,25 +20,25 @@ tient en quelques points :
   répondait « la carte n'est pas en collection » ; avec, la valeur dépassait la borne des
   exemplaires réels ajoutés, qui vaut zéro pour une telle ligne. Aucune valeur du champ ne
   passait. Constaté sur 19 opérations refusées du deck « Banu Princes ».
-- **La correction.** `deck_card` ne pointe plus `card_copy` : ses clés étrangères visent
+- La correction. `deck_card` ne pointe plus `card_copy` : ses clés étrangères visent
   `card_printing` (carte + extension, la même contrainte que porte `card_copy`, D2) et
   `language`. Une ligne qui ne consomme aucun exemplaire réel ne crée et n'exige donc
   aucune entrée de collection. `DeletedDeckCard` faisait déjà exactement cela depuis le
   Lot 2 ; le patron était écrit, il restait à l'appliquer aux lignes vivantes.
-- **Piste écartée : l'entrée fantôme à `quantity_owned = 0`.** Elle aurait fait
+- Piste écartée : l'entrée fantôme à `quantity_owned = 0`. Elle aurait fait
   apparaître en collection une carte qu'on ne possède pas, du seul fait qu'un deck la
   joue en proxy. Écartée aussi l'idée de deux triggers SQLite reproduisant une clé
   étrangère conditionnelle : du DDL invisible à SQLAlchemy et à l'autogénération
   Alembic, donc une dette de portage vers Barrin pour un risque déjà couvert.
-- **Ce que la comptabilité du stock y perd, et ce qu'elle n'y perd pas.** L'invariant du
+- Ce que la comptabilité du stock y perd, et ce qu'elle n'y perd pas. L'invariant du
   §6 tient sans modification : une ligne tout-proxy compte pour 0, et les sommes traitent
   déjà une clé absente comme une somme vide. En revanche la base ne garantit plus qu'une
-  ligne de deck référence un exemplaire existant — ce sont les services qui le font. La
+  ligne de deck référence un exemplaire existant : ce sont les services qui le font. La
   course « suppression d'une entrée pendant l'ajout d'une ligne réelle » devient possible
   en écriture directe, ce qui élargit une brèche déjà documentée (§11 Lot 3, avec son
   `xfail`) plutôt que d'en ouvrir une nouvelle ; elle reste fermée pour les lots `/sync`
   par le verrou d'écriture.
-- **Deux conséquences à connaître.** `deck_card` devient un second endroit où vivent des
+- Deux conséquences à connaître. `deck_card` devient un second endroit où vivent des
   triplets carte × langue × extension sans entrée de collection, à côté de
   `deleted_deck_card`. Et il n'existe plus de vue transversale « les cartes que je joue en
   proxy » : plus aucune ligne de collection à filtrer pour ça, il faudrait une lecture
@@ -50,11 +51,11 @@ tient en quelques points :
   de bord bienvenu : la montée se rend hors ligne, ce qu'aucune révision depuis la
   première ne savait faire.
 
-Tranchées en correction, hors lot (2026-10-01) — **un refus visant un deck supprimé
+Tranchées en correction, hors lot (2026-10-01) : **un refus visant un deck supprimé
 depuis**. Diagnostic et scénario dans
 `docs/issues/2026-10-01-deck-inconnu-apres-suppression.md` :
 
-- **Le refus était légitime, le libellé fautif.** La ligne avait été refusée pour une
+- Le refus était légitime, le libellé fautif. La ligne avait été refusée pour une
   raison sans lien avec la suppression (exemplaires insuffisants, un autre appareil
   ayant réservé l'exemplaire pendant la coupure). Le lot part dans l'ordre de saisie,
   sans réordonnancement ni fusion : les lignes valides passent avant la suppression. Un
@@ -67,7 +68,7 @@ depuis**. Diagnostic et scénario dans
   ne reste qu'une `client_ref`, et le repli « deck inconnu » était préfixé par « Deck ».
   Le libellé devient « Deck introuvable localement (supprimé ?) : … ». Le miroir ne
   garde pas les decks supprimés, donc le nom exact n'est pas retrouvable.
-- **Pas de purge de la file à la suppression d'un deck.** Retirer les lignes d'un deck
+- Pas de purge de la file à la suppression d'un deck. Retirer les lignes d'un deck
   qu'on supprime réécrirait la file et contredirait « la file fait foi » ; c'est inutile
   de surcroît, puisque l'ordre de saisie fait déjà passer les lignes valides. Une ligne
   refusée se règle par « Abandonner » sur l'écran Synchronisation.
@@ -75,13 +76,13 @@ depuis**. Diagnostic et scénario dans
   visé est connu comme supprimé. Le renvoi est inoffensif (refus de même nature), donc
   pas prioritaire.
 
-Tranchées hors lot (2026-11-02, pendant le Lot 7) — **score CRAP**. Règles complètes dans
+Tranchées hors lot (2026-11-02, pendant le Lot 7) : **score CRAP**. Règles complètes dans
 `docs/qa-crap.md` :
 
-- **Métrique et seuil.** CRAP = comp² × (1 − cov)³ + comp, par fonction, seuil 30
+- Métrique et seuil. CRAP = comp² × (1 − cov)³ + comp, par fonction, seuil 30
   (strictement au-dessus = en défaut), celui de crap4j. Une fonction de complexité 31
   reste en défaut même couverte à 100 % : seul un découpage la corrige.
-- **Deux analyseurs écrits dans le dépôt, pas d'outil tiers.** `backend/scripts/crap_report.py`
+- Deux analyseurs écrits dans le dépôt, pas d'outil tiers. `backend/scripts/crap_report.py`
   (module `ast`) et `frontend/scripts/crap-report.mjs` (compilateur TypeScript déjà
   installé) appliquent le même barème McCabe, testé par deux suites miroirs
   (`backend/tests/test_crap_report.py`, `frontend/tests/unit/crapReport.test.ts`). radon,
@@ -89,12 +90,12 @@ Tranchées hors lot (2026-11-02, pendant le Lot 7) — **score CRAP**. Règles c
   l'autre (ESLint compte `?.` et les valeurs par défaut), et aucun ne croise la
   couverture. Ne comptent pas : `?.`, valeurs par défaut, décorateurs ; une fonction
   imbriquée est mesurée à part.
-- **Couverture en lignes, vitest seul côté front.** Deux dépendances de développement
+- Couverture en lignes, vitest seul côté front. Deux dépendances de développement
   ajoutées : `coverage` (7.17, `[tool.coverage.run] source = ["app"]`) et
   `@vitest/coverage-v8` (5.0.3, même version que vitest, qu'il exige). La ligne `def` est
   retirée de la couverture d'une fonction Python, coverage.py la marquant exécutée à
   l'import. Les e2e Playwright n'entrent pas dans la mesure.
-- **Cliquet plutôt que seuil sec.** Les références `docs/qa-baselines/crap/backend.json`
+- Cliquet plutôt que seuil sec. Les références `docs/qa-baselines/crap/backend.json`
   et `frontend.json` listent les fonctions déjà au-dessus de 30 : le contrôle échoue
   sur une fonction nouvelle ou un score en hausse, et signale une entrée qui a baissé
   pour qu'on resserre la référence. Désignation par fichier et nom qualifié, jamais par
@@ -116,7 +117,7 @@ Tranchées hors lot (2026-11-02, pendant le Lot 7) — **score CRAP**. Règles c
   mêmes scores, donc pas de contrôle instable à craindre de ce côté.
 
 Tranchées en correction, hors lot (2026-11-21, branche `fix/mot-de-passe-saisie`,
-partie de `main` après la v1.1.0) — **saisie du mot de passe et connexion par le
+partie de `main` après la v1.1.0), **saisie du mot de passe et connexion par le
 nom** :
 
 - **Bouton « Afficher le mot de passe »** sur chaque champ de mot de passe

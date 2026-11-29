@@ -1,7 +1,7 @@
-# Lot 12 — Consolidation (v1.1) : plan d'implémentation
+# Lot 12, Consolidation (v1.1) : plan d'implémentation
 
-> Statut : clos le 2026-11-21 — v1.1.0 en production depuis le 2026-11-20
-> Lot : 12 — Consolidation (v1.1)
+> Statut : clos le 2026-11-21, v1.1.0 en production depuis le 2026-11-20
+> Lot : 12, Consolidation (v1.1)
 > Voir aussi : [design-handoff/LOT12.md](design-handoff/LOT12.md)
 
 Statut : **proposé le 2026-11-17, P1 à P10 tranchées et brief Claude Design
@@ -143,8 +143,8 @@ Le détail de P7 et P9 est sous chacun des deux points.
 
 `auth_session` ne sait pas d'où vient une session. Trois niveaux :
 
-1. **Recommandé : l'appareil, noté à la connexion, et la dernière
-   utilisation au jour près.** Une révision R15 ajoute `user_agent` (texte
+1. Recommandé : l'appareil, noté à la connexion, et la dernière
+   utilisation au jour près. Une révision R15 ajoute `user_agent` (texte
    brut, coupé à 256 caractères, nullable), écrit à la création de la
    session, et `last_used_at`, que le renouvellement de P10 écrit au plus une
    fois par jour : P10 étant retenu, cette date ne coûte rien de plus. Le
@@ -161,7 +161,7 @@ Le détail de P7 et P9 est sous chacun des deux points.
 
 ### P2. Changer son mot de passe ferme-t-il les autres sessions ?
 
-1. **Recommandé : toutes les autres, pas celle en cours.** On reste connecté
+1. Recommandé : toutes les autres, pas celle en cours. On reste connecté
    sur l'appareil où l'on vient de changer le mot de passe, les autres
    devront se reconnecter (leur file attend sans dommage, Lot 6). C'est
    l'usage courant, et la raison la plus fréquente de changer un mot de passe
@@ -195,7 +195,7 @@ volumineux, sans valeur pour l'utilisateur).
 
 ### P4. Que veut dire « observabilité minimale » ?
 
-1. **Recommandé : des journaux JSON et un script de lecture du journal.**
+1. Recommandé : des journaux JSON et un script de lecture du journal.
    L'API écrit une ligne JSON par requête sur la sortie standard, reprise par
    journald (méthode, gabarit de chemin et non le chemin brut, statut, durée,
    identifiant du compte s'il y a une session) et une ligne par lot `/sync`
@@ -217,8 +217,8 @@ des opérations `/sync` : une nouvelle version prise avec des opérations en
 attente doit savoir rejouer l'ancienne forme, ce que les lots s'imposent
 déjà, mais autant ne pas en dépendre sans raison.
 
-1. **Recommandé : attendre les opérations en attente, prévenir pour les
-   refusées.** Tant qu'une opération attend son rejeu, le bandeau dit
+1. Recommandé : attendre les opérations en attente, prévenir pour les
+   refusées. Tant qu'une opération attend son rejeu, le bandeau dit
    « Nouvelle version prête. Elle s'installera une fois vos N saisies
    synchronisées », sans bouton, avec un lien vers Synchronisation (lien
    retiré le 2026-11-18, A11) ; dès que
@@ -237,7 +237,7 @@ déjà, mais autant ne pas en dépendre sans raison.
 Le choix dépend de ce que l'utilisateur a sous la main ; je ne peux pas le
 trancher.
 
-1. **Recommandé pour commencer : tirées depuis le poste.** Un script
+1. Recommandé pour commencer : tirées depuis le poste. Un script
    `ops/fetch_backups.ps1` (et `.sh`) recopie par `scp` les copies du VPS
    absentes du poste, à lancer à la main ou par le planificateur de tâches de
    Windows. Rien à ouvrir côté serveur, aucun secret de plus sur le VPS. Le
@@ -383,8 +383,8 @@ Les deux défauts, relus dans `index.css` le 2026-11-18 :
    champ « Nom du deck ». Les règles qui encadrent volontairement le champ au
    bureau (`.sheet .underline-field:not(textarea)`,
    `.deck-builder-picker …`, `.sync-correction …`) ne doivent pas bouger.
-2. **`.btn-ghost` et `.chip-action--text` sur un `<button>` gardent le fond ou
-   la bordure du navigateur.** `.btn-ghost` seul ne remet à zéro ni l'un ni
+2. `.btn-ghost` et `.chip-action--text` sur un `<button>` gardent le fond ou
+   la bordure du navigateur. `.btn-ghost` seul ne remet à zéro ni l'un ni
    l'autre : touchés, « Se reconnecter → » de `ReconnectBanner` et
    « Effacer les filtres » de `BilanFilters`, tous deux un `<button class="btn-ghost">`
    sans `.btn` (un `btn btn-ghost`, comme dans `DeckDetailPage`, hérite de la
@@ -429,7 +429,7 @@ dans la demande ne pousse à en changer :
 
 Ce qui change, c'est la durée. Trois façons :
 
-1. **Recommandé : une échéance glissante, plafonnée.** Une session expire
+1. Recommandé : une échéance glissante, plafonnée. Une session expire
    après **30 jours sans usage**, et au plus tard **180 jours après la
    connexion**. Toute requête authentifiée la renouvelle, **au plus une fois
    par jour** : le serveur repousse `expires_at`, note `last_used_at` (P1) et
@@ -470,10 +470,10 @@ par `/sync`. `/moi` est déjà dans `API_ROUTE_PREFIXES`.
 
 Deux choix à expliquer :
 
-- **Jamais 401 pour un mauvais mot de passe actuel.** Le client lit un 401
+- Jamais 401 pour un mauvais mot de passe actuel. Le client lit un 401
   comme une session perdue : le moteur de sync se met en pause et le bandeau
   de reconnexion s'affiche (Lot 6). Un 422 reste dans le formulaire.
-- **Fermer la session courante passe par la déconnexion.** Elle seule purge
+- Fermer la session courante passe par la déconnexion. Elle seule purge
   la base IndexedDB du compte, après avoir prévenu des opérations en file
   (D3 du Lot 6). La laisser fermer par `DELETE /moi/sessions/{id}` ouvrirait
   un second chemin qui oublierait la purge.
@@ -600,15 +600,15 @@ renouvellement, pour un gain faible avec un cookie `HttpOnly`.
 
 Trois règles autour de cette écriture :
 
-- **Elle ne fait jamais échouer la requête.** Une transaction courte à part,
+- Elle ne fait jamais échouer la requête. Une transaction courte à part,
   avant le corps de la route ; si SQLite refuse le verrou (un lot `/sync`
   d'un autre compte le tient), le renouvellement est sauté sans erreur et
   sera retenté à la requête suivante. Le délai d'attente du verrou est
   abaissé pour cette écriture, pour qu'une lecture n'attende pas 5 s.
-- **Elle ne passe pas dans le verrou de `/sync`.** La dépendance se résout
+- Elle ne passe pas dans le verrou de `/sync`. La dépendance se résout
   avant que la route ne prenne `serialized_writes` : le renouvellement est
   commité avant le `BEGIN IMMEDIATE` du lot, pas dedans.
-- **Une session existante en profite.** À la mise en production, une session
+- Une session existante en profite. À la mise en production, une session
   de la v1.0 a `last_used_at` à NULL : sa première requête la renouvelle, son
   échéance passe à 14 jours de là et sa limite à 90 jours de sa création.
 
@@ -729,18 +729,18 @@ forme du bandeau de reconnexion (P5). **Légende des raccourcis** en feuille
 | --- | --- | --- | --- |
 | A0 | utilisateur, orchestrateur | trancher P1 à P10 et écrire le brief Claude Design (P9, `docs/design-handoff/lot12-brief-claude-design.md`) : **faits le 2026-11-18** ; relever en HTTPS sur téléphone la copie par le presse-papiers, `persist()` et la montée d'une base IndexedDB déjà utilisée, consigner les résultats ici : **presse-papiers et `persist()` relevés le 2026-11-20**, la montée d'une base existante se relève à F, après la mise à jour (cf. « Avancement de F ») | — |
 | D0 | utilisateur, Claude Design | handoff mobile et bureau (écran Compte, bandeau de mise à jour, légende `?`, état du catalogue), versé dans `docs/design-handoff/` : **fait le 2026-11-18**, en deux envois (corrections demandées et design system, puis `LOT12.md`, prototypes et captures, P9 « Handoff reçu ») ; choix du designer et écarts 1 et 2 retenus le 2026-11-18 | A0 |
-| A1 | architecte-contrat | schémas et routes déclarées (A1), R15 et ses tests d'aller-retour (A2), `AccountExport` (A4), contrat exporté, client TS régénéré — **fait le 2026-11-18** (cf. « Livré à A1 ») | A0 |
-| B1 | backend-fastapi | mot de passe, sessions, `user_agent` écrit à la connexion (A1 à A3), renouvellement des sessions (A10) — **fait le 2026-11-18** (cf. « Livré à B1 ») | A1 |
-| B2 | backend-fastapi | export du compte (A4) — **fait le 2026-11-18** (cf. « Livré à B2 ») | A1 |
-| B3 | backend-fastapi | journaux (A5), résumé `/sync`, `scripts/sync_report.py` — **fait le 2026-11-18** (cf. « Livré à B3 ») | A0 |
-| B4 | backend-fastapi | tris repliés côté API, table de cas commune (A7) — **fait le 2026-11-18** (cf. « Livré à B4 ») | A0 |
-| C1 | pwa-offline | mode `prompt`, `useAppUpdate` (A6) ; tris du miroir sur la table commune (A7) ; état « catalogue en cours d'écriture » (A8) — **fait le 2026-11-18** (cf. « Livré à C1 ») | B4 pour la table |
-| D1 | frontend-react | écran Compte, mobile et bureau, sur le handoff — **fait le 2026-11-19** (cf. « Livré à D1 et D5 ») | B1, B2, D0 |
-| D2 | frontend-react | bandeau de mise à jour, légende `?`, état du catalogue dans les decks, sur le handoff — **fait le 2026-11-19** (cf. « Livré à D2 ») | C1, D0 |
-| D3 | devops | sauvegardes hors du VPS (P6), journaux dans l'unité systemd (`--no-access-log`, `LOG_LEVEL`), `docs/deploiement.md` — **fait le 2026-11-19** (cf. « Livré à D3 ») | B3, A0 |
-| D4 | frontend-react | corrections CSS demandées par le brief (P9 « Handoff reçu ») : `border: 0` avant `border-bottom` sur `.underline-field`, sans toucher aux règles qui encadrent le champ au bureau ; `background: transparent; border: 0` sur `.btn-ghost` et `.chip-action--text` ; captures avant et après du champ « Nom du deck », de « Se reconnecter → », d'« Effacer les filtres » du bilan et d'« Abandonner », à 390 et 1440 px — **fait le 2026-11-18** (cf. « Livré à D4 ») | A0 |
-| D5 | frontend-react | Synchronisation atteinte depuis l'écran Compte seulement (A11), sans handoff : onglet de la barre haute retiré (`G S` gardé), Atelier plus surligné sur `#/synchronisation` dans la tab bar, lien de l'alerte de l'Atelier remplacé par une indication, bandeau « nouvelle version » sans « Synchronisation → » (D2 l'écrit ainsi), ligne « Synchronisation » du compte aux deux largeurs, retour « ← Compte » sur l'écran Synchronisation, tests qui visaient `topnav-sync` et `sync-alert-link` repris ; captures à 390 et 1440 px — **fait le 2026-11-19**, avec D1 | D1 |
-| E | qa-tests | tests manquants, e2e, CRAP, recensement des `data-testid`, flakiness — **fait le 2026-11-20** (cf. « Livré à E ») | B1 à D5 |
+| A1 | architecte-contrat | schémas et routes déclarées (A1), R15 et ses tests d'aller-retour (A2), `AccountExport` (A4), contrat exporté, client TS régénéré : **fait le 2026-11-18** (cf. « Livré à A1 ») | A0 |
+| B1 | backend-fastapi | mot de passe, sessions, `user_agent` écrit à la connexion (A1 à A3), renouvellement des sessions (A10) : **fait le 2026-11-18** (cf. « Livré à B1 ») | A1 |
+| B2 | backend-fastapi | export du compte (A4) : **fait le 2026-11-18** (cf. « Livré à B2 ») | A1 |
+| B3 | backend-fastapi | journaux (A5), résumé `/sync`, `scripts/sync_report.py` : **fait le 2026-11-18** (cf. « Livré à B3 ») | A0 |
+| B4 | backend-fastapi | tris repliés côté API, table de cas commune (A7) : **fait le 2026-11-18** (cf. « Livré à B4 ») | A0 |
+| C1 | pwa-offline | mode `prompt`, `useAppUpdate` (A6) ; tris du miroir sur la table commune (A7) ; état « catalogue en cours d'écriture » (A8) : **fait le 2026-11-18** (cf. « Livré à C1 ») | B4 pour la table |
+| D1 | frontend-react | écran Compte, mobile et bureau, sur le handoff : **fait le 2026-11-19** (cf. « Livré à D1 et D5 ») | B1, B2, D0 |
+| D2 | frontend-react | bandeau de mise à jour, légende `?`, état du catalogue dans les decks, sur le handoff : **fait le 2026-11-19** (cf. « Livré à D2 ») | C1, D0 |
+| D3 | devops | sauvegardes hors du VPS (P6), journaux dans l'unité systemd (`--no-access-log`, `LOG_LEVEL`), `docs/deploiement.md` : **fait le 2026-11-19** (cf. « Livré à D3 ») | B3, A0 |
+| D4 | frontend-react | corrections CSS demandées par le brief (P9 « Handoff reçu ») : `border: 0` avant `border-bottom` sur `.underline-field`, sans toucher aux règles qui encadrent le champ au bureau ; `background: transparent; border: 0` sur `.btn-ghost` et `.chip-action--text` ; captures avant et après du champ « Nom du deck », de « Se reconnecter → », d'« Effacer les filtres » du bilan et d'« Abandonner », à 390 et 1440 px : **fait le 2026-11-18** (cf. « Livré à D4 ») | A0 |
+| D5 | frontend-react | Synchronisation atteinte depuis l'écran Compte seulement (A11), sans handoff : onglet de la barre haute retiré (`G S` gardé), Atelier plus surligné sur `#/synchronisation` dans la tab bar, lien de l'alerte de l'Atelier remplacé par une indication, bandeau « nouvelle version » sans « Synchronisation → » (D2 l'écrit ainsi), ligne « Synchronisation » du compte aux deux largeurs, retour « ← Compte » sur l'écran Synchronisation, tests qui visaient `topnav-sync` et `sync-alert-link` repris ; captures à 390 et 1440 px (**fait le 2026-11-19**, avec D1 | D1 |
+| E | qa-tests | tests manquants, e2e, CRAP, recensement des `data-testid`, flakiness) **fait le 2026-11-20** (cf. « Livré à E ») | B1 à D5 |
 | F | orchestrateur, devops | staging du lot complet sur `main`, essai de R15 sur une copie de la base de production, versions à `1.1.0`, release complète v1.1.0, production redéployée, vérification sur téléphone, CLAUDE.md | E |
 
 B3 et B4 peuvent partir dès A0, en parallèle de A1. D3 peut partir tout de
@@ -1774,36 +1774,36 @@ Flakiness vitest : la suite complète lancée cinq fois sous PowerShell en
 
 ## Risques et points d'attention
 
-- **Première migration sur la base de production.** R15 est un `ADD COLUMN`
+- Première migration sur la base de production. R15 est un `ADD COLUMN`
   sans conversion, le plus simple possible, mais c'est la répétition générale
   du Lot 14 : sauvegarde, essai sur copie, comparaison, puis production.
-- **Un seul déploiement pour tout (P7).** Sans v1.0.1, la v1.1.0 cumule le
+- Un seul déploiement pour tout (P7). Sans v1.0.1, la v1.1.0 cumule le
   premier passage sur une release ordinaire, la première migration en
   production et le passage du service worker en mode `prompt`. Si quelque
   chose casse à F, la cause est moins facile à isoler. D'où le staging du lot
   complet et l'essai de R15 sur copie avant la production, et une sauvegarde
   `vtes-avant-deploiement-…` prise par le playbook pour revenir en v1.0.0.
-- **Le mode `prompt` mal câblé peut figer une version.** Si `applyUpdate`
+- Le mode `prompt` mal câblé peut figer une version. Si `applyUpdate`
   ne recharge pas, ou si le bandeau ne s'affiche jamais, un appareil reste sur
   l'ancienne coquille sans que personne ne s'en aperçoive. `/health` donne
   déjà la version de l'API, mais la coquille n'affiche la sienne nulle part :
   D1 l'ajoute en pied de l'écran Compte (injectée au build depuis
   `package.json`), ce qui permet de comparer les deux à F, sur deux
   appareils.
-- **Journaux et données personnelles.** Une ligne de journal ne doit jamais
+- Journaux et données personnelles. Une ligne de journal ne doit jamais
   porter d'adresse, de mot de passe, de jeton, de corps ni de texte de
   recherche. Les tests l'imposent, et la relecture de B3 le vérifie.
-- **Tri replié et performance.** `ORDER BY fold_text(name)` appelle Python
+- Tri replié et performance. `ORDER BY fold_text(name)` appelle Python
   pour chaque ligne ; mesurer avant et après sur le catalogue complet.
-- **Une session plus longue est un cookie volé plus longtemps utilisable.**
+- Une session plus longue est un cookie volé plus longtemps utilisable.
   Le plafond de 90 jours, l'expiration après 14 jours sans usage et la
   fermeture d'une session depuis l'écran Compte bornent ce risque ; la
   limitation de débit et le hachage du jeton en base ne changent pas.
-- **Une lecture qui écrit.** Le renouvellement est la première écriture sur
+- Une lecture qui écrit. Le renouvellement est la première écriture sur
   le chemin d'une lecture authentifiée. S'il était mal isolé, un `GET`
   pourrait attendre le verrou d'un lot `/sync`, ou échouer : A10 l'interdit,
   et les tests de E le vérifient.
-- **Le libellé d'appareil ment parfois.** Un `User-Agent` se falsifie et
+- Le libellé d'appareil ment parfois. Un `User-Agent` se falsifie et
   certains navigateurs le réduisent : le libellé aide à reconnaître, il ne
   prouve rien, et l'écran ne le présente pas autrement.
 - **OneDrive** : les précautions du Lot 4 (uv en copie, Playwright qui ignore

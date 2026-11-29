@@ -1,11 +1,11 @@
 # Feuille de route
 
-> Statut : pilotage — fait foi pour la portée et l'ordre des lots ; à tenir à jour à chaque ouverture et clôture de lot
+> Statut : pilotage, fait foi pour la portée et l'ordre des lots ; à tenir à jour à chaque ouverture et clôture de lot
 > Lot : tous
 > Voir aussi : [CHANGELOG.md](CHANGELOG.md), [roadmap-v2-proposition.md](roadmap-v2-proposition.md), [pistes-evolution.md](pistes-evolution.md)
 
-Recopiée telle quelle du §12 de CLAUDE.md le 2026-11-28 (commit `5376a8c`), qui ne
-garde plus qu'un résumé. Les renvois « §5 » à « §11 » visent CLAUDE.md tel qu'il
+Recopiée du §12 de CLAUDE.md le 2026-11-28 (commit `5376a8c`), qui ne garde plus
+qu'un résumé, puis retouchée le 2026-11-29 pour la ponctuation des titres de lot. Les renvois « §5 » à « §11 » visent CLAUDE.md tel qu'il
 était à ce commit ; les décisions de chaque lot sont dans `docs/lots/`.
 
 1. **Lot 0 — Squelette + PWA minimale** — *livré.*

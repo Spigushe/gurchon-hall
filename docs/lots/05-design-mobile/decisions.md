@@ -1,10 +1,11 @@
-# Décisions — Lot 5 — Passe design mobile
+# Décisions : Lot 5, Passe design mobile
 
-> Statut : clos — texte recopié tel quel du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`)
-> Lot : Lot 5 — Passe design mobile
+> Statut : clos, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Lot : Lot 5, Passe design mobile
 > Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
 
-Ce texte est figé : une décision remplacée depuis y reste, avec son « *Amendé* » ou
+Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
+puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
 renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
@@ -13,7 +14,7 @@ Tranchées pendant le Lot 5 (plan dans `docs/lot5-plan-design.md`, handoff mobil
 « 1b » dans `docs/design-handoff/MOBILE.md`, `docs/design-handoff-mobile/` avant le
 renommage de l'étape 15 du Lot 5bis) :
 
-- **Acquisition depuis un deck (Lot 4b, pris en cours de lot).** Une ligne de deck porte
+- Acquisition depuis un deck (Lot 4b, pris en cours de lot). Une ligne de deck porte
   un nombre de copies et un compteur « déjà possédées » ; le reste est en proxy. À
   0 possédé, toute la ligne est en proxy, ce qui exige `proxy_allowed` sur le deck. Les
   exemplaires possédés se prennent d'abord dans le stock disponible
@@ -21,10 +22,10 @@ renommage de l'étape 15 du Lot 5bis) :
   (`acquired_quantity`). Pas de composition dans `DeckCreate` : `deck.create` puis un
   `deck_card.upsert` par ligne dans le même lot, reliés par `client_ref`. Pas de nouveau
   type d'opération `/sync` ni de migration. Le client ne refuse pas une carte absente du
-  stock sans acquisition : c'est le serveur qui tranche — `conflict` s'il manque des
+  stock sans acquisition : c'est le serveur qui tranche, `conflict` s'il manque des
   exemplaires réels, accepté si la ligne est tout en proxy (correction A1 ci-dessous).
   Brief dans `docs/lot4b-acquisition-depuis-deck.md`.
-- **Picker fusionné, une carte à la fois.** `CardPicker` et l'ancien formulaire d'ajout
+- Picker fusionné, une carte à la fois. `CardPicker` et l'ancien formulaire d'ajout
   limité au stock ne forment plus qu'un écran (`AddDeckCardForm`), qui cherche dans le
   catalogue entier. Le « panier » multi-cartes du handoff n'est pas repris.
 - **Pas de menu overflow dans le détail de deck** : les actions restent des boutons

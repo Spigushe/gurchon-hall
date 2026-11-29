@@ -1,7 +1,7 @@
-# Lot 8 — Analyse : plan d'implémentation
+# Lot 8, Analyse : plan d'implémentation
 
 > Statut : clos le 2026-11-13
-> Lot : 8 — Analyse
+> Lot : 8, Analyse
 > Voir aussi : [design-handoff/LOT8.md](design-handoff/LOT8.md)
 
 Statut : **A0 close le 2026-11-08 ; A1 et A2 livrées le 2026-11-08, B1 et B2
@@ -318,7 +318,7 @@ changements.
   | 5 | *n* + 2 | *n* − 2 | les quatre adversaires sont exactement proie, grande proie, grand prédateur et prédateur |
   | 6 | *n* + 2 | *n* − 2 | le siège d'en face (*n* + 3) n'entre dans aucune des quatre positions |
   | 4 | *n* + 2 | *n* + 2 | le siège d'en face est les deux à la fois ; il compte des deux côtés, comme la table à deux de P7 |
-  | 3 ou moins | — | — | *n* + 2 est mon prédateur : pas de grande position, la partie sort de cet axe |
+  | 3 ou moins | — |, | *n* + 2 est mon prédateur : pas de grande position, la partie sort de cet axe |
 
   À l'écran, ces deux positions viennent **après** la proie et le prédateur,
   dans une section repliée (« Plus loin à la table »), pour ne pas leur donner
@@ -643,25 +643,25 @@ Aucune ne revient sur une décision de A0. Deux invariants les résument :
   et seulement si une partie du tournoi le joue, et toutes ces parties portent
   sa version.
 
-1. **Remplacement de la table.** Les lignes sont recréées et peuvent n'avoir
+1. Remplacement de la table. Les lignes sont recréées et peuvent n'avoir
    aucun joueur : la version se garde par deck, au sein de la partie. Si
    l'ancienne table jouait déjà ce deck avec une version, la nouvelle ligne la
    reprend ; sinon le deck se fige. Dans un tournoi, la version du tournoi
    prime. Une ligne sans version (partie d'avant le gel, qui n'existe que dans
    les tests de migration) n'a rien à garder : son deck se fige. Corriger un VP
    le lendemain ne change donc pas la liste jouée.
-2. **Ligne sans joueur.** « Un siège ou un deck » (P6) s'entend : un siège, un
+2. Ligne sans joueur. « Un siège ou un deck » (P6) s'entend : un siège, un
    deck prêté, ou l'un des trois champs adverses ; « elle jouait Tremere »
    suffit. Des notes seules ne suffisent pas, la ligne est refusée (`invalid`).
    Une telle ligne n'est pas le « Moi » : ni VP ni GW, et pas de champ adverse
    si elle joue un de mes decks, comme une ligne nommée. Le contrôle « même
    joueur deux fois » ignore les lignes sans joueur ; sièges et nombre de
    lignes les comptent.
-3. **Deck supprimé.** Accepté sur une ligne si l'ancienne table le jouait
+3. Deck supprimé. Accepté sur une ligne si l'ancienne table le jouait
    déjà, sur n'importe quelle ligne : même appariement par deck qu'au point 1,
    à la place de `kept_decks` par joueur. Il garde sa version ; s'il faut le
    figer (ligne sans version, ou regel), c'est depuis `deleted_deck_card` (A3).
-4. **Partie suivante.** Quand la partie désignée par `frozen_by_game_id` ne
+4. Partie suivante. Quand la partie désignée par `frozen_by_game_id` ne
    joue plus ce deck dans ce tournoi, la ligne passe à la partie restante du
    tournoi qui le joue (prêt compris) au plus petit identifiant, sans changer
    de version, et disparaît s'il n'en reste aucune. Les identifiants n'étant
@@ -670,7 +670,7 @@ Aucune ne revient sur une décision de A0. Deux invariants les résument :
    tournoi, ligne dont le deck change ou s'efface, table remplacée sans ce
    deck. Avec le second invariant, supprimer un tournoi vide n'a rien à
    nettoyer.
-5. **Partie qui change de tournoi.** Vers une amicale, elle garde la version
+5. Partie qui change de tournoi. Vers une amicale, elle garde la version
    de chaque ligne, sans regel : son deck n'a pas changé, et une amicale est
    figée partie par partie. Vers un tournoi (depuis un autre ou depuis une
    amicale), chaque deck prend la version de ce tournoi s'il en a une ; sinon
@@ -679,7 +679,7 @@ Aucune ne revient sur une décision de A0. Deux invariants les résument :
    la liste courante » : la version gardée est la meilleure estimation de la
    liste jouée ce jour-là, la liste courante peut être postérieure. Une ligne
    sans version se fige.
-6. **Regel (`refreeze_decklists`).** Il porte sur chaque deck de la table,
+6. Regel (`refreeze_decklists`). Il porte sur chaque deck de la table,
    prêts compris, et s'applique après les autres changements de la même
    écriture, sur l'état final. En amicale, sur les lignes de cette partie
    seulement. En tournoi, pour chaque deck : gel de la liste courante (la
@@ -697,7 +697,7 @@ Aucune ne revient sur une décision de A0. Deux invariants les résument :
 7. **Deck vide.** Un deck sans ligne, joué, donne une version sans carte,
    réutilisée tant qu'il reste vide. Accepté : une partie n'exige ni deck actif
    ni deck légal (A8 du Lot 7).
-8. **`GET /decks/{id}/versions`.** Versions par numéro croissant, cartes de
+8. `GET /decks/{id}/versions`. Versions par numéro croissant, cartes de
    chaque version par identifiant de carte croissant ; 404 pour un deck
    inconnu ou d'un autre compte, lisible pour un deck supprimé, liste vide pour
    un deck jamais joué. `DeckVersionRead` et `DeckVersionCardRead` suffisent à
@@ -732,19 +732,19 @@ Sur le handoff de D0, en mobile puis en bureau :
 
 | Étape | Agent | Contenu | Dépend de |
 | --- | --- | --- | --- |
-| A0 | utilisateur, orchestrateur | P1 à P12 tranchées dans ce fichier ; brief Claude Design écrit — **fait le 2026-11-08** | rien |
-| A1 | architecte-contrat | modèles, R13, aller-retour sur base vide et sur base peuplée par les fixtures — **fait le 2026-11-08** (cf. « Livré à A1 ») | A0 |
-| A2 | architecte-contrat | schémas, export du contrat, client TS, section « Lot 8 » du contrat de sync — **fait le 2026-11-08** (cf. « Livré à A2 ») | A1 |
-| B1 | backend-fastapi | gel des versions et règle du tournoi (A3), champs adverses et leurs règles, archétype fermé des decks, `GET /decks/{id}/versions` — **fait le 2026-11-12** (cf. « Livré à B1 ») | A2 |
-| B2 | backend-fastapi | `/sync` : champs facultatifs, drapeau `refreeze_decklists`, archétype fermé dans `deck.*` — **fait le 2026-11-12** (cf. « Livré à B2 ») | B1 |
-| F0 | orchestrateur | `vtes.db` **écrasée** et reconstruite à neuf à la tête (P4) — **fait le 2026-11-12** par l'utilisateur (cf. « Livré à F0 ») | B2 |
-| C1 | pwa-offline | Dexie 7, miroir des versions, champs des lignes, constructeurs d'opérations, surcouche — **fait le 2026-11-12** (cf. « Livré à C1 ») | B2 |
-| D0 | utilisateur, Claude Design | handoff mobile et bureau, versé dans `docs/design-handoff/` — **fait le 2026-11-08** (cf. « Handoff reçu », sous P10) | A0 |
-| D1 | frontend-react | formulaire et détail de partie (écrans 1 et 2) — **fait le 2026-11-12** (cf. « Livré à D1 ») | C1, D0 |
-| D2 | frontend-react | modèle d'analyse (A7), liste d'une version, bilan, résultats d'un deck, détail de tournoi, formulaire de deck (écrans 3 à 7) — **fait le 2026-11-12** (cf. « Livré à D2 ») | D1 |
-| B3 | backend-fastapi | P11 : légalité d'une version à une date, détachable si le lot traîne — **fait le 2026-11-12**, avec sa pastille (cf. « Livré à B3 ») | B1 |
-| E | qa-tests | tests, matrice d'autorisation, e2e aux deux largeurs — **fait le 2026-11-13** (cf. « Livré à E ») | D2 (et B3) |
-| F | orchestrateur | mise en service finale, CLAUDE.md, vérification sur téléphone — **fait le 2026-11-13** (cf. « Livré à F ») | E |
+| A0 | utilisateur, orchestrateur | P1 à P12 tranchées dans ce fichier ; brief Claude Design écrit (**fait le 2026-11-08** | rien |
+| A1 | architecte-contrat | modèles, R13, aller-retour sur base vide et sur base peuplée par les fixtures) **fait le 2026-11-08** (cf. « Livré à A1 ») | A0 |
+| A2 | architecte-contrat | schémas, export du contrat, client TS, section « Lot 8 » du contrat de sync : **fait le 2026-11-08** (cf. « Livré à A2 ») | A1 |
+| B1 | backend-fastapi | gel des versions et règle du tournoi (A3), champs adverses et leurs règles, archétype fermé des decks, `GET /decks/{id}/versions` : **fait le 2026-11-12** (cf. « Livré à B1 ») | A2 |
+| B2 | backend-fastapi | `/sync` : champs facultatifs, drapeau `refreeze_decklists`, archétype fermé dans `deck.*`, **fait le 2026-11-12** (cf. « Livré à B2 ») | B1 |
+| F0 | orchestrateur | `vtes.db` **écrasée** et reconstruite à neuf à la tête (P4) : **fait le 2026-11-12** par l'utilisateur (cf. « Livré à F0 ») | B2 |
+| C1 | pwa-offline | Dexie 7, miroir des versions, champs des lignes, constructeurs d'opérations, surcouche : **fait le 2026-11-12** (cf. « Livré à C1 ») | B2 |
+| D0 | utilisateur, Claude Design | handoff mobile et bureau, versé dans `docs/design-handoff/` : **fait le 2026-11-08** (cf. « Handoff reçu », sous P10) | A0 |
+| D1 | frontend-react | formulaire et détail de partie (écrans 1 et 2) : **fait le 2026-11-12** (cf. « Livré à D1 ») | C1, D0 |
+| D2 | frontend-react | modèle d'analyse (A7), liste d'une version, bilan, résultats d'un deck, détail de tournoi, formulaire de deck (écrans 3 à 7) : **fait le 2026-11-12** (cf. « Livré à D2 ») | D1 |
+| B3 | backend-fastapi | P11 : légalité d'une version à une date, détachable si le lot traîne, **fait le 2026-11-12**, avec sa pastille (cf. « Livré à B3 ») | B1 |
+| E | qa-tests | tests, matrice d'autorisation, e2e aux deux largeurs : **fait le 2026-11-13** (cf. « Livré à E ») | D2 (et B3) |
+| F | orchestrateur | mise en service finale, CLAUDE.md, vérification sur téléphone : **fait le 2026-11-13** (cf. « Livré à F ») | E |
 
 **F0 : la base est écrasée, pas migrée** (décision du 2026-11-07, P4).
 L'application n'est pas en ligne et les données actuelles sont de la recette.
@@ -1340,7 +1340,7 @@ Dexie, ni aucun `data-testid` n'ont bougé.
   partie saisie en mode avion avec le deck de ma proie, deck modifié ensuite,
   synchronisation, la partie gardant sa liste et le bilan la comptant face à ce
   deck. Conforme.
-- **Défaut relevé et corrigé : polices d'icônes absentes en mode avion.** La
+- Défaut relevé et corrigé : polices d'icônes absentes en mode avion. La
   feuille « Clan principal » et les tableaux du deck, ouverts pour la première
   fois hors ligne, montraient les lettres de la police de repli. Ce n'est pas
   une régression du lot : `ankha2.otf` et `vtes-clans.otf` sont dans le

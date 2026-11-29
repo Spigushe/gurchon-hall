@@ -1,6 +1,6 @@
 # Proposition : réorganiser la documentation
 
-> Statut : proposition — principe adopté le 2026-11-28, étapes 1 à 3 faites, étapes 4 et 5 en attente
+> Statut : proposition, principe adopté le 2026-11-28, étapes 1 à 3 faites, étapes 4 et 5 en attente
 > Lot : aucun
 > Voir aussi : [README.md](README.md)
 
@@ -26,18 +26,18 @@ Chiffres relevés dans le dépôt (`wc -l`, `du -sh`, `grep`) :
 
 Conséquences :
 
-- **Lecture.** Pour savoir quelle règle vaut aujourd'hui, il faut lire une décision
+- Lecture. Pour savoir quelle règle vaut aujourd'hui, il faut lire une décision
   puis ses « *Amendé au Lot N* » et « *Soldé au Lot N* » dispersés plus loin (ex. :
   durée de session, Lot 6 puis Lot 12 ; ordre des types de bibliothèque, lot
   Affichage des decks puis 2026-11-23). L'état courant et l'historique sont mêlés.
-- **Coût pour les assistants.** `CLAUDE.md` est chargé en entier à chaque session :
+- Coût pour les assistants. `CLAUDE.md` est chargé en entier à chaque session :
   les 1900 lignes du §11 et les 275 de l'en-tête pèsent sur chaque conversation,
   alors qu'elles ne servent qu'à une tâche sur un lot précis.
-- **Repérage.** Rien dans un nom de fichier ne dit si un document est clos, en cours
+- Repérage. Rien dans un nom de fichier ne dit si un document est clos, en cours
   ou de référence ; un plan de lot et un guide toujours valable (`deploiement.md`,
   `lot3-sync-contrat.md`) sont rangés au même niveau. Le nom `lot3-sync-contrat.md`
   cache qu'il décrit le contrat de `/sync` jusqu'au Lot 13.
-- **Dispersion d'un lot.** Le Lot 8 vit dans `docs/lot8-plan-analyse.md`,
+- Dispersion d'un lot. Le Lot 8 vit dans `docs/lot8-plan-analyse.md`,
   `docs/design-handoff/LOT8.md`, `LOT8-README.md`, `lot8-brief-claude-design.md`,
   `lot8-data.js`, deux `.dc.html` « Bilan » et le §11 de `CLAUDE.md`.
 
@@ -45,11 +45,11 @@ Conséquences :
 
 Séparer trois natures de texte, qui n'ont ni le même lecteur ni la même durée de vie :
 
-1. **Référence** : ce qui est vrai aujourd'hui, réécrit en place quand ça change,
+1. Référence : ce qui est vrai aujourd'hui, réécrit en place quand ça change,
    sans « amendé au lot N ». C'est ce qu'on lit pour coder.
-2. **Historique** : plans, décisions et limites d'un lot, figés à sa clôture. On ne
+2. Historique : plans, décisions et limites d'un lot, figés à sa clôture. On ne
    les réécrit plus ; une décision remplacée y reste, avec un lien vers la référence.
-3. **Pilotage** : feuille de route, pistes, journal des versions.
+3. Pilotage : feuille de route, pistes, journal des versions.
 
 `CLAUDE.md` ne garde que ce qu'un assistant doit savoir avant toute tâche, et un
 index vers le reste.
@@ -150,34 +150,34 @@ quand ils en ont besoin.
 
 Chaque étape est une PR à part, revue seule, et laisse le dépôt cohérent.
 
-1. **Index et en-têtes, sans rien déplacer** (*fait le 2026-11-28*). `docs/README.md`, en-tête de statut
+1. Index et en-têtes, sans rien déplacer (*fait le 2026-11-28*). `docs/README.md`, en-tête de statut
    sur les 24 fichiers, `AGENTS.md` réduit à un renvoi. Aucun risque.
-2. **Références** (*faite le 2026-11-28*, §12). Écrire `docs/reference/` à partir des §5, §6, §7 et des
+2. Références (*faite le 2026-11-28*, §12). Écrire `docs/reference/` à partir des §5, §6, §7 et des
    amendements dispersés au §11, en version « état courant ». C'est l'étape qui
    demande du soin : chaque règle doit être relue contre le code (par exemple
    `vtes_rules.py`, `schemas/`, `migrations/versions/`), pas seulement recopiée.
-3. **Découpage du §11** (*fait le 2026-11-28*, §13) en `lots/*/decisions.md`, texte recopié tel quel, puis
+3. Découpage du §11 (*fait le 2026-11-28*, §13) en `lots/*/decisions.md`, texte recopié tel quel, puis
    `CLAUDE.md` allégé (§5) ; création de `docs/CHANGELOG.md`, mentionné dans le
    `README.md` racine, et ajout d'une ligne au changelog dans la checklist de
    `deploiement.md`.
-4. **Déplacements** par `git mv` (l'historique Git des fichiers suit avec
+4. Déplacements par `git mv` (l'historique Git des fichiers suit avec
    `git log --follow`), puis réécriture des chemins par un script : 624 occurrences
    dans 189 fichiers, dont des commentaires dans le code, les scripts, la CI et
    `ops/fetch_backups.sh`. `docs/qa-baselines/` ne bouge pas, ce qui évite de
    toucher `DEFAULT_BASELINE` de `backend/scripts/crap_report.py` et ses jumeaux.
-5. **Garde-fou en CI** : un petit script qui vérifie que tout lien relatif et tout
+5. Garde-fou en CI : un petit script qui vérifie que tout lien relatif et tout
    chemin `docs/…` cité existe, pour que la structure ne se dégrade pas.
 
 ## 7. Risques et coûts
 
-- **Liens cassés** dans les PR, issues et commentaires GitHub déjà publiés : ils
+- Liens cassés dans les PR, issues et commentaires GitHub déjà publiés : ils
   visent l'ancien chemin sur `main`. Un lien vers un commit précis reste bon ; un
   lien vers `main` tombera. Je ne sais pas combien il y en a ; à relever avant
   l'étape 4 (`search/issues` de l'API GitHub).
-- **Étape 2 coûteuse** : réécrire en état courant demande de résoudre chaque
+- Étape 2 coûteuse : réécrire en état courant demande de résoudre chaque
   « amendé / soldé », et une erreur y serait pire qu'aujourd'hui, puisque la
   référence ferait foi. Elle mérite une relecture par l'agent architecte-contrat.
-- **Poids binaire** (34 Mo de captures et prototypes) : déplacer ne réduit rien ;
+- Poids binaire (34 Mo de captures et prototypes) : déplacer ne réduit rien ;
   sortir les captures du dépôt (Git LFS, release) est une question à part, non
   incluse ici.
 
@@ -236,53 +236,53 @@ fonde.
 
 ### 10.2 Écarts factuels
 
-1. **Format de l'export** : la ligne `GET /moi/export` du §7 dit
+1. Format de l'export : la ligne `GET /moi/export` du §7 dit
    « `format_version` 2 depuis le Lot 13 ». Le code est à 3
    (`ACCOUNT_EXPORT_FORMAT_VERSION = 3`, `backend/app/schemas/account_export.py:52`)
    et le schéma porte `tournament_reports`. Le §11 (lot Compte-rendu) dit bien
    « forme 3 » : seule la ligne du §7 n'a pas suivi.
-2. **Routes publiques** : le paragraphe « Authentification et cloisonnement » du
+2. Routes publiques : le paragraphe « Authentification et cloisonnement » du
    §7 cite comme publiques `/health`, le catalogue, `GET /listes/{token}` et les
    trois routes d'authentification. Il omet `GET /comptes-rendus/{token}` et
    `GET /comptes-rendus/{token}/versions/{number}`, publiques au contrat (aucun
    schéma de sécurité) et décrites comme telles dans le tableau du même §7.
-3. **Routes sous session** : le même paragraphe énumère les routes protégées lot
+3. Routes sous session : le même paragraphe énumère les routes protégées lot
    par lot jusqu'au Lot 13 et s'arrête à « matrice à 62 opérations ». Il manque
    les six opérations du compte-rendu sous session et `PATCH /moi` ; le contrat
    compte aujourd'hui 59 opérations sous session, la matrice 58 entrées.
-4. **Contrat de `/sync`** (`lot3-sync-contrat.md`) : ses sections s'arrêtent au
+4. Contrat de `/sync` (`lot3-sync-contrat.md`) : ses sections s'arrêtent au
    Lot 9. Il n'y est rien dit de ce que `/sync` a gagné depuis, que décrit le
    §11 : la suppression d'un deck qui fait tomber ses liens vivants dans la même
    transaction (Lot 13, P5) ; le champ `report` de `tournament.update`, la version
    coupée dans l'ordre de la file, le refus de `tournament.delete` tant qu'un
    compte-rendu existe (lot Compte-rendu) ; la case `include_my_notes` (v1.2.2).
    Le mot `report` n'apparaît pas dans le fichier.
-5. **Avertissement du §5 périmé** : l'introduction demande de vérifier « les
+5. Avertissement du §5 périmé : l'introduction demande de vérifier « les
    points **[à confirmer]** » ; le §5 n'en porte plus aucun. Le seul encore marqué
    est au §6 (énumération réelle des langues).
 
 ### 10.3 Écarts de forme (vrais, mais écrits comme un historique)
 
-- **§6, révisions** : les 19 révisions sont racontées en un seul texte d'environ
+- §6, révisions : les 19 révisions sont racontées en un seul texte d'environ
   120 lignes, où se mêlent des propriétés durables (montée hors ligne ou non,
   garde de la descente) et de l'histoire (dates d'application en production). Une
   référence les donnerait en tableau : identifiant, R*n*, lot, effet, `--sql` en
   montée, garde en descente, date d'application en production.
-- **§6, tableau des tables** : ses cellules portent « Depuis le Lot 6 : »,
+- §6, tableau des tables : ses cellules portent « Depuis le Lot 6 : »,
   « Depuis le Lot 8 : », « jamais repoussé, jusqu'au Lot 12 ». Une référence dit
   l'état actuel et renvoie au lot pour l'histoire.
-- **§7, paragraphes par lot** : « Le lot Chercher… reste à 49 opérations »,
+- §7, paragraphes par lot : « Le lot Chercher… reste à 49 opérations »,
   « Le Lot 8… 51 », « Le Lot 9… 52 », « Le Lot 12… 57 », « Le Lot 13… 62 »,
   « Les huit types d'opérations ne changent pas » (Lot 6). Chacun était juste à sa
   date ; mis bout à bout, ils donnent l'impression d'un compte qui s'arrête au
   Lot 13, et rien n'est écrit pour le compte-rendu (dont l'ajout de
   `/comptes-rendus` à `API_ROUTE_PREFIXES`) ni pour la v1.2.2.
-- **§5 mêle règles VEKN et conventions de l'outil** : score, GW, tournoi et
+- §5 mêle règles VEKN et conventions de l'outil : score, GW, tournoi et
   mono/multi viennent du règlement ; versions jouées, archétypes, positions à la
   table, secte dérivée du texte et choix de version à l'import sont des décisions
   de l'utilisateur. Le §5 le dit au cas par cas ; une référence les séparerait en
   deux parties.
-- **Conventions hors §5 à §7, à rapatrier** : l'ordre des types de bibliothèque
+- Conventions hors §5 à §7, à rapatrier : l'ordre des types de bibliothèque
   de VDB (amendement du 2026-11-23, rangé au §11 sous le lot Affichage des decks)
   vaut pour toutes les decklists, exports et comptes-rendus, et n'apparaît que
   là.
@@ -381,3 +381,17 @@ Laissé pour l'étape 4 : environ 90 fichiers (code, tests, docs) citent encore
 chercher, et la version complète reste au commit `5376a8c`. `contracts/openapi.json`
 et `schema.d.ts` en contiennent aussi, tirés des docstrings : les changer demande
 de régénérer le contrat.
+
+## 14. Relecture des documents clos (2026-11-29)
+
+À la demande de l'utilisateur, les documents clos (plans et briefs de lot,
+`decisions.md`, brief du Lot 3, incidents, handoffs de design) passent aussi par la
+skill `ecriture-naturelle`, sur la forme seulement : exception voulue au principe
+« un document clos est figé », qui vaut désormais pour le fond. 357 tirets
+cadratins remplacés (deux-points, virgule, parenthèses, selon le cas ; ponctuation
+anglaise dans `MOBILE.md`), et le gras retiré de 284 puces dont l'intitulé était une
+phrase entière. Restent volontairement les tirets des libellés d'interface entre
+« », des noms de cartes (« Bang Nakh — Tiger's Claws ») et du nom « Nocturne —
+Gurchon Hall », ainsi que les cases vides de tableau. Les mots de la liste à éviter
+relevés dans ces documents sont au sens propre (« soulignement », « l'essentiel »)
+et n'ont pas été changés.

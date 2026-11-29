@@ -1,7 +1,7 @@
-# Lot 7 — parties et tournois : plan d'implémentation
+# Lot 7, parties et tournois : plan d'implémentation
 
-> Statut : clos — Lot 7 livré, vérifié sur téléphone le 2026-11-02
-> Lot : 7 — Parties et tournois
+> Statut : clos, Lot 7 livré, vérifié sur téléphone le 2026-11-02
+> Lot : 7, Parties et tournois
 > Voir aussi : [design-handoff/LOT7.md](design-handoff/LOT7.md)
 
 Brief d'entrée de lot, sur le principe de `docs/lot6-plan-comptes.md` et de
@@ -131,7 +131,7 @@ Prises par ce plan parce qu'elles découlent de ce qui est déjà tranché ;
 A4, A5, A12, A13 et A14 ont été réécrites le 2026-10-29 après les deux
 précisions sur P7. Elles peuvent être rouvertes à la demande de l'utilisateur.
 
-- **A1 — Le « Moi » existe toujours.** Chaque compte a exactement un joueur
+- **A1 : Le « Moi » existe toujours.** Chaque compte a exactement un joueur
   `is_me`, créé par le serveur : par la migration R10 pour les comptes
   existants, par `create_account` dans la transaction de l'inscription pour les
   suivants (route et `manage_accounts.py create`). Son nom de départ est le
@@ -139,11 +139,11 @@ précisions sur P7. Elles peuvent être rouvertes à la demande de l'utilisateur
   de `PlayerUpdate` : aucune route ne fabrique ni ne retire un « Moi », et il ne
   se supprime pas (409). L'index unique partiel `ux_player_is_me` reste le
   dernier filet.
-- **A2 — Une partie contient toujours ma participation.** On suit « mes »
+- **A2 : Une partie contient toujours ma participation.** On suit « mes »
   parties (§ 11, décision 3) : une partie sans le « Moi » n'a pas de sens ici.
   `GameCreate` et le remplacement de table exigent exactement une participation
   du « Moi » (422 sinon).
-- **A3 — La table se remplace d'un bloc.** Une partie se saisit d'une traite
+- **A3 : La table se remplace d'un bloc.** Une partie se saisit d'une traite
   (`GameCreate` porte déjà ses participations) et se corrige de la même façon :
   `PUT /parties/{id}/participations` remplace la table entière, et
   `game.update` par `/sync` peut porter la table complète voulue. Pas de
@@ -153,7 +153,7 @@ précisions sur P7. Elles peuvent être rouvertes à la demande de l'utilisateur
   du « Moi », sièges distincts, nombre de lignes) sans état intermédiaire
   faux. Le chemin
   `/parties/{id}/participations` du § 7 est conservé, avec ce seul verbe.
-- **A4 — Le Game Win est vérifié, pas écrasé.** `participation.game_win` reste
+- **A4 : Le Game Win est vérifié, pas écrasé.** `participation.game_win` reste
   stocké, comme le prévoit le modèle, sur ma seule participation, et il se
   déclare. Le serveur refuse (422) un GW avec moins de 2 VP, ou sans VP
   saisis (précisé à l'étape A2 : le bilan compterait sinon un GW à 0 VP).
@@ -174,10 +174,10 @@ précisions sur P7. Elles peuvent être rouvertes à la demande de l'utilisateur
     joueurs (`test_certain_game_win_matches_every_possible_end_of_game`).
     Python, TypeScript, table de cas partagée et tests mis à jour ensemble ;
     pas de migration, pas de changement de contrat.
-- **A5 — Mes VP sont bornés.** Multiples de 0,5, au plus `player_count` (422).
+- **A5 : Mes VP sont bornés.** Multiples de 0,5, au plus `player_count` (422).
   Un siège vaut au plus `player_count`, une table compte au plus
   `player_count` participations.
-- **A6 — Tournoi et ronde se tiennent.** Une partie hors tournoi est
+- **A6 : Tournoi et ronde se tiennent.** Une partie hors tournoi est
   `casual` ; une partie de tournoi est `preliminary` ou `final`. Une
   préliminaire porte un numéro de ronde, unique parmi mes parties du tournoi,
   au plus `round_count` s'il est connu ; une finale n'a pas de numéro et il n'y
@@ -186,18 +186,18 @@ précisions sur P7. Elles peuvent être rouvertes à la demande de l'utilisateur
   d'une partie contre les dates du tournoi : `played_at` est un instant UTC,
   `start_date` une date locale, et un tournoi de nuit à cheval sur minuit
   serait refusé à tort.
-- **A7 — Mono-deck vérifié à l'écriture.** Dans un tournoi `mono`, toutes mes
+- **A7 : Mono-deck vérifié à l'écriture.** Dans un tournoi `mono`, toutes mes
   participations portent le même deck, finale comprise, les participations sans
   deck étant ignorées (409 sinon, avec le nom du deck attendu). Passer un
   tournoi de `multi` à `mono` est refusé (409) s'il contient déjà deux decks
   différents.
-- **A8 — Un deck joué n'a pas à être actif ni légal.** Une partie amicale avec
+- **A8 : Un deck joué n'a pas à être actif ni légal.** Une partie amicale avec
   un brouillon est banale, et un deck archivé depuis a bien été joué. Seul un
   deck **supprimé** est refusé pour une nouvelle participation (409, comme
   toute écriture qui vise un deck supprimé). Les participations existantes qui
   pointent un deck supprimé ensuite restent telles quelles (§ 11, Lot 2 passe 2).
   La légalité n'est pas recalculée ici.
-- **A9 — Ce qui se supprime.** Une partie se supprime physiquement, sa table
+- **A9 : Ce qui se supprime.** Une partie se supprime physiquement, sa table
   avec elle (`ON DELETE CASCADE` déjà en place) : c'est mon carnet, pas une
   decklist qu'il faudrait figer. Un tournoi qui contient des parties refuse la
   suppression (409, `passive_deletes="all"` déjà en place) : on supprime ou
@@ -205,14 +205,14 @@ précisions sur P7. Elles peuvent être rouvertes à la demande de l'utilisateur
   aussi (409). Pas de suppression logique sur ces tables. Supprimer une
   partie, comme la sortir de son tournoi, est une écriture contrôlée (A11) :
   retirer une préliminaire peut changer le deck que la finale devait jouer.
-- **A10 — Le journal de sync apprend quatre identifiants.** `sync_operation`
+- **A10 : Le journal de sync apprend quatre identifiants.** `sync_operation`
   reçoit `player_id`, `venue_id`, `tournament_id` et `game_id`, nullables, sur
   le patron de `deck_id`, plutôt qu'un `resource_id` générique : les colonnes
   existantes suffisent à reconstituer la réponse d'origine, et la règle reste
   vraie. La résolution d'une `client_ref` vérifie le genre de la ressource :
   une référence de deck passée là où on attend un tournoi est
   `unresolved_client_ref`, jamais un identifiant pris au hasard.
-- **A11 — Multi-deck : niveau du tournoi et deck de la finale (P1).** Deux
+- **A11, Multi-deck : niveau du tournoi et deck de la finale (P1).** Deux
   colonnes sur `tournament`. `event_tier` (`standard` par défaut,
   `national_championship`, `grand_prix`, `continental_championship`) : un
   tournoi de l'un des trois derniers niveaux ne peut pas être `multi` (422,
@@ -246,7 +246,7 @@ précisions sur P7. Elles peuvent être rouvertes à la demande de l'utilisateur
   `event_tier`. La décision de passer outre (un organisateur qui change de
   méthode en cours de route) se prend en corrigeant `final_deck_rule`, pas en
   désactivant la règle.
-- **A12 — Mon bilan et mon classement (P7).** Pas de points de tournoi, ni
+- **A12 : Mon bilan et mon classement (P7).** Pas de points de tournoi, ni
   stockés ni calculés, et pas de place à la table. Un tournoi expose mon bilan
   des préliminaires dans l'ordre du classement VEKN, réduit à ses deux
   premiers critères : nombre de GW, somme des VP ; puis le nombre de rondes
@@ -262,7 +262,7 @@ précisions sur P7. Elles peuvent être rouvertes à la demande de l'utilisateur
   la modification ou la suppression de la finale (ajouté après la revue
   d'A2 ; sinon une finale avec GW saisie après un classement de 7 passerait
   sans rien dire).
-- **A13 — Un adversaire n'a pas de résultat.** Une ligne d'adversaire porte un
+- **A13 : Un adversaire n'a pas de résultat.** Une ligne d'adversaire porte un
   joueur nommé, un siège facultatif et, le cas échéant, un deck prêté (P4).
   Ses `victory_points` et `game_win` sont refusés (422) s'ils sont
   renseignés : on ne suit pas la performance des
@@ -270,7 +270,7 @@ précisions sur P7. Elles peuvent être rouvertes à la demande de l'utilisateur
   peut ne contenir que ma participation. `participation.player_id` reste non
   nul : une ligne d'adversaire sans nom n'apporterait rien, et l'idée d'un
   adversaire anonyme, qui ne servait qu'à porter des VP, est abandonnée.
-- **A14 — Hors ligne, une suggestion de GW et un bilan provisoire.** Une
+- **A14 : Hors ligne, une suggestion de GW et un bilan provisoire.** Une
   partie saisie au club coche le GW d'elle-même quand il est certain (A4),
   avant toute synchronisation, et un tournoi saisi hors ligne affiche son
   bilan GW et VP, marqué provisoire. La règle tient en quelques lignes, sans
@@ -295,7 +295,7 @@ précisions sur P7. Elles peuvent être rouvertes à la demande de l'utilisateur
 | P8 | Atelier | **tranché le 2026-10-29 : raccourci et carte « Tournoi en cours » (B)** |
 | P9 | ordre des lots | **tranché le 2026-10-29 : Lot 7, Chercher, Lot 8 (A)** |
 
-### P1 — Les règles relevées font-elles foi ?
+### P1 : Les règles relevées font-elles foi ?
 
 *Tranché le 2026-10-28 : adopté.* L'utilisateur demande en plus que le lot
 **implémente le multi-deck et ses contrôles**, là où le premier jet laissait la
@@ -307,7 +307,7 @@ la skill `regles-vtes` sont corrigés à l'étape A0, avant le code : seuil de G
 12 joueurs » retirée, règles de finale ajoutées, TP mentionnés comme règle
 VEKN non suivie par l'outil (P7).
 
-### P2 — Où vivent les parties dans la navigation ?
+### P2 : Où vivent les parties dans la navigation ?
 
 *Tranché le 2026-10-28 : recommandation retenue.*
 
@@ -318,7 +318,7 @@ qui tient à 390 px ; les tournois s'ouvrent depuis cet écran par un sélecteur
 haute. L'alternative écartée remplaçait l'emplacement Chercher tant qu'il est
 désactivé, au prix d'un déplacement le jour où Chercher arrive.
 
-### P3 — Faut-il un handoff de design avant les écrans ?
+### P3 : Faut-il un handoff de design avant les écrans ?
 
 *Tranché le 2026-10-28 : le design est confié à Claude Design, avant
 l'implémentation des écrans.* La recommandation (construire sans handoff) n'est
@@ -375,7 +375,7 @@ padding réduit (`10px 6px 26px`), ce qui touche tous les écrans mobiles ; les
 e2e mobiles existants et la vérification sur appareil réel (risques) la
 couvrent.
 
-### P4 — Un adversaire peut-il jouer un de mes decks ?
+### P4 : Un adversaire peut-il jouer un de mes decks ?
 
 *Tranché le 2026-10-29 : B, oui, partout.* Une ligne d'adversaire peut
 pointer l'un de mes decks, en amicale comme en tournoi. Les contrôles de
@@ -397,23 +397,23 @@ ne saisit jamais (§ 11, décision 3) ; c'est acquis quelle que soit la réponse
 
 **Ce qu'il fallait décider**, et ce que chaque réponse entraînait :
 
-- **A, recommandé : non.** Seule ma participation porte un deck ; une ligne
+- A, recommandé : non. Seule ma participation porte un deck ; une ligne
   d'adversaire avec un deck est refusée (422). Le prêt se note en texte libre
   (« Marc avec mes Banu Princes »). Tout ce qui compte par deck (mono-deck,
   meilleur deck en finale, et au Lot 8 les performances) ne regarde qu'une
   seule participation par partie, sans cas particulier.
-- **B : oui, partout.** Une ligne d'adversaire peut pointer l'un de mes decks.
+- B : oui, partout. Une ligne d'adversaire peut pointer l'un de mes decks.
   Les contrôles de mono-deck et de finale (A7, A11) ne regardent toujours que
   ma participation, donc le prêt ne les gêne pas. En revanche, le Lot 8 devra
   distinguer « joué par moi » et « prêté » dans chaque statistique, et la fiche
   d'un deck listera des parties où je ne l'avais pas en main.
-- **C : oui, en amicale seulement.** Comme B, mais refusé en tournoi, où le
+- C : oui, en amicale seulement. Comme B, mais refusé en tournoi, où le
   prêt est plus rare et où les contrôles doivent rester simples à expliquer.
 
 La réponse change un contrôle de service et une ligne du formulaire de table,
 rien dans le modèle.
 
-### P5 — Créer un lieu ou un adversaire qui existe déjà
+### P5 : Créer un lieu ou un adversaire qui existe déjà
 
 *Tranché le 2026-10-28 : recommandation retenue.*
 
@@ -441,7 +441,7 @@ défaut le `username`) est refusé en `conflict`, « nom déjà porté par votre
 joueur Moi », au lieu de lier la référence d'un adversaire au « Moi », ce qui
 mettrait deux fois ma ligne à la table de la partie qui la désigne.
 
-### P6 — Le tournoi note-t-il son nombre de joueurs ?
+### P6 : Le tournoi note-t-il son nombre de joueurs ?
 
 *Tranché le 2026-10-28 : le nombre de joueurs est demandé à la saisie et
 corrigeable ensuite.*
@@ -455,7 +455,7 @@ Il sert de borne à `my_ranking` (A12), situe le classement (« 3e / 27 ») et
 servira au Lot 8. Aucun autre refus ne s'y adosse : la finale facultative sous
 8 joueurs (3.1.6) reste une information, pas une contrainte.
 
-### P7 — Les points de tournoi dans ce lot ?
+### P7 : Les points de tournoi dans ce lot ?
 
 *Tranché le 2026-10-28 : oui, avec les GW et VP associés. Revu le 2026-10-29,
 en deux temps : le suivi se fait du seul point de vue du joueur, sans
@@ -478,7 +478,7 @@ quand il est certain), un bilan de tournoi en GW et VP, et un départage du
 meilleur deck en finale qui s'arrête aux VP. Aucune colonne n'est ajoutée à
 `participation`.
 
-### P8 — Que montre l'Atelier ?
+### P8 : Que montre l'Atelier ?
 
 *Tranché le 2026-10-29 : B, un raccourci « Nouvelle partie » et une carte
 « Tournoi en cours ».* Ajouté au brief de design.
@@ -492,14 +492,14 @@ question : l'Atelier change-t-il dans ce lot, et jusqu'où ?
 - **A : rien.** Les parties ne sont visibles que depuis leur onglet ; tout
   apport à l'Atelier attend le Lot 8 et ses statistiques. C'était la
   recommandation du premier jet.
-- **B, désormais recommandé : un raccourci et une carte « Tournoi en cours ».**
+- B, désormais recommandé : un raccourci et une carte « Tournoi en cours ».
   Un raccourci « Nouvelle partie » rejoint les trois existants (et existe aussi
   en mobile), et une carte apparaît quand un tournoi est en cours (commencé
   depuis moins de deux jours, sans classement final saisi) : son nom, ma
   dernière ronde, et un bouton « Saisir la ronde N ». Au club, l'application
   s'ouvre sur l'Atelier ; la ronde suivante est alors à un geste, ce qui sert
   directement la minute de saisie. Pas de statistiques.
-- **C : B, plus un compteur de parties et les trois dernières parties.** Plus
+- C : B, plus un compteur de parties et les trois dernières parties. Plus
   complet, mais c'est déjà de l'analyse, qui empiète sur le Lot 8.
 
 Le premier jet recommandait A ; la recommandation passe à B parce que le
@@ -507,7 +507,7 @@ handoff Claude Design (P3) est l'occasion de dessiner cette carte en même
 temps que le reste, et qu'elle sert le scénario du pilote plus qu'aucun autre
 écran.
 
-### P9 — Que fait-on après le Lot 7 ?
+### P9 : Que fait-on après le Lot 7 ?
 
 *Tranché le 2026-10-29 : A, Lot 7, puis Chercher, puis Lot 8.* À reporter au
 § 12 de CLAUDE.md à l'étape F.
@@ -528,10 +528,10 @@ Le **Lot 8, analyse**, calcule la performance par deck et l'historique par lieu
 et par date, à partir des parties du Lot 7. Il n'a de sens qu'avec des parties
 réelles en base.
 
-- **A, recommandé : Lot 7, puis Chercher, puis Lot 8.** Pendant Chercher, les
+- A, recommandé : Lot 7, puis Chercher, puis Lot 8. Pendant Chercher, les
   vraies parties s'accumulent ; le Lot 8 démarre ensuite sur des données qui
   disent quelque chose, au lieu d'être conçu sur trois parties de test.
-- **B : Lot 7, puis Lot 8, puis Chercher.** L'analyse vient tant que le modèle
+- B : Lot 7, puis Lot 8, puis Chercher. L'analyse vient tant que le modèle
   des parties est frais. Chercher attend encore.
 - **C : Chercher après le Lot 9** (import VDB), si la recherche dans le
   catalogue n'est pas un besoin d'usage.
@@ -544,7 +544,7 @@ Pas de table nouvelle : le modèle reste à **25 tables**. Deux révisions, la
 dixième (R10, prévue au plan) et la onzième (R11, corrective, ajoutée après la
 relecture de B3).
 
-### R10 — « pratique de jeu »
+### R10 : « pratique de jeu »
 
 | Table | Changement | Données |
 | --- | --- | --- |
@@ -587,7 +587,7 @@ sauvegarde datée (`vtes.db.pre-lot7-<horodatage>.bak`), comparaison du journal
 avant et après, puis `upgrade head`, qui applique **R10 puis R11**. Vérifier
 `DATABASE_URL` avant.
 
-### R11 — « identifiants jamais réattribués »
+### R11 : « identifiants jamais réattribués »
 
 Révision `e2a7819dd4a2`
 (`backend/migrations/versions/20261029_e2a7819dd4a2_identifiants_jamais_reattribues.py`),
@@ -766,7 +766,7 @@ de ce qui précède :
   d'A12), et trois structures, `RoundResult`, `TableLine` et
   `TournamentTally`. `mono_deck_issues` et `final_deck_issues` prennent les
   noms des decks pour leurs messages.
-- **Lectures dérivées.** `GameRead.me`, `GameRead.tournament_name` et
+- Lectures dérivées. `GameRead.me`, `GameRead.tournament_name` et
   `ParticipationRead.is_me` sont des propriétés de navigation des modèles
   (`Game.me`, `Game.tournament_name`, `Participation.is_me`) : les services
   devront charger participations, joueurs et tournoi d'avance. `my_summary` et
@@ -895,7 +895,7 @@ Services `services/players.py` et `services/venues.py`, routes
 (38 sur 24 chemins ; les onze restantes, tournois et parties, viennent avec B2).
 Ce qui a été précisé en écrivant :
 
-- **Noms comparés repliés, partout.** `equals_folded` (`text_search.py`) sert la
+- Noms comparés repliés, partout. `equals_folded` (`text_search.py`) sert la
   création, le renommage et, en B3, l'upsert ; `find_by_name` des deux services
   est le point d'entrée de cet upsert. Renommer un joueur ou un lieu avec une
   autre casse de son propre nom reste permis. Un joueur du compte dont le nom
@@ -907,7 +907,7 @@ Ce qui a été précisé en écrivant :
   validation, qui couvre aussi une course sur l'unicité du compte). Si un
   adversaire porte déjà le nom replié du `username` (compte ancien sans « Moi »),
   le « Moi » prend un suffixe, « nom (2) », plutôt que d'échouer.
-- **Comptes sans « Moi ».** `manage_accounts.py check-me` les liste (code de
+- Comptes sans « Moi ». `manage_accounts.py check-me` les liste (code de
   sortie 1 s'il en reste) et `--fix` le crée. `claim-legacy` renomme le « Moi »
   de R10 vers le nouveau `username` seulement s'il porte encore l'ancien (un
   « Moi » renommé à la main n'est pas touché) et s'il n'y a pas de collision ;
@@ -919,7 +919,7 @@ Ce qui a été précisé en écrivant :
   supprimé. » Le nom du lieu est repris tel quel, article compris.
 - **Ordre des listes** : joueurs, « Moi » d'abord puis nom replié ; lieux, nom
   replié. Un `PATCH` vide est un 200 sans effet.
-- **Pas de `client_ref` ici.** Les schémas de joueur et de lieu n'en portent
+- Pas de `client_ref` ici. Les schémas de joueur et de lieu n'en portent
   pas : le contrôle « 422 en ligne » du plan ne concerne que les routes de B2
   (partie, tournoi) et n'a rien à faire à B1.
 - **Les tests** (`tests/test_players_venues_routes.py`) créent le « Moi » par
@@ -1016,14 +1016,14 @@ onze opérations de plus au contrat : 49 opérations sur 29 chemins, client TS
 régénéré. Les douze opérations `/sync` n'entrent toujours pas dans
 `AnySyncOperation` (B3). Ce qui a été précisé en écrivant :
 
-- **Le découpage des services.** `play_checks.py` porte ce que les règles ont
+- Le découpage des services. `play_checks.py` porte ce que les règles ont
   besoin de lire dans le compte : ma participation à chaque partie d'un tournoi
   (`Round`), l'état d'un tournoi copié (`TournamentState`, pour contrôler un état
   fusionné sans toucher à l'objet de la session) et les contrôles qui se jouent
   sur plusieurs parties (mono-deck, deck de finale, classement). `games.py` et
   `tournaments.py` s'en servent tous deux, sans s'importer l'un l'autre dans les
   deux sens (`tournaments` lit `games.to_read`).
-- **Une écriture de partie, trois temps.** Toutes les références sont résolues
+- Une écriture de partie, trois temps. Toutes les références sont résolues
   d'abord (`refs.py`), puis les règles se contrôlent sur l'état fusionné, puis
   seulement la base est écrite. Le tournoi se contrôle dans l'état hypothétique où
   la partie a sa nouvelle forme : les parties du tournoi, moins celle-ci, plus sa
@@ -1045,7 +1045,7 @@ régénéré. Les douze opérations `/sync` n'entrent toujours pas dans
   avec son emplacement dans le corps, vrai pour `/sync`. `{"me": true}` passe par
   `get_or_create_me`, ce qui fait aussi qu'un compte ancien sans « Moi » peut saisir
   sa première partie.
-- **Quel code pour quel refus.** 422 pour la forme d'une partie (ronde, table, VP,
+- Quel code pour quel refus. 422 pour la forme d'une partie (ronde, table, VP,
   GW, résultat sur une ligne d'adversaire) et pour l'état fusionné d'un tournoi
   (dates, niveau, règle de finale, classement). 409 pour tout ce qui contredit des
   données existantes : ronde ou finale déjà saisie, mono-deck, deck de finale, deck
@@ -1053,13 +1053,13 @@ régénéré. Les douze opérations `/sync` n'entrent toujours pas dans
   quand c'est **une écriture de partie** qui le contredit (une finale avec GW
   ajoutée à un tournoi déjà classé deuxième). Le plan ne tranchait pas ce dernier
   cas ; le même classement refusé par un `PATCH` du tournoi reste un 422.
-- **Contrôles du `PATCH` d'un tournoi.** Le contrôle des decks (mono-deck, deck de
+- Contrôles du `PATCH` d'un tournoi. Le contrôle des decks (mono-deck, deck de
   finale) ne se rejoue que si `deck_policy` ou `final_deck_rule` sont envoyés ; ceux
   d'état (dates, niveau, classement) se rejouent toujours. Passer de `multi` à `mono`
   exige d'envoyer `final_deck_rule: null` en même temps, sans quoi c'est un 422 : la
   règle de finale n'a pas de sens en mono-deck, et le serveur ne l'efface pas de
   lui-même.
-- **Deck supprimé (A8).** Refusé pour une ligne nouvelle ou dont le deck change,
+- Deck supprimé (A8). Refusé pour une ligne nouvelle ou dont le deck change,
   comparée à la table actuelle par joueur ; une table qui garde un deck supprimé se
   corrige encore, mais on ne le reprend pas après l'avoir quitté.
 - **Messages.** « La ronde 2 est déjà saisie pour ce tournoi (sur un autre
@@ -1075,7 +1075,7 @@ régénéré. Les douze opérations `/sync` n'entrent toujours pas dans
   d'une erreur de validation de réponse. Les détails de partie rendent la table par
   siège, les lignes sans siège en dernier ; les `games` d'un tournoi viennent par
   ronde, finale en dernier ; `my_summary` est construit explicitement.
-- **Paramètres de liste.** `from` et `to` (alias, les noms Python étant
+- Paramètres de liste. `from` et `to` (alias, les noms Python étant
   `start_from`/`played_from`) sont des dates pour `/tournois` (date de début,
   incluses) et des instants avec fuseau pour `/parties` (un instant sans fuseau
   rend 422), bornes incluses. `casual` vrai ne garde que les amicales, faux que les
@@ -1094,29 +1094,29 @@ régénéré. Les douze opérations `/sync` n'entrent toujours pas dans
 Corrections de la relecture de l'architecte-contrat et de la QA, validées par
 l'utilisateur le même jour :
 
-- **Instants extrêmes.** Un instant comme `0001-01-01T00:00:00+14:00` ou
+- Instants extrêmes. Un instant comme `0001-01-01T00:00:00+14:00` ou
   `9999-12-31T23:59:59-05:00` ne se convertit pas en UTC (`OverflowError`, un 500).
   Le validateur `_to_utc` de `schemas/base.py` (partagé avec la file de sync) le
   rend en `ValueError`, donc en 422, et `_utc` de `games.py` en `InvalidRequestError`
   sur `from` et `to`.
-- **Course en ligne.** Les `flush` d'une création ou d'un remplacement de table sont
+- Course en ligne. Les `flush` d'une création ou d'un remplacement de table sont
   sous `integrity_as_conflict` : deux `POST /parties` concurrents sur la même ronde
   donnent un 409 « Cette ronde ou la finale est déjà saisie… », plus un 500. Le
   message exact de `_check_round_slot` reste celui du cas non concurrent.
-- **Retirer une ronde.** Le 409 d'une suppression ou d'une sortie de tournoi est
+- Retirer une ronde. Le 409 d'une suppression ou d'une sortie de tournoi est
   préfixé : « Retirer cette ronde changerait le deck attendu en finale : Finale
   jouée avec A#8470 ; meilleur deck des préliminaires : B#4887. »
 - **Contrat.** `createTournament` déclare aussi le 409 (`commit_or_conflict` peut en
   rendre un).
-- **Pourquoi `PATCH /tournois` ne rejoue les contrôles de decks que si
-  `deck_policy` ou `final_deck_rule` sont envoyés.** Cela suppose que toute
+- Pourquoi `PATCH /tournois` ne rejoue les contrôles de decks que si
+  `deck_policy` ou `final_deck_rule` sont envoyés. Cela suppose que toute
   écriture de partie, `DELETE` compris, les rejoue : l'état stocké est donc déjà
   cohérent. Si une écriture sur `game` cessait de le faire, cette économie
   deviendrait un trou.
 - **Pour C1b.** Le formulaire de tournoi envoie `final_deck_rule: null` en même temps
   que le passage en mono, et `correctable.ts` peut proposer ce correctif sur un
   `invalid` de ce motif.
-- **Limites d'usage.** Échanger les numéros de deux rondes demande une étape
+- Limites d'usage. Échanger les numéros de deux rondes demande une étape
   intermédiaire (un numéro libre), la ronde étant unique parmi mes parties du
   tournoi. Une partie sans ligne « Moi » (possible seulement par SQL direct) lève une
   `RuntimeError` explicite à la lecture plutôt qu'une erreur de validation de
@@ -1133,20 +1133,20 @@ nombre (le corps de `POST /sync` s'élargit), client TS régénéré. Aucune mig
 pour les opérations elles-mêmes ; la relecture a ajouté la révision corrective R11
 (avant-dernier point ci-dessous). Ce qui a été précisé en écrivant :
 
-- **Journal par genre.** `Touched` gagne `player_id`, `venue_id`, `tournament_id`
+- Journal par genre. `Touched` gagne `player_id`, `venue_id`, `tournament_id`
   et `game_id`, copiés dans la colonne du journal de leur genre et dans aucune
   autre : une `tournament.create` ne remplit pas `venue_id`, même quand elle
   désigne un lieu. Les mises à jour et suppressions journalisent aussi
   l'identifiant de leur genre (comme `deck.update` le `deck_id`), mais seules les
   créations portent une `client_ref` (`getattr(operation, "client_ref", None)`).
-- **Référence déjà prise.** Le contrôle d'avant écriture de `deck.create` devient
+- Référence déjà prise. Le contrôle d'avant écriture de `deck.create` devient
   `_check_ref_free`, commun aux cinq créations. Il cherche sans genre
   (`refs.applied_creation`), puisque l'index unique du journal vaut pour tous les
   genres : une `client_ref` de lieu réutilisée pour un joueur est un `conflict`
   « La référence client 'x' désigne déjà le lieu 4… », jamais une
   `IntegrityError`. Le message de `deck.create` est inchangé (`refs.designation`
   le compose). Une création refusée ne réserve pas sa référence.
-- **Upsert par nom.** `player.create` et `venue.create` cherchent par
+- Upsert par nom. `player.create` et `venue.create` cherchent par
   `find_by_name` (comparaison repliée) : un nom connu rend l'identifiant existant,
   verdict `applied`, rien n'est écrit, et la `client_ref` est liée à cet
   identifiant. Deux références peuvent donc désigner le même joueur. Un nom replié
@@ -1192,7 +1192,7 @@ pour les opérations elles-mêmes ; la relecture a ajouté la révision correcti
   rejoué après renommage puis après suppression, lot de 200 opérations mêlées,
   absence de résidu, `game.update` vide, 422 qui annulent le lot entier,
   isolation sur une vraie partie de l'autre compte.
-- **Correction : identifiants jamais réattribués (R11).** La relecture a montré
+- Correction : identifiants jamais réattribués (R11). La relecture a montré
   que la référence d'un joueur, d'un lieu, d'un tournoi ou d'une partie supprimé
   désignait la ressource créée juste après, SQLite réattribuant l'identifiant de
   la dernière ligne supprimée. La révision R11 (`e2a7819dd4a2`, section « Modèle
@@ -1374,7 +1374,7 @@ back (`tests/e2e-real/games-saisie.spec.ts` à 390 × 844,
 après). Ni le contrat, ni `backend/`, ni `schema.d.ts`, ni la couche offline n'ont été
 touchés. `tsc --noEmit -p tsconfig.app.json` et `npm run lint` sont propres.
 
-- **Navigation (P2).** Cinquième onglet « Parties » (`ph-trophy`, `nav-games`) entre Decks
+- Navigation (P2). Cinquième onglet « Parties » (`ph-trophy`, `nav-games`) entre Decks
   et Chercher, tab bar à cinq colonnes `minmax(0, 1fr)` et marge `10px 6px 26px` ; onglet
   bureau `topnav-games` entre Decks et Synchronisation, chord `G P` dans
   `NAV_SHORTCUT_BINDINGS` (dérivé de `TOP_NAV_ITEMS`). L'onglet est actif sur `#/parties`,
@@ -1437,7 +1437,7 @@ touchés. `tsc --noEmit -p tsconfig.app.json` et `npm run lint` sont propres.
   10. VP et siège ne sont pas côte à côte quand la place manque (écran 14) : ils se suivent.
   11. La ligne de deck sélectionnée du sélecteur n'a ni fond `accent-900` ni `check-circle`
       plein : elle est en `accent-200` avec une coche, comme les autres sélecteurs.
-- **Saisies invalides : l'envoi est refusé (décision de l'utilisateur, 2026-11-02).** Le
+- Saisies invalides : l'envoi est refusé (décision de l'utilisateur, 2026-11-02). Le
   handoff disait « le client suggère, il ne bloque pas » ; l'utilisateur a tranché le
   contraire pour les erreurs vérifiables sur place. Tant que l'une d'elles est affichée
   (GW coché sous 2 VP, VP au-delà de la table, table trop pleine), « Enregistrer » reste actif
@@ -1445,7 +1445,7 @@ touchés. `tsc --noEmit -p tsconfig.app.json` et `npm run lint` sont propres.
   plus accessible qu'un bouton grisé, qui ne dit pas pourquoi. Les VP tapés au clavier sont
   arrondis au demi-point. Le mono-deck et le deck de finale restent des avertissements (le
   client ne connaît pas toujours la règle exacte), le serveur les tranche.
-- **Corrections après la relecture QA (2026-11-02).**
+- Corrections après la relecture QA (2026-11-02).
   1. *Focus.* Vers un sélecteur, le focus va à son titre ; au retour, au bouton qui l'avait
      ouvert (`data-return-focus`).
   2. *Table trop pleine.* L'alerte sort du bloc replié, sous le choix du nombre de joueurs ;
@@ -1534,7 +1534,7 @@ n'ont été touchés. `tsc --noEmit -p tsconfig.app.json` et `npm run lint` sont
   `round_count` soit connu ou non) et « Saisir la finale » (disparaît quand elle existe) ouvrent la
   saisie préremplie ; « Modifier » ; « Supprimer le tournoi ». Voir « Rondes prévues et finale »
   plus bas pour le détail du comportement.
-- **Classement final.** « Ma place [ ] sur [ ] joueurs ». Place 1 préremplie avec un GW en
+- Classement final. « Ma place [ ] sur [ ] joueurs ». Place 1 préremplie avec un GW en
   finale ; le nombre de joueurs est redemandé s'il manque, avec l'aide du brief ; un finaliste lit
   « votre place va de 1 à 5 ». Même règle que la saisie d'une partie (décision du 2026-11-02) :
   « Enregistrer le classement » est actif dès qu'une place est saisie, mais tant qu'une erreur
@@ -1589,7 +1589,7 @@ n'ont été touchés. `tsc --noEmit -p tsconfig.app.json` et `npm run lint` sont
     local et bloquant. « Enregistrer » reste actif mais n'envoie rien et met le focus sur l'alerte
     (`role="alert"`, `tabIndex=-1`), avec le message du 409 : « La ronde N est déjà saisie : le
     tournoi ne peut pas compter moins de N ronde(s). »
-  - **Règle du deck de finale (A11) : non contrôlée sur place.** Le client ne sait pas calculer les
+  - Règle du deck de finale (A11) : non contrôlée sur place. Le client ne sait pas calculer les
     decks admis (`admissibleFinalDecks` n'est qu'un miroir de la dernière lecture du serveur, sans
     fonction pure équivalente dans `offline/vtes/`). Si la partie convertie joue un deck que la
     règle `best_performing` ou `free_choice` n'admet pas parmi les préliminaires restantes, ou si
@@ -1660,7 +1660,7 @@ Aucun défaut du code n'a été trouvé.
   baisse refusée en `conflict` et conversion appliquée seule, rejeu en `replayed`).
   `uv run pytest` sous couverture : 2258 passés, 2 `xfail` connus ; `ruff check` propre ;
   CRAP back vide (pire 21, `admissible_final_decks`, couverte à 100 %).
-- **Front, e2e contre le vrai back.** Six tests, 59 Playwright sur 28 fichiers au lieu de 53
+- Front, e2e contre le vrai back. Six tests, 59 Playwright sur 28 fichiers au lieu de 53
   (8 `chromium`, 30 `real-backend`, 3 `desktop`, 18 `desktop-real-backend`, vérifié par
   `--list` et à l'exécution), deux passages complets verts. Helpers partagés dans
   `tests/e2e-real/support/play.ts`.
@@ -1685,10 +1685,10 @@ Aucun défaut du code n'a été trouvé.
   couvraient pas déjà ou la plus contrainte. Vitest : 752 tests sur 49 fichiers, aucun à ajouter
   (`certainGameWin` sur la table partagée et Dexie 4 → 5 étaient couverts) ; lint, `tsc` et
   CRAP front propres (pire 30,0, aucune hausse). `rejections.spec.ts:202` n'a pas échoué.
-- **Précision sur la projection.** Après synchronisation, la clé d'un objet créé hors ligne
+- Précision sur la projection. Après synchronisation, la clé d'un objet créé hors ligne
   reste `ref:<uuid>` et `id:<n>` s'y ajoute comme alias : `#/tournois/id:<n>` ouvre le même
   tournoi. C'est voulu (clé stable) ; les e2e le vérifient sous cette forme.
-- **Observation sans correctif.** La carte de l'Atelier désigne la dernière ronde par
+- Observation sans correctif. La carte de l'Atelier désigne la dernière ronde par
   `played_at`, arrondi à la minute à la saisie : deux rondes saisies la même minute peuvent se
   départager mal. Sans effet en usage réel.
 - **Reste du critère de fin de lot, hors E** : la vérification à la main sur téléphone (une
@@ -1696,7 +1696,7 @@ Aucun défaut du code n'a été trouvé.
 
 ### Livré à l'étape F (2026-11-02)
 
-- **Base de développement.** `backend/vtes.db` est à `e2a7819dd4a2` (R10 puis R11 en un
+- Base de développement. `backend/vtes.db` est à `e2a7819dd4a2` (R10 puis R11 en un
   seul `upgrade head`), sauvegarde d'avant migration dans `backend/vtes.db.lot-7-etape-e.bak`
   (à `89695b77ef45` ; le nom diffère du `pre-lot7-<horodatage>` prévu ci-dessus). Comparée
   ligne à ligne à la sauvegarde : les 58 opérations du journal, les 28 entrées de stock, le
@@ -1863,19 +1863,19 @@ place (`game-*`, `tournament-*`, `nav-games`, `topnav-games`).
 
 | Étape | Agent | Contenu | Dépend de |
 | --- | --- | --- | --- |
-| A0 | architecte-contrat | P1 appliqué : § 5 de CLAUDE.md et skill `regles-vtes` corrigés (GW, finale, retrait, multi-deck ; TP notés comme non suivis) — **fait le 2026-10-29** | rien |
-| A1 | architecte-contrat | modèles, enums `EventTier` et `FinalDeckRule`, R10, essai aller-retour sur base vide et sur copie de `vtes.db` — **fait le 2026-10-29** ; l'élargissement des enums de `/sync` change le contrat, exporté et client TS régénéré dès cette étape | A0 |
-| A2 | architecte-contrat | schémas, fonctions pures de `vtes_rules.py` et leurs tests, export du contrat, client TS — **fait le 2026-10-29** (cf. « Livré à l'étape A2 ») | A1 |
-| B1 | backend-fastapi | services et routes `/joueurs`, `/lieux` ; « Moi » à l'inscription — **fait le 2026-10-29** (cf. « Livré à l'étape B1 ») | A2 |
-| B2 | backend-fastapi | services et routes `/tournois`, `/parties`, remplacement de table, bilans, contrôles de mono-deck, de multi-deck et de classement — **fait le 2026-10-29** (cf. « Livré à l'étape B2 ») | B1 |
-| B3 | backend-fastapi | douze types `/sync`, résolution des quatre genres de référence — **fait le 2026-10-29** (cf. « Livré à l'étape B3 ») ; section « Lot 7 » de `docs/lot3-sync-contrat.md` écrite par l'architecte le même jour | B2 |
-| C1a | pwa-offline | ce qui ne dépend pas des types du contrat : magasins Dexie v5, genre dans `RefBinding`, `toVerdict` par genre, `reissue` à position, marcheur de références, `certainGameWin` sur la table de cas, bilan provisoire, clés de surcouche, et le choix du miroir des tables de parties — **fait le 2026-10-29** (cf. « Livré à l'étape C1a » ; miroir des tables validé le même jour) | A2 |
-| C1b | pwa-offline | ce qui se code contre les types générés : constructeurs d'opérations, miroirs et rafraîchissement, projection, actions, libellés et corrections — **fait le 2026-10-29** (cf. « Livré à l'étape C1b ») | B3 |
-| D0 | utilisateur, Claude Design | handoff mobile et bureau à partir de `docs/design-handoff/lot7-brief-claude-design.md`, versé dans `docs/design-handoff/` — **fait le 2026-10-29** (`LOT7.md` ; arbitrages dans « Handoff reçu », sous P3) | rien |
-| D1 | frontend-react | navigation (P2), liste et saisie de partie, mobile puis bureau — **fait le 2026-11-02** (cf. « Livré à l'étape D1 ») | C1b, D0 |
-| D2 | frontend-react | tournois, carnet et Atelier (P8), mobile puis bureau — **fait le 2026-11-02** (cf. « Livré à l'étape D2 ») | D1 |
-| E | qa-tests | matrice d'autorisation étendue, règles, sync, e2e mobile et bureau — **fait le 2026-11-02** (cf. « Livré à l'étape E ») | B3, D2 |
-| F | orchestrateur | mise en service de R10 et R11 sur `vtes.db` (un seul `upgrade head`), CLAUDE.md (§ 5, 6, 7, 11, 12, avec P9), README offline — **fait le 2026-11-02** (cf. « Livré à l'étape F ») | E |
+| A0 | architecte-contrat | P1 appliqué : § 5 de CLAUDE.md et skill `regles-vtes` corrigés (GW, finale, retrait, multi-deck ; TP notés comme non suivis), **fait le 2026-10-29** | rien |
+| A1 | architecte-contrat | modèles, enums `EventTier` et `FinalDeckRule`, R10, essai aller-retour sur base vide et sur copie de `vtes.db` : **fait le 2026-10-29** ; l'élargissement des enums de `/sync` change le contrat, exporté et client TS régénéré dès cette étape | A0 |
+| A2 | architecte-contrat | schémas, fonctions pures de `vtes_rules.py` et leurs tests, export du contrat, client TS : **fait le 2026-10-29** (cf. « Livré à l'étape A2 ») | A1 |
+| B1 | backend-fastapi | services et routes `/joueurs`, `/lieux` ; « Moi » à l'inscription : **fait le 2026-10-29** (cf. « Livré à l'étape B1 ») | A2 |
+| B2 | backend-fastapi | services et routes `/tournois`, `/parties`, remplacement de table, bilans, contrôles de mono-deck, de multi-deck et de classement : **fait le 2026-10-29** (cf. « Livré à l'étape B2 ») | B1 |
+| B3 | backend-fastapi | douze types `/sync`, résolution des quatre genres de référence : **fait le 2026-10-29** (cf. « Livré à l'étape B3 ») ; section « Lot 7 » de `docs/lot3-sync-contrat.md` écrite par l'architecte le même jour | B2 |
+| C1a | pwa-offline | ce qui ne dépend pas des types du contrat : magasins Dexie v5, genre dans `RefBinding`, `toVerdict` par genre, `reissue` à position, marcheur de références, `certainGameWin` sur la table de cas, bilan provisoire, clés de surcouche, et le choix du miroir des tables de parties : **fait le 2026-10-29** (cf. « Livré à l'étape C1a » ; miroir des tables validé le même jour) | A2 |
+| C1b | pwa-offline | ce qui se code contre les types générés : constructeurs d'opérations, miroirs et rafraîchissement, projection, actions, libellés et corrections, **fait le 2026-10-29** (cf. « Livré à l'étape C1b ») | B3 |
+| D0 | utilisateur, Claude Design | handoff mobile et bureau à partir de `docs/design-handoff/lot7-brief-claude-design.md`, versé dans `docs/design-handoff/` : **fait le 2026-10-29** (`LOT7.md` ; arbitrages dans « Handoff reçu », sous P3) | rien |
+| D1 | frontend-react | navigation (P2), liste et saisie de partie, mobile puis bureau : **fait le 2026-11-02** (cf. « Livré à l'étape D1 ») | C1b, D0 |
+| D2 | frontend-react | tournois, carnet et Atelier (P8), mobile puis bureau : **fait le 2026-11-02** (cf. « Livré à l'étape D2 ») | D1 |
+| E | qa-tests | matrice d'autorisation étendue, règles, sync, e2e mobile et bureau : **fait le 2026-11-02** (cf. « Livré à l'étape E ») | B3, D2 |
+| F | orchestrateur | mise en service de R10 et R11 sur `vtes.db` (un seul `upgrade head`), CLAUDE.md (§ 5, 6, 7, 11, 12, avec P9), README offline : **fait le 2026-11-02** (cf. « Livré à l'étape F ») | E |
 
 Le premier jet faisait partir B et C en parallèle dès l'export du contrat
 d'A2. Ce n'est plus possible : les schémas de partie n'entrent au contrat
@@ -1949,46 +1949,46 @@ pour la raison OneDrive notée au § 11 (Lot 4).
   touche des données en service. Un journal mal recopié rendrait rejouables des
   opérations déjà tranchées, versements de produits compris. Essai sur copie,
   sauvegarde, comparaison ligne à ligne, comme au Lot 6.
-- **Références en cascade.** Une création refusée hors ligne (lieu, tournoi)
+- Références en cascade. Une création refusée hors ligne (lieu, tournoi)
   entraîne le refus de tout ce qui la désigne, en `unresolved_client_ref`.
   P5 désamorce le cas le plus probable ; pour les autres, l'écran
   Synchronisation doit montrer la cause en premier, pas dix refus qui en
   découlent.
-- **Le GW se déclare.** Sans les VP des adversaires, le serveur ne peut
+- Le GW se déclare. Sans les VP des adversaires, le serveur ne peut
   vérifier un GW qu'aux extrêmes (A4) : un GW à 2 VP sur une table de cinq,
   ou son absence, se croit sur parole. Une erreur fausse le bilan et peut
   fausser le meilleur deck en finale (A11), sans que rien ne le signale :
   c'est la contrepartie assumée de P7.
-- **Départage incomplet du meilleur deck.** Sans TP, deux rondes à égalité de
+- Départage incomplet du meilleur deck. Sans TP, deux rondes à égalité de
   GW et de VP admettent leurs deux decks en finale, là où le règlement en
   aurait peut-être imposé un. Le contrôle est donc plus permissif que la
   règle, jamais plus strict : il ne refusera pas une finale légale.
-- **Contrôles qui se rejouent.** Avec A11, corriger un VP de la ronde 2 peut
+- Contrôles qui se rejouent. Avec A11, corriger un VP de la ronde 2 peut
   être refusé parce qu'il change le meilleur deck et rend la finale illégale.
   C'est exact au regard du règlement, mais surprenant : le message doit dire
   ce qui bloque (« la finale a été jouée avec X, le meilleur deck deviendrait
   Y ») et l'écran Synchronisation proposer de corriger la règle ou la finale.
-- **Deux écritures de la même règle.** Le GW certain existe en Python et en
+- Deux écritures de la même règle. Le GW certain existe en Python et en
   TypeScript (A14). Quelques lignes de chaque côté et une table de cas commune
   suffisent, mais toute évolution du seuil doit toucher les deux, sous peine
   d'un écart entre la suggestion hors ligne et le verdict du serveur.
-- **Mono-deck et saisie hors ligne.** Deux appareils peuvent saisir deux rondes
+- Mono-deck et saisie hors ligne. Deux appareils peuvent saisir deux rondes
   avec deux decks différents ; le second lot est refusé au rejeu. C'est le
   comportement voulu (la file fait foi, les invariants font loi), mais il doit
   se corriger en deux gestes.
-- **Fuseau de `played_at`.** Le formulaire envoie un instant avec le décalage
+- Fuseau de `played_at`. Le formulaire envoie un instant avec le décalage
   du téléphone ; une partie saisie à 23 h 30 à Paris est le 24 en heure locale
   et peut être le 23 en UTC. L'affichage se fait toujours en heure locale, et
   les filtres `from`/`to` de `GET /parties` portent sur des instants, pas des
   dates, pour ne pas dépendre du fuseau du serveur.
-- **Le « Moi » de comptes créés entre la migration et le déploiement du
-  code.** La migration et le code qui crée le « Moi » à l'inscription doivent
+- Le « Moi » de comptes créés entre la migration et le déploiement du
+  code. La migration et le code qui crée le « Moi » à l'inscription doivent
   partir ensemble ; une vérification au démarrage (ou dans `manage_accounts.py`)
   qui signale un compte sans « Moi » coûte peu.
-- **Verrou global de `/sync`.** Une soirée de club à plusieurs comptes fera des
+- Verrou global de `/sync`. Une soirée de club à plusieurs comptes fera des
   lots courts et concurrents ; la limite du Lot 6 (attente jusqu'au 503 après
   5 s) ne change pas, mais ce sera sa première vraie sollicitation.
-- **Taille de la tab bar.** Cinq onglets à 390 px, libellés compris, à vérifier
+- Taille de la tab bar. Cinq onglets à 390 px, libellés compris, à vérifier
   sur l'appareil réel, pas seulement dans Playwright.
 
 ## Critère de fin de lot

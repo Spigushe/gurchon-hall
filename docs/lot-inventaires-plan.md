@@ -1,6 +1,6 @@
 # Lot Inventaires : plusieurs inventaires, et les decks qu'on peut monter avec
 
-> Statut : proposition — points P1 à P9 à trancher à l'ouverture du Lot 14
+> Statut : proposition, points P1 à P9 à trancher à l'ouverture du Lot 14
 > Lot : Lots 14 à 17 et suggestions de decklists
 > Voir aussi : [roadmap-v2-proposition.md](roadmap-v2-proposition.md), [prendre-au-stock-plan.md](prendre-au-stock-plan.md)
 
@@ -576,23 +576,23 @@ attend C1, D3 attend B4 et le handoff.
 
 ## Risques et points d'attention
 
-- **Le format réel de l'export VDB.** Les deux relevés de P7 ne disent pas la
+- Le format réel de l'export VDB. Les deux relevés de P7 ne disent pas la
   même chose. Rien n'est codé avant d'avoir un fichier exporté par
   l'utilisateur, versé tel quel dans les fixtures de test.
-- **La conversion de données réelles.** Essai sur une copie, sauvegarde datée,
+- La conversion de données réelles. Essai sur une copie, sauvegarde datée,
   puis comparaison ligne à ligne des entrées, des decks, de leurs lignes et des
   disponibilités avant et après.
-- **Une file en attente sur un téléphone.** Couverte par les références
+- Une file en attente sur un téléphone. Couverte par les références
   facultatives (A8). À vérifier à la main à l'étape F, avec une opération
   saisie hors ligne avant la mise à jour du service worker.
 - **La TWDA est un schéma tiers**, comme le catalogue : URL figée, import
   testé contre un échantillon, et un rejeu qui ne supprime rien. Un deck retiré
   de l'archive chez krcg resterait en base.
-- **Des suggestions décevantes.** La TWDA ne contient que des decks gagnants,
+- Des suggestions décevantes. La TWDA ne contient que des decks gagnants,
   souvent pointus : avec une petite collection, presque tout manquera. Les
   decks du compte et le filtre « nombre maximal de manquants » compensent ; le
   verdict viendra de l'usage.
-- **Lectures du stock disséminées.** Toute lecture qui somme les exemplaires
+- Lectures du stock disséminées. Toute lecture qui somme les exemplaires
   d'un compte (Atelier, compteurs d'onglets, « dans N decks ») est à reprendre.
   L'inventaire en paramètre obligatoire des fonctions de service fait échouer
   au typage celles qu'on oublierait côté back ; côté front, un recensement des

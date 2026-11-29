@@ -1,10 +1,11 @@
-# Décisions — Lot 12 — Consolidation (v1.1.0)
+# Décisions : Lot 12, Consolidation (v1.1.0)
 
-> Statut : clos le 2026-11-21 — texte recopié tel quel du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`)
-> Lot : Lot 12 — Consolidation (v1.1.0)
+> Statut : clos le 2026-11-21, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Lot : Lot 12, Consolidation (v1.1.0)
 > Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
 
-Ce texte est figé : une décision remplacée depuis y reste, avec son « *Amendé* » ou
+Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
+puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
 renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
@@ -14,11 +15,11 @@ décisions A1 à A11 de conception, filtres des decks ajoutés le 2026-11-20 ; p
 livraisons par étape et écarts dans `docs/lot12-plan-consolidation.md`, qui fait foi
 pour le détail, handoff dans `docs/design-handoff/LOT12.md`) :
 
-- **Pas de v1.0.1 (P7).** La v1.1.0 réaligne tag et release ; elle cumule le premier
+- Pas de v1.0.1 (P7). La v1.1.0 réaligne tag et release ; elle cumule le premier
   passage du playbook sur une release ordinaire, la première migration en production
   (R15) et le passage du service worker en mode `prompt`. D'où, à F, le staging du
   lot complet sur `main` et l'essai de R15 sur une copie de la base servie.
-- **Sessions glissantes (P10, A10).** 14 jours sans usage, 90 jours au plus après la
+- Sessions glissantes (P10, A10). 14 jours sans usage, 90 jours au plus après la
   connexion (`SESSION_IDLE_DAYS`, `SESSION_MAX_DAYS`), contre 14 jours fixes au
   Lot 6 ; le cookie reste le transport. `current_session` renouvelle une session dont
   la dernière utilisation date d'au moins 24 heures, dans une écriture courte à part,
@@ -28,22 +29,22 @@ pour le détail, handoff dans `docs/design-handoff/LOT12.md`) :
   compliqué deux onglets et une file rejouée au même moment). Un réglage où la durée
   sans usage dépasse le plafond fait refuser le démarrage. Une session de la v1.0 se
   renouvelle à sa première requête.
-- **Liste des sessions (P1, R15).** Appareil noté à la connexion (`user_agent`, sans
+- Liste des sessions (P1, R15). Appareil noté à la connexion (`user_agent`, sans
   adresse IP) et dernière utilisation au jour près ; le client en tire un libellé
   (« Chrome sur Android », `deviceLabel.ts`), « Appareil inconnu » à défaut. Fermer
   une session se fait sans confirmation, « Fermer toutes les autres » confirme ; la
   session courante ne se ferme que par la déconnexion, seule à purger la base locale
   (409 sinon).
-- **Mot de passe (P2).** Changer son mot de passe ferme les autres sessions et garde
+- Mot de passe (P2). Changer son mot de passe ferme les autres sessions et garde
   la courante ; l'actuel faux rend 422 et jamais 401, qu'un client lirait comme une
   session perdue. `manage_accounts.py set-password` ferme toujours tout.
-- **Export par le serveur (P3, A4).** `GET /moi/export`, en ligne seulement : la base
+- Export par le serveur (P3, A4). `GET /moi/export`, en ligne seulement : la base
   a les decks supprimés et toutes les versions jouées, que le miroir n'a pas. Une
   fonction par domaine, chacune avec `user_id` obligatoire ; un test échoue sur toute
   table à `user_id` qui n'est ni exportée ni exclue par décision (`auth_session`,
   `sync_operation`). Une saisie encore en file n'y est pas, et l'écran le dit. Pas
   d'import d'un export : c'est une sauvegarde lisible.
-- **Observabilité (P4, A5).** Une ligne JSON par requête (`http.request` : méthode,
+- Observabilité (P4, A5). Une ligne JSON par requête (`http.request` : méthode,
   gabarit de route, statut, durée, compte) et par lot `/sync` (`sync.batch` : issues,
   refus par code et par type), écrite par un middleware ASGI pur et par `apply_batch`
   après le `COMMIT` (`app/observability.py`). Jamais de chemin brut, de corps,
@@ -52,7 +53,7 @@ pour le détail, handoff dans `docs/design-handoff/LOT12.md`) :
   d'uvicorn coupé dans l'unité par `UVICORN_ACCESS_LOG=false`, sans toucher au rôle
   copié. `scripts/sync_report.py` lit `sync_operation` en lecture seule. Ni route
   d'administration ni collecteur externe.
-- **Service worker en mode `prompt` (P5, A6).** Le bandeau « nouvelle version »
+- Service worker en mode `prompt` (P5, A6). Le bandeau « nouvelle version »
   attend les opérations en attente (« Elle s'installera une fois vos 3 saisies
   synchronisées », sans bouton), et prévient seulement pour les refusées, qui peuvent
   rester des semaines ; « Plus tard » le masque jusqu'au prochain démarrage. Store
@@ -60,15 +61,15 @@ pour le détail, handoff dans `docs/design-handoff/LOT12.md`) :
   dans le bandeau ; filet qui recharge d'office 10 s après l'installation si le
   service worker n'a pas pris la main. Transition : un appareil en v1.0 est en
   `autoUpdate` et installe la v1.1 seul, une dernière fois.
-- **Tris repliés (A7).** Nom replié, puis nom brut, puis les clés d'avant, côté API
+- Tris repliés (A7). Nom replié, puis nom brut, puis les clés d'avant, côté API
   (`folded_order`) et côté miroir (`compareFolded`, `offline/core/foldText.ts`), sur
   une table de cas commune (`backend/tests/fixtures/folded_sort_cases.json`). Coût
   mesuré : la page de 200 cartes passe de 65 à 126 ms ; accepté, un index sur
   `fold_text(name)` exigeant la fonction sur toute connexion qui écrit `card`.
-- **Catalogue en cours de chargement (A8, amendé).** Suivi pendant la lecture du
+- Catalogue en cours de chargement (A8, amendé). Suivi pendant la lecture du
   catalogue (`useCatalog().loading`, `isCatalogLoading`), et non pendant la
   transaction Dexie, qui ne laisse voir que l'avant ou l'après.
-- **Légende des raccourcis (P8).** `?` au bureau, ou « Raccourcis » du menu du
+- Légende des raccourcis (P8). `?` au bureau, ou « Raccourcis » du menu du
   compte ; aucune liste écrite à la main : chaque `useKeyboardShortcuts` publie ses
   raccourcis libellés, montés et actifs, dans un registre, si bien que la légende ne
   montre que ce qui marche. Les autres raccourcis sont suspendus pendant qu'elle est
@@ -81,7 +82,7 @@ pour le détail, handoff dans `docs/design-handoff/LOT12.md`) :
   mobile, la déconnexion quitte la barre haute pour l'écran Compte, au bureau le menu
   du compte monte dans la barre haute (écarts 1 et 2 du handoff, retenus) ; version de
   la coquille (`__APP_VERSION__`, injectée au build) et de l'API en pied.
-- **Sauvegardes tirées depuis le poste (P6).** `ops/fetch_backups.sh`, dans WSL, sans
+- Sauvegardes tirées depuis le poste (P6). `ops/fetch_backups.sh`, dans WSL, sans
   rien installer sur le VPS ; rien n'est jamais supprimé ; copie sous un nom caché
   puis renommée, des deux côtés (`compare_db.py backup` écrit aussi en `.part`).
 - **Deux corrections CSS du brief (D4)** : `.underline-field` sans la bordure du

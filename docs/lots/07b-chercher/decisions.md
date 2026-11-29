@@ -1,10 +1,11 @@
-# Décisions — Chercher
+# Décisions : Chercher
 
-> Statut : clos le 2026-11-06 — texte recopié tel quel du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`)
+> Statut : clos le 2026-11-06, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Chercher
 > Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
 
-Ce texte est figé : une décision remplacée depuis y reste, avec son « *Amendé* » ou
+Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
+puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
 renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
@@ -14,13 +15,13 @@ Tranchées pendant le lot Chercher (P1 à P15 tranchées par l'utilisateur le
 conception ; plan, livraisons par étape et mesures dans `docs/lot-chercher-plan.md`,
 qui fait foi pour le détail, handoff dans `docs/design-handoff/CHERCHER.md`) :
 
-- **Hors ligne complet, filtres côté client (P5, A6).** Tous les filtres tournent sur
+- Hors ligne complet, filtres côté client (P5, A6). Tous les filtres tournent sur
   le miroir local, en fonctions pures (`frontend/src/offline/vtes/cardSearch.ts`,
   `filterCards`), sans `switch` : chaque mode est une table de petites fonctions.
   `GET /cartes` ne gagne aucun paramètre de filtre ; il rend tout ce qu'il faut pour
   filtrer (§7), et le texte se replie côté client par le même `foldText` que la
   recherche du Lot 3 (A4, mesuré à 1,7 ms pour 4149 cartes).
-- **Les filtres de VDB, avec le sens de krcg (P1).** Le cœur de VDB : disciplines
+- Les filtres de VDB, avec le sens de krcg (P1). Le cœur de VDB : disciplines
   (niveaux, paires OU, vertus), clans, sectes, groupes (« Any » affiché avec tout groupe
   coché), capacité par lignes, titres et votes en crypte ; types, clans, sectes et
   titres requis, coûts, disciplines en bibliothèque ; extension, légalité du jour,
@@ -29,12 +30,12 @@ qui fait foi pour le détail, handoff dans `docs/design-handoff/CHERCHER.md`) :
   suivent krcg et non VDB (SEULEMENT : « jouable avec les seules disciplines cochées ») ;
   l'aide de chaque mode le dit, et la table de cas de `filterCards` (80 cas) le fige.
   Le reste de VDB est versé dans `docs/pistes-evolution.md`.
-- **Champ principal sur le nom et le texte (précision 5).** Comme VDB, contre la
+- Champ principal sur le nom et le texte (précision 5). Comme VDB, contre la
   recommandation « nom seul » : nom anglais, noms FR et ES (P2, `translated_names`) et
   texte anglais (P3). Sous le tri par défaut (nom replié, P9), les cartes trouvées par
   leur nom passent devant celles trouvées par leur seul texte, et le compteur le dit ;
   un tri choisi efface ce regroupement.
-- **Un magasin de détails, sans vider le miroir (Dexie version 6).** `cardDetails`
+- Un magasin de détails, sans vider le miroir (Dexie version 6). `cardDetails`
   (60 en IndexedDB brut) s'ajoute sans index ni `upgrade`, et `cards` ne grossit pas,
   pour ne pas alourdir toutes les lectures de l'application. `refreshCatalog` lit toutes
   les pages puis remplace les deux magasins dans une transaction. Un serveur d'avant le
@@ -46,26 +47,26 @@ qui fait foi pour le détail, handoff dans `docs/design-handoff/CHERCHER.md`) :
   de détails proposé à Barrin dans `frontend/src/offline/README.md`.
 - **Stockage persistant demandé (P14)** par `requestPersistentStorage()`
   (`offline/core/storage.ts`, générique), au démarrage, sans jamais lever.
-- **Images en ligne seulement (P7, A8).** L'image par impression ne passe pas par le
+- Images en ligne seulement (P7, A8). L'image par impression ne passe pas par le
   contrat de liste : `useCardOnline` lit `GET /cartes/{id}` à la demande, une fois par
   carte et par session, et rien hors ligne. `CardImage` essaie l'image de l'impression,
   puis la générique, puis le pictogramme, et dit pourquoi (« Image indisponible hors
   ligne », « Pas d'image pour cette impression »). Le texte d'ambiance et l'artiste
   viennent de la même lecture.
-- **Feuille d'ajout à trois choix (P10).** Deck, collection, ou les deux, avec l'effet
+- Feuille d'ajout à trois choix (P10). Deck, collection, ou les deux, avec l'effet
   dit avant l'envoi, par une fonction pure (`buildAddOperation`). « Les deux » est un
   achat déclaré : une seule `deck_card.upsert` avec `acquired_quantity`, les exemplaires
   achetés remplaçant d'abord les proxies de la ligne. Aucun type d'opération `/sync`
   nouveau (A9). Une carte ajoutée reste à sa place jusqu'au prochain changement de
   filtre, même si « pas dans ce deck » devrait l'écarter.
-- **Champ global et `/` (P8).** Rétabli dans la barre haute bureau, il ouvre Chercher
+- Champ global et `/` (P8). Rétabli dans la barre haute bureau, il ouvre Chercher
   avec le texte saisi ; pas de sixième onglet. Un seul `/` à la fois, porté par `App` :
   il focalise le champ de Chercher sur Chercher, le champ global ailleurs, et reste au
   picker sur le deckbuilder.
-- **Depuis un deck (P12).** `#/chercher?deck=<clé>` présélectionne le deck cible
+- Depuis un deck (P12). `#/chercher?deck=<clé>` présélectionne le deck cible
   (bandeau, colonne Deck, filtre « pas dans ce deck ») ; le lien vit sous la composition
   du détail mobile et sous le champ du picker bureau, absent d'un deck archivé.
-- **Icônes de krcg auto-hébergées.** `ankha2.otf` (disciplines, 185 Ko) et
+- Icônes de krcg auto-hébergées. `ankha2.otf` (disciplines, 185 Ko) et
   `vtes-clans.otf` (clans, 336 Ko) sont copiées dans `frontend/src/assets/fonts/` et
   précachées (`otf` dans les `globPatterns`), non converties en `woff2` faute d'outil.
   **Licences** : `ankha2.otf` déclare la SIL OFL avec la mention de Paradox
@@ -73,13 +74,13 @@ qui fait foi pour le détail, handoff dans `docs/design-handoff/CHERCHER.md`) :
   Chaque glyphe porte un nom accessible (« Potence supérieure ») ; une icône suivie de
   son nom en texte est décorative, pour ne pas être lue deux fois. Hecata n'a pas de
   glyphe connu et s'affiche sans icône.
-- **Correction de D1a : « Ajouter » additionne.** Le formulaire d'ajout du deckbuilder
+- Correction de D1a : « Ajouter » additionne. Le formulaire d'ajout du deckbuilder
   envoyait `quantity: copies`, si bien qu'ajouter une copie à une ligne à deux
   exemplaires la ramenait à un, au mobile comme au bureau. La logique est sortie dans
   `useAddDeckCard` et corrigée dans la fonction pure `computeAddedLine` : quantité,
   proxies et acquisition s'ajoutent à la ligne existante. Chercher et le deckbuilder
   partagent ce calcul.
-- **Outil de mise en service.** `backend/scripts/compare_db.py` (`backup`,
+- Outil de mise en service. `backend/scripts/compare_db.py` (`backup`,
   `snapshot`, `diff`) rend rejouable la procédure éprouvée sur copie puis appliquée à
   `backend/vtes.db` : sauvegarde, relevé, `upgrade head`, comparaison avec `--same` sur
   les treize tables privées ou de référence non importées, réimport, comparaison,
@@ -91,7 +92,7 @@ qui fait foi pour le détail, handoff dans `docs/design-handoff/CHERCHER.md`) :
 
 Limites connues à la clôture du lot Chercher :
 
-- **Vérification sur téléphone faite le 2026-11-06, deux points non relevés.** Sur le
+- Vérification sur téléphone faite le 2026-11-06, deux points non relevés. Sur le
   build servi par `scripts\run.ps1 preview`, en Wifi : catalogue complet (4212 cartes)
   lu en une dizaine de secondes, puis en mode avion une recherche et un ajout au deck
   et à la collection, synchronisés à la sortie du mode avion. Non relevés : la réponse

@@ -1,7 +1,7 @@
-# `POST /sync` — contrat de la file hors ligne
+# `POST /sync` : contrat de la file hors ligne
 
-> Statut : clos — brief du Lot 3, remis le 2026-11-28 à son état de la fin du lot (commit `d98f6c6`)
-> Lot : 3 — Offline-first
+> Statut : clos, brief du Lot 3, remis le 2026-11-28 à son état de la fin du lot (commit `d98f6c6`), ponctuation retouchée le 2026-11-29
+> Lot : 3, Offline-first
 > Voir aussi : [reference/sync.md](reference/sync.md), qui suit `/sync` depuis, release par release
 
 Brief de départ du Lot 3, écrit par l'architecte contrat avant toute
@@ -69,7 +69,7 @@ Le serveur journalise chaque verdict dans `sync_operation`
 (`backend/app/models/sync.py`), indexé sur cette clé. Une clé déjà tranchée
 n'est pas réappliquée : le serveur rend le verdict mémorisé, et l'issue devient
 `replayed`. C'est ce qui rend `bundle.deposit` sûr au rejeu, là où
-`POST /bundles/{id}/stock` additionne à chaque appel — la limite connue n° 2 du
+`POST /bundles/{id}/stock` additionne à chaque appel : la limite connue n° 2 du
 §11 de CLAUDE.md se solde ainsi, pour les écritures qui passent par la file.
 
 Le journal mémorise aussi une empreinte du corps reçu (sha256 de la
@@ -116,7 +116,7 @@ Ce qui n'ordonne rien, en revanche, c'est `recorded_at`. Ce champ existe (fuseau
 obligatoire, normalisé en UTC), il est journalisé, et il documente quand
 l'utilisateur a agi. Aucune règle ne s'y adosse : l'horloge d'un téléphone
 dérive, se remet à l'heure d'un coup et voyage avec son propriétaire. Un
-`recorded_at` dans le futur est accepté sans broncher — perdre une saisie parce
+`recorded_at` dans le futur est accepté sans broncher : perdre une saisie parce
 que le téléphone avance de deux minutes serait absurde.
 
 ## Politique de conflit
@@ -182,16 +182,16 @@ Deux codes sortent de `/sync` sans porter de verdict sur une seule opération.
 Ils se ressemblent par là, et il ne faut les confondre ni l'un avec l'autre, ni
 avec un refus.
 
-**422 — le lot est mal formé.** Clé d'idempotence répétée, deck désigné à la
+**422, le lot est mal formé.** Clé d'idempotence répétée, deck désigné à la
 fois par son identifiant et par sa référence, borne dépassée, champ inconnu :
 Pydantic refuse avant que le service ne soit appelé. Rien n'a été écrit, et
-renvoyer le même lot ne servirait à rien — c'est la file qu'il faut corriger.
+renvoyer le même lot ne servirait à rien : c'est la file qu'il faut corriger.
 
-**503 — le verrou d'écriture n'a pas été obtenu.** Un lot est traité sous
+**503 : le verrou d'écriture n'a pas été obtenu.** Un lot est traité sous
 transaction exclusive (`app.db.locking`), prise avant toute lecture ; si une
 autre écriture tient la base au-delà du délai d'attente du pilote SQLite (5 s
 par défaut), la route rend un 503 au format `ErrorResponse`
-(`{"detail": "…"}`), assorti d'un en-tête `Retry-After` en secondes — une
+(`{"detail": "…"}`), assorti d'un en-tête `Retry-After` en secondes, une
 seconde, le verrou ne couvrant que le temps d'un lot. Ce n'est pas un refus,
 c'est une indisponibilité passagère : le verrou est pris *avant* la première
 lecture, donc le lot n'a pas commencé, et **rien n'a été appliqué**.
@@ -200,7 +200,7 @@ Le client réessaie après ce délai et renvoie **le même lot, clés comprises*
 renvoi est sûr même dans le cas limite où le verrou aurait bien été pris et la
 réponse perdue en route : les clés d'idempotence sont là pour ça, les
 opérations déjà tranchées reviendraient simplement en `replayed`. Ce qu'il ne
-faut surtout pas faire, c'est traiter le 503 comme un verdict — vider la file,
+faut surtout pas faire, c'est traiter le 503 comme un verdict : vider la file,
 marquer les opérations comme refusées, ou leur tirer de nouvelles clés (ce
 dernier geste transformerait un rejeu sûr en double écriture).
 
@@ -225,7 +225,7 @@ et jamais réutilisée, même entre deux installations.
 
 Au retour d'un `replayed`, il n'y a rien à faire de plus qu'au retour d'un
 `applied` : dans les deux cas, l'opération est tranchée et sort de la file.
-Un `rejected` ne doit pas être rejoué tel quel — la même clé rendrait
+Un `rejected` ne doit pas être rejoué tel quel : la même clé rendrait
 éternellement le même refus. C'est une saisie à corriger, donc une nouvelle
 opération avec une nouvelle clé.
 
@@ -233,7 +233,7 @@ opération avec une nouvelle clé.
 
 **Le verrou ferme une course, pas toutes.** Un lot est sérialisé vis-à-vis d'un
 autre lot : deux `/sync` concurrents se font la queue, et la comptabilité du
-stock — « vérifier puis écrire », limite connue n° 1 du §11 de CLAUDE.md —
+stock, « vérifier puis écrire », limite connue n° 1 du §11 de CLAUDE.md —
 devient sûre entre eux. Elle ne l'est pas vis-à-vis des routes en ligne :
 `POST /decks/{id}/cartes`, `PATCH /stock/{card_id}/{language_code}` et leurs
 voisines écrivent sur une session ordinaire, sans passer par
@@ -252,7 +252,7 @@ CLAUDE.md) demanderait l'équivalent : un verrou consultatif
 qu'il l'est côté services (le 422 qu'un service rend après fusion avec la ligne
 existante), mais aucun chemin de la file ne le produit aujourd'hui : une charge
 utile d'upsert porte l'état complet, `quantity` et `proxy_quantity` arrivent
-donc toujours ensemble et le schéma les a déjà comparées. Il reste déclaré — le
+donc toujours ensemble et le schéma les a déjà comparées. Il reste déclaré : le
 client doit savoir le lire le jour où une opération le produira, et le retirer
 pour le remettre ensuite coûterait une rupture de contrat.
 
@@ -272,7 +272,7 @@ langues reste ouverte côté base, donc rien n'interdit d'ajouter
 
 Faire passer les écritures en ligne par le même verrou reste à trancher. Cela
 fermerait la dernière course décrite plus haut, au prix d'une sérialisation de
-toutes les écritures de l'application — cher payé tant qu'un seul utilisateur
+toutes les écritures de l'application : cher payé tant qu'un seul utilisateur
 écrit, à reconsidérer si ce n'est plus le cas.
 
 Enfin, un retour arrière sur la migration `8cc70f4bbbcc` supprime le journal.

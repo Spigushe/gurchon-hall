@@ -1,4 +1,4 @@
-# Brief Claude Design — Lot 7, parties et tournois
+# Brief Claude Design : Lot 7, parties et tournois
 
 À transmettre à Claude Design avec le dossier `docs/design-handoff/` (tokens
 `nocturne/`, prototypes `Gurchon Hall.dc.html` et `Gurchon Hall Bureau.dc.html`,

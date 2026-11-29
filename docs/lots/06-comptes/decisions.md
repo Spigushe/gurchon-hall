@@ -1,10 +1,11 @@
-# Décisions — Lot 6 — Comptes et multi-utilisateur
+# Décisions : Lot 6, Comptes et multi-utilisateur
 
-> Statut : clos — texte recopié tel quel du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`)
-> Lot : Lot 6 — Comptes et multi-utilisateur
+> Statut : clos, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Lot : Lot 6, Comptes et multi-utilisateur
 > Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
 
-Ce texte est figé : une décision remplacée depuis y reste, avec son « *Amendé* » ou
+Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
+puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
 renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
@@ -12,11 +13,11 @@ renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.
 Tranchées pendant le Lot 6 (décisions prises le 2026-10-01 ; plan, justifications et
 points d'interprétation dans `docs/lot6-plan-comptes.md`, qui fait foi pour le détail) :
 
-- **Ordre des lots (D0).** Le Lot 6 a démarré juste après le Lot 5c, **avant** le lot
+- Ordre des lots (D0). Le Lot 6 a démarré juste après le Lot 5c, **avant** le lot
   Chercher, qui reste reporté. Écart assumé à l'ordre proposé à l'ouverture du Lot 5bis
   (5c, Chercher, Lot 6), noté comme un fait. Venu après le breakpoint bureau, le Lot 6 a
   livré ses écrans dans les deux dispositions et ne laisse rien à un lot de symétrie.
-- **Une session serveur unique, pas de JWT (D1, P3).** Un jeton opaque de 32 octets dans
+- Une session serveur unique, pas de JWT (D1, P3). Un jeton opaque de 32 octets dans
   un cookie `HttpOnly`, `Secure`, `SameSite=Lax`, dont seule l'empreinte SHA-256 est en
   base (`auth_session`) : une copie de `vtes.db` ne donne aucune session utilisable.
   Durée **14 jours fixes** à compter de la connexion, jamais repoussée ; une requête
@@ -27,7 +28,7 @@ points d'interprétation dans `docs/lot6-plan-comptes.md`, qui fait foi pour le 
   session glisse, 14 jours sans usage et 90 jours au plus, et une requête
   authentifiée écrit au plus une fois par jour et par session, hors du verrou de
   `/sync` ; le jeton ne change toujours pas.
-- **Hachage et protection de la connexion, alignés sur barrins-project (P1).** Argon2id
+- Hachage et protection de la connexion, alignés sur barrins-project (P1). Argon2id
   par `argon2-cffi`, coûts de Barrin surchargeables (`ARGON2_MEMORY_COST_KIB`,
   `ARGON2_TIME_COST`, `ARGON2_PARALLELISM`), `needs_rehash` à chaque connexion réussie.
   Une vérification factice (`dummy_verify`) égalise le temps de réponse d'une adresse
@@ -36,7 +37,7 @@ points d'interprétation dans `docs/lot6-plan-comptes.md`, qui fait foi pour le 
   `SIGNUP_RATE_LIMIT`, 5 par minute par défaut). En CI, les coûts Argon2 sont abaissés
   pour la vitesse de la suite pytest, presque tous les tests passant désormais par un
   hachage.
-- **Périmètre du compte (P2).** L'adresse e-mail est l'identifiant de connexion, un nom
+- Périmètre du compte (P2). L'adresse e-mail est l'identifiant de connexion, un nom
   d'utilisateur séparé sert de handle public. *Amendé le 2026-11-21* : le nom
   d'utilisateur permet aussi de se connecter (§11, correction hors lot). Inscription ouverte, sans invitation ni
   vérification d'e-mail : le compte est actif et la session ouverte dès la réponse. Le
@@ -45,12 +46,12 @@ points d'interprétation dans `docs/lot6-plan-comptes.md`, qui fait foi pour le 
   Pas de changement de mot de passe par l'API, pas de suppression de compte :
   réinitialisation, rôles et sessions passent par `backend/scripts/manage_accounts.py`
   (`set-password` révoque toutes les sessions du compte).
-- **Rôle à deux niveaux, `user` et `admin` (P4).** `StrEnum` avec une propriété
+- Rôle à deux niveaux, `user` et `admin` (P4). `StrEnum` avec une propriété
   `.level` et une dépendance fabriquée `require_role(min_role)`, comme chez Barrin, pour
   qu'un niveau intermédiaire puisse s'insérer plus tard. Il ne sert qu'à réserver
   `POST /langues`, la table `language` étant partagée. Aucune route ne modifie un rôle :
   un second administrateur se crée par `set-role`.
-- **Partagé ou privé (P5).** Le catalogue, les extensions, les produits et les langues
+- Partagé ou privé (P5). Le catalogue, les extensions, les produits et les langues
   restent partagés et lisibles sans session. Collection, decks, journal de sync, et
   `venue`, sont privés à chaque compte : un lieu est une saisie de l'utilisateur, pas une
   référence publique.
@@ -61,7 +62,7 @@ points d'interprétation dans `docs/lot6-plan-comptes.md`, qui fait foi pour le 
 - **Comptabilité du stock par compte** : nouvelle formulation au §6. Une somme restée
   globale aurait laissé les decks de B empêcher A de baisser sa quantité, et le message
   du 409 aurait révélé à A ce que B joue.
-- **Les données existantes sont converties, pas refusées (D5).** Le Lot 4 refusait de
+- Les données existantes sont converties, pas refusées (D5). Le Lot 4 refusait de
   migrer des tables non vides parce qu'il n'y avait rien à convertir et qu'un
   rattachement à une extension aurait exigé une heuristique ; ici la base contient la
   vraie collection et chaque ligne n'a qu'un seul propriétaire possible, si bien que la
@@ -85,7 +86,7 @@ points d'interprétation dans `docs/lot6-plan-comptes.md`, qui fait foi pour le 
   sont recopiées sans modification (mêmes clés, mêmes empreintes, un rejeu reste un
   rejeu). Le client garde une copie non secrète du dernier `GET /moi` pour savoir, hors
   ligne, qui est connecté.
-- **401 = pause du moteur de sync.** Le transport gagne un état `unauthenticated`,
+- 401 = pause du moteur de sync. Le transport gagne un état `unauthenticated`,
   générique et donc réutilisable par Barrin. Le moteur se met en pause (statut
   `auth_required`) : pas de backoff, **jamais de bissection**, **jamais de refus
   local**, aucune opération ne sort de la file ; le rejeu reprend après une connexion
@@ -94,7 +95,7 @@ points d'interprétation dans `docs/lot6-plan-comptes.md`, qui fait foi pour le 
   avant. Un 401 constaté avec une file non vide laisse l'application ouverte avec un
   bandeau de reconnexion ; avec une file vide, il affiche l'écran de connexion sans
   purger la base locale.
-- **Déconnexion : avertir, puis purger sur confirmation (D3).** Si la file contient des
+- Déconnexion : avertir, puis purger sur confirmation (D3). Si la file contient des
   opérations non tranchées, en attente ou refusées, la déconnexion en donne le nombre et
   prévient qu'elles seront perdues. Sur confirmation, `POST /deconnexion` part d'abord,
   puis la base IndexedDB du compte est supprimée en entier (miroirs, file, `settled`,

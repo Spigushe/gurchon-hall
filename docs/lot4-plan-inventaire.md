@@ -1,7 +1,7 @@
-# Lot 4 — inventaire par impression : plan d'implémentation
+# Lot 4, inventaire par impression : plan d'implémentation
 
-> Statut : clos — Lot 4 livré
-> Lot : 4 — Inventaire par impression
+> Statut : clos, Lot 4 livré
+> Lot : 4, Inventaire par impression
 > Voir aussi : [lot4b-acquisition-depuis-deck.md](lot4b-acquisition-depuis-deck.md)
 
 Brief d'entrée de lot, écrit avant toute implémentation, sur le même principe
@@ -16,13 +16,13 @@ des schémas).
 Le lot fait deux choses, que CLAUDE.md a déjà actées dans le texte mais pas
 dans le code :
 
-1. **`proxy_allowed` passe de la collection au deck.** Le code actuel le porte
+1. `proxy_allowed` passe de la collection au deck. Le code actuel le porte
    encore sur `card_copy` (`app/models/collection.py`, `app/services/stock.py`,
    `CardCopyCreate`, `StockRow.proxyAllowed` côté Dexie). CLAUDE.md § 5 et § 11
    le décrivent désormais comme une propriété du deck, choisie selon le tournoi
    visé. C'est un changement de sémantique autant que de schéma : les refus 409
    ne portent plus sur l'entrée de stock mais sur le deck.
-2. **L'identité d'une entrée de stock devient carte × langue × extension.**
+2. L'identité d'une entrée de stock devient carte × langue × extension.
    Aujourd'hui `card_copy` a pour clé (carte, langue), et `deck_card` pointe
    cette clé. Deux exemplaires français de *Govern the Unaligned* issus de deux
    extensions se confondent. La dimension doit traverser le modèle, le contrat,
@@ -48,14 +48,14 @@ pas de règles : elle porte sur la carte, pas sur l'impression.
 Validées par l'utilisateur le 2026-09-24, à consigner par l'architecte-contrat
 dans son brief puis par l'orchestrateur au § 11 de CLAUDE.md à la clôture.
 
-**D1 — L'extension élargit la clé primaire.** `card_copy` a pour PK
+**D1 : L'extension élargit la clé primaire.** `card_copy` a pour PK
 (`card_id`, `language_code`, `card_set_id`) ; `deck_card` et
 `deleted_deck_card` reprennent la même colonne dans leur PK, et la FK composite
 de `deck_card` vers `card_copy` passe à trois colonnes. Pas de clé technique :
 le client hors ligne désigne une entrée par des valeurs qu'il connaît, et les
 chemins restent lisibles (`/stock/{card_id}/{language_code}/{card_set_id}`).
 
-**D2 — Toute entrée pointe une impression réelle du catalogue.** Aucune carte
+**D2 : Toute entrée pointe une impression réelle du catalogue.** Aucune carte
 du catalogue n'est sans édition, donc pas de pseudo-extension « inconnue » côté
 saisie. `card_copy` porte une **FK composite vers `card_printing` (`card_id`,
 `card_set_id`)**, qui a déjà sa contrainte d'unicité : la base elle-même refuse
@@ -63,7 +63,7 @@ un exemplaire dans une extension où la carte n'a pas été imprimée. Un
 exemplaire dont on ignore l'extension se range sous une impression plausible,
 corrigée plus tard si besoin. Trois règles complètent la décision.
 
-*D2a — Une carte jouée en proxy entre sous sa dernière version.* Quand une
+*D2a : Une carte jouée en proxy entre sous sa dernière version.* Quand une
 carte non possédée entre en collection pour être jouée en proxy (entrée à 0
 exemplaire, § 11 point 2), elle prend l'impression la plus récente de la carte.
 Définition, vérifiée sur le catalogue le 2026-09-24 :
@@ -91,7 +91,7 @@ l'import VDB du Lot 9), pas une contrainte de base : une entrée à 0 exemplaire
 peut exister sous une autre impression (cartes revendues, par exemple). Une
 réimpression ultérieure ne déplace pas les entrées existantes.
 
-*D2b — Une carte sans extension à l'import reçoit une extension tampon.* Si
+*D2b : Une carte sans extension à l'import reçoit une extension tampon.* Si
 krcg publie une carte sans aucune impression, l'import la rattache à une
 extension tampon qu'il crée au besoin (une seule pour tout le catalogue, avec
 un marqueur dans `card_set`, par exemple `is_placeholder`), avec une
@@ -99,7 +99,7 @@ impression tampon pour cette carte. La carte reste donc saisissable. Rien de
 tel n'existe aujourd'hui ; si le cas se présente, l'utilisateur vérifie puis
 corrige la source par une PR sur krcg.
 
-*D2c — L'import signale ces cartes dans son retour.* `ImportReport`
+*D2c : L'import signale ces cartes dans son retour.* `ImportReport`
 (`app/services/catalog_import.py`) gagne la liste des cartes placées sous
 l'extension tampon (identifiant VEKN et nom). Le script
 (`scripts/import_catalog.py`) l'affiche à part, en avertissement sur la sortie
@@ -111,14 +111,14 @@ l'utilise, et gardée sinon, avec la carte signalée « à réattribuer ». C'es
 seule suppression que l'import s'autorise (§ 11 : il ne supprime rien
 d'autre), limitée à ce qu'il a lui-même fabriqué.
 
-**D3 — Aucune conversion de données.** Hors catalogue, la base est vide. Les
+**D3 : Aucune conversion de données.** Hors catalogue, la base est vide. Les
 migrations ne convertissent rien : elles vérifient que `card_copy`, `deck_card`
 et `deleted_deck_card` sont vides et s'arrêtent sur un message explicite dans
 le cas contraire, plutôt que de porter un code de conversion jamais exécuté. Le
 `downgrade` suit la même règle. C'est un choix de pilote, pas un modèle à
 reproduire sur Barrin, où il y aura des données à reprendre.
 
-**D4 — Pas de compatibilité avec l'ancienne file.** Aucune opération n'attend
+**D4 : Pas de compatibilité avec l'ancienne file.** Aucune opération n'attend
 dans la file, et l'application n'a qu'un utilisateur. `card_set_id` est donc
 **obligatoire** dans toutes les écritures et dans les opérations `/sync`, et
 `proxy_allowed` disparaît purement de `CardCopyCreate` et `CardCopyUpdate`.
@@ -132,7 +132,7 @@ le déclarer facultatif le temps de vider les files, parce que l'empreinte
 (`schemas/sync.py`, `fingerprint`, en `exclude_unset=True`) ne tient compte que
 des champs envoyés.
 
-**D6 — La source reste krcg, avec son découpage en extensions.** Le dépôt
+**D6 : La source reste krcg, avec son découpage en extensions.** Le dépôt
 vtescsv (GiottoVerducci, dont krcg dérive) a été évalué le 2026-09-24 comme
 source de rechange. Il découpe les promos plus finement (75 extensions
 `Promo-AAAAMMJJ`, datées et nommées, là où krcg n'a qu'une extension `Promo`
@@ -150,7 +150,7 @@ Hors lot, `vteslibmeta.csv` structure les prérequis des cartes Library (379
 cartes), que krcg n'expose pas : c'est la seule piste qui justifierait un jour
 d'importer vtescsv en complément.
 
-**D5 — Le catalogue local connaît les impressions.** Pour proposer une
+**D5 : Le catalogue local connaît les impressions.** Pour proposer une
 extension hors ligne, il faut une route `GET /extensions` (lecture seule, liste
 de `card_set`) et, dans les résultats de `GET /cartes`, les identifiants
 d'extension de chaque carte. Le contrat passe de 23 à 24 opérations.
@@ -182,7 +182,7 @@ puis D côté front avancent en même temps, puisque le front ne dépend que des
 types générés. La QA n'attend pas F pour commencer : elle écrit les tests de
 migration dès A1 et B1, et les tests de service au fil de A2 et B2.
 
-### A1 — Proxy au niveau du deck (architecte-contrat)
+### A1 : Proxy au niveau du deck (architecte-contrat)
 
 - `deck.proxy_allowed` booléen, défaut `false` ; `card_copy.proxy_allowed`
   supprimé. Migration sans conversion (D3).
@@ -191,7 +191,7 @@ migration dès A1 et B1, et les tests de service au fil de A2 et B2.
 - Une entrée à 0 exemplaire possédé reste valide : c'est toujours ainsi qu'une
   carte jouée uniquement en proxy entre dans un deck (§ 11, point 2).
 
-### A2 — Règles de proxy (backend-fastapi)
+### A2 : Règles de proxy (backend-fastapi)
 
 - Refus 409 déplacés : « proxy non autorisé par le deck » à l'ajout ou à la
   modification d'une ligne ; « désactivation du proxy sur un deck qui en
@@ -200,7 +200,7 @@ migration dès A1 et B1, et les tests de service au fil de A2 et B2.
 - `/sync` : `deck.create` et `deck.update` transportent le champ ; les motifs
   de refus suivent, sans nouveau code d'erreur.
 
-### B1 — Extension dans le modèle et le contrat (architecte-contrat)
+### B1 : Extension dans le modèle et le contrat (architecte-contrat)
 
 - `card_copy` : `card_set_id` dans la PK, FK composite vers `card_printing`
   (`card_id`, `card_set_id`) en plus de la FK vers `language` (D1, D2).
@@ -227,7 +227,7 @@ migration dès A1 et B1, et les tests de service au fil de A2 et B2.
 - `docs/lot3-sync-contrat.md` mis à jour dans la même étape ; export du contrat
   (`backend/scripts/export_openapi.py`), le garde-fou `--check` doit passer.
 
-### B2 — Services et import (backend-fastapi)
+### B2 : Services et import (backend-fastapi)
 
 - `services/stock.py` : `allocated_real` et `proxies_allocated` par carte ×
   langue × extension ; `deposit_bundle` écrit chaque carte sous
@@ -249,7 +249,7 @@ migration dès A1 et B1, et les tests de service au fil de A2 et B2.
   écrite une fois et exposée par `GET /cartes`.
 - Recherche `q` de `/stock` inchangée dans sa normalisation (`fold_text`).
 
-### C, D, E — Côté front
+### C, D, E : Côté front
 
 - **C** : `npm run generate:client`, puis correction des erreurs de type qui en
   découlent. Aucun type réécrit à la main.
@@ -272,7 +272,7 @@ migration dès A1 et B1, et les tests de service au fil de A2 et B2.
   d'opérations et formulaire de correction mis à jour. Tout passe par
   `useVtesOffline().actions`.
 
-### F — Tests (qa-tests)
+### F : Tests (qa-tests)
 
 Côté back, en plus de l'adaptation des suites existantes :
 

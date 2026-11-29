@@ -1,10 +1,11 @@
-# Décisions — Lots 0 à 2 — Socle, contrat, CRUD
+# Décisions : Lots 0 à 2, Socle, contrat, CRUD
 
-> Statut : clos — texte recopié tel quel du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`)
-> Lot : Lots 0 à 2 — Socle, contrat, CRUD
+> Statut : clos, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Lot : Lots 0 à 2, Socle, contrat, CRUD
 > Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
 
-Ce texte est figé : une décision remplacée depuis y reste, avec son « *Amendé* » ou
+Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
+puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
 renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
@@ -16,7 +17,7 @@ Tranchées pendant le Lot 0 :
 
 - **Python 3.14** (`requires-python = ">=3.14"`) : seule version présente sur la
   machine. Corollaire : **ne plus écrire `from __future__ import annotations`** dans
-  le code backend — l'évaluation différée des annotations est native en 3.14 (PEP 649).
+  le code backend, l'évaluation différée des annotations est native en 3.14 (PEP 649).
 - **Pas de préfixe `/api`** sur les routes (cohérent avec §7). Conséquence PWA : les
   routes API doivent rester hors precache et hors fallback de navigation du service
   worker (`navigateFallbackDenylist`), sans quoi le SW les intercepte.
@@ -32,7 +33,7 @@ Tranchées pendant le Lot 0 :
 Tranchées (contexte VtES, avant Lot 1) :
 
 1. **Catalogue cartes complet**, importé (pas de saisie manuelle du catalogue) depuis
-   **krcg**, source unique — décision prise pendant le Lot 1, en remplacement des
+   **krcg**, source unique, décision prise pendant le Lot 1, en remplacement des
    quatre CSV GiottoVerducci (`vtescsv`) initialement prévus :
 
    ```python
@@ -60,14 +61,14 @@ Tranchées (contexte VtES, avant Lot 1) :
    sert de fixture de test (`backend/tests/fixtures/vteslibmeta_sample.csv`). Point à
    revoir si vtescsv publie une licence ou si l'usage du fichier change.
    Traductions (vérifié le 2026-09-18) : **fr et es uniquement**, sur ~428 cartes sur
-   4149 — elles n'existent que pour les sets imprimés dans ces langues et la couverture
+   4149, elles n'existent que pour les sets imprimés dans ces langues et la couverture
    grandira. L'import du Lot 2 doit donc être **rejouable** (upsert de
    `card_translation`, repli sur le nom EN) et normaliser les codes de langue
    (krcg `fr` → table `language` `FR`). Non importés par choix : `rulings`,
    `name_variants`, `variants`, `legal`, `formats`.
 
 2. **Une carte doit être en collection pour qu'un deck en consomme un exemplaire
-  réel** — la composition d'un deck s'appuie donc sur le stock possédé, pas sur
+  réel** : la composition d'un deck s'appuie donc sur le stock possédé, pas sur
   une liste logique déconnectée. Formulation d'origine, plus stricte (« pour être
   ajoutée à un deck »), corrigée après le Lot 5 : un deck qui autorise les proxies
   peut jouer une carte qu'on ne possède pas, et l'exiger quand même rendait la
@@ -77,7 +78,7 @@ Tranchées (contexte VtES, avant Lot 1) :
   tournoi acceptant les proxies ; cette propriété ne décrit ni la carte ni l'entrée
   de collection. Le nombre de proxies reste porté par chaque ligne
   (`proxy_quantity`).
-   Langues possibles pour une carte : **FR, ES, EN, ou autre** — les traductions
+   Langues possibles pour une carte : **FR, ES, EN, ou autre**, les traductions
    officielles disponibles (krcg / vekn.net) sont fr et es ; « autre » reste
    possible pour les exemplaires possédés, d'où une table `language` ouverte.
 3. **Adversaires** : on suit uniquement **mes propres parties/résultats**, pas
@@ -93,7 +94,7 @@ Tranchées (contexte VtES, avant Lot 1) :
    deck peut donc contenir des cartes de langues différentes d'un exemplaire à
    l'autre.
 
-*Résolu au Lot 1* : le modèle §6 a été révisé en conséquence — catalogue
+*Résolu au Lot 1* : le modèle §6 a été révisé en conséquence, catalogue
 (`card`, sans langue) distinct des exemplaires possédés (`card_copy`, par langue),
 et composition de deck allouée depuis ces exemplaires. La clé étrangère de
 `deck_card` vers `card_copy`, qui inscrivait l'allocation dans le schéma, a été
@@ -108,7 +109,7 @@ Tranchées pendant le Lot 1 :
 - **Lint** : **ruff** (`E`, `F`, `I`, `UP`, `target-version = "py314"`) côté back,
   **ESLint 10** flat config + typescript-eslint côté front, tous deux dans la CI.
   Limite connue : `ruff format` (ruff 0.16.8) corrompt `except (A, B):` sous cible
-  py314 — ne pas l'appliquer tant que ce n'est pas corrigé ; seul `ruff check` est câblé.
+  py314, ne pas l'appliquer tant que ce n'est pas corrigé ; seul `ruff check` est câblé.
 - **Client TS** : `openapi-typescript` (types) + `openapi-fetch` (wrapper), versionnés
   dans `frontend/src/api-client/` ; un test vitest vérifie que `schema.d.ts` suit
   `contracts/openapi.json`.
@@ -132,7 +133,7 @@ Tranchées pendant le Lot 2, passe 1 :
 - **Légalité et statut** : la légalité est calculée à la demande et ne bloque jamais la
   construction (un brouillon est incomplet par nature). Elle ne gate que le passage à
   `active`, en 409, que ce soit à la création ou par `PATCH` ; un deck déjà actif peut
-  ensuite devenir illégal sans que rien ne le signale — c'est à l'UI de l'afficher. Les
+  ensuite devenir illégal sans que rien ne le signale : c'est à l'UI de l'afficher. Les
   proxies comptent dans les effectifs. Règles dans
   `backend/app/services/vtes_rules.py`, en fonctions pures.
 - **Catalogue en lecture seule côté API** : il ne bouge que par l'import
@@ -164,7 +165,7 @@ Tranchées pendant le Lot 2, passe 2 :
   supprimés compris, et le tirage comme le 409 d'épuisement ne regardent que ce compte
   (§6, §11 Lot 6).
 - **Archivage, puis suppression logique**. Un deck s'archive par
-  `PATCH /decks/{id}` `{"archived": true}` — opération idempotente, qui garde la date
+  `PATCH /decks/{id}` `{"archived": true}`, opération idempotente, qui garde la date
   d'origine si on la rejoue ; `false` le sort de l'archive et remet `archived_at` à NULL.
   Un deck archivé refuse toute autre modification (409), sauf dans une requête qui le
   désarchive au passage. `DELETE /decks/{id}` n'accepte qu'un deck archivé (409 sinon) et
@@ -181,12 +182,12 @@ Tranchées pendant le Lot 2, passe 2 :
   aucune liste, quel que soit `state` ; toute écriture et `/legalite` répondent 409 ; un
   identifiant inconnu reste un 404. Il n'est ni modifiable ni réactivable.
 - **Statuts réduits à `draft` et `active`** : `retired` a disparu, et « archivé » n'a
-  jamais été un statut — ce sont des dates (`archived_at`, `deleted_at`). Les decks
+  jamais été un statut, ce sont des dates (`archived_at`, `deleted_at`). Les decks
   `retired` existants ont été convertis par la migration en `active` archivés à leur
   `updated_at`.
 - **Légalité étendue aux cinq règles du §5**, avec une réponse `DeckLegality` enrichie :
   `evaluated_on` (la date du verdict), `crypt_groups` (`["G2", "G3"]`), `banned_cards` et
-  `not_yet_legal_cards` en cartes entières (`CardSummary`) et non en noms — « Theo Bell »
+  `not_yet_legal_cards` en cartes entières (`CardSummary`) et non en noms : « Theo Bell »
   ne désigne rien sans son groupe, et le triplet nom + groupe + *advanced* est unique sur
   les 1785 cartes de crypt de krcg (vérifié). Les `issues` gardent des libellés lisibles
   (« Theo Bell (G2, Adv) »). Tous ces champs sont obligatoires en sortie.
@@ -195,7 +196,7 @@ Tranchées pendant le Lot 2, passe 2 :
   après la sortie commerciale d'un set, et on applique la règle telle quelle plutôt que
   d'inventer une tolérance. L'import crée au passage les extensions absentes de
   `expansions.json` et tolère les dates partielles (« 2020-01 » vaut « inconnue »).
-- **Plages d'identifiants VEKN/krcg** — *repère, pas règle codée* : sur les données
+- **Plages d'identifiants VEKN/krcg**, *repère, pas règle codée* : sur les données
   actuelles, 100000–199999 sont des cartes de library (2364) et 200000–299999 des cartes
   de crypt (1785) ; rien au-delà (chez krcg, 300000+ numérote les extensions). Les cartes
   de playtest, évoquées autour de 300000–399999, ne sont **pas** gérées : pas de catégorie
@@ -204,8 +205,8 @@ Tranchées pendant le Lot 2, passe 2 :
   « Z », bornes entières rendues en 422) : décrites au §7, elles valent pour toutes les
   ressources à venir.
 - **Migrations SQLite** : `migrations/env.py` coupe `PRAGMA foreign_keys` le temps d'une
-  migration puis passe un `foreign_key_check`. Sans cela, le mode batch — qui recrée la
-  table `deck` — vidait `deck_card` en cascade.
+  migration puis passe un `foreign_key_check`. Sans cela, le mode batch (qui recrée la
+  table `deck`) vidait `deck_card` en cascade.
 
 Tranchées après la clôture du Lot 2, en reprise des limites connues :
 
@@ -217,7 +218,7 @@ Tranchées après la clôture du Lot 2, en reprise des limites connues :
   comme fonction SQLite `fold_text` dans l'écouteur `connect` de `app.db.session`, donc
   disponible pour l'application, les tests et les migrations. « elan », « ÉLAN » et
   « élan » trouvent « Élan vital ». Limite assumée et figée par des tests : les lettres
-  qui ne se décomposent pas restent elles-mêmes — « oe » ne trouve pas « Œuvre »,
+  qui ne se décomposent pas restent elles-mêmes, « oe » ne trouve pas « Œuvre »,
   « lodz » ne trouve pas « Łódź ». Les jokers `%`, `_` et `\` saisis restent littéraux
   (échappement après normalisation). Deux suites à prévoir : côté base, l'équivalent
   Postgres serait l'extension `unaccent` si la migration du §2 a lieu ; côté front, la
@@ -230,13 +231,13 @@ Tranchées après la clôture du Lot 2, en reprise des limites connues :
   une langue au code blanc ou finissait en 404. La normalisation en majuscules reste au
   service. Reste, mineur et volontaire : un code blanc passé par le chemin ou la query
   (`/stock/{card_id}/%20%20`, `GET /stock?language_code=`) rend un 404 ou une liste
-  vide — c'est une recherche par clé, pas une saisie.
+  vide, c'est une recherche par clé, pas une saisie.
 
 Limites connues et décisions en attente, à la clôture du Lot 2 :
 
-1. **Comptabilité du stock non atomique** — *soldée pour les écritures par lot au Lot 3,
+1. **Comptabilité du stock non atomique** : *soldée pour les écritures par lot au Lot 3,
    cf. ci-dessous ; reste ouverte entre un lot et une écriture en ligne.*
-2. **`POST /bundles/{id}/stock` reste non idempotent** en appel direct — *soldée pour les
+2. **`POST /bundles/{id}/stock` reste non idempotent** en appel direct : *soldée pour les
    écritures qui passent par `/sync` au Lot 3, cf. ci-dessous.*
 3. **Les migrations de la passe 2 ne se rejouent pas hors ligne** (`upgrade head --sql`) :
    le mode batch de SQLite exige une vraie base, et le rattrapage des discriminants est

@@ -1,7 +1,7 @@
-# Lot 4b — Ajouter une carte à la collection depuis un deck
+# Lot 4b : Ajouter une carte à la collection depuis un deck
 
-> Statut : clos — amendé le 2026-09-29
-> Lot : 4b — Acquisition depuis un deck (pris pendant le Lot 5)
+> Statut : clos, amendé le 2026-09-29
+> Lot : 4b, Acquisition depuis un deck (pris pendant le Lot 5)
 > Voir aussi : [issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md](issues/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md)
 
 Décision de contrat prise le 2026-09-25 par l'architecte-contrat. Elle assouplit
@@ -22,10 +22,10 @@ ou l'enrichir, dans la même transaction.
 
 ## Les deux besoins
 
-1. **Un proxy devient une vraie carte.** Le joueur jouait une carte en proxy,
+1. Un proxy devient une vraie carte. Le joueur jouait une carte en proxy,
    puis a obtenu l'exemplaire physique. La ligne perd un proxy, la collection
    gagne un exemplaire, et la ligne consomme désormais cet exemplaire.
-2. **Un deck existait avant l'application.** Il est déjà monté sur la table ;
+2. Un deck existait avant l'application. Il est déjà monté sur la table ;
    le saisir ne doit pas obliger à remplir d'abord la collection carte par
    carte. Ajouter une ligne crée en même temps les exemplaires.
 

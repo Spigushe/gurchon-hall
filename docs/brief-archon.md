@@ -1,6 +1,6 @@
 # Brief : synchronisation d'un tournoi depuis Archon
 
-> Statut : proposition — non commencé, faisabilité à évaluer à l'ouverture
+> Statut : proposition, non commencé, faisabilité à évaluer à l'ouverture
 > Lot : Synchronisation Archon (v2.x, conditionnelle)
 > Voir aussi : [roadmap-v2-proposition.md](roadmap-v2-proposition.md), CLAUDE.md §12
 
@@ -21,7 +21,7 @@ qui suit le Lot 11 (CLAUDE.md §12). La faisabilité s'évalue à son ouverture.
   choisir. Il sert à retrouver le joueur dans les données d'Archon.
 - **La fiche de création et de modification d'un tournoi** reçoit un champ pour
   le lien Archon du tournoi.
-- **Un bouton lance la synchronisation.** Il est grisé hors connexion et
+- Un bouton lance la synchronisation. Il est grisé hors connexion et
   disponible une fois connecté. L'import est donc une action en ligne, à part
   de la saisie au club qui, elle, reste hors ligne.
 
@@ -55,15 +55,15 @@ le vainqueur. Une ronde est une liste de tables ; une table, une liste de siège
 
 ## Limites relevées
 
-1. **Pas de noms, seulement des identifiants.** L'API ne publie volontairement
+1. Pas de noms, seulement des identifiants. L'API ne publie volontairement
    aucun nom de membre, seulement des uid et des numéros VEKN. Mettre « Marc »
    en face d'un siège demandera une correspondance tenue chez nous
    (`player.vekn_id` facultatif, par exemple), saisie une fois par adversaire.
-2. **Pas de route « les tournois d'un membre ».** La doc le dit : ce sens de la
+2. Pas de route « les tournois d'un membre ». La doc le dit : ce sens de la
    relation n'est pas indexé. Le lien saisi dans la fiche contourne le problème
    pour un tournoi donné ; une découverte automatique devrait lire la liste
    filtrée par pays et dates, puis garder les tournois où figure mon uid.
-3. **Les decks des autres sont rarement publiés.** `/v1/decks` ne sert un deck
+3. Les decks des autres sont rarement publiés. `/v1/decks` ne sert un deck
    qu'une fois le tournoi `Finished`, dans la limite de `decklists_mode`
    (vainqueur seul, finalistes, ou tous), et jamais un deck rendu privé. Il porte
    un nom et ses cartes (identifiants krcg, donc VEKN), **pas d'archétype**. Le
@@ -107,18 +107,18 @@ FastAPI. Limites de débit annoncées : 600 requêtes par minute par client sur
   `player_count`, rang dans `standings` vers `my_ranking`, une partie par ronde
   où je suis assis (`player_count`, siège, mes VP, mon GW), la finale. Archon ne
   donne pas d'heure par ronde : `played_at` reprendra le début du tournoi.
-- **Arbitrage avec la saisie manuelle.** Le cas courant est un tournoi saisi au
+- Arbitrage avec la saisie manuelle. Le cas courant est un tournoi saisi au
   club, hors ligne, puis publié sur Archon. Garder l'uid Archon sur `tournament`
   (unique par compte) évite les doublons au réimport. Il reste à choisir qui
   l'emporte quand les deux sources divergent ; proposition : Archon remplit les
   champs vides et signale les écarts, sans rien écraser.
 - **Les scores des adversaires** arrivent avec chaque siège. P7 du Lot 7 exclut
   de les suivre : ils sont lus puis ignorés, sauf décision contraire.
-- **Passage par `/sync` ou écriture directe.** L'import est en ligne par
+- Passage par `/sync` ou écriture directe. L'import est en ligne par
   construction. Soit le back écrit lui-même puis le client recharge ses miroirs,
   soit il renvoie un aperçu que le client rejoue en opérations ordinaires de la
   file. Le second garde une seule voie d'écriture, le premier est plus simple.
-- **Données personnelles.** Archon s'interdit de publier un nom à côté d'un
+- Données personnelles. Archon s'interdit de publier un nom à côté d'un
   numéro VEKN. La correspondance tenue ici le fait, dans une base privée au
   compte et jamais partagée ; à garder en tête si le partage entre comptes
   arrive un jour.

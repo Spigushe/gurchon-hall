@@ -1,6 +1,6 @@
 # Contrat d'API
 
-> Statut : référence — état en v1.2.2 (contrat 1.2.2, 71 opérations sur 45 chemins)
+> Statut : référence, état en v1.2.2 (contrat 1.2.2, 71 opérations sur 45 chemins)
 > Lot : contrat posé au Lot 1, conventions au Lot 2, puis chaque lot qui ajoute une route
 > Voir aussi : [routes.md](routes.md) (suivi route par route), [sync.md](sync.md), [modele-donnees.md](modele-donnees.md), CLAUDE.md §7, `contracts/openapi.json`
 
@@ -68,32 +68,32 @@ l'archivage passe par le `PATCH`, seul point d'entrée de la modification d'un d
 
 ## Authentification et cloisonnement
 
-- **Publiques**, sans session ni cookie : `/health`, le catalogue en lecture
+- Publiques, sans session ni cookie : `/health`, le catalogue en lecture
   (`GET /cartes…`, `/extensions`, `/bundles…`, `GET /langues`), `GET /listes/{token}`,
   `GET /comptes-rendus/{token}` et `GET /comptes-rendus/{token}/versions/{number}`,
   `POST /inscription` et `POST /connexion`. `POST /deconnexion` accepte une session
   sans l'exiger (204 toujours).
-- **Sous session** : toutes les autres, soit 58 opérations, toutes dans la matrice
+- Sous session : toutes les autres, soit 58 opérations, toutes dans la matrice
   d'autorisation (`backend/tests/test_lot6_authorization_matrix.py`,
   `_PROTECTED_ROUTES`).
-- **Cookie** `HttpOnly`, `Secure`, `SameSite=Lax` (`__Host-gurchon_session` ;
+- Cookie `HttpOnly`, `Secure`, `SameSite=Lax` (`__Host-gurchon_session` ;
   `gurchon_session` si `SESSION_COOKIE_SECURE` est coupé), déclaré au contrat comme
   schéma `apiKey` en cookie ; le jeton n'apparaît jamais dans un corps de réponse,
   seule son empreinte SHA-256 est en base.
-- **Session glissante** : une requête authentifiée la renouvelle au plus une fois
+- Session glissante : une requête authentifiée la renouvelle au plus une fois
   par jour, échéance à 14 jours sans usage, plafonnée à 90 jours après la connexion
   (`SESSION_IDLE_DAYS`, `SESSION_MAX_DAYS`), et repose le cookie avec la durée
   restante, sans changer le jeton.
 
 Ordre des contrôles et codes :
 
-- **401** (`ErrorResponse`) sans session, ou pour une session inconnue, expirée ou
+- 401 (`ErrorResponse`) sans session, ou pour une session inconnue, expirée ou
   supprimée. Il passe avant tout : sans session, `/decks/999999` rend 401, pas 404.
-- **404, jamais 403**, pour une ressource d'un autre compte, avec le même message que
+- 404, jamais 403, pour une ressource d'un autre compte, avec le même message que
   pour un identifiant inexistant (« Deck 12 introuvable. »). Les listes ne montrent que
   les données du compte. Aucun chemin n'a changé et aucun corps ne porte de `user_id` :
   le propriétaire vient de la session, et un `user_id` envoyé rend 422.
-- **403** dans deux cas seulement, qui ne portent sur aucune ressource et ne révèlent
+- 403 dans deux cas seulement, qui ne portent sur aucune ressource et ne révèlent
   donc rien : un compte `user` sur `POST /langues` (« Droits insuffisants. »), et une
   écriture (`POST`, `PATCH`, `DELETE`) dont l'en-tête `Origin` n'est pas dans
   `BACKEND_CORS_ORIGINS`.
@@ -126,20 +126,20 @@ Erreurs : 404 et 409 portent `ErrorResponse` (`{"detail": "…"}`) ; les 422 gar
 format standard de FastAPI, y compris ceux que le service produit lui-même. `POST /sync`
 n'utilise jamais 404 ni 409 : un refus est un verdict dans le corps d'une 200, et un 503
 (`ErrorResponse` + en-tête `Retry-After`, exposé en CORS) signale que rien n'a été
-appliqué faute d'avoir obtenu le verrou d'écriture — le lot se renvoie alors à l'identique.
+appliqué faute d'avoir obtenu le verrou d'écriture ; le lot se renvoie alors à l'identique.
 
 ## Conventions de contrat
 
 Valables pour toute ressource :
 
-- **Sorties complètes** : un champ de lecture à valeur par défaut est déclaré
+- Sorties complètes : un champ de lecture à valeur par défaut est déclaré
   *obligatoire* en réponse (option Pydantic `json_schema_serialization_defaults_required`
   sur `ReadModel`), puisque la sérialisation le produit toujours. Côté TypeScript, plus
   de `?:` ni de gardes inutiles sur des champs qui ne manquent jamais.
-- **Dates-heures sortantes** : toujours un instant UTC explicite, suffixé « Z », quelle
+- Dates-heures sortantes : toujours un instant UTC explicite, suffixé « Z », quelle
   que soit la façon dont la valeur a été obtenue (posée en Python ou relue de SQLite,
   où le stockage reste du UTC naïf).
-- **Bornes plutôt que 500** : identifiants, quantités, `count`, `offset` sont plafonnés
+- Bornes plutôt que 500 : identifiants, quantités, `count`, `offset` sont plafonnés
   à `MAX_DB_INT` (2³¹ − 1) et les identifiants valent au moins 1 ; au-delà, le client
   reçoit un 422 au lieu d'une erreur du pilote de base. Les noms et les codes de langue
   obligatoires sont rognés de leurs espaces de bord puis refusés s'ils sont vides
@@ -147,25 +147,25 @@ Valables pour toute ressource :
   au plus) et le mot de passe, jamais rogné, fait de 12 à 128 caractères avec une
   minuscule, une majuscule, un chiffre et un symbole : la borne haute refuse une entrée
   démesurée avant qu'Argon2 ne la hache.
-- **Recherche `q` insensible à la casse et aux accents** sur les quatre routes qui
+- Recherche `q` insensible à la casse et aux accents sur les quatre routes qui
   l'acceptent (`/cartes`, `/bundles`, `/stock`, `/decks`) : « elan », « ÉLAN » et
   « élan » trouvent « Élan vital ». Normalisation unique `fold_text` (`app.db.folding`), reproduite à l'identique côté client ; limite : les lettres qui ne se décomposent pas restent elles-mêmes (« oe » ne trouve pas « Œuvre »).
 
 ## Comportements transverses
 
-- **Compression** : toute réponse de plus de 1000 octets est compressée en gzip
+- Compression : toute réponse de plus de 1000 octets est compressée en gzip
   (niveau 6) quand le client l'accepte (`GZipMiddleware`, `backend/app/main.py`),
   au plus près des routes, sous les couches `BaseHTTPMiddleware` (slowapi, contrôle
   d'origine) ; aucun corps ne porte de secret.
-- **204** : toute réponse sans corps passe par la `Response` injectée
+- 204 : toute réponse sans corps passe par la `Response` injectée
   (`no_content`, `backend/app/routers/common.py`), pour garder le cookie renouvelé
   et le `Cache-Control` posés par la dépendance de session.
-- **Tris** : `GET /cartes`, `/stock` et `/decks` trient par nom replié
+- Tris : `GET /cartes`, `/stock` et `/decks` trient par nom replié
   (`fold_text`), puis par nom brut, puis par leurs clés (`folded_order`,
   `backend/app/services/text_search.py`), comme le miroir local.
-- **Routes publiques sur une donnée privée** (`/listes`, `/comptes-rendus`) :
+- Routes publiques sur une donnée privée (`/listes`, `/comptes-rendus`) :
   limite de débit par IP, puis 404 identique pour tout jeton inconnu ou purgé ;
   `Cache-Control: public, max-age=60` et `X-Robots-Tag: noindex`.
-- **Appel sortant** : seul `GET /vdb/decks/{vdb_deck_id}` en fait un, par
+- Appel sortant : seul `GET /vdb/decks/{vdb_deck_id}` en fait un, par
   `backend/app/services/vdb_client.py` (hôte et chemin fixés, 10 s, 256 Ko, aucune
   redirection) ; `VDB_STUB_DIR` le détourne vers un dossier pour les e2e.

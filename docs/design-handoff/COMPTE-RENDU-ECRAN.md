@@ -1,4 +1,4 @@
-# Handoff Compte-rendu de tournoi — écran du propriétaire
+# Handoff Compte-rendu de tournoi : écran du propriétaire
 
 Ce handoff complète [`COMPTE-RENDU.md`](COMPTE-RENDU.md), qui couvre seulement la page imprimée. Celui-ci traite
 de l'apparence de l'**écran** `#/tournois/<clé>/compte-rendu` (`TournamentReportPage`), en
@@ -54,19 +54,19 @@ l'échelle 1 au bureau.
 
 ## Ce qui motive la refonte (relevé dans le code)
 
-1. **Interrupteurs mal rendus.** `ReportControls` et `ShareBlock` écrivent
+1. Interrupteurs mal rendus. `ReportControls` et `ShareBlock` écrivent
    `<label className="switch-row"><input type="checkbox" />Libellé</label>`, sans la classe
    `.switch` ni la structure `switch-row__text`. Le navigateur dessine donc sa propre case, et
    `justify-content: space-between` place la case à gauche et le libellé contre le bord droit
    (voir `d52`). Le composant `components/Switch.tsx` existe déjà et règle les deux défauts.
    Ce défaut a été déduit du CSS : il n'a pas été vu sur une capture de l'application.
-2. **Panneau sans hiérarchie.** Le cadre `.report-panel` empile sept choses dans un ordre qui
+2. Panneau sans hiérarchie. Le cadre `.report-panel` empile sept choses dans un ordre qui
    ne suit pas l'usage : actions, attente, écart, option, versions, lien, suppression. Seul
    « Lien public » a un titre.
-3. **Version affichée peu visible.** Les puces de version arrivent après l'option des notes, et
+3. Version affichée peu visible. Les puces de version arrivent après l'option des notes, et
    le compte-rendu lui-même ne dit pas s'il montre l'aperçu ou une version figée : seul le
    pied de page le dit.
-4. **Résultat et tables peu lisibles.** Le résultat est une liste `dt`/`dd`. Chaque siège est
+4. Résultat et tables peu lisibles. Le résultat est une liste `dt`/`dd`. Chaque siège est
    une grille `2ch` + nom + deck sans séparation, et la note sur l'adversaire reste collée à
    la ligne.
 
@@ -164,7 +164,7 @@ aussi, ce qui est voulu. L'impression ne change pas : elle a son propre composan
    `color-neutral-400`. En mobile, la grille passe à deux colonnes : Classement et Finale, puis
    Préliminaires sur une ligne pleine largeur. Une donnée absente fait disparaître sa cellule,
    comme aujourd'hui.
-3. **Titres de section.** 18 px, 500, −0,02 em, suivis d'un filet `.rule--faded` (8 px dessous)
+3. Titres de section. 18 px, 500, −0,02 em, suivis d'un filet `.rule--faded` (8 px dessous)
    au lieu de la bordure basse pleine. « Modifier » (`report__edit`) remonte au bout de la
    ligne du titre, en cible de 44 px.
 4. **Ronde.** Proie et prédateur passent au bout de la ligne du titre au bureau, et sous le
@@ -186,10 +186,10 @@ aussi, ce qui est voulu. L'impression ne change pas : elle a son propre composan
 
 ## À trancher
 
-- **Badge « Moi ».** `seatName` écrit déjà « Moi » ou « Moi (@pseudo) », donc le badge redit le
+- Badge « Moi ». `seatName` écrit déjà « Moi » ou « Moi (@pseudo) », donc le badge redit le
   nom. Deux choix : garder le badge seul pour repérer la ligne dans une table longue, ou
   l'enlever et garder seulement le poids 500.
 - **Panneau collant au bureau** (`position: sticky; top: topbar + 16px`). C'est utile sur un
   long compte-rendu, mais Nocturne n'a pas de panneau collant hors des feuilles.
-- **Impression en mobile.** Elle passe dans la feuille Réglages. Si l'impression sert souvent
+- Impression en mobile. Elle passe dans la feuille Réglages. Si l'impression sert souvent
   sur téléphone, la laisser plutôt dans la barre de version.

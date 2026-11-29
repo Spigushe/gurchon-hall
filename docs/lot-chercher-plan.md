@@ -305,7 +305,7 @@ l'orchestrateur à confirmer. Ils sont reportés dans les sections concernées.
 | 8 | Lien provisoire vers Chercher dans la barre haute | aucun avant D3 (P8) |
 | 9 | Mise en service sur `backend/vtes.db` | B1 s'arrête avant ; migration et réimport de la vraie base sur feu vert explicite de l'utilisateur, en B1b (découpage, risques) |
 
-### P1. Les filtres de VDB — tranchée le 2026-11-03
+### P1. Les filtres de VDB : tranchée le 2026-11-03
 
 Décision : « les filtres suivent ceux de VDB », dans leur cœur, avec trois
 arbitrages de l'utilisateur. Le relevé de VDB est résumé dans l'état de départ
@@ -485,7 +485,7 @@ Le niveau n'a pas de sens en bibliothèque (aucun lien supérieur sur 1218).
 Une regex invalide qui fait tout correspondre ; la recherche dans le texte
 sensible aux accents ; l'exclusion des cartes de groupe « Any ».
 
-### P2. Noms traduits — tranchée le 2026-11-03
+### P2. Noms traduits : tranchée le 2026-11-03
 
 Décision : oui, les noms FR et ES seulement, pas les textes. Coût mesuré :
 130 Ko bruts, 14 Ko compressés, une requête SQL de plus par page. La recherche
@@ -493,7 +493,7 @@ locale trouvera « Majesté » quand `GET /cartes?q=majeste` ne trouvera rien,
 `q` restant limité au nom anglais (P5) ; c'est écrit dans la description de
 `listCards` et le sera au §11.
 
-### P3. Recherche dans le texte — tranchée le 2026-11-03
+### P3. Recherche dans le texte : tranchée le 2026-11-03
 
 Décision : oui, sur le texte anglais, dans le champ principal (nom et texte,
 tranché le 2026-11-03 après A1) et dans les lignes de texte de P1. Limite à
@@ -501,7 +501,7 @@ tranché le 2026-11-03 après A1) et dans les lignes de texte de P1. Limite à
 replient de la même façon, et un mot court comme « pre » trouve toutes les
 cartes à icône Presence.
 
-### P4. Statut — tranchée le 2026-11-03
+### P4. Statut : tranchée le 2026-11-03
 
 Décision : « possédée » à trois états (possédée, non possédée, indifférent),
 une carte comptant comme possédée dès qu'une de ses entrées a au moins un
@@ -509,7 +509,7 @@ exemplaire ; « deck » à trois états (indifférent, dans ce deck, pas dans ce
 deck), un deck vivant à la fois. Les deux lisent la projection locale.
 « Disponible » est laissé au lot Inventaires.
 
-### P5. Filtres côté serveur — tranchée le 2026-11-03
+### P5. Filtres côté serveur : tranchée le 2026-11-03
 
 Décision : non. Sans eux, les règles écrites deux fois se limitent à la
 légalité d'une carte (A5) ; la secte et les exigences sont calculées une seule
@@ -518,7 +518,7 @@ les comparer. `GET /cartes` garde `q`, `category` et `clan_id`, et
 `search-parity.spec.ts` vérifie que le miroir et l'API rendent les mêmes
 identifiants pour ces deux filtres.
 
-### P6. Handoff de design — tranchée le 2026-11-03
+### P6. Handoff de design : tranchée le 2026-11-03
 
 Décision : oui, un handoff court limité à l'écran Chercher. Le brief à Claude
 Design (D0) demandera : la ligne de résultat et sa vignette, l'affichage par
@@ -549,7 +549,7 @@ nom (P11), feuille d'ajout à trois choix avec l'effet dit avant l'envoi
 (P12), raccourcis sans `A C D P S`. Le handoff fait foi pour la forme ; restent
 les points suivants, à trancher avant ou pendant D1c.
 
-- **Table d'icônes incomplète.** Oblivion (`obl`, `ø` / `Ø`, la spirale),
+- Table d'icônes incomplète. Oblivion (`obl`, `ø` / `Ø`, la spirale),
   Striga (`str`, `à` / `á`) et Maleficia (`mal`, `â` / `ã`) manquent à la table
   du handoff, alors que le catalogue les connaît ; `ankha2.otf` les contient
   (`krcg-blogger.js` pour Striga et Maleficia, rendu de la police pour
@@ -557,17 +557,17 @@ les points suivants, à trancher avant ou pendant D1c.
   ou un losange (supérieure) sans motif, vérifiée par l'utilisateur, et non un
   glyphe manquant. La table se relit sur la police à D1c, par une page de
   rendu de chaque code.
-- **Polices auto-hébergées.** Elles ne peuvent pas être chargées depuis krcg
+- Polices auto-hébergées. Elles ne peuvent pas être chargées depuis krcg
   hors ligne : copiées dans `frontend/`, ajoutées au précache (185 Ko et
   336 Ko en OTF, moins en `woff2`). `ankha2.otf` déclare la licence SIL OFL,
   avec la mention de Paradox Interactive ; `vtes-clans.otf` ne porte que la
   mention de Paradox, sans licence. À consigner au §11 à l'étape F, avec la
   licence de vtescsv.
-- **Accessibilité des glyphes.** Une icône est une lettre : sans libellé, un
+- Accessibilité des glyphes. Une icône est une lettre : sans libellé, un
   lecteur d'écran lit « p » pour Potence. Chaque glyphe porte un nom
   accessible (« Potence supérieure »), et la pastille de mode qui cycle
   annonce son mode courant et la phrase d'aide qui va avec.
-- **Tableau bureau.** La colonne « Deck » n'existe que dans le tableau de
+- Tableau bureau. La colonne « Deck » n'existe que dans le tableau de
   bibliothèque ; la crypte en a besoin aussi quand un deck est ciblé. Le tri
   au clic d'en-tête est à limiter aux tris de P9 (nom, capacité, groupe,
   coût) : type, clan, collection et deck ne sont pas des tris prévus.
@@ -582,7 +582,7 @@ les points suivants, à trancher avant ou pendant D1c.
   détail d'un deck ; au bureau, ce détail est le deckbuilder, et le handoff
   met le lien sous le champ du picker. Même entrée, retenue.
 
-### P7. Images — tranchée le 2026-11-03
+### P7. Images : tranchée le 2026-11-03
 
 Décision : en ligne seulement, pas de précache ni de cache (4149 images, plus
 de 200 Mo). Un cache à l'exécution exigerait `crossOrigin="anonymous"` sur
@@ -593,7 +593,7 @@ parle d'un exemplaire, l'image générique sinon. L'image par impression se lit
 pour la session ; `CardImage` retombe sur l'image générique (676 impressions
 sans image) avant le pictogramme, et gagne une taille pour le picker mobile.
 
-### P8. Champ global bureau — tranchée le 2026-11-03
+### P8. Champ global bureau : tranchée le 2026-11-03
 
 Décision : le champ revient dans la barre haute, libellé « Chercher une carte
 (catalogue) ». Valider ouvre Chercher avec le texte dans le champ principal,
@@ -604,7 +604,7 @@ chord. Pas de lien provisoire vers Chercher dans la barre haute avant D3
 (tranché le 2026-11-03, après A1) : jusque-là, le bureau n'atteint Chercher
 que par l'adresse `#/chercher`.
 
-### P9. Tri — tranchée le 2026-11-03
+### P9. Tri : tranchée le 2026-11-03
 
 Décision : nom replié, puis groupe et identifiant, par défaut ; capacité et
 groupe pour la crypte, coût pour la bibliothèque (valeur croissante, « X »
@@ -613,7 +613,7 @@ Collection accepté. Proposition à valider en D1c, née du champ principal sur
 nom et texte : sous le tri par défaut, les correspondances par le nom passent
 devant celles par le texte seul (P1).
 
-### P10. « Les deux » — tranchée le 2026-11-03
+### P10. « Les deux » : tranchée le 2026-11-03
 
 Décision, pour *n* exemplaires saisis, les quantités étant des états et non des
 deltas :
@@ -626,20 +626,20 @@ deltas :
   exemplaires remplacent d'abord des proxies, puis s'ajoutent au-delà ; l'écran
   le dit avant l'envoi.
 
-### P11. Mise à jour du catalogue — tranchée le 2026-11-03
+### P11. Mise à jour du catalogue : tranchée le 2026-11-03
 
 Décision : une relecture automatique, une fois, quand le magasin des détails est
 vide ou incomplet et qu'on est en ligne ; sinon le bouton actuel. L'`ETag` est
 versé aux pistes.
 
-### P12. Chercher depuis un deck — tranchée le 2026-11-03
+### P12. Chercher depuis un deck : tranchée le 2026-11-03
 
 Décision : un lien « Chercher une carte pour ce deck » dans le détail d'un deck
 non archivé ouvre Chercher avec ce deck comme cible et le filtre deck sur « pas
 dans ce deck » ; la cible voyage dans le hash (`#/chercher?deck=<clé>`),
 validée par la forme de clé d'un deck, une clé inconnue étant ignorée.
 
-### P13. Secte des cartes de crypte — tranchée le 2026-11-03
+### P13. Secte des cartes de crypte : tranchée le 2026-11-03
 
 Décision : dans ce lot. La secte est dérivée du texte à l'import, comme le fait
 VDB : le premier mot du texte, ou le second quand le premier est « Advanced » ;
@@ -654,7 +654,7 @@ secte de leur face (premier mot), comme chez VDB ; ils figurent nommément dans
 la table de cas avec cette valeur attendue, pour que le comportement soit fixé
 et non subi. Le point [à confirmer] du §6 sur la secte est levé à l'étape F.
 
-### P14. Stockage persistant — tranchée le 2026-11-03
+### P14. Stockage persistant : tranchée le 2026-11-03
 
 Décision : un appel à `navigator.storage.persist()` au démarrage (étape C1a),
 sans écran, résultat noté dans le README de la couche offline et vérifié à la
@@ -662,7 +662,7 @@ main à l'étape F. Le comportement varie selon les navigateurs (Chrome accorde
 selon l'usage, dont l'installation ; Firefox peut demander à l'utilisateur),
 point [à vérifier] en C1a.
 
-### P15. Exigences de secte et de titre des cartes de bibliothèque — tranchée le 2026-11-03
+### P15. Exigences de secte et de titre des cartes de bibliothèque : tranchée le 2026-11-03
 
 Troisième arbitrage de l'utilisateur. krcg v5 n'expose pas ce qu'une carte de
 bibliothèque exige du vampire qui la joue ; VDB le lit dans `vteslibmeta.csv`,
@@ -980,23 +980,23 @@ pas ; les nouveaux sont ceux qu'E0 a fixés (section « Livraisons »).
 
 | Étape | Agent | Contenu | Dépend de |
 | --- | --- | --- | --- |
-| A0 | orchestrateur, utilisateur | P1 à P15 tranchées, brief mis à jour, pistes versées — **fait le 2026-11-03** | rien |
-| E0 | qa-tests | recensement des `data-testid` avec sa méthode, identifiants nouveaux pour D1b — **fait le 2026-11-03** | rien |
-| D1a | frontend-react | hook `useAddDeckCard`, défaut d'écrasement confirmé et corrigé — **fait le 2026-11-03** | rien |
-| A1 | architecte-contrat, qa-tests | forme de l'exigence (A3) et douzième révision ; import : dérivation de la secte (P13), lecture de `vteslibmeta.csv` (P15), fixture, rapport ; fonctions pures et tables de cas (secte, exigence, `card_legality`) ; `CardListItem` enrichi, classe fille des noms traduits ; export du contrat, client TS — **fait le 2026-11-03**, correctif « non-anarch » en cours (précision 2 après A1) | A0 |
-| B1 | backend-fastapi | `list_cards` (patron de `get_card`, préchargements, tri), `GZipMiddleware`, tests ; mesures ; essai complet de migration et de rejeu de l'import sur une **copie** de `backend/vtes.db` (vérification de `DATABASE_URL`, `upgrade head`, rejeu, comparaisons ligne à ligne), procédure et résultats consignés ; contrôle CRAP. B1 ne touche pas à `backend/vtes.db` — **fait le 2026-11-05** | A1 |
-| B1b | backend-fastapi, sur feu vert explicite de l'utilisateur | mise en service sur `backend/vtes.db` : vérification de `DATABASE_URL`, sauvegarde datée, `upgrade head`, rejeu de l'import, comparaisons ligne à ligne avec la sauvegarde, selon la procédure éprouvée en B1 — **fait le 2026-11-05** | B1, feu vert |
-| C1a | pwa-offline | `cardDetails` en version 6, `refreshCatalog` sur deux magasins, miroir incomplet, relecture hors des 60 s et P11, ancien serveur, ancien code, `persist()` (P14), README ; contrôle CRAP — **fait le 2026-11-05** | A1 |
-| C1b | pwa-offline | légalité TS, `filterCards` et ses modes (A6), variantes de nom, lecture mémoire dans le runtime, hooks, mesure de `foldText` ; contrôle CRAP — **fait le 2026-11-05** | A1 |
-| E1 | qa-tests | fabrique de catalogue synthétique, table de cas de `filterCards` avec pwa-offline (modes de disciplines, lignes de texte, votes, capacité, exigences), faux serveur paginé, squelette du test de montée — **fait le 2026-11-05** | A1 |
-| D0 | orchestrateur, utilisateur, Claude Design | brief de design, puis handoff de l'écran Chercher — **fait le 2026-11-05** (`CHERCHER.md` ; points ouverts dans « Handoff reçu », sous P6) | A0 |
-| D1b | frontend-react | route, onglet, chargement paresseux et préchauffement, page avec la recherche par nom existante, mobile et bureau — **fait le 2026-11-03** | A0, E0 |
-| D1c | frontend-react | filtres de P1, tri, fiche de carte, mobile puis bureau ; contrôle CRAP — **fait le 2026-11-05** | C1a, C1b, D0, D1b |
-| D2 | frontend-react | feuille d'ajout (P10, `buildAddOperation`) ; contrôle CRAP — **fait le 2026-11-05** | D1a, D1c |
-| D3 | frontend-react | champ global et `/`, `CardImage`, image du picker mobile, lecture à la demande, entrée depuis un deck (P12) ; contrôle CRAP — **fait le 2026-11-06** | D2 |
-| E2 | qa-tests | e2e de recherche et de filtres aux deux largeurs, scénario de la base Dexie 5, extension de `search-parity.spec.ts`, `desktop-real-backend` de `deckbuilder.spec.ts` (non lancé à D1a) — **fait le 2026-11-06** | D1c |
-| E3 | qa-tests | e2e d'ajout, `/`, images, P12 ; mesures à la main ; décompte final et contrôle de clôture des `data-testid` — **fait le 2026-11-06**, mesures prises sur Chromium ralenti, le téléphone restant à F | D3 |
-| F | orchestrateur | CLAUDE.md (§5 ou §6 secte, §6 révision et exigence, §7, §11 avec l'amendement de §11.1, la licence vtescsv et la correction de D1a, §12, fixture à dix cartes), brief clos, vérification à la main sur téléphone — **fait le 2026-11-06**, téléphone compris ; `persist()` non relevé faute de contexte sécurisé | E3, B1b |
+| A0 | orchestrateur, utilisateur | P1 à P15 tranchées, brief mis à jour, pistes versées (**fait le 2026-11-03** | rien |
+| E0 | qa-tests | recensement des `data-testid` avec sa méthode, identifiants nouveaux pour D1b) **fait le 2026-11-03** | rien |
+| D1a | frontend-react | hook `useAddDeckCard`, défaut d'écrasement confirmé et corrigé, **fait le 2026-11-03** | rien |
+| A1 | architecte-contrat, qa-tests | forme de l'exigence (A3) et douzième révision ; import : dérivation de la secte (P13), lecture de `vteslibmeta.csv` (P15), fixture, rapport ; fonctions pures et tables de cas (secte, exigence, `card_legality`) ; `CardListItem` enrichi, classe fille des noms traduits ; export du contrat, client TS : **fait le 2026-11-03**, correctif « non-anarch » en cours (précision 2 après A1) | A0 |
+| B1 | backend-fastapi | `list_cards` (patron de `get_card`, préchargements, tri), `GZipMiddleware`, tests ; mesures ; essai complet de migration et de rejeu de l'import sur une **copie** de `backend/vtes.db` (vérification de `DATABASE_URL`, `upgrade head`, rejeu, comparaisons ligne à ligne), procédure et résultats consignés ; contrôle CRAP. B1 ne touche pas à `backend/vtes.db`, **fait le 2026-11-05** | A1 |
+| B1b | backend-fastapi, sur feu vert explicite de l'utilisateur | mise en service sur `backend/vtes.db` : vérification de `DATABASE_URL`, sauvegarde datée, `upgrade head`, rejeu de l'import, comparaisons ligne à ligne avec la sauvegarde, selon la procédure éprouvée en B1 : **fait le 2026-11-05** | B1, feu vert |
+| C1a | pwa-offline | `cardDetails` en version 6, `refreshCatalog` sur deux magasins, miroir incomplet, relecture hors des 60 s et P11, ancien serveur, ancien code, `persist()` (P14), README ; contrôle CRAP : **fait le 2026-11-05** | A1 |
+| C1b | pwa-offline | légalité TS, `filterCards` et ses modes (A6), variantes de nom, lecture mémoire dans le runtime, hooks, mesure de `foldText` ; contrôle CRAP : **fait le 2026-11-05** | A1 |
+| E1 | qa-tests | fabrique de catalogue synthétique, table de cas de `filterCards` avec pwa-offline (modes de disciplines, lignes de texte, votes, capacité, exigences), faux serveur paginé, squelette du test de montée (**fait le 2026-11-05** | A1 |
+| D0 | orchestrateur, utilisateur, Claude Design | brief de design, puis handoff de l'écran Chercher) **fait le 2026-11-05** (`CHERCHER.md` ; points ouverts dans « Handoff reçu », sous P6) | A0 |
+| D1b | frontend-react | route, onglet, chargement paresseux et préchauffement, page avec la recherche par nom existante, mobile et bureau : **fait le 2026-11-03** | A0, E0 |
+| D1c | frontend-react | filtres de P1, tri, fiche de carte, mobile puis bureau ; contrôle CRAP : **fait le 2026-11-05** | C1a, C1b, D0, D1b |
+| D2 | frontend-react | feuille d'ajout (P10, `buildAddOperation`) ; contrôle CRAP : **fait le 2026-11-05** | D1a, D1c |
+| D3 | frontend-react | champ global et `/`, `CardImage`, image du picker mobile, lecture à la demande, entrée depuis un deck (P12) ; contrôle CRAP : **fait le 2026-11-06** | D2 |
+| E2 | qa-tests | e2e de recherche et de filtres aux deux largeurs, scénario de la base Dexie 5, extension de `search-parity.spec.ts`, `desktop-real-backend` de `deckbuilder.spec.ts` (non lancé à D1a) : **fait le 2026-11-06** | D1c |
+| E3 | qa-tests | e2e d'ajout, `/`, images, P12 ; mesures à la main ; décompte final et contrôle de clôture des `data-testid` : **fait le 2026-11-06**, mesures prises sur Chromium ralenti, le téléphone restant à F | D3 |
+| F | orchestrateur | CLAUDE.md (§5 ou §6 secte, §6 révision et exigence, §7, §11 avec l'amendement de §11.1, la licence vtescsv et la correction de D1a, §12, fixture à dix cartes), brief clos, vérification à la main sur téléphone : **fait le 2026-11-06**, téléphone compris ; `persist()` non relevé faute de contexte sécurisé | E3, B1b |
 
 Qui fait quoi. L'architecte porte en A1 tout ce qui touche au modèle, à
 l'import et aux règles : migration, dérivation de la secte, lecture de

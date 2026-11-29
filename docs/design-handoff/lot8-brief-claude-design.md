@@ -1,4 +1,4 @@
-# Brief Claude Design — Lot 8, analyse
+# Brief Claude Design : Lot 8, analyse
 
 À transmettre à Claude Design avec le dossier `docs/design-handoff/` (tokens
 `nocturne/`, prototypes des Lots 5 à 7, du lot Chercher et de l'affichage des
@@ -53,12 +53,12 @@ score des adversaires, ni points de tournoi, ni place à la table.
 
 ## Vocabulaire et règles à connaître
 
-- **Version d'un deck.** Quand je joue un deck, l'application fige sa liste :
+- Version d'un deck. Quand je joue un deck, l'application fige sa liste :
   si elle a changé depuis la dernière partie, elle devient la version suivante
   (v1, v2, v3…). Un deck jamais joué n'a aucune version. Une partie saisie hors
   ligne n'a sa version qu'à la synchronisation (« liste figée à la
   synchronisation »).
-- **Une version par tournoi.** Dans un tournoi, la liste figée à la première
+- Une version par tournoi. Dans un tournoi, la liste figée à la première
   partie jouée avec un deck vaut pour toutes les autres parties du tournoi avec
   ce deck, finale comprise : un deck ne change pas pendant un tournoi. Une
   retouche faite entre deux rondes ne compte qu'à partir du tournoi suivant.
@@ -68,7 +68,7 @@ score des adversaires, ni points de tournoi, ni place à la table.
 - **Clan principal** : pour un deck adverse, il se choisit dans la liste des
   clans du jeu, avec son glyphe. Pour mes decks, il ne se saisit pas : c'est le
   clan le plus représenté de la crypte.
-- **Positions à la table.** Le jeu tourne dans l'ordre des sièges : ma proie
+- Positions à la table. Le jeu tourne dans l'ordre des sièges : ma proie
   est le joueur assis après moi, mon prédateur celui assis avant (le siège 1 a
   pour prédateur le dernier siège). Ce sont ceux du début de partie, et ce sont
   les deux decks qui comptent le plus. Plus loin : ma **grande proie** est

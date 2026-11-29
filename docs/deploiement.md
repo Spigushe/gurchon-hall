@@ -1,7 +1,7 @@
 # Mise en service
 
-> Statut : référence — tenu à jour à chaque mise en service
-> Lot : 11 — Playbook Ansible de déploiement, puis chaque version
+> Statut : référence, tenu à jour à chaque mise en service
+> Lot : 11, Playbook Ansible de déploiement, puis chaque version
 > Voir aussi : [qa-crap.md](qa-crap.md), `ops/README.md`
 
 gurchon-hall est hébergé sur le même VPS que barrins-project, mais son

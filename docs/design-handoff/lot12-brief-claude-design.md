@@ -1,4 +1,4 @@
-# Brief Claude Design — Lot 12, consolidation
+# Brief Claude Design : Lot 12, consolidation
 
 À transmettre à Claude Design avec le dossier `docs/design-handoff/` : les
 tokens `nocturne/`, les prototypes des Lots 5 à 8, du lot Chercher et de
@@ -232,7 +232,7 @@ design system « Nocturne — Gurchon Hall » (2026-11-18). Ils ne demandent auc
 le handoff `LOT12.md` les reprend dans une section « Corrections » pour
 l'implémentation.
 
-1. **Les champs soulignés gardent la bordure du navigateur.**
+1. Les champs soulignés gardent la bordure du navigateur.
    `.underline-field` ne pose que `border-bottom`, et rien ne remet à zéro la
    bordure des `input` : le navigateur garde sa bordure inset en haut, à gauche
    et à droite. Constaté sur une capture de l'application
@@ -241,8 +241,8 @@ l'implémentation.
    `border: 0` avant `border-bottom` sur `.underline-field`, sans toucher aux
    règles du panneau bureau (`.sheet .underline-field`), qui encadrent le champ
    volontairement. Les feuilles du Lot 12 (mot de passe) en dépendent.
-2. **Les boutons texte posés sur un `<button>` gardent le fond et la bordure
-   du navigateur.** `.btn-ghost` et `.chip-action--text` ne remettent à zéro ni
+2. Les boutons texte posés sur un `<button>` gardent le fond et la bordure
+   du navigateur. `.btn-ghost` et `.chip-action--text` ne remettent à zéro ni
    `background` ni `border`. Sur un `<a>`, l'usage le plus courant, rien ne se
    voit ; sur un `<button>`, le navigateur garde son fond clair et sa bordure.
    Concernés : « Se reconnecter → » du bandeau de reconnexion

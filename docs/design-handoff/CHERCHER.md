@@ -1,4 +1,4 @@
-# Handoff — lot Chercher (mobile 1b, bureau 3a)
+# Handoff : lot Chercher (mobile 1b, bureau 3a)
 
 Complète `MOBILE.md`, `DESKTOP.md` et `LOT7.md` ; ne décrit que l'écran Chercher et ce qu'il touche. Mêmes tokens Nocturne, même copie française, aucune nouvelle couleur. `docs/lot-chercher-plan.md` fait foi pour les données et les règles.
 
@@ -46,7 +46,7 @@ Toucher une ligne ouvre la fiche (33).
 
 **28 · Fin de tranche.** En-tête collant (onglets + compteur + tri) quand on a défilé. Après la 50e ligne : une ligne squelette pendant le chargement, puis « 50 sur 312 · la suite se charge en descendant » et le bouton « Afficher 50 de plus » (44px, bordure divider), qui reste disponible si le chargement auto ne part pas (lecteur d'écran, mouvement réduit).
 
-**29 · Filtres — liste.** Feuille plein écran, sans tab bar. Kicker « Bibliothèque · 86 résultats », titre « Filtres », `ph-x`. Sections « Communs » puis « Crypte » ou « Bibliothèque » (selon la catégorie). Lignes 48px : libellé 15px, valeur 13px à droite (`--color-neutral-500` par défaut, `--color-accent-200` si actif), `ph-caret-right`. Le mode actif s'affiche en pastille 10px à côté du libellé. Pied fixe : filet estompé, « Réinitialiser » (texte `--color-accent-300`) + pilule « Voir 86 résultats » ; le nombre se met à jour à chaque changement.
+**29 · Filtres : liste.** Feuille plein écran, sans tab bar. Kicker « Bibliothèque · 86 résultats », titre « Filtres », `ph-x`. Sections « Communs » puis « Crypte » ou « Bibliothèque » (selon la catégorie). Lignes 48px : libellé 15px, valeur 13px à droite (`--color-neutral-500` par défaut, `--color-accent-200` si actif), `ph-caret-right`. Le mode actif s'affiche en pastille 10px à côté du libellé. Pied fixe : filet estompé, « Réinitialiser » (texte `--color-accent-300`) + pilule « Voir 86 résultats » ; le nombre se met à jour à chaque changement.
 
 **30 · Disciplines (bibliothèque).** Retour « ← Filtres ». Pastille de mode 30px dans une cible de 44px ; sous elle, la phrase d'aide du mode :
 - OU « Au moins une des disciplines cochées. »
@@ -62,7 +62,7 @@ Grille 4 colonnes, cases 48px (glyphe 20px + trigramme 10px). Puis « Non requis
 
 Les autres filtres reprennent ces trois motifs : choix multiple en puces (extension, clan, secte, groupe, type, titre), pastille de mode à droite du titre ; capacité et coûts en lignes `≤ = ≥` + stepper. Aide capacité : « La capacité range aussi la vie des imbued. » Aide légalité : « La légalité se lit à la date du jour (UTC). »
 
-**33 · Fiche — demi-feuille.** Feuille `--color-surface`, `border-radius:var(--radius-lg)` en haut, `--shadow-lg`, poignée 36×4 `--color-neutral-700`, contenu derrière à 35 % et `inert`. Kicker catégorie, nom 24px, ligne type · discipline · coût en glyphes ; texte de carte 15px avec glyphes en ligne ; « En collection » et « Dans mes decks » ; « Tirer vers le haut : image, impressions, légalité » ; pilule « Ajouter… ».
+**33 · Fiche, demi-feuille.** Feuille `--color-surface`, `border-radius:var(--radius-lg)` en haut, `--shadow-lg`, poignée 36×4 `--color-neutral-700`, contenu derrière à 35 % et `inert`. Kicker catégorie, nom 24px, ligne type · discipline · coût en glyphes ; texte de carte 15px avec glyphes en ligne ; « En collection » et « Dans mes decks » ; « Tirer vers le haut : image, impressions, légalité » ; pilule « Ajouter… ».
 
 **34 · Fiche étendue, en ligne.** La feuille monte à 44px du haut. Image 132×184 (`CardImage`) + colonne de faits (type, discipline, coût, légalité ; pour la crypte capacité, groupe, clan · secte, titre, disciplines). Texte, ambiance en citation (filet divider) + artiste, « Mes exemplaires » par langue et extension, « Joué dans », « Impressions ». Pilule « Ajouter… » flottante.
 

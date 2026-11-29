@@ -1,10 +1,11 @@
-# Décisions — Lot 13 — Partage (v1.2.0)
+# Décisions : Lot 13, Partage (v1.2.0)
 
-> Statut : clos le 2026-11-23 — texte recopié tel quel du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`)
-> Lot : Lot 13 — Partage (v1.2.0)
+> Statut : clos le 2026-11-23, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Lot : Lot 13, Partage (v1.2.0)
 > Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
 
-Ce texte est figé : une décision remplacée depuis y reste, avec son « *Amendé* » ou
+Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
+puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
 renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
@@ -14,14 +15,14 @@ l'étape A0, décisions A1 à A12 de conception, retours sur le preview le 2026-
 plan, livraisons par étape et écarts dans `docs/lot13-plan-partage.md`, qui fait foi
 pour le détail ; pas de handoff, écrans validés sur captures) :
 
-- **Deux genres de lien (P1).** Un vivant suit le deck à chaque lecture ; un figé a sa
+- Deux genres de lien (P1). Un vivant suit le deck à chaque lecture ; un figé a sa
   propre copie (`deck_share_card`), de la liste courante ou d'une version jouée. Un
   partage ne crée jamais de version du Lot 8, dont le bilan ne voit pas les liens.
-- **Ce qui est public (P2).** Nom du deck sans discriminant, archétype, nom
+- Ce qui est public (P2). Nom du deck sans discriminant, archétype, nom
   d'utilisateur (toujours, lu à la consultation) et composition carte × quantité ;
   les notes seulement sur case cochée. Jamais langue, extension, proxies, versions,
   parties ni rien de la collection.
-- **Jeton court, en clair (P3).** Huit caractères de `[A-Za-z0-9_]` (63⁸, 47,8 bits),
+- Jeton court, en clair (P3). Huit caractères de `[A-Za-z0-9_]` (63⁸, 47,8 bits),
   tirés par `secrets.choice`, sans repli de casse : le lien se recopie à la main et
   se retrouve depuis l'écran Compte. C'est la **limite de débit par IP** qui rend
   l'énumération vaine, plus la longueur du jeton.
@@ -35,7 +36,7 @@ pour le détail ; pas de handoff, écrans validés sur captures) :
   deck garde ses deux genres de lien ; supprimé, ses vivants tombent dans la même
   transaction (aussi par `/sync`) et ses figés restent, ce que la confirmation de
   suppression annonce.
-- **Page publique hors `AuthGate` (P6).** `src/app/Root.tsx` intercepte `#/liste/…` :
+- Page publique hors `AuthGate` (P6). `src/app/Root.tsx` intercepte `#/liste/…` :
   ni session, ni base IndexedDB, ni moteur de sync, un `GET` sans cookie. Franchir la
   frontière entre page publique et application recharge la page, plutôt que de
   démonter un runtime que rien ne sait défaire à froid. Le jeton vit dans le hash,
@@ -71,7 +72,7 @@ relevés complets dans « Avancement de F » de `docs/lot13-plan-partage.md`) :
 - **Staging d'abord** : R16 appliquée sur `gurchon-staging.spigushe.com`, liens
   vivant et figé ouverts dans une fenêtre privée, trois purges, Réviser, Dupliquer et
   Comparer, art de l'extension parcourus ; « Application 1.2.0 · Serveur 1.2.0 ».
-- **Deux retours sur le staging.** La purge d'une sélection ne proposait aucune case
+- Deux retours sur le staging. La purge d'une sélection ne proposait aucune case
   pour les liens des decks supprimés, et « Purger la sélection » inactif avait l'air
   actif (`.btn-danger-text` sans style `:disabled`) : P5 amendée, une case sur tous
   les liens, correctif fusionné par la PR #70, sans route, migration ni type `/sync`,

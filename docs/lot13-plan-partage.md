@@ -1,7 +1,7 @@
-# Lot 13 — Partage (v1.2) : plan d'implémentation
+# Lot 13, Partage (v1.2) : plan d'implémentation
 
-> Statut : clos le 2026-11-23 — v1.2.0 en production depuis le 2026-11-22
-> Lot : 13 — Partage (v1.2)
+> Statut : clos le 2026-11-23, v1.2.0 en production depuis le 2026-11-22
+> Lot : 13, Partage (v1.2)
 > Voir aussi : [lot9-plan-import-vdb.md](lot9-plan-import-vdb.md)
 
 Statut : **proposé le 2026-11-20, P1 à P10 tranchées le même jour (A0)**,
@@ -189,7 +189,7 @@ La route publique se fait par un jeton opaque, jamais par l'identifiant du
 deck, qui est séquentiel. Proposition de départ : 32 octets (43 caractères en
 base64 URL).
 
-1. **Recommandé : en clair en base.** On peut recopier le lien plus tard
+1. Recommandé : en clair en base. On peut recopier le lien plus tard
    depuis le deck ou l'écran Compte. Une decklist n'est pas un secret, et une
    copie de `vtes.db` qui donnerait les liens ne donnerait que des listes que
    l'utilisateur a choisi de publier.
@@ -259,13 +259,13 @@ proposition prévoyait aussi une révocation lien par lien.
 **Décision** :
 
 - modifié et archivé, les deux genres de lien marchent ;
-- **supprimé : la liste figée est maintenue, les liens vivants sont
-  révoqués.** La suppression d'un deck retire ses vivants dans la même
+- supprimé : la liste figée est maintenue, les liens vivants sont
+  révoqués. La suppression d'un deck retire ses vivants dans la même
   transaction ; ses figés restent publics jusqu'à une purge, et la
   confirmation de suppression dit combien il en reste ;
 - « Listes partagées » entre dans l'écran Compte, avec tous les liens du
   compte, decks supprimés compris ;
-- **la purge est le seul moyen de révoquer.** Il n'y a pas de bouton
+- la purge est le seul moyen de révoquer. Il n'y a pas de bouton
   « Révoquer » sur un lien, mais trois purges, chacune confirmée avec le
   nombre de liens visés :
   - **une sélection** : l'utilisateur coche les liens à purger, parmi ceux
@@ -290,8 +290,8 @@ les refusait disparaît. Les deux purges d'ensemble restent.
 Sans session, `AuthGate` montre l'écran de connexion. La page publique doit
 s'afficher pour n'importe qui, connecté ou non, sur n'importe quel appareil.
 
-1. **Recommandé : une route à hash `#/liste/<jeton>`, interceptée dans
-   `main.tsx` avant `AuthGate`.** La page ne lit pas de session, n'ouvre
+1. Recommandé : une route à hash `#/liste/<jeton>`, interceptée dans
+   `main.tsx` avant `AuthGate`. La page ne lit pas de session, n'ouvre
    aucune base IndexedDB et ne démarre pas le moteur de sync ; elle fait un
    seul `GET /listes/{jeton}` sans cookie. Elle reprend la police, le thème
    Nocturne et les glyphes de l'application, sans tab bar ni barre haute,
@@ -361,8 +361,8 @@ compte, l'adresse suivant chaque modification. À vérifier sur VDB pendant
 A1 : si « même comportement » visait autre chose (un clone dans son compte),
 l'option 3 s'en rapprocherait.
 
-1. **Recommandé : une révision dans l'adresse, sans compte ni écriture
-   serveur.** Sur la page publique, « Réviser » passe la liste en édition :
+1. Recommandé : une révision dans l'adresse, sans compte ni écriture
+   serveur. Sur la page publique, « Réviser » passe la liste en édition :
    `+` et `−` sur chaque ligne, ajout d'une carte par une recherche dans le
    catalogue en ligne (`GET /cartes?q=…`, déjà publique). L'adresse devient
    `#/liste/<jeton>?revision=<écarts>`, où les écarts sont une suite
@@ -720,18 +720,18 @@ demande).
 | Étape | Contenu | Agent |
 | --- | --- | --- |
 | A0 | P1 à P10 tranchées, ce fichier mis à jour | utilisateur, orchestrateur |
-| A1 | contrat (cinq opérations, filtre `ids` de `GET /cartes`), R16, schémas, client TS régénéré, chiffres de départ recomptés — **fait le 2026-11-20** (cf. « Livré à A1 ») | architecte-contrat |
-| B1 | service des liens, routes sous session, trois purges, suppression d'un deck qui révoque les vivants et garde les figés — **fait le 2026-11-20** (cf. « Livré à B1 ») | backend-fastapi |
-| B2 | route publique : limite, cache, 404 uniforme, matrice d'autorisation ; filtre `ids` ; export du compte — **fait le 2026-11-20** (cf. « Livré à B2 ») | backend-fastapi |
-| C1 | `API_ROUTE_PREFIXES`, interception de `#/liste/` dans `main.tsx` sans base ni moteur — **fait le 2026-11-20** (cf. « Livré à C1 ») | pwa-offline |
-| D1 | exports `TWD`, `JOL`, `LACKEY` et choix du format dans la feuille d'export — **fait le 2026-11-20** (cf. « Livré à D1 ») | frontend-react |
-| D2 | feuille de partage (deck, version), « Listes partagées » et ses purges dans l'écran Compte — **fait le 2026-11-20** (cf. « Livré à D2 ») | frontend-react |
-| D3 | page publique, aux deux largeurs — **fait le 2026-11-20** (cf. « Livré à D3 ») | frontend-react |
-| D4 | art de l'extension dans la Collection — **fait le 2026-11-20** (cf. « Livré à D4 ») | frontend-react |
-| D5 | « Dupliquer » et « Comparer » : intentions, reprise après connexion, feuille d'import alimentée par la liste, écran de comparaison — **fait le 2026-11-20** (cf. « Livré à D5 ») | frontend-react, pwa-offline pour l'intention qui traverse `AuthGate` |
-| D6 | « Réviser » : édition sur la page publique, écarts dans l'adresse, affichage d'une révision — **fait le 2026-11-20** (cf. « Livré à D6 ») | frontend-react |
-| E | tests manquants, e2e, CRAP, recensement des `data-testid`, captures — **fait le 2026-11-21** (cf. « Livré à E ») | qa-tests |
-| F | mise en service v1.2.0 : staging, essai de R16 sur une copie de la production, release, production, vérification sur téléphone et depuis un appareil sans compte — **préparée le 2026-11-22** (cf. « Avancement de F ») | utilisateur, devops-deploiement |
+| A1 | contrat (cinq opérations, filtre `ids` de `GET /cartes`), R16, schémas, client TS régénéré, chiffres de départ recomptés : **fait le 2026-11-20** (cf. « Livré à A1 ») | architecte-contrat |
+| B1 | service des liens, routes sous session, trois purges, suppression d'un deck qui révoque les vivants et garde les figés : **fait le 2026-11-20** (cf. « Livré à B1 ») | backend-fastapi |
+| B2 | route publique : limite, cache, 404 uniforme, matrice d'autorisation ; filtre `ids` ; export du compte, **fait le 2026-11-20** (cf. « Livré à B2 ») | backend-fastapi |
+| C1 | `API_ROUTE_PREFIXES`, interception de `#/liste/` dans `main.tsx` sans base ni moteur : **fait le 2026-11-20** (cf. « Livré à C1 ») | pwa-offline |
+| D1 | exports `TWD`, `JOL`, `LACKEY` et choix du format dans la feuille d'export : **fait le 2026-11-20** (cf. « Livré à D1 ») | frontend-react |
+| D2 | feuille de partage (deck, version), « Listes partagées » et ses purges dans l'écran Compte : **fait le 2026-11-20** (cf. « Livré à D2 ») | frontend-react |
+| D3 | page publique, aux deux largeurs : **fait le 2026-11-20** (cf. « Livré à D3 ») | frontend-react |
+| D4 | art de l'extension dans la Collection : **fait le 2026-11-20** (cf. « Livré à D4 ») | frontend-react |
+| D5 | « Dupliquer » et « Comparer » : intentions, reprise après connexion, feuille d'import alimentée par la liste, écran de comparaison, **fait le 2026-11-20** (cf. « Livré à D5 ») | frontend-react, pwa-offline pour l'intention qui traverse `AuthGate` |
+| D6 | « Réviser » : édition sur la page publique, écarts dans l'adresse, affichage d'une révision, **fait le 2026-11-20** (cf. « Livré à D6 ») | frontend-react |
+| E | tests manquants, e2e, CRAP, recensement des `data-testid`, captures : **fait le 2026-11-21** (cf. « Livré à E ») | qa-tests |
+| F | mise en service v1.2.0 : staging, essai de R16 sur une copie de la production, release, production, vérification sur téléphone et depuis un appareil sans compte, **préparée le 2026-11-22** (cf. « Avancement de F ») | utilisateur, devops-deploiement |
 
 D1 et D4 ne dépendent ni du contrat ni de R16 : elles peuvent commencer dès
 A0, en parallèle d'A1.
@@ -827,7 +827,7 @@ A0, en parallèle d'A1.
   passe par `AuthGate`, comme avant. `registerServiceWorker`,
   `preloadGlyphFonts` et `requestPersistentStorage` restent appelés par
   `main.tsx` dans les deux cas (aucun n'ouvre de base).
-- **Mécanique à la traversée : rechargement.** Le côté (publique ou
+- Mécanique à la traversée : rechargement. Le côté (publique ou
   application) est figé au premier rendu ; un `hashchange` qui franchit la
   frontière fait `location.reload()` (le hash cible est déjà dans l'adresse),
   sans monter l'autre côté. Raison : démonter `AuthGate` en route laisserait
@@ -946,7 +946,7 @@ Route publique, export du compte.
   Côté front, un seul changement : l'e2e réel `tests/e2e-real/support/lot12.ts`
   attendait `format_version` à 1 contre le vrai back, il attend 2.
 - **Vérifications** : `ruff check` propre ; pytest sous couverture, 3133 verts et
-  2 `xfail` (3135 collectés, 34 de plus qu'à la fin d'A1 : 3101) — la suite
+  2 `xfail` (3135 collectés, 34 de plus qu'à la fin d'A1 : 3101), la suite
   complète a tourné une fois, avec 3 échecs qui étaient des tests du Lot 12 non
   encore mis à jour (forme 2), corrigés et relancés avec les tests de la matrice,
   du contrat et des liens (190 verts) ; `shares.py` du service à 99 % des
@@ -1116,7 +1116,7 @@ aucun champ de contrat, aucun type `/sync`, aucune migration, aucune version Dex
 - **Document** : `<title>` = nom du deck (« Liste introuvable. » sur un 404), et
   `<meta name="robots" content="noindex">` posé puis retiré par la page, sans toucher
   à `index.html`.
-- **Emplacements D5 et D6 : omis.** Pas de bouton désactivé ni de lien
+- Emplacements D5 et D6 : omis. Pas de bouton désactivé ni de lien
   « Se connecter pour… » : la page n'a rien à dire tant qu'ils ne font rien.
   `public-list-actions` contient seulement « Exporter » ; D5 y ajoute « Dupliquer » et
   « Comparer » (visibles si `readActiveAccountId` donne un compte, lien vers
@@ -1182,10 +1182,10 @@ migration, aucune version Dexie. Sans compte, sans base, `credentials: "omit"`.
   `formatDelta` et `noticeMessages`. Table de cas dans `revisionModel.test.ts` : ajout,
   retrait partiel et total, écart nul, passage sous zéro, carte inconnue, adresse
   tronquée, exemple de VDB, identifiant non numérique, doublon.
-- **Doublon d'identifiant : sommé, pas signalé.** `5=1;5=2` vaut `5=3`, et une somme
+- Doublon d'identifiant : sommé, pas signalé. `5=1;5=2` vaut `5=3`, et une somme
   nulle disparaît comme un écart nul. Un doublon n'est pas une erreur de lecture : il
   n'a qu'un sens, et le signaler aurait fait croire à une adresse abîmée.
-- **Lecture stricte, rien de deviné.** Une partie lisible est `identifiant=écart` avec
+- Lecture stricte, rien de deviné. Une partie lisible est `identifiant=écart` avec
   l'identifiant entier de 1 à 2 147 483 647 et l'écart entier signé (`+` accepté) de
   999 au plus en valeur absolue ; tout le reste est compté « illisible » (tronqué,
   non numérique, décimal, hors borne). Un `;` final et les parties vides ne comptent
@@ -1219,14 +1219,14 @@ migration, aucune version Dexie. Sans compte, sans base, `credentials: "omit"`.
   Recherche (`RevisionSearch`) : `GET /cartes?q=…&limit=8`, après 250 ms de pause, deux
   caractères au moins, « La recherche demande une connexion au réseau » sans réseau.
   Hors édition, une révision s'affiche en lecture seule avec ses écarts.
-- **Ce que la révision garde de la liste.** Nom, archétype et notes d'origine
+- Ce que la révision garde de la liste. Nom, archétype et notes d'origine
   restent ceux de la liste d'@auteur ; le total de cartes suit la révision. Les
   exports (quatre formats) et, plus tard, Dupliquer et Comparer lisent la liste
   retouchée par `revisedList` (même forme que la réponse de `/listes/{token}`).
-- **Écart au plan : `(G6)` des cartes ajoutées.** `reprinted_card_ids` vient de la liste
+- Écart au plan : `(G6)` des cartes ajoutées. `reprinted_card_ids` vient de la liste
   d'origine ; un vampire réimprimé **ajouté** par la révision s'exporte donc sans
   marque de groupe. Rien n'est deviné.
-- **Écart au plan : adresse au format de VDB.** Non faite (hors lot par défaut, P8) :
+- Écart au plan : adresse au format de VDB. Non faite (hors lot par défaut, P8) :
   elle ne coûte pas « presque rien », puisqu'elle demande les noms de VDB de chaque
   carte retouchée et une décision sur la revue qu'on y ouvrirait.
 - **Un écart pour une carte déjà dans la liste d'origine** n'appelle aucune lecture : ses
@@ -1414,7 +1414,7 @@ corrigé :
   (`PublicListBody.tsx`), avec la révision **en cours** (`encodeRevision` des
   écarts de la session) : les liens Dupliquer et Comparer suivent chaque
   modification sans rechargement.
-- **Marque d'écart déplacée dans la cellule du nom.** Rendue dans celle de la
+- Marque d'écart déplacée dans la cellule du nom. Rendue dans celle de la
   quantité, trop étroite, « nouvelle » chevauchait la capacité et « +1 » le nom
   au mobile (« 4+19 Operation »). Elle passe par `renderName` de `DeckTables`
   (`RevisionName`, `RevisionParts.tsx`) : le nom se tronque, la marque garde sa
@@ -1457,7 +1457,7 @@ nature que la flakiness des Lots 5c et 6. À reprendre à E si elles reviennent.
 - **En-tête de la page publique** : « 102 cartes » devient « 12 crypte ·
   90 bibliothèque », lu dans les deux sections des tableaux (il suit une
   révision).
-- **Comparer : mon deck est l'arrivée.** `compareLists` passe la liste
+- Comparer : mon deck est l'arrivée. `compareLists` passe la liste
   partagée en départ (`versionChanges(shared, mine)`) : les entrées sont les
   cartes seulement dans mon deck, les sorties celles seulement dans la liste, et
   « Quantités différentes (liste partagée → mon deck) » va de sa quantité à la
@@ -1473,10 +1473,10 @@ nature que la flakiness des Lots 5c et 6. À reprendre à E si elles reviennent.
   les cartes de la liste absentes de mon deck **réintégrées dans les tableaux**
   à 0, nom barré, marquées « −N » (`revision-row--removed`). Groupes et capacité
   moyenne de la crypte restent ceux de mon deck seul.
-- **Révision : toute la ligne d'un résultat de recherche ajoute la carte.** Le
+- Révision : toute la ligne d'un résultat de recherche ajoute la carte. Le
   bouton `revision-add` couvre la ligne ; « Ajouter » y reste en libellé visible.
-- **Crypte, partout (`DeckTables`) : quatre colonnes de disciplines alignées,
-  puis tassées.** Les quatre plus répandues restent en colonnes ; au-delà,
+- Crypte, partout (`DeckTables`) : quatre colonnes de disciplines alignées,
+  puis tassées. Les quatre plus répandues restent en colonnes ; au-delà,
   chaque vampire tasse ses autres disciplines à la suite, dans autant de cases
   que le vampire qui en a le plus (`ALIGNED_DISCIPLINE_COLUMNS`,
   `disciplineSlots`, `packedDisciplineSlots`, `deckTablesModel.ts`). Raison de
@@ -1517,7 +1517,7 @@ reprise après connexion avaient aussi leurs tests. Le vrai manque était côté
   des decks supprimés n'est pas passée, puis tombe, alors que le vivant du même deck est
   déjà en 404, lu par un client sans cookie ; la purge d'une sélection vaut aussi pour les
   liens d'un deck archivé.
-- **e2e, deux scénarios ajoutés.** `lot13-cycle-de-vie`, aux deux largeurs et contre le vrai
+- e2e, deux scénarios ajoutés. `lot13-cycle-de-vie`, aux deux largeurs et contre le vrai
   back (`tests/e2e-real/support/lot13cycle.ts`, communs aux deux specs) : un vivant et un
   figé du même deck ; le visiteur, dans un contexte neuf à chaque lecture, les lit ; la
   sélection du vivant est purgée depuis l'écran Compte et il tombe, le figé reste ; un
@@ -1528,12 +1528,12 @@ reprise après connexion avaient aussi leurs tests. Le vrai manque était côté
   `offline-layer.spec.ts` : hors ligne, `#/liste/<jeton>` est servie par la coquille et
   `/listes/<jeton>` ne l'est pas.
 - **Aucun test vitest ajouté** : l'inventaire n'a trouvé aucun point du front sans test.
-- **Recensement des `data-testid`.** Contrôle contre `testids-lot12-cloture.txt` : aucun
+- Recensement des `data-testid`. Contrôle contre `testids-lot12-cloture.txt` : aucun
   identifiant disparu. Nouvelle référence `docs/qa-baselines/testids-lot13-cloture.txt`,
   **768 littéraux statiques distincts** (674 à la clôture du Lot 12), **895 entrées**
   toutes familles confondues (777 dans la référence du Lot 12, chiffre qui était cité plus
   haut comme le « 777 en référence »).
-- **Instabilité vitest.** Un premier passage, lancé pendant que pytest tournait sur la même
+- Instabilité vitest. Un premier passage, lancé pendant que pytest tournait sur la même
   machine, a vu échouer un test de `search.test.tsx` (la feuille d'ajout de Chercher ne se
   refermait pas dans le délai de `waitFor`). Le fichier passe seul (30 sur 30) et la suite
   complète relancée seule est verte : même nature que les instabilités des Lots 5c et 6,
@@ -1719,7 +1719,7 @@ Le reste du critère de fin :
 
 ## Risques et points d'attention
 
-- **Première donnée privée lisible sans session, derrière un jeton court.**
+- Première donnée privée lisible sans session, derrière un jeton court.
   Avec 63⁸ (P3), c'est la limite de débit par IP qui rend l'énumération
   vaine ; un attaquant aux adresses nombreuses la contourne en partie. Ce
   qu'il trouverait reste une liste que l'utilisateur a choisi de publier,

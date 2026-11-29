@@ -1,7 +1,7 @@
-# Lot 6 — comptes et multi-utilisateur : plan d'implémentation
+# Lot 6, comptes et multi-utilisateur : plan d'implémentation
 
-> Statut : clos — Lot 6 livré (PR #39)
-> Lot : 6 — Comptes et multi-utilisateur
+> Statut : clos, Lot 6 livré (PR #39)
+> Lot : 6, Comptes et multi-utilisateur
 > Voir aussi : [lot3-sync-contrat.md](lot3-sync-contrat.md)
 
 Brief d'entrée de lot, écrit par l'architecte-contrat avant toute
@@ -42,7 +42,7 @@ d'identifiant de connexion, elle n'est jamais vérifiée ni utilisée pour
 pas de changement de mot de passe par l'API (réinitialisation par CLI
 seulement, voir P2). Les règles de légalité de deck ne changent pas.
 
-**D0 — Ordre des lots.** Le Lot 6 démarre le 2026-10-01, juste après le
+**D0 : Ordre des lots.** Le Lot 6 démarre le 2026-10-01, juste après le
 Lot 5c, **avant** le lot Chercher, qui est reporté. C'est un écart assumé à
 l'ordre prévu jusque-là (5c, Chercher, Lot 6), noté comme un fait et pas
 rouvert. Le Lot 6 arrive après le breakpoint bureau et après l'audit de
@@ -70,7 +70,7 @@ relever de nouveau juste avant d'appliquer les migrations.
 
 ## Décisions tranchées par l'utilisateur
 
-**D1 — Une session unique côté serveur, pas de JWT.** Pas de paire
+**D1, Une session unique côté serveur, pas de JWT.** Pas de paire
 access/refresh : un seul jeton, une seule durée. Une table `auth_session`
 porte les sessions ; le navigateur reçoit un jeton opaque dans un cookie
 `HttpOnly`, `Secure`, `SameSite`. Seule l'empreinte du jeton est stockée en
@@ -86,7 +86,7 @@ qu'une seule échéance, `expires_at`, posée à la connexion et jamais repouss�
 ligne, l'accès local survit à l'expiration tant que la file n'est pas vide,
 jusqu'à la reconnexion (P3).
 
-**D2 — Le discriminant de deck devient unique par compte.** L'unicité passe de
+**D2 : Le discriminant de deck devient unique par compte.** L'unicité passe de
 (`name`, `discriminator`) à (`user_id`, `name`, `discriminator`). C'est un
 **changement de la règle d'identité** tranchée au Lot 2 passe 2 (§ 11), pas un
 détail d'index. Reformulation, à reporter au § 11 à la clôture :
@@ -105,7 +105,7 @@ deviendrait un oracle (« d'autres comptes ont beaucoup de decks de ce nom »).
 Conséquence à garder en tête pour le Lot 9 (import VDB) et pour tout futur
 partage : un deck ne se désigne plus de façon univoque sans son propriétaire.
 
-**D3 — Déconnexion avec une file non vide : avertir, puis purger sur
+**D3, Déconnexion avec une file non vide : avertir, puis purger sur
 confirmation.** Si la file locale contient des opérations non tranchées (en
 attente **ou** refusées : une opération refusée est une saisie que
 l'utilisateur n'a pas encore corrigée), la déconnexion affiche le nombre
@@ -114,25 +114,25 @@ explicite, la base IndexedDB du compte est supprimée en entier (miroirs, file,
 `settled`, correspondances `client_ref`). Sans confirmation, rien ne bouge. Une
 file vide se déconnecte sans question, avec la même purge.
 
-**D4 — Ordre des lots** : remplacé par D0 (démarrage immédiat, Chercher
+**D4, Ordre des lots** : remplacé par D0 (démarrage immédiat, Chercher
 reporté). Les écrans du lot naissent quand même dans les deux dispositions.
 
 ## Décisions de l'architecte, confirmées par l'utilisateur
 
-**D5 — Les données existantes sont converties, pas refusées.** Première
+**D5 : Les données existantes sont converties, pas refusées.** Première
 migration du projet qui réécrit des données métier. Le Lot 4 avait fait
 l'inverse (D3 de `docs/lot4-plan-inventaire.md` : migrations refusées sur des
 tables non vides). Le choix diffère pour trois raisons :
 
-1. **Il y a des données, et ce sont les vraies.** Au Lot 4, les tables étaient
+1. Il y a des données, et ce sont les vraies. Au Lot 4, les tables étaient
    vides et un code de conversion n'aurait jamais tourné. Ici, refuser obligerait
    l'utilisateur à vider sa collection pour monter de version.
-2. **La conversion est totale et sans choix.** Au Lot 4, rattacher une entrée de
+2. La conversion est totale et sans choix. Au Lot 4, rattacher une entrée de
    stock existante à une extension aurait demandé de deviner une impression
    ligne par ligne. Ici, toute ligne existante a exactement un propriétaire
    possible, puisqu'il n'y a jamais eu qu'un utilisateur : la conversion est un
    `UPDATE` à valeur constante, sans heuristique.
-3. **C'est le cas Barrin.** D3 du Lot 4 se disait « choix de pilote, pas un
+3. C'est le cas Barrin. D3 du Lot 4 se disait « choix de pilote, pas un
    modèle à reproduire sur Barrin, où il y aura des données à reprendre ».
    Barrin aura le même passage du mono- au multi-utilisateur sur une base en
    service : ce lot en est le modèle, et doit être testé sur une base peuplée.
@@ -143,7 +143,7 @@ réponse perdue) doit rester un rejeu après la migration. Si ses 58 lignes
 n'avaient pas de propriétaire, le rejeu sous le compte historique ne les
 trouverait pas et réappliquerait, par exemple, un versement de produit.
 
-**D6 — Un compte historique reçoit les données existantes.** La première
+**D6 : Un compte historique reçoit les données existantes.** La première
 révision crée un compte d'identifiant fixe `1`, nom d'utilisateur provisoire
 `compte-historique`, adresse provisoire
 `compte-historique@gurchon-hall.invalid` (domaine réservé, RFC 2606, qui ne
@@ -154,10 +154,10 @@ pose ensuite la vraie adresse, le vrai nom et le vrai secret (`claim-legacy`,
 cf. A2). La migration ne connaît donc aucun secret, ne lit aucune variable
 d'environnement et se rejoue à l'identique partout. Le compte se réclame par
 CLI et non au premier `POST /inscription`, qui laisserait la première personne
-à s'inscrire hériter de la collection — d'autant plus nécessaire que
+à s'inscrire hériter de la collection : d'autant plus nécessaire que
 l'inscription est ouverte (P2). Confirmé par l'utilisateur.
 
-**D7 — Toutes les données privées ont un propriétaire explicite dès ce lot,
+**D7 : Toutes les données privées ont un propriétaire explicite dès ce lot,
 tables du Lot 7 comprises.** `player`, `tournament`, `game`, `participation`
 et `venue` reçoivent leur `user_id` maintenant, pendant qu'elles sont vides. Le
 Lot 7 n'aura ainsi aucune migration de propriété à écrire, et ses routes
@@ -286,7 +286,7 @@ composition et le catalogue, qui est partagé.
 Deux révisions après `f3a91c47b2de`. Identifiants à tirer par Alembic ; on les
 note ici R8 et R9.
 
-### R8 — comptes et sessions
+### R8 : comptes et sessions
 
 - Crée `user_account` et `auth_session`.
 - Insère le compte historique : `id = 1`, `username = 'compte-historique'`,
@@ -301,7 +301,7 @@ note ici R8 et R9.
   qui dit lesquels. Avec le seul compte historique, la descente supprime les
   tables (les sessions avec).
 
-### R9 — propriétaire sur les données
+### R9 : propriétaire sur les données
 
 Ordre imposé par les dépendances de clés : `deck` avant `deck_card`, `venue` et
 `tournament` avant `game`, `game` avant `participation`.
@@ -397,7 +397,7 @@ Le contrat passe de 24 à **28** opérations (+ 4 routes d'authentification).
   deux ne protège contre un sous-domaine voisin, qui est du même site. Pour
   celui-ci, les méthodes d'écriture (`POST`, `PATCH`, `DELETE`) vérifient
   l'en-tête `Origin` contre `BACKEND_CORS_ORIGINS` et rendent 403 s'il ne
-  correspond pas — le seul 403 du contrat, qui ne porte sur aucune ressource et
+  correspond pas : le seul 403 du contrat, qui ne porte sur aucune ressource et
   ne révèle donc rien. L'hébergement sur l'infrastructure de Barrin (Lot 11)
   rend ce cas réaliste.
 - CORS : `allow_credentials` passe de `False` à `True` (`backend/app/main.py`),
@@ -510,7 +510,7 @@ passe et de nom), `app/config/base.py` (coûts et limite de débit),
 `app/core/rate_limit.py` (slowapi), `app/dependencies/auth.py` et
 `apps/barrins_api/app/core/roles.py` (rôles).
 
-### P1 — Hachage et protection de la connexion (aligné sur Barrin)
+### P1 : Hachage et protection de la connexion (aligné sur Barrin)
 
 - **Mot de passe : Argon2id**, par `argon2-cffi`, avec **les coûts de Barrin**,
   lus dans la configuration et surchargeables par variable d'environnement
@@ -543,7 +543,7 @@ passe et de nom), `app/config/base.py` (coûts et limite de débit),
   de Barrin, l'IP viendra de `X-Forwarded-For`, à configurer au Lot 11.
   L'inscription étant ouverte, `POST /inscription` reçoit la même protection,
   avec sa propre variable (voir « Points d'interprétation »).
-- **Jetons de session : empreinte au repos, oui.** SHA-256 simple, pas Argon2 :
+- Jetons de session : empreinte au repos, oui. SHA-256 simple, pas Argon2 :
   le jeton a 256 bits d'entropie, un hachage lent ne protège de rien et
   coûterait 64 Mio de mémoire par requête. Le bénéfice est réel : une copie de
   `vtes.db` (sauvegarde, fichier joint à un ticket) ne donne aucune session
@@ -554,7 +554,7 @@ passe et de nom), `app/config/base.py` (coûts et limite de débit),
   périodique du mot de passe, pas de vérification contre une liste de mots de
   passe compromis (pas de dépendance réseau au serveur).
 
-### P2 — Périmètre du compte (aligné sur Barrin, sans vérification d'e-mail)
+### P2 : Périmètre du compte (aligné sur Barrin, sans vérification d'e-mail)
 
 - **L'adresse e-mail est l'identifiant de connexion** : unique, non nulle.
   Un **nom d'utilisateur séparé** sert de handle public : unique, motif
@@ -563,7 +563,7 @@ passe et de nom), `app/config/base.py` (coûts et limite de débit),
 - **Inscription ouverte**, en libre-service, sans invitation. La table
   `signup_invitation`, la commande `invite` et la variable `SIGNUP_MODE` du
   premier jet sont abandonnées.
-- **Aucune vérification d'e-mail.** Un compte est actif et utilisable dès son
+- Aucune vérification d'e-mail. Un compte est actif et utilisable dès son
   inscription, et `POST /inscription` ouvre la session dans la même réponse.
   C'est le comportement du mode `require_email_verification=False` de Barrin,
   mais ici c'est le seul mode : pas de variable pour le basculer, gurchon-hall
@@ -586,12 +586,12 @@ passe et de nom), `app/config/base.py` (coûts et limite de débit),
   finirait dans l'historique du shell), et soumis à la même règle de
   complexité que l'API.
 
-### P3 — Session et comportement hors ligne
+### P3 : Session et comportement hors ligne
 
 - **Durée : 14 jours fixes**, cf. D1. Remplace les 30 jours glissants et
   180 jours de plafond du premier jet, ainsi que le rafraîchissement quotidien
   de `last_used_at` qui allait avec.
-- **Hors ligne, la session ne compte pas.** Le cookie n'est vérifié que par le
+- Hors ligne, la session ne compte pas. Le cookie n'est vérifié que par le
   serveur ; tant que l'appareil est hors ligne, l'application lit et saisit
   dans sa base locale comme aujourd'hui, session expirée ou non. Au retour du
   réseau, une session expirée se découvre par un 401 : le moteur se met en
@@ -606,11 +606,11 @@ passe et de nom), `app/config/base.py` (coûts et limite de débit),
   connexion (voir « Points d'interprétation » pour ce que devient alors la
   base locale). Le mur de connexion s'affiche aussi au premier lancement et
   après une déconnexion.
-- **Hors ligne, qui est connecté ?** Le client garde dans sa base locale une
+- Hors ligne, qui est connecté ? Le client garde dans sa base locale une
   copie non secrète du dernier `GET /moi` (identifiant et nom). Le cookie étant
   `HttpOnly`, le JavaScript ne connaît ni le jeton ni son expiration, et n'en a
   pas besoin.
-- **Une base IndexedDB par compte.** Nom dérivé de l'identifiant
+- Une base IndexedDB par compte. Nom dérivé de l'identifiant
   (`gurchon-hall-offline-u<id>`), par l'option `dbName` que
   `createVtesOfflineRuntime` accepte déjà (`frontend/src/offline/vtes/runtime.ts`).
   Si la session de A expire et que B se connecte sur le même navigateur, la
@@ -625,7 +625,7 @@ passe et de nom), `app/config/base.py` (coûts et limite de débit),
   recopiées **sans modification** dans la base du compte (mêmes clés, mêmes
   corps, donc mêmes empreintes : un rejeu reste un rejeu), puis l'ancienne base
   est supprimée. Les miroirs ne sont pas recopiés, ils se rechargent.
-- **Déconnexion hors ligne : refusée.** Le cookie est `HttpOnly` : hors ligne,
+- Déconnexion hors ligne : refusée. Le cookie est `HttpOnly` : hors ligne,
   le client ne peut ni l'effacer ni faire supprimer la session côté serveur.
   Purger la base locale en laissant le cookie en place donnerait, au retour du
   réseau, une application « déconnectée » dont les requêtes partiraient encore
@@ -638,7 +638,7 @@ passe et de nom), `app/config/base.py` (coûts et limite de débit),
   session était déjà morte). Le precache du service worker ne contient que la
   coquille de l'application, sans donnée de compte : il n'est pas purgé.
 
-### P4 — Langues : `POST /langues` réservé à un rôle admin (aligné sur Barrin)
+### P4 : Langues, `POST /langues` réservé à un rôle admin (aligné sur Barrin)
 
 `language` est une table partagée : une langue ajoutée par un compte
 apparaîtrait chez tous. La route **n'est pas retirée** ; elle exige une session
@@ -662,7 +662,7 @@ par `require_role(min_role)`, ni décorateur ni middleware, qui compare
   repli sur `XX` couvrant l'inconnu) : la route ne sert que par l'API, et le
   lot n'ajoute pas d'écran d'administration.
 
-### P5 — Partagé ou privé (confirmé tel que proposé)
+### P5 : Partagé ou privé (confirmé tel que proposé)
 
 | Donnée | Décision | Raison |
 | --- | --- | --- |
@@ -701,7 +701,7 @@ comportement localisé, et peut être inversée sans reprendre le reste.
 | A3 | Scoping de toutes les routes et de `/sync`, comptabilité par compte | backend-fastapi | `fastapi-endpoint`, `regles-vtes`, `tests-backend` | `services/stock.py`, `services/decks.py`, `services/sync.py`, tous les routers métier | A2 |
 | B | Client TS régénéré, `credentials: "include"` | frontend-react | `contrat-openapi` | `frontend/src/api-client/` | A1 |
 | C | Couche offline : 401 = pause, base par compte, adoption de l'ancienne base, purge | pwa-offline | `pwa-offline`, `react-feature` | `offline/core/types.ts`, `syncEngine.ts`, `offline/vtes/transport.ts`, `refresh.ts`, `runtime.ts`, `offline/README.md` | B |
-| D | Écrans : connexion, inscription, compte, déconnexion avec avertissement, bandeau de reconnexion, adoption de l'ancienne base — mobile et bureau | frontend-react | `react-feature`, `contrat-openapi`, `tests-frontend` | `features/auth/*`, coquille, routes à hash | C |
+| D | Écrans : connexion, inscription, compte, déconnexion avec avertissement, bandeau de reconnexion, adoption de l'ancienne base, mobile et bureau | frontend-react | `react-feature`, `contrat-openapi`, `tests-frontend` | `features/auth/*`, coquille, routes à hash | C |
 | E | Tests et validation de lot | qa-tests | `tests-backend`, `tests-frontend`, `pwa-offline`, `regles-vtes` | `backend/tests/`, `frontend/tests/` | A3 à D |
 | F | CI et configuration : variables (`SESSION_COOKIE_SECURE`, `ARGON2_*`, `LOGIN_RATE_LIMIT`, `SIGNUP_RATE_LIMIT`), base éphémère du projet `real-backend` avec un compte, note de déploiement pour le Lot 11 | devops-deploiement | `ci-cd-deploiement` | `.github/`, `scripts/`, config Playwright | A2 |
 | G | Clôture : CLAUDE.md § 5, § 6, § 7, § 11, § 12 | orchestrateur | `orchestration`, `ecriture-naturelle` | `CLAUDE.md` | E |
@@ -712,7 +712,7 @@ C, D côté front avancent ensemble. La QA écrit les tests de migration dès A1
 
 ### Détails d'étape
 
-**C — couche offline.** Le transport de `/sync` rend aujourd'hui
+**C, couche offline.** Le transport de `/sync` rend aujourd'hui
 `unavailable` pour toute réponse inattendue, 401 compris : le moteur
 réessaierait en boucle avec backoff, sans rien perdre mais sans jamais rien
 dire. Le lot ajoute à `TransportResult` un état `unauthenticated`, générique
@@ -733,7 +733,7 @@ vivent dans l'adaptateur `vtes/` et la coquille. Le README du paquet reçoit la
 marche à suivre pour Barrin : base par compte, pause sur 401, déconnexion en
 ligne seulement.
 
-**D — écrans.** Toute écriture métier continue de passer par
+**D : écrans.** Toute écriture métier continue de passer par
 `useVtesOffline().actions`. Les routes d'authentification, elles, sont
 nécessairement en ligne (on ne vérifie pas un mot de passe hors ligne) : les
 formulaires de connexion et d'inscription l'indiquent quand le réseau manque.

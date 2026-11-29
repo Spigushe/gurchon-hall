@@ -1,4 +1,4 @@
-# Handoff Compte-rendu de tournoi — impression A4
+# Handoff Compte-rendu de tournoi : impression A4
 
 Complète le brief [`compte-rendu-brief-claude-design.md`](compte-rendu-brief-claude-design.md),
 qui fait foi pour les règles du jeu et des données ; ce document fixe la forme et la copie de
@@ -25,13 +25,13 @@ Variante retenue : **trame A « Fiche »**, dense, proche d'un export de tournoi
 
 ## Règles communes
 
-- **Papier blanc, encre noire.** Texte `#111111`, secondaire `#333333`, étiquettes `#444444`,
+- Papier blanc, encre noire. Texte `#111111`, secondaire `#333333`, étiquettes `#444444`,
   rien de plus clair. Aucune couleur d'accent. Une seule teinte de fond, le gris `#ececec` de
   ma ligne dans une table, qui double le gras et ne porte jamais seul l'information.
 - **Police Inter**, chiffres tabulaires partout (`font-variant-numeric: tabular-nums`).
 - **Filets** : 3 px sous un résultat et un titre de liste, 2 px en tête de ronde, 1 px `#111111`
   sous les en-têtes de tableau, 1 px `#9a9a9a` entre les lignes. Rien sous 1 px.
-- **Jamais de pourcentage.** « 2 GW · 6,5 VP » « en 3 rondes ».
+- Jamais de pourcentage. « 2 GW · 6,5 VP » « en 3 rondes ».
 - **Jamais de score des autres** : ni leurs VP, ni leurs points, ni leur place. Pas de colonne
   pour eux.
 - **« pas de GW » ne s'écrit nulle part** : une ronde sans GW montre seulement ses VP

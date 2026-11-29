@@ -1,6 +1,6 @@
 # Lot Compte-rendu de tournoi (v1.2.1) : plan d'implémentation
 
-> Statut : clos le 2026-11-27 — v1.2.1 en production depuis le 2026-11-26
+> Statut : clos le 2026-11-27, v1.2.1 en production depuis le 2026-11-26
 > Lot : Compte-rendu de tournoi (v1.2.1)
 > Voir aussi : [design-handoff/COMPTE-RENDU.md](design-handoff/COMPTE-RENDU.md), [v1.2.2-plan.md](v1.2.2-plan.md)
 
@@ -133,8 +133,8 @@ qu'une mise à jour « intègre les changements de notes » (point 6) et qu'elle
 peut tout changer du texte (point 8). Ces trois phrases ne tiennent ensemble
 que si l'on sait où vit ce qu'on écrit.
 
-1. **Recommandé : le texte est entièrement généré, et on le modifie par les
-   notes.** Le compte-rendu est une fonction des données du tournoi. Ce
+1. Recommandé : le texte est entièrement généré, et on le modifie par les
+   notes. Le compte-rendu est une fonction des données du tournoi. Ce
    qu'on y écrit, ce sont les notes qui existent déjà : celles du tournoi
    (introduction, conclusion) et celles de chaque partie (récit de la
    ronde). L'écran du compte-rendu les rend modifiables sur place, et chaque
@@ -215,7 +215,7 @@ puis « Mettre à jour », coupe une version si l'instantané en change (A3).
 saisie juste avant n'a pas encore de version de decklist : c'est le serveur
 qui la fige (P3 du Lot 8).
 
-1. **Recommandé : le serveur fige, à l'application de l'opération.** Le
+1. Recommandé : le serveur fige, à l'application de l'opération. Le
    bouton met en file une opération `tournament_report.update`. Le serveur
    l'applique dans l'ordre de la file : les parties et les notes saisies
    avant sont déjà passées, si bien qu'il voit ce que l'utilisateur voyait.
@@ -407,7 +407,7 @@ trame du client sait lire toutes les formes publiées.
 
 ### A4. Client : miroir et aperçu
 
-Dexie version 8 : *amendé* — un seul magasin, `reportVersions` (clé
+Dexie version 8 : *amendé*, un seul magasin, `reportVersions` (clé
 `<tournoi>:<numéro>`), ajouté sans changement de clé ; le compte-rendu
 lui-même voyage dans `TournamentDetailRead.report` et se range dans la ligne
 du tournoi (`TournamentRow.report`), si bien qu'aucune lecture de plus n'est
@@ -470,7 +470,7 @@ avec l'issue #71 et l'ordre des types de VDB, au lieu d'une v1.3.0.
   retour du réseau avec la liste figée par le serveur ; et l'e2e
   d'impression de A6.
 - **F** : mise en service v1.2.1, R17 essayée sur une copie de la production,
-  impression en PDF vérifiée sur Chrome Android et Chrome Windows — **ouverte
+  impression en PDF vérifiée sur Chrome Android et Chrome Windows, **ouverte
   le 2026-11-26, close le 2026-11-27** (cf. « Avancement de F »).
 
 ### Livré le 2026-11-23
@@ -521,10 +521,10 @@ d'écran cachée), purge.
 
 ## Risques et points d'attention
 
-- **Première publication du carnet.** Un nom d'adversaire part sur une page
+- Première publication du carnet. Un nom d'adversaire part sur une page
   publique ; la confirmation de création du lien doit le dire, et l'option
   des notes d'adversaire dire ce qu'elle publie.
-- **Impression selon le navigateur.** Les moteurs gèrent inégalement les
+- Impression selon le navigateur. Les moteurs gèrent inégalement les
   sauts de page et `@page` ; Safari sur iOS passe par le partage. Cible :
   Chrome, les deux appareils de l'usage réel. Une impression ratée ailleurs
   reste lisible, la trame étant du HTML simple.

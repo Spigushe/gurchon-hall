@@ -1,6 +1,6 @@
 # Refus « Deck inconnu » après la suppression d'un deck qui avait des lignes en attente
 
-> Statut : clos — soldé le 2026-10-01
+> Statut : clos, soldé le 2026-10-01
 > Lot : 5c
 > Voir aussi : [../lot5c-plan-design.md](../lot5c-plan-design.md)
 
@@ -75,7 +75,7 @@ ligne refusée pour une autre raison, puis un deck supprimé.
 
 ### Réponses aux questions
 
-1. **Le refus est le bon verdict.** Le premier refus ne doit rien à la suppression :
+1. Le refus est le bon verdict. Le premier refus ne doit rien à la suppression :
    en ligne, l'ajout aurait reçu le même 409 pour manque d'exemplaires (`_execute`,
    branche `DeckCardUpsertOperation` vers `decks.add_card`, dans
    `backend/app/services/sync.py`). Si l'on renvoie la ligne après la suppression, le
@@ -84,18 +84,18 @@ ligne refusée pour une autre raison, puis un deck supprimé.
    Le principe « les seuls refus sont ceux que le serveur aurait déjà opposés en
    ligne » tient. Le code `unresolved_client_ref` ne sort que si la création n'a
    jamais été appliquée, ce qui n'est pas le cas ici.
-2. **« Abandonner » suffit.** Le scénario le vérifie : après confirmation, le refus
+2. « Abandonner » suffit. Le scénario le vérifie : après confirmation, le refus
    disparaît et la file est vide. Le motif affiché (« exemplaires insuffisants », puis
    « deck supprimé » après un renvoi) se comprend. Il restait le libellé, corrigé (point 4).
    On pourrait masquer « Renvoyer tel quel » quand le deck visé est connu comme
    supprimé, mais ce n'est pas fait : le renvoi ne casse rien, il reçoit seulement un
    refus de même nature.
-3. **Pas de purge.** Retirer de la file les lignes d'un deck qu'on supprime
+3. Pas de purge. Retirer de la file les lignes d'un deck qu'on supprime
    réécrirait la file. Cela contredirait « la file fait foi » et les clés
    d'idempotence tirées à la saisie. Ce serait aussi inutile : avec l'ordre de saisie,
    les lignes valides sont appliquées avant la suppression. Seules celles que le
    serveur refuse restent visibles, et il reste à les abandonner.
-4. **Le libellé venait du client, pas du serveur.** Dans
+4. Le libellé venait du client, pas du serveur. Dans
    `frontend/src/features/sync/useOperationLabels.ts`, la description d'une ligne
    commence par « Deck », suivi du nom du deck. Pour un deck créé hors ligne puis
    supprimé, le nom n'est plus disponible : le deck a quitté le miroir local, sa

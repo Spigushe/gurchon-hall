@@ -1,10 +1,11 @@
-# Décisions — Lot 9 — Import de decks depuis VDB
+# Décisions : Lot 9, Import de decks depuis VDB
 
-> Statut : clos le 2026-11-17 — texte recopié tel quel du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`)
-> Lot : Lot 9 — Import de decks depuis VDB
+> Statut : clos le 2026-11-17, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Lot : Lot 9, Import de decks depuis VDB
 > Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
 
-Ce texte est figé : une décision remplacée depuis y reste, avec son « *Amendé* » ou
+Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
+puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
 renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
@@ -15,7 +16,7 @@ l'étape A0, décisions A1 à A8 de conception ; plan, livraisons par étape et 
 validés sur captures dans `docs/qa-baselines/lot9-mobile-390x844/` et
 `lot9-desktop-1440x900/`) :
 
-- **Une liste se lit dans le navigateur, un lien de deck par le serveur (P1, P3).** Un
+- Une liste se lit dans le navigateur, un lien de deck par le serveur (P1, P3). Un
   texte collé, un fichier `.txt` ou une adresse qui porte la liste se lisent et
   s'apparient contre le miroir, hors ligne. L'adresse d'un deck VDB
   (`vdb.im/decks/<id>`) se lit par `GET /vdb/decks/{id}`, en ligne, alors que le
@@ -38,20 +39,20 @@ validés sur captures dans `docs/qa-baselines/lot9-mobile-390x844/` et
   l'autre »). Énumération plafonnée à 4096 combinaisons. Écart volontaire à VDB : une
   ligne mal formée finit au rapport avec son numéro au lieu de lever une exception, et
   l'en-tête d'un export (« 13 players » de `TWD`) n'est jamais lu comme une carte.
-- **Tout entre en proxy (P5, P6).** Le deck importé reçoit `proxy_allowed`, chaque
+- Tout entre en proxy (P5, P6). Le deck importé reçoit `proxy_allowed`, chaque
   carte une seule ligne tout en proxy, dans la langue choisie à l'aperçu (EN par
   défaut) et sous sa dernière extension (D2a du Lot 4). Rien n'est pris au stock ni
   acheté ; la conversion se fait ensuite dans le deckbuilder. Effet de bord voulu : un
   import ne peut pas être refusé au rejeu pour exemplaires insuffisants. Prendre au
   stock ou acheter attend les retours après la mise en ligne
   (`docs/pistes-evolution.md`).
-- **Nom, notes, archétype, statut (P7).** Nom de la liste, modifiable, « Deck
+- Nom, notes, archétype, statut (P7). Nom de la liste, modifiable, « Deck
   importé » à défaut ; archétype choisi parmi les six ; toujours en brouillon ; notes
   « Auteur : … », la description, puis « Importé de VDB le … » pour un deck non lié,
   **modifiables dans l'aperçu**, ce qui règle les descriptions longues sans règle de
   coupe. Le Markdown reste brut. En passant, le détail d'un deck garde les sauts de
   ligne des notes, et « Modifier le deck » les édite dans une zone de texte.
-- **Le lien gardé et la mise à jour depuis VDB (P7, P8, A6).** Un deck importé par
+- Le lien gardé et la mise à jour depuis VDB (P7, P8, A6). Un deck importé par
   l'adresse d'un deck garde `deck.vdb_deck_id` (R14), et son détail montre le lien.
   « Mettre à jour depuis VDB », en ligne seulement, montre les changements avant
   d'écrire : le deck repasse en brouillon ; une carte nouvelle entre en proxy (EN,
@@ -67,7 +68,7 @@ validés sur captures dans `docs/qa-baselines/lot9-mobile-390x844/` et
   refuserait les lignes. Coller l'adresse d'un deck VDB déjà lié propose de mettre ce
   deck à jour au lieu d'en créer un second ; un texte crée toujours un deck neuf, non
   lié.
-- **Une saisie, une transaction de la file (A4).** Le cœur générique gagne
+- Une saisie, une transaction de la file (A4). Le cœur générique gagne
   `Outbox.enqueueAll`, qui range plusieurs opérations dans l'ordre en une transaction
   IndexedDB, avec les contrôles d'`enqueue` étendus au lot (clé ou référence réservée
   répétée) ; rien n'y nomme un deck, et `enqueue` n'en est plus qu'un cas. L'adaptateur

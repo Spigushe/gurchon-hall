@@ -1,6 +1,6 @@
 # Score CRAP
 
-> Statut : référence — propriétaire : agent `qa-tests`
+> Statut : référence, propriétaire : agent `qa-tests`
 > Lot : mis en place pendant le Lot 7
 > Voir aussi : `qa-baselines/crap/`
 

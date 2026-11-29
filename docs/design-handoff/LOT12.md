@@ -1,4 +1,4 @@
-# Handoff Lot 12 — consolidation
+# Handoff Lot 12 : consolidation
 
 Complète `MOBILE.md` (direction 1b), `DESKTOP.md` (direction 3a), `LOT7.md` et `LOT8.md`.
 Mêmes tokens Nocturne, **aucun token nouveau**, mêmes composants (`Sheet`, `Pill`, lignes
@@ -23,12 +23,12 @@ statiques, sans état interactif.
 
 Le brief laissait trois points ouverts :
 
-- **Fermer une session : sans confirmation.** Le geste ne détruit rien (l'appareil
+- Fermer une session : sans confirmation. Le geste ne détruit rien (l'appareil
   garde ses saisies et les envoie après reconnexion) ; la ligne disparaît et une ligne
   de retour le dit : « Session fermée : Firefox sur Windows. » Seul « Fermer toutes les
   autres sessions » demande une confirmation, en ligne, sur le patron de la
   déconnexion (`.confirm-row`).
-- **Compte au bureau : deux colonnes.** À gauche (400 px) : le compte, le mot de
+- Compte au bureau : deux colonnes. À gauche (400 px) : le compte, le mot de
   passe, les données, la déconnexion, les versions. À droite : les sessions en
   tableau, le geste du « téléphone perdu » visible sans défiler.
 - **Mobile : la ligne d'une session tient en trois lignes courtes** (connecté le,
@@ -36,17 +36,17 @@ Le brief laissait trois points ouverts :
 
 ## Écarts au brief, à trancher
 
-1. **Au mobile, « Se déconnecter » quitte la barre haute.** À 390 px, le nom, le lien
+1. Au mobile, « Se déconnecter » quitte la barre haute. À 390 px, le nom, le lien
    de déconnexion et « Hors ligne » ne tiennent pas sur une ligne (essayé : ils se
    coupent). La barre garde la marque, le nom (entrée vers Compte) et l'état du réseau ;
    la déconnexion vit dans l'écran Compte. Le brief disait « le menu garde la
    déconnexion » : c'est vrai au bureau, pas au mobile.
-2. **Au bureau, le menu du compte remonte dans la barre haute.** Aujourd'hui,
+2. Au bureau, le menu du compte remonte dans la barre haute. Aujourd'hui,
    `AccountMenu` et l'état du réseau tombent dans une barre centrée sous la barre haute
    (relevé sur `docs/qa-baselines/lot9-desktop-1440x900/01-decks.png`). La proposition :
    à droite de la barre haute, « En ligne », puis `lea-v ▾`, qui ouvre un menu
    Compte · Raccourcis `?` · Se déconnecter (d36). La `.shell-bar` disparaît au bureau.
-3. **Au bureau, « cet appareil » est l'ordinateur.** Les données de démonstration
+3. Au bureau, « cet appareil » est l'ordinateur. Les données de démonstration
    mettent la session courante sur Chrome sur Android ; le bureau la met sur Firefox sur
    Windows, pour illustrer « j'ai perdu mon téléphone ». Les dates d'expiration sont
    recalculées par la règle (14 jours après la dernière utilisation, 90 jours après la

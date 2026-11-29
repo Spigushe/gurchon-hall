@@ -1,6 +1,6 @@
 # Pistes d'évolution
 
-> Statut : pilotage — réserve d'idées non décidées
+> Statut : pilotage, réserve d'idées non décidées
 > Lot : aucun
 > Voir aussi : [roadmap-v2-proposition.md](roadmap-v2-proposition.md), CLAUDE.md §12
 

@@ -1,7 +1,7 @@
-# Lot 9 — Import de decks depuis VDB : plan d'implémentation
+# Lot 9, Import de decks depuis VDB : plan d'implémentation
 
 > Statut : clos le 2026-11-17
-> Lot : 9 — Import de decks depuis VDB
+> Lot : 9, Import de decks depuis VDB
 > Voir aussi : [lot3-sync-contrat.md](lot3-sync-contrat.md)
 
 Statut : **A0 tranché le 2026-11-13 (P1 à P10) ; A1 livrée le 2026-11-13 ;
@@ -547,15 +547,15 @@ En mobile puis en bureau :
 | Étape | Agent | Contenu | Dépend de |
 | --- | --- | --- | --- |
 | A0 | utilisateur, orchestrateur | P1 à P10 tranchées (fait le 2026-11-13) ; exports réels fournis (voir ci-dessous) | rien |
-| A1 | architecte-contrat | contrat (route A7, `VdbDeckRead`, `vdb_deck_id` dans `DeckCreate`, `DeckRead` et `deck.create`), révision R14, motif de l'identifiant, relecture de la table de cas d'appariement (déduction et version supposée), `docs/lot3-sync-contrat.md` — **fait le 2026-11-13** (cf. « Livré à A1 ») | A0 |
-| B1 | backend-fastapi | `services/vdb_client.py`, route, limite de débit, erreurs, `vdb_deck_id` à la création et en lecture, tests (lecture simulée, matrice d'autorisation, rejeu d'une `deck.create` d'avant le lot) ; relevé de la réponse réelle sur un deck de l'utilisateur — **fait le 2026-11-14** (cf. « Livré à B1 ») | A1 |
-| C1 | pwa-offline | `Outbox.enqueueAll`, `actions.importDeck` et `refreshDeck`, `vdbDeckId` au miroir, préfixe `/vdb`, README du paquet offline — **fait le 2026-11-14** (cf. « Livré à C1 ») | A1 |
-| D1 | frontend-react | analyseur, appariement avec déduction, plans d'import et de mise à jour (A1 à A3), en fonctions pures sur les tables de cas — **fait le 2026-11-14** (cf. « Livré à D1 ») | A1 |
-| D2 | frontend-react | écrans d'import (texte, fichier, URL avec la liste, URL d'un deck), mobile et bureau ; pertinence des notes sur les exports réels — **fait le 2026-11-14** (cf. « Livré à D2 ») | B1, C1, D1 |
-| D3 | frontend-react | mise à jour depuis VDB, mobile et bureau — **fait le 2026-11-14** (cf. « Livré à D3 ») | D2 |
-| D4 | frontend-react | export (A5) et sa feuille, Copier et Télécharger, depuis un deck et depuis une version — **fait le 2026-11-14** (cf. « Livré à D4 ») | D1 |
-| E | qa-tests | tests, e2e aux deux largeurs, CRAP, recensement des `data-testid` — **fait le 2026-11-17** (cf. « Livré à E ») | D2, D3, D4 |
-| F | orchestrateur | vérification sur téléphone, CLAUDE.md, pistes — **fait le 2026-11-17** (cf. « Livré à F ») | E |
+| A1 | architecte-contrat | contrat (route A7, `VdbDeckRead`, `vdb_deck_id` dans `DeckCreate`, `DeckRead` et `deck.create`), révision R14, motif de l'identifiant, relecture de la table de cas d'appariement (déduction et version supposée), `docs/lot3-sync-contrat.md` : **fait le 2026-11-13** (cf. « Livré à A1 ») | A0 |
+| B1 | backend-fastapi | `services/vdb_client.py`, route, limite de débit, erreurs, `vdb_deck_id` à la création et en lecture, tests (lecture simulée, matrice d'autorisation, rejeu d'une `deck.create` d'avant le lot) ; relevé de la réponse réelle sur un deck de l'utilisateur : **fait le 2026-11-14** (cf. « Livré à B1 ») | A1 |
+| C1 | pwa-offline | `Outbox.enqueueAll`, `actions.importDeck` et `refreshDeck`, `vdbDeckId` au miroir, préfixe `/vdb`, README du paquet offline : **fait le 2026-11-14** (cf. « Livré à C1 ») | A1 |
+| D1 | frontend-react | analyseur, appariement avec déduction, plans d'import et de mise à jour (A1 à A3), en fonctions pures sur les tables de cas : **fait le 2026-11-14** (cf. « Livré à D1 ») | A1 |
+| D2 | frontend-react | écrans d'import (texte, fichier, URL avec la liste, URL d'un deck), mobile et bureau ; pertinence des notes sur les exports réels : **fait le 2026-11-14** (cf. « Livré à D2 ») | B1, C1, D1 |
+| D3 | frontend-react | mise à jour depuis VDB, mobile et bureau : **fait le 2026-11-14** (cf. « Livré à D3 ») | D2 |
+| D4 | frontend-react | export (A5) et sa feuille, Copier et Télécharger, depuis un deck et depuis une version : **fait le 2026-11-14** (cf. « Livré à D4 ») | D1 |
+| E | qa-tests | tests, e2e aux deux largeurs, CRAP, recensement des `data-testid` : **fait le 2026-11-17** (cf. « Livré à E ») | D2, D3, D4 |
+| F | orchestrateur | vérification sur téléphone, CLAUDE.md, pistes : **fait le 2026-11-17** (cf. « Livré à F ») | E |
 
 Exports à fournir avant D1, depuis le compte VDB de l'utilisateur, copiés
 tels quels (sans retouche, en UTF-8), un fichier par export, versés dans
@@ -575,7 +575,7 @@ description y figureront.
    marque), par exemple Theo Bell G6 et Dónal O'Connor G2 ; un vampire de
    groupe « Any » ou un *imbued* ; une ou plusieurs cartes à lettre
    spéciale (Bolesław Gutowski, Clara Hjortshøj, Przemysław, War Beast,
-   Sacré-Cœur Cathedral, France, Bang Nakh — Tiger's Claws) ; une carte dont
+   Sacré-Cœur Cathedral, France, Bang Nakh : Tiger's Claws) ; une carte dont
    le nom commence par « The » ; une carte en plusieurs exemplaires. Mêmes
    sept fichiers, préfixe `difficile-`.
 3. **Mise à jour** : le deck 2 lui-même, modifié dans VDB (`maj-url.txt`) :
@@ -619,7 +619,7 @@ pures.
 - **Schémas et contrat** : `vdb_deck_id` facultatif dans `DeckCreate` (donc
   dans `deck.create`), obligatoire et nullable dans `DeckRead`, absent de
   `DeckUpdate` ; `VdbDeckRead` (`vdb_deck_id`, `name`, `author` et
-  `description` nullables, `cards` en `VdbDeckCardRead` — `vekn_id`,
+  `description` nullables, `cards` en `VdbDeckCardRead` : `vekn_id`,
   `quantity` ≥ 1 —, `fetched_at`). Route `GET /vdb/decks/{vdb_deck_id}`
   (`readVdbDeck`, `app/routers/vdb.py`) déclarée avec 401, 404, 422, 429
   (`Retry-After`) et 502 (`BAD_GATEWAY`, `app/routers/common.py`). Contrat à
@@ -1072,7 +1072,7 @@ e2e ni captures à cette étape : ils relèvent de E et de la vérification à
 Revue des trous de couverture, e2e contre le vrai back aux deux largeurs, passes
 complètes. Aucun code applicatif touché, aucun défaut trouvé.
 
-- **Revue, puce par puce.** Back : rien à ajouter. La route (200, 404, 502 sur
+- Revue, puce par puce. Back : rien à ajouter. La route (200, 404, 502 sur
   quatre pannes de transport dont le délai, 24 réponses mal formées dont les
   quantités hors bornes, statuts de VDB, 429 et l'ordre des contrôles, 422, 401),
   `vdb_deck_id` en ligne et par `/sync`, le rejeu d'une `deck.create` d'avant le
@@ -1136,7 +1136,7 @@ complètes. Aucun code applicatif touché, aucun défaut trouvé.
      `Guns and shit (mostly guns)#<discriminant> v1.txt`, identique au texte de
      la feuille, première ligne « Deck Name: … v1 » et, de `Crypt (` à la fin,
      **le même texte que l'export réel `ref-text.txt` de VDB**.
-- **Choix de support.** `backend.ts` pose `VDB_STUB_DIR` (un dossier jetable à
+- Choix de support. `backend.ts` pose `VDB_STUB_DIR` (un dossier jetable à
   côté de la base de chaque test, rempli par `scripts/vdb_stub.py` avant le
   démarrage du back, supprimé à l'arrêt) et expose
   `api.setVdbState("avant" | "apres")` ; aucun appel ne part vers vdb.im. Le
@@ -1153,7 +1153,7 @@ complètes. Aucun code applicatif touché, aucun défaut trouvé.
   « trifle » dans le texte de Villein et Vessel) ; Theo Bell G6, absent des
   exports texte, a une fiche de fortune. Généré une fois par un script jetable,
   non versionné.
-- **Limite des e2e de mise à jour.** Le deck de `31203cb9e` a 92 cartes de
+- Limite des e2e de mise à jour. Le deck de `31203cb9e` a 92 cartes de
   bibliothèque pour un maximum de 90 : il est illégal et reste en brouillon, donc
   le passage en brouillon par la mise à jour (règle de P7) n'est pas visible en
   e2e ; il est couvert par les tests purs. Le message d'une carte refaite ne cite
@@ -1235,29 +1235,29 @@ complètes. Aucun code applicatif touché, aucun défaut trouvé.
 
 ## Risques et points d'attention
 
-- **L'API de VDB n'est pas documentée.** Elle peut changer ou fermer sans
+- L'API de VDB n'est pas documentée. Elle peut changer ou fermer sans
   prévenir. Tout passe par `services/vdb_client.py`, une réponse inattendue
   rend un 502 lisible, et l'import par le texte reste toujours possible.
-- **Premier appel sortant pendant une requête.** Délai, limite de débit et
+- Premier appel sortant pendant une requête. Délai, limite de débit et
   motif fermé de l'identifiant (A7) ; l'appel bloque un fil d'uvicorn pendant
   au plus 10 s, acceptable pour un usage rare.
-- **Le format réel des exports.** Les formats texte s'appuient sur le code de
+- Le format réel des exports. Les formats texte s'appuient sur le code de
   VDB, pas sur des fichiers. Rien n'est codé avant les exports demandés plus
   haut. L'analyseur tolérant (« quantité, puis nom ») limite la casse.
-- **Noms divergents.** VDB tire ses noms de vtescsv, le catalogue de krcg ;
+- Noms divergents. VDB tire ses noms de vtescsv, le catalogue de krcg ;
   l'import du lot Chercher a déjà vu des écarts. Toute ligne qui ne s'apparie
   pas est rapportée, et chaque écart trouvé devient un cas de la table.
 - **La version supposée** (P4, règle 6) ne joue plus que si la crypte ne
   tranche pas ; le rapport le dit, ligne à ligne.
 - **Une mise à jour en conflit rend des exemplaires réels** à la collection :
   voulu (P7), dit par le message avant d'appliquer.
-- **Deux appareils.** Une mise à jour préparée sur un appareil pendant que
+- Deux appareils. Une mise à jour préparée sur un appareil pendant que
   l'autre retouche le deck : la file fait foi, le dernier arrivé gagne ligne
   par ligne. Le plan se recalcule à « Appliquer » sur le miroir de l'appareil.
 - **Le presse-papiers hors HTTPS** (P9) : « Copier » se replie sur la
   sélection du texte tant que le téléphone ouvre l'application en `http://` ;
   la copie réelle se vérifie après le Lot 11.
-- **Decks tout en proxy.** Un deck importé est jouable tout de suite dans un
+- Decks tout en proxy. Un deck importé est jouable tout de suite dans un
   tournoi qui accepte les proxies, et seulement là ; la conversion se fait à la
   main. À revoir avec les retours après la mise en ligne (P5).
 - **Score CRAP.** Analyseur, appariement et plan de mise à jour sont des

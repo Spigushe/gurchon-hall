@@ -1,7 +1,7 @@
-# Lot 5 — passe design Nocturne : plan d'implémentation
+# Lot 5, passe design Nocturne : plan d'implémentation
 
-> Statut : clos — Lot 5 livré ; document d'époque, il cite `docs/design-handoff-mobile/`, aujourd'hui `docs/design-handoff/`
-> Lot : 5 — Passe design mobile
+> Statut : clos, Lot 5 livré ; document d'époque, il cite `docs/design-handoff-mobile/`, aujourd'hui `docs/design-handoff/`
+> Lot : 5, Passe design mobile
 > Voir aussi : [design-handoff/MOBILE.md](design-handoff/MOBILE.md)
 
 Brief de mise en œuvre du handoff `docs/design-handoff-mobile/` (direction « 1b »,
@@ -12,7 +12,7 @@ reste dans le handoff et dans `docs/design-handoff-mobile/nocturne/`, qui font
 foi ; ce document n'en est pas une paraphrase mais un ordre de marche.
 
 Rappel de portée, tel que posé par le handoff : dix écrans plus les états
-vides / chargement / introuvable, sans changement de comportement — mêmes
+vides / chargement / introuvable, sans changement de comportement, mêmes
 routes, mêmes données, même sémantique offline. Seuls layout, typo, couleur,
 espacement et chrome de navigation bougent.
 
@@ -32,13 +32,13 @@ justifie de les convoquer.
 
 Un seul point de vigilance à ce sujet : l'onglet **Chercher** de la nouvelle
 tab bar (recherche dans le catalogue complet, au-delà de la collection
-possédée) n'a ni route cliente ni écran aujourd'hui — `frontend/src/app/routes.ts`
+possédée) n'a ni route cliente ni écran aujourd'hui : `frontend/src/app/routes.ts`
 ne connaît que `home`, `stock`, `decks` et `deck`. Le handoff le sait et
 demande explicitement de garder l'onglet désactivé (45 % d'opacité) plutôt que
 de l'implémenter ou de le retirer. Ce lot ne construit donc pas cet écran. Le
 jour où il le sera (recherche catalogue en ligne, potentiellement au-delà de
 `GET /cartes` déjà existant), ce sera un lot à part avec un rôle pour
-l'architecte-contrat si le contrat doit changer — mais rien ne l'indique pour
+l'architecte-contrat si le contrat doit changer : mais rien ne l'indique pour
 l'instant, `GET /cartes` couvrant déjà la recherche catalogue côté API.
 
 ## Découpage en étapes ordonnées
@@ -73,7 +73,7 @@ aucun écran individuel ne peut être restylé sans travail à refaire ensuite.
 L'étape 3 emporte aussi le retrait de l'ancien `.nav` (rangée d'onglets en
 haut) et de la `.topbar` permanente (pastille réseau + `SyncStatusBar`
 toujours visible) : le handoff les remplace par la tab bar en bas et par une
-alerte conditionnelle sur l'Atelier (étape 4) — les deux changements sont donc
+alerte conditionnelle sur l'Atelier (étape 4), les deux changements sont donc
 liés et doivent atterrir ensemble, sans écran intermédiaire où la barre du
 haut aurait disparu sans que rien ne la remplace.
 
@@ -98,7 +98,7 @@ maquette change la mécanique d'interaction, pas seulement l'habillage (voir
 le détail de deck (9) existent déjà.
 
 L'étape 11 (synchronisation, opérations refusées, correction) est indépendante
-du reste sur le plan visuel — trois composants déjà autonomes — mais dépend de
+du reste sur le plan visuel (trois composants déjà autonomes) mais dépend de
 la coquille (3) pour son point d'entrée : l'alerte de l'Atelier et l'écran
 Synchronisation qu'elle ouvre.
 
@@ -106,7 +106,7 @@ L'étape 12 n'est pas un écran de plus mais une passe transverse : chaque
 composant retouché aux étapes 4 à 11 a une branche vide, une branche de
 chargement ou (pour `App.tsx`) une branche introuvable qui doit recevoir le
 même traitement visuel (squelettes, pastille d'état) une fois la forme
-« pleine » de l'écran stabilisée — la traiter avant serait refaire le travail
+« pleine » de l'écran stabilisée : la traiter avant serait refaire le travail
 deux fois si la structure de l'écran plein change encore.
 
 ## Répartition par agent
@@ -134,13 +134,13 @@ pilote « app shell en cache » (CLAUDE.md § 3) :
   `background_color: "#1a0410"` dans `vite.config.ts`) avec le nouveau fond
   Nocturne (`--color-bg #161826`). Un manifeste dont la couleur de thème ne
   correspond plus au fond réel de l'app shell est le genre d'écart que
-  Chrome DevTools signale au panneau Application — à vérifier à l'étape 13.
+  Chrome DevTools signale au panneau Application : à vérifier à l'étape 13.
 
 **qa-tests** intervient en non-régression, pas en écriture de nouveaux
 scénarios de comportement (aucun comportement ne change). Deux angles :
 
 - vérifier après chaque étape que les suites existantes restent vertes et que
-  chaque `data-testid` retouché est bien conservé — 108 occurrences aujourd'hui
+  chaque `data-testid` retouché est bien conservé : 108 occurrences aujourd'hui
   réparties sur 17 fichiers de `frontend/src/`, dénombrées avant ce lot pour
   servir de repère. Les suites les plus exposées : les tests vitest de
   composants (`frontend/tests/unit/App.test.tsx`,
@@ -183,7 +183,7 @@ et les classes qui s'y adossent (`badge--ok`, `badge--ko`, `badge--pending`,
 que par la couleur (« le design n'utilise aucun vert/rouge de statut »). Ce
 n'est donc pas une passe de CSS pure : chaque usage de ces classes dans les
 six fichiers doit être relu et reformulé (accent-toned warning, libellé
-explicite) à l'étape où ce fichier est traité — le tableau des étapes ci-dessus
+explicite) à l'étape où ce fichier est traité : le tableau des étapes ci-dessus
 répartit déjà ces six fichiers sur plusieurs étapes (5, 6, 9, 11), donc le
 risque est de traiter `index.css` en un bloc à l'étape 2 en supprimant les
 variables avant que les fichiers qui les consomment soient prêts à s'en
@@ -214,7 +214,7 @@ pour choisir une carte du catalogue) est un composant séparé. Le handoff
 demande un écran unique cherchant dans le catalogue complet (carte absente de
 la collection affichée mais non sélectionnable comme « en collection »),
 avec une zone panier qui accumule plusieurs lignes avant un seul geste
-d'enregistrement — chaque ligne du panier devenant, à l'enregistrement, une
+d'enregistrement : chaque ligne du panier devenant, à l'enregistrement, une
 opération `addDeckCard` mise en file. Le handoff qualifie cela de pur
 changement d'interaction (aucune nouvelle action offline, `useVtesOffline().actions`
 inchangé), mais c'est la seule étape où le JSX ne peut pas se limiter à
@@ -275,7 +275,7 @@ comportement de la refonte, c'est un comportement nouveau habillé comme le rest
 *Trouvé en reprenant l'étape 10* : `useAvailableStock` lit la disponibilité en
 IndexedDB par `liveQuery` (Dexie), donc de façon asynchrone. Un test qui enchaîne
 plusieurs clics sans laisser cette première lecture se résoudre échoue par course,
-pas par un défaut du composant — à couvrir par un `waitFor` avant les clics plutôt
+pas par un défaut du composant : à couvrir par un `waitFor` avant les clics plutôt
 que par une assertion synchrone (aucun changement côté code applicatif).
 
 ## Critère de fin de lot
@@ -296,7 +296,7 @@ pas l'offline en profondeur mais en modifie la coquille visible :
 - contrôle manuel de l'installabilité PWA repris (panneau Application de
   Chrome DevTools : manifest sans avertissement, service worker *activated*,
   coupure réseau réelle) puisque `App.tsx`, `index.css` et potentiellement
-  `vite.config.ts` (manifeste, precache des polices) changent — un shell qui
+  `vite.config.ts` (manifeste, precache des polices) changent : un shell qui
   se recompile différemment mérite qu'on revérifie ce qui avait été validé au
   Lot 0, pas qu'on suppose que ça tient ;
 - aucune régression sur les points déjà tranchés par les lots précédents :

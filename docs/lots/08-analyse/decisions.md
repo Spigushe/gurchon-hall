@@ -1,10 +1,11 @@
-# Décisions — Lot 8 — Analyse
+# Décisions : Lot 8, Analyse
 
-> Statut : clos le 2026-11-13 — texte recopié tel quel du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`)
-> Lot : Lot 8 — Analyse
+> Statut : clos le 2026-11-13, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Lot : Lot 8, Analyse
 > Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
 
-Ce texte est figé : une décision remplacée depuis y reste, avec son « *Amendé* » ou
+Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
+puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
 renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
@@ -15,21 +16,21 @@ le 2026-11-12 ; plan, livraisons par étape et écarts dans
 `docs/lot8-plan-analyse.md`, qui fait foi pour le détail, handoff dans
 `docs/design-handoff/LOT8.md`) :
 
-- **Versions coupées au jeu (P1, P2).** Ni une copie par partie, qui aurait donné trois
+- Versions coupées au jeu (P1, P2). Ni une copie par partie, qui aurait donné trois
   copies identiques pour trois rondes, ni une version à chaque modification du deck,
   inutilisable. Le serveur fige la liste quand il applique l'écriture d'une partie
   (`freeze_decklist`, `services/deck_versions.py`) : carte × quantité totale, sans
   langue, extension ni proxy, la dernière version reprise si la liste n'a pas changé.
   Un deck jamais joué n'a pas de version ; un deck supprimé se fige depuis
   `deleted_deck_card` ; un deck vide donne une version sans carte.
-- **Le serveur fige, pas le client (P3).** Envoyer la liste dans l'opération aurait
+- Le serveur fige, pas le client (P3). Envoyer la liste dans l'opération aurait
   alourdi le contrat et fait valider une decklist par partie à partir d'un miroir
   peut-être en retard. Par `/sync`, l'ordre de la file fait l'ordre du gel : une partie
   saisie hors ligne puis le deck retouché arrivent dans cet ordre, et la partie garde la
   liste d'avant. Limite acceptée : sur deux appareils, c'est l'ordre d'arrivée au
   serveur qui décide. Le client ne fabrique jamais de version ; une partie en file
   affiche « liste figée à la synchronisation ».
-- **Une version par deck et par tournoi (P3, voulue par l'utilisateur, A9).** La
+- Une version par deck et par tournoi (P3, voulue par l'utilisateur, A9). La
   première partie figée qui joue un deck fixe sa version pour le tournoi entier, finale
   comprise, et une ronde 2 saisie avant la ronde 1 la fixe. La règle tient en base dans
   `tournament_deck_version`, qui dit aussi quelle partie a figé (« figée à la ronde 2 »
@@ -44,7 +45,7 @@ le 2026-11-12 ; plan, livraisons par étape et écarts dans
   ne change ») en comparant la liste à la **dernière** version, comme le serveur, sur une
   table de cas commune aux deux (`backend/tests/fixtures/decklist_freeze_cases.json`) ;
   la première écriture comparait à la version jouée, écart trouvé et corrigé à l'étape E.
-- **Base de développement écrasée, pas migrée (P4, F0).** L'application n'étant pas
+- Base de développement écrasée, pas migrée (P4, F0). L'application n'étant pas
   en ligne et la base ne contenant que de la recette, `backend/vtes.db` a été
   reconstruite à neuf à la tête le 2026-11-12 : aucune partie n'est antérieure au gel,
   et R13 n'a rien converti en réel.
@@ -61,11 +62,11 @@ le 2026-11-12 ; plan, livraisons par étape et écarts dans
   parties ». Le modèle n'en produit aucun, même en interne, pour qu'un écran ne puisse
   pas en afficher ; les barres GW se dessinent en `flex-grow` à partir des comptes
   (confirmées par l'utilisateur le 2026-11-12). Pas de courbes dans le temps.
-- **Analyse côté client, hors ligne (P9).** Fonctions pures sur le miroir
+- Analyse côté client, hors ligne (P9). Fonctions pures sur le miroir
   (`features/analysis/analysisModel.ts` pour les positions, `bilanModel.ts` pour les
   filtres, axes et agrégats), en tables de petites fonctions sans `switch`. Pas de route
   `/analyse` : elle serait indisponible au club et ignorerait les parties en file.
-- **Navigation (P10).** Troisième segment « Bilan » dans l'onglet Parties
+- Navigation (P10). Troisième segment « Bilan » dans l'onglet Parties
   (`#/bilan`, `#/bilan?deck=<clé>`), sans sixième onglet ; encart « Résultats » d'un
   deck ; liste d'une version (`#/decks/<clé>/versions/<n>`, `DeckTables` en lecture
   seule, changements depuis la version précédente) ; bloc « Decks joués » du tournoi ;

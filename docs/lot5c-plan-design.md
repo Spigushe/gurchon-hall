@@ -1,7 +1,7 @@
-# Lot 5c — symétrie mobile / bureau : brief d'intention et de méthode
+# Lot 5c, symétrie mobile / bureau : brief d'intention et de méthode
 
-> Statut : clos — Lot 5c livré
-> Lot : 5c — Symétrie mobile / bureau
+> Statut : clos, Lot 5c livré
+> Lot : 5c, Symétrie mobile / bureau
 > Voir aussi : [lot5bis-plan-design.md](lot5bis-plan-design.md)
 
 Ce document ouvre un lot qui n'a pas encore d'objet précis, et c'est voulu. Le Lot 5 a
@@ -46,7 +46,7 @@ n'ont pas de contrepartie sous 1024 px, il livre et passe à l'étape suivante. 
 C'est exactement le rôle du Lot 5c de rattraper ces écarts après coup, **dans les deux
 sens** : ce que le bureau a et que le mobile n'a pas, et ce que le mobile a et que le
 bureau n'a pas. Le premier sens est celui qu'on anticipe, le second est celui qu'on
-oublie — le Lot 5bis part d'un handoff qui ne décrit que ce qui change au-delà de
+oublie : le Lot 5bis part d'un handoff qui ne décrit que ce qui change au-delà de
 1024 px, donc il peut parfaitement laisser tomber en chemin, sans le voir, une action
 que le mobile propose aujourd'hui.
 
@@ -77,7 +77,7 @@ pas ce qui a été livré ; les deux lots ont acté des écarts assumés (CLAUDE
 Lot 5 et Lot 5bis). L'audit se fait donc aussi en lisant `frontend/src/features/` et
 `frontend/src/components/` : pour chaque action possible dans un mode, existe-t-elle dans
 l'autre ? Les media queries d'`index.css` et les éventuelles lectures de largeur de
-fenêtre sont les endroits où un écart se cache le mieux — un bloc rendu sous une seule
+fenêtre sont les endroits où un écart se cache le mieux : un bloc rendu sous une seule
 des deux branches est précisément ce qu'on cherche.
 
 **Les deux largeurs, à l'exécution.** L'étape 0 du Lot 5bis fixe une largeur mobile
@@ -91,7 +91,7 @@ intéresse.
 
 **Les `data-testid`.** Le dépôt en tient le compte à chaque passe (108 occurrences sur
 17 fichiers avant le Lot 5, 170 sur 23 après). Un identifiant présent dans un seul des
-deux modes est un indice, pas une preuve — mais c'est un indice qui se recense par une
+deux modes est un indice, pas une preuve : mais c'est un indice qui se recense par une
 commande, pas à l'œil.
 
 ## Ce que produit l'audit
@@ -99,13 +99,13 @@ commande, pas à l'œil.
 Une liste d'écarts, et pour chacun un verdict écrit. Trois verdicts possibles, et
 seulement trois :
 
-- **porté** — la fonctionnalité manque dans un mode et doit y être. On la conçoit dans
+- **porté** : la fonctionnalité manque dans un mode et doit y être. On la conçoit dans
   le langage Nocturne, on l'implémente, on la teste ;
-- **hors périmètre, justifié** — l'écart est légitime et la raison est écrite noir sur
+- **hors périmètre, justifié** : l'écart est légitime et la raison est écrite noir sur
   blanc (un raccourci clavier n'a pas de clavier à écouter sur un téléphone, une barre
   d'onglets basse n'a pas de place utile en 1440 px). Ce verdict ferme le sujet : personne
   ne le rouvrira en croyant avoir trouvé un oubli ;
-- **renvoyé à un autre lot** — l'écart existe mais il appartient à un chantier déjà
+- **renvoyé à un autre lot** : l'écart existe mais il appartient à un chantier déjà
   identifié, et le Lot 5c ne le traite pas. Le cas type est l'écran Chercher, absent des
   **deux** modes : ce n'est pas une asymétrie, c'est un écran qui n'existe pas encore.
 
@@ -137,7 +137,7 @@ filtres de la Collection, la pilule flottante « Ajouter une carte » et le bout
 « Verser un produit » sont des ajouts du Lot 5 au-delà du handoff : rien ne garantit
 qu'ils aient trouvé une forme bureau. Enfin, l'onglet Synchronisation existe dans la
 barre haute du bureau alors que le mobile n'atteint l'écran que depuis l'alerte de
-l'Atelier — écart réel, peut-être légitime.
+l'Atelier : écart réel, peut-être légitime.
 
 ## Agents
 
@@ -202,7 +202,7 @@ Comme pour le Lot 5bis, l'insertion du Lot 5c ne décale pas la numérotation de
 Brief d'entrée de lot, pas un journal de décisions au sens du § 11 de CLAUDE.md. Le
 cadrage de portée ci-dessus (le Lot 5bis ne conçoit pas de mobile pour ce qu'il
 introduit) y figure déjà, parce qu'il engage le lot en cours et pas seulement celui-ci.
-Le reste — table d'écarts, verdicts, ordre définitif par rapport au lot Chercher — y
+Le reste (table d'écarts, verdicts, ordre définitif par rapport au lot Chercher) y
 migrera à la clôture.
 
 ## Résultat de l'audit (2026-10-01)
@@ -269,7 +269,7 @@ code (frontend-react), revue offline sans défaut (pwa-offline), tests à la lar
 manquante et non-régression (qa-tests).
 
 - vitest : 364 tests (321 avant le lot) ;
-- Playwright : 47 tests (32 avant le lot) — `chromium` 9, `real-backend` 21,
+- Playwright : 47 tests (32 avant le lot) : `chromium` 9, `real-backend` 21,
   `desktop` 3, `desktop-real-backend` 14. Les quinze nouveaux sont dans
   `frontend/tests/e2e-real/lot5c-symetrie.spec.ts` (390 px) et
   `frontend/tests/e2e-desktop-real/lot5c-symetrie.spec.ts` (1440 px) : un par écart

@@ -1,6 +1,6 @@
 # Feuille de route de la v2
 
-> Statut : clos le 2026-11-17 — décisions reportées au §12 de CLAUDE.md, qui fait foi
+> Statut : clos le 2026-11-17, décisions reportées au §12 de CLAUDE.md, qui fait foi
 > Lot : feuille de route de la v2
 > Voir aussi : [pistes-evolution.md](pistes-evolution.md)
 
@@ -49,7 +49,7 @@ conditionnel et sans numéro.
 Lot 13.** Il devient le lot Compte-rendu de tournoi (v1.3). D'abord prise en
 entier, l'issue a été précisée le même jour par cinq réponses de l'utilisateur :
 
-1. **Hors ligne et versionné.** La page du compte-rendu marche hors ligne.
+1. Hors ligne et versionné. La page du compte-rendu marche hors ligne.
    Chaque changement donne une nouvelle version. Tout visiteur du lien peut lire
    les versions antérieures (`…/compte-rendu?v=1`) si le propriétaire l'autorise
    dans les paramètres du compte-rendu. *Amendé le 2026-11-23 (V9)* : aucune
@@ -57,7 +57,7 @@ entier, l'issue a été précisée le même jour par cinq réponses de l'utilisa
 2. **PDF côté serveur**, pour une mise en page propre, à demander à Claude
    Design. *Remplacé le 2026-11-23 (V9)* : le PDF est l'impression de la page
    de l'application, sur une feuille de styles d'impression dédiée.
-3. **Noms et decks publics.** Les noms des adversaires et les decks joués
+3. Noms et decks publics. Les noms des adversaires et les decks joués
    figurent dans un compte-rendu partagé.
 4. **Commentaires reportés en v2.x**, avec leur extension aux listes partagées
    du Lot 13.
@@ -77,7 +77,7 @@ Cinq précisions ont suivi, le même jour :
    version n'est figé pour les suivantes.
 9. **La bibliothèque PDF côté serveur** se choisit pendant le lot. *Sans
    objet depuis le 2026-11-23 (V9).*
-10. **Il faut régénérer le compte-rendu pour afficher une nouvelle liste.**
+10. Il faut régénérer le compte-rendu pour afficher une nouvelle liste.
     Une version du compte-rendu désigne les versions de decklist du Lot 8
     qu'elle montre, et celles-ci ne se modifient jamais. Un « Figer sur la
     liste actuelle » fait après coup sur le tournoi crée une version de liste

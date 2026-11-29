@@ -1,7 +1,7 @@
 # Prendre au stock : remplacer les proxies d'un deck par ses propres cartes
 
-> Statut : proposition — tranchée le 2026-11-23 sauf P6, rattachée au Lot 15
-> Lot : 15 — Decks par inventaire
+> Statut : proposition, tranchée le 2026-11-23 sauf P6, rattachée au Lot 15
+> Lot : 15, Decks par inventaire
 > Voir aussi : [lot-inventaires-plan.md](lot-inventaires-plan.md)
 
 Piste ouverte le 2026-11-23, à la suite d'une question de l'utilisateur : « y

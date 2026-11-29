@@ -1,4 +1,4 @@
-# Handoff : Lot 8 — analyse (Gurchon Hall)
+# Handoff du Lot 8 : analyse (Gurchon Hall)
 
 ## Overview
 Lot 8 de Gurchon Hall, la PWA hors ligne de suivi de pratique *VtES*. Il ajoute :
@@ -41,14 +41,14 @@ Mobile 390 × 844 (direction 1b) et bureau 1440 × 900 (direction 3a). Le détai
 | 1b-56 à 1b-58 | d34 | États |
 
 ### Bilan, l'essentiel
-- **Mobile, un axe à la fois.** Onglets soulignés défilants. Résumé en filet accent 2 px : « 6 GW sur 14 parties » en 22 px heading, puis « 26,5 VP, 1,9 VP par partie », puis « 2 tournois joués · 1 finale atteinte ».
-- **Ligne d'axe mobile.** Glyphe de clan, nom 16 px heading, étiquette d'archétype ; à droite le VP moyen en 16 px + « VP / partie » en 11 px. Dessous, « 5 GW sur 9 parties · 20,5 VP » en 12 px, puis deux barres de 3 px.
-- **Bureau, grille d'axes.** La barre de filtres est en ligne, avec des puces de 32 px. La grille a deux colonnes ; Deck et Position prennent toute la largeur. Chaque tableau a les colonnes `Groupe · Parties · GW · VP total · VP moyen` (`minmax(0,1fr) 44px 44px 54px 64px`, gap 8). L'en-tête fait 30 px et les lignes 40 px. Un clic sur une ligne ouvre le **panneau de droite** (360 px, `border-left`, patron d10), qui liste les parties du groupe.
+- Mobile, un axe à la fois. Onglets soulignés défilants. Résumé en filet accent 2 px : « 6 GW sur 14 parties » en 22 px heading, puis « 26,5 VP, 1,9 VP par partie », puis « 2 tournois joués · 1 finale atteinte ».
+- Ligne d'axe mobile. Glyphe de clan, nom 16 px heading, étiquette d'archétype ; à droite le VP moyen en 16 px + « VP / partie » en 11 px. Dessous, « 5 GW sur 9 parties · 20,5 VP » en 12 px, puis deux barres de 3 px.
+- Bureau, grille d'axes. La barre de filtres est en ligne, avec des puces de 32 px. La grille a deux colonnes ; Deck et Position prennent toute la largeur. Chaque tableau a les colonnes `Groupe · Parties · GW · VP total · VP moyen` (`minmax(0,1fr) 44px 44px 54px 64px`, gap 8). L'en-tête fait 30 px et les lignes 40 px. Un clic sur une ligne ouvre le **panneau de droite** (360 px, `border-left`, patron d10), qui liste les parties du groupe.
 
 ## Interactions & Behavior
-- **Pourcentages : jamais.** On écrit « 6 GW sur 14 parties » et « 1,9 VP par partie », avec une virgule décimale.
+- Pourcentages : jamais. On écrit « 6 GW sur 14 parties » et « 1,9 VP par partie », avec une virgule décimale.
 - **Barres.** Elles sont en CSS, sans bibliothèque. La barre GW représente GW / parties, en `--color-accent`. La barre VP représente le VP moyen sur 5, en `--color-neutral-400`, plafonnée à 100 %. La piste est en `--color-neutral-800`.
-- **Ordre des lignes.** Alphabétique, avec « inconnu » toujours en dernier. Par mois, le plus récent est en haut. Au bureau, un clic sur un en-tête trie la colonne ; un second clic inverse le tri ; « inconnu » reste en dernier.
+- Ordre des lignes. Alphabétique, avec « inconnu » toujours en dernier. Par mois, le plus récent est en haut. Au bureau, un clic sur un en-tête trie la colonne ; un second clic inverse le tri ; « inconnu » reste en dernier.
 - **Deck.** La ligne se déplie en versions. Une partie pas encore synchronisée forme sa propre ligne « liste figée à la synchronisation ».
 - **Position.**
   - Deux choix exclusifs : Ma proie / Mon prédateur, et Archétype / Clan.
@@ -67,7 +67,7 @@ Mobile 390 × 844 (direction 1b) et bureau 1440 × 900 (direction 3a). Le détai
   - « Ajouter un siège sans nom » crée une ligne « Joueur non nommé ». Si cette ligne n'a ni siège ni deck, un message d'erreur s'affiche (`role="alert"`).
   - Aide de positions : proie = (siège mod n) + 1 ; prédateur = siège précédent.
 - **Figer.** C'est un bouton explicite, pas un menu. La confirmation explique son effet et précise si la liste deviendra une nouvelle version. Il n'apparaît pas tant que la partie attend la synchronisation.
-- **Légalité à la date.** Pastille `.tag.tag-accent` « Légal le 24 octobre ». Hors ligne, `.tag.tag-neutral` « Légalité hors ligne ». C'est un élément isolé, qu'on peut retirer sans toucher au reste.
+- Légalité à la date. Pastille `.tag.tag-accent` « Légal le 24 octobre ». Hors ligne, `.tag.tag-neutral` « Légalité hors ligne ». C'est un élément isolé, qu'on peut retirer sans toucher au reste.
 
 ## State Management
 - **Filtres** `{ period: 'year' | '12m' | 'all', types: string[], deck: 'all' | key }`.
@@ -76,7 +76,7 @@ Mobile 390 × 844 (direction 1b) et bureau 1440 × 900 (direction 3a). Le détai
   - `axes(list)` : regroupement par deck (avec ses versions), lieu, mois et adversaire nommé ;
   - `groupPos(list, 'prey' | 'pred' | 'gprey' | 'gpred', 'arch' | 'clan')` : regroupement par position, avec les comptes `noSeat` (parties sans siège) et `noGrand` (parties sans grande position) ;
   - `summary(list)` : tournois joués, finales atteintes.
-- **État d'interface.**
+- État d'interface.
   - Mobile : axe courant.
   - Bureau : tri par axe et ligne sélectionnée.
   - Communs : position, regroupement, « Plus loin » ouvert ou fermé, decks dépliés.
@@ -101,12 +101,12 @@ Ils viennent de `nocturne/styles.css`, sans ajout.
   - `--shadow-sm` : `0 0 0 1px #3f424d`.
   - `--shadow-md` : `0 0 0 1px #595d6c, 0 6px 18px rgba(0,0,0,.55)`.
   - `--shadow-lg` : `0 0 0 1px #9397ab, 0 16px 40px rgba(0,0,0,.65)`.
-- **Cibles tactiles.** 44 px minimum au mobile ; puces de 32–34 px au bureau.
+- Cibles tactiles. 44 px minimum au mobile ; puces de 32–34 px au bureau.
 
 ## Assets
 - **Icônes.** Phosphor 2.1.1 (regular et fill). Utilisées ici : `funnel-simple`, `caret-*`, `clock-countdown`, `push-pin`, `user-plus`, `plus`, `hand-arrow-up`, `arrows-clockwise`, `check-circle`, `address-book`, `trash`, `pencil-simple`, `users-three`.
 - **Glyphes.** Polices krcg `vtes-clans.otf` (« VtesClans ») et `ankha2.otf` (« Ankha »). L'application les sert déjà ; réutilisez `features/search/glyphs.ts`.
-- **Vérification à faire.** Dans les prototypes, Obfuscation (`o`) et Banu Haqim (`n`) s'affichent comme un carré vide. Ce sont les codes de glyphe du prototype Decks : vérifiez-les contre la table de `glyphs.ts`.
+- Vérification à faire. Dans les prototypes, Obfuscation (`o`) et Banu Haqim (`n`) s'affichent comme un carré vide. Ce sont les codes de glyphe du prototype Decks : vérifiez-les contre la table de `glyphs.ts`.
 - **Images.** Aucune.
 
 ## Files

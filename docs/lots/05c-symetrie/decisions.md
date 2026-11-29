@@ -1,10 +1,11 @@
-# Décisions — Lot 5c — Symétrie mobile / bureau
+# Décisions : Lot 5c, Symétrie mobile / bureau
 
-> Statut : clos — texte recopié tel quel du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`)
-> Lot : Lot 5c — Symétrie mobile / bureau
+> Statut : clos, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
+> Lot : Lot 5c, Symétrie mobile / bureau
 > Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
 
-Ce texte est figé : une décision remplacée depuis y reste, avec son « *Amendé* » ou
+Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
+puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
 renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
@@ -53,7 +54,7 @@ ligne, dans `docs/lot5c-plan-design.md`) :
   `useKeyboardShortcuts`, comportement par défaut inchangé) ; les raccourcis de
   l'Atelier ouvrent la feuille annoncée par une **intention dans la route à hash**
   (`#/collection?action=ajouter|verser`, `#/decks?action=nouveau`), consommée une seule
-  fois par `history.replaceState` — elle reste côté client et ne touche pas le service
+  fois par `history.replaceState` : elle reste côté client et ne touche pas le service
   worker ; la quantité du tableau de la collection s'édite au clavier, et l'aperçu
   d'image s'ouvre aussi au focus.
 - **`data-testid`** : 193 identifiants statiques distincts à la clôture (176 avant le

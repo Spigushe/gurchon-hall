@@ -1,10 +1,11 @@
-# Décisions — Compte-rendu de tournoi (v1.2.1)
+# Décisions : Compte-rendu de tournoi (v1.2.1)
 
-> Statut : clos le 2026-11-27 — texte recopié tel quel du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`)
+> Statut : clos le 2026-11-27, texte recopié du §11 de CLAUDE.md le 2026-11-28 (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
 > Lot : Compte-rendu de tournoi (v1.2.1)
 > Voir aussi : [../../README.md](../../README.md), [../../reference/](../../reference/regles-vtes.md)
 
-Ce texte est figé : une décision remplacée depuis y reste, avec son « *Amendé* » ou
+Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
+puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
 son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
 renvois « §5 », « §6 », « §7 », « §11 » et « §12 » visent CLAUDE.md tel qu'il
 était au commit `5376a8c`.
@@ -14,29 +15,29 @@ Tranchées pendant le lot Compte-rendu (P1 à P12 tranchées par l'utilisateur l
 `docs/lot-compte-rendu-plan.md`, qui fait foi pour le détail, handoff dans
 `docs/design-handoff/COMPTE-RENDU.md`) :
 
-- **Une trame fixe, modifiée par les notes (P1, P2).** Le compte-rendu n'a aucun
+- Une trame fixe, modifiée par les notes (P1, P2). Le compte-rendu n'a aucun
   texte propre : il met en forme le tournoi, ses parties et leurs notes, qu'on édite
   sur place depuis l'aperçu (`tournament.update`, `game.update`). Les notes restent du
   texte brut, sauts de ligne gardés.
-- **Le serveur fige (P5, P6).** « Mettre à jour » met en file un `tournament.update`
+- Le serveur fige (P5, P6). « Mettre à jour » met en file un `tournament.update`
   portant `report: {action: "update"}` ; le serveur construit l'instantané depuis la
   base à l'application, dans l'ordre de la file, et ne coupe une version que s'il
   diffère de la dernière. Amendement de A1 : pas de type `/sync` nouveau, qui aurait
   obligé R17 à recréer `sync_operation` en production. Une version coupée avance
   `tournament.updated_at` pour que le miroir relise le tournoi.
-- **Aperçu hors ligne.** `buildPreview` construit le même instantané depuis le
+- Aperçu hors ligne. `buildPreview` construit le même instantané depuis le
   miroir ; une partie en file y prend la liste courante du deck. La comparaison avec
   la dernière version (`sameSnapshot`) n'est qu'une estimation hors ligne.
 - **Notes sur les adversaires au choix (P4)**, dans les options du compte-rendu,
   faux par défaut ; l'option voyage avec la demande de mise à jour, donc se règle
   hors ligne. Lieu public sans ses notes ; noms des adversaires toujours publics.
-- **Lien (P8, P9).** Un seul par compte-rendu, au jeton du Lot 13, créé en ligne
+- Lien (P8, P9). Un seul par compte-rendu, au jeton du Lot 13, créé en ligne
   après une première version, purgé depuis le compte-rendu ou « Comptes-rendus
   partagés » de l'écran Compte. Versions antérieures montrées seulement si
   l'auteur l'autorise, choisies dans la page : jamais de `?v=` dans une adresse.
-- **Suppression (P10).** Un tournoi ne se supprime pas tant qu'il a un compte-rendu
+- Suppression (P10). Un tournoi ne se supprime pas tant qu'il a un compte-rendu
   (409, `conflict` par `/sync`) ; `report: {action: "delete"}` le supprime.
-- **PDF par l'impression (P6, P11, P12).** Deux blocs frères : la trame d'écran
+- PDF par l'impression (P6, P11, P12). Deux blocs frères : la trame d'écran
   (`.cr-screen`, `ReportView`, celle qu'on lit et partage dans l'application) et la
   page imprimée (`.cr-print`, `ReportPrint`, trame A « Fiche » du handoff,
   `features/report/reportPrint.css`). Le pied (tournoi, version, date, site,

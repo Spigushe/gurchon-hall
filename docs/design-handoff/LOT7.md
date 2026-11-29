@@ -1,4 +1,4 @@
-# Handoff Lot 7 — parties et tournois
+# Handoff Lot 7 : parties et tournois
 
 Complète `MOBILE.md` (direction 1b) et `DESKTOP.md` (direction 3a). Mêmes tokens Nocturne,
 **aucun token nouveau**, mêmes composants (`Sheet`, `SheetHeader`, `SheetFooter`, `BackRow`,
@@ -8,11 +8,11 @@ forme et la copie.
 
 Fichiers :
 
-- `Gurchon Hall Parties.dc.html` — mobile, écrans 12 à 25 (390 × 844). L'écran 13 est
+- `Gurchon Hall Parties.dc.html` : mobile, écrans 12 à 25 (390 × 844). L'écran 13 est
   interactif (joueurs, siège, VP, Game Win).
-- `Gurchon Hall Parties Bureau.dc.html` — bureau, écrans d10 à d16 (1440 × 900).
-- `TabBar.dc.html` — barre d'onglets mobile à cinq entrées (nouveau gabarit de référence).
-- `TopBar.dc.html` — gagne l'onglet « Parties » (`G P`), entre Decks et Synchronisation.
+- `Gurchon Hall Parties Bureau.dc.html` : bureau, écrans d10 à d16 (1440 × 900).
+- `TabBar.dc.html` : barre d'onglets mobile à cinq entrées (nouveau gabarit de référence).
+- `TopBar.dc.html` : gagne l'onglet « Parties » (`G P`), entre Decks et Synchronisation.
 - Captures : `screenshots/1b-12-…` à `1b-25-…`, `screenshots/desktop/d10-…` à `d16-…`.
 
 Données de démonstration : samedi 24 octobre, Open de Lyon (tournoi standard, multi-deck,
@@ -38,7 +38,7 @@ règle « meilleur deck », nombre de joueurs inconnu), au Bar à Dés. Ronde 1 
 
 ## Écrans mobiles
 
-### 12 · Parties — liste (`#/parties`)
+### 12 · Parties : liste (`#/parties`)
 Titre « Parties » 30 px + « 14 parties · lecture locale ». Sélecteur. Rangée d'onglets
 soulignés `Toutes` / `Tournoi` / `Amicale` + à droite « Deck, lieu » (`ph-funnel-simple`)
 qui ouvre une feuille de filtres (deck, lieu ; listes simples à cocher). Parties groupées par
@@ -50,7 +50,7 @@ filet haut) : deck 17 px heading ; méta 12 px `--color-neutral-500`
 synchronisation » `--color-accent-300` (patron des Decks). Pilule flottante
 « Nouvelle partie ». Tap sur une ligne → 16.
 
-### 13 · Nouvelle partie — saisie (`Sheet` plein écran, pas de tab bar)
+### 13 · Nouvelle partie : saisie (`Sheet` plein écran, pas de tab bar)
 Kicker = contexte (« Open de Lyon · ronde 3 » ou « Amicale »), titre 26 px, `ph-x`.
 Ordre des champs, conforme au brief :
 
@@ -86,12 +86,12 @@ Après enregistrement : retour à la liste (ou au tournoi d'origine), la ligne y
 aussitôt avec sa pastille « en attente ». Modification : même écran, titre « Modifier la
 partie », pilule « Enregistrer ».
 
-### 14 · Saisie — finale multi-deck, adversaires dépliés
+### 14 · Saisie : finale multi-deck, adversaires dépliés
 Mon deck devient une liste de decks admis (ligne sélectionnée : fond `--color-accent-900`,
 bordure accent, `ph-fill ph-check-circle`, méta « Meilleure ronde : ronde 2 · GW · 3 VP »),
 aide « Seul deck admis par la règle « meilleur deck » de ce tournoi. » En choix libre :
 « Decks joués en préliminaires ». VP et siège côte à côte quand la place manque.
-Bloc **Adversaires** déplié (`ph-caret-up`) : une ligne par adversaire — carré siège 44 px
+Bloc **Adversaires** déplié (`ph-caret-up`) : une ligne par adversaire, carré siège 44 px
 (tap = choisir le siège), nom 15 px, sous-ligne « Prêter un de mes decks » en
 `--color-accent-300` ou `ph-hand-arrow-up` « Joue mon Nosferatu Rush » ; `ph-x` 44 px retire la
 ligne. Champ souligné actif `ph-user-plus` pour ajouter : suggestions du carnet puis
@@ -114,14 +114,14 @@ siège sans nom = « non nommé ». Actions en pilules 44 px, pas de menu overfl
 « Modifier » (accent), « Modifier la table » (divider, ouvre 14 au bloc adversaires),
 « Supprimer » (texte accent-300, confirmation 25).
 
-### 17 · Tournois — liste (`#/tournois`)
+### 17 · Tournois : liste (`#/tournois`)
 Même en-tête, sélecteur sur « Tournois ». Ligne `padding:18px 0` : nom 18 px ; méta 12 px
 « 24 oct. · Le Bar à Dés · multi-deck » ; bilan 13 px `--color-neutral-300`
 « 2 GW · 7,5 VP · 3 rondes » (+ « · finaliste ») ; à droite le classement « 3e » 16 px +
 « / 27 » 12 px, ou « en cours » `--color-accent-300` tant qu'il n'est pas saisi ; pastille en
 attente. Pilule « Nouveau tournoi ».
 
-### 18 · Nouveau tournoi — feuille
+### 18 · Nouveau tournoi : feuille
 Ordre : Nom (souligné), Début / Fin (facultatif) en deux colonnes, Lieu (+ Changer), Niveau
 (chips qui passent à la ligne : Tournoi standard, Championnat national, Grand Prix,
 Championnat continental), Decks (segmenté Mono-deck | Multi-deck), Deck en finale (seulement
@@ -130,7 +130,7 @@ Format (Construit / Draft / Autre), puis sous le pli Rondes prévues et Nombre d
 (`Stepper` 48 px vides par défaut, aide « souvent inconnu à l'arrivée ; corrigeable à tout
 moment »), Notes. Pilule « Créer le tournoi ». Multi-deck désactivé : voir 25.
 
-### 19 · Détail d'un tournoi — en cours (`#/tournois/<clé>`)
+### 19 · Détail d'un tournoi : en cours (`#/tournois/<clé>`)
 `BackRow` « Tournois ». Kicker « Tournoi standard · multi-deck », titre, méta
 « Samedi 24 octobre · Le Bar à Dés · construit ». **Bilan** dans l'ordre du classement
 officiel (rangée de chiffres de l'Atelier, 30 px) : GW, VP préliminaires | filet | finale
@@ -145,7 +145,7 @@ accent : mono → « Deck du tournoi : Banu Princes » ; multi → « En finale 
 `round_count` est atteint ; « Saisir la finale » quand la finale existe. « Modifier » et
 « Supprimer le tournoi » en pilules sous la liste (hors capture).
 
-### 20 · Fin de tournoi — classement final
+### 20 · Fin de tournoi : classement final
 Bilan complété : « 2 VP en finale · sans GW ». Ligne Finale. Section « Classement final » :
 « Ma place » (champ souligné 24 px, suffixe « e ») « sur » « Joueurs ». Si le nombre de
 joueurs manque, il est demandé ici avec l'aide « Le nombre de joueurs n'avait pas été saisi :
@@ -168,10 +168,10 @@ Après le titre, et seulement si un tournoi a commencé il y a moins de deux jou
 classement final : kicker « Tournoi en cours », nom 22 px, « Dernière ronde : ronde 2 ·
 Banu Princes · 3 VP · GW », pilule pleine largeur « Saisir la ronde 3 » (ou « Saisir la
 finale » si les rondes prévues sont atteintes). Puis le raccourci « Nouvelle partie »
-(pilule 44 px divider, `ph-trophy`) — seul raccourci mobile. Chiffres, alerte de sync et
+(pilule 44 px divider, `ph-trophy`) : seul raccourci mobile. Chiffres, alerte de sync et
 « En cours » inchangés en dessous. Pas de statistiques.
 
-### 23 · Synchronisation — parties refusées
+### 23 · Synchronisation : parties refusées
 Patron inchangé (MOBILE.md § 8). Libellés d'opération : « Partie du 24/10, ronde 2 — Open
 de Lyon », « Partie du 24/10, finale — … », « Tournoi « Open de Lyon » », « Lieu « Le Bar » ».
 Motifs (13 px `--color-accent-200`, préfixés du `REJECTION_LABELS`) :
@@ -231,7 +231,7 @@ Sous le champ concerné, 13 px `--color-accent-200`, `role="alert"` :
   `F`, « Modifier » ; quatre chiffres 26 px (GW et VP préliminaires, VP et GW en finale) ;
   bloc deck de finale ; tableau des rondes `Ronde · Mon deck · Heure · Table · Résultat`, finale
   à part ; « Classement final » en ligne : « Ma place [ ] sur [ ] joueurs » + « Enregistrer »
-  (désactivé tant que le tournoi n'est pas fini — aucune règle ne l'impose, c'est un repère).
+  (désactivé tant que le tournoi n'est pas fini, aucune règle ne l'impose, c'est un repère).
 - **d13 · Nouveau tournoi** : panneau latéral, Début / Fin / Lieu sur une ligne, Format /
   Rondes / Joueurs sur une ligne.
 - **d14 · Carnet** : deux colonnes Adversaires | Lieux, lignes 44–52 px, actions texte

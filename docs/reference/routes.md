@@ -1,6 +1,6 @@
 # Routes de l'API
 
-> Statut : référence — à mettre à jour à chaque changement de `contracts/openapi.json`
+> Statut : référence, à mettre à jour à chaque changement de `contracts/openapi.json`
 > Lot : tous, depuis le Lot 0
 > Voir aussi : [contrat-api.md](contrat-api.md), [sync.md](sync.md), `contracts/openapi.json`
 

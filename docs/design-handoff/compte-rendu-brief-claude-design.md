@@ -1,4 +1,4 @@
-# Brief Claude Design — compte-rendu de tournoi, mise en page imprimée
+# Brief Claude Design : compte-rendu de tournoi, mise en page imprimée
 
 À transmettre à Claude Design avec le dossier `docs/design-handoff/` : les
 tokens `nocturne/`, les prototypes existants et les captures de
@@ -48,7 +48,7 @@ format A4 depuis le téléphone (Chrome sur Android) et depuis l'ordinateur
 
 ## Contraintes
 
-- **Papier blanc, encre noire.** L'impression doit rester lisible en noir et
+- Papier blanc, encre noire. L'impression doit rester lisible en noir et
   blanc ; une couleur d'accent, s'il y en a une, ne porte jamais seule une
   information.
 - **A4 portrait**, marges à proposer. Numéro de page et pied de page à

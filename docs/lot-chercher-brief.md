@@ -1,6 +1,6 @@
 # Brief : page « Chercher » (lot à numéroter après le Lot 5)
 
-> Statut : clos le 2026-11-06 — n'est plus tenu à jour, le plan fait foi
+> Statut : clos le 2026-11-06, n'est plus tenu à jour, le plan fait foi
 > Lot : Chercher
 > Voir aussi : [lot-chercher-plan.md](lot-chercher-plan.md)
 
@@ -34,7 +34,7 @@ au deck, à la collection, ou aux deux.
 
 ## Décisions
 
-- **Hors ligne complet.** Tous les filtres tournent sur le miroir local, comme la
+- Hors ligne complet. Tous les filtres tournent sur le miroir local, comme la
   recherche par nom. Il faut donc enrichir `CardListItem` (types, disciplines, secte,
   texte de carte, coût, dates de légalité), ce qui touche le contrat, l'import, le
   miroir Dexie (montée de version, tables vidées puis rechargées comme aux versions 3

@@ -1,6 +1,6 @@
 # Suivi de `POST /sync`
 
-> Statut : référence — tenu à jour à chaque release qui touche `/sync`
+> Statut : référence, tenu à jour à chaque release qui touche `/sync`
 > Lot : 3 (création), puis chaque lot ou version qui le modifie
 > Voir aussi : [routes.md](routes.md), [../lot3-sync-contrat.md](../lot3-sync-contrat.md) (brief du Lot 3), `frontend/src/offline/README.md`, `contracts/openapi.json`
 
