@@ -97,7 +97,7 @@ colonne) → en logique de service + tests :
   (des notes seules ne suffisent pas), jamais de VP ;
 - un seul « Non rangé » par compte, jamais renommé, rechangé ni supprimé, seules
   ses notes se modifiant ; supprimer un autre rangement verse son contenu dans
-  « Non rangé » (Lot 14, P6, service à l'étape B1) ;
+  « Non rangé » (Lot 14, P6, `inventories.delete_inventory`, étape B1) ;
 - réconciliation stock ↔ decks (optionnelle ; aucun `decisions.md` ne la traite).
 
 ## Révisions

@@ -5,18 +5,14 @@ autre compte rend 404, avec le message d'un identifiant inconnu. « Non rangé �
 le rangement réservé, figure dans la liste et se lit comme les autres ; il ne
 se crée pas par l'API, ne se renomme pas et ne se supprime pas (409).
 
-**Étape A1** : les cinq routes sont au contrat, avec leurs schémas et leurs
-réponses, ainsi que `POST /stock/transferts` et le rangement facultatif des
-routes de collection (`app.routers.stock`, `app.routers.catalog`). Leur corps
-rend **501** tant que l'étape B1 (service des rangements, suppression par
-versement, stock par rangement, transfert) n'est pas livrée, après le contrôle
-de session, la validation du chemin, de la requête et du corps, et le refus en
-422 d'une référence client en ligne. Ces gardes sont à retirer avec leurs tests
-(`test_lot14_contract.py`) ; celle de `/sync` (`app.routers.sync`) à l'étape B2.
+**Étape B1** : les cinq routes sont servies par `app.services.inventories`.
+`POST /stock/transferts` et le rangement facultatif des routes de collection
+(`app.routers.stock`, `app.routers.catalog`) le sont par `app.services.stock`.
+Seul `/sync` (`app.routers.sync`) rend encore 501 pour tout ce qui touche aux
+rangements, jusqu'à l'étape B2.
 """
 
 from fastapi import APIRouter, HTTPException
-from sqlalchemy.orm import Session
 
 from app.routers.common import (
     CONFLICT,
@@ -33,8 +29,7 @@ from app.schemas.inventory import (
     InventoryRead,
     InventoryUpdate,
 )
-from app.schemas.refs import InventoryRef
-from app.services import refs
+from app.services import inventories
 
 router = APIRouter(
     prefix="/inventaires", tags=["inventaires"], responses=UNAUTHENTICATED
@@ -42,27 +37,12 @@ router = APIRouter(
 
 
 def not_yet_delivered(step: str) -> HTTPException:
-    """Garde provisoire de l'étape A1 du Lot 14 : la route ou le paramètre est
-    au contrat, son traitement vient à l'étape `step`. À retirer à B1 et B2."""
+    """Garde provisoire du Lot 14 : `/sync` ne sait pas encore les rangements,
+    son traitement vient à l'étape `step` (B2). À retirer avec elle."""
     return HTTPException(
         status_code=501,
         detail=f"Rangements pas encore livrés (Lot 14, étape {step}).",
     )
-
-
-def refuse_inventory_until_b1(
-    db: Session,
-    user_id: int,
-    ref: InventoryRef | None,
-    loc: tuple[str, ...] = ("body", "inventory"),
-) -> None:
-    """Un rangement désigné dans une écriture en ligne : 422 pour une référence
-    client (elle ne s'emploie que par `/sync`), 501 sinon jusqu'à B1. Rien
-    quand il est omis : l'écriture vise « Non rangé », comme avant le lot."""
-    if ref is None:
-        return
-    refs.inventory_id_of(db, user_id, ref, loc=loc)
-    raise not_yet_delivered("B1")
 
 
 @router.get(
@@ -78,7 +58,7 @@ def refuse_inventory_until_b1(
     ),
 )
 def list_inventories(db: DbSession, user: CurrentUser):
-    raise not_yet_delivered("B1")
+    return inventories.list_inventories(db, user.id)
 
 
 @router.post(
@@ -95,7 +75,7 @@ def list_inventories(db: DbSession, user: CurrentUser):
     responses={**CONFLICT, **FORBIDDEN_ORIGIN},
 )
 def create_inventory(payload: InventoryCreate, db: DbSession, user: CurrentUser):
-    raise not_yet_delivered("B1")
+    return inventories.create_inventory(db, user.id, payload)
 
 
 @router.get(
@@ -106,7 +86,7 @@ def create_inventory(payload: InventoryCreate, db: DbSession, user: CurrentUser)
     responses={**NOT_FOUND},
 )
 def get_inventory(inventory_id: PathId, db: DbSession, user: CurrentUser):
-    raise not_yet_delivered("B1")
+    return inventories.get_inventory(db, user.id, inventory_id)
 
 
 @router.patch(
@@ -124,7 +104,7 @@ def get_inventory(inventory_id: PathId, db: DbSession, user: CurrentUser):
 def update_inventory(
     inventory_id: PathId, payload: InventoryUpdate, db: DbSession, user: CurrentUser
 ):
-    raise not_yet_delivered("B1")
+    return inventories.update_inventory(db, user.id, inventory_id, payload)
 
 
 @router.delete(
@@ -142,4 +122,4 @@ def update_inventory(
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
 def delete_inventory(inventory_id: PathId, db: DbSession, user: CurrentUser):
-    raise not_yet_delivered("B1")
+    return inventories.delete_inventory(db, user.id, inventory_id)

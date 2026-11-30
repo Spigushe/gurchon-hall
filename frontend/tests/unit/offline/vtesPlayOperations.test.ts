@@ -183,7 +183,8 @@ describe("tables de références, typées contre l'union générée", () => {
       idField: "tournament_id",
     });
     expect(CREATION_BINDINGS["game.create"]).toEqual({ kind: "game", idField: "game_id" });
-    expect(Object.keys(CREATION_BINDINGS)).toHaveLength(5);
+    expect(CREATION_BINDINGS["inventory.create"]).toEqual({ kind: "inventory", idField: "inventory_id" });
+    expect(Object.keys(CREATION_BINDINGS)).toHaveLength(6);
   });
 
   it("les chemins de REFERENCE_FIELDS trouvent les références que les constructeurs écrivent", () => {

@@ -41,6 +41,7 @@ export async function knownLanguageCodes(db: VtesOfflineDb): Promise<Set<string>
   const known = new Set<string>([FALLBACK_LANGUAGE]);
   if (languages.length === 0) SEEDED_LANGUAGES.forEach((code) => known.add(code));
   for (const language of languages) known.add(language.code);
-  for (const [, code] of stock) known.add(code);
+  // Clé du stock : [rangement, carte, langue, extension] (Lot 14).
+  for (const [, , code] of stock) known.add(code);
   return known;
 }

@@ -20,10 +20,14 @@ import {
   gameCreate,
   gameDelete,
   gameUpdate,
+  inventoryCreate,
+  inventoryDelete,
+  inventoryUpdate,
   playerCreate,
   playerDelete,
   playerUpdate,
   stockDelete,
+  stockTransfer,
   stockUpsert,
   systemClock,
   tournamentCreate,
@@ -39,10 +43,13 @@ import {
   type DeckRefreshInput,
   type GameInput,
   type GameUpdate,
+  type InventoryInput,
+  type InventoryPatch,
   type OperationClock,
   type PlayerInput,
   type PlayerPatch,
   type StockInput,
+  type StockTransferInput,
   type TournamentInput,
   type TournamentPatch,
   type VenueInput,
@@ -85,8 +92,18 @@ type Entry = OutboxEntry<VtesOperation>;
  * rejeu part en arrière-plan si l'on est en ligne (§10 de CLAUDE.md).
  */
 export interface VtesActions {
+  /**
+   * Écrit l'état complet d'une entrée de collection (`input.inventory` : son
+   * rangement, « Non rangé » si omis).
+   */
   saveStock(input: StockInput): Promise<Entry>;
-  removeStock(cardId: number, languageCode: string, cardSetId: number): Promise<Entry>;
+  /** Retire l'entrée d'un rangement (« Non rangé » si `inventory` est omis). */
+  removeStock(
+    cardId: number,
+    languageCode: string,
+    cardSetId: number,
+    inventory?: ResourceTarget | null,
+  ): Promise<Entry>;
   /** Le deck n'a pas d'identifiant serveur : la référence rendue le désigne d'ici là. */
   createDeck(input: DeckInput): Promise<{ clientRef: string; key: DeckKey; entry: Entry }>;
   updateDeck(deck: DeckTarget, patch: DeckPatch): Promise<Entry>;
@@ -121,7 +138,31 @@ export interface VtesActions {
     languageCode: string,
     cardSetId: number,
   ): Promise<Entry>;
-  depositBundle(bundleId: number, languageCode: string, count?: number): Promise<Entry>;
+  depositBundle(
+    bundleId: number,
+    languageCode: string,
+    count?: number,
+    inventory?: ResourceTarget | null,
+  ): Promise<Entry>;
+
+  // --- Rangements (Lot 14) -------------------------------------------------
+
+  /**
+   * Crée un rangement. Le serveur fait un **upsert par nom** (casse et accents
+   * ignorés) : un nom connu lie la référence au rangement existant. Le rangement
+   * se lit aussitôt sous la clé `ref:<uuid>` rendue, avant comme après sa
+   * synchronisation, et peut déjà recevoir des cartes (`saveStock`, `transferStock`).
+   */
+  createInventory(input: InventoryInput): Promise<CreatedResource>;
+  /** Sur « Non rangé », seules les notes se modifient (le serveur refuse le reste). */
+  updateInventory(inventory: ResourceTarget, patch: InventoryPatch): Promise<Entry>;
+  /**
+   * Supprime un rangement : son contenu est versé dans « Non rangé » (P6), en une
+   * seule opération. La double confirmation est l'affaire de l'écran.
+   */
+  deleteInventory(inventory: ResourceTarget): Promise<Entry>;
+  /** Transfère des exemplaires d'un rangement à un autre (delta, A5). */
+  transferStock(input: StockTransferInput): Promise<Entry>;
 
   // --- Import de decks (Lot 9) ---------------------------------------------
 
@@ -541,8 +582,8 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
         stockUpsert(clock, { ...input, languageCode: await language(input.languageCode) }),
       );
     },
-    async removeStock(cardId, languageCode, cardSetId) {
-      return enqueue(stockDelete(clock, cardId, await language(languageCode), cardSetId));
+    async removeStock(cardId, languageCode, cardSetId, inventory) {
+      return enqueue(stockDelete(clock, cardId, await language(languageCode), cardSetId, inventory));
     },
     async createDeck(input) {
       const clientRef = newUuid();
@@ -616,8 +657,22 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     async removeDeckCard(deck, cardId, languageCode, cardSetId) {
       return enqueue(deckCardDelete(clock, deck, cardId, await language(languageCode), cardSetId));
     },
-    async depositBundle(bundleId, languageCode, count) {
-      return enqueue(bundleDeposit(clock, bundleId, await language(languageCode), count));
+    async depositBundle(bundleId, languageCode, count, inventory) {
+      return enqueue(bundleDeposit(clock, bundleId, await language(languageCode), count, inventory));
+    },
+
+    async createInventory(input) {
+      const clientRef = newUuid();
+      return created(inventoryCreate(clock, clientRef, input), clientRef);
+    },
+    async updateInventory(inventory, patch) {
+      return enqueue(inventoryUpdate(clock, inventory, patch));
+    },
+    async deleteInventory(inventory) {
+      return enqueue(inventoryDelete(clock, inventory));
+    },
+    async transferStock(input) {
+      return enqueue(stockTransfer(clock, { ...input, languageCode: await language(input.languageCode) }));
     },
 
     async importDeck(input) {

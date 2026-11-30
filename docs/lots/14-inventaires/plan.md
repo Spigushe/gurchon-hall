@@ -600,9 +600,9 @@ Mobile et bureau dans le même lot :
 | --- | --- | --- | --- |
 | A0 | orchestrateur | P1 à P9 tranchés et retours d'usage clos par la demande d'ouvrir le lot : **fait le 2026-11-29** | `orchestration` |
 | A1 | architecte-contrat | relevé de la copie de production (reporté à F), listes de pictogrammes et de couleurs, modèle, R20, schémas, contrat régénéré, `docs/reference/` (modèle, contrat, routes, sync) : **fait le 2026-11-29** (cf. « Livré à A1 ») | `modele-donnees`, `migrations-alembic`, `contrat-openapi` |
-| B1 | backend-fastapi | `/inventaires` et suppression par versement, stock par rangement (A4), versement, transfert (A5), comptes et export (A9) | `fastapi-endpoint`, `tests-backend` |
+| B1 | backend-fastapi | `/inventaires` et suppression par versement, stock par rangement (A4), versement, transfert (A5), comptes et export (A9) : **fait le 2026-11-30** (cf. « Livré à B1 ») | `fastapi-endpoint`, `tests-backend` |
 | B2 | backend-fastapi | `/sync` : quatre types, références facultatives, journal, rejeu d'une opération d'avant le lot (A7) | `fastapi-endpoint`, `tests-backend` |
-| C1 | pwa-offline | Dexie 9 et 10, rafraîchissement, surcouche, références, projection par ligne, libellés (A10) | `pwa-offline` |
+| C1 | pwa-offline | Dexie 9 et 10, rafraîchissement, surcouche, références, projection par ligne, libellés (A10) : **fait le 2026-11-30** (cf. « Livré à C1 ») | `pwa-offline` |
 | D1 | frontend-react | Collection en vue « Tout », symboles et détail, filtres, feuille Rangements | `react-feature`, `tests-frontend` |
 | D2 | frontend-react | feuille d'une ligne, transfert, création, versement, Chercher, corrections de Synchronisation | `react-feature`, `tests-frontend` |
 | E | qa-tests | trous de couverture, e2e aux deux largeurs, CRAP, matrice, recensement des `data-testid` | `tests-backend`, `tests-frontend` |
@@ -747,6 +747,158 @@ et D2 attendent C1. E court sur la fin de B et de D.
 - **À C1** : retirer l'exclusion de `VtesOperation`, puis tout ce que `tsc`
   désigne alors (surcouche, références, libellés), Dexie 9 et 10, projection
   par ligne (A10).
+
+### Livré à B1 (2026-11-30)
+
+Confiée à l'agent backend-fastapi le 2026-11-30, en parallèle de C1.
+
+- **Rangements** (`services/inventories.py`) : liste avec ses trois
+  compteurs, triée « Non rangé », puis par genre, puis par nom replié ;
+  création, modification et suppression selon A1, P5 et P6. Un nom qui se
+  replie sur « non range » est refusé en 409, même si « Non rangé » manque ;
+  sur « Non rangé », tout champ autre que `notes` rend 409. La suppression
+  (`delete_inventory`, appuyée sur `pour_into_unsorted`) verse tout dans « Non
+  rangé » en un seul commit, et passe à « Non rangé » les decks qui puisaient
+  dans le rangement (aucun au Lot 14, utile au Lot 15). Les résolveurs
+  `load`, `resolve_id`, `resolve_read_id` et `resolve_ref` (avec
+  `allow_client_ref`) servent aux routes et serviront à B2.
+- **Stock par rangement** (`services/stock.py`) : le rangement est un
+  paramètre obligatoire, sans défaut, de `allocated_real`, `proxies_allocated`,
+  `get_copy`, `create_copy`, `update_copy`, `delete_copy` et `deposit_bundle`,
+  vérifié par compte (404 au même message qu'un identifiant inconnu) ;
+  `list_stock` le prend en mot-clé obligatoire, `None` pour tous les
+  rangements. Les allocations joignent `deck` sur `deck.inventory_id`.
+  « Non rangé » par défaut ne se résout que dans les routes.
+- **Transfert** : `stock.transfer` rend la source (nulle si vidée) et la
+  destination, en un commit ; 409 au-delà du disponible à la source ou du
+  plafond de la destination, 422 pour le même rangement comparé après
+  résolution. B2 l'appellera tel quel.
+- **Gardes** : celles de B1 sont retirées avec leur test ;
+  `refuse_inventories_until_b2` et `not_yet_delivered` restent pour `/sync`.
+- **`check-me`** signale les comptes sans « Moi » ou sans « Non rangé », sort
+  en code 1 s'il en reste, et `--fix` crée ce qui manque.
+- **Export du compte** : `format_version` passe à 4, avec `inventories` (sans
+  identifiant) et le nom du rangement sur chaque entrée ; `inventory` passe
+  dans `EXPORTED_TABLES`. Le contrat change pour l'export et quelques
+  descriptions, toujours 77 opérations sur 48 chemins ; `openapi.json` et
+  `schema.d.ts` sont régénérés.
+- **Recensement A9** : outre les fonctions de stock ci-dessus,
+  `decks._check_allocation` passe le rangement du deck ; `_deck_copy` et
+  `_acquire` y étaient depuis A1 ; l'export lit le rangement de chaque
+  entrée ; l'impression tampon de `catalog_import` compte les entrées de tous
+  les rangements, ce qui est voulu. L'Atelier, les compteurs d'onglets,
+  « dans N decks » et le bilan se calculent côté client : rien au back.
+- **Grosse suppression mesurée** sur une base fichier, moitié des lignes
+  avec homologue : 300 lignes en 129 ms, 1000 en 216 ms, 3000 en 724 ms. Le
+  risque du plan est levé.
+- **Docs** : `routes.md`, `contrat-api.md` (export en forme 4) et
+  `modele-donnees.md` décrivent les six opérations comme servies.
+- **Vérifications** : `ruff check` propre ; pytest complet relancé par
+  l'orchestrateur après les deux étapes, **3443 verts et 2 `xfail`** (51 de
+  `test_lot14_inventaires.py`, 12 tests de garde retirés de
+  `test_lot14_contract.py`) ; CRAP back sur 558 fonctions, pire 21
+  (`admissible_final_decks`, inchangé), aucune régression ;
+  `export_openapi.py --check` à jour ; liens de la documentation propres.
+
+Écarts au plan :
+
+- `services/sync.py` est touché a minima : les quatre appels de `_execute`
+  passent `inventories.unsorted_id(...)`, faute de quoi ils ne compilaient
+  plus. B2 les remplace par la référence de l'opération ;
+- le plafond de quantité vaut aussi pour la suppression d'un rangement : un
+  dépassement rend 409 et rien ne bouge ;
+- au rapprochement, une note identique à celle de la destination n'est pas
+  recopiée ;
+- **l'export passe en forme 4**, parce qu'une même carte peut désormais y
+  figurer plusieurs fois. **Accepté par l'utilisateur le 2026-11-30.**
+
+Restent ouverts après B1 :
+
+- `frontend/tests/e2e-real/support/lot12.ts` attendait `format_version` à
+  3 : passé à 4 par l'orchestrateur le 2026-11-30, avec le rangement de
+  l'entrée et la liste `inventories` ; vert dans `real-backend` ;
+- B2, tel que « Livré à A1 » le décrit, avec en plus le remplacement des
+  `unsorted_id` provisoires de `_execute` ; les fabriques de test créent
+  « Non rangé » à la demande, et un test qui écrit par l'API doit valider
+  cette création avant, sinon SQLite rend « database is locked ».
+
+### Livré à C1 (2026-11-30)
+
+Confiée à l'agent pwa-offline le 2026-11-30, en parallèle de B1, sur la couche
+hors ligne seule : aucun écran, ni `backend/`, ni contrat.
+
+- **Types** : l'exclusion des quatre types est retirée de `VtesOperation` ;
+  `describeOperation`, la surcouche et les références les traitent, avec un
+  genre de référence `inventory` et une famille d'opérations `inventory`.
+- **Dexie** (`offline/vtes/db.ts`) : la version 9 ajoute `inventories` et
+  supprime `stock`, la version 10 recrée `stock` sous la clé
+  `[inventoryId+cardId+languageCode+cardSetId]` et vide `decks`. `outbox`,
+  `settled` et `refs` ne bougent pas. Le test de montée de 8 à 10 vérifie
+  qu'une file en attente garde ses opérations, leurs `operation_id` et leur
+  ordre, puis qu'elle se rejoue sans perte.
+- **Rafraîchissement** : `refreshStock` lit `GET /inventaires` puis
+  `GET /stock` avant toute écriture, et remplace `inventories` et `stock` dans
+  une seule transaction. Il n'y a pas de rafraîchissement séparé des
+  rangements : un `inventory.delete` tranché déplace du stock, et deux
+  transactions laisseraient un instant des entrées dans un rangement disparu.
+  Contre une API d'avant le lot (404 sur `/inventaires`, entrée sans
+  `inventory_id`), il échoue sans toucher au miroir.
+- **Surcouche** (`overlayInventory.ts`, `overlayStock.ts`) : une opération sans
+  rangement vise « Non rangé » ; un rangement créé hors ligne se lit sous
+  `ref:<uuid>` avant comme après son verdict ; la création est un upsert par
+  nom qui refuse « Non rangé » ; le transfert est un delta, la source vidée
+  supprimée et sa note rapprochée ; la suppression verse le contenu dans
+  « Non rangé » comme le serveur ; une opération qui vise un rangement
+  supprimé plus haut dans la file est ignorée ; l'acquisition d'une ligne de
+  deck entre dans le rangement du deck. Une écriture sans rangement n'écrit pas
+  le champ, si bien que l'empreinte d'une opération d'avant le lot ne change
+  pas.
+- **Projection par ligne** (`stockLines.ts`) : `projectStockLines`, lue par
+  `readStockLines` et `useLocalStockLines`. Une ligne porte le total possédé et
+  ses zones : une par rangement (disponible, possédé, notes, en attente), une
+  par deck qui joue des exemplaires réels (alloué). La somme des zones vaut le
+  total. Les zones calculées passent par `COMPUTED_ZONE_SOURCES` : les prêts du
+  Lot 14b y ajouteront une source. `availableStock` lit le disponible du
+  rangement donné, sinon de celui du deck, sinon de « Non rangé ».
+- **Lectures recensées** : l'Atelier compte les lignes et non plus les
+  entrées ; `CardPicker` totalise tous les rangements ; l'ajout depuis
+  Chercher part des exemplaires de « Non rangé » ; `useDeckStockAvailability`
+  ne propose que le rangement du deck. `languages.ts` lisait la langue à
+  l'ancien index de la clé de `stock`, corrigé. La Collection reste sur
+  « Non rangé » jusqu'à D1.
+- **Corrections de Synchronisation** : `CollectionFields` gagne `inventory`
+  (garder, remettre sur « Non rangé » ou changer) et `destination` ;
+  `stock.delete` et `stock.transfer` deviennent corrigeables, donc un refus
+  `not_found` sur un rangement supprimé se corrige vers un autre.
+- **Type de carte** : il est dans `cardDetails` (`types`, triés comme le
+  serveur), pas dans `cards`, qui ne porte que la catégorie. Le filtre de D1 en
+  dépend, et la complétude du catalogue local le conditionne
+  (`readCatalogState().complete`).
+- **Vérifications** : lint, `tsc -p tsconfig.app.json` et
+  `typecheck:tests` propres ; vitest **2125 tests sur 126 fichiers**, tous
+  verts ; CRAP front sur 4043 fonctions, pire 30,0 (trois fonctions de
+  `useOperationLabels.ts`, dont la nouvelle `inventory`, couverte depuis par
+  un test de `sync.test.tsx`), aucune régression ; pas d'e2e.
+
+Restent ouverts après C1 :
+
+- **Coquille ancienne contre API nouvelle.** Un appareil encore sur la
+  coquille d'avant, base en version 8, rafraîchit `GET /stock` sous l'ancienne
+  clé : deux entrées de la même ligne dans deux rangements s'écrasent, et un
+  appui sur le stepper écrirait dans « Non rangé » la quantité d'un autre
+  rangement. Aucune garde serveur simple ne reconnaît l'ancien client, et
+  l'utilisateur n'en voit pas d'autre (2026-11-30) : **risque accepté**, tenu
+  par la consigne de F, mettre à jour tous les appareils avant de créer un
+  second rangement.
+- **« Non rangé » provisoire** : tant que le miroir ne l'a pas reçu, sa clé
+  est `id:0` (`PROVISIONAL_UNSORTED_KEY`) ; D2 désactive le transfert depuis
+  ou vers lui dans ce cas.
+- **`CorrectionForm`** n'a pas encore de sélecteur de rangement : D2 l'ajoute.
+- **Vider `decks` à la version 10** n'était pas nécessaire (`inventoryId`
+  facultatif, lu comme « Non rangé ») ; l'utilisateur garde le vidage prévu
+  par A10 (2026-11-30).
+- `docs/reference/sync.md` dit encore que le client exclut les quatre types
+  « jusqu'à C1 » : à corriger avec la section `/sync` de B2.
 
 ## Tests attendus
 

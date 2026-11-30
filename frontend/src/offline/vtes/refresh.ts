@@ -10,6 +10,7 @@ import type {
   DeckVersionRow,
   GameRow,
   GameTableLineRow,
+  InventoryRow,
   LanguageRow,
   PlayerRow,
   ReportVersionRow,
@@ -22,6 +23,7 @@ import type {
 import {
   isDeckOperation,
   isGameOperation,
+  isInventoryOperation,
   isPlayerOperation,
   isStockOperation,
   isTournamentOperation,
@@ -130,15 +132,62 @@ export async function refreshCardSets(client: ApiClient, db: VtesOfflineDb): Pro
   return rows.length;
 }
 
+/**
+ * Rangements (miroir de `GET /inventaires`, Lot 14), « Non rangé » compris.
+ * Lus avec le stock par `refreshStock` : les deux miroirs se remplacent dans
+ * une seule transaction (cf. là).
+ */
+function inventoryRowOf(inventory: Schemas["InventoryRead"]): InventoryRow {
+  return {
+    id: inventory.id,
+    name: inventory.name,
+    foldedName: foldText(inventory.name),
+    kind: inventory.kind,
+    icon: inventory.icon,
+    color: inventory.color,
+    notes: inventory.notes,
+    entryCount: inventory.entry_count,
+    copyCount: inventory.copy_count,
+    deckCount: inventory.deck_count,
+  };
+}
+
+/**
+ * Un serveur d'avant le Lot 14 rend des entrées sans `inventory_id` : écrites
+ * telles quelles, elles viendraient ruiner la clé du miroir (rangement en tête)
+ * et laisser croire à une collection faussée. On le reconnaît, on lève, et le
+ * miroir reste ce qu'il était : une coquille neuve contre une API ancienne
+ * (retour arrière du serveur) échoue proprement.
+ */
+function requireInventoryIds(entries: readonly Schemas["CardCopyRead"][]): void {
+  const loose = entries as ReadonlyArray<Partial<Schemas["CardCopyRead"]>>;
+  if (loose.some((entry) => typeof entry.inventory_id !== "number")) {
+    throw new RefreshError("GET /stock : le serveur ne range pas la collection (rangements absents)");
+  }
+}
+
+/**
+ * Collection et rangements, **en un seul rafraîchissement** : `GET /inventaires`
+ * puis `GET /stock` (toutes les entrées de tous les rangements, chacune avec son
+ * `inventory_id`) sont lus avant la moindre écriture, puis `stock` et
+ * `inventories` se remplacent dans la **même** transaction, qui retire aussi de
+ * `settled` les opérations des deux familles. Un `inventory.delete` tranché
+ * verse le contenu du rangement dans « Non rangé » : ne reprendre que l'un des
+ * deux miroirs laisserait, un instant, des entrées dans un rangement disparu.
+ */
 export async function refreshStock(client: ApiClient, db: VtesOfflineDb): Promise<number> {
   const settledUpTo = await lastSettledSeq(db);
+  const inventories = unwrap(await client.GET("/inventaires"), "GET /inventaires");
   const entries = await pages(async (offset) =>
     unwrap(
       await client.GET("/stock", { params: { query: { limit: PAGE_SIZE, offset } } }),
       "GET /stock",
     ),
   );
+  requireInventoryIds(entries);
+  const inventoryRows = inventories.map(inventoryRowOf);
   const rows: StockRow[] = entries.map((entry) => ({
+    inventoryId: entry.inventory_id,
     cardId: entry.card_id,
     languageCode: entry.language_code,
     cardSetId: entry.card_set_id,
@@ -148,10 +197,16 @@ export async function refreshStock(client: ApiClient, db: VtesOfflineDb): Promis
     foldedName: foldText(entry.card?.name ?? ""),
     category: entry.card?.category ?? null,
   }));
-  await db.transaction("rw", db.stock, db.settled, async () => {
+  await db.transaction("rw", db.stock, db.inventories, db.settled, async () => {
     await db.stock.clear();
     await db.stock.bulkPut(rows);
-    await pruneSettled(db, settledUpTo, isStockOperation);
+    await db.inventories.clear();
+    await db.inventories.bulkPut(inventoryRows);
+    await pruneSettled(
+      db,
+      settledUpTo,
+      (type) => isStockOperation(type) || isInventoryOperation(type),
+    );
     await db.settled
       .where("seq")
       .belowOrEqual(settledUpTo)
@@ -191,6 +246,8 @@ export async function refreshDecks(client: ApiClient, db: VtesOfflineDb): Promis
     notes: deck.notes,
     proxyAllowed: deck.proxy_allowed,
     archivedAt: deck.archived_at,
+    // Un serveur d'avant le Lot 14 ne le rend pas : « Non rangé », comme pour tous les decks.
+    inventoryId: deck.inventory_id ?? null,
     vdbDeckId: deck.vdb_deck_id,
   }));
   const deckCards: DeckCardRow[] = details.flatMap((deck) =>

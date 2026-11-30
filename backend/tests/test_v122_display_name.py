@@ -231,7 +231,7 @@ def test_the_export_carries_the_display_name_without_a_new_format(me_api):
     _patch(me_api, {"display_name": "Martin"})
     body = me_api.get("/moi/export").json()
     assert body["account"]["display_name"] == "Martin"
-    assert body["format_version"] == ACCOUNT_EXPORT_FORMAT_VERSION == 3
+    assert body["format_version"] == ACCOUNT_EXPORT_FORMAT_VERSION == 4
 
 
 # --- Contrat et modèle ---------------------------------------------------------

@@ -641,7 +641,14 @@ def test_delete_returns_the_stock_including_proxies(api, world, db):
     )
     assert response.status_code == 200
     db.expire_all()
-    args = (db, world.user_id, world.card.id, "FR", card_set_id)
+    args = (
+        db,
+        world.user_id,
+        unsorted_inventory_id(db, world.user_id),
+        world.card.id,
+        "FR",
+        card_set_id,
+    )
     assert stock.allocated_real(*args) == 0
     assert stock.proxies_allocated(*args) == 0
 

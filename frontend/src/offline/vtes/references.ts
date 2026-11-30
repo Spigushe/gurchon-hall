@@ -4,10 +4,7 @@ import {
   type ReferenceField,
   type RefBinding,
 } from "../core";
-import type { components } from "../../api-client/schema.d.ts";
 import type { CreationOperationType, VtesOperationType } from "./types";
-
-type SyncOperationType = components["schemas"]["SyncOperationType"];
 
 /**
  * Genres de ressources qu'une référence client peut désigner, et table des
@@ -26,7 +23,7 @@ type SyncOperationType = components["schemas"]["SyncOperationType"];
  * (`CREATION_BINDINGS`), jamais deviné ensuite.
  */
 
-export type ReferenceKind = "deck" | "player" | "venue" | "tournament" | "game";
+export type ReferenceKind = "deck" | "player" | "venue" | "tournament" | "game" | "inventory";
 
 /**
  * Genre d'une correspondance. Absent = deck : les correspondances rangées
@@ -47,7 +44,7 @@ export function bindingsOfKind(
 /** Ce qu'une création lie : le genre de la ressource et le champ de `SyncResourceRef` qui porte son identifiant. */
 export interface CreationBinding {
   kind: ReferenceKind;
-  idField: "deck_id" | "player_id" | "venue_id" | "tournament_id" | "game_id";
+  idField: "deck_id" | "player_id" | "venue_id" | "tournament_id" | "game_id" | "inventory_id";
 }
 
 /**
@@ -65,16 +62,16 @@ const creationBindings = {
   "venue.create": { kind: "venue", idField: "venue_id" },
   "tournament.create": { kind: "tournament", idField: "tournament_id" },
   "game.create": { kind: "game", idField: "game_id" },
+  "inventory.create": { kind: "inventory", idField: "inventory_id" },
 } as const satisfies Record<CreationOperationType, CreationBinding>;
 
-// Indexée par tout type du contrat, et non par `VtesOperationType` seul : un
-// verdict peut nommer un type que la file ne produit pas encore (Lot 14, retiré
-// de `VtesOperation` jusqu'à l'étape C1), et n'y trouve alors aucune liaison.
-export const CREATION_BINDINGS: Readonly<
-  Partial<Record<VtesOperationType | SyncOperationType, CreationBinding>>
-> = creationBindings;
+export const CREATION_BINDINGS: Readonly<Partial<Record<VtesOperationType, CreationBinding>>> =
+  creationBindings;
 
 const DECK: ReferenceField = { path: "deck", kind: "deck" };
+// Lot 14 : une désignation de rangement, facultative sur les opérations de la
+// collection (omise, « Non rangé »), obligatoire sur les opérations de rangement.
+const inventoryAt = (path: string): ReferenceField => ({ path, kind: "inventory" });
 
 // La table d'une partie (`data.participations` à la création, `table.participations`
 // à la correction) désigne ses joueurs et les decks prêtés. `{"me": true}` n'est
@@ -89,6 +86,12 @@ const tableReferences = (root: string): ReferenceField[] => [
  * absents), clés typées contre l'union du contrat.
  */
 export const REFERENCE_FIELDS: Readonly<Partial<Record<VtesOperationType, readonly ReferenceField[]>>> = {
+  "stock.upsert": [inventoryAt("data.inventory")],
+  "stock.delete": [inventoryAt("inventory")],
+  "bundle.deposit": [inventoryAt("data.inventory")],
+  "stock.transfer": [inventoryAt("data.source"), inventoryAt("data.destination")],
+  "inventory.update": [inventoryAt("inventory")],
+  "inventory.delete": [inventoryAt("inventory")],
   "deck.update": [DECK],
   "deck.delete": [DECK],
   "deck_card.upsert": [DECK],

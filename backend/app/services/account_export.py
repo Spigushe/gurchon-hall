@@ -37,6 +37,7 @@ from app.models.collection import (
     DeckVersionCard,
     DeletedDeckCard,
 )
+from app.models.inventory import Inventory
 from app.models.play import (
     Game,
     Participation,
@@ -59,6 +60,7 @@ from app.schemas.account_export import (
     ExportedDeckVersion,
     ExportedDeckVersionCard,
     ExportedGame,
+    ExportedInventory,
     ExportedParticipation,
     ExportedPlayer,
     ExportedTournament,
@@ -99,21 +101,47 @@ def schema_revision(db: Session) -> str:
 # --- Collection --------------------------------------------------------------
 
 
+def export_inventories(db: Session, *, user_id: int) -> list[ExportedInventory]:
+    """Les rangements du compte, « Non rangé » compris (Lot 14, A9), dans
+    l'ordre de création."""
+    rows = db.scalars(
+        select(Inventory).where(Inventory.user_id == user_id).order_by(Inventory.id)
+    )
+    return [
+        ExportedInventory(
+            name=inventory.name,
+            kind=inventory.kind,
+            icon=inventory.icon,
+            color=inventory.color,
+            notes=inventory.notes,
+            created_at=inventory.created_at,
+        )
+        for inventory in rows
+    ]
+
+
 def export_collection(db: Session, *, user_id: int) -> list[ExportedCollectionEntry]:
     rows = db.execute(
-        select(CardCopy, Card.vekn_id, Card.name, CardSet.abbrev)
+        select(CardCopy, Card.vekn_id, Card.name, CardSet.abbrev, Inventory.name)
         .join(Card, Card.id == CardCopy.card_id)
         .join(CardSet, CardSet.id == CardCopy.card_set_id)
+        .join(
+            Inventory,
+            (Inventory.id == CardCopy.inventory_id)
+            & (Inventory.user_id == CardCopy.user_id),
+        )
         .where(CardCopy.user_id == user_id)
         .order_by(
             *folded_order(Card.name),
             Card.vekn_id,
             CardCopy.language_code,
             CardSet.abbrev,
+            CardCopy.inventory_id,
         )
     )
     return [
         ExportedCollectionEntry(
+            inventory=inventory_name,
             vekn_id=vekn_id,
             card_name=name,
             language_code=copy.language_code,
@@ -121,7 +149,7 @@ def export_collection(db: Session, *, user_id: int) -> list[ExportedCollectionEn
             quantity_owned=copy.quantity_owned,
             notes=copy.notes,
         )
-        for copy, vekn_id, name, abbrev in rows
+        for copy, vekn_id, name, abbrev, inventory_name in rows
     ]
 
 
@@ -449,6 +477,7 @@ def export_account(
         exported_at=now or datetime.now(UTC),
         schema_revision=schema_revision(db),
         account=ExportedAccount.model_validate(account),
+        inventories=export_inventories(db, user_id=user_id),
         collection=export_collection(db, user_id=user_id),
         decks=export_decks(db, user_id=user_id),
         players=export_players(db, user_id=user_id),

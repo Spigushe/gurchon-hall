@@ -214,15 +214,17 @@ export async function exportDownloaded({ page, api }: { page: Page; api: Api }, 
     format_version: number;
     schema_revision: string;
     account: { email: string; username: string };
-    collection: { card_name: string; language_code: string; quantity_owned: number }[];
+    collection: { card_name: string; language_code: string; quantity_owned: number; inventory: string }[];
+    inventories: { name: string; kind: string }[];
     players: { name: string; is_me: boolean }[];
   };
-  expect(exported.format_version).toBe(3);
+  expect(exported.format_version).toBe(4);
   expect(exported.schema_revision).toMatch(/^[0-9a-f]{12}$/);
   expect(exported.account).toMatchObject({ email: account.email, username: account.username });
   expect(exported.collection).toEqual([
-    expect.objectContaining({ card_name: CARDS.aura, language_code: "FR", quantity_owned: 2 }),
+    expect.objectContaining({ card_name: CARDS.aura, language_code: "FR", quantity_owned: 2, inventory: "Non rangé" }),
   ]);
+  expect(exported.inventories).toEqual([expect.objectContaining({ name: "Non rangé", kind: "unsorted" })]);
   expect(exported.players.filter((player) => player.is_me)).toHaveLength(1);
 }
 

@@ -3,6 +3,7 @@ import { newUuid, toLocalIso } from "../core/ids";
 import {
   toDeckRef,
   toGameRef,
+  toInventoryRef,
   toParticipantRef,
   toPlayerRef,
   toTournamentRef,
@@ -13,6 +14,9 @@ import {
   type DeckSelector,
   type EventTier,
   type FinalDeckRule,
+  type InventoryColor,
+  type InventoryIcon,
+  type InventoryKind,
   type OperationOf,
   type ParticipantTarget,
   type ResourceTarget,
@@ -62,7 +66,18 @@ export interface StockInput {
   cardSetId: number;
   quantityOwned?: number;
   notes?: string | null;
+  /**
+   * Rangement de l'entrée (Lot 14) : un rangement du serveur, ou créé hors ligne.
+   * Omis (ou `null`), l'opération vise « Non rangé », comme une opération saisie
+   * avant le lot : le champ n'est alors pas écrit, l'empreinte reste celle
+   * d'avant.
+   */
+  inventory?: ResourceTarget | null;
 }
+
+/** La désignation facultative d'un rangement : omise, « Non rangé » (A7). */
+const inventoryField = (inventory: ResourceTarget | null | undefined) =>
+  inventory == null ? undefined : toInventoryRef(inventory);
 
 export function stockUpsert(
   clock: OperationClock,
@@ -78,6 +93,7 @@ export function stockUpsert(
       card_set_id: input.cardSetId,
       quantity_owned: input.quantityOwned,
       notes: input.notes,
+      inventory: inventoryField(input.inventory),
     }),
   };
 }
@@ -87,6 +103,7 @@ export function stockDelete(
   cardId: number,
   languageCode: string,
   cardSetId: number,
+  inventory?: ResourceTarget | null,
 ): OperationOf<"stock.delete"> {
   return {
     type: "stock.delete",
@@ -95,6 +112,124 @@ export function stockDelete(
     card_id: cardId,
     language_code: languageCode,
     card_set_id: cardSetId,
+    ...defined({ inventory: inventoryField(inventory) }),
+  };
+}
+
+/**
+ * Transfert d'exemplaires d'un rangement à un autre (Lot 14, A5). Un delta,
+ * comme `bundleDeposit` : les deux rangements se désignent toujours, « Non
+ * rangé » compris (par son identifiant, lu dans le miroir des rangements).
+ */
+export interface StockTransferInput {
+  source: ResourceTarget;
+  destination: ResourceTarget;
+  cardId: number;
+  languageCode: string;
+  cardSetId: number;
+  quantity: number;
+}
+
+export function stockTransfer(
+  clock: OperationClock,
+  input: StockTransferInput,
+): OperationOf<"stock.transfer"> {
+  return {
+    type: "stock.transfer",
+    operation_id: clock.newId(),
+    recorded_at: clock.now(),
+    data: {
+      source: toInventoryRef(input.source),
+      destination: toInventoryRef(input.destination),
+      card_id: input.cardId,
+      language_code: input.languageCode,
+      card_set_id: input.cardSetId,
+      quantity: input.quantity,
+    },
+  };
+}
+
+// --- Rangements (Lot 14) ----------------------------------------------------
+
+export interface InventoryInput {
+  name: string;
+  /** `binder`, `box`, `drawer` ou `other` : `unsorted` est réservé à « Non rangé » (422). */
+  kind: Exclude<InventoryKind, "unsorted">;
+  /** Omis : le pictogramme du genre, posé par le serveur. */
+  icon?: InventoryIcon;
+  /** Omise : `violet`. */
+  color?: InventoryColor;
+  notes?: string | null;
+}
+
+/**
+ * Création d'un rangement. Le serveur fait un **upsert par nom** (casse et
+ * accents ignorés) : un nom connu lie la `client_ref` au rangement existant, qui
+ * garde ses genre, pictogramme, couleur et notes. Le nom de « Non rangé » est
+ * refusé (`conflict`).
+ */
+export function inventoryCreate(
+  clock: OperationClock,
+  clientRef: string,
+  input: InventoryInput,
+): OperationOf<"inventory.create"> {
+  return {
+    type: "inventory.create",
+    operation_id: clock.newId(),
+    recorded_at: clock.now(),
+    client_ref: clientRef,
+    data: defined({
+      name: input.name,
+      kind: input.kind,
+      icon: input.icon,
+      color: input.color,
+      notes: input.notes,
+    }),
+  };
+}
+
+export interface InventoryPatch {
+  name?: string;
+  kind?: Exclude<InventoryKind, "unsorted">;
+  icon?: InventoryIcon;
+  color?: InventoryColor;
+  notes?: string | null;
+}
+
+/** Sur « Non rangé », seules les notes se modifient (le serveur refuse le reste, `conflict`). */
+export function inventoryUpdate(
+  clock: OperationClock,
+  inventory: ResourceTarget,
+  patch: InventoryPatch,
+): OperationOf<"inventory.update"> {
+  return {
+    type: "inventory.update",
+    operation_id: clock.newId(),
+    recorded_at: clock.now(),
+    inventory: toInventoryRef(inventory),
+    data: defined({
+      name: patch.name,
+      kind: patch.kind,
+      icon: patch.icon,
+      color: patch.color,
+      notes: patch.notes,
+    }),
+  };
+}
+
+/**
+ * Suppression d'un rangement : son contenu est versé dans « Non rangé » (P6), en
+ * une seule opération. Refusée (`conflict`) pour « Non rangé ».
+ */
+export function inventoryDelete(
+  clock: OperationClock,
+  inventory: ResourceTarget,
+): OperationOf<"inventory.delete"> {
+  return {
+    type: "inventory.delete",
+    operation_id: clock.newId(),
+    recorded_at: clock.now(),
+    inventory: toInventoryRef(inventory),
   };
 }
 
@@ -276,13 +411,14 @@ export function bundleDeposit(
   bundleId: number,
   languageCode: string,
   count?: number,
+  inventory?: ResourceTarget | null,
 ): OperationOf<"bundle.deposit"> {
   return {
     type: "bundle.deposit",
     operation_id: clock.newId(),
     recorded_at: clock.now(),
     bundle_id: bundleId,
-    data: defined({ language_code: languageCode, count }),
+    data: defined({ language_code: languageCode, count, inventory: inventoryField(inventory) }),
   };
 }
 

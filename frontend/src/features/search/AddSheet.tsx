@@ -110,7 +110,10 @@ function useAddSheet(page: SearchPageModel, item: SearchableCard) {
   const lines = useLocalDeckCards(effectiveDeckKey ?? NO_DECK);
   const available = useAvailableStock(item.card.id, languageCode, cardSetId, effectiveDeckKey ?? undefined);
   const existing = lines?.find((line) => line.cardId === item.card.id && line.languageCode === languageCode && line.cardSetId === cardSetId);
-  const owned = copies.find((entry) => entry.languageCode === languageCode && entry.cardSetId === cardSetId)?.quantityOwned ?? 0;
+  // L'état complet qu'écrit « Ajouter à la collection » est celui de « Non rangé » (Lot 14) : c'est de lui qu'on part.
+  const owned =
+    (usage?.unsortedCopies ?? []).find((entry) => entry.languageCode === languageCode && entry.cardSetId === cardSetId)
+      ?.quantityOwned ?? 0;
   const where = `en ${LANGUAGE_NAMES[languageCode] ?? languageCode} (${page.setsById.get(cardSetId)?.abbrev ?? cardSetId})`;
   // Rien n'est jugé avant d'avoir lu les decks, la collection et le stock disponible :
   // sinon « Choisissez un deck » s'afficherait le temps d'une lecture.

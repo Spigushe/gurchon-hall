@@ -6374,10 +6374,11 @@
             "enum": [
               1,
               2,
-              3
+              3,
+              4
             ],
             "title": "Format Version",
-            "description": "Version de la forme du fichier ; change si un champ est retiré ou renommé, pas quand un champ s'ajoute. 2 depuis l'ajout des liens publics (`shares`), 3 depuis celui des comptes-rendus (`tournament_reports`) ; les formes antérieures restent décrites, sans ces champs."
+            "description": "Version de la forme du fichier ; change si un champ est retiré ou renommé, pas quand un champ s'ajoute. 2 depuis l'ajout des liens publics (`shares`), 3 depuis celui des comptes-rendus (`tournament_reports`), 4 depuis les rangements (`inventories`, `collection[].inventory`) ; les formes antérieures restent décrites, sans ces champs."
           },
           "exported_at": {
             "type": "string",
@@ -6392,6 +6393,14 @@
           },
           "account": {
             "$ref": "#/components/schemas/ExportedAccount"
+          },
+          "inventories": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedInventory"
+            },
+            "type": "array",
+            "title": "Inventories",
+            "default": []
           },
           "collection": {
             "items": {
@@ -6464,6 +6473,7 @@
           "exported_at",
           "schema_revision",
           "account",
+          "inventories",
           "collection",
           "decks",
           "players",
@@ -9283,6 +9293,11 @@
       },
       "ExportedCollectionEntry": {
         "properties": {
+          "inventory": {
+            "type": "string",
+            "title": "Inventory",
+            "description": "Nom du rangement de l'entrée (Lot 14, forme 4), unique par compte : il désigne un élément d'`inventories`."
+          },
           "vekn_id": {
             "type": "integer",
             "title": "Vekn Id",
@@ -9320,6 +9335,7 @@
         },
         "type": "object",
         "required": [
+          "inventory",
           "vekn_id",
           "card_name",
           "language_code",
@@ -9328,7 +9344,7 @@
           "notes"
         ],
         "title": "ExportedCollectionEntry",
-        "description": "Une entrée de collection : carte × langue × extension."
+        "description": "Une entrée de collection : rangement × carte × langue × extension."
       },
       "ExportedDeck": {
         "properties": {
@@ -9785,6 +9801,64 @@
         ],
         "title": "ExportedGame",
         "description": "Une partie et sa table."
+      },
+      "ExportedInventory": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/InventoryKind"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InventoryIcon"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "color": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InventoryColor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "icon",
+          "color",
+          "notes",
+          "created_at"
+        ],
+        "title": "ExportedInventory",
+        "description": "Un rangement de la collection (Lot 14), « Non rangé » compris."
       },
       "ExportedParticipation": {
         "properties": {

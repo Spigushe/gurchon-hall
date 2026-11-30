@@ -13,10 +13,9 @@ Ce que ce fichier fige (A1, A2, A3, A6, A7) :
   pictogrammes et de couleurs, désignation exacte, transfert vers soi-même) ;
 * les quatre types `/sync` joints à l'union, `SyncResourceRef.inventory_id`, et
   une opération d'avant le lot dont l'empreinte ne change pas ;
-* les gardes provisoires : 501 après la session, la validation et le refus en
-  422 d'une référence client en ligne, et 501 de `/sync` avant toute écriture
-  pour un lot qui désigne un rangement. Ils sont à retirer à B1 et B2, avec les
-  tests `..._is_not_delivered_yet` ;
+* les gardes provisoires : le 501 de `/sync` avant toute écriture pour un lot
+  qui désigne un rangement, à retirer à B2 avec son test (celui des routes en
+  ligne est retiré depuis B1, les routes sont servies : `test_lot14_inventories.py`) ;
 * « Non rangé » posé par l'inscription et par les chemins existants (stock,
   versement, decks, `/sync`), si bien que tout ce qui existait continue de
   marcher.
@@ -416,48 +415,9 @@ def test_the_journal_accepts_the_lot14_types_and_kind():
     assert "inventory_id" in SyncOperation.__table__.c
 
 
-# --- Gardes provisoires (à retirer à B1 et B2) ---------------------------------
+# --- Gardes provisoires de `/sync` (à retirer à B2) ---------------------------------
 
-NOT_DELIVERED_B1 = {"detail": "Rangements pas encore livrés (Lot 14, étape B1)."}
 NOT_DELIVERED_B2 = {"detail": "Rangements pas encore livrés (Lot 14, étape B2)."}
-
-
-@pytest.mark.parametrize(
-    "method,path,body",
-    [
-        ("GET", "/inventaires", None),
-        ("POST", "/inventaires", {"name": "Échanges", "kind": "binder"}),
-        ("GET", "/inventaires/1", None),
-        ("PATCH", "/inventaires/1", {"notes": "x"}),
-        ("DELETE", "/inventaires/1", None),
-        ("POST", "/stock/transferts", _transfer()),
-        ("GET", "/stock?inventory_id=1", None),
-        ("GET", "/stock/1/EN/1?inventory_id=1", None),
-        ("PATCH", "/stock/1/EN/1?inventory_id=1", {"quantity_owned": 2}),
-        ("DELETE", "/stock/1/EN/1?inventory_id=1", None),
-        (
-            "POST",
-            "/stock",
-            {
-                "card_id": 1,
-                "language_code": "EN",
-                "card_set_id": 1,
-                "inventory": {"inventory_id": 1},
-            },
-        ),
-        (
-            "POST",
-            "/bundles/1/stock",
-            {"language_code": "EN", "inventory": {"inventory_id": 1}},
-        ),
-    ],
-)
-def test_each_inventory_route_or_parameter_is_not_delivered_yet(
-    me_api, method, path, body
-):
-    response = me_api.request(method, path, json=body)
-    assert response.status_code == 501, response.text
-    assert response.json() == NOT_DELIVERED_B1
 
 
 @pytest.mark.parametrize(
@@ -481,7 +441,7 @@ def test_each_inventory_route_or_parameter_is_not_delivered_yet(
         ),
     ],
 )
-def test_validation_comes_before_the_guard(me_api, method, path, body, loc):
+def test_validation_comes_before_the_service(me_api, method, path, body, loc):
     response = me_api.request(method, path, json=body)
     assert response.status_code == 422, response.text
     assert response.json()["detail"][0]["loc"][0] == loc
@@ -512,7 +472,7 @@ def test_validation_comes_before_the_guard(me_api, method, path, body, loc):
         ),
     ],
 )
-def test_a_client_reference_online_is_a_422_before_the_guard(me_api, path, body, loc):
+def test_a_client_reference_online_is_a_422_before_any_lookup(me_api, path, body, loc):
     response = me_api.post(path, json=body)
     assert response.status_code == 422, response.text
     assert response.json()["detail"][0]["loc"] == loc

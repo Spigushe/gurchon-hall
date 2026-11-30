@@ -124,7 +124,7 @@ describe("version 8 du schéma (lot Compte-rendu)", () => {
     const after = new VtesOfflineDb(name);
     try {
       await after.open();
-      expect(after.verno).toBe(8);
+      expect(after.verno).toBe(10);
       expect(await after.reportVersions.count()).toBe(0);
       expect(await after.deckVersions.count()).toBe(1);
       expect(await after.outbox.count()).toBe(1);

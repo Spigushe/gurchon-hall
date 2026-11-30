@@ -59,6 +59,7 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
     if (operation.type === "stock.upsert") return operation.data.quantity_owned ?? 0;
     if (operation.type === "deck_card.upsert") return operation.data.quantity;
     if (operation.type === "bundle.deposit") return operation.data.count ?? 1;
+    if (operation.type === "stock.transfer") return operation.data.quantity;
     return 0;
   });
   const [proxyQuantity, setProxyQuantity] = useState(() =>

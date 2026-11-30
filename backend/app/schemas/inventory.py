@@ -5,8 +5,8 @@ contrat, la ressource s'appelle `inventory`, comme dans le code et la base.
 « Non rangé » est le rangement réservé de chaque compte (`kind = "unsorted"`) :
 il existe toujours, ne se crée pas par l'API, ne se renomme pas, ne change ni de
 genre ni de symbole et ne se supprime pas ; seules ses notes se modifient. Ces
-règles d'état sont celles du service (409, étape B1) ; le schéma refuse
-seulement de *choisir* le genre réservé (422).
+règles d'état sont celles du service (409, `app.services.inventories`) ; le
+schéma refuse seulement de *choisir* le genre réservé (422).
 
 Le pictogramme et la couleur sont pris dans deux listes fermées
 (`InventoryIcon`, `InventoryColor`, arrêtées à A1) : le client en fait la

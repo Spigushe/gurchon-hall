@@ -5,6 +5,7 @@ import type { OutboxEntry } from "../../offline/core";
 import {
   useLocalDecks,
   useLocalGames,
+  useLocalInventories,
   useLocalPlayers,
   useLocalTournaments,
   useLocalVenues,
@@ -32,12 +33,17 @@ export function useOperationDescriber(entries: readonly Entry[]) {
   const venues = useLocalVenues();
   const tournaments = useLocalTournaments();
   const games = useLocalGames();
+  const inventories = useLocalInventories();
   const cardSets = useCardSetOptions();
 
   const cardIds = useMemo(() => {
     const ids = new Set<number>();
     for (const { operation } of entries) {
-      if (operation.type === "stock.upsert" || operation.type === "deck_card.upsert") {
+      if (
+        operation.type === "stock.upsert" ||
+        operation.type === "stock.transfer" ||
+        operation.type === "deck_card.upsert"
+      ) {
         ids.add(operation.data.card_id);
       } else if (operation.type === "stock.delete" || operation.type === "deck_card.delete") {
         ids.add(operation.card_id);
@@ -137,9 +143,18 @@ export function useOperationDescriber(entries: readonly Entry[]) {
           if (op && op.type === "game.create") return gameLabel(op.data).replace(/^P/, "p");
           return ref.game_id != null ? `partie n° ${ref.game_id}` : "partie introuvable localement (supprimée ?)";
         },
+        inventory: (ref) => {
+          const found = known(inventories, { id: ref.inventory_id, clientRef: ref.client_ref });
+          if (found) return `rangement ${quote(found.name)}`;
+          const op = refused("inventory.create", ref.client_ref);
+          if (op && op.type === "inventory.create") return `rangement ${quote(op.data.name)}`;
+          return ref.inventory_id != null
+            ? `rangement n° ${ref.inventory_id}`
+            : "rangement introuvable localement (supprimé ?)";
+        },
       };
       return describeOperation(operation, context);
     },
-    [cardNames, cardSets.byId, decks, entries, games, players, tournaments, venues],
+    [cardNames, cardSets.byId, decks, entries, games, inventories, players, tournaments, venues],
   );
 }

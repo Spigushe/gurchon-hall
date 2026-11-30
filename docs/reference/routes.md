@@ -17,8 +17,9 @@ facultative (`POST /deconnexion`, qui répond 204 même sans session valide) et
 **Lot 14, sur la branche `lot14-inventaires` (pas encore en production) : 77
 opérations sur 48 chemins**, soit 64 sous session. Les six opérations nouvelles
 (`/inventaires`, `/inventaires/{inventory_id}`, `POST /stock/transferts`) sont au
-contrat depuis l'étape A1 et rendent 501 jusqu'à l'étape B1 ; ce 501 n'est pas
-déclaré, comme au Lot 13.
+contrat depuis l'étape A1 et **servies depuis l'étape B1** ; seul `POST /sync` rend
+encore 501 pour tout ce qui touche aux rangements, jusqu'à l'étape B2 (ce 501
+n'est pas déclaré, comme au Lot 13).
 
 Colonnes :
 
@@ -90,12 +91,12 @@ coquille à sa place. Une route nouvelle sous un préfixe nouveau doit l'y ajout
 | PATCH | `/inventaires/{inventory_id}` | `updateInventory` | session | 200, 401, 403, 404, 409, 422 | Lot 14 |
 | DELETE | `/inventaires/{inventory_id}` | `deleteInventory` | session | 200, 401, 403, 404, 409, 422 | Lot 14 |
 
-Évolutions (Lot 14, étape A1) : les entrées portent `inventory_id` en lecture ;
+Évolutions (Lot 14, étapes A1 et B1) : les entrées portent `inventory_id` en lecture ;
 `GET /stock` accepte un filtre `inventory_id` et les trois routes par clé un
 paramètre de requête `inventory_id` facultatif, « Non rangé » par défaut ;
 `POST /stock` et `POST /bundles/{bundle_id}/stock` acceptent une `inventory`
-facultative. Tout rangement explicite rend 501 jusqu'à l'étape B1 ; une
-référence client en ligne rend 422 avant. `DELETE /inventaires/{inventory_id}`
+facultative. Un rangement inconnu ou d'un autre compte rend 404 ; une
+référence client en ligne rend 422 avant tout chargement. `DELETE /inventaires/{inventory_id}`
 rend 200 avec ce qu'il a versé dans « Non rangé », pas 204.
 
 ## Decks

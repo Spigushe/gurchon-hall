@@ -11,8 +11,7 @@ ne changent pas : le rangement est un paramètre de requête **facultatif**
 (`inventory_id`), « Non rangé » s'il est omis, si bien qu'un appel d'avant le
 lot vise toujours l'endroit où toute la collection se trouvait. `GET /stock`
 rend tous les rangements, chaque ligne portant le sien, et se filtre par
-`inventory_id`. **Étape A1** : un rangement explicite (paramètre, corps,
-transfert) rend 501 jusqu'à l'étape B1 (`app.routers.inventories`).
+`inventory_id`.
 """
 
 from typing import Annotated
@@ -32,7 +31,6 @@ from app.routers.common import (
     QueryId,
     no_content,
 )
-from app.routers.inventories import not_yet_delivered, refuse_inventory_until_b1
 from app.schemas.collection import (
     CardCopyCreate,
     CardCopyRead,
@@ -40,7 +38,7 @@ from app.schemas.collection import (
     StockTransfer,
     StockTransferResult,
 )
-from app.services import refs, stock
+from app.services import inventories, refs, stock
 
 router = APIRouter(
     prefix="/stock",
@@ -60,12 +58,6 @@ EntryInventory = Annotated[
         ),
     ),
 ]
-
-
-def _refuse_explicit_inventory(inventory_id: int | None) -> None:
-    """A1 : un rangement explicite attend l'étape B1."""
-    if inventory_id is not None:
-        raise not_yet_delivered("B1")
 
 
 @router.get(
@@ -102,10 +94,10 @@ def list_stock(
         ),
     ] = None,
 ):
-    _refuse_explicit_inventory(inventory_id)
     return stock.list_stock(
         db,
         user.id,
+        inventory_id=inventory_id,
         language_code=language_code,
         card_set_id=card_set_id,
         category=category,
@@ -131,8 +123,8 @@ def list_stock(
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
 def create_stock_entry(payload: CardCopyCreate, db: DbSession, user: CurrentUser):
-    refuse_inventory_until_b1(db, user.id, payload.inventory)
-    return stock.create_copy(db, user.id, payload)
+    inventory_id = inventories.resolve_ref(db, user.id, payload.inventory)
+    return stock.create_copy(db, user.id, inventory_id, payload)
 
 
 @router.post(
@@ -152,11 +144,25 @@ def create_stock_entry(payload: CardCopyCreate, db: DbSession, user: CurrentUser
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
 def transfer_stock(payload: StockTransfer, db: DbSession, user: CurrentUser):
-    # Les deux désignations d'abord (422 pour une référence client), puis 501.
-    designations = {"source": payload.source, "destination": payload.destination}
-    for field, ref in designations.items():
-        refs.inventory_id_of(db, user.id, ref, loc=("body", field))
-    raise not_yet_delivered("B1")
+    # Les deux désignations d'abord (422 pour une référence client) ; le service
+    # vérifie ensuite que les rangements sont au compte (404).
+    source_id = refs.inventory_id_of(
+        db, user.id, payload.source, loc=("body", "source")
+    )
+    destination_id = refs.inventory_id_of(
+        db, user.id, payload.destination, loc=("body", "destination")
+    )
+    source, destination = stock.transfer(
+        db,
+        user.id,
+        source_id,
+        destination_id,
+        payload.card_id,
+        payload.language_code,
+        payload.card_set_id,
+        payload.quantity,
+    )
+    return StockTransferResult(source=source, destination=destination)
 
 
 @router.get(
@@ -174,8 +180,10 @@ def get_stock_entry(
     user: CurrentUser,
     inventory_id: EntryInventory = None,
 ):
-    _refuse_explicit_inventory(inventory_id)
-    return stock.get_copy(db, user.id, card_id, language_code, card_set_id)
+    inventory_id = inventories.resolve_read_id(db, user.id, inventory_id)
+    return stock.get_copy(
+        db, user.id, inventory_id, card_id, language_code, card_set_id
+    )
 
 
 @router.patch(
@@ -198,8 +206,10 @@ def update_stock_entry(
     user: CurrentUser,
     inventory_id: EntryInventory = None,
 ):
-    _refuse_explicit_inventory(inventory_id)
-    return stock.update_copy(db, user.id, card_id, language_code, card_set_id, payload)
+    inventory_id = inventories.resolve_read_id(db, user.id, inventory_id)
+    return stock.update_copy(
+        db, user.id, inventory_id, card_id, language_code, card_set_id, payload
+    )
 
 
 @router.delete(
@@ -224,6 +234,6 @@ def delete_stock_entry(
     response: Response,
     inventory_id: EntryInventory = None,
 ):
-    _refuse_explicit_inventory(inventory_id)
-    stock.delete_copy(db, user.id, card_id, language_code, card_set_id)
+    inventory_id = inventories.resolve_read_id(db, user.id, inventory_id)
+    stock.delete_copy(db, user.id, inventory_id, card_id, language_code, card_set_id)
     return no_content(response)

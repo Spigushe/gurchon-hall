@@ -5,6 +5,8 @@ import { isPlayCorrectable } from "./playCorrection";
 export function isCorrectable(operation: VtesOperation): boolean {
   switch (operation.type) {
     case "stock.upsert":
+    case "stock.delete": // Lot 14 : rangement visé supprimé entre-temps (`not_found`)
+    case "stock.transfer":
     case "deck_card.upsert":
     case "deck.create":
     case "bundle.deposit":

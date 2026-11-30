@@ -16,6 +16,7 @@ import type {
   LocalDeck,
   LocalDeckCard,
   LocalGame,
+  LocalInventory,
   LocalPlayer,
   LocalStockEntry,
   LocalTournament,
@@ -37,9 +38,12 @@ import {
   readDecks,
   readGame,
   readGames,
+  readInventories,
+  readInventory,
   readPlayer,
   readPlayers,
   readStock,
+  readStockLines,
   readTournament,
   readTournaments,
   readVenue,
@@ -52,10 +56,12 @@ import {
   type DeckQuery,
   type GameQuery,
   type PlayerQuery,
+  type StockLineQuery,
   type StockQuery,
   type TournamentQuery,
 } from "./reads";
-import type { DeckKey, ResourceKey } from "./types";
+import type { LocalStockLine } from "./stockLines";
+import type { DeckKey, InventoryKey, ResourceKey } from "./types";
 
 // Lectures. `undefined` tant que la première lecture n'a pas abouti ; ensuite
 // la valeur se remet à jour toute seule dès que la base ou la file change.
@@ -64,12 +70,40 @@ import type { DeckKey, ResourceKey } from "./types";
 
 export function useLocalStock(query: StockQuery = {}): LocalStockEntry[] | undefined {
   const { db } = useVtesOffline();
+  const { q, languageCode, cardSetId, category, inventory } = query;
+  const querier = useCallback(
+    () => readStock(db, { q, languageCode, cardSetId, category, inventory }),
+    [db, q, languageCode, cardSetId, category, inventory],
+  );
+  return useLiveQuery(querier);
+}
+
+/**
+ * La Collection par ligne carte × langue × extension (Lot 14) : total possédé et
+ * zones (rangements et decks), file comprise. Voir `projectStockLines`.
+ */
+export function useLocalStockLines(query: StockLineQuery = {}): LocalStockLine[] | undefined {
+  const { db } = useVtesOffline();
   const { q, languageCode, cardSetId, category } = query;
   const querier = useCallback(
-    () => readStock(db, { q, languageCode, cardSetId, category }),
+    () => readStockLines(db, { q, languageCode, cardSetId, category }),
     [db, q, languageCode, cardSetId, category],
   );
   return useLiveQuery(querier);
+}
+
+/** Les rangements, « Non rangé » en tête, compteurs recalculés sur la file (Lot 14). */
+export function useLocalInventories(): LocalInventory[] | undefined {
+  const { db } = useVtesOffline();
+  const querier = useCallback(() => readInventories(db), [db]);
+  return useLiveQuery(querier);
+}
+
+/** Un rangement par sa clé (canonique ou alias), avec la distinction `undefined` / `null` des decks. */
+export function useLocalInventory(key: InventoryKey): LocalInventory | null | undefined {
+  const { db } = useVtesOffline();
+  const read = useCallback((k: ResourceKey) => readInventory(db, k), [db]);
+  return useByKey(read, key);
 }
 
 export function useLocalDecks(query: DeckQuery = {}): LocalDeck[] | undefined {
@@ -140,7 +174,7 @@ export function useCardSearchStatus(deckKey?: DeckKey | null): CardSearchStatus 
 export function useCardUsage(cardId: number | null): CardUsage | undefined {
   const { db } = useVtesOffline();
   const querier = useCallback(
-    async () => (cardId === null ? { copies: [], decks: [] } : readCardUsage(db, cardId)),
+    async () => (cardId === null ? { copies: [], unsortedCopies: [], decks: [] } : readCardUsage(db, cardId)),
     [db, cardId],
   );
   return useLiveQuery(querier);

@@ -39,6 +39,7 @@ from tests.helpers import (
     make_copy,
     make_deck,
     make_printing,
+    unsorted_inventory_id,
 )
 
 EMAIL = "export@example.com"
@@ -60,15 +61,12 @@ EXPORTED_TABLES = {
     "tournament_deck_version",
     "deck_share",  # Lot 13, A5 : sans le jeton
     "tournament_report",  # lot Compte-rendu, A7 : sans le jeton
+    "inventory",  # Lot 14, A9 : les rangements et le rangement de chaque entrée
 }
 EXCLUDED_TABLES = {
     "auth_session",  # les sessions : un secret, pas une donnée de l'utilisateur
     "sync_operation",  # le journal : technique, volumineux, sans valeur lisible
 }
-# Table privée du Lot 14, au modèle depuis l'étape A1 et exportée à B1 (A9 de
-# `docs/lots/14-inventaires/plan.md`) : à verser dans `EXPORTED_TABLES` à ce
-# moment, avec le rangement de chaque entrée de collection.
-PENDING_EXPORT_TABLES = {"inventory"}
 # Tables privées sans `user_id`, lues à travers leur deck (ou leur lien, Lot 13).
 EXPORTED_THROUGH_DECK = {
     "deleted_deck_card",
@@ -81,6 +79,7 @@ EXPORTED_THROUGH_DECK = {
 def _account(db, email, username):
     account = make_account(db, email=email, username=username)
     players.get_or_create_me(db, account.id, account.username)
+    unsorted_inventory_id(db, account.id)
     db.commit()
     return account
 
@@ -232,7 +231,7 @@ def test_the_file_name_takes_the_utc_day_of_the_export():
 def test_an_empty_account_exports_its_account_and_its_me(me_api, account):
     body = _export(me_api)
 
-    assert body["format_version"] == 3
+    assert body["format_version"] == 4
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z", body["exported_at"])
     assert body["account"] == {
         "email": EMAIL,
@@ -246,6 +245,17 @@ def test_an_empty_account_exports_its_account_and_its_me(me_api, account):
     ]
     for key in ("collection", "decks", "venues", "tournaments", "games"):
         assert body[key] == []
+    # Lot 14 : « Non rangé » existe dès le compte, sans pictogramme ni couleur.
+    assert body["inventories"] == [
+        {
+            "name": "Non rangé",
+            "kind": "unsorted",
+            "icon": None,
+            "color": None,
+            "notes": None,
+            "created_at": body["inventories"][0]["created_at"],
+        }
+    ]
 
 
 def test_the_export_requires_a_session(api):
@@ -264,6 +274,7 @@ def test_the_collection_names_cards_by_vekn_id_and_sets_by_abbreviation(
 
     assert collection == [
         {
+            "inventory": "Non rangé",
             "vekn_id": catalog["bleed"].vekn_id,
             "card_name": "Govern the Unaligned",
             "language_code": "FR",
@@ -272,6 +283,7 @@ def test_the_collection_names_cards_by_vekn_id_and_sets_by_abbreviation(
             "notes": None,
         },
         {
+            "inventory": "Non rangé",
             "vekn_id": catalog["theo"].vekn_id,
             "card_name": "Theo Bell",
             "language_code": "EN",
@@ -485,7 +497,7 @@ def test_every_private_table_is_exported_or_excluded_on_purpose():
     with_owner = {
         table.name for table in Base.metadata.sorted_tables if "user_id" in table.c
     }
-    assert with_owner == EXPORTED_TABLES | EXCLUDED_TABLES | PENDING_EXPORT_TABLES, (
+    assert with_owner == EXPORTED_TABLES | EXCLUDED_TABLES, (
         "Une table privée a été ajoutée ou retirée : l'exporter dans "
         "app/services/account_export.py, ou l'exclure par décision écrite "
         "(docs/lots/12-consolidation/plan.md, A4), puis mettre ce test à jour."

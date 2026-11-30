@@ -13,8 +13,18 @@ import {
   type Projection,
   type Snapshot,
 } from "./overlay";
+import { INVENTORY_KIND_ORDER } from "./inventories";
+import type { LocalInventory } from "./overlayInventory";
 import { bindingsOfKind } from "./references";
-import { parseDeckKey, type CardCategory, type DeckKey, type ResourceKey, type VtesOperation } from "./types";
+import { projectStockLines, type LocalStockLine } from "./stockLines";
+import {
+  parseDeckKey,
+  type CardCategory,
+  type DeckKey,
+  type InventoryKey,
+  type ResourceKey,
+  type VtesOperation,
+} from "./types";
 
 /**
  * Lectures locales : ce que l'UI affiche, en ligne comme hors ligne, sans
@@ -32,6 +42,7 @@ export async function readProjection(db: VtesOfflineDb): Promise<Projection> {
     "r",
     [
       db.stock,
+      db.inventories,
       db.decks,
       db.deckCards,
       db.cards,
@@ -44,9 +55,22 @@ export async function readProjection(db: VtesOfflineDb): Promise<Projection> {
       db.settled,
     ],
     async () => {
-      const [stock, decks, deckCards, cards, players, venues, tournaments, games, refs, queued, settled] =
-        await Promise.all([
+      const [
+        stock,
+        inventories,
+        decks,
+        deckCards,
+        cards,
+        players,
+        venues,
+        tournaments,
+        games,
+        refs,
+        queued,
+        settled,
+      ] = await Promise.all([
           db.stock.toArray(),
+          db.inventories.toArray(),
           db.decks.toArray(),
           db.deckCards.toArray(),
           db.cards.toArray(),
@@ -60,6 +84,7 @@ export async function readProjection(db: VtesOfflineDb): Promise<Projection> {
         ]);
       const snapshot: Snapshot = {
         stock,
+        inventories,
         decks,
         deckCards,
         cards,
@@ -97,22 +122,38 @@ export interface StockQuery {
   /** Extension de l'impression (Lot 4), comme le filtre `card_set_id` de `GET /stock`. */
   cardSetId?: number;
   category?: CardCategory;
+  /**
+   * Rangement des entrées lues (Lot 14) : « Non rangé » par défaut, `"all"` pour
+   * les entrées de tous les rangements (plusieurs par carte × langue ×
+   * extension). La ligne regroupée de la Collection se lit par `readStockLines`.
+   */
+  inventory?: InventoryKey | "all";
 }
+
+const matchesStock = (
+  entry: { cardName: string | null; languageCode: string; cardSetId: number; category: CardCategory | null },
+  query: StockQuery,
+  needle: string,
+  language?: string,
+) =>
+  (!needle || (foldText(entry.cardName) ?? "").includes(needle)) &&
+  (!language || entry.languageCode === language) &&
+  (query.cardSetId === undefined || entry.cardSetId === query.cardSetId) &&
+  (!query.category || entry.category === query.category);
 
 export async function readStock(
   db: VtesOfflineDb,
   query: StockQuery = {},
 ): Promise<LocalStockEntry[]> {
-  const { stock } = await readProjection(db);
+  const { stock, unsortedKey } = await readProjection(db);
   const needle = query.q ? foldText(query.q) : "";
   const language = query.languageCode?.trim().toUpperCase();
+  const inventory = query.inventory ?? unsortedKey;
   return stock
     .filter(
       (entry) =>
-        (!needle || (foldText(entry.cardName) ?? "").includes(needle)) &&
-        (!language || entry.languageCode === language) &&
-        (query.cardSetId === undefined || entry.cardSetId === query.cardSetId) &&
-        (!query.category || entry.category === query.category),
+        (inventory === "all" || entry.inventoryKey === inventory) &&
+        matchesStock(entry, query, needle, language),
     )
     .sort(
       (a, b) =>
@@ -121,6 +162,44 @@ export async function readStock(
         a.cardId - b.cardId ||
         a.cardSetId - b.cardSetId,
     );
+}
+
+/** Filtres de la Collection par ligne : ceux de `GET /stock`, sans rangement (voir `LocalStockLine.zones`). */
+export type StockLineQuery = Pick<StockQuery, "q" | "languageCode" | "cardSetId" | "category">;
+
+/**
+ * La Collection par ligne carte × langue × extension (Lot 14, A10) : total
+ * possédé et répartition en zones, file comprise. Le filtre par rangement et par
+ * type de carte se fait sur le résultat (les zones, et le miroir du catalogue).
+ */
+export async function readStockLines(
+  db: VtesOfflineDb,
+  query: StockLineQuery = {},
+): Promise<LocalStockLine[]> {
+  const projection = await readProjection(db);
+  const needle = query.q ? foldText(query.q) : "";
+  const language = query.languageCode?.trim().toUpperCase();
+  return projectStockLines(projection).filter((line) => matchesStock(line, query, needle, language));
+}
+
+/** Les rangements, file comprise : « Non rangé » en tête, puis les genres dans l'ordre, puis le nom. */
+export async function readInventories(db: VtesOfflineDb): Promise<LocalInventory[]> {
+  const { inventories } = await readProjection(db);
+  return inventories.sort(
+    (a, b) =>
+      INVENTORY_KIND_ORDER[a.kind] - INVENTORY_KIND_ORDER[b.kind] ||
+      compareFolded(a.name, b.name) ||
+      compare(a.key, b.key),
+  );
+}
+
+/** Un rangement par sa clé canonique ou par un alias (`id:<n>` / `ref:<uuid>`) ; `undefined` s'il n'existe pas. */
+export async function readInventory(
+  db: VtesOfflineDb,
+  key: InventoryKey,
+): Promise<LocalInventory | undefined> {
+  const { inventories } = await readProjection(db);
+  return findByKey(inventories, key);
 }
 
 export type DeckListState = "active" | "archived" | "all";
@@ -246,19 +325,49 @@ export async function readCardSearchStatus(db: VtesOfflineDb, deckKey?: DeckKey 
   };
 }
 
+/** Exemplaires d'une carte pour une langue et une extension, réunis sur les rangements. */
+export interface CardCopyTotal {
+  languageCode: string;
+  cardSetId: number;
+  quantityOwned: number;
+}
+
 /** Ce que la fiche d'une carte montre de la collection et des decks (Chercher, D1c). */
 export interface CardUsage {
-  /** Entrées de collection de la carte qui ont au moins un exemplaire, langue puis extension. */
-  copies: LocalStockEntry[];
+  /**
+   * Exemplaires de la carte, langue puis extension, **tous rangements réunis**
+   * (au moins un exemplaire) : ce que « Mes exemplaires » affiche.
+   */
+  copies: CardCopyTotal[];
+  /**
+   * Les mêmes, dans « Non rangé » seul : la base de l'état complet qu'écrit un
+   * `stock.upsert` sans rangement (ajout depuis Chercher).
+   */
+  unsortedCopies: CardCopyTotal[];
   /** Decks vivants qui jouent la carte, avec leurs exemplaires (proxies compris), par nom. */
   decks: Array<{ deck: LocalDeck; quantity: number }>;
 }
 
-export async function readCardUsage(db: VtesOfflineDb, cardId: number): Promise<CardUsage> {
-  const { stock, decks, deckCards } = await readProjection(db);
-  const copies = stock
-    .filter((entry) => entry.cardId === cardId && entry.quantityOwned > 0)
+function copyTotals(entries: readonly LocalStockEntry[]): CardCopyTotal[] {
+  const totals = new Map<string, CardCopyTotal>();
+  for (const entry of entries) {
+    const key = `${entry.languageCode}|${entry.cardSetId}`;
+    const total = totals.get(key) ?? {
+      languageCode: entry.languageCode,
+      cardSetId: entry.cardSetId,
+      quantityOwned: 0,
+    };
+    total.quantityOwned += entry.quantityOwned;
+    totals.set(key, total);
+  }
+  return [...totals.values()]
+    .filter((total) => total.quantityOwned > 0)
     .sort((a, b) => compare(a.languageCode, b.languageCode) || a.cardSetId - b.cardSetId);
+}
+
+export async function readCardUsage(db: VtesOfflineDb, cardId: number): Promise<CardUsage> {
+  const { stock, decks, deckCards, unsortedKey } = await readProjection(db);
+  const entries = stock.filter((entry) => entry.cardId === cardId);
   const playing = decks
     .map((deck) => ({
       deck,
@@ -268,7 +377,11 @@ export async function readCardUsage(db: VtesOfflineDb, cardId: number): Promise<
     }))
     .filter((usage) => usage.quantity > 0)
     .sort((a, b) => compareFolded(a.deck.name, b.deck.name));
-  return { copies, decks: playing };
+  return {
+    copies: copyTotals(entries),
+    unsortedCopies: copyTotals(entries.filter((entry) => entry.inventoryKey === unsortedKey)),
+    decks: playing,
+  };
 }
 
 /** Où en est le miroir du catalogue (lot Chercher). */

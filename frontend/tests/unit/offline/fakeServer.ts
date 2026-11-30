@@ -26,6 +26,9 @@ import { legacyListItem, searchItem, type CardSearchItem } from "./fixtures/synt
 
 export const CARD_SET_ID = 9;
 
+/** Le « Non rangé » du compte factice (Lot 14) : le seul rangement, identifiant 1. */
+export const UNSORTED_ID = 1;
+
 export const CARD_SETS = [
   { id: CARD_SET_ID, abbrev: "TEST", full_name: "Extension de test", release_date: "2020-01-01", company: null, is_placeholder: false },
 ] as const;
@@ -150,6 +153,8 @@ export interface FakeServer {
       proxy_quantity: number;
     }>;
     languages: string[];
+    /** `GET /inventaires` (Lot 14) : « Non rangé » seul, les tests y ajoutent leurs rangements. */
+    inventories: Json[];
     players: FakePlayer[];
     venues: FakeVenue[];
     tournaments: FakeTournament[];
@@ -224,6 +229,21 @@ export function createFakeServer(): FakeServer {
     decks: [],
     deckCards: [],
     languages: ["EN", "FR", "ES", "XX"],
+    inventories: [
+      {
+        id: UNSORTED_ID,
+        name: "Non rangé",
+        kind: "unsorted",
+        icon: null,
+        color: null,
+        notes: null,
+        entry_count: 0,
+        copy_count: 0,
+        deck_count: 0,
+        created_at: "2026-11-01T00:00:00Z",
+        updated_at: "2026-11-01T00:00:00Z",
+      },
+    ],
     players: [{ id: 1, name: "Moi", is_me: true }],
     venues: [],
     tournaments: [],
@@ -648,6 +668,30 @@ export function createFakeServer(): FakeServer {
         });
         return ok({ kind: "bundle", bundle_id: op.bundle_id });
       }
+      case "inventory.create": {
+        // Upsert par nom (casse et accents ignorés), comme le serveur ; « Non rangé » est refusé.
+        const name = String(data.name);
+        const existing = state.inventories.find((row) => fold(String(row.name)) === fold(name));
+        if (existing?.kind === "unsorted") return refuse("conflict", "Nom réservé à « Non rangé ».");
+        const id = (existing?.id as number | undefined) ?? Math.max(...state.inventories.map((row) => row.id as number)) + 1;
+        if (!existing) {
+          state.inventories.push({
+            id,
+            name,
+            kind: data.kind,
+            icon: data.icon ?? "notebook",
+            color: data.color ?? "violet",
+            notes: data.notes ?? null,
+            entry_count: 0,
+            copy_count: 0,
+            deck_count: 0,
+            created_at: "2026-11-30T00:00:00Z",
+            updated_at: "2026-11-30T00:00:00Z",
+          });
+        }
+        if (typeof op.client_ref === "string") bound.set(op.client_ref, { kind: "inventory", id });
+        return ok({ kind: "inventory", inventory_id: id });
+      }
       case "player.create":
       case "venue.create":
       case "tournament.create":
@@ -756,13 +800,20 @@ export function createFakeServer(): FakeServer {
         return json(state.languages.map((code, i) => ({ code, label: code, sort_order: i })));
       }
       if (url.pathname === "/extensions") return json(CARD_SETS);
+      if (url.pathname === "/inventaires") return json(state.inventories);
       if (url.pathname === "/cartes") {
         if (next.catalogGate) await next.catalogGate;
         return json(page(state.legacyCatalog ? state.catalog.map(legacyListItem) : state.catalog));
       }
       if (url.pathname === "/stock") {
         return json(
-          page([...state.stock.values()].map((entry) => ({ ...entry, card: cardSummary(entry.card_id) }))),
+          page(
+            [...state.stock.values()].map((entry) => ({
+              inventory_id: UNSORTED_ID,
+              ...entry,
+              card: cardSummary(entry.card_id),
+            })),
+          ),
         );
       }
       const summaryOf = (game: FakeGame): Json => {

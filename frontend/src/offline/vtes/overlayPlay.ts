@@ -215,7 +215,7 @@ export interface DeckLookup {
  * Registre d'un genre de ressource : les ressources par clé canonique, et les
  * tables de passage identifiant -> clé et référence -> clé.
  */
-class Registry<T extends LocalResource> {
+export class Registry<T extends LocalResource> {
   readonly items = new Map<ResourceKey, T>();
   private readonly keyById = new Map<number, ResourceKey>();
   private readonly keyByRef = new Map<string, ResourceKey>();

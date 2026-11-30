@@ -1067,10 +1067,10 @@ export interface components {
         AccountExport: {
             /**
              * Format Version
-             * @description Version de la forme du fichier ; change si un champ est retiré ou renommé, pas quand un champ s'ajoute. 2 depuis l'ajout des liens publics (`shares`), 3 depuis celui des comptes-rendus (`tournament_reports`) ; les formes antérieures restent décrites, sans ces champs.
+             * @description Version de la forme du fichier ; change si un champ est retiré ou renommé, pas quand un champ s'ajoute. 2 depuis l'ajout des liens publics (`shares`), 3 depuis celui des comptes-rendus (`tournament_reports`), 4 depuis les rangements (`inventories`, `collection[].inventory`) ; les formes antérieures restent décrites, sans ces champs.
              * @enum {integer}
              */
-            format_version: 1 | 2 | 3;
+            format_version: 1 | 2 | 3 | 4;
             /**
              * Exported At
              * Format: date-time
@@ -1083,6 +1083,11 @@ export interface components {
              */
             schema_revision: string;
             account: components["schemas"]["ExportedAccount"];
+            /**
+             * Inventories
+             * @default []
+             */
+            inventories: components["schemas"]["ExportedInventory"][];
             /**
              * Collection
              * @default []
@@ -2595,9 +2600,14 @@ export interface components {
         };
         /**
          * ExportedCollectionEntry
-         * @description Une entrée de collection : carte × langue × extension.
+         * @description Une entrée de collection : rangement × carte × langue × extension.
          */
         ExportedCollectionEntry: {
+            /**
+             * Inventory
+             * @description Nom du rangement de l'entrée (Lot 14, forme 4), unique par compte : il désigne un élément d'`inventories`.
+             */
+            inventory: string;
             /**
              * Vekn Id
              * @description Identifiant VEKN de la carte, stable d'une base à l'autre.
@@ -2834,6 +2844,24 @@ export interface components {
              * @default []
              */
             participations: components["schemas"]["ExportedParticipation"][];
+        };
+        /**
+         * ExportedInventory
+         * @description Un rangement de la collection (Lot 14), « Non rangé » compris.
+         */
+        ExportedInventory: {
+            /** Name */
+            name: string;
+            kind: components["schemas"]["InventoryKind"];
+            icon: components["schemas"]["InventoryIcon"] | null;
+            color: components["schemas"]["InventoryColor"] | null;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * ExportedParticipation

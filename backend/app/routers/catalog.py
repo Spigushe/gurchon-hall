@@ -29,7 +29,6 @@ from app.routers.common import (
     QueryId,
     require_role,
 )
-from app.routers.inventories import refuse_inventory_until_b1
 from app.schemas.catalog import BundleContentRead, CardRead, CardSearchItem
 from app.schemas.collection import BundleDeposit, CardCopyRead
 from app.schemas.reference import (
@@ -38,7 +37,7 @@ from app.schemas.reference import (
     LanguageCreate,
     LanguageRead,
 )
-from app.services import catalog, stock
+from app.services import catalog, inventories, stock
 
 router = APIRouter(tags=["catalogue"])
 
@@ -177,8 +176,8 @@ def get_bundle(bundle_id: PathId, db: DbSession):
 def deposit_bundle(
     bundle_id: PathId, payload: BundleDeposit, db: DbSession, user: CurrentUser
 ):
-    refuse_inventory_until_b1(db, user.id, payload.inventory)
-    return stock.deposit_bundle(db, user.id, bundle_id, payload)
+    inventory_id = inventories.resolve_ref(db, user.id, payload.inventory)
+    return stock.deposit_bundle(db, user.id, inventory_id, bundle_id, payload)
 
 
 @router.get(

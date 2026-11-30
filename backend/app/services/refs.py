@@ -267,8 +267,8 @@ def inventory_id_of(
 
     Une `client_ref` en ligne est refusée (422), comme pour les autres genres ;
     par `/sync`, elle se résout au journal. L'appartenance au compte n'est pas
-    vérifiée ici : le chargement du rangement, qui rend 404 pour celui d'un
-    autre compte, vient avec le service des rangements (B1).
+    vérifiée ici : `app.services.inventories.load` la vérifie (404 pour le
+    rangement d'un autre compte), et `resolve_ref` enchaîne les deux.
     """
     return _id_of(
         db,

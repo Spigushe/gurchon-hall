@@ -13,8 +13,9 @@ affiche comme des zones calculées, sans rien déplacer en base (P4).
 ensuite (`app.services.auth.create_account`), il reçoit toute carte sans
 rangement, et tous les decks y puisent au Lot 14. Il ne se renomme pas, ne
 change ni de genre ni de symbole et ne se supprime pas ; seules ses notes se
-modifient (règles du service, B1). Un index unique partiel garantit qu'il n'y
-en a qu'un par compte, sur le patron du « Moi » (`ux_player_is_me`).
+modifient (règles du service, `app.services.inventories`). Un index unique
+partiel garantit qu'il n'y en a qu'un par compte, sur le patron du « Moi »
+(`ux_player_is_me`).
 
 Ce que la base garantit :
 

@@ -611,6 +611,7 @@ def _check_allocation(
     allocated = stock.allocated_real(
         db,
         user_id,
+        deck.inventory_id,
         card_id,
         language_code,
         card_set_id,

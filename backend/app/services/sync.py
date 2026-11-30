@@ -158,13 +158,14 @@ def _execute(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
             inventory_id = inventories.unsorted_id(db, user_id)
             copy_key = (user_id, inventory_id, data.card_id, code, data.card_set_id)
             if db.get(CardCopy, copy_key) is None:
-                stock.create_copy(db, user_id, data)
+                stock.create_copy(db, user_id, inventory_id, data)
             else:
                 # L'état complet voulu : les champs omis valent leur défaut, ils
                 # ne conservent pas ce que le serveur avait.
                 stock.update_copy(
                     db,
                     user_id,
+                    inventory_id,
                     data.card_id,
                     code,
                     data.card_set_id,
@@ -184,7 +185,8 @@ def _execute(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
             card_id=card_id, language_code=language_code, card_set_id=card_set_id
         ):
             code = catalog.normalize_language_code(language_code)
-            stock.delete_copy(db, user_id, card_id, code, card_set_id)
+            inventory_id = inventories.unsorted_id(db, user_id)  # B2 : la référence
+            stock.delete_copy(db, user_id, inventory_id, card_id, code, card_set_id)
             return Touched(
                 SyncResourceKind.CARD_COPY,
                 card_id=card_id,
@@ -256,7 +258,8 @@ def _execute(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
             )
 
         case BundleDepositOperation(bundle_id=bundle_id, data=data):
-            stock.deposit_bundle(db, user_id, bundle_id, data)
+            inventory_id = inventories.unsorted_id(db, user_id)  # B2 : la référence
+            stock.deposit_bundle(db, user_id, inventory_id, bundle_id, data)
             return Touched(
                 SyncResourceKind.BUNDLE,
                 bundle_id=bundle_id,

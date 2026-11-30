@@ -97,7 +97,7 @@ class CardCopy(Base):
     composite (`inventory_id`, `user_id`) vers `inventory` interdit de ranger
     une entrée dans le rangement d'un autre compte ; sans `ondelete` : la
     suppression d'un rangement verse d'abord ses entrées dans « Non rangé »
-    (P6, service de l'étape B1).
+    (P6, `app.services.inventories.delete_inventory`).
 
     La clé étrangère composite vers `card_printing` (`card_id`, `card_set_id`),
     adossée à l'unicité `uq_card_printing_card_id_card_set_id`, fait refuser

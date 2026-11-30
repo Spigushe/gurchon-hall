@@ -723,7 +723,7 @@ def test_the_export_carries_the_reports_but_never_their_token(shared):
     response = shared.api.get("/moi/export")
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["format_version"] == 3
+    assert body["format_version"] == 4
     assert shared.token not in response.text
     (report,) = body["tournament_reports"]
     assert report["tournament_id"] == shared.tournament
@@ -737,7 +737,7 @@ def test_the_export_carries_the_reports_but_never_their_token(shared):
 def test_the_export_carries_an_excluded_my_notes_setting(shared):
     _update(shared, shared.tournament, include_my_notes=False)
     body = shared.api.get("/moi/export").json()
-    assert body["format_version"] == 3  # champ ajouté : la forme ne change pas
+    assert body["format_version"] == 4  # champ ajouté : la forme ne change pas
     (report,) = body["tournament_reports"]
     assert report["include_my_notes"] is False
 
