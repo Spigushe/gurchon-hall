@@ -13,9 +13,8 @@ Ce que ce fichier fige (A1, A2, A3, A6, A7) :
   pictogrammes et de couleurs, désignation exacte, transfert vers soi-même) ;
 * les quatre types `/sync` joints à l'union, `SyncResourceRef.inventory_id`, et
   une opération d'avant le lot dont l'empreinte ne change pas ;
-* les gardes provisoires : le 501 de `/sync` avant toute écriture pour un lot
-  qui désigne un rangement, à retirer à B2 avec son test (celui des routes en
-  ligne est retiré depuis B1, les routes sont servies : `test_lot14_inventories.py`) ;
+* les gardes provisoires sont retirées (routes en ligne à B1, `/sync` à B2) :
+  `test_lot14_inventories.py` et `test_lot14_sync.py` éprouvent ce qui est servi ;
 * « Non rangé » posé par l'inscription et par les chemins existants (stock,
   versement, decks, `/sync`), si bien que tout ce qui existait continue de
   marcher.
@@ -27,7 +26,7 @@ from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.main import app
 from app.models import (
@@ -415,9 +414,7 @@ def test_the_journal_accepts_the_lot14_types_and_kind():
     assert "inventory_id" in SyncOperation.__table__.c
 
 
-# --- Gardes provisoires de `/sync` (à retirer à B2) ---------------------------------
-
-NOT_DELIVERED_B2 = {"detail": "Rangements pas encore livrés (Lot 14, étape B2)."}
+# --- Validation avant le service -----------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -484,50 +481,6 @@ def _sync(operation: dict) -> dict:
             {"operation_id": str(uuid4()), "recorded_at": RECORDED_AT} | operation
         ]
     }
-
-
-@pytest.mark.parametrize(
-    "operation",
-    [
-        {
-            "type": "inventory.create",
-            "client_ref": "classeur",
-            "data": {"name": "Échanges", "kind": "binder"},
-        },
-        {"type": "inventory.update", "inventory": {"inventory_id": 1}, "data": {}},
-        {"type": "inventory.delete", "inventory": {"client_ref": "classeur"}},
-        {"type": "stock.transfer", "data": _transfer()},
-        {
-            "type": "stock.upsert",
-            "data": {
-                "card_id": 1,
-                "language_code": "EN",
-                "card_set_id": 1,
-                "inventory": {"inventory_id": 1},
-            },
-        },
-        {
-            "type": "stock.delete",
-            "card_id": 1,
-            "language_code": "EN",
-            "card_set_id": 1,
-            "inventory": {"client_ref": "classeur"},
-        },
-        {
-            "type": "bundle.deposit",
-            "bundle_id": 1,
-            "data": {"language_code": "EN", "inventory": {"inventory_id": 1}},
-        },
-    ],
-    ids=lambda op: op["type"],
-)
-def test_sync_is_not_delivered_yet_for_inventories_and_writes_nothing(
-    me_api, db, operation
-):
-    response = me_api.post("/sync", json=_sync(operation))
-    assert response.status_code == 501, response.text
-    assert response.json() == NOT_DELIVERED_B2
-    assert db.scalar(select(func.count()).select_from(SyncOperation)) == 0
 
 
 # --- « Non rangé » sous les chemins existants --------------------------------

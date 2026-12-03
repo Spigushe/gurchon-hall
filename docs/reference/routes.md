@@ -17,9 +17,8 @@ facultative (`POST /deconnexion`, qui répond 204 même sans session valide) et
 **Lot 14, sur la branche `lot14-inventaires` (pas encore en production) : 77
 opérations sur 48 chemins**, soit 64 sous session. Les six opérations nouvelles
 (`/inventaires`, `/inventaires/{inventory_id}`, `POST /stock/transferts`) sont au
-contrat depuis l'étape A1 et **servies depuis l'étape B1** ; seul `POST /sync` rend
-encore 501 pour tout ce qui touche aux rangements, jusqu'à l'étape B2 (ce 501
-n'est pas déclaré, comme au Lot 13).
+contrat depuis l'étape A1 et **servies depuis l'étape B1** ; `POST /sync` rejoue les
+rangements depuis l'étape B2.
 
 Colonnes :
 
@@ -150,10 +149,9 @@ rend 200 avec ce qu'il a versé dans « Non rangé », pas 204.
 | --- | --- | --- | --- | --- | --- |
 | POST | `/sync` | `syncOperations` | session | 200, 401, 403, 422, 503 | Lot 3 |
 
-Évolutions (Lot 14, étape A1) : quatre types de plus au contrat
+Évolutions (Lot 14) : quatre types de plus au contrat
 (`inventory.create`, `inventory.update`, `inventory.delete`, `stock.transfer`),
-24 en tout ; un lot qui en contient un ou qui désigne un rangement rend 501, sans
-rien appliquer, jusqu'à l'étape B2 ([sync.md](sync.md), « Lot 14 »).
+24 en tout, appliqués depuis l'étape B2 ([sync.md](sync.md), « Lot 14 »).
 
 ## VDB
 

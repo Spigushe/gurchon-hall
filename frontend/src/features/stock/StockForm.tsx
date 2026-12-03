@@ -8,7 +8,7 @@ import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { CATEGORY_LABELS, cardLabel, cardSetLabel, plural } from "../../labels";
 import { useConnectivity } from "../../offline/react";
-import { useVtesOffline, type CardRow, type LocalStockEntry } from "../../offline/vtes";
+import { useVtesOffline, type CardRow, type InventoryKey, type LocalStockEntry } from "../../offline/vtes";
 import { CardPicker } from "../catalog/CardPicker";
 import { ChosenCardImage } from "../catalog/ChosenCardImage";
 import { useCardSetOptions } from "./useCardSetOptions";
@@ -26,6 +26,23 @@ interface Chosen {
   latestCardSetId: number;
   /** Image générique de la carte (miroir), repli de l'art de l'extension ; `null` quand le miroir ne la connaît pas. */
   imageUrl: string | null;
+}
+
+/**
+ * Rangement que le formulaire écrit quand il modifie une entrée existante
+ * (Lot 14, D1) : une ligne de la Collection réunit plusieurs rangements, et le
+ * formulaire n'en change qu'un à la fois, jamais le total. Le choix du
+ * rangement dans le formulaire est à D2.
+ */
+export interface StockFormScope {
+  /** Rangement à désigner dans l'opération ; `undefined` pour « Non rangé » (forme d'avant le lot). */
+  inventory: InventoryKey | undefined;
+  /** Nom du rangement écrit. */
+  name: string;
+  /** Total possédé de la ligne, tous rangements confondus. */
+  total: number;
+  /** L'entrée existe dans ce rangement (sinon il n'y a rien à retirer). */
+  exists: boolean;
 }
 
 /**
@@ -48,10 +65,13 @@ interface Chosen {
  */
 export function StockForm({
   editing,
+  scope,
   onDone,
 }: {
   /** Entrée à modifier ; `null` pour une saisie neuve. */
   editing: LocalStockEntry | null;
+  /** Rangement de l'entrée modifiée ; absent : « Non rangé ». */
+  scope?: StockFormScope;
   onDone: () => void;
 }) {
   const { actions } = useVtesOffline();
@@ -113,6 +133,7 @@ export function StockForm({
         cardSetId: effectiveCardSetId,
         quantityOwned: owned,
         notes: notes.trim() === "" ? null : notes.trim(),
+        inventory: writtenInventory(editing, scope),
       }),
     );
     if (!done) return;
@@ -138,7 +159,7 @@ export function StockForm({
   const remove = async () => {
     if (!editing) return;
     const done = await action.run(() =>
-      actions.removeStock(editing.cardId, editing.languageCode, editing.cardSetId),
+      actions.removeStock(editing.cardId, editing.languageCode, editing.cardSetId, scope?.inventory),
     );
     if (done) onDone();
   };
@@ -186,6 +207,8 @@ export function StockForm({
           ) : (
             <CardPicker onSelect={pick} />
           ))}
+
+        <ScopeHint editing={editing} scope={scope} />
 
         {chosen && (
           <div className="stock-form-image" data-testid="stock-form-image">
@@ -239,7 +262,7 @@ export function StockForm({
           formId={formId}
           notes={notes}
           setNotes={setNotes}
-          editing={editing !== null}
+          editing={isRemovable(editing, scope)}
           confirming={confirming}
           setConfirming={setConfirming}
           pending={action.pending}
@@ -264,6 +287,27 @@ export function StockForm({
         <StockFormFooter isDesktop={isDesktop} editing={editing !== null} pending={action.pending} onCancel={onDone} />
       </form>
     </Sheet>
+  );
+}
+
+/** Rangement que l'écriture désigne : celui de l'entrée modifiée ; une saisie neuve va dans « Non rangé ». */
+function writtenInventory(editing: LocalStockEntry | null, scope: StockFormScope | undefined) {
+  return editing ? scope?.inventory : undefined;
+}
+
+/** « Retirer » n'est proposé que pour une entrée qui existe dans le rangement écrit. */
+function isRemovable(editing: LocalStockEntry | null, scope: StockFormScope | undefined): boolean {
+  return editing !== null && (scope?.exists ?? true);
+}
+
+/** Dit quel rangement le formulaire modifie, quand la ligne a des exemplaires ailleurs ou rien ici (D1). */
+function ScopeHint({ editing, scope }: { editing: LocalStockEntry | null; scope: StockFormScope | undefined }) {
+  if (!editing || !scope || (scope.total === editing.quantityOwned && scope.exists)) return null;
+  return (
+    <p className="hint" data-testid="stock-form-scope">
+      Ce formulaire modifie les exemplaires de « {scope.name} » : {plural(editing.quantityOwned, "exemplaire")} sur{" "}
+      {scope.total} au total.
+    </p>
   );
 }
 

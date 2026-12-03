@@ -5,14 +5,14 @@ autre compte rend 404, avec le message d'un identifiant inconnu. « Non rangé �
 le rangement réservé, figure dans la liste et se lit comme les autres ; il ne
 se crée pas par l'API, ne se renomme pas et ne se supprime pas (409).
 
-**Étape B1** : les cinq routes sont servies par `app.services.inventories`.
+**Étapes B1 et B2** : les cinq routes sont servies par `app.services.inventories`.
 `POST /stock/transferts` et le rangement facultatif des routes de collection
 (`app.routers.stock`, `app.routers.catalog`) le sont par `app.services.stock`.
-Seul `/sync` (`app.routers.sync`) rend encore 501 pour tout ce qui touche aux
-rangements, jusqu'à l'étape B2.
+`/sync` (`app.routers.sync`) rejoue les mêmes services pour les quatre types du
+Lot 14.
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 
 from app.routers.common import (
     CONFLICT,
@@ -34,15 +34,6 @@ from app.services import inventories
 router = APIRouter(
     prefix="/inventaires", tags=["inventaires"], responses=UNAUTHENTICATED
 )
-
-
-def not_yet_delivered(step: str) -> HTTPException:
-    """Garde provisoire du Lot 14 : `/sync` ne sait pas encore les rangements,
-    son traitement vient à l'étape `step` (B2). À retirer avec elle."""
-    return HTTPException(
-        status_code=501,
-        detail=f"Rangements pas encore livrés (Lot 14, étape {step}).",
-    )
 
 
 @router.get(

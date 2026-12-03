@@ -36,6 +36,25 @@
   --color-accent-800: #423a6a;
   --color-accent-900: #2b2741;
 
+  /*
+   * Teintes de rangement (Lot 14, D1) : trait de pictogramme seulement, jamais
+   * un aplat. Choisies par l'utilisateur pour reconnaître un classeur ou une
+   * boîte, elles ne portent aucun état d'interface (le rouge d'une boîte n'est
+   * pas une erreur). `neutral` et `violet` n'ont pas de token propre : ils
+   * rendent `color-neutral-300` et `color-accent`. Contraste sur color-bg /
+   * color-surface : neutral 11,8 / 10,2 ; violet 5,4 / 4,7 ; blue 6,9 / 6,0 ;
+   * cyan 8,2 / 7,1 ; green 8,1 / 7,0 ; yellow 9,2 / 8,0 ; orange 7,2 / 6,2 ;
+   * red 6,0 / 5,2 ; pink 6,7 / 5,8 ; brown 6,6 / 5,7.
+   */
+  --color-inventory-blue: #6aa5f0;
+  --color-inventory-cyan: #4cc0d6;
+  --color-inventory-green: #5fc47e;
+  --color-inventory-yellow: #d9b94a;
+  --color-inventory-orange: #e8914a;
+  --color-inventory-red: #ee7070;
+  --color-inventory-pink: #e57fb5;
+  --color-inventory-brown: #c0966a;
+
   --font-heading: "Inter", system-ui, sans-serif;
   --font-heading-weight: 500;
   --font-body: "Inter", system-ui, sans-serif;
@@ -2893,7 +2912,7 @@ fieldset:disabled .chip {
 
   .stock-table__row {
     display: grid;
-    grid-template-columns: 2.1fr 110px 1.3fr 96px 72px 64px 64px 1.5fr 32px;
+    grid-template-columns: 2.1fr 110px 1.3fr 96px 72px 72px 120px 64px 1.5fr 32px;
     gap: 16px;
     align-items: center;
     border-bottom: 1px solid var(--color-divider);
@@ -8669,5 +8688,294 @@ button.revision-search__result:focus-visible {
 
   .report__seat .report__notes {
     grid-row: 2;
+  }
+}
+
+/*
+ * — Collection en vue « Tout » et rangements (Lot 14, D1) —
+ * Symboles de rangement : trait de pictogramme, jamais un aplat (couleurs en
+ * tokens `--color-inventory-*`, 4,5:1 au moins sur color-bg et color-surface).
+ */
+.inventory-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  line-height: 0;
+}
+
+.inventory-symbol--deck {
+  color: var(--color-neutral-400);
+}
+
+.inventory-symbol--none {
+  width: 22px;
+  height: 22px;
+}
+
+/* Zone des symboles d'une ligne : un bouton qui ouvre le détail (appui au téléphone, survol au bureau). */
+.zone-symbols {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.zone-symbols__button {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.zone-symbols__button:hover,
+.zone-symbols__button[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+}
+
+.zone-symbols__symbol {
+  display: inline-flex;
+}
+
+.zone-symbols__detail {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  font-size: 13px;
+  color: var(--color-text);
+}
+
+.zone-symbols[data-open="true"] .zone-symbols__detail {
+  display: block;
+}
+
+.zone-symbols__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  white-space: nowrap;
+}
+
+/* Mobile : les symboles passent sous le titre et le pas, sur toute la largeur de la ligne. */
+.row--interactive:has(> .zone-symbols) > .row__title-button {
+  order: 1;
+}
+
+.row--interactive:has(> .zone-symbols) > .stepper {
+  order: 2;
+}
+
+.row--interactive:has(> .zone-symbols) > .zone-symbols {
+  order: 3;
+  flex: 1 0 100%;
+}
+
+.row--interactive:has(> .zone-symbols) > .row__error {
+  order: 4;
+}
+
+/* Puces des filtres actifs, en tête de page. */
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--color-divider);
+  border-radius: 16px;
+  font-size: 13px;
+  color: var(--color-text);
+}
+
+.filter-chip__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--color-neutral-400);
+  cursor: pointer;
+}
+
+.filter-chip__remove:hover {
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+  color: var(--color-text);
+}
+
+.filter-row--type select {
+  width: 100%;
+  min-height: 44px;
+}
+
+/* Feuille « Rangements ». */
+.inventory-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.inventory-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.inventory-row__main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.inventory-row__name {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight);
+  font-size: 17px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.inventory-row__name:hover,
+.inventory-row__name:focus-visible {
+  color: var(--color-accent-200);
+}
+
+.inventory-row__sub {
+  font-size: 12px;
+  color: var(--color-neutral-500);
+}
+
+.inventory-delete__text {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+.inventory-form__footer {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Grille des pictogrammes et des couleurs : un radio par case, anneau d'accent sur le choix. */
+.symbol-grid {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.symbol-grid legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--color-neutral-400);
+}
+
+.symbol-grid__group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.symbol-choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.symbol-choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.symbol-choice:hover {
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+}
+
+.symbol-choice:has(input:checked) {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+
+.symbol-choice:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (min-width: 1024px) {
+  .stock-table__cell--zones {
+    overflow: visible;
+  }
+
+  .stock-table__cell--zones .zone-symbols__button {
+    min-height: 32px;
+  }
+
+  /* Bureau : le détail flotte sous les symboles, au survol et au focus clavier comme à l'appui. */
+  .stock-table__cell--zones .zone-symbols__detail {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 20;
+    margin-top: 4px;
+  }
+
+  .stock-table__cell--zones .zone-symbols:hover .zone-symbols__detail,
+  .stock-table__cell--zones .zone-symbols:focus-within .zone-symbols__detail {
+    display: block;
+  }
+
+  .stock-type-filter select {
+    min-height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: 13px;
+  }
+
+  .inventory-row__name {
+    font-size: 15px;
   }
 }

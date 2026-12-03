@@ -1,7 +1,7 @@
 # Contrat d'API
 
 > Statut : référence, état en v1.2.2 (contrat 1.2.2, 71 opérations sur 45 chemins) ;
-> Lot 14 en cours sur `lot14-inventaires` : 77 opérations sur 48 chemins, six servies depuis l'étape B1, `/sync` encore en 501 pour les rangements jusqu'à B2
+> Lot 14 en cours sur `lot14-inventaires` : 77 opérations sur 48 chemins, six servies depuis l'étape B1, `/sync` les rejoue depuis l'étape B2
 > Lot : contrat posé au Lot 1, conventions au Lot 2, puis chaque lot qui ajoute une route
 > Voir aussi : [routes.md](routes.md) (suivi route par route), [sync.md](sync.md), [modele-donnees.md](modele-donnees.md), CLAUDE.md §7, `contracts/openapi.json`
 
@@ -64,7 +64,7 @@ Rôle de chacune :
 | `GET/POST /tournois`, `GET/PATCH/DELETE /tournois/{id}` | Lot 7. Liste (`q`, `from`, `to`) avec mon bilan (`my_summary` : GW et VP des préliminaires, rondes jouées, VP et GW de finale) ; détail avec mes parties et `admissible_final_decks` ; 422 multi-deck à un niveau de championnat ou classement contredit, 409 si le passage en mono ou un changement de règle de finale contredit les parties ; suppression refusée (409) tant qu'il contient des parties |
 | `GET/POST /parties`, `GET/PATCH/DELETE /parties/{id}` | Lot 7. Liste filtrée (`tournament_id`, `casual`, `deck_id`, `venue_id`, `from`, `to`), avec ma ligne en résumé (`me`) et `tournament_name` ; création avec la table complète, qui contient exactement une ligne du « Moi » ; suppression physique. Depuis le Lot 8 : chaque ligne rend `deck_version_id` et `deck_version_number` (jamais écrits par le client), une ligne d'adversaire peut omettre `player` et porter `opponent_deck_name`, `opponent_deck_archetype`, `opponent_clan_id` ; `GameUpdate.refreeze_decklists` refige la liste courante (sur tout le tournoi pour ce deck) ; `TournamentDetailRead.deck_versions` donne, par deck joué, sa version et la partie qui l'a figée |
 | `PUT /parties/{id}/participations` (`replaceGameParticipations`) | Lot 7. Remplace la table entière (`GameTableReplace`) : pas de verbe par participation |
-| `POST /sync` | lot d'opérations idempotentes de la file offline (vingt types : `stock.upsert/delete`, `deck.create/update/delete`, `deck_card.upsert/delete`, `bundle.deposit`, et depuis le Lot 7 `player.*`, `venue.*`, `tournament.*`, `game.*` en `create/update/delete` ; vingt-quatre au contrat depuis le Lot 14, avec `inventory.create/update/delete` et `stock.transfer`, refusés en 501 jusqu'à l'étape B2), avec `card_set_id` obligatoire partout où figure `language_code` depuis le Lot 4 ; un verdict par opération, jamais une bascule en bloc du lot. Détail dans [sync.md](sync.md) |
+| `POST /sync` | lot d'opérations idempotentes de la file offline (vingt types : `stock.upsert/delete`, `deck.create/update/delete`, `deck_card.upsert/delete`, `bundle.deposit`, et depuis le Lot 7 `player.*`, `venue.*`, `tournament.*`, `game.*` en `create/update/delete` ; vingt-quatre au contrat depuis le Lot 14, avec `inventory.create/update/delete` et `stock.transfer`, appliqués depuis l'étape B2), avec `card_set_id` obligatoire partout où figure `language_code` depuis le Lot 4 ; un verdict par opération, jamais une bascule en bloc du lot. Détail dans [sync.md](sync.md) |
 
 Les routes `/decks/{id}/archiver` et `/decks/{id}/restaurer` n'existent pas :
 l'archivage passe par le `PATCH`, seul point d'entrée de la modification d'un deck.
@@ -125,12 +125,10 @@ Détail dans [sync.md](sync.md), section « Lot 7 ». `InventoryRef` est **facul
 partout où elle apparaît (`CardCopyCreate`, `BundleDeposit`, `stock.delete`) : omise,
 elle vaut « Non rangé », si bien qu'une écriture d'avant le Lot 14 garde son sens.
 
-**Garde provisoire du Lot 14.** Les gardes en 501 des routes en ligne ont disparu à
-l'étape B1 : les six opérations et le rangement explicite des routes de collection sont
-servis (404 pour un rangement inconnu ou d'un autre compte, 422 avant tout chargement
-pour une `client_ref`). `POST /sync` rend encore 501 (étape B2) pour un lot qui contient
-un type du Lot 14 ou désigne un rangement, avant le verrou, sans rien appliquer ni
-journaliser ; ce 501 n'est pas déclaré au contrat, comme au Lot 13, et disparaît à B2.
+**Plus de garde provisoire au Lot 14.** Les six opérations et le rangement explicite des
+routes de collection sont servis depuis l'étape B1 (404 pour un rangement inconnu ou d'un
+autre compte, 422 avant tout chargement pour une `client_ref`), et `POST /sync` applique
+les quatre types et les rangements facultatifs depuis l'étape B2.
 
 ## Erreurs
 

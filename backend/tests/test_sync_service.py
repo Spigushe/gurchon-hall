@@ -128,7 +128,7 @@ def spare(db, world) -> Card:
 # --------------------------------------------------------------------------
 
 
-def test_an_applied_operation_answers_with_its_verdict(api, world, spare):
+def test_an_applied_operation_answers_with_its_verdict(api, db, world, spare):
     key = str(uuid4())
     body = sync_batch(
         api,
@@ -152,7 +152,7 @@ def test_an_applied_operation_answers_with_its_verdict(api, world, spare):
         "venue_id": None,
         "tournament_id": None,
         "game_id": None,
-        "inventory_id": None,
+        "inventory_id": unsorted_inventory_id(db),  # sans rangement : « Non rangé »
     }
     assert result["processed_at"].endswith("Z")
     assert body["synced_at"].endswith("Z")

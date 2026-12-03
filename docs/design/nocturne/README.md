@@ -66,6 +66,12 @@ Règles :
 - **L'accent ne remplit jamais une surface.** Les seuls fonds teintés sont sombres :
   `color-accent-800` (badge « Légal », interrupteur allumé), `color-accent-900`
   (puce cochée), avec du texte en `color-accent-100` ou `-200`.
+- **Teintes de rangement** (Lot 14) : huit tokens `color-inventory-<nom>` (`blue`,
+  `cyan`, `green`, `yellow`, `orange`, `red`, `pink`, `brown`), que l'utilisateur
+  choisit pour reconnaître un classeur ou une boîte. Ils ne servent qu'en trait de
+  pictogramme, jamais en aplat, et ne disent aucun état : un rangement `red` n'est pas
+  une erreur. Contraste de 4,7:1 au moins sur `color-bg` et `color-surface` (`violet`,
+  l'accent, 5,4:1 et 4,7:1 ; `neutral` rend `color-neutral-300`).
 - **Pas d'état « danger » rouge.** Une erreur, un refus, une action destructrice
   restent dans la rampe accent (`color-accent-200` ou `-300`) ; la gravité se dit par
   le texte. Le rouge du logo n'est pas une couleur d'interface.

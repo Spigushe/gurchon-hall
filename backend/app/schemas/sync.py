@@ -483,10 +483,8 @@ class GameDeleteOperation(SyncOperationBase):
 # quelle, et son empreinte ne change pas (`fingerprint` ne lit que les champs
 # fournis).
 #
-# Écrits et joints à `AnySyncOperation` à l'étape A1, pour que le contrat et le
-# client généré les portent dès l'étape C1 ; tant que l'étape B2 n'est pas
-# livrée, `POST /sync` refuse en 501, sans rien appliquer ni journaliser, un
-# lot qui en contient un ou qui désigne un rangement (`app.routers.sync`).
+# Écrits et joints à `AnySyncOperation` à l'étape A1, appliqués par
+# `app.services.sync` depuis l'étape B2.
 
 
 class InventoryCreateOperation(SyncOperationBase):

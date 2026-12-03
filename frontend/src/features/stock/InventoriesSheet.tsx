@@ -1,0 +1,521 @@
+import { useId, useRef, useState, type FormEvent } from "react";
+import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { InventorySymbol } from "../../components/InventorySymbol";
+import { INVENTORY_COLOR_LABELS, INVENTORY_ICON_LABELS } from "../../components/inventoryLabels";
+import { LoadingState } from "../../components/Loading";
+import { BackRow, Sheet } from "../../components/Sheet";
+import { useGuardedAction } from "../../components/useGuardedAction";
+import {
+  INVENTORY_COLORS,
+  PROVISIONAL_UNSORTED_KEY,
+  UNSORTED_INVENTORY_NAME,
+  useLocalInventories,
+  useVtesOffline,
+  type InventoryColor,
+  type InventoryIcon,
+  type InventoryKey,
+  type LocalInventory,
+} from "../../offline/vtes";
+import {
+  ICON_GROUPS,
+  KIND_LABELS,
+  NAME_MAX_LENGTH,
+  countsLabel,
+  deleteConfirmLabel,
+  deleteWarning,
+  draftOf,
+  nameProblem,
+  newDraft,
+  patchOf,
+  withKind,
+  type ChoosableKind,
+  type InventoryDraft,
+} from "./inventoriesModel";
+
+/** Ce que la feuille montre : la liste, l'éditeur (nouveau rangement ou rangement existant), puis les deux temps d'une suppression. */
+type View =
+  | { name: "list" }
+  | { name: "edit"; key: InventoryKey | null }
+  | { name: "delete-warning"; key: InventoryKey }
+  | { name: "delete-confirm"; key: InventoryKey };
+
+const KINDS = Object.keys(KIND_LABELS) as ChoosableKind[];
+
+/** Symbole d'un rangement, ou un blanc de même largeur pour « Non rangé » (pas de symbole, P3). */
+function SymbolOrSpacer({ inventory }: { inventory: LocalInventory }) {
+  if (inventory.icon && inventory.color) {
+    return <InventorySymbol icon={inventory.icon} color={inventory.color} size={22} />;
+  }
+  return <span className="inventory-symbol inventory-symbol--none" aria-hidden="true" />;
+}
+
+/** Une ligne de la liste : symbole, nom, compteurs, et les actions (sans suppression pour « Non rangé »). */
+function InventoryRow({
+  inventory,
+  onEdit,
+  onDelete,
+  onShow,
+}: {
+  inventory: LocalInventory;
+  onEdit: () => void;
+  onDelete: () => void;
+  onShow: () => void;
+}) {
+  const reserved = inventory.kind === "unsorted";
+  return (
+    <li className="inventory-row" data-testid="inventory-row" data-kind={inventory.kind} data-inventory={inventory.key}>
+      <SymbolOrSpacer inventory={inventory} />
+      <div className="inventory-row__main">
+        <button type="button" className="inventory-row__name" onClick={onShow} data-testid="inventory-row-name">
+          {inventory.name}
+        </button>
+        <span className="inventory-row__sub" data-testid="inventory-row-counts">
+          {reserved ? "Rangement réservé · " : `${KIND_LABELS[inventory.kind as ChoosableKind]} · `}
+          {countsLabel(inventory)}
+        </span>
+        {inventory.notes && <span className="inventory-row__sub">{inventory.notes}</span>}
+        {inventory.pending && (
+          <span className="row__pending" data-testid="inventory-row-pending">
+            En attente de synchronisation
+          </span>
+        )}
+      </div>
+      <div className="notebook-row__actions">
+        <button
+          type="button"
+          className="btn-text notebook-row__action"
+          aria-label={reserved ? `Modifier les notes de ${inventory.name}` : `Modifier ${inventory.name}`}
+          onClick={onEdit}
+          data-testid="inventory-edit"
+        >
+          <PencilSimpleIcon size={18} className="notebook-row__icon" />
+          <span className="notebook-row__action-label">{reserved ? "Notes" : "Modifier"}</span>
+        </button>
+        {!reserved && (
+          <button
+            type="button"
+            className="btn-text notebook-row__action"
+            aria-label={`Supprimer ${inventory.name}`}
+            onClick={onDelete}
+            data-testid="inventory-delete"
+          >
+            <TrashIcon size={18} className="notebook-row__icon" />
+            <span className="notebook-row__action-label">Supprimer</span>
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/** Grille des pictogrammes, en quatre groupes, dessinés dans la couleur choisie. */
+function IconGrid({
+  value,
+  color,
+  onChange,
+}: {
+  value: InventoryIcon;
+  color: InventoryColor;
+  onChange: (icon: InventoryIcon) => void;
+}) {
+  const name = useId();
+  return (
+    <fieldset className="symbol-grid" data-testid="inventory-icon-grid">
+      <legend>Pictogramme</legend>
+      {ICON_GROUPS.map((group) => (
+        <div key={group.label} className="symbol-grid__group" role="group" aria-label={group.label}>
+          {group.icons.map((icon) => (
+            <label key={icon} className="symbol-choice" title={INVENTORY_ICON_LABELS[icon]}>
+              <input
+                type="radio"
+                name={name}
+                value={icon}
+                checked={value === icon}
+                aria-label={INVENTORY_ICON_LABELS[icon]}
+                onChange={() => onChange(icon)}
+                data-testid={`inventory-icon-${icon}`}
+              />
+              <InventorySymbol icon={icon} color={color} size={24} />
+            </label>
+          ))}
+        </div>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Les dix teintes, chacune montrée sur le pictogramme choisi (trait, jamais un aplat). */
+function ColorGrid({
+  value,
+  icon,
+  onChange,
+}: {
+  value: InventoryColor;
+  icon: InventoryIcon;
+  onChange: (color: InventoryColor) => void;
+}) {
+  const name = useId();
+  return (
+    <fieldset className="symbol-grid" data-testid="inventory-color-grid">
+      <legend>Couleur</legend>
+      <div className="symbol-grid__group">
+        {INVENTORY_COLORS.map((color) => (
+          <label key={color} className="symbol-choice" title={INVENTORY_COLOR_LABELS[color]}>
+            <input
+              type="radio"
+              name={name}
+              value={color}
+              checked={value === color}
+              aria-label={INVENTORY_COLOR_LABELS[color]}
+              onChange={() => onChange(color)}
+              data-testid={`inventory-color-${color}`}
+            />
+            <InventorySymbol icon={icon} color={color} size={24} />
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Champs d'un rangement qui se choisit (nom, genre, symbole) ; « Non rangé » n'a que ses notes. */
+function ChoiceFields({
+  draft,
+  onChange,
+  nameId,
+  error,
+}: {
+  draft: InventoryDraft;
+  onChange: (draft: InventoryDraft) => void;
+  nameId: string;
+  error: string | null;
+}) {
+  const kindName = useId();
+  return (
+    <>
+      <div className="field">
+        <label htmlFor={nameId}>Nom</label>
+        <input
+          id={nameId}
+          className="underline-field"
+          value={draft.name}
+          maxLength={NAME_MAX_LENGTH + 20}
+          autoComplete="off"
+          onChange={(event) => onChange({ ...draft, name: event.target.value })}
+          data-testid="inventory-name-input"
+        />
+        {error && (
+          <p className="error-text" role="alert" data-testid="inventory-name-error">
+            {error}
+          </p>
+        )}
+      </div>
+      <fieldset className="tabs tabs--fieldset" aria-label="Genre" data-testid="inventory-kind">
+        {KINDS.map((kind) => (
+          <label key={kind} className="tab-option">
+            <input
+              type="radio"
+              name={kindName}
+              value={kind}
+              checked={draft.kind === kind}
+              onChange={() => onChange(withKind(draft, kind))}
+              data-testid={`inventory-kind-${kind}`}
+            />
+            <span className="tab-option__label">{KIND_LABELS[kind]}</span>
+          </label>
+        ))}
+      </fieldset>
+      <IconGrid
+        value={draft.icon}
+        color={draft.color}
+        onChange={(icon) => onChange({ ...draft, icon, iconTouched: true })}
+      />
+      <ColorGrid value={draft.color} icon={draft.icon} onChange={(color) => onChange({ ...draft, color })} />
+    </>
+  );
+}
+
+/** Éditeur d'un rangement : création (`inventory` absent) ou modification. Écrit par la file, sans attendre le réseau. */
+function InventoryEditor({
+  inventory,
+  inventories,
+  onDone,
+}: {
+  inventory: LocalInventory | null;
+  inventories: readonly LocalInventory[];
+  onDone: () => void;
+}) {
+  const { actions } = useVtesOffline();
+  const action = useGuardedAction();
+  const notesId = useId();
+  const nameId = useId();
+  const [draft, setDraft] = useState<InventoryDraft>(() => (inventory ? draftOf(inventory) : newDraft()));
+  const [nameError, setNameError] = useState<string | null>(null);
+  const reserved = inventory?.kind === "unsorted";
+  const provisional = inventory?.key === PROVISIONAL_UNSORTED_KEY;
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!reserved) {
+      const problem = nameProblem(draft.name, inventories, inventory?.key ?? null);
+      setNameError(problem);
+      if (problem) return;
+    }
+    const notes = draft.notes.trim() === "" ? null : draft.notes.trim();
+    const done = await action.run(async () => {
+      if (!inventory) {
+        await actions.createInventory({
+          name: draft.name.trim(),
+          kind: draft.kind,
+          icon: draft.icon,
+          color: draft.color,
+          notes,
+        });
+        return;
+      }
+      const patch = patchOf(draft, inventory);
+      if (Object.keys(patch).length > 0) await actions.updateInventory(inventory.key, patch);
+    });
+    if (done) onDone();
+  };
+
+  return (
+    <form className="sheet-form" onSubmit={(event) => void submit(event)} noValidate data-testid="inventory-form">
+      {reserved ? (
+        <p className="hint" data-testid="inventory-reserved-hint">
+          « {UNSORTED_INVENTORY_NAME} » reçoit toute carte sans rangement : il ne se renomme ni ne se supprime, seules ses
+          notes se modifient.
+        </p>
+      ) : (
+        <ChoiceFields draft={draft} onChange={setDraft} nameId={nameId} error={nameError} />
+      )}
+      <div className="field">
+        <label htmlFor={notesId}>Notes</label>
+        <textarea
+          id={notesId}
+          className="underline-field"
+          value={draft.notes}
+          autoComplete="off"
+          onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
+          data-testid="inventory-notes-input"
+        />
+      </div>
+      {action.error && (
+        <p className="error-text" role="alert" data-testid="inventory-form-error">
+          {action.error}
+        </p>
+      )}
+      <div className="sheet-form__footer inventory-form__footer">
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={action.pending || provisional}
+          title={provisional ? "Rangements en cours de lecture" : undefined}
+          data-testid="inventory-save"
+        >
+          {inventory ? "Enregistrer" : "Créer le rangement"}
+        </button>
+        <button type="button" className="btn btn-secondary" onClick={onDone} data-testid="inventory-cancel">
+          Annuler
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Suppression en deux temps (P6). Première étape : ce qui part dans « Non rangé » ;
+ * seconde : le bouton nomme ce qu'on supprime. La suppression écrit une seule
+ * opération `inventory.delete`, qui verse le contenu dans « Non rangé » comme le serveur.
+ */
+function DeleteSteps({
+  inventory,
+  step,
+  onNext,
+  onCancel,
+  onDone,
+}: {
+  inventory: LocalInventory;
+  step: "warning" | "confirm";
+  onNext: () => void;
+  onCancel: () => void;
+  onDone: () => void;
+}) {
+  const { actions } = useVtesOffline();
+  const action = useGuardedAction();
+  if (step === "warning") {
+    return (
+      <div data-testid="inventory-delete-warning">
+        <p className="inventory-delete__text">{deleteWarning(inventory)}</p>
+        <div className="confirm-row" role="group" aria-label="Première confirmation">
+          <button type="button" className="chip-action chip-action--accent" onClick={onNext} data-testid="inventory-delete-continue">
+            Continuer
+          </button>
+          <button type="button" className="chip-action chip-action--neutral" onClick={onCancel} data-testid="inventory-delete-keep">
+            Garder
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div data-testid="inventory-delete-confirmation">
+      <p className="error-text" role="alert">
+        Cette suppression est définitive ; les cartes restent dans {UNSORTED_INVENTORY_NAME}.
+      </p>
+      <div className="confirm-row" role="group" aria-label="Seconde confirmation">
+        <button
+          type="button"
+          className="chip-action chip-action--accent"
+          disabled={action.pending}
+          data-testid="inventory-delete-confirm"
+          onClick={() =>
+            void action.run(() => actions.deleteInventory(inventory.key)).then((done) => {
+              if (done) onDone();
+            })
+          }
+        >
+          {deleteConfirmLabel(inventory)}
+        </button>
+        <button
+          type="button"
+          className="chip-action chip-action--neutral"
+          disabled={action.pending}
+          onClick={onCancel}
+          data-testid="inventory-delete-cancel"
+        >
+          Annuler
+        </button>
+      </div>
+      {action.error && (
+        <p className="error-text" role="alert" data-testid="inventory-delete-error">
+          {action.error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function viewTitle(view: View, current: LocalInventory | undefined): string {
+  switch (view.name) {
+    case "list":
+      return "Rangements";
+    case "edit":
+      return current ? (current.kind === "unsorted" ? "Notes de Non rangé" : "Modifier le rangement") : "Nouveau rangement";
+    default:
+      return current ? `Supprimer « ${current.name} »` : "Supprimer un rangement";
+  }
+}
+
+/**
+ * Feuille « Rangements » (Lot 14, D1, P7) : « Non rangé » en tête (sans action,
+ * notes seulement), puis les rangements avec leurs symboles et compteurs ;
+ * création, renommage, genre, pictogramme, couleur, notes, suppression en deux
+ * confirmations. Feuille au téléphone, panneau au bureau (`Sheet`), sur le patron
+ * du Carnet du Lot 7. Tout passe par la file, sans appel réseau.
+ */
+export function InventoriesSheet({
+  onClose,
+  onShow,
+}: {
+  onClose: () => void;
+  /** Filtre la Collection sur ce rangement (et referme la feuille). */
+  onShow: (key: InventoryKey) => void;
+}) {
+  const id = useId();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const inventories = useLocalInventories();
+  const [view, setView] = useState<View>({ name: "list" });
+  const toList = () => setView({ name: "list" });
+  const current =
+    view.name === "list" ? undefined : inventories?.find((inventory) => inventory.key === view.key);
+  // Un rangement supprimé ailleurs pendant qu'on le modifie : retour à la liste.
+  const gone = view.name !== "list" && view.key !== null && inventories !== undefined && current === undefined;
+  const effective: View = gone ? { name: "list" } : view;
+
+  return (
+    <Sheet titleId={`${id}-title`} titleRef={titleRef} onClose={onClose} variant="pushed" data-testid="inventories-sheet">
+      {effective.name === "list" ? (
+        <BackRow label="Collection" onClick={onClose} />
+      ) : (
+        <BackRow label="Rangements" onClick={toList} data-testid="inventories-back" />
+      )}
+      <h2 id={`${id}-title`} ref={titleRef} tabIndex={-1} className="sheet__title">
+        {viewTitle(effective, current)}
+      </h2>
+      {inventories === undefined ? (
+        <LoadingState caption="Lecture des rangements…" />
+      ) : (
+        <InventoriesBody
+          view={effective}
+          inventories={inventories}
+          current={current}
+          onView={setView}
+          onShow={onShow}
+          onClose={onClose}
+        />
+      )}
+    </Sheet>
+  );
+}
+
+function InventoriesBody({
+  view,
+  inventories,
+  current,
+  onView,
+  onShow,
+  onClose,
+}: {
+  view: View;
+  inventories: LocalInventory[];
+  current: LocalInventory | undefined;
+  onView: (view: View) => void;
+  onShow: (key: InventoryKey) => void;
+  onClose: () => void;
+}) {
+  const toList = () => onView({ name: "list" });
+  if (view.name === "edit") {
+    return <InventoryEditor key={view.key ?? "new"} inventory={current ?? null} inventories={inventories} onDone={toList} />;
+  }
+  if ((view.name === "delete-warning" || view.name === "delete-confirm") && current) {
+    return (
+      <DeleteSteps
+        inventory={current}
+        step={view.name === "delete-warning" ? "warning" : "confirm"}
+        onNext={() => onView({ name: "delete-confirm", key: view.key })}
+        onCancel={toList}
+        onDone={toList}
+      />
+    );
+  }
+  return (
+    <>
+      <ul className="inventory-list" data-testid="inventory-list">
+        {inventories.map((inventory) => (
+          <InventoryRow
+            key={inventory.key}
+            inventory={inventory}
+            onEdit={() => onView({ name: "edit", key: inventory.key })}
+            onDelete={() => onView({ name: "delete-warning", key: inventory.key })}
+            onShow={() => {
+              onShow(inventory.key);
+              onClose();
+            }}
+          />
+        ))}
+      </ul>
+      <div className="sheet-form__footer">
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => onView({ name: "edit", key: null })}
+          data-testid="inventory-new"
+        >
+          <PlusIcon size={18} />
+          Nouveau rangement
+        </button>
+      </div>
+    </>
+  );
+}

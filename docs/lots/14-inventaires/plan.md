@@ -601,9 +601,9 @@ Mobile et bureau dans le même lot :
 | A0 | orchestrateur | P1 à P9 tranchés et retours d'usage clos par la demande d'ouvrir le lot : **fait le 2026-11-29** | `orchestration` |
 | A1 | architecte-contrat | relevé de la copie de production (reporté à F), listes de pictogrammes et de couleurs, modèle, R20, schémas, contrat régénéré, `docs/reference/` (modèle, contrat, routes, sync) : **fait le 2026-11-29** (cf. « Livré à A1 ») | `modele-donnees`, `migrations-alembic`, `contrat-openapi` |
 | B1 | backend-fastapi | `/inventaires` et suppression par versement, stock par rangement (A4), versement, transfert (A5), comptes et export (A9) : **fait le 2026-11-30** (cf. « Livré à B1 ») | `fastapi-endpoint`, `tests-backend` |
-| B2 | backend-fastapi | `/sync` : quatre types, références facultatives, journal, rejeu d'une opération d'avant le lot (A7) | `fastapi-endpoint`, `tests-backend` |
+| B2 | backend-fastapi | `/sync` : quatre types, références facultatives, journal, rejeu d'une opération d'avant le lot (A7) : **fait le 2026-12-03** (cf. « Livré à B2 ») | `fastapi-endpoint`, `tests-backend` |
 | C1 | pwa-offline | Dexie 9 et 10, rafraîchissement, surcouche, références, projection par ligne, libellés (A10) : **fait le 2026-11-30** (cf. « Livré à C1 ») | `pwa-offline` |
-| D1 | frontend-react | Collection en vue « Tout », symboles et détail, filtres, feuille Rangements | `react-feature`, `tests-frontend` |
+| D1 | frontend-react | Collection en vue « Tout », symboles et détail, filtres, feuille Rangements : **fait le 2026-12-03** (cf. « Livré à D1 ») | `react-feature`, `tests-frontend` |
 | D2 | frontend-react | feuille d'une ligne, transfert, création, versement, Chercher, corrections de Synchronisation | `react-feature`, `tests-frontend` |
 | E | qa-tests | trous de couverture, e2e aux deux largeurs, CRAP, matrice, recensement des `data-testid` | `tests-backend`, `tests-frontend` |
 | F | orchestrateur, devops | staging, essai de R20 sur une copie de production, mise en production, release v2.0.0, CLAUDE.md | `ci-cd-deploiement` |
@@ -898,7 +898,129 @@ Restent ouverts après C1 :
   facultatif, lu comme « Non rangé ») ; l'utilisateur garde le vidage prévu
   par A10 (2026-11-30).
 - `docs/reference/sync.md` dit encore que le client exclut les quatre types
-  « jusqu'à C1 » : à corriger avec la section `/sync` de B2.
+  « jusqu'à C1 » : corrigé à B2.
+
+### Livré à B2 (2026-12-03)
+
+Confiée à l'agent backend-fastapi le 2026-12-03, en parallèle de D1.
+
+- **Les quatre types** (`services/sync.py`) appellent les services de B1 tels
+  quels. Pour le score CRAP, `_execute` reste un `match`, `_stock_upsert` en
+  est extrait et les types du lot passent par `_execute_inventory`.
+- **Rangement d'une opération** : résolu par `inventories.resolve_ref` avec
+  `allow_client_ref=True`, chargé par compte ; absent, il vise « Non rangé »,
+  si bien qu'une opération d'avant le lot se rejoue sans changement. Les
+  `unsorted_id` provisoires de `_execute` sont remplacés.
+- **`inventory.create`** est un upsert par nom replié (patron de
+  `venue.create`) : la `client_ref` se lie au rangement existant, dont le
+  genre, le pictogramme et la couleur reçus sont ignorés ; le nom de « Non
+  rangé » est refusé en `conflict`. Deux aides partagées avec la route,
+  `find_by_name` et `reserved_name_error`, dans `services/inventories.py`.
+- **Journal et verdict** : `inventory_id` pour `stock.*`, `bundle.deposit` et
+  `inventory.*` ; pour `stock.transfer`, genre `card_copy` et rangement de
+  destination.
+- **Refus** : `not_found` pour un rangement supprimé, inconnu ou d'un autre
+  compte, et pour une source de transfert absente ; `conflict` au-delà du
+  disponible ou du plafond ; `invalid` pour le même rangement après
+  résolution ; `unresolved_client_ref` pour une référence dont la création n'a
+  pas été appliquée.
+- **Gardes retirées** : `refuse_inventories_until_b2`, `not_yet_delivered` et
+  leur test.
+- **Contrat** : seule la description de `POST /sync` change ; toujours 77
+  opérations sur 48 chemins, `openapi.json` et `schema.d.ts` régénérés.
+- **Docs** : section « Lot 14 » de `docs/reference/sync.md` réécrite, plus
+  aucune mention du 501 dans `contrat-api.md` et `routes.md`.
+- **Tests** : `test_lot14_sync.py` (31) ; `test_sync_service.py` attend
+  désormais l'identifiant de « Non rangé » au verdict d'un `stock.upsert`, et
+  non plus `null` (écart voulu).
+- **Vérifications** : `ruff check` propre ; pytest complet relancé par
+  l'orchestrateur sur l'état combiné de B2 et D1, **3467 verts et 2
+  `xfail`** ; CRAP back sur 560 fonctions, pire
+  21 (`admissible_final_decks`, inchangé), aucune régression ;
+  `export_openapi.py --check` à jour ; liens de la documentation propres.
+
+Restent ouverts après B2 :
+
+- **D2** : une création de rangement refusée (nom réservé) ne réserve pas sa
+  `client_ref`, et les opérations suivantes qui s'y réfèrent sont refusées en
+  `unresolved_client_ref` ; l'écran Synchronisation doit pouvoir les corriger,
+  avec le sélecteur de rangement de `CorrectionForm` ;
+- **E** : un e2e contre le vrai back qui rejoue création, écriture, transfert
+  puis suppression d'un rangement dans une même file.
+
+### Livré à D1 (2026-12-03)
+
+Confiée à l'agent frontend-react le 2026-12-03, en parallèle de B2. Ni
+`backend/`, ni le contrat, ni `src/offline/` ne sont touchés.
+
+- **Teintes** : huit tokens `--color-inventory-<nom>` dans `index.css`,
+  `docs/design/nocturne/tokens.json` et le README Nocturne (règle « Teintes de
+  rangement ») ; `neutral` rend `color-neutral-300` et `violet` l'accent, sans
+  token propre. Contraste vérifié par un test vitest qui lit `index.css` :
+  minimum 4,7:1 (violet sur `color-surface`), tous au-dessus de 4,5:1.
+- **Symboles** : `InventorySymbol` (pictogramme Phosphor et teinte, `Record`
+  exhaustif sur les enums du client, si bien qu'un oubli échoue au typage),
+  `DeckSymbol` (`Cards`), noms français dans `components/inventoryLabels.ts`.
+- **Collection en vue « Tout »** : la page lit `useLocalStockLines` et
+  `useLocalInventories`, sans logique de stock propre. Chaque ligne porte le
+  total, puis un symbole par rangement et par deck ; « Non rangé » n'en a pas.
+  Le détail (`ZoneSymbols`) s'ouvre à l'appui au téléphone, au survol et au
+  focus clavier au bureau. Colonne « Rangements » triable au bureau.
+- **Écriture depuis une ligne** : le `+`, le `−` et l'édition en place visent
+  le rangement filtré, sinon « Non rangé », omis de l'opération (l'empreinte
+  reste celle d'avant le lot, la clé provisoire `id:0` n'est jamais envoyée).
+  Le `−` ne se désactive que sans exemplaire dans ce rangement : le serveur
+  refuse la baisse sous les allocations, comme avant le lot.
+- **Filtres** : rangement (« Tous », chaque rangement, « Dans un deck ») dans la
+  feuille et dans l'adresse (`#/collection?rangement=<id>|ref:<uuid>|decks`) ;
+  type de carte de bibliothèque lu dans `cardDetails.types`, désactivé tant
+  que le catalogue local est incomplet, masqué sur la Crypte ; puces des
+  filtres actifs retirables ; nombre du rangement filtré mis en avant ; état
+  vide ; un rangement supprimé pendant qu'il est filtré ramène à « Tout ».
+- **Feuille « Rangements »** (`InventoriesSheet.tsx`, `inventoriesModel.ts`),
+  depuis la barre de la Collection et la feuille de filtres : « Non rangé » en
+  tête (notes seules), création et modification (nom contrôlé comme au
+  serveur, genre, grille de 32 pictogrammes en quatre groupes, dix couleurs,
+  notes ; le pictogramme suit le genre tant que l'utilisateur n'en a pas
+  choisi), suppression en deux confirmations. Tout passe par la file.
+- **Découpe pour le CRAP** : `StockPage` (42) et `StockForm` (34) dépassaient
+  le seuil ; découpés en `useStockFilters`, `useStockCollection`,
+  `useStockSheets`, `StockFilterRow`, `StockFilterSheet`, `ActiveFilterChips`
+  et `stockChips.ts`.
+- **Vérifications** : lint, `tsc -p tsconfig.app.json` et `typecheck:tests`
+  propres, relancés par l'orchestrateur sur l'état combiné de B2 et D1 ;
+  vitest **2202 tests sur 130 fichiers** ; CRAP front sur 4184 fonctions, pire
+  30,0 (les trois mêmes qu'à C1), aucune régression ; recensement des
+  `data-testid` sans disparition (975 en référence). Aucun e2e joué, aucun
+  rendu visuel : la CSS neuve (`:has`, popover, grilles) n'est exercée que par
+  jsdom. Relancé par l'orchestrateur sur l'état combiné, pendant que pytest
+  chargeait la machine, vitest a eu un échec : `decks.test.tsx`, « borne le
+  nombre de proxies à convertir », vert quand on rejoue son fichier seul
+  (53 sur 53). C'est un écran que D1 ne touche pas, avec des assertions
+  synchrones juste après des clics : un test instable sous charge, à durcir
+  à E.
+
+Écarts au plan :
+
+- la double confirmation tient en deux écrans successifs de la même feuille ;
+- l'état vide d'un rangement propose « Voir toute la collection », l'ajout et
+  le transfert venant à D2 ;
+- `StockForm` modifie l'entrée du rangement visé et l'annonce
+  (`stock-form-scope`, « … sur 5 au total ») quand la ligne a des exemplaires
+  ailleurs ; au bureau, sans filtre, le double-clic sur une telle ligne ouvre
+  la feuille au lieu d'éditer sur place un total qui n'est pas une entrée ;
+- `stock-language-active` porte désormais toutes les puces de filtres actifs ;
+  `stock-total-copies` garde son texte exact, le libellé de portée est hors du
+  span.
+
+Restent ouverts après D1 :
+
+- **D2** : feuille d'une ligne (quantité et note par rangement, decks en
+  lecture), transfert, champ « Rangement » de la création, du versement et de
+  Chercher, sélecteur de `CorrectionForm` ; l'indice `stock-form-scope`
+  disparaît alors ;
+- **E** : e2e aux deux largeurs, contrôle visuel de la CSS neuve, nouvelle
+  référence du recensement des `data-testid`.
 
 ## Tests attendus
 

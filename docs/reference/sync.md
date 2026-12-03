@@ -18,7 +18,7 @@ ne touche pas `/sync` n'ajoute rien.
 
 ## État en v1.2.2
 
-- 20 types d'opérations (`SyncOperationType`), un par écriture de la
+- 20 types d'opérations en v1.2.2 (24 depuis le Lot 14, section « Lot 14 »), un par écriture de la
   collection, des decks et de la pratique : tableau du Lot 3 ci-dessous pour les
   huit premiers, tableau de la section « Lot 7 » pour les douze autres.
 - 3 issues (`applied`, `replayed`, `rejected`) et **5 codes de refus**
@@ -48,6 +48,7 @@ ne touche pas `/sync` n'ajoute rien.
 | v1.2.0 | Lot 13 | `deck.delete` retire les liens vivants du deck | « Lot 13 » |
 | v1.2.1 | Compte-rendu | champ `report` de `tournament.update` ; `tournament.delete` refusé tant qu'un compte-rendu existe | « Compte-rendu » |
 | v1.2.2 | Retours d'usage | case `include_my_notes` dans `report` | « v1.2.2 » |
+| v2.0.0 (en cours) | Lot 14 | quatre types de plus (rangements et transfert), vingt-quatre en tout ; rangement facultatif sur `stock.*` et `bundle.deposit` | « Lot 14 » |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 
@@ -912,23 +913,30 @@ le Lot 7, seul l'écran qui l'écrit est nouveau. Le nom à afficher se règle p
 `PATCH /moi`, en ligne, hors file.
 
 
-## Lot 14 : rangements et transfert (contrat posé à l'étape A1)
+## Lot 14 : rangements et transfert
 
 Le Lot 14 (`docs/lots/14-inventaires/plan.md`, A7) range la collection : une
 entrée de stock appartient à un rangement (`inventory`), et « Non rangé » est le
 rangement réservé de chaque compte, où R20 met toute la collection d'avant le
-lot. Cette section décrit le contrat livré à l'étape A1 ; son application est à
-l'étape B2, et le client ne produit les nouveaux types qu'à l'étape C1.
+lot. Le contrat est posé à l'étape A1, appliqué par le serveur à l'étape B2
+(`services/sync.py`) et produit par le client depuis l'étape C1.
 
 **Quatre types de plus**, entrés dans le CHECK du journal par R20 (24 en tout),
 pour ne recréer `sync_operation` qu'une fois :
 
-| Type | Charge utile | Effet attendu à B2 |
+| Type | Charge utile | Effet |
 | --- | --- | --- |
 | `inventory.create` | `client_ref` obligatoire, `data: InventoryCreate` | crée un rangement ; upsert par nom (casse et accents ignorés) comme `player.create` et `venue.create`, la référence étant liée au rangement existant ; un nom qui est celui de « Non rangé » est refusé en `conflict` plutôt que lié |
 | `inventory.update` | `inventory: InventoryRef`, `data: InventoryUpdate` | comme `PATCH /inventaires/{id}` ; sur « Non rangé », seules les notes |
 | `inventory.delete` | `inventory: InventoryRef` | verse le contenu dans « Non rangé » puis supprime, en une opération ; `conflict` pour « Non rangé » |
 | `stock.transfer` | `data: StockTransfer` | un **delta**, comme `bundle.deposit` : la clé d'idempotence empêche de le compter deux fois ; `conflict` au-delà du disponible à la source |
+
+Chaque type appelle le service de la route en ligne équivalente, tel quel
+(`services/inventories.py`, `services/stock.py`), et se refuse pour les mêmes
+raisons et avec le même message. `stock.transfer` n'écrit que par ce service :
+source vidée supprimée, note rapprochée, destination créée au besoin. Tout
+rangement désigné se résout, et se vérifie par compte, avant la première écriture
+de l'opération.
 
 **Le rangement facultatif des opérations de collection.** `stock.upsert` (par
 `data.inventory`, puisque `data` est `CardCopyCreate`), `stock.delete`
@@ -945,25 +953,46 @@ pas, `fingerprint` ne lisant que les champs fournis
 dans `SyncResourceKind` et dans la résolution par genre de `services/refs.py`
 (colonne `sync_operation.inventory_id`), si bien qu'une référence de rangement
 ne se résout jamais en deck. Une opération qui vise un rangement supprimé
-entre-temps par un autre appareil rendra `not_found` (identifiants jamais
-réattribués, `AUTOINCREMENT`).
+entre-temps par un autre appareil rend `not_found` (identifiants jamais
+réattribués, `AUTOINCREMENT`), et le rangement d'un autre compte rend le même
+verdict, au même message. Une référence qui ne désigne aucune création appliquée
+rend `unresolved_client_ref`.
 
-**Ce que le verdict rend.** `SyncResourceRef.inventory_id` : le rangement
+**Les refus, type par type.**
+
+| Cas | Verdict |
+| --- | --- |
+| rangement désigné supprimé, inconnu ou d'un autre compte | `not_found` |
+| entrée source du transfert absente | `not_found` |
+| `inventory.create` au nom de « Non rangé » (casse et accents ignorés) | `conflict` |
+| `inventory.update` d'un autre champ que les notes sur « Non rangé » | `conflict` |
+| `inventory.delete` de « Non rangé » | `conflict` |
+| transfert au-delà du disponible à la source (le reste est joué dans des decks), ou du plafond de la destination | `conflict` |
+| transfert dont source et destination désignent le même rangement après résolution (un identifiant et une référence, par exemple) | `invalid` |
+| `client_ref` de création déjà employée par une création appliquée | `conflict` |
+
+**`inventory.create` est un upsert par nom.** Un rangement de même nom replié
+est repris, rien n'est écrit (genre, pictogramme et couleur de la requête sont
+ignorés), et la `client_ref` lui est liée : une file rejouée depuis un second
+appareil ne double pas le classeur. Le nom de « Non rangé » est refusé au lieu
+d'être lié, pour qu'une référence de classeur ne désigne jamais le rangement
+réservé. Une création refusée ne réserve pas sa référence.
+
+**Ce que le verdict rend, et ce que le journal garde.** Le journal
+(`sync_operation.inventory_id`) et `SyncResourceRef.inventory_id` portent : le rangement
 lui-même pour `inventory.*` (genre `inventory`), celui de l'entrée pour
 `stock.upsert`, `stock.delete` et `bundle.deposit`, la destination pour
 `stock.transfer` (genre `card_copy`). Nul pour toute opération journalisée
-avant R20, que la révision recopie à l'identique, `inventory_id` à NULL.
+avant R20, que la révision recopie à l'identique, `inventory_id` à NULL, et pour
+un refus (un refus ne porte aucune ressource). Un rejeu rend le verdict mémorisé,
+rangement compris, sans rien recalculer : un `stock.transfer` ou un `bundle.deposit`
+rejoué ne s'ajoute pas deux fois.
 
-**Garde provisoire, jusqu'à l'étape B2.** Les quatre types sont joints à
-`AnySyncOperation` dès A1, pour que le contrat et le client généré les portent
-quand l'étape C1 commencera, à l'inverse du Lot 7 où ils l'avaient été à B3. En
-contrepartie, `POST /sync` refuse en **501** « Rangements pas encore livrés
-(Lot 14, étape B2). » tout lot qui contient l'un d'eux ou qui désigne un
-rangement dans une opération de collection. Le refus passe après la session et
-la validation, avant le verrou : rien n'est appliqué ni journalisé, et le lot
-reste renvoyable tel quel. Un lot d'avant le lot passe comme avant, et ses
-`stock.*` et `bundle.deposit` atterrissent dans « Non rangé ». Côté client,
-`VtesOperation` exclut les quatre types jusqu'à C1 (`frontend/src/offline/vtes/types.ts`).
+**Une file d'avant le lot.** `stock.upsert`, `stock.delete` et `bundle.deposit`
+saisis avant la mise en service n'ont pas de rangement : ils se rejouent sur
+« Non rangé », là où ils auraient porté, avec la même empreinte. Les quatre types
+n'ont jamais d'ancienne forme à rejouer. Il n'y a plus de garde en 501 :
+l'étape A1 en avait posé une, retirée à l'étape B2.
 
 **Pas de type pour le Lot 15.** Changer le rangement d'un deck passera par
 `deck.update` (`DeckUpdate.inventory`, à poser au Lot 15) : aucun type nouveau

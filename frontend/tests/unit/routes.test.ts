@@ -5,6 +5,8 @@ import { hrefFor, parseHash, type Route } from "../../src/app/routes";
 const ROUTES: Route[] = [
   { name: "home" },
   { name: "stock" },
+  { name: "stock", inventory: "id:3" },
+  { name: "stock", inventory: "decks" },
   { name: "decks" },
   { name: "deck", key: "id:12" },
   { name: "deck", key: "ref:0b8c1f5e-6a4d-4c3e-9a51-2f0e7d1c9b33" },
@@ -164,5 +166,26 @@ describe("intentions de liste partagée (Lot 13, D5)", () => {
     const revised = { ...bare, key: "ref:0b8c1f5e-6a4d-4c3e-9a51-2f0e7d1c9b33", revision: "5=2;7=-1" } as const;
     expect(parseHash(hrefFor(revised))).toEqual(revised);
     expect(parseHash("#/decks/id:12/comparer/trop-long-pour-un-jeton")).toEqual({ name: "not-found" });
+  });
+});
+
+describe("rangement filtré de la Collection (Lot 14, D1)", () => {
+  it("`rangement=<id>` : l'identifiant numérique devient la clé `id:<n>`, et se réécrit tel quel", () => {
+    expect(parseHash("#/collection?rangement=3")).toEqual({ name: "stock", inventory: "id:3" });
+    expect(hrefFor({ name: "stock", inventory: "id:3" })).toBe("#/collection?rangement=3");
+  });
+
+  it("un rangement créé hors ligne s'écrit `ref:<uuid>`, « Dans un deck » `decks`", () => {
+    expect(parseHash("#/collection?rangement=ref:0b8c1f5e-6a4d")).toEqual({ name: "stock", inventory: "ref:0b8c1f5e-6a4d" });
+    expect(hrefFor({ name: "stock", inventory: "ref:0b8c1f5e-6a4d" })).toBe("#/collection?rangement=ref:0b8c1f5e-6a4d");
+    expect(parseHash("#/collection?rangement=decks")).toEqual({ name: "stock", inventory: "decks" });
+    expect(hrefFor({ name: "stock", inventory: "decks" })).toBe("#/collection?rangement=decks");
+  });
+
+  it("un paramètre invalide est ignoré, et se combine avec une intention", () => {
+    expect(parseHash("#/collection?rangement=abc")).toEqual({ name: "stock" });
+    expect(parseHash("#/collection?rangement=-1")).toEqual({ name: "stock" });
+    expect(parseHash("#/collection?rangement=2&action=ajouter")).toEqual({ name: "stock", intent: "add", inventory: "id:2" });
+    expect(hrefFor({ name: "stock", intent: "add", inventory: "id:2" })).toBe("#/collection?rangement=2&action=ajouter");
   });
 });

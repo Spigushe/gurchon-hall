@@ -17,7 +17,7 @@ modifient.
 **Supprimer un rangement le verse dans « Non rangé »** (P6) : `delete_inventory`
 fait tout en une transaction (quantités additionnées sous la même clé, notes
 rapprochées comme au transfert, P5), et c'est la fonction que `/sync` appellera
-pour `inventory.delete` (B2). Le rapprochement des notes (`merge_notes`) est
+pour `inventory.delete` (B2, livré). Le rapprochement des notes (`merge_notes`) est
 partagé avec le transfert (`app.services.stock.transfer`).
 """
 
@@ -231,22 +231,35 @@ def get_inventory(db: Session, user_id: int, inventory_id: int) -> InventoryRead
 # --------------------------------------------------------------------------
 
 
+def reserved_name_error() -> ConflictError:
+    """Le refus du nom de « Non rangé », commun à la route et à `/sync`."""
+    return ConflictError(
+        f"« {UNSORTED_INVENTORY_NAME} » est le rangement réservé : choisir un "
+        "autre nom."
+    )
+
+
+def find_by_name(
+    db: Session, user_id: int, name: str, *, exclude_id: int | None = None
+) -> Inventory | None:
+    """Rangement du compte dont le nom replié égale `name` replié (« Non rangé »
+    compris, s'il porte ce nom)."""
+    stmt = select(Inventory).where(
+        Inventory.user_id == user_id, equals_folded(Inventory.name, name)
+    )
+    if exclude_id is not None:
+        stmt = stmt.where(Inventory.id != exclude_id)
+    return db.scalars(stmt.order_by(Inventory.id)).first()
+
+
 def _check_name_free(
     db: Session, user_id: int, name: str, *, exclude_id: int | None = None
 ) -> None:
     """409 si le nom (replié) est celui d'un autre rangement du compte, ou celui
     de « Non rangé » même quand celui-ci manque."""
     if fold_text(name) == fold_text(UNSORTED_INVENTORY_NAME):
-        raise ConflictError(
-            f"« {UNSORTED_INVENTORY_NAME} » est le rangement réservé : choisir un "
-            "autre nom."
-        )
-    stmt = select(Inventory).where(
-        Inventory.user_id == user_id, equals_folded(Inventory.name, name)
-    )
-    if exclude_id is not None:
-        stmt = stmt.where(Inventory.id != exclude_id)
-    existing = db.scalars(stmt.order_by(Inventory.id)).first()
+        raise reserved_name_error()
+    existing = find_by_name(db, user_id, name, exclude_id=exclude_id)
     if existing is not None:
         raise ConflictError(f"Un rangement nommé {existing.name!r} existe déjà.")
 

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { DeckKey, GameKey, ResourceKey } from "../offline/vtes";
+import type { DeckKey, GameKey, InventoryKey, ResourceKey } from "../offline/vtes";
 import { SHARE_TOKEN_PATTERN } from "../features/share/publicListRoute";
 
 /**
@@ -22,6 +22,14 @@ import { SHARE_TOKEN_PATTERN } from "../features/share/publicListRoute";
  */
 export type StockIntent = "add" | "bundle";
 /**
+ * Filtre par rangement de la Collection (Lot 14, D1) : `#/collection?rangement=<id>`
+ * (un rangement du serveur, `<id>` numérique, « Non rangé » compris),
+ * `rangement=ref:<uuid>` pour un rangement créé hors ligne, `rangement=decks` pour
+ * « Dans un deck ». Contrairement à l'intention, il reste dans l'adresse : un
+ * lien et le retour arrière le gardent.
+ */
+export type StockInventoryParam = InventoryKey | "decks";
+/**
  * `duplicate` et `compare` (Lot 13, D5, A8, A9) portent une liste partagée dans
  * l'adresse (`liste=<jeton>`, `revision=<écarts bruts>`), voir `SharedListRef`.
  */
@@ -42,7 +50,7 @@ export type DecksFilter = "played" | "active" | "draft" | "archived" | "all";
 
 export type Route =
   | { name: "home" }
-  | { name: "stock"; intent?: StockIntent }
+  | { name: "stock"; intent?: StockIntent; inventory?: StockInventoryParam }
   | { name: "decks"; intent?: DecksIntent; filter?: DecksFilter; list?: SharedListRef }
   | { name: "deck"; key: DeckKey }
   | ({ name: "compare"; key: DeckKey } & SharedListRef)
@@ -91,6 +99,32 @@ const DECKS_FILTER_PARAMS: Record<Exclude<DecksFilter, "played">, string> = {
   archived: "archives",
   all: "tous",
 };
+
+const INVENTORY_PARAM = /^(?:\d+|ref:[A-Za-z0-9-]+|decks)$/;
+
+/** Le rangement filtré d'un hash de Collection ; `undefined` sans paramètre valide. */
+function inventoryParamOf(hash: string): StockInventoryParam | undefined {
+  const value = new URLSearchParams(hash.split("?")[1] ?? "").get("rangement");
+  if (value === null || !INVENTORY_PARAM.test(value)) return undefined;
+  return (/^\d+$/.test(value) ? `id:${Number(value)}` : value) as StockInventoryParam;
+}
+
+/** Route de la Collection : intention d'ouverture et rangement filtré, chacun facultatif. */
+function stockRoute(hash: string): Route {
+  const route: Route & { name: "stock" } = { name: "stock" };
+  const intent = actionOf(hash, STOCK_ACTIONS);
+  const inventory = inventoryParamOf(hash);
+  if (intent) route.intent = intent;
+  if (inventory) route.inventory = inventory;
+  return route;
+}
+
+function stockHref(route: Route & { name: "stock" }): string {
+  const params: string[] = [];
+  if (route.inventory) params.push(`rangement=${route.inventory.replace(/^id:/, "")}`);
+  if (route.intent) params.push(`action=${STOCK_ACTION_PARAMS[route.intent]}`);
+  return params.length > 0 ? `#/collection?${params.join("&")}` : "#/collection";
+}
 
 /** Valeur du paramètre `param` du hash, `null` s'il est absent ou inconnu de la table. */
 function actionOf<T>(hash: string, table: Record<string, T>, param = "action"): T | null {
@@ -213,10 +247,7 @@ function compareRoute(path: string, hash: string): Route | null {
 export function parseHash(hash: string): Route {
   const path = hash.replace(/^#/, "").split("?")[0].replace(/\/+$/, "");
   if (path === "" || path === "/") return { name: "home" };
-  if (path === "/collection") {
-    const intent = actionOf(hash, STOCK_ACTIONS);
-    return intent ? { name: "stock", intent } : { name: "stock" };
-  }
+  if (path === "/collection") return stockRoute(hash);
   if (path === "/decks") return decksRoute(hash);
   if (path === "/parties") {
     const intent = actionOf(hash, GAMES_ACTIONS);
@@ -260,7 +291,7 @@ export function hrefFor(route: Route): string {
     case "home":
       return "#/";
     case "stock":
-      return route.intent ? `#/collection?action=${STOCK_ACTION_PARAMS[route.intent]}` : "#/collection";
+      return stockHref(route);
     case "decks":
       return decksHref(route);
     case "deck":
@@ -314,6 +345,13 @@ export function navigate(route: Route): void {
   window.location.hash = hrefFor(route);
 }
 
+/** La route sans son intention : l'onglet des decks et le rangement de la Collection restent. */
+function bareRoute(route: Route & { name: "stock" | "decks" | "games" }): Route {
+  if (route.name === "decks") return { name: "decks", filter: route.filter };
+  if (route.name === "stock") return { name: "stock", inventory: route.inventory };
+  return { name: route.name };
+}
+
 /**
  * Retire l'intention d'ouverture de l'adresse courante, une fois appliquée.
  * `replaceState` n'ajoute pas d'entrée d'historique et n'émet pas `hashchange` :
@@ -324,8 +362,19 @@ export function consumeIntent(route: Route): void {
   if (route.name !== "stock" && route.name !== "decks" && route.name !== "games") return;
   if (!route.intent) return;
   // L'onglet des decks n'est pas une intention : il reste dans l'adresse.
-  const bare = hrefFor(route.name === "decks" ? { name: "decks", filter: route.filter } : { name: route.name });
+  const bare = hrefFor(bareRoute(route));
   if (window.location.hash !== bare) window.history.replaceState(window.history.state, "", bare);
+}
+
+/**
+ * Réécrit le rangement filtré de la Collection dans l'adresse, sans entrée
+ * d'historique ni `hashchange` (même mécanique que `replaceDecksFilter`) : changer
+ * de filtre ne crée pas d'étape de retour arrière, mais ouvrir une carte puis
+ * revenir le retrouve. `undefined` : toute la collection.
+ */
+export function replaceStockInventory(inventory: StockInventoryParam | undefined): void {
+  const next = hrefFor({ name: "stock", inventory });
+  if (window.location.hash !== next) window.history.replaceState(window.history.state, "", next);
 }
 
 /**
