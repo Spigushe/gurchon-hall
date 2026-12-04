@@ -785,6 +785,22 @@ main:focus {
   gap: 10px;
 }
 
+/* Lot 14, étape E : une feuille ouverte sur la Collection masque ses pilules flottantes. Posées
+   au-dessus de la feuille poussée (z-index 45 contre 30), elles recouvraient le bas de son contenu,
+   dont « Nouveau rangement » de la feuille Rangements et « Déplacer » du transfert. */
+body:has(.sheet) .page--stock .floating-actions {
+  display: none;
+}
+
+/* Lot 14, étape E : la correction d'une opération refusée, en feuille au téléphone, empilait ses
+   champs sans espace (le « Rangement » collé au pas des exemplaires). Même rythme que le panneau
+   du bureau (`.sync-correction form`). */
+.sheet [data-testid="correction-form"] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .pill {
   display: inline-flex;
   align-items: center;
@@ -4791,6 +4807,11 @@ select option {
   align-self: flex-start;
 }
 
+/* Lot 14, étape E : le « Annuler » du bandeau « Déplacer des cartes ici » se centrait sous le texte. */
+.notice-block .btn-text {
+  align-self: flex-start;
+}
+
 .search-empty {
   display: flex;
   flex-direction: column;
@@ -8755,6 +8776,20 @@ button.revision-search__result:focus-visible {
   box-shadow: var(--shadow-md);
   font-size: 13px;
   color: var(--color-text);
+  /* Mobile : au défilement, laisse la place de la barre d'onglets. */
+  scroll-margin-bottom: 96px;
+}
+
+/* Mobile : la pilule flottante se retire tant qu'un détail est ouvert, elle le cacherait en bas de liste. */
+.page:has(.zone-symbols[data-open="true"]) .floating-actions {
+  display: none;
+}
+
+/* Place du symbole sur une ligne qui n'en a pas (« Non rangé ») : les textes restent alignés. */
+.zone-symbols__spacer {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 .zone-symbols[data-open="true"] .zone-symbols__detail {
@@ -8978,6 +9013,16 @@ button.revision-search__result:focus-visible {
   margin-bottom: 10px;
 }
 
+/* Mobile : 8 colonnes dans la largeur du texte donnent 40,5 px par case, sous les 44 px d'une cible
+   tactile. La grille des pictogrammes déborde donc de 14 px dans la marge de la feuille de chaque
+   côté (366 px sur 390 : cases de 44 px, gouttières de 2 px) ; sur un écran plus étroit elle rétrécit
+   avec la feuille. */
+@media (max-width: 1023px) {
+  .symbol-grid__cells--bleed {
+    margin-inline: -14px;
+  }
+}
+
 @media (min-width: 1024px) {
   .symbol-grid__cells {
     gap: 6px;
@@ -9018,6 +9063,13 @@ button.revision-search__result:focus-visible {
   outline-offset: 2px;
 }
 
+/* Lot 14, étape E : au bureau, « Modifier » et « Supprimer » d'un rangement (texte seul) se touchaient. */
+@media (min-width: 1024px) {
+  .inventory-row .notebook-row__actions {
+    gap: 14px;
+  }
+}
+
 @media (min-width: 1024px) {
   .stock-table__cell--zones {
     overflow: visible;
@@ -9034,6 +9086,7 @@ button.revision-search__result:focus-visible {
     left: 0;
     z-index: 20;
     margin-top: 4px;
+    scroll-margin-bottom: 16px;
   }
 
   .stock-table__cell--zones .zone-symbols:hover .zone-symbols__detail,

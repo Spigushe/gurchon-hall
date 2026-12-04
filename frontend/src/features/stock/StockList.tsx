@@ -584,6 +584,7 @@ function StockTable({
 /** Liste vide : une collection vide propose d'ajouter ou de verser, un filtre sans résultat le dit. */
 function EmptyStock({
   filtered,
+  contentFiltered,
   focus,
   canMove,
   onAdd,
@@ -592,6 +593,8 @@ function EmptyStock({
   onMoveHere,
 }: {
   filtered: boolean;
+  /** Recherche ou filtre de contenu actif (hors rangement) : change le message d'un rangement sans carte. */
+  contentFiltered: boolean;
   focus: LocalInventory | undefined;
   /** Un autre rangement existe, d'où l'on peut déplacer des cartes vers celui-ci. */
   canMove: boolean;
@@ -605,7 +608,9 @@ function EmptyStock({
       <div className="empty-state" data-testid="stock-empty">
         <h3 className="empty-state__title">Rien dans « {focus.name} »</h3>
         <p className="empty-state__body" data-testid="stock-empty-inventory">
-          Aucune carte ne correspond à cette recherche dans ce rangement.
+          {contentFiltered
+            ? "Aucune carte ne correspond à cette recherche ou à ces filtres dans ce rangement."
+            : "Ce rangement est vide."}
         </p>
         <div className="empty-state__actions">
           <button
@@ -616,6 +621,14 @@ function EmptyStock({
           >
             <PlusIcon size={18} />
             Ajouter une carte
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn--pill"
+            data-testid="stock-empty-deposit"
+            onClick={onDeposit}
+          >
+            Verser un produit
           </button>
           {canMove && !isProvisionalUnsorted(focus) && (
             <button
@@ -673,6 +686,7 @@ function EmptyStock({
 export function StockList({
   rows,
   filtered,
+  contentFiltered,
   scope,
   zoneContext,
   sortColumn,
@@ -688,6 +702,8 @@ export function StockList({
   rows: StockLineRow[] | undefined;
   /** Vrai quand une recherche ou un filtre est actif (message de liste vide différent). */
   filtered: boolean;
+  /** Vrai quand une recherche ou un filtre de contenu (hors rangement) est actif ; `filtered` à défaut. */
+  contentFiltered?: boolean;
   scope: WriteScope;
   zoneContext: ZoneContext;
   /** Tri courant, tenu par la page : un seul état pour le tableau et la feuille de filtres. */
@@ -721,6 +737,7 @@ export function StockList({
     return (
       <EmptyStock
         filtered={filtered}
+        contentFiltered={contentFiltered ?? filtered}
         focus={scope.focused ? scope.inventory : undefined}
         canMove={zoneContext.inventories.length > 1}
         onAdd={onAdd}

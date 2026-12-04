@@ -492,6 +492,198 @@ def test_stock_list_of_b_never_shows_a_s_entries(two_accounts, db):
     assert listed == []
 
 
+def named(client) -> set[str]:
+    """Les noms de rangements d'un compte, sans le « Non rangé » réservé (créé à
+    la première écriture, hors de ces fixtures)."""
+    listed = client.get("/inventaires").json()
+    return {i["name"] for i in listed if i["kind"] != "unsorted"}
+
+
+def test_inventory_routes_render_a_plain_404_for_another_accounts_inventory(
+    two_accounts, db
+):
+    """Lot 14, étape E : les six opérations nouvelles (`/inventaires` et
+    `/stock/transferts`) rendent le même 404, au même message qu'un identifiant
+    inconnu, pour le rangement d'un autre compte, jamais 403 ; et un rangement
+    d'un autre compte ne se désigne ni en paramètre de requête, ni dans
+    l'`InventoryRef` d'une écriture de collection."""
+    api_a, api_b = two_accounts
+    add_languages(db, "EN")
+    card = make_card(db, "Nefertiti")
+    printing = make_printing(db, card)
+    db.commit()
+    theirs = api_a.post("/inventaires", json={"name": "Chez A", "kind": "binder"})
+    assert theirs.status_code == 201
+    theirs_id = theirs.json()["id"]
+    mine = api_b.post("/inventaires", json={"name": "Chez B", "kind": "box"}).json()
+
+    unknown = api_b.get("/inventaires/999999")
+    assert unknown.status_code == 404
+    expected = unknown.json()["detail"].replace("999999", str(theirs_id))
+
+    key = f"/stock/{card.id}/EN/{printing.card_set_id}"
+    entry = {
+        "card_id": card.id,
+        "language_code": "EN",
+        "card_set_id": printing.card_set_id,
+        "quantity_owned": 2,
+    }
+    assert (
+        api_a.post(
+            "/stock", json={**entry, "inventory": {"inventory_id": theirs_id}}
+        ).status_code
+        == 201
+    )
+    transfer = {
+        "source": {"inventory_id": theirs_id},
+        "destination": {"inventory_id": mine["id"]},
+        "card_id": card.id,
+        "language_code": "EN",
+        "card_set_id": printing.card_set_id,
+        "quantity": 1,
+    }
+    for response in (
+        api_b.get(f"/inventaires/{theirs_id}"),
+        api_b.patch(f"/inventaires/{theirs_id}", json={"notes": "Intrus"}),
+        api_b.delete(f"/inventaires/{theirs_id}"),
+        api_b.get(f"/stock?inventory_id={theirs_id}"),
+        api_b.get(f"{key}?inventory_id={theirs_id}"),
+        api_b.patch(
+            f"{key}?inventory_id={theirs_id}", json={"quantity_owned": 1}
+        ),
+        api_b.delete(f"{key}?inventory_id={theirs_id}"),
+        api_b.post("/stock", json={**entry, "inventory": {"inventory_id": theirs_id}}),
+        api_b.post("/stock/transferts", json=transfer),
+        api_b.post(
+            "/stock/transferts",
+            json={
+                **transfer,
+                "source": {"inventory_id": mine["id"]},
+                "destination": {"inventory_id": theirs_id},
+            },
+        ),
+    ):
+        assert response.status_code == 404, response.request.url
+        assert response.json()["detail"] == expected, response.request.url
+
+    # Rien n'a bougé chez A, et B n'a rien reçu.
+    assert api_a.get(f"/inventaires/{theirs_id}").json()["copy_count"] == 2
+    assert named(api_a) == {"Chez A"}
+    assert named(api_b) == {"Chez B"}
+    assert api_b.get("/stock").json() == []
+
+
+def test_the_inventory_list_and_stock_of_b_never_show_a_s_inventories(
+    two_accounts, db
+):
+    api_a, api_b = two_accounts
+    add_languages(db, "EN")
+    card = make_card(db, "Nefertiti")
+    printing = make_printing(db, card)
+    db.commit()
+    mine = api_a.post("/inventaires", json={"name": "Chez A", "kind": "binder"}).json()
+    api_a.post(
+        "/stock",
+        json={
+            "card_id": card.id,
+            "language_code": "EN",
+            "card_set_id": printing.card_set_id,
+            "quantity_owned": 3,
+            "inventory": {"inventory_id": mine["id"]},
+        },
+    )
+    assert named(api_b) == set()
+    assert named(api_a) == {"Chez A"}
+    assert api_b.get("/stock").json() == []
+    # Le « Non rangé » de A (créé par une écriture sans rangement) reste invisible à B.
+    api_a.post(
+        "/stock",
+        json={
+            "card_id": card.id,
+            "language_code": "EN",
+            "card_set_id": printing.card_set_id,
+            "quantity_owned": 1,
+        },
+    )
+    unsorted_a = next(
+        i["id"] for i in api_a.get("/inventaires").json() if i["kind"] == "unsorted"
+    )
+    assert api_b.get(f"/inventaires/{unsorted_a}").status_code == 404
+
+
+def test_sync_inventory_operations_never_reach_another_accounts_inventory(
+    two_accounts, db
+):
+    """Lot 14 : `/sync` rend `not_found` pour le rangement d'un autre compte
+    (écriture, transfert, suppression, modification), sans effet chez A."""
+    api_a, api_b = two_accounts
+    add_languages(db, "EN")
+    card = make_card(db, "Nefertiti")
+    printing = make_printing(db, card)
+    db.commit()
+    chez_a = {"name": "Chez A", "kind": "binder"}
+    theirs = api_a.post("/inventaires", json=chez_a).json()
+    mine = api_b.post("/inventaires", json={"name": "Chez B", "kind": "box"}).json()
+
+    def operation(type_: str, **fields) -> dict:
+        return {
+            "type": type_,
+            "operation_id": str(uuid4()),
+            "recorded_at": RECORDED_AT,
+            **fields,
+        }
+
+    stock_key = {
+        "card_id": card.id,
+        "language_code": "EN",
+        "card_set_id": printing.card_set_id,
+    }
+    reply = api_b.post(
+        "/sync",
+        json={
+            "operations": [
+                operation(
+                    "stock.upsert",
+                    data={
+                        **stock_key,
+                        "quantity_owned": 1,
+                        "inventory": {"inventory_id": theirs["id"]},
+                    },
+                ),
+                operation(
+                    "stock.delete",
+                    **stock_key,
+                    inventory={"inventory_id": theirs["id"]},
+                ),
+                operation(
+                    "stock.transfer",
+                    data={
+                        **stock_key,
+                        "quantity": 1,
+                        "source": {"inventory_id": mine["id"]},
+                        "destination": {"inventory_id": theirs["id"]},
+                    },
+                ),
+                operation(
+                    "inventory.update",
+                    inventory={"inventory_id": theirs["id"]},
+                    data={"notes": "Intrus"},
+                ),
+                operation(
+                    "inventory.delete", inventory={"inventory_id": theirs["id"]}
+                ),
+            ]
+        },
+    )
+    assert reply.status_code == 200, reply.text
+    results = reply.json()["results"]
+    assert [r["outcome"] for r in results] == ["rejected"] * 5
+    assert [r["error"]["code"] for r in results] == ["not_found"] * 5
+    assert api_a.get(f"/inventaires/{theirs['id']}").json()["notes"] is None
+    assert api_a.get("/stock").json() == []
+    assert api_b.get("/stock").json() == []
+
+
 # ---------------------------------------------------------------------------
 # Rôles : `POST /langues` (cumulé avec `test_auth_routes.py`)
 # ---------------------------------------------------------------------------

@@ -3,6 +3,7 @@ import { cardSetLabelById } from "../../labels";
 import { useLiveQuery } from "../../offline/react";
 import type { OutboxEntry } from "../../offline/core";
 import {
+  bindingsOfKind,
   useLocalDecks,
   useLocalGames,
   useLocalInventories,
@@ -13,6 +14,7 @@ import {
   type VtesOperation,
 } from "../../offline/vtes";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
+import { inventoryNameFromQueue } from "./inventoryNames";
 import { describeOperation, gameLabel, quote, type DescribeContext } from "./describeOperation";
 
 type Entry = OutboxEntry<VtesOperation>;
@@ -63,6 +65,13 @@ export function useOperationDescriber(entries: readonly Entry[]) {
     return names;
   }, [db, cardIds]);
   const cardNames = useLiveQuery(namesQuery);
+  // Correspondances référence ↔ identifiant des rangements (lecture seule de la table `refs`) :
+  // elles rattachent l'identifiant d'un rangement supprimé à l'opération qui l'a créé.
+  const inventoryBindingsQuery = useCallback(
+    async () => bindingsOfKind(await db.refs.toArray(), "inventory"),
+    [db],
+  );
+  const inventoryBindings = useLiveQuery(inventoryBindingsQuery);
 
   return useCallback(
     (operation: VtesOperation): string => {
@@ -148,13 +157,18 @@ export function useOperationDescriber(entries: readonly Entry[]) {
           if (found) return `rangement ${quote(found.name)}`;
           const op = refused("inventory.create", ref.client_ref);
           if (op && op.type === "inventory.create") return `rangement ${quote(op.data.name)}`;
-          return ref.inventory_id != null
-            ? `rangement n° ${ref.inventory_id}`
-            : "rangement introuvable localement (supprimé ?)";
+          // Absent du miroir : supprimé. Son nom, si la file le garde, sinon un libellé sans numéro.
+          const queued = inventoryNameFromQueue(
+            entries,
+            { id: ref.inventory_id, clientRef: ref.client_ref },
+            inventoryBindings ?? [],
+          );
+          if (queued) return `rangement ${quote(queued)}`;
+          return ref.inventory_id != null ? "rangement supprimé" : "rangement introuvable localement (supprimé ?)";
         },
       };
       return describeOperation(operation, context);
     },
-    [cardNames, cardSets.byId, decks, entries, games, inventories, players, tournaments, venues],
+    [cardNames, cardSets.byId, decks, entries, games, inventories, inventoryBindings, players, tournaments, venues],
   );
 }

@@ -403,7 +403,7 @@ export function StockLineSheet({
 
   const cardSetOptionLabel = (id: number) =>
     cardSets.byId.has(id) ? cardSetLabel(cardSets.byId.get(id)!) : `Extension n° ${id}`;
-  const kicker = "Modifier une entrée";
+  const kicker = "Dans ma collection";
   return (
     <Sheet
       titleId={titleId}
@@ -429,7 +429,7 @@ export function StockLineSheet({
         noValidate
         className="sheet-form"
         data-testid="stock-form"
-        aria-label="Modifier une entrée de collection"
+        aria-label="Modifier une ligne de la collection"
       >
         {!isDesktop && (
           <MobileTitle
@@ -458,7 +458,7 @@ export function StockLineSheet({
             options={languageOptions}
             disabled
           />
-          <p className="hint">Pour changer de langue ou d'extension, ajoutez une autre entrée.</p>
+          <p className="hint">Pour une autre langue ou une autre extension, ajoutez une nouvelle ligne.</p>
         </div>
 
         <div className="field">

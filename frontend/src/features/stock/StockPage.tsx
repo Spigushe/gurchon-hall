@@ -47,7 +47,9 @@ export function StockPage({
     : null;
   const moveTarget = collection.zoneContext.inventories.find((inventory) => inventory.key === sheets.moveTarget);
   // Collection vide sans filtre : les deux actions passent dans l'état vide (une seule paire de boutons).
-  const showActions = rows !== undefined && !(rows.length === 0 && !collection.isFiltered);
+  // Un rangement sans carte porte aussi ses actions dans l'état vide : pas de pilule en double.
+  const showActions =
+    rows !== undefined && !(rows.length === 0 && (!collection.isFiltered || collection.focus !== undefined));
 
   const chips = activeChips({
     focus: collection.focus,
@@ -123,6 +125,7 @@ export function StockPage({
       <StockList
         rows={rows}
         filtered={collection.isFiltered}
+        contentFiltered={collection.isContentFiltered}
         scope={scope}
         zoneContext={collection.zoneContext}
         sortColumn={filters.sort.column}

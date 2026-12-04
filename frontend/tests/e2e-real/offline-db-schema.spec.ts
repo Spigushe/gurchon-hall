@@ -60,8 +60,8 @@ test("la base IndexedDB de la file existe avec son schéma, par compte, y compri
                 ),
               };
             }
-            // Dexie multiplie la version par 10 : la version 8 du schéma (lot Compte-rendu,
-            // versions des comptes-rendus, cf. `offline/vtes/db.ts`) est 80 côté IndexedDB.
+            // Dexie multiplie la version par 10 : la version 10 du schéma (Lot 14, clé de
+            // `stock` par rangement, cf. `offline/vtes/db.ts`) est 100 côté IndexedDB.
             const version = db.version;
             db.close();
             resolve({ version, stores });
@@ -71,7 +71,7 @@ test("la base IndexedDB de la file existe avec son schéma, par compte, y compri
       }),
   );
 
-  expect(schema.version).toBe(80);
+  expect(schema.version).toBe(100);
   expect(Object.keys(schema.stores).sort()).toEqual(
     [
       "cardDetails",
@@ -81,6 +81,7 @@ test("la base IndexedDB de la file existe avec son schéma, par compte, y compri
       "deckVersions",
       "decks",
       "games",
+      "inventories",
       "languages",
       "meta",
       "outbox",
@@ -97,8 +98,11 @@ test("la base IndexedDB de la file existe avec son schéma, par compte, y compri
   expect(schema.stores.outbox.indexes.rank).toBe(true); // rang unique : l'ordre de la file
   expect(schema.stores.refs.keyPath).toBe("ref");
   expect(schema.stores.settled.keyPath).toBe("seq"); // opérations tranchées, clé auto-incrémentée
-  // Identité carte × langue × extension (Lot 4) : l'extension entre dans la clé.
-  expect(schema.stores.stock.keyPath).toEqual(["cardId", "languageCode", "cardSetId"]);
+  // Identité carte × langue × extension (Lot 4), puis le rangement en tête (Lot 14).
+  expect(schema.stores.stock.keyPath).toEqual(["inventoryId", "cardId", "languageCode", "cardSetId"]);
+  // Rangements (Lot 14) : clé `id`, index sur le nom replié.
+  expect(schema.stores.inventories.keyPath).toBe("id");
+  expect(Object.keys(schema.stores.inventories.indexes)).toEqual(["foldedName"]);
   expect(schema.stores.deckCards.keyPath).toEqual(["deckId", "cardId", "languageCode", "cardSetId"]);
   // Pratique de jeu (Lot 7) : les clés des quatre miroirs.
   expect(schema.stores.players.keyPath).toBe("id");

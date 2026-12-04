@@ -604,8 +604,8 @@ Mobile et bureau dans le même lot :
 | B2 | backend-fastapi | `/sync` : quatre types, références facultatives, journal, rejeu d'une opération d'avant le lot (A7) : **fait le 2026-12-03** (cf. « Livré à B2 ») | `fastapi-endpoint`, `tests-backend` |
 | C1 | pwa-offline | Dexie 9 et 10, rafraîchissement, surcouche, références, projection par ligne, libellés (A10) : **fait le 2026-11-30** (cf. « Livré à C1 ») | `pwa-offline` |
 | D1 | frontend-react | Collection en vue « Tout », symboles et détail, filtres, feuille Rangements : **fait le 2026-12-03** (cf. « Livré à D1 ») | `react-feature`, `tests-frontend` |
-| D2 | frontend-react | feuille d'une ligne, transfert, création, versement, Chercher, corrections de Synchronisation | `react-feature`, `tests-frontend` |
-| E | qa-tests | trous de couverture, e2e aux deux largeurs, CRAP, matrice, recensement des `data-testid` | `tests-backend`, `tests-frontend` |
+| D2 | frontend-react | feuille d'une ligne, transfert, création, versement, Chercher, corrections de Synchronisation : **fait le 2026-12-03** (cf. « Livré à D2 ») | `react-feature`, `tests-frontend` |
+| E | qa-tests | trous de couverture, e2e aux deux largeurs, CRAP, matrice, recensement des `data-testid` : **fait le 2026-12-03** (cf. « Livré à E ») | `tests-backend`, `tests-frontend` |
 | F | orchestrateur, devops | staging, essai de R20 sur une copie de production, mise en production, release v2.0.0, CLAUDE.md | `ci-cd-deploiement` |
 
 B1 et B2 attendent A1. C1 peut commencer dès que le contrat est régénéré ; D1
@@ -1021,6 +1021,174 @@ Restent ouverts après D1 :
   disparaît alors ;
 - **E** : e2e aux deux largeurs, contrôle visuel de la CSS neuve, nouvelle
   référence du recensement des `data-testid`.
+
+### Livré à D2 (2026-12-03)
+
+Confiée à l'agent frontend-react le 2026-12-03, après le commit `32e4956` (B2
+et D1). Ni `backend/`, ni le contrat, ni `src/offline/` ne sont touchés. Deux
+exigences de l'utilisateur ont été ajoutées en cours d'étape.
+
+- **Feuille d'une ligne** (`StockLineSheet.tsx`, `StockFormParts.tsx`,
+  `stockLineSheetModel.ts`) : un bloc par rangement qui contient la carte
+  (symbole, quantité, notes, libres, « Déplacer… », « Retirer » confirmé), les
+  decks qui la jouent en lecture avec un lien, et « Ajouter dans un autre
+  rangement ». Un `stock.upsert` par bloc modifié, rien sans changement. Une
+  baisse sous ce que jouent les decks est refusée avant la file, et
+  « Retirer » est désactivé tant qu'un deck puise dans le rangement.
+  `StockForm` ne fait plus que créer ; `stock-form-scope` disparaît. Le
+  double-clic du bureau sur une ligne répartie ouvre la feuille de la ligne ;
+  le `+` et le `−` gardent la règle de D1.
+- **Transfert** (`StockTransferForm.tsx`) : une seule opération
+  `stock.transfer`, destination parmi tous les autres rangements (`ref:`
+  compris), quantité bornée par le libre à la source avec le rappel de ce que
+  gardent les decks. Transfert depuis ou vers « Non rangé » désactivé tant que
+  sa clé est `PROVISIONAL_UNSORTED_KEY`.
+- **La feuille reste ouverte (exigence de l'utilisateur, 2026-12-03)** : après
+  un transfert ou un « Ajouter dans un autre rangement », tant que la ligne
+  garde au moins un exemplaire dans « Non rangé », la feuille reste ouverte
+  sur la ligne à jour pour ranger la suite ; elle se ferme quand « Non rangé »
+  est vide. Quelle que soit la source du transfert. Un simple « Enregistrer »
+  ferme toujours la feuille.
+- **Champ « Rangement »** (`InventoryField.tsx`, `useInventoryChoice.ts`) dans
+  la création, le versement et l'ajout depuis Chercher : « Non rangé » par
+  défaut (omis de l'opération), ou le rangement filtré. Dans Chercher, masqué
+  tant que le compte n'a que « Non rangé », et seulement pour « Collection » :
+  « Les deux » acquiert dans le rangement du deck.
+- **État vide d'un rangement filtré** : « Ajouter une carte » (rangement
+  prérempli), « Déplacer des cartes ici » (lève le filtre, bandeau
+  `stock-move-hint`, rangement présélectionné comme destination) et « Voir
+  toute la collection ».
+- **Écran Synchronisation** (`InventoryCorrectionFields.tsx`,
+  `inventoryCorrection.ts`) : sélecteur de rangement (garder, « Non rangé » ou
+  un autre ; origine et destination pour un transfert), qui corrige un
+  `not_found` sur un rangement supprimé et un `unresolved_client_ref`. Un
+  `inventory.create` refusé pour nom réservé se corrige en le renommant.
+  `NameField` est extrait de `CorrectionForm`.
+- **Grilles en lignes complètes (exigence de l'utilisateur, 2026-12-03)** :
+  les 32 pictogrammes forment une seule grille de 8 colonnes, 4 rangées
+  pleines aux deux largeurs, cases étirées et carrées ; les 10 couleurs, 5
+  colonnes sur 2 rangées. Un test vérifie que chaque liste fermée est un
+  multiple de son nombre de colonnes.
+- **Test instable** : `decks.test.tsx` (« borne le nombre de proxies à
+  convertir ») relit ses boutons et passe ses assertions par `waitFor`, sans
+  changer ce qu'il vérifie.
+- **Vérifications** : lint, `tsc -p tsconfig.app.json` et `typecheck:tests`
+  propres, relancés par l'orchestrateur ; vitest **2236 tests sur 133
+  fichiers** ; CRAP front sur 4261 fonctions, pire 30,0 (les trois mêmes),
+  aucune régression, `StockForm` sorti des points chauds ; recensement sans
+  disparition (975 en référence), une trentaine d'identifiants nouveaux.
+  Sélecteurs des e2e de la Collection, de Chercher, du versement et de la
+  Synchronisation relus, aucun rompu ; aucun e2e joué, aucun rendu visuel.
+
+Écarts au plan :
+
+- les libellés des quatre groupes de pictogrammes ne sont plus rendus : ils
+  laisseraient des rangées incomplètes. L'ordre d'A1 est gardé, et
+  `ICON_GROUPS` reste dans le modèle ;
+- au téléphone, une case de pictogramme fait environ 42 px, pas 44 : aucun
+  diviseur de 32 ne tient 44 px sur 350 px utiles (4 colonnes donneraient
+  83 px). À juger à l'œil à E.
+
+Restent ouverts après D2, pour E :
+
+- e2e aux deux largeurs : feuille d'une ligne, transfert, symbole du deck,
+  feuille qui reste ouverte, suppression d'un classeur plein ; e2e de rejeu
+  d'une file complète (création, écriture, transfert, suppression) contre le
+  vrai back ;
+- contrôle visuel de la CSS neuve : grille de 8 colonnes au téléphone, blocs
+  de rangement, bandeau de déplacement, popover du détail ;
+- nouvelle référence du recensement des `data-testid`.
+
+### Livré à E (2026-12-03)
+
+Confiée à l'agent qa-tests le 2026-12-03, sur l'arbre de D2 non commité. Ni
+le contrat, ni le modèle, ni le staging ne sont touchés.
+
+- **Matrice d'autorisation** (`test_lot6_authorization_matrix.py`, 3 tests) :
+  le rangement d'un autre compte rend 404 au message d'un identifiant
+  inconnu, sur les six opérations, en paramètre `inventory_id`, en
+  `InventoryRef` et en source ou destination d'un transfert ; la liste et le
+  stock d'un compte ne montrent jamais les rangements d'un autre ; cinq
+  opérations `/sync` vers le rangement d'un autre compte rendent `not_found`
+  sans effet. Pour le reste, « Tests attendus » est couvert, côté back comme
+  côté vitest, sans test à ajouter.
+- **e2e contre le vrai back, aux deux largeurs** (`e2e-real/support/lot14.ts`,
+  `lot14-inventaires.spec.ts` dans `e2e-real/` et `e2e-desktop-real/`, cinq
+  scénarios par largeur) : parcours hors ligne (classeur créé avec son
+  symbole, rangement par la feuille, symboles et détail, filtre par la
+  feuille et par l'adresse, `ref:` puis identifiant, trois transferts où la
+  feuille reste ouverte puis se ferme quand « Non rangé » est vide, symbole du
+  deck, file de huit opérations rejouée sans refus) ; file complète création,
+  écriture par `ref:`, transfert, suppression ; suppression d'un classeur plein
+  en deux confirmations, état vide et bandeau « Déplacer des cartes ici » ;
+  opérations d'avant le lot (`stock.upsert`, `bundle.deposit`, `stock.delete`
+  sans rangement) posées sur « Non rangé » ; correction vers un autre
+  rangement d'une opération refusée en `not_found`.
+- **e2e existants réparés** : `offline-db-schema.spec.ts`, `support/search.ts`
+  et `chercher-filtres.spec.ts` aux deux largeurs attendaient encore la
+  version Dexie d'avant C1 (80 au lieu de 100) et l'ancienne clé de `stock`.
+- **Captures** (`frontend/tests/visual-baseline/lot14-e.spec.ts`) : 18 par
+  largeur dans `docs/qa-baselines/lot14-e/`, avec `mesures.json`. Grilles
+  mesurées : 32 pictogrammes en 8 × 4 et 10 couleurs en 5 × 2 aux deux
+  largeurs, cases de pictogramme de 40,5 px au téléphone.
+- **CSS corrigée** (`index.css`) : au téléphone, la pilule flottante
+  « Ajouter une carte » passait devant toute feuille de la Collection (défaut
+  déjà présent en v1.2.2, mais qui bloquait « Nouveau rangement »), masquée
+  quand une feuille est ouverte ; espacements de la correction de
+  Synchronisation en feuille, des boutons « Modifier » et « Supprimer » des
+  rangements au bureau, et alignement du bandeau de déplacement.
+- **Vérifications** : pytest **3470 verts et 2 `xfail`**, `ruff check`
+  propre ; vitest **2236 sur 133 fichiers** ; lint et les deux contrôles de
+  types propres (relancés par l'orchestrateur) ; `npm run test:e2e`, **122
+  tests** (9 `chromium`, 62 `real-backend`, 4 `desktop`, 47
+  `desktop-real-backend`) : premier passage à 116 verts, les 3 échecs de
+  version Dexie corrigés, les 3 autres dus à Windows (`EPERM` au nettoyage de
+  la base jetable, plantage d'un worker Chromium), puis verts au rejeu ; CRAP
+  back 560 fonctions, pire 21, front 4261 fonctions, pire 30,0 (trois
+  fonctions antérieures au lot), aucune régression, références inchangées ;
+  recensement sans disparition, nouvelle référence
+  `docs/qa-baselines/testids-lot14-cloture.txt` (1050 identifiants, 75 de
+  plus) ; liens de la documentation propres.
+
+Défauts relevés à E, corrigés le 2026-12-04 à la demande de l'utilisateur
+(agent frontend-react, captures de `docs/qa-baselines/lot14-e/` régénérées) :
+
+- **état vide d'un rangement filtré** : la pilule flottante est masquée quand
+  un rangement filtré n'a aucune ligne, comme pour une Collection vide ;
+  « Verser un produit », qu'elle portait, passe dans l'état vide
+  (`stock-empty-deposit`). Le texte dit « Ce rangement est vide. » sans
+  recherche ni filtre de contenu, sinon il parle de la recherche ou des
+  filtres (`isContentFiltered` de `useStockCollection`) ;
+- **détail des symboles** : au téléphone, la pilule se masque tant qu'un
+  détail est ouvert et le détail défile dans la vue ; au bureau, la ligne
+  « Non rangé » réserve la place du symbole ;
+- **refus sur un rangement supprimé** : « dans le rangement supprimé », ou son
+  nom quand la file le garde (création ou dernier renommage,
+  `features/sync/inventoryNames.ts`, lecture seule de `db.refs`). Supprimé
+  depuis un autre appareil, le nom n'est connu nulle part côté client ;
+- **feuille d'une ligne** : surtitre « Dans ma collection », aide « Pour une
+  autre langue ou une autre extension, ajoutez une nouvelle ligne. » ;
+- **cases de pictogramme** : au téléphone, la grille déborde de 14 px dans la
+  marge de la feuille de chaque côté ; cases de **44 × 44 px**, toujours en
+  8 × 4.
+
+Vérifications après correction : lint, deux contrôles de types, recensement
+(1051 identifiants, `stock-empty-deposit` ajouté, aucune disparition) et liens
+de la documentation propres, relancés par l'orchestrateur sur l'état final ;
+vitest **2249 sur 134 fichiers** ; CRAP front sans régression ; `npm run
+test:e2e` à 122 tests (deux aléas Windows rejoués), puis les deux specs lot14
+rejouées sur le build final, 10 verts.
+
+Restent ouverts pour F :
+
+- rejouer les cinq scénarios sur le staging, surtout la file saisie hors
+  ligne avant la mise à jour du service worker, puis l'essai de R20 sur une
+  copie de production ;
+- un run e2e n'est vert qu'avec 122 tests ; `EPERM` au nettoyage et plantage
+  d'un worker Chromium sont des aléas de Windows, à rejouer ;
+- chiffres de clôture pour CLAUDE.md : pytest 3470 et 2 `xfail`, vitest 2249
+  sur 134, e2e 122 (9, 62, 4, 47), recensement 1051
+  (`testids-lot14-cloture.txt`).
 
 ## Tests attendus
 

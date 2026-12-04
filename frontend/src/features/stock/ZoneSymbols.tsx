@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { DeckSymbol, InventorySymbol } from "../../components/InventorySymbol";
 import type { ZoneDetail } from "./stockLinesModel";
 
@@ -17,6 +17,12 @@ import type { ZoneDetail } from "./stockLinesModel";
 export function ZoneSymbols({ details, who }: { details: readonly ZoneDetail[]; who: string }) {
   const [open, setOpen] = useState(false);
   const detailId = useId();
+  const detailRef = useRef<HTMLUListElement>(null);
+  // Au téléphone le détail s'ouvre sous les symboles, souvent en bas de liste, derrière la pilule
+  // et la barre d'onglets : on le fait défiler dans la vue (marge réservée par la CSS).
+  useEffect(() => {
+    if (open) detailRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [open]);
   const symbols = details.filter((detail) => detail.symbol !== null);
   if (symbols.length === 0) return null;
   const summary = details.map((detail) => detail.text).join(" ; ");
@@ -41,13 +47,14 @@ export function ZoneSymbols({ details, who }: { details: readonly ZoneDetail[]; 
           </span>
         ))}
       </button>
-      <ul id={detailId} className="zone-symbols__detail" data-testid="stock-entry-zones-detail">
+      <ul ref={detailRef} id={detailId}className="zone-symbols__detail" data-testid="stock-entry-zones-detail">
         {details.map((detail) => (
           <li key={detail.key} className="zone-symbols__item" data-testid="stock-entry-zone-detail">
             {detail.symbol?.type === "inventory" && (
               <InventorySymbol icon={detail.symbol.icon} color={detail.symbol.color} size={16} />
             )}
             {detail.symbol?.type === "deck" && <DeckSymbol size={16} />}
+            {detail.symbol === null && <span className="zone-symbols__spacer" aria-hidden="true" />}
             <span>{detail.text}</span>
           </li>
         ))}

@@ -1,0 +1,20 @@
+{
+  "icons": {
+    "count": 32,
+    "columns": 8,
+    "rows": 4,
+    "width": 44.3,
+    "height": 44.3,
+    "minWidth": 44.3,
+    "minHeight": 44.3
+  },
+  "colors": {
+    "count": 10,
+    "columns": 5,
+    "rows": 2,
+    "width": 74.4,
+    "height": 74.4,
+    "minWidth": 74.4,
+    "minHeight": 74.4
+  }
+}

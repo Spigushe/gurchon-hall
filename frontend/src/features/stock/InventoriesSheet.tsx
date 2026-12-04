@@ -125,7 +125,10 @@ function IconGrid({
     <fieldset className="symbol-grid" data-testid="inventory-icon-grid">
       <legend>Pictogramme</legend>
       {/* Une seule grille continue, dans l'ordre d'A1 (contenants, lieux, échanges, marques). */}
-      <div className="symbol-grid__cells" style={{ "--symbol-columns": ICON_COLUMNS } as CSSProperties}>
+      <div
+        className="symbol-grid__cells symbol-grid__cells--bleed"
+        style={{ "--symbol-columns": ICON_COLUMNS } as CSSProperties}
+      >
         {INVENTORY_ICONS.map((icon) => (
           <label key={icon} className="symbol-choice" title={INVENTORY_ICON_LABELS[icon]}>
             <input

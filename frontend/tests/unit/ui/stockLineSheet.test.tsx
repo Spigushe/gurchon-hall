@@ -70,6 +70,14 @@ describe.each([
     expect(screen.queryByTestId("stock-form-scope")).not.toBeInTheDocument();
   });
 
+  it("le surtitre dit « Dans ma collection », plus « Modifier une entrée », et l'aide parle d'une ligne", async () => {
+    await openLine(width);
+    expect(document.body).toHaveTextContent("Dans ma collection");
+    expect(document.body).not.toHaveTextContent("Modifier une entrée");
+    expect(document.body).not.toHaveTextContent("autre entrée");
+    expect(screen.getByText("Pour une autre langue ou une autre extension, ajoutez une nouvelle ligne.")).toBeInTheDocument();
+  });
+
   it("n'écrit que le bloc modifié, dans son rangement ; « Non rangé » s'omet", async () => {
     const app = await openLine(width);
     const before = (await queued(app)).length;

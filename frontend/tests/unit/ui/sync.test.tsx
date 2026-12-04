@@ -356,7 +356,8 @@ describe("opérations refusées", () => {
       expect(texts[0]).toContain("du rangement « Non rangé » vers le rangement « Classeur Échanges »");
       return texts;
     });
-    expect(descriptions[1]).toContain("vers le rangement n° 5");
+    expect(descriptions[1]).toContain("vers le rangement supprimé");
+    expect(descriptions[1]).not.toContain("n° 5");
     expect(within(panel).getAllByTestId("rejected-operation")[0]).toHaveAttribute("data-operation-type", "stock.transfer");
   });
 });

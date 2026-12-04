@@ -36,6 +36,8 @@ export interface StockCollection {
   /** Type pris en compte : vide quand le catalogue local ne sait pas les types. */
   type: string;
   isFiltered: boolean;
+  /** Comme `isFiltered`, sans compter le rangement filtré. */
+  isContentFiltered: boolean;
 }
 
 /** Types de chaque carte, lus dans les détails du catalogue local ; `undefined` tant qu'il n'est pas complet. */
@@ -93,14 +95,14 @@ export function useStockCollection(f: StockFilterState): StockCollection {
     [inventories, decks],
   );
   const totalCopies = useMemo(() => rows?.reduce((sum, row) => sum + row.quantityOwned, 0) ?? 0, [rows]);
-  const isFiltered =
+  const isContentFiltered =
     f.deferredTerm !== "" ||
     f.languageCode !== "" ||
     f.cardSetId !== null ||
     f.ownedFilter !== "all" ||
     f.tab !== "all" ||
-    where !== "all" ||
     type !== "";
+  const isFiltered = isContentFiltered || where !== "all";
   return {
     rows,
     tabCounts,
@@ -113,5 +115,6 @@ export function useStockCollection(f: StockFilterState): StockCollection {
     scope: { inventory: focus ?? unsorted, focused: focus !== undefined },
     type,
     isFiltered,
+    isContentFiltered,
   };
 }

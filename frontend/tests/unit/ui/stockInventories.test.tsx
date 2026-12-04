@@ -155,6 +155,53 @@ describe.each([
     await waitFor(() => expect(screen.getAllByTestId("stock-entry")).toHaveLength(2));
   });
 
+  it("un rangement vide sans recherche dit qu'il est vide ; avec une recherche, le message parle de la recherche", async () => {
+    const app = await renderCollection(width);
+    const empty = await app.runtime.actions.createInventory({ name: "Boîte rouge", kind: "box", icon: "package", color: "red" });
+    fireEvent.click(screen.getByTestId("stock-filters-open"));
+    await chooseInventory(empty.key);
+    fireEvent.click(screen.getByTestId("stock-filters-done"));
+    const message = await screen.findByTestId("stock-empty-inventory");
+    expect(message).toHaveTextContent("Ce rangement est vide.");
+    expect(message).not.toHaveTextContent("recherche");
+
+    fireEvent.change(screen.getByTestId("stock-search"), { target: { value: "zzz" } });
+    await waitFor(() => expect(screen.getByTestId("stock-empty-inventory")).toHaveTextContent("cette recherche"));
+    expect(screen.getByTestId("stock-empty-inventory")).not.toHaveTextContent("est vide");
+
+    fireEvent.change(screen.getByTestId("stock-search"), { target: { value: "" } });
+    await waitFor(() => expect(screen.getByTestId("stock-empty-inventory")).toHaveTextContent("Ce rangement est vide."));
+  });
+
+  it("un rangement vide n'a qu'un seul « Ajouter une carte » : l'état vide, pas la pilule flottante", async () => {
+    const app = await renderCollection(width);
+    const empty = await app.runtime.actions.createInventory({ name: "Boîte rouge", kind: "box", icon: "package", color: "red" });
+    // Avec des cartes, la pilule est là.
+    expect(screen.getByTestId("stock-add")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("stock-filters-open"));
+    await chooseInventory(empty.key);
+    fireEvent.click(screen.getByTestId("stock-filters-done"));
+    await screen.findByTestId("stock-empty-inventory");
+    expect(screen.queryByTestId("stock-add")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("bundle-open")).not.toBeInTheDocument();
+    // L'en-tête du bureau garde son bouton (`stock-add-desktop`), qui n'existe pas au téléphone.
+    const adds = screen
+      .getAllByRole("button", { name: /Ajouter une carte/ })
+      .filter((button) => button.getAttribute("data-testid") !== "stock-add-desktop");
+    expect(adds).toHaveLength(1);
+    expect(adds[0]).toHaveAttribute("data-testid", "stock-empty-add");
+    fireEvent.click(screen.getByTestId("stock-empty-deposit"));
+    expect(await screen.findByTestId("bundle-deposit")).toBeInTheDocument();
+  });
+
+  it("le détail des zones réserve la place du symbole sur « Non rangé », pour aligner les textes", async () => {
+    await renderCollection(width);
+    const items = within(rowOf("1")).getAllByTestId("stock-entry-zone-detail");
+    expect(items[0]).toHaveTextContent("Non rangé");
+    expect(items[0].querySelector(".zone-symbols__spacer")).not.toBeNull();
+    expect(items[1].querySelector(".zone-symbols__spacer")).toBeNull();
+  });
+
   it("un rangement supprimé pendant qu'il est filtré remet la Collection sur « Tout »", async () => {
     const app = await renderCollection(width);
     const empty = await app.runtime.actions.createInventory({ name: "Boîte rouge", kind: "box", icon: "package", color: "red" });
