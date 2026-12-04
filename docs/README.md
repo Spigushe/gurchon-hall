@@ -77,7 +77,7 @@ est aujourd'hui dans `reference/`.
 | 13 : Partage | v1.2.0 | [plan](lots/13-partage/plan.md), [décisions](lots/13-partage/decisions.md) | clos le 2026-11-23 |
 | 13b : Compte-rendu | v1.2.1 | [plan](lots/13b-compte-rendu/plan.md), [handoff](lots/13b-compte-rendu/handoff/COMPTE-RENDU.md), [décisions](lots/13b-compte-rendu/decisions.md) | clos le 2026-11-27 |
 | 13c : Retours d'usage | v1.2.2 | [plan](lots/13c-retours-usage/plan.md), [handoff](lots/13c-retours-usage/handoff/COMPTE-RENDU-ECRAN.md), [décisions](lots/13c-retours-usage/decisions.md) | livré le 2026-11-28 |
-| 14 : Inventaires et classeurs | v2.0.0 | [plan](lots/14-inventaires/plan.md) | en cours, plan proposé le 2026-11-29 |
+| 14 : Inventaires et classeurs | v2.0.0 | [plan](lots/14-inventaires/plan.md), [recette](lots/14-inventaires/recette.md) | en cours, plan proposé le 2026-11-29 |
 
 Les Lots 0 à 2 n'ont pas de plan propre ; leurs décisions sont dans
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Le Lot 10 a été

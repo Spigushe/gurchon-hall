@@ -1220,8 +1220,10 @@ Restent ouverts pour F :
 
 ## Mise en service (F)
 
-C'est la première révision qui convertit des données de production. Dans
-l'ordre :
+C'est la première révision qui convertit des données de production. Le plan
+de recette et la checklist détaillée sont dans [recette.md](recette.md)
+(2026-12-04 : toute recette en local ou sur le staging, jamais en
+production). Dans l'ordre :
 
 1. **Staging** (`gurchon-staging.spigushe.com`) : déploiement, R20, puis le
    scénario d'écriture complet (créer un classeur, transférer, supprimer un
