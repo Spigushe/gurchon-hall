@@ -799,22 +799,26 @@ describe("decks : composition", () => {
     });
     const line = await screen.findByTestId("deck-card");
     fireEvent.click(within(line).getByTestId("deck-card-open"));
-    const convert = await screen.findByTestId("deck-card-convert");
-    const minus = within(convert).getByRole("button", { name: /Retirer un proxy à acquérir/ });
-    const plus = within(convert).getByRole("button", { name: /Ajouter un proxy à acquérir/ });
+    await screen.findByTestId("deck-card-convert");
+    // Le panneau et ses boutons sont relus à chaque usage et assertions attendues : sous charge, le rendu suit les clics avec retard.
+    const convert = () => within(screen.getByTestId("deck-card-convert"));
+    const minus = () => convert().getByRole("button", { name: /Retirer un proxy à acquérir/ });
+    const plus = () => convert().getByRole("button", { name: /Ajouter un proxy à acquérir/ });
+    const count = () => convert().getByTestId("deck-card-convert-count");
 
     // Départ à 1, bouton − déjà désactivé (borne basse).
-    expect(within(convert).getByTestId("deck-card-convert-count")).toHaveTextContent("1");
-    expect(minus).toBeDisabled();
+    await waitFor(() => expect(count()).toHaveTextContent("1"));
+    await waitFor(() => expect(minus()).toBeDisabled());
 
-    fireEvent.click(plus);
-    fireEvent.click(plus);
-    fireEvent.click(plus);
-    fireEvent.click(plus); // un clic de trop : reste à 3 (borne haute, le total de la ligne)
-    expect(within(convert).getByTestId("deck-card-convert-count")).toHaveTextContent("3");
-    expect(plus).toBeDisabled();
+    for (const expected of ["2", "3"]) {
+      fireEvent.click(plus());
+      await waitFor(() => expect(count()).toHaveTextContent(expected));
+    }
+    await waitFor(() => expect(plus()).toBeDisabled()); // borne haute : le total de proxies de la ligne
+    fireEvent.click(plus()); // un clic de trop : reste à 3
+    await waitFor(() => expect(count()).toHaveTextContent("3"));
 
-    fireEvent.click(within(convert).getByTestId("deck-card-convert-submit"));
+    fireEvent.click(convert().getByTestId("deck-card-convert-submit"));
     await waitFor(() => expect(screen.getByTestId("deck-card")).toHaveAttribute("data-proxy-quantity", "0"));
     const last = (await runtime.outbox.list()).at(-1)!.operation;
     expect(last).toMatchObject({

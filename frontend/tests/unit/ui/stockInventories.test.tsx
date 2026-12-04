@@ -208,21 +208,21 @@ describe("écritures d'une ligne regroupée (D1)", () => {
     await renderCollection(1440);
     fireEvent.doubleClick(within(rowOf("1")).getByTestId("stock-entry-quantity-cell"));
     expect(await screen.findByTestId("stock-form")).toBeInTheDocument();
-    expect(screen.getByTestId("stock-form-scope")).toHaveTextContent("« Non rangé » : 3 exemplaires sur 5 au total");
+    expect(screen.getAllByTestId("stock-line-inventory")).toHaveLength(2); // la feuille de la ligne : un bloc par rangement
     expect(screen.queryByTestId("stock-table-qty-input")).not.toBeInTheDocument();
   });
 
-  it("la feuille d'une ligne écrit dans « Non rangé » : un retrait ne vise pas le classeur", async () => {
+  it("la feuille d'une ligne détaille ses rangements ; sans modification, rien n'est écrit", async () => {
     const { runtime } = await renderCollection(390);
     fireEvent.click(within(rowOf("2")).getByRole("button", { name: /Modifier/ }));
-    const scope = await screen.findByTestId("stock-form-scope");
-    expect(scope).toHaveTextContent("0 exemplaire");
-    expect(screen.queryByTestId("stock-entry-delete")).not.toBeInTheDocument(); // rien à retirer dans « Non rangé »
+    await screen.findByTestId("stock-form");
+    // La carte 2 n'est que dans le classeur : un seul bloc, plus de rangement « Non rangé » à deviner.
+    expect(screen.getAllByTestId("stock-line-inventory")).toHaveLength(1);
+    expect(screen.getByTestId("stock-line-inventory-name")).toHaveTextContent("Échanges");
     const before = (await runtime.outbox.list()).length;
     fireEvent.click(screen.getByTestId("stock-form-submit"));
-    await waitFor(async () => expect((await runtime.outbox.list()).length).toBe(before + 1));
-    const last = (await runtime.outbox.list()).at(-1)!.operation as { data: Record<string, unknown> };
-    expect(last.data).not.toHaveProperty("inventory");
+    await waitFor(() => expect(screen.queryByTestId("stock-form")).not.toBeInTheDocument());
+    expect((await runtime.outbox.list()).length).toBe(before);
   });
 });
 

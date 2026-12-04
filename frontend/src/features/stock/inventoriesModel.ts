@@ -52,6 +52,16 @@ export const ICON_GROUPS: ReadonlyArray<{ label: string; icons: readonly Invento
   { label: "Marques", icons: INVENTORY_ICONS.slice(22) },
 ];
 
+/**
+ * Colonnes des grilles de choix, aux deux largeurs : chaque rangée est pleine, sans
+ * case orpheline. Une liste fermée qui change (révision du CHECK de `inventory`)
+ * doit garder son nombre multiple de ces colonnes, sinon la grille est à revoir
+ * (test `inventoriesModel.test.ts`). 8 colonnes × 4 rangées pour les 32
+ * pictogrammes, 5 × 2 pour les 10 couleurs.
+ */
+export const ICON_COLUMNS = 8;
+export const COLOR_COLUMNS = 5;
+
 export const NAME_MAX_LENGTH = 80;
 
 /** Ce que l'éditeur tient avant l'enregistrement. */

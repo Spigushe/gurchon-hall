@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { consumeIntent, type StockInventoryParam, type StockIntent } from "../../app/routes";
 import { useKeyboardShortcuts } from "../../components/useKeyboardShortcuts";
-import type { LocalStockLine } from "../../offline/vtes";
+import type { InventoryKey, LocalStockLine } from "../../offline/vtes";
 
 /** Les feuilles de la Collection (saisie, versement, filtres, rangements) et ce qui les ouvre. */
 export interface StockSheets {
@@ -11,12 +11,15 @@ export interface StockSheets {
   bundleOpen: boolean;
   filtersOpen: boolean;
   inventoriesOpen: boolean;
+  /** Rangement vers lequel on déplace des cartes (« Déplacer des cartes ici ») ; proposé comme destination à la feuille d'une ligne. */
+  moveTarget: InventoryKey | null;
   openCreate: () => void;
   openEdit: (line: LocalStockLine) => void;
   closeForm: () => void;
   setBundleOpen: (open: boolean) => void;
   setFiltersOpen: (open: boolean) => void;
   setInventoriesOpen: (open: boolean) => void;
+  setMoveTarget: (key: InventoryKey | null) => void;
 }
 
 /**
@@ -44,6 +47,7 @@ export function useStockSheets(
   const [bundleOpen, setBundleOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [inventoriesOpen, setInventoriesOpen] = useState(false);
+  const [moveTarget, setMoveTarget] = useState<InventoryKey | null>(null);
 
   const openCreate = () => {
     setEditing(null);
@@ -79,11 +83,13 @@ export function useStockSheets(
     bundleOpen,
     filtersOpen,
     inventoriesOpen,
+    moveTarget,
     openCreate,
     openEdit,
     closeForm: () => setMode("closed"),
     setBundleOpen,
     setFiltersOpen,
     setInventoriesOpen,
+    setMoveTarget,
   };
 }

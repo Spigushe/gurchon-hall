@@ -5,7 +5,7 @@ import { Kbd } from "../../components/Kbd";
 import { Pill } from "../../components/Pill";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { plural } from "../../labels";
-import type { LocalInventory, LocalStockEntry, LocalStockLine } from "../../offline/vtes";
+import type { LocalInventory } from "../../offline/vtes";
 import { useCatalog } from "../catalog/catalogContext";
 import { CatalogPanel } from "../catalog/CatalogPanel";
 import { ActiveFilterChips } from "./ActiveFilterChips";
@@ -13,10 +13,11 @@ import { BundleDeposit } from "./BundleDeposit";
 import { InventoriesSheet } from "./InventoriesSheet";
 import { StockFilterRow } from "./StockFilterRow";
 import { StockFilterSheet } from "./StockFilterSheet";
-import { StockForm, type StockFormScope } from "./StockForm";
+import { StockForm } from "./StockForm";
+import { StockLineSheet } from "./StockLineSheet";
 import { StockList } from "./StockList";
 import { activeChips } from "./stockChips";
-import { inventoryArg, targetFor, type WhereFilter, type WriteScope } from "./stockLinesModel";
+import type { WhereFilter } from "./stockLinesModel";
 import { useCardSetOptions } from "./useCardSetOptions";
 import { useLanguageOptions } from "./useLanguageOptions";
 import { useStockCollection } from "./useStockCollection";
@@ -41,6 +42,10 @@ export function StockPage({
   const collection = useStockCollection(filters);
   const sheets = useStockSheets(intent, inventory);
   const { rows, scope } = collection;
+  const editedLine = sheets.editing
+    ? (rows?.find((row) => row.line.key === sheets.editing?.key)?.line ?? sheets.editing)
+    : null;
+  const moveTarget = collection.zoneContext.inventories.find((inventory) => inventory.key === sheets.moveTarget);
   // Collection vide sans filtre : les deux actions passent dans l'état vide (une seule paire de boutons).
   const showActions = rows !== undefined && !(rows.length === 0 && !collection.isFiltered);
 
@@ -81,6 +86,16 @@ export function StockPage({
 
       <ActiveFilterChips chips={chips} />
 
+      {moveTarget && (
+        <div className="notice-block" data-testid="stock-move-hint">
+          <p className="notice-block__title">Déplacer des cartes vers « {moveTarget.name} »</p>
+          <p>Ouvrez une carte de la liste, puis choisissez « Déplacer… ».</p>
+          <button type="button" className="btn-text" data-testid="stock-move-cancel" onClick={() => sheets.setMoveTarget(null)}>
+            Annuler
+          </button>
+        </div>
+      )}
+
       <div className="search-field">
         <MagnifyingGlassIcon size={18} className="search-field__icon" />
         <label htmlFor={searchId} className="sr-only">
@@ -117,13 +132,21 @@ export function StockPage({
         onAdd={sheets.openCreate}
         onDeposit={() => sheets.setBundleOpen(true)}
         onClearInventory={() => filters.changeWhere("all")}
+        onMoveHere={(key) => {
+          sheets.setMoveTarget(key);
+          filters.changeWhere("all");
+        }}
       />
 
-      {sheets.mode !== "closed" && (
-        <StockForm
-          key={sheets.editing ? sheets.editing.key : "new"}
-          editing={sheets.editing ? formEntry(sheets.editing, scope) : null}
-          scope={sheets.editing ? formScope(sheets.editing, scope) : undefined}
+      {sheets.mode === "create" && <StockForm inventory={collection.focus?.key} onDone={sheets.closeForm} />}
+
+      {sheets.mode === "edit" && editedLine && (
+        <StockLineSheet
+          key={editedLine.key}
+          line={editedLine}
+          context={collection.zoneContext}
+          moveTarget={moveTarget?.key}
+          onTransferred={() => sheets.setMoveTarget(null)}
           onDone={sheets.closeForm}
         />
       )}
@@ -159,7 +182,9 @@ export function StockPage({
         />
       )}
 
-      {sheets.bundleOpen && <BundleDeposit onClose={() => sheets.setBundleOpen(false)} />}
+      {sheets.bundleOpen && (
+        <BundleDeposit inventory={collection.focus?.key} onClose={() => sheets.setBundleOpen(false)} />
+      )}
 
       {showActions && (
         <div className="floating-actions">
@@ -180,36 +205,6 @@ export function StockPage({
       )}
     </div>
   );
-}
-
-/**
- * L'entrée que le formulaire modifie, pour une ligne regroupée (D1) : celle du
- * rangement visé (le filtré, sinon « Non rangé »), avec sa quantité et ses notes.
- * Une ligne qui n'a rien dans ce rangement s'ouvre à 0 exemplaire.
- */
-function formEntry(line: LocalStockLine, scope: WriteScope): LocalStockEntry {
-  const target = targetFor(line, scope);
-  return {
-    inventoryKey: target?.inventoryKey ?? "id:0",
-    cardId: line.cardId,
-    languageCode: line.languageCode,
-    cardSetId: line.cardSetId,
-    quantityOwned: target?.owned ?? 0,
-    notes: target?.notes ?? null,
-    cardName: line.cardName,
-    category: line.category,
-    pending: line.pending,
-  };
-}
-
-function formScope(line: LocalStockLine, scope: WriteScope): StockFormScope {
-  const target = targetFor(line, scope);
-  return {
-    inventory: inventoryArg(scope.inventory),
-    name: scope.inventory?.name ?? "Non rangé",
-    total: line.owned,
-    exists: target?.exists ?? false,
-  };
 }
 
 /** Phrase du décompte : tous rangements réunis, le rangement filtré, ou « Dans un deck ». */

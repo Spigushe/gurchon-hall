@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { InventorySymbol } from "../../components/InventorySymbol";
 import { INVENTORY_COLOR_LABELS, INVENTORY_ICON_LABELS } from "../../components/inventoryLabels";
@@ -7,6 +7,7 @@ import { BackRow, Sheet } from "../../components/Sheet";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import {
   INVENTORY_COLORS,
+  INVENTORY_ICONS,
   PROVISIONAL_UNSORTED_KEY,
   UNSORTED_INVENTORY_NAME,
   useLocalInventories,
@@ -17,7 +18,8 @@ import {
   type LocalInventory,
 } from "../../offline/vtes";
 import {
-  ICON_GROUPS,
+  COLOR_COLUMNS,
+  ICON_COLUMNS,
   KIND_LABELS,
   NAME_MAX_LENGTH,
   countsLabel,
@@ -122,24 +124,23 @@ function IconGrid({
   return (
     <fieldset className="symbol-grid" data-testid="inventory-icon-grid">
       <legend>Pictogramme</legend>
-      {ICON_GROUPS.map((group) => (
-        <div key={group.label} className="symbol-grid__group" role="group" aria-label={group.label}>
-          {group.icons.map((icon) => (
-            <label key={icon} className="symbol-choice" title={INVENTORY_ICON_LABELS[icon]}>
-              <input
-                type="radio"
-                name={name}
-                value={icon}
-                checked={value === icon}
-                aria-label={INVENTORY_ICON_LABELS[icon]}
-                onChange={() => onChange(icon)}
-                data-testid={`inventory-icon-${icon}`}
-              />
-              <InventorySymbol icon={icon} color={color} size={24} />
-            </label>
-          ))}
-        </div>
-      ))}
+      {/* Une seule grille continue, dans l'ordre d'A1 (contenants, lieux, échanges, marques). */}
+      <div className="symbol-grid__cells" style={{ "--symbol-columns": ICON_COLUMNS } as CSSProperties}>
+        {INVENTORY_ICONS.map((icon) => (
+          <label key={icon} className="symbol-choice" title={INVENTORY_ICON_LABELS[icon]}>
+            <input
+              type="radio"
+              name={name}
+              value={icon}
+              checked={value === icon}
+              aria-label={INVENTORY_ICON_LABELS[icon]}
+              onChange={() => onChange(icon)}
+              data-testid={`inventory-icon-${icon}`}
+            />
+            <InventorySymbol icon={icon} color={color} size={24} />
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 }
@@ -158,7 +159,7 @@ function ColorGrid({
   return (
     <fieldset className="symbol-grid" data-testid="inventory-color-grid">
       <legend>Couleur</legend>
-      <div className="symbol-grid__group">
+      <div className="symbol-grid__cells" style={{ "--symbol-columns": COLOR_COLUMNS } as CSSProperties}>
         {INVENTORY_COLORS.map((color) => (
           <label key={color} className="symbol-choice" title={INVENTORY_COLOR_LABELS[color]}>
             <input

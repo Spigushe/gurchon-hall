@@ -1,5 +1,11 @@
 import type { DeckStatus } from "../../labels";
-import { toInventoryRef, type ResourceTarget, type VtesOperation } from "../../offline/vtes";
+import {
+  sameInventoryName,
+  toInventoryRef,
+  UNSORTED_INVENTORY_NAME,
+  type ResourceTarget,
+  type VtesOperation,
+} from "../../offline/vtes";
 
 /**
  * Corrections des opérations de collection et de deck refusées : pendant de
@@ -10,6 +16,8 @@ import { toInventoryRef, type ResourceTarget, type VtesOperation } from "../../o
  */
 
 const MAX_INT = 2_147_483_647;
+/** Longueur maximale du nom d'un rangement (`INVENTORY_NAME_MAX_LENGTH` côté serveur). */
+const INVENTORY_NAME_MAX = 80;
 
 export interface CollectionFields {
   quantity: number;
@@ -106,6 +114,25 @@ function bundleCorrection(fields: CollectionFields): CorrectionResult {
   };
 }
 
+/**
+ * Une création de rangement refusée (nom réservé, `conflict`) : on la renomme.
+ * Les opérations qui la désignent par sa référence, refusées en cascade
+ * (`unresolved_client_ref`), se corrigent à part, vers un rangement existant.
+ */
+function inventoryCreateCorrection(fields: CollectionFields): CorrectionResult {
+  const trimmed = fields.name.trim();
+  if (!trimmed) return { error: "Le nom du rangement est obligatoire." };
+  if (trimmed.length > INVENTORY_NAME_MAX) {
+    return { error: `Le nom du rangement tient en ${INVENTORY_NAME_MAX} caractères au plus.` };
+  }
+  if (sameInventoryName(trimmed, UNSORTED_INVENTORY_NAME)) {
+    return { error: "« Non rangé » est le rangement réservé : choisissez un autre nom." };
+  }
+  return {
+    transform: (op) => (op.type === "inventory.create" ? { ...op, data: { ...op.data, name: trimmed } } : op),
+  };
+}
+
 function deckCreateCorrection(fields: CollectionFields): CorrectionResult {
   const trimmed = fields.name.trim();
   if (!trimmed) return { error: "Le nom du deck est obligatoire." };
@@ -147,6 +174,8 @@ export function collectionCorrection(operation: VtesOperation, fields: Collectio
       return stockDeleteCorrection(fields);
     case "stock.transfer":
       return transferCorrection(fields);
+    case "inventory.create":
+      return inventoryCreateCorrection(fields);
     case "deck_card.upsert":
       return deckCardCorrection(fields);
     case "bundle.deposit":

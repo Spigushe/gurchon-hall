@@ -8787,6 +8787,75 @@ button.revision-search__result:focus-visible {
   order: 4;
 }
 
+/* Feuille d'une ligne (Lot 14, D2) : un bloc par rangement qui contient la carte. */
+.stock-line-block {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 0 4px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.stock-line-block__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stock-line-block__name {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight);
+  font-size: 17px;
+}
+
+.stock-line-block__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stock-line-add {
+  align-self: flex-start;
+}
+
+.stock-line-decks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.stock-line-decks__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.stock-line-decks__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 4px 0;
+}
+
+/* Champ « Rangement » : le symbole du rangement choisi à gauche de la liste. */
+.inventory-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.inventory-field select {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 /* Puces des filtres actifs, en tête de page. */
 .filter-chips {
   display: flex;
@@ -8901,11 +8970,18 @@ button.revision-search__result:focus-visible {
   color: var(--color-neutral-400);
 }
 
-.symbol-grid__group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+/* Grille pleine : `--symbol-columns` (TS, `inventoriesModel.ts`) divise le nombre de cases ; les cases s'étirent et restent carrées. */
+.symbol-grid__cells {
+  display: grid;
+  grid-template-columns: repeat(var(--symbol-columns), minmax(0, 1fr));
+  gap: 2px;
   margin-bottom: 10px;
+}
+
+@media (min-width: 1024px) {
+  .symbol-grid__cells {
+    gap: 6px;
+  }
 }
 
 .symbol-choice {
@@ -8913,8 +8989,8 @@ button.revision-search__result:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  aspect-ratio: 1;
+  min-width: 0;
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-md);
   cursor: pointer;

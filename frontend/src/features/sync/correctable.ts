@@ -10,6 +10,7 @@ export function isCorrectable(operation: VtesOperation): boolean {
     case "deck_card.upsert":
     case "deck.create":
     case "bundle.deposit":
+    case "inventory.create": // Lot 14 : nom refusé (réservé), à renommer
       return true;
     case "deck.update":
       return (

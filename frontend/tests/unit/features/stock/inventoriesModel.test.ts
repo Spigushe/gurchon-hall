@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  COLOR_COLUMNS,
+  ICON_COLUMNS,
   ICON_GROUPS,
   countsLabel,
   deleteConfirmLabel,
@@ -11,7 +13,7 @@ import {
   patchOf,
   withKind,
 } from "../../../../src/features/stock/inventoriesModel";
-import { INVENTORY_ICONS, type InventoryKey, type LocalInventory } from "../../../../src/offline/vtes";
+import { INVENTORY_COLORS, INVENTORY_ICONS, type InventoryKey, type LocalInventory } from "../../../../src/offline/vtes";
 
 const inventory = (over: Partial<LocalInventory>): LocalInventory => ({
   key: "id:2" as InventoryKey,
@@ -36,6 +38,11 @@ describe("grille des pictogrammes", () => {
   it("quatre groupes dans l'ordre d'A1 qui couvrent les trente-deux pictogrammes, une fois chacun", () => {
     expect(ICON_GROUPS.map((group) => group.icons.length)).toEqual([16, 3, 3, 10]);
     expect(ICON_GROUPS.flatMap((group) => group.icons)).toEqual([...INVENTORY_ICONS]);
+  });
+
+  it("les grilles ont des rangées pleines : le nombre de cases est un multiple des colonnes déclarées", () => {
+    expect(INVENTORY_ICONS.length % ICON_COLUMNS).toBe(0);
+    expect(INVENTORY_COLORS.length % COLOR_COLUMNS).toBe(0);
   });
 });
 

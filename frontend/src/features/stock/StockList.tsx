@@ -8,6 +8,7 @@ import {
   useDeckCountByCardId,
   useVtesOffline,
   type CardRow,
+  type InventoryKey,
   type LocalInventory,
   type LocalStockLine,
 } from "../../offline/vtes";
@@ -30,6 +31,7 @@ import {
   type WriteScope,
   type ZoneContext,
 } from "./stockLinesModel";
+import { isProvisionalUnsorted } from "./stockLineSheetModel";
 import { useCardSetOptions } from "./useCardSetOptions";
 import { useCardsById } from "./useCardsById";
 import { ZoneSymbols } from "./ZoneSymbols";
@@ -583,15 +585,20 @@ function StockTable({
 function EmptyStock({
   filtered,
   focus,
+  canMove,
   onAdd,
   onDeposit,
   onClearInventory,
+  onMoveHere,
 }: {
   filtered: boolean;
   focus: LocalInventory | undefined;
+  /** Un autre rangement existe, d'où l'on peut déplacer des cartes vers celui-ci. */
+  canMove: boolean;
   onAdd: () => void;
   onDeposit: () => void;
   onClearInventory: () => void;
+  onMoveHere: (key: InventoryKey) => void;
 }) {
   if (focus) {
     return (
@@ -601,6 +608,25 @@ function EmptyStock({
           Aucune carte ne correspond à cette recherche dans ce rangement.
         </p>
         <div className="empty-state__actions">
+          <button
+            type="button"
+            className="btn btn-primary btn--pill"
+            data-testid="stock-empty-add"
+            onClick={onAdd}
+          >
+            <PlusIcon size={18} />
+            Ajouter une carte
+          </button>
+          {canMove && !isProvisionalUnsorted(focus) && (
+            <button
+              type="button"
+              className="btn btn-secondary btn--pill"
+              data-testid="stock-empty-move"
+              onClick={() => onMoveHere(focus.key)}
+            >
+              Déplacer des cartes ici
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-secondary btn--pill"
@@ -656,6 +682,7 @@ export function StockList({
   onAdd,
   onDeposit,
   onClearInventory,
+  onMoveHere,
 }: {
   /** Lignes déjà filtrées ; `undefined` tant que la lecture locale n'a pas abouti. */
   rows: StockLineRow[] | undefined;
@@ -673,6 +700,8 @@ export function StockList({
   onDeposit: () => void;
   /** Quitte le filtre par rangement (état vide d'un rangement filtré). */
   onClearInventory: () => void;
+  /** « Déplacer des cartes ici » : quitte le filtre et propose ce rangement comme destination. */
+  onMoveHere: (key: InventoryKey) => void;
 }) {
   const isDesktop = useIsDesktop();
   // Lectures locales faites une fois pour les deux dispositions : le tri et la
@@ -693,9 +722,11 @@ export function StockList({
       <EmptyStock
         filtered={filtered}
         focus={scope.focused ? scope.inventory : undefined}
+        canMove={zoneContext.inventories.length > 1}
         onAdd={onAdd}
         onDeposit={onDeposit}
         onClearInventory={onClearInventory}
+        onMoveHere={onMoveHere}
       />
     );
   }

@@ -7,13 +7,38 @@ import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { DECK_STATUS_LABELS, REJECTION_LABELS, type DeckStatus } from "../../labels";
 import type { OutboxEntry } from "../../offline/core";
-import { useVtesOffline, type VtesOperation } from "../../offline/vtes";
+import { useLocalInventories, useVtesOffline, type VtesOperation } from "../../offline/vtes";
 import { collectionCorrection, type CorrectionResult } from "./collectionCorrection";
+import { InventoryCorrectionFields } from "./InventoryCorrectionFields";
+import { inventoryFields, isInventoryTargeted, KEEP, type InventoryPick } from "./inventoryCorrection";
 import { applyDraft, initialDraft, isPlayCorrectable, type PlayDraft } from "./playCorrection";
 import { PlayCorrectionFields } from "./PlayCorrectionFields";
 import { useOperationDescriber } from "./useOperationLabels";
 
 type Entry = OutboxEntry<VtesOperation>;
+
+/** Nom d'un deck (`deck.create`, `deck.update` qui le renomme) ou d'un rangement (`inventory.create`, Lot 14). */
+function NameField({
+  operation,
+  id,
+  value,
+  onChange,
+}: {
+  operation: VtesOperation;
+  id: string;
+  value: string;
+  onChange: (name: string) => void;
+}) {
+  const inventory = operation.type === "inventory.create";
+  const deck = operation.type === "deck.create" || (operation.type === "deck.update" && operation.data.name !== undefined);
+  if (!inventory && !deck) return null;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{inventory ? "Nom du rangement" : "Nom du deck"}</label>
+      <input id={id} className="underline-field" value={value} onChange={(event) => onChange(event.target.value)} />
+    </div>
+  );
+}
 
 function playCorrection(operation: VtesOperation, draft: PlayDraft): CorrectionResult {
   const result = applyDraft(operation, draft);
@@ -70,8 +95,12 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
     if (operation.type === "deck.update") return operation.data.proxy_allowed ?? false;
     return false;
   });
+  const inventories = useLocalInventories();
+  // Rangement visé (Lot 14) : garder celui de la saisie, ou en choisir un qui existe ; un transfert en a deux.
+  const [origin, setOrigin] = useState<InventoryPick>(KEEP);
+  const [destination, setDestination] = useState<InventoryPick>(KEEP);
   const [name, setName] = useState(() => {
-    if (operation.type === "deck.create") return operation.data.name;
+    if (operation.type === "deck.create" || operation.type === "inventory.create") return operation.data.name;
     if (operation.type === "deck.update") return operation.data.name ?? "";
     return "";
   });
@@ -85,7 +114,14 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const result = collectionCorrection(operation, { quantity, proxyQuantity, proxyAllowed, name, status }) ??
+    const result = collectionCorrection(operation, {
+      quantity,
+      proxyQuantity,
+      proxyAllowed,
+      name,
+      status,
+      ...inventoryFields(operation, origin, destination),
+    }) ??
       (playCorrectable ? playCorrection(operation, playDraft) : null);
     if (result === null) return;
     if ("error" in result) return setInvalid(result.error);
@@ -134,17 +170,16 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
             label="Proxies autorisés"
           />
         )}
-        {(operation.type === "deck.create" ||
-          (operation.type === "deck.update" && operation.data.name !== undefined)) && (
-          <div className="field">
-            <label htmlFor={`${formId}-name`}>Nom du deck</label>
-            <input
-              id={`${formId}-name`}
-              className="underline-field"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </div>
+        <NameField operation={operation} id={`${formId}-name`} value={name} onChange={setName} />
+        {isInventoryTargeted(operation) && inventories && (
+          <InventoryCorrectionFields
+            operation={operation}
+            inventories={inventories}
+            origin={origin}
+            destination={destination}
+            onOrigin={setOrigin}
+            onDestination={setDestination}
+          />
         )}
         {operation.type === "deck.update" && operation.data.status !== undefined && (
           <div className="field">

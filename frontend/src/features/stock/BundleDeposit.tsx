@@ -7,25 +7,31 @@ import { Stepper } from "../../components/Stepper";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { useConnectivity } from "../../offline/react";
-import { useVtesOffline } from "../../offline/vtes";
+import { useVtesOffline, type InventoryKey } from "../../offline/vtes";
 import { bundleLabel, bundleOptionLabel, groupBundles, type Bundle } from "./bundleOptions";
+import { InventoryField } from "./InventoryField";
 import { useCardSetOptions } from "./useCardSetOptions";
+import { useInventoryChoice } from "./useInventoryChoice";
 import { useLanguageOptions } from "./useLanguageOptions";
 
 /**
  * Verse le contenu d'un produit (précon, boîte) dans la collection.
  *
  * Écran poussé (`Sheet`, handoff Nocturne « Verser un produit »), tab bar visible.
+ * Depuis le Lot 14 (D2), le produit entre dans le rangement choisi (« Non rangé »
+ * par défaut, ou le rangement que la Collection filtre) ; « Non rangé » s'omet de
+ * l'opération, qui garde la forme d'avant le lot.
  * Lister les produits demande le réseau : il n'y a pas de miroir local des
  * produits (un seul `GET /bundles`, relancé au retour du réseau). Le versement, lui, passe par la file (`actions.depositBundle`), avec
  * une clé d'idempotence : rejoué, il n'additionne pas deux fois.
  */
-export function BundleDeposit({ onClose }: { onClose: () => void }) {
+export function BundleDeposit({ inventory, onClose }: { inventory?: InventoryKey; onClose: () => void }) {
   const client = useApiClient();
   const online = useConnectivity();
   const { actions } = useVtesOffline();
   const languages = useLanguageOptions();
   const action = useGuardedAction();
+  const choice = useInventoryChoice(inventory);
   const formId = useId();
   const titleId = `${formId}-title`;
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -68,7 +74,7 @@ export function BundleDeposit({ onClose }: { onClose: () => void }) {
       return setInvalid("Le nombre de produits est un entier entre 1 et 1000.");
     }
     setInvalid(null);
-    const done = await action.run(() => actions.depositBundle(chosen.id, languageCode, count));
+    const done = await action.run(() => actions.depositBundle(chosen.id, languageCode, count, choice.arg));
     if (!done) return;
     setSaved(
       `Versement de ${bundleLabel(chosen)} enregistré. Les cartes apparaîtront dans la collection après la synchronisation.`,
@@ -146,6 +152,8 @@ export function BundleDeposit({ onClose }: { onClose: () => void }) {
             </p>
           )}
         </div>
+
+        <InventoryField choice={choice} testId="bundle-inventory" />
 
         <LanguageChips
           legend="Langue du produit"
