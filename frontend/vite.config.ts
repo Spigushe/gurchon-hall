@@ -35,6 +35,24 @@ const appVersion: string = packageJson.version;
 
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
+  // Découpage du chunk d'entrée (2026-12-08) : React et Dexie, chargés d'emblée,
+  // en faisaient 617 kB à eux seuls avec la couche hors ligne (avertissement de
+  // Vite au-delà de 500 kB). Ils passent dans deux chunks à part, chargés en
+  // parallèle par `modulepreload`. Le poids total ne change pas, mais leur nom
+  // haché ne bouge plus d'une version de l'application à l'autre : à une mise à
+  // jour, le service worker ne retélécharge que ce qui a changé.
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 2 },
+            { name: "dexie", test: /node_modules[\\/]dexie[\\/]/, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
