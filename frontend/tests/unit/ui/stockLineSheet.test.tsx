@@ -404,15 +404,63 @@ describe("notes d'une entrée, repliées (recette du 2026-12-08)", () => {
     fireEvent.click(within(rowOf("1")).getByRole("button", { name: /Modifier/ }));
     await screen.findByTestId("stock-form");
 
+    // Le bloc du total porte la note de « Non rangé », et le dit.
     const unsorted = within(totalBlock());
-    expect(unsorted.getByLabelText("Notes")).toHaveValue("foil");
+    expect(unsorted.getByLabelText("Notes de « Non rangé »")).toHaveValue("foil");
     fireEvent.click(unsorted.getByTestId("stock-notes-toggle"));
-    expect(unsorted.queryByLabelText("Notes")).not.toBeInTheDocument();
-    expect(unsorted.getByTestId("stock-notes-toggle")).toHaveTextContent("Afficher la note");
+    expect(unsorted.queryByLabelText("Notes de « Non rangé »")).not.toBeInTheDocument();
+    expect(unsorted.getByTestId("stock-notes-toggle")).toHaveTextContent("Afficher la note de « Non rangé »");
 
     const binderBlock = within(blockOf("Échanges"));
     expect(binderBlock.queryByLabelText("Notes")).not.toBeInTheDocument();
     expect(binderBlock.getByTestId("stock-notes-toggle")).toHaveTextContent("Ajouter une note");
+  });
+});
+
+describe.each([
+  ["mobile", 390],
+  ["bureau", 1440],
+])("note d'une ligne enregistrée et affichée (recette T1, %s)", (_label, width) => {
+  /** Carte (1, FR) : `unsorted` exemplaires dans « Non rangé », 2 dans « Échanges ». */
+  const open = async (unsorted: number) => {
+    setViewportWidth(width);
+    const app = await renderApp({ online: false, hash: "#/collection", catalog: true });
+    const { binder } = await seedInventories(app);
+    if (unsorted > 0) await app.runtime.actions.saveStock({ cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: unsorted });
+    await app.runtime.actions.saveStock({ cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: 2, inventory: binder.key });
+    // « Non rangé » n'a pas de symbole sur la ligne : seul celui d'« Échanges ».
+    await waitFor(() => expect(within(rowOf("1")).getAllByTestId("stock-entry-zone-symbol")).toHaveLength(1));
+    fireEvent.click(within(rowOf("1")).getByRole("button", { name: /Modifier/ }));
+    await screen.findByTestId("stock-form");
+    return { ...app, before: (await queued(app)).length };
+  };
+  const write = (block: HTMLElement, label: string) => {
+    fireEvent.click(within(block).getByTestId("stock-notes-toggle"));
+    fireEvent.change(within(block).getByLabelText(label), { target: { value: "foil" } });
+    fireEvent.click(screen.getByTestId("stock-form-submit"));
+  };
+
+  it("note de « Non rangé » depuis le total : elle part, et la ligne l'affiche", async () => {
+    const app = await open(3);
+    expect(within(totalBlock()).getByTestId("stock-notes-toggle")).toHaveTextContent("Ajouter une note à « Non rangé »");
+    write(totalBlock(), "Notes de « Non rangé »");
+    await waitFor(() => expect(screen.queryByTestId("stock-form")).not.toBeInTheDocument());
+    const ops = (await queued(app)).slice(app.before);
+    expect(ops).toHaveLength(1);
+    expect(ops[0].data).toMatchObject({ card_id: 1, quantity_owned: 3, notes: "foil" });
+    expect(ops[0].data).not.toHaveProperty("inventory");
+    await waitFor(() => expect(rowOf("1")).toHaveTextContent("foil"));
+  });
+
+  it("rien dans « Non rangé » : le total ne propose pas de note, celle du rangement part et s'affiche", async () => {
+    const app = await open(0);
+    expect(within(totalBlock()).queryByTestId("stock-notes-toggle")).not.toBeInTheDocument();
+    write(blockOf("Échanges"), "Notes");
+    await waitFor(() => expect(screen.queryByTestId("stock-form")).not.toBeInTheDocument());
+    const ops = (await queued(app)).slice(app.before);
+    expect(ops).toHaveLength(1);
+    expect(ops[0].data).toMatchObject({ card_id: 1, quantity_owned: 2, notes: "foil", inventory: { client_ref: expect.any(String) } });
+    await waitFor(() => expect(rowOf("1")).toHaveTextContent("foil"));
   });
 });
 

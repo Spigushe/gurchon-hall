@@ -79,8 +79,11 @@ interface BlockBounds {
   max?: number;
   onQuantity: (next: number) => void;
   hint?: string;
-  /** Bloc du total de la ligne (« Non rangé » en vue « Tout ») : son titre, son état, l'étiquette du pas. */
-  total?: { heading: string; status: string; label: string };
+  /**
+   * Bloc du total de la ligne (« Non rangé » en vue « Tout ») : son titre, son état, l'étiquette du pas.
+   * Sa note est celle de « Non rangé », proposée seulement quand il y reste des exemplaires (recette T1, 2026-12-08).
+   */
+  total?: { heading: string; status: string; label: string; notesShown: boolean };
 }
 
 /** Un rangement de la ligne : sa quantité et sa note modifiables, ce que les decks y jouent, ranger, retirer. */
@@ -146,7 +149,9 @@ function BlockEditor({
         </p>
       )}
 
-      <NotesField value={notes} onChange={(next) => onChange({ notes: next })} />
+      {(!total || total.notesShown) && (
+        <NotesField value={notes} owner={total ? block.name : undefined} onChange={(next) => onChange({ notes: next })} />
+      )}
 
       {!block.placeholder && <div className="stock-line-block__actions">
         <button
@@ -341,7 +346,13 @@ function boundsFor(
     return {
       ...quantity,
       hint: `Monter ce total ajoute des exemplaires, qu'un rangement peut prendre aussitôt. Ce qu'aucun rangement ne prend reste dans « ${view.pool.name} ».`,
-      total: { heading: TOTAL_HEADING, status: totalStatus(view), label: "Total, tous rangements réunis" },
+      total: {
+        heading: TOTAL_HEADING,
+        status: totalStatus(view),
+        label: "Total, tous rangements réunis",
+        // Une note déjà saisie reste visible même si « Non rangé » se vide : le refus dit pourquoi.
+        notesShown: poolQuantity(view.pool, view.others, view.draft) > 0 || view.draft.notes.has(view.pool.key),
+      },
     };
   }
   const quantity = view.draft.quantities.get(block.key) ?? block.owned;

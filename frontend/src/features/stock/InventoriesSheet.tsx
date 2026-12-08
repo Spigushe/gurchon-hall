@@ -206,10 +206,13 @@ function ChoiceFields({
           maxLength={NAME_MAX_LENGTH + 20}
           autoComplete="off"
           onChange={(event) => onChange({ ...draft, name: event.target.value })}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${nameId}-error` : undefined}
           data-testid="inventory-name-input"
         />
+        {/* Refus en alerte (recette T3) : filet d'accent, pas de rouge (Nocturne, « Pas d'état danger rouge »). */}
         {error && (
-          <p className="error-text" role="alert" data-testid="inventory-name-error">
+          <p id={`${nameId}-error`} className="error-text error-text--alert" role="alert" data-testid="inventory-name-error">
             {error}
           </p>
         )}
@@ -263,7 +266,11 @@ function InventoryEditor({
     if (!reserved) {
       const problem = nameProblem(draft.name, inventories, inventory?.key ?? null);
       setNameError(problem);
-      if (problem) return;
+      // Au téléphone, le champ peut être hors de vue quand on enregistre : on y revient.
+      if (problem) {
+        document.getElementById(nameId)?.focus();
+        return;
+      }
     }
     const notes = draft.notes.trim() === "" ? null : draft.notes.trim();
     const done = await action.run(async () => {

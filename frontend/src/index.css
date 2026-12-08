@@ -890,6 +890,17 @@ body:has(.sheet) .page--stock .floating-actions {
   color: var(--color-accent-200);
 }
 
+/*
+ * Refus d'un champ, à ne pas manquer (recette du Lot 14, T3) : le statut d'alerte
+ * de Nocturne, celui de `.sync-alert` (filet `color-accent`, texte `color-accent-200`).
+ */
+.error-text--alert {
+  margin-top: 6px;
+  border-left: 2px solid var(--color-accent);
+  padding: 2px 0 2px 14px;
+  font-weight: 600;
+}
+
 .feedback-text {
   min-height: 1.2em;
   font-size: 13px;

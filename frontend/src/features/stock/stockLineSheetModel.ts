@@ -277,6 +277,13 @@ export type PooledStep =
 
 const PROVISIONAL_HINT = "Les rangements sont en cours de lecture : réessayez dans un instant.";
 
+/** Une note n'existe que sur une entrée : sans exemplaire, « Non rangé » n'a pas où écrire la sienne (recette T1). */
+function poolNoteProblem(pool: LineBlock, others: readonly LineBlock[], draft: PoolDraft): string | null {
+  const note = draft.notes.get(pool.key);
+  if (note === undefined || note === null || poolQuantity(pool, others, draft) > 0) return null;
+  return `« ${pool.name} » ne garde aucun exemplaire : écrivez la note dans le rangement qui les reçoit.`;
+}
+
 function pooledProblem(pool: LineBlock, others: readonly LineBlock[], draft: PoolDraft): string | null {
   for (const block of others) {
     const problem = quantityProblem(quantityOf(block, draft), block);
@@ -287,7 +294,7 @@ function pooledProblem(pool: LineBlock, others: readonly LineBlock[], draft: Poo
   const totalProblem = quantityProblem(pooledTotal(pool, others, draft), undefined);
   if (totalProblem) return totalProblem;
   const room = poolRoom(pool, others, draft);
-  if (room >= 0) return null;
+  if (room >= 0) return poolNoteProblem(pool, others, draft);
   // Le total a baissé sous ce qui est rangé ailleurs ou joué : c'est lui qu'il faut remonter.
   if (draft.added < 0) return floorProblem(pool, others, draft);
   // Les rangements demandent plus que « Non rangé » n'a de libre, ce qui y revient compris.

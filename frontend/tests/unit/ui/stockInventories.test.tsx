@@ -376,7 +376,15 @@ describe("feuille « Rangements » (D1, P7)", () => {
     expect(screen.getByTestId("inventory-name-error")).toHaveTextContent(/réservé/);
     fireEvent.change(screen.getByTestId("inventory-name-input"), { target: { value: "échanges" } });
     fireEvent.click(screen.getByTestId("inventory-save"));
-    expect(screen.getByTestId("inventory-name-error")).toHaveTextContent("Un rangement porte déjà ce nom.");
+    // Recette T3 : le refus est une alerte liée au champ, qui reprend le focus.
+    const error = screen.getByTestId("inventory-name-error");
+    expect(error).toHaveTextContent("Un rangement porte déjà ce nom.");
+    expect(error).toHaveAttribute("role", "alert");
+    expect(error).toHaveClass("error-text--alert");
+    const input = screen.getByTestId("inventory-name-input");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription("Un rangement porte déjà ce nom.");
+    expect(input).toHaveFocus();
     expect((await queued(app)).length).toBe(before);
   });
 

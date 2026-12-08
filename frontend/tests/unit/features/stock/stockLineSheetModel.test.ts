@@ -201,6 +201,18 @@ describe("pooledPlan", () => {
     });
   });
 
+  it("refuse une note sur « Non rangé » quand il ne garde aucun exemplaire, plutôt que de la perdre (recette T1)", () => {
+    const empty = block(NR, 0);
+    expect(pooledPlan(empty, others, draft({ notes: new Map([[NR, "foil"]]) }))).toEqual({
+      problem: "« Non rangé » ne garde aucun exemplaire : écrivez la note dans le rangement qui les reçoit.",
+    });
+    // Tout part vers GTEST : même refus. Effacer la note, elle, n'a rien à écrire.
+    expect(pooledPlan(pool, others, draft({ quantities: new Map([[GTEST, 4]]), notes: new Map([[NR, "foil"]]) }))).toEqual({
+      problem: expect.stringContaining("ne garde aucun exemplaire"),
+    });
+    expect(pooledPlan(empty, others, draft({ notes: new Map([[NR, null]]) }))).toEqual({ steps: [] });
+  });
+
   it("plusieurs ajouts à la fois : un transfert chacun, bornés ensemble par « Non rangé » (recette du 2026-12-08)", () => {
     const alone = block(NR, 3);
     const two = draft({ added: 1, extras: [{ key: GTEST, quantity: 1, notes: null }, { key: ECH, quantity: 3, notes: "abîmées" }] });
