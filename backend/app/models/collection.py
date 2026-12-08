@@ -44,11 +44,18 @@ ligne de deck ↔ entrée de collection redevient une égalité de quatre colonn
 (`user_id`, carte, langue, extension) des deux côtés. `deleted_deck_card` n'en
 a pas besoin : elle ne réserve rien et ne se lit qu'à travers son deck.
 
+**Rangement (Lot 14, R20).** Une entrée de `card_copy` est rangée dans un
+rangement du compte (`app.models.inventory`), qui entre dans sa clé ; un deck
+non supprimé puise dans un rangement (`deck.inventory_id`). La correspondance
+ligne de deck ↔ entrée devient une égalité de cinq colonnes, le rangement
+venant du deck : (`user_id`, `deck.inventory_id`, carte, langue, extension).
+
 Ce que le schéma ne dit **pas**, et qui reste du ressort des services de
-validation (skill `regles-vtes`) : pour chaque compte et chaque entrée de sa
-collection, la somme des exemplaires réels alloués par les decks vivants **de
-ce compte** ne dépasse pas `quantity_owned` ; un deck doit respecter les cinq
-règles de légalité du §5.
+validation (skill `regles-vtes`) : pour chaque compte, chaque rangement et
+chaque entrée de ce rangement, la somme des exemplaires réels alloués par les
+decks vivants **de ce compte** qui puisent dans ce rangement ne dépasse pas
+`quantity_owned` (A4 du Lot 14) ; un deck doit respecter les cinq règles de
+légalité du §5.
 """
 
 from datetime import date, datetime
@@ -75,15 +82,22 @@ from app.models.types import UtcDateTime
 
 
 class CardCopy(Base):
-    """Exemplaires possédés d'une carte, dans une langue, pour une impression.
+    """Exemplaires possédés d'une carte, dans une langue, pour une impression,
+    rangés dans un rangement.
 
-    Clé : (compte, carte, langue, extension) — décision D1 du Lot 4, élargie
-    par le propriétaire au Lot 6. Pas de clé technique : le client hors ligne
-    désigne une entrée par des valeurs qu'il connaît déjà, et les chemins
-    restent lisibles (`/stock/{card_id}/{language_code}/{card_set_id}`) — le
-    compte vient de la session, jamais de l'URL. `user_id` est en **tête** de
-    la clé : toute lecture de la collection filtre d'abord sur le compte, et la
-    clé primaire sert alors d'index.
+    Clé : (compte, rangement, carte, langue, extension) — décision D1 du Lot 4,
+    élargie par le propriétaire au Lot 6 puis par le rangement au Lot 14 (A2,
+    R20). Pas de clé technique : le client hors ligne désigne une entrée par
+    des valeurs qu'il connaît déjà, et les chemins restent lisibles
+    (`/stock/{card_id}/{language_code}/{card_set_id}`, le rangement en
+    paramètre de requête) — le compte vient de la session, jamais de l'URL.
+    `user_id` est en **tête** de la clé, `inventory_id` juste après : toute
+    lecture de la collection filtre d'abord sur le compte, puis sur le
+    rangement, et la clé primaire sert alors d'index. La clé étrangère
+    composite (`inventory_id`, `user_id`) vers `inventory` interdit de ranger
+    une entrée dans le rangement d'un autre compte ; sans `ondelete` : la
+    suppression d'un rangement verse d'abord ses entrées dans « Non rangé »
+    (P6, `app.services.inventories.delete_inventory`).
 
     La clé étrangère composite vers `card_printing` (`card_id`, `card_set_id`),
     adossée à l'unicité `uq_card_printing_card_id_card_set_id`, fait refuser
@@ -100,6 +114,10 @@ class CardCopy(Base):
             ["card_id", "card_set_id"],
             ["card_printing.card_id", "card_printing.card_set_id"],
         ),
+        ForeignKeyConstraint(
+            ["inventory_id", "user_id"],
+            ["inventory.id", "inventory.user_id"],
+        ),
         CheckConstraint("quantity_owned >= 0", name="quantity_owned_positive"),
     )
 
@@ -107,6 +125,8 @@ class CardCopy(Base):
         ForeignKey("user_account.id"),
         primary_key=True,
     )
+    # Lot 14 (A2) : le rangement de l'entrée, deuxième colonne de la clé.
+    inventory_id: Mapped[int] = mapped_column(primary_key=True)
     card_id: Mapped[int] = mapped_column(ForeignKey("card.id"), primary_key=True)
     language_code: Mapped[str] = mapped_column(
         ForeignKey("language.code"),
@@ -134,27 +154,12 @@ class CardCopy(Base):
         foreign_keys="CardCopy.card_set_id",
         viewonly=True,
     )
-    # Les lignes de deck adossées à cette entrée. `viewonly` et jointure
-    # explicite depuis que `deck_card` ne pointe plus `card_copy` : une ligne de
-    # deck peut vivre sans entrée (tout-proxy), donc la base ne relie plus les
-    # deux tables. Conséquence à connaître : supprimer une entrée encore allouée
-    # n'est plus refusé par la base, c'est `services/stock.py` qui le refuse, et
-    # seulement si un exemplaire réel est consommé. La jointure porte aussi sur
-    # le compte (Lot 6) : sans lui, les decks d'un compte compteraient contre la
-    # collection d'un autre.
-    deck_allocations: Mapped[list[DeckCard]] = relationship(
-        primaryjoin=(
-            "and_(CardCopy.user_id == DeckCard.user_id, "
-            "CardCopy.card_id == DeckCard.card_id, "
-            "CardCopy.language_code == DeckCard.language_code, "
-            "CardCopy.card_set_id == DeckCard.card_set_id)"
-        ),
-        foreign_keys=(
-            "[DeckCard.user_id, DeckCard.card_id, DeckCard.language_code, "
-            "DeckCard.card_set_id]"
-        ),
-        viewonly=True,
-    )
+    # Lot 14 : la relation `deck_allocations` (lignes de deck adossées à cette
+    # entrée) est retirée. Depuis R20, une ligne de deck correspond à l'entrée
+    # (`user_id`, `deck.inventory_id`, carte, langue, extension) : la jointure
+    # passe par le deck, ce qu'une relation `viewonly` sur des colonnes ne
+    # sait plus dire, et aucun service ne la lisait. Les sommes d'allocation
+    # vivent dans `app.services.stock`.
     user: Mapped[UserAccount] = relationship(viewonly=True)
 
 
@@ -205,6 +210,20 @@ class Deck(Base, TimestampMixin):
             "AND discriminator <> '0000'",
             name="discriminator_format",
         ),
+        # Lot 14 (A3) : le rangement d'où le deck puise, dans le compte du deck.
+        ForeignKeyConstraint(
+            ["inventory_id", "user_id"],
+            ["inventory.id", "inventory.user_id"],
+        ),
+        # Un deck non supprimé (archivé compris) puise dans un rangement ; un
+        # deck supprimé ne réserve rien et n'en a pas (Lot 2).
+        CheckConstraint(
+            "(inventory_id IS NULL) = (deleted_at IS NOT NULL)",
+            name="inventory_iff_not_deleted",
+        ),
+        # « Quels decks puisent dans ce rangement ? » : compteurs de
+        # `GET /inventaires` et somme des allocations par rangement (A4).
+        Index("ix_deck_user_id_inventory_id", "user_id", "inventory_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -243,6 +262,12 @@ class Deck(Base, TimestampMixin):
     # (`app.schemas.vdb.VDB_DECK_ID_PATTERN`), pas par un CHECK : R14 ajoute la
     # colonne en place, sans recréer `deck`.
     vdb_deck_id: Mapped[str | None] = mapped_column(String(64))
+    # Rangement d'où le deck puise ses exemplaires réels (Lot 14, A3, R20),
+    # nul pour un deck supprimé. Toujours « Non rangé » au Lot 14 : le service
+    # le pose à la création et l'efface à la suppression ; le choisir ou le
+    # changer vient au Lot 15. Les lignes (`deck_card`) n'en portent pas de
+    # copie : la somme des allocations d'un rangement joint `deck`.
+    inventory_id: Mapped[int | None] = mapped_column()
 
     cards: Mapped[list[DeckCard]] = relationship(
         back_populates="deck",
@@ -346,23 +371,8 @@ class DeckCard(Base):
     proxy_quantity: Mapped[int] = mapped_column(default=0)
 
     deck: Mapped[Deck] = relationship(back_populates="cards")
-    # Raccourci de lecture vers l'entrée de collection, quand il y en a une.
-    # `viewonly` et jointure explicite : il n'y a plus de clé étrangère vers
-    # `card_copy` pour la déduire, et l'entrée peut manquer (ligne tout-proxy),
-    # d'où un type facultatif. Même patron que `CardCopy.printing`.
-    card_copy: Mapped[CardCopy | None] = relationship(
-        primaryjoin=(
-            "and_(DeckCard.user_id == CardCopy.user_id, "
-            "DeckCard.card_id == CardCopy.card_id, "
-            "DeckCard.language_code == CardCopy.language_code, "
-            "DeckCard.card_set_id == CardCopy.card_set_id)"
-        ),
-        foreign_keys=(
-            "[DeckCard.user_id, DeckCard.card_id, DeckCard.language_code, "
-            "DeckCard.card_set_id]"
-        ),
-        viewonly=True,
-    )
+    # Lot 14 : le raccourci `card_copy` est retiré, pour la raison donnée sur
+    # `CardCopy` : l'entrée d'une ligne se trouve dans le rangement de son deck.
     # Raccourci de lecture vers le catalogue. Pas de clé étrangère directe vers
     # `card` : l'intégrité passe déjà par `card_printing`, qui référence la carte.
     card: Mapped[Card] = relationship(

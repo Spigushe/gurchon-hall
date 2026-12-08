@@ -155,6 +155,7 @@ describe("langue inconnue : repli sur XX", () => {
 
       // Une langue déjà en stock a forcément été acceptée par le serveur.
       await db.stock.put({
+        inventoryId: 1,
         cardId: 1,
         languageCode: "PT",
         cardSetId: 9,

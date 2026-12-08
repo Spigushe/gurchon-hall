@@ -82,6 +82,8 @@ export type PlayerKey = ResourceKey;
 export type VenueKey = ResourceKey;
 export type TournamentKey = ResourceKey;
 export type GameKey = ResourceKey;
+/** Clé d'un rangement (Lot 14) : `id:<n>` du serveur, ou `ref:<uuid>` d'une création hors ligne. */
+export type InventoryKey = ResourceKey;
 
 /** Désignation d'une ressource : identifiant serveur, ou référence client d'une création hors ligne. */
 export type ResourceSelector = { id: number } | { clientRef: string };
@@ -99,6 +101,7 @@ export const playerKeyOf: (selector: ResourceSelector) => PlayerKey = resourceKe
 export const venueKeyOf: (selector: ResourceSelector) => VenueKey = resourceKeyOf;
 export const tournamentKeyOf: (selector: ResourceSelector) => TournamentKey = resourceKeyOf;
 export const gameKeyOf: (selector: ResourceSelector) => GameKey = resourceKeyOf;
+export const inventoryKeyOf: (selector: ResourceSelector) => InventoryKey = resourceKeyOf;
 
 // --- Désignations du Lot 7 --------------------------------------------------
 
@@ -140,6 +143,15 @@ export function toGameRef(target: ResourceTarget): Schemas["GameRef"] {
   return "id" in selector ? { game_id: selector.id } : { client_ref: selector.clientRef };
 }
 
+/**
+ * Désignation d'un rangement (Lot 14, A6 et A7) : `{inventory_id}` pour un
+ * rangement du serveur, `{client_ref}` pour un rangement créé hors ligne.
+ */
+export function toInventoryRef(target: ResourceTarget): Schemas["InventoryRef"] {
+  const selector = selectorOf(target);
+  return "id" in selector ? { inventory_id: selector.id } : { client_ref: selector.clientRef };
+}
+
 export function toParticipantRef(target: ParticipantTarget): Schemas["ParticipantRef"] {
   if (target === "me") return { me: true };
   const selector = selectorOf(target);
@@ -152,6 +164,11 @@ export type DeckPolicy = Schemas["DeckPolicy"];
 export type TournamentFormat = Schemas["TournamentFormat"];
 export type EventTier = Schemas["EventTier"];
 export type FinalDeckRule = Schemas["FinalDeckRule"];
+
+/** Les enums des rangements viennent du contrat généré (Lot 14). */
+export type InventoryKind = Schemas["InventoryKind"];
+export type InventoryIcon = Schemas["InventoryIcon"];
+export type InventoryColor = Schemas["InventoryColor"];
 
 /** Types d'opération de la pratique de jeu (Lot 7). */
 export type PlayOperationType = Extract<

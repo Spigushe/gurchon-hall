@@ -9,6 +9,13 @@ Lot 4 : l'extension (`card_set_id`) complète la clé partout où figure la
 langue, en lecture comme en écriture, et elle est **obligatoire** (décisions
 D1 et D4 de `docs/lots/04-inventaire/plan.md`). Le couple (carte, extension) doit
 être une impression du catalogue (`CardRead.card_set_ids`) ; sinon 404.
+
+Lot 14 : une entrée appartient à un rangement (`inventory_id`, lu dans
+`CardCopyRead`). En écriture, le rangement est **facultatif** partout
+(`InventoryRef`, paramètre de requête `inventory_id`) : omis, c'est « Non
+rangé », où se trouvait toute la collection avant le lot. Un deck expose le
+rangement d'où il puise (`DeckRead.inventory_id`) sans encore le recevoir en
+écriture : le choisir vient au Lot 15.
 """
 
 from datetime import date, datetime
@@ -26,6 +33,7 @@ from app.schemas.base import (
     WriteModel,
 )
 from app.schemas.catalog import CardSummary
+from app.schemas.refs import InventoryRef
 from app.schemas.vdb import VDB_DECK_ID_DESCRIPTION, VdbDeckId
 
 CardSetId = Annotated[
@@ -55,9 +63,22 @@ class DeckListState(StrEnum):
     ALL = "all"
 
 
-class CardCopyRead(ReadModel):
-    """Exemplaires possédés d'une carte, dans une langue, pour une impression."""
+INVENTORY_REF_DESCRIPTION = (
+    "Rangement visé (Lot 14), par identifiant, ou par référence client par "
+    "`/sync` seulement (422 en ligne). Omis : « Non rangé »."
+)
 
+
+class CardCopyRead(ReadModel):
+    """Exemplaires possédés d'une carte, dans une langue, pour une impression,
+    dans un rangement."""
+
+    inventory_id: int = Field(
+        description=(
+            "Rangement de l'entrée (Lot 14, `GET /inventaires`). Une même carte "
+            "× langue × extension a une entrée par rangement qui en contient."
+        )
+    )
     card_id: int
     language_code: str
     card_set_id: int = Field(
@@ -87,14 +108,19 @@ class CardCopyCreate(WriteModel):
     card_set_id: CardSetId
     quantity_owned: int = Field(default=0, ge=0, le=MAX_DB_INT)
     notes: str | None = None
+    inventory: InventoryRef | None = Field(
+        default=None, description=INVENTORY_REF_DESCRIPTION
+    )
 
 
 class CardCopyUpdate(WriteModel):
     """Modification d'une entrée de collection.
 
-    La carte, la langue et l'extension forment la clé : elles ne se modifient
-    pas, on crée une autre entrée. `quantity_owned` est facultatif mais non nullable
-    (colonne NOT NULL) ; `notes`, lui, accepte `null` pour effacer la note.
+    Le rangement, la carte, la langue et l'extension forment la clé : ils ne se
+    modifient pas, on crée une autre entrée (ou on transfère des exemplaires
+    d'un rangement à l'autre, `POST /stock/transferts`). `quantity_owned` est
+    facultatif mais non nullable (colonne NOT NULL) ; `notes`, lui, accepte
+    `null` pour effacer la note.
     L'autorisation de proxy n'est plus ici : elle appartient au deck.
     """
 
@@ -119,6 +145,49 @@ class BundleDeposit(WriteModel):
         le=MAX_DB_INT,
         description="Nombre de produits identiques versés d'un coup.",
     )
+    inventory: InventoryRef | None = Field(
+        default=None, description=INVENTORY_REF_DESCRIPTION
+    )
+
+
+class StockTransfer(WriteModel):
+    """Transfert d'exemplaires d'un rangement à un autre (Lot 14, A5).
+
+    Un **delta**, comme le versement d'un produit, et non un état : `quantity`
+    exemplaires de la carte × langue × extension quittent `source` et arrivent
+    dans `destination`. L'entrée de destination est créée au besoin ; celle de
+    la source, vidée, est supprimée et sa note rapprochée de la destination
+    (P5). 409 si `quantity` dépasse ce qui est disponible à la source (une
+    carte jouée dans un deck ne se transfère pas) ; 422 si source et
+    destination désignent le même rangement.
+    """
+
+    source: InventoryRef = Field(description="Rangement d'où partent les exemplaires.")
+    destination: InventoryRef = Field(
+        description="Rangement où ils arrivent, entrée créée au besoin."
+    )
+    card_id: int = Field(ge=1, le=MAX_DB_INT)
+    language_code: RequiredText = Field(max_length=8)
+    card_set_id: CardSetId
+    quantity: int = Field(ge=1, le=MAX_DB_INT, description="Exemplaires transférés.")
+
+    @model_validator(mode="after")
+    def _two_distinct_inventories(self) -> StockTransfer:
+        if self.source == self.destination:
+            raise ValueError(
+                "source et destination désignent le même rangement : rien à "
+                "transférer."
+            )
+        return self
+
+
+class StockTransferResult(ReadModel):
+    """Les deux entrées après un transfert."""
+
+    source: CardCopyRead | None = Field(
+        description="L'entrée d'origine, nulle si le transfert l'a vidée (supprimée)."
+    )
+    destination: CardCopyRead
 
 
 class DeckCardRead(ReadModel):
@@ -286,6 +355,14 @@ class DeckRead(ReadModel):
             "Deck VDB dont ce deck a été importé par son adresse (Lot 9), nul "
             "sinon. Posé à la création, jamais modifié : il permet de mettre le "
             "deck à jour depuis VDB. " + VDB_DECK_ID_DESCRIPTION
+        ),
+    )
+    inventory_id: int | None = Field(
+        default=None,
+        description=(
+            "Rangement d'où le deck puise ses exemplaires réels (Lot 14), nul "
+            "pour un deck supprimé. Toujours « Non rangé » au Lot 14 ; il se "
+            "choisit au Lot 15 et ne s'écrit pas encore."
         ),
     )
     created_at: datetime

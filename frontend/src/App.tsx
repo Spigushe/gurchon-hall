@@ -190,7 +190,7 @@ function Page({ route }: { route: Route }) {
     case "home":
       return <HomePage />;
     case "stock":
-      return <StockPage intent={route.intent} />;
+      return <StockPage intent={route.intent} inventory={route.inventory} />;
     case "decks":
       return <DecksPage intent={route.intent} filter={route.filter} list={route.list} />;
     case "deck":

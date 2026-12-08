@@ -161,3 +161,27 @@ class GameRef(WriteModel):
     def _exactly_one_designation(self) -> Self:
         _exactly_one(self, "la partie", "game_id", "client_ref")
         return self
+
+
+class InventoryRef(WriteModel):
+    """Désignation d'un rangement : identifiant serveur ou référence client
+    (Lot 14, A6 et A7).
+
+    Facultative partout où elle apparaît (`CardCopyCreate.inventory`,
+    `BundleDeposit.inventory`, `StockDeleteOperation.inventory`) : omise, elle
+    vaut « Non rangé », le rangement réservé du compte, là où toute la
+    collection se trouvait avant le Lot 14. C'est ce qui garde une opération
+    saisie avant le lot rejouable telle quelle. La référence client désigne un
+    rangement créé hors ligne (`inventory.create`) ; une route en ligne la
+    refuse (422), comme les autres références.
+    """
+
+    inventory_id: int | None = Field(default=None, ge=1, le=MAX_DB_INT)
+    client_ref: ClientRef | None = Field(
+        default=None, description=_CLIENT_REF_DESCRIPTION
+    )
+
+    @model_validator(mode="after")
+    def _exactly_one_designation(self) -> Self:
+        _exactly_one(self, "le rangement", "inventory_id", "client_ref")
+        return self

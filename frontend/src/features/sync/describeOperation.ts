@@ -13,6 +13,7 @@ type PlayerRef = { player_id?: number | null; client_ref?: string | null };
 type VenueRef = { venue_id?: number | null; client_ref?: string | null };
 type TournamentRef = { tournament_id?: number | null; client_ref?: string | null };
 type GameRef = { game_id?: number | null; client_ref?: string | null };
+type InventoryRef = { inventory_id?: number | null; client_ref?: string | null };
 
 export interface DescribeContext {
   card(id: number): string;
@@ -24,6 +25,8 @@ export interface DescribeContext {
   venue(ref: VenueRef): string;
   tournament(ref: TournamentRef): string;
   game(ref: GameRef): string;
+  /** Idem : « rangement « Classeur Échanges » » (Lot 14), « rangement « Non rangé » » pour le rangement réservé. */
+  inventory(ref: InventoryRef): string;
 }
 
 export const quote = (name: string) => `« ${name} »`;
@@ -92,6 +95,19 @@ function tournamentChanges(data: OperationOf<"tournament.update">["data"]): stri
   return changes;
 }
 
+function inventoryChanges(data: OperationOf<"inventory.update">["data"]): string[] {
+  const changes: string[] = [];
+  if (data.name !== undefined) changes.push(`renommage en ${quote(data.name)}`);
+  if (data.kind !== undefined) changes.push("genre");
+  if (data.icon !== undefined || data.color !== undefined) changes.push("symbole");
+  if (data.notes !== undefined) changes.push("notes");
+  return changes;
+}
+
+/** « , dans le rangement « Classeur » » : rien quand l'opération vise « Non rangé » par défaut (omission). */
+const inRange = (ref: InventoryRef | null | undefined, ctx: DescribeContext) =>
+  ref ? `, dans le ${ctx.inventory(ref)}` : "";
+
 function gameChanges(operation: OperationOf<"game.update">): string[] {
   const changes: string[] = [];
   if (operation.table) changes.push("table");
@@ -115,10 +131,12 @@ function gameChanges(operation: OperationOf<"game.update">): string[] {
 const DESCRIBERS: Describers = {
   "stock.upsert": (op, ctx) => {
     const { card_id, language_code, card_set_id, quantity_owned = 0 } = op.data;
-    return `Collection : ${ctx.card(card_id)} (${language_code}, ${ctx.set(card_set_id)}), ${plural(quantity_owned, "exemplaire")}`;
+    return `Collection : ${ctx.card(card_id)} (${language_code}, ${ctx.set(card_set_id)}), ${plural(quantity_owned, "exemplaire")}${inRange(op.data.inventory, ctx)}`;
   },
   "stock.delete": (op, ctx) =>
-    `Collection : retrait de ${ctx.card(op.card_id)} (${op.language_code}, ${ctx.set(op.card_set_id)})`,
+    `Collection : retrait de ${ctx.card(op.card_id)} (${op.language_code}, ${ctx.set(op.card_set_id)})${inRange(op.inventory, ctx)}`,
+  "stock.transfer": ({ data }, ctx) =>
+    `Collection : transfert de ${data.quantity} × ${ctx.card(data.card_id)} (${data.language_code}, ${ctx.set(data.card_set_id)}), du ${ctx.inventory(data.source)} vers le ${ctx.inventory(data.destination)}`,
   "deck.create": ({ data }) =>
     `Création du deck ${quote(data.name)}${data.proxy_allowed ? " (proxies autorisés)" : ""}`,
   "deck.update": (op, ctx) => changeSummary(ctx.deck(op.deck), deckChanges(op.data)),
@@ -129,8 +147,13 @@ const DESCRIBERS: Describers = {
   },
   "deck_card.delete": (op, ctx) =>
     `${sentence(ctx.deck(op.deck))} : retrait de ${ctx.card(op.card_id)} (${op.language_code}, ${ctx.set(op.card_set_id)})`,
-  "bundle.deposit": (op) =>
-    `Versement du produit n° ${op.bundle_id} (${op.data.language_code}, ${plural(op.data.count ?? 1, "exemplaire")})`,
+  "bundle.deposit": (op, ctx) =>
+    `Versement du produit n° ${op.bundle_id} (${op.data.language_code}, ${plural(op.data.count ?? 1, "exemplaire")})${inRange(op.data.inventory, ctx)}`,
+
+  "inventory.create": ({ data }) => `Création du rangement ${quote(data.name)}`,
+  "inventory.update": (op, ctx) => changeSummary(ctx.inventory(op.inventory), inventoryChanges(op.data)),
+  "inventory.delete": (op, ctx) =>
+    `Suppression du ${ctx.inventory(op.inventory)} (son contenu va dans ${quote("Non rangé")})`,
 
   "player.create": ({ data }) => `Création du joueur ${quote(data.name)}`,
   "player.update": (op, ctx) =>

@@ -11,11 +11,19 @@
  * une opération tranchée d'une autre famille.
  */
 
-export type OperationFamily = "stock" | "deck" | "player" | "venue" | "tournament" | "game";
+export type OperationFamily =
+  | "stock"
+  | "inventory"
+  | "deck"
+  | "player"
+  | "venue"
+  | "tournament"
+  | "game";
 
 const PREFIXES: ReadonlyArray<readonly [string, OperationFamily]> = [
   ["stock.", "stock"],
   ["bundle.", "stock"],
+  ["inventory.", "inventory"],
   ["deck_card.", "deck"],
   ["deck.", "deck"],
   ["player.", "player"],
@@ -32,6 +40,7 @@ export function operationFamily(type: string): OperationFamily | null {
 const inFamily = (family: OperationFamily) => (type: string) => operationFamily(type) === family;
 
 export const isStockOperation = inFamily("stock");
+export const isInventoryOperation = inFamily("inventory");
 export const isDeckOperation = inFamily("deck");
 export const isPlayerOperation = inFamily("player");
 export const isVenueOperation = inFamily("venue");

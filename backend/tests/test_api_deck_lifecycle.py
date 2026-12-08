@@ -27,6 +27,7 @@ from tests.helpers import (
     make_card,
     make_copy,
     make_deck,
+    unsorted_inventory_id,
 )
 
 LINE = {"card_id": 1, "language_code": "EN", "card_set_id": 1, "quantity": 1}
@@ -203,7 +204,12 @@ def test_a_name_with_every_discriminator_taken_is_a_409(api, db):
     db.execute(
         insert(Deck),
         [
-            {"user_id": user_id, "name": "Saturé", "discriminator": f"{n:04d}"}
+            {
+                "user_id": user_id,
+                "name": "Saturé",
+                "discriminator": f"{n:04d}",
+                "inventory_id": unsorted_inventory_id(db, user_id),
+            }
             for n in range(1, 10_000)
         ],
     )
@@ -222,7 +228,12 @@ def test_a_saturated_name_is_also_refused_on_rename(api, db):
     db.execute(
         insert(Deck),
         [
-            {"user_id": user_id, "name": "Saturé", "discriminator": f"{n:04d}"}
+            {
+                "user_id": user_id,
+                "name": "Saturé",
+                "discriminator": f"{n:04d}",
+                "inventory_id": unsorted_inventory_id(db, user_id),
+            }
             for n in range(1, 10_000)
         ],
     )
@@ -630,7 +641,14 @@ def test_delete_returns_the_stock_including_proxies(api, world, db):
     )
     assert response.status_code == 200
     db.expire_all()
-    args = (db, world.user_id, world.card.id, "FR", card_set_id)
+    args = (
+        db,
+        world.user_id,
+        unsorted_inventory_id(db, world.user_id),
+        world.card.id,
+        "FR",
+        card_set_id,
+    )
     assert stock.allocated_real(*args) == 0
     assert stock.proxies_allocated(*args) == 0
 

@@ -39,6 +39,7 @@ from tests.helpers import (
     make_copy,
     make_deck,
     make_printing,
+    unsorted_inventory_id,
 )
 
 RECORDED_AT = "2026-09-20T20:00:00+02:00"
@@ -133,8 +134,10 @@ def test_concurrent_batches_cannot_oversubscribe_a_stock_entry(
     assert all("insuffisants" in r["error"]["message"] for r in refused)
 
     db.expire_all()
+    unsorted = unsorted_inventory_id(db, world.user_id)
     assert (
-        stock.allocated_real(db, world.user_id, card_id, "EN", card_set_id) == 3
+        stock.allocated_real(db, world.user_id, unsorted, card_id, "EN", card_set_id)
+        == 3
     )  # jamais 4-6
     assert db.scalar(select(func.count()).select_from(DeckCard)) == 3 + 1  # + `world`
 
@@ -211,7 +214,11 @@ def test_concurrent_lowering_of_the_stock_cannot_undercut_an_allocation(
         select(CardCopy.quantity_owned).where(CardCopy.card_id == card.id)
     )
     # Selon l'ordre d'arrivée, l'un des deux est refusé : jamais les deux appliqués.
-    assert stock.allocated_real(db, world.user_id, card.id, "EN", card_set_id) <= owned
+    unsorted = unsorted_inventory_id(db, world.user_id)
+    assert (
+        stock.allocated_real(db, world.user_id, unsorted, card.id, "EN", card_set_id)
+        <= owned
+    )
 
 
 # --------------------------------------------------------------------------
@@ -234,6 +241,7 @@ def test_the_lock_survives_the_commits_of_the_services(db_engine, db, world):
         stock.create_copy(
             session,
             world.user_id,
+            unsorted_inventory_id(session, world.user_id),
             CardCopyCreate(
                 card_id=card.id,
                 language_code="EN",
@@ -270,6 +278,7 @@ def test_an_exception_in_the_block_undoes_everything_and_releases_the_lock(
             stock.create_copy(
                 session,
                 world.user_id,
+                unsorted_inventory_id(session, world.user_id),
                 CardCopyCreate(
                     card_id=card.id,
                     language_code="EN",
@@ -301,6 +310,7 @@ def test_a_service_rollback_only_undoes_its_own_operation(db_engine, db, world):
         stock.create_copy(
             session,
             world.user_id,
+            unsorted_inventory_id(session, world.user_id),
             CardCopyCreate(
                 card_id=kept.id,
                 language_code="EN",
@@ -310,6 +320,7 @@ def test_a_service_rollback_only_undoes_its_own_operation(db_engine, db, world):
         session.add(
             CardCopy(
                 user_id=world.user_id,
+                inventory_id=unsorted_inventory_id(db, world.user_id),
                 card_id=kept.id,
                 language_code="FR",
                 card_set_id=printing.card_set_id,

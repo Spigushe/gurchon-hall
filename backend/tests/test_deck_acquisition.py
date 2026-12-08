@@ -30,6 +30,7 @@ from tests.helpers import (
     make_copy,
     make_deck,
     make_printing,
+    unsorted_inventory_id,
 )
 
 RECORDED_AT = "2026-09-25T20:00:00+02:00"
@@ -469,7 +470,14 @@ def test_converting_more_than_the_proxies_removed_is_invalid(api, db, card, prox
 def test_partial_conversion_may_draw_on_free_stock(api, db, card, proxied):
     """Deux proxies retirés : un exemplaire acquis, l'autre pris au stock libre."""
     db.get(
-        CardCopy, (default_user_id(db), card.id, "EN", card.card_set_id)
+        CardCopy,
+        (
+            default_user_id(db),
+            unsorted_inventory_id(db),
+            card.id,
+            "EN",
+            card.card_set_id,
+        ),
     ).quantity_owned = 1
     db.commit()
 
@@ -517,7 +525,14 @@ def test_conversion_on_an_archived_deck_is_refused(api, db, card, proxied):
 
 def test_conversion_ceiling_is_a_conflict(api, db, card, proxied):
     db.get(
-        CardCopy, (default_user_id(db), card.id, "EN", card.card_set_id)
+        CardCopy,
+        (
+            default_user_id(db),
+            unsorted_inventory_id(db),
+            card.id,
+            "EN",
+            card.card_set_id,
+        ),
     ).quantity_owned = MAX_DB_INT
     db.commit()
 

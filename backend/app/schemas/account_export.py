@@ -28,6 +28,12 @@ change pas. Elle est passée à 2 au Lot 13 (A5), à l'ajout des liens publics
 sans ce champ, reste lisible telle quelle. Les liens n'y portent **jamais leur
 jeton** : le fichier peut traîner, et un jeton suffit à lire la liste.
 `schema_revision` dit à quelle révision Alembic était la base.
+
+Passée à 4 au Lot 14 (A9) : la collection compte une entrée **par rangement**
+(`collection[].inventory`, le nom du rangement), si bien qu'une même carte ×
+langue × extension peut y figurer plusieurs fois, ce qu'un lecteur de la forme 3
+ne prévoit pas. Les rangements eux-mêmes sont dans `inventories`, « Non rangé »
+compris, désignés par leur nom, unique par compte.
 """
 
 from datetime import date, datetime
@@ -42,6 +48,9 @@ from app.models.enums import (
     DeckStatus,
     EventTier,
     FinalDeckRule,
+    InventoryColor,
+    InventoryIcon,
+    InventoryKind,
     RoundType,
     TournamentFormat,
     UserRole,
@@ -49,7 +58,7 @@ from app.models.enums import (
 from app.schemas.base import ReadModel
 from app.schemas.report import ReportSnapshot
 
-ACCOUNT_EXPORT_FORMAT_VERSION = 3
+ACCOUNT_EXPORT_FORMAT_VERSION = 4
 
 _VEKN_ID = "Identifiant VEKN de la carte, stable d'une base à l'autre."
 _CARD_NAME = "Nom anglais de la carte, tel que le catalogue le porte."
@@ -72,9 +81,26 @@ class ExportedAccount(ReadModel):
     )
 
 
-class ExportedCollectionEntry(ReadModel):
-    """Une entrée de collection : carte × langue × extension."""
+class ExportedInventory(ReadModel):
+    """Un rangement de la collection (Lot 14), « Non rangé » compris."""
 
+    name: str
+    kind: InventoryKind
+    icon: InventoryIcon | None = None
+    color: InventoryColor | None = None
+    notes: str | None = None
+    created_at: datetime
+
+
+class ExportedCollectionEntry(ReadModel):
+    """Une entrée de collection : rangement × carte × langue × extension."""
+
+    inventory: str = Field(
+        description=(
+            "Nom du rangement de l'entrée (Lot 14, forme 4), unique par compte : "
+            "il désigne un élément d'`inventories`."
+        )
+    )
     vekn_id: int = Field(description=_VEKN_ID)
     card_name: str = Field(description=_CARD_NAME)
     language_code: str
@@ -279,13 +305,14 @@ class ExportedTournamentReport(ReadModel):
 class AccountExport(ReadModel):
     """Toutes les données d'un compte, lisibles sans la base (P3, A4)."""
 
-    format_version: Literal[1, 2, 3] = Field(
+    format_version: Literal[1, 2, 3, 4] = Field(
         description=(
             "Version de la forme du fichier ; change si un champ est retiré ou "
             "renommé, pas quand un champ s'ajoute. 2 depuis l'ajout des liens "
             "publics (`shares`), 3 depuis celui des comptes-rendus "
-            "(`tournament_reports`) ; les formes antérieures restent décrites, "
-            "sans ces champs."
+            "(`tournament_reports`), 4 depuis les rangements (`inventories`, "
+            "`collection[].inventory`) ; les formes antérieures restent "
+            "décrites, sans ces champs."
         )
     )
     exported_at: datetime = Field(description="Instant de l'export, en UTC.")
@@ -293,6 +320,7 @@ class AccountExport(ReadModel):
         description="Révision Alembic de la base au moment de l'export."
     )
     account: ExportedAccount
+    inventories: list[ExportedInventory] = []
     collection: list[ExportedCollectionEntry] = []
     decks: list[ExportedDeck] = []
     players: list[ExportedPlayer] = []

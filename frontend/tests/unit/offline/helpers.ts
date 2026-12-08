@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import { CORE_STORES_V1, CORE_STORES_V2, OfflineCoreDb } from "../../../src/offline/core/db";
+import type { InventoryRow } from "../../../src/offline/vtes/db";
 import type {
   OperationEnvelope,
   SyncTransport,
@@ -8,6 +9,35 @@ import type {
 } from "../../../src/offline/core/types";
 
 let counter = 0;
+
+/** Le « Non rangé » du compte de test (Lot 14) : identifiant 1, comme au premier compte de la base. */
+export const UNSORTED_ROW: InventoryRow = {
+  id: 1,
+  name: "Non rangé",
+  foldedName: "non range",
+  kind: "unsorted",
+  icon: null,
+  color: null,
+  notes: null,
+  entryCount: 0,
+  copyCount: 0,
+  deckCount: 0,
+};
+
+/** Rangement du serveur factice, sans compteurs (Lot 14). */
+export const inventoryRow = (
+  id: number,
+  name: string,
+  kind: "binder" | "box" | "drawer" | "other" = "binder",
+): InventoryRow => ({
+  ...UNSORTED_ROW,
+  id,
+  name,
+  foldedName: name.toLowerCase(),
+  kind,
+  icon: "notebook",
+  color: "violet",
+});
 
 /** Nom de base unique : chaque test part d'une IndexedDB vierge. */
 export function freshDbName(prefix = "test"): string {

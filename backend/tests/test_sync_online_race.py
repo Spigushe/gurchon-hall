@@ -42,6 +42,7 @@ from tests.helpers import (
     make_card,
     make_copy,
     make_deck,
+    unsorted_inventory_id,
 )
 from tests.test_sync_service import op, sync_batch
 
@@ -132,7 +133,8 @@ def test_the_stock_accounting_race_between_a_route_and_a_batch_is_open(api, db):
     db.expire_all()
     # L'invariant voulu : jamais plus d'exemplaires alloués que possédés.
     user_id = default_user_id(db)
-    assert stock.allocated_real(db, user_id, card_id, "EN", card_set_id) <= 3
+    unsorted = unsorted_inventory_id(db, user_id)
+    assert stock.allocated_real(db, user_id, unsorted, card_id, "EN", card_set_id) <= 3
 
 
 def test_an_online_write_meeting_a_batch_fails_with_a_500_not_a_503(db_engine, db):
@@ -167,7 +169,14 @@ def test_an_online_write_meeting_a_batch_fails_with_a_500_not_a_503(db_engine, d
             # Le verrou est rendu : la même écriture passe, rien n'avait été écrit.
             db.expire_all()
             assert (
-                stock.get_copy(db, user_id, card_id, "EN", card_set_id).quantity_owned
+                stock.get_copy(
+                    db,
+                    user_id,
+                    unsorted_inventory_id(db, user_id),
+                    card_id,
+                    "EN",
+                    card_set_id,
+                ).quantity_owned
                 == 3
             )
             assert client.patch(url, json={"quantity_owned": 9}).status_code == 200

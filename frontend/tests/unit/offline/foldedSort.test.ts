@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { compareCodeUnits, compareFolded, compareFoldedKeys, foldText } from "../../../src/offline/core/foldText";
 import { VtesOfflineDb } from "../../../src/offline/vtes/db";
 import { readDeckCards, readDecks, readStock, readVenues, searchCards } from "../../../src/offline/vtes/reads";
-import { freshDbName } from "./helpers";
+import { freshDbName, UNSORTED_ROW } from "./helpers";
 
 // Lot 12, A7 : le miroir trie les noms comme l'API (`folded_order`), sur la
 // table de cas commune aux deux suites.
@@ -60,8 +60,10 @@ describe("lectures du miroir", () => {
   it.each(CASES)("stock, cartes, decks, lignes de deck et lieux : %s", async (_description, entry) => {
     const db = open();
     const names = entry.names;
+    await db.inventories.put(UNSORTED_ROW);
     await db.stock.bulkPut(
       names.map((name, i) => ({
+        inventoryId: UNSORTED_ROW.id,
         cardId: i + 1,
         languageCode: "EN",
         cardSetId: 9,

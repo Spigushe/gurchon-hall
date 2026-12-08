@@ -69,6 +69,7 @@ from tests.helpers import (
     make_printing,
     make_tournament,
     make_venue,
+    unsorted_inventory_id,
 )
 
 
@@ -108,8 +109,10 @@ def test_card_copy_primary_key_is_card_and_language(db_engine):
     columns = inspect(db_engine).get_pk_constraint("card_copy")
     # `user_id` en tête de la clé (Lot 6, D1 du Lot 4 élargie) : deux comptes
     # possèdent chacun leur entrée pour la même carte, langue et extension.
+    # Le rangement suit (Lot 14, A2) : une entrée par rangement qui en contient.
     assert columns["constrained_columns"] == [
         "user_id",
+        "inventory_id",
         "card_id",
         "language_code",
         "card_set_id",
@@ -155,6 +158,7 @@ def test_card_copy_requires_existing_card(db):
     db.add(
         CardCopy(
             user_id=default_user_id(db),
+            inventory_id=unsorted_inventory_id(db, default_user_id(db)),
             card_id=424242,
             language_code="EN",
             card_set_id=card_set.id,
@@ -172,6 +176,7 @@ def test_card_copy_requires_existing_language(db):
     db.add(
         CardCopy(
             user_id=default_user_id(db),
+            inventory_id=unsorted_inventory_id(db, default_user_id(db)),
             card_id=card.id,
             language_code="ZZ",
             card_set_id=printing.card_set_id,
@@ -193,6 +198,7 @@ def test_card_copy_requires_a_real_printing(db):
     db.add(
         CardCopy(
             user_id=default_user_id(db),
+            inventory_id=unsorted_inventory_id(db, default_user_id(db)),
             card_id=card.id,
             language_code="EN",
             card_set_id=card_set.id,
@@ -220,6 +226,7 @@ def test_card_copy_rejects_negative_quantity(db):
     db.add(
         CardCopy(
             user_id=default_user_id(db),
+            inventory_id=unsorted_inventory_id(db, default_user_id(db)),
             card_id=card.id,
             language_code="EN",
             card_set_id=printing.card_set_id,
@@ -936,6 +943,8 @@ def test_enum_column_accepts_every_member_value(
             row["name"] = f"deck-{index}"
         if table in ("deck", "tournament", "game"):
             row["user_id"] = default_user_id(db)
+        if table == "deck":
+            row["inventory_id"] = unsorted_inventory_id(db, row["user_id"])
         # Une partie de tournoi a son tournoi, une préliminaire son numéro
         # (Lot 7, A6) : chaque membre reçoit le contexte qui le rend valide.
         if table == "game" and member is not RoundType.CASUAL:
@@ -1105,7 +1114,10 @@ def test_player_name_is_unique(db):
         ),
         pytest.param(
             lambda user_id: Deck(
-                user_id=user_id, name="Grinder", discriminator="8561"
+                user_id=user_id,
+                name="Grinder",
+                discriminator="8561",
+                inventory_id=1,
             ),
             id="deck.name_discriminator",
         ),
@@ -1113,6 +1125,7 @@ def test_player_name_is_unique(db):
 )
 def test_natural_keys_are_unique(db, model):
     user_id = default_user_id(db)
+    unsorted_inventory_id(db, user_id)  # id 1, que vise le deck ci-dessus
     db.add(model(user_id))
     db.flush()
     db.add(model(user_id))
@@ -1187,8 +1200,14 @@ def test_deck_accepts_four_digit_discriminators(db, value):
     "value", ["", "1", "42", "00042", "abcd", "004a", "12 4", "0000", " 001"]
 )
 def test_deck_refuses_anything_but_four_digits(db, value):
+    user_id = default_user_id(db)
     db.add(
-        Deck(user_id=default_user_id(db), name="Grinder", discriminator=value)
+        Deck(
+            user_id=user_id,
+            name="Grinder",
+            discriminator=value,
+            inventory_id=unsorted_inventory_id(db, user_id),
+        )
     )
     with pytest.raises(IntegrityError) as excinfo:
         db.flush()

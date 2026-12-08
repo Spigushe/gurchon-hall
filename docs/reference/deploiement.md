@@ -376,3 +376,36 @@ perdues, noms et réglages compris), puis redéployer `v1.2.1`. Un
 `tournament.update` portant `include_my_notes`, resté en file sur un appareil
 encore en v1.2.2, serait refusé par l'API v1.2.1 (422, champ inconnu) et isolé
 par la bissection : le redemander une fois la coquille redescendue.
+
+Après celui de la v2.0.0 (Lot 14 ; checklist complète dans
+`docs/lots/14-inventaires/recette.md`, section 5) :
+
+- `curl -s https://api-gurchon.spigushe.com/health` rend la version `2.0.0`, et
+  le pied de l'écran Compte dit « Application 2.0.0 · Serveur 2.0.0 » ;
+- `curl -si https://api-gurchon.spigushe.com/inventaires` rend 401, sans
+  `Set-Cookie` ;
+- sur le VPS, depuis `backend/`, `uv run python scripts/manage_accounts.py check-me`
+  sans `--fix` : aucun compte sans « Moi » ni sans « Non rangé » ;
+- après une première saisie réelle dans un rangement, une ligne `sync.batch`
+  porte des types `inventory.*` ou `stock.transfer` ;
+- sur chaque appareil, une fois le bandeau accepté, la base IndexedDB est à 100
+  dans le panneau Application (Dexie 10), et la Collection s'ouvre en vue
+  « Tout » avec le total d'avant. Aucun second rangement ne se crée tant qu'un
+  appareil du compte est encore sur la coquille v1.2.2.
+
+Retour arrière depuis la v2.0.0 : R20 ne redescend pas dès qu'un compte a un
+second rangement, qu'une entrée ou un deck vise un autre rangement que « Non
+rangé », qu'une opération de rangement est au journal ou qu'un « Non rangé »
+porte une note. Restaurer la copie d'avant déploiement (tout ce qui a été saisi
+depuis est perdu, rangements compris), puis redéployer avec
+`-e gurchon_release_tag=v1.2.2`. Une opération `inventory.*` ou `stock.transfer`
+restée en file serait refusée par l'API v1.2.2 et isolée par la bissection : la
+ressaisir après la remontée. Répété sur le staging le 2026-12-08
+(`docs/lots/14-inventaires/recette.md`, T13) : une création de rangement en
+file est refusée en 422 et le reste de la file passe. Un appareil déjà monté
+en Dexie 10 n'a rien à faire : la coquille v1.2.2, une fois le bandeau accepté,
+s'ouvre sur cette base et synchronise ses saisies. Le bandeau paraît en
+quelques minutes sur un appareil en v2.0.0, qui sonde la version du serveur.
+Si la Collection d'un appareil semblait fausse, attendre que sa file soit vide,
+puis effacer les données du site (panneau Application, « Clear site data ») :
+le miroir se recharge à la connexion suivante.

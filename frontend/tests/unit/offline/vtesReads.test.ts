@@ -12,7 +12,7 @@ import {
   searchCards,
 } from "../../../src/offline/vtes/reads";
 import type { VtesOperation } from "../../../src/offline/vtes/types";
-import { freshDbName } from "./helpers";
+import { freshDbName, UNSORTED_ROW } from "./helpers";
 
 let counter = 0;
 const clock: ops.OperationClock = {
@@ -41,6 +41,7 @@ const stockRow = (
   quantityOwned = 1,
   cardSetId = 9,
 ): StockRow => ({
+  inventoryId: UNSORTED_ROW.id,
   cardId,
   languageCode,
   cardSetId,
@@ -71,6 +72,7 @@ const NAMES = ["Élan vital", "École de sang", "Niño", "Ça ira", "Plain", "10
 describe("recherche locale : parité avec la recherche du serveur", () => {
   async function seeded() {
     const ctx = open();
+    await ctx.db.inventories.put(UNSORTED_ROW);
     await ctx.db.stock.bulkPut(NAMES.map((name, i) => stockRow(i + 1, name)));
     await ctx.db.cards.bulkPut(NAMES.map((name, i) => cardRow(i + 1, name)));
     await ctx.db.decks.bulkPut(
@@ -135,6 +137,7 @@ describe("recherche locale : parité avec la recherche du serveur", () => {
 describe("lecture locale = instantané du serveur + opérations en file", () => {
   it("montre une saisie hors ligne avant qu'elle existe côté serveur", async () => {
     const { db, outbox } = open();
+    await db.inventories.put(UNSORTED_ROW);
     await db.cards.bulkPut([cardRow(1, "Élan vital")]);
     await outbox.enqueue(
       ops.stockUpsert(clock, { cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: 3 }),
@@ -142,6 +145,7 @@ describe("lecture locale = instantané du serveur + opérations en file", () => 
 
     expect(await readStock(db)).toEqual([
       {
+        inventoryKey: "id:1",
         cardId: 1,
         languageCode: "FR",
         cardSetId: 9,
@@ -156,6 +160,7 @@ describe("lecture locale = instantané du serveur + opérations en file", () => 
 
   it("applique la dernière écriture de la file (upsert puis suppression)", async () => {
     const { db, outbox } = open();
+    await db.inventories.put(UNSORTED_ROW);
     await db.stock.put(stockRow(1, "Élan vital", "EN", 5));
     await outbox.enqueue(
       ops.stockUpsert(clock, { cardId: 1, languageCode: "EN", cardSetId: 9, quantityOwned: 2 }),
@@ -167,6 +172,7 @@ describe("lecture locale = instantané du serveur + opérations en file", () => 
 
   it("un refus n'a plus d'effet local : rien n'est à défaire", async () => {
     const { db, outbox } = open();
+    await db.inventories.put(UNSORTED_ROW);
     await db.stock.put(stockRow(1, "Élan vital", "EN", 5));
     const entry = await outbox.enqueue(
       ops.stockUpsert(clock, { cardId: 1, languageCode: "EN", cardSetId: 9, quantityOwned: 99 }),
@@ -186,6 +192,7 @@ describe("lecture locale = instantané du serveur + opérations en file", () => 
 
   it("un deck créé hors ligne se lit par sa référence, composition comprise", async () => {
     const { db, outbox } = open();
+    await db.inventories.put(UNSORTED_ROW);
     await db.cards.bulkPut([cardRow(1, "Élan vital")]);
     await outbox.enqueue(ops.deckCreate(clock, "ref-A", { name: "Malkavien" }), { createsRef: "ref-A" });
     await outbox.enqueue(

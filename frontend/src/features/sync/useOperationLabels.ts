@@ -3,8 +3,10 @@ import { cardSetLabelById } from "../../labels";
 import { useLiveQuery } from "../../offline/react";
 import type { OutboxEntry } from "../../offline/core";
 import {
+  bindingsOfKind,
   useLocalDecks,
   useLocalGames,
+  useLocalInventories,
   useLocalPlayers,
   useLocalTournaments,
   useLocalVenues,
@@ -12,6 +14,7 @@ import {
   type VtesOperation,
 } from "../../offline/vtes";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
+import { inventoryNameFromQueue } from "./inventoryNames";
 import { describeOperation, gameLabel, quote, type DescribeContext } from "./describeOperation";
 
 type Entry = OutboxEntry<VtesOperation>;
@@ -32,12 +35,17 @@ export function useOperationDescriber(entries: readonly Entry[]) {
   const venues = useLocalVenues();
   const tournaments = useLocalTournaments();
   const games = useLocalGames();
+  const inventories = useLocalInventories();
   const cardSets = useCardSetOptions();
 
   const cardIds = useMemo(() => {
     const ids = new Set<number>();
     for (const { operation } of entries) {
-      if (operation.type === "stock.upsert" || operation.type === "deck_card.upsert") {
+      if (
+        operation.type === "stock.upsert" ||
+        operation.type === "stock.transfer" ||
+        operation.type === "deck_card.upsert"
+      ) {
         ids.add(operation.data.card_id);
       } else if (operation.type === "stock.delete" || operation.type === "deck_card.delete") {
         ids.add(operation.card_id);
@@ -57,6 +65,13 @@ export function useOperationDescriber(entries: readonly Entry[]) {
     return names;
   }, [db, cardIds]);
   const cardNames = useLiveQuery(namesQuery);
+  // Correspondances référence ↔ identifiant des rangements (lecture seule de la table `refs`) :
+  // elles rattachent l'identifiant d'un rangement supprimé à l'opération qui l'a créé.
+  const inventoryBindingsQuery = useCallback(
+    async () => bindingsOfKind(await db.refs.toArray(), "inventory"),
+    [db],
+  );
+  const inventoryBindings = useLiveQuery(inventoryBindingsQuery);
 
   return useCallback(
     (operation: VtesOperation): string => {
@@ -137,9 +152,23 @@ export function useOperationDescriber(entries: readonly Entry[]) {
           if (op && op.type === "game.create") return gameLabel(op.data).replace(/^P/, "p");
           return ref.game_id != null ? `partie n° ${ref.game_id}` : "partie introuvable localement (supprimée ?)";
         },
+        inventory: (ref) => {
+          const found = known(inventories, { id: ref.inventory_id, clientRef: ref.client_ref });
+          if (found) return `rangement ${quote(found.name)}`;
+          const op = refused("inventory.create", ref.client_ref);
+          if (op && op.type === "inventory.create") return `rangement ${quote(op.data.name)}`;
+          // Absent du miroir : supprimé. Son nom, si la file le garde, sinon un libellé sans numéro.
+          const queued = inventoryNameFromQueue(
+            entries,
+            { id: ref.inventory_id, clientRef: ref.client_ref },
+            inventoryBindings ?? [],
+          );
+          if (queued) return `rangement ${quote(queued)}`;
+          return ref.inventory_id != null ? "rangement supprimé" : "rangement introuvable localement (supprimé ?)";
+        },
       };
       return describeOperation(operation, context);
     },
-    [cardNames, cardSets.byId, decks, entries, games, players, tournaments, venues],
+    [cardNames, cardSets.byId, decks, entries, games, inventories, inventoryBindings, players, tournaments, venues],
   );
 }

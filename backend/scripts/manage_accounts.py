@@ -23,10 +23,11 @@ inutilisable posée par la migration R8 (`UNUSABLE_PASSWORD_HASH`). C'est la
 seule façon de réclamer ce compte — il ne se crée pas par `POST /inscription`,
 qui laisserait la première personne à s'inscrire hériter de la collection.
 
-**`check-me`** liste les comptes sans joueur « Moi » (Lot 7, A1) et sort en
-code 1 s'il en reste ; `--fix` le crée. `claim-legacy` et `create` s'occupent
-eux-mêmes du « Moi » : le premier renomme celui que R10 a posé, le second le
-crée avec le compte.
+**`check-me`** liste les comptes sans joueur « Moi » (Lot 7, A1) et ceux sans
+rangement « Non rangé » (Lot 14, A1), et sort en code 1 s'il en reste ; `--fix`
+crée ce qui manque. `claim-legacy` et `create` s'occupent eux-mêmes du « Moi » :
+le premier renomme celui que R10 a posé, le second le crée avec le compte, et
+avec « Non rangé » (R20 l'a posé aux comptes existants).
 
 **`set-password`** révoque au passage toutes les sessions du compte visé : un
 secret qui change invalide ce qui a été ouvert avec l'ancien.
@@ -52,13 +53,13 @@ from sqlalchemy.exc import IntegrityError  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app.db.session import SessionLocal  # noqa: E402
-from app.models import Player  # noqa: E402
+from app.models import Inventory, Player  # noqa: E402
 from app.models.account import (  # noqa: E402
     LEGACY_ACCOUNT_ID,
     UNUSABLE_PASSWORD_HASH,
     UserAccount,
 )
-from app.models.enums import UserRole  # noqa: E402
+from app.models.enums import InventoryKind, UserRole  # noqa: E402
 from app.schemas.account import (  # noqa: E402
     PASSWORD_MAX_LENGTH,
     USERNAME_PATTERN,
@@ -66,7 +67,7 @@ from app.schemas.account import (  # noqa: E402
     EmailAddress,
     check_password_complexity,
 )
-from app.services import auth, players  # noqa: E402
+from app.services import auth, inventories, players  # noqa: E402
 from app.services.errors import ConflictError  # noqa: E402
 
 _email_adapter = TypeAdapter(EmailAddress)
@@ -219,35 +220,58 @@ def cmd_create(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_check_me(args: argparse.Namespace) -> int:
-    """Liste les comptes sans joueur « Moi » ; `--fix` le crée (nom = `username`).
+def _accounts_without(db: Session, present):
+    """Les comptes pour lesquels `present` (un `select` corrélé sur
+    `UserAccount.id`) ne trouve aucune ligne."""
+    return list(
+        db.scalars(
+            select(UserAccount).where(~present.exists()).order_by(UserAccount.id)
+        )
+    )
 
-    Un compte sans « Moi » ne devrait pas exister (Lot 7, A1) : R10 en pose un
-    aux comptes existants, `create_account` aux suivants. La commande sert de
-    contrôle après une mise en service. Code de sortie 1 s'il en reste.
+
+def cmd_check_me(args: argparse.Namespace) -> int:
+    """Liste les comptes sans joueur « Moi » ni rangement « Non rangé » ; `--fix`
+    crée ce qui manque (nom du « Moi » = `username`).
+
+    Aucun des deux ne devrait manquer (Lot 7, A1 ; Lot 14, A1) : R10 et R20 les
+    posent aux comptes existants, `create_account` aux suivants. La commande
+    sert de contrôle après une mise en service. Code de sortie 1 s'il en reste.
     """
     with SessionLocal() as db:
-        missing = list(
-            db.scalars(
-                select(UserAccount)
-                .where(
-                    ~select(Player.id)
-                    .where(Player.user_id == UserAccount.id, Player.is_me.is_(True))
-                    .exists()
-                )
-                .order_by(UserAccount.id)
-            )
+        no_me = _accounts_without(
+            db,
+            select(Player.id).where(
+                Player.user_id == UserAccount.id, Player.is_me.is_(True)
+            ),
         )
-        for account in missing:
+        no_unsorted = _accounts_without(
+            db,
+            select(Inventory.id).where(
+                Inventory.user_id == UserAccount.id,
+                Inventory.kind == InventoryKind.UNSORTED,
+            ),
+        )
+        for account in no_me:
             print(f"#{account.id} {account.email} ({account.username}) : pas de Moi.")
-        if not missing:
-            print("Tous les comptes ont un joueur Moi.")
+        for account in no_unsorted:
+            print(
+                f"#{account.id} {account.email} ({account.username}) : "
+                "pas de rangement Non rangé."
+            )
+        if not no_me and not no_unsorted:
+            print("Tous les comptes ont un joueur Moi et un rangement Non rangé.")
             return 0
         if args.fix:
-            for account in missing:
+            for account in no_me:
                 players.get_or_create_me(db, account.id, account.username)
+            for account in no_unsorted:
+                inventories.get_or_create_unsorted(db, account.id)
             db.commit()
-            print(f"{len(missing)} joueur(s) Moi créé(s).")
+            print(
+                f"{len(no_me)} joueur(s) Moi et {len(no_unsorted)} rangement(s) "
+                "Non rangé créé(s)."
+            )
             return 0
     return 1
 
@@ -322,7 +346,8 @@ def main() -> int:
     create.set_defaults(func=cmd_create)
 
     check_me = subparsers.add_parser(
-        "check-me", help="Liste les comptes sans joueur Moi (--fix pour le créer)."
+        "check-me",
+        help="Liste les comptes sans joueur Moi ni Non rangé (--fix pour les créer).",
     )
     check_me.add_argument("--fix", action="store_true")
     check_me.set_defaults(func=cmd_check_me)

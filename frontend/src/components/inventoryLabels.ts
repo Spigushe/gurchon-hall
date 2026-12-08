@@ -1,0 +1,51 @@
+import type { InventoryColor, InventoryIcon } from "../offline/vtes";
+
+/** Noms français des teintes, pour la grille de choix et les libellés d'accessibilité. */
+export const INVENTORY_COLOR_LABELS: Record<InventoryColor, string> = {
+  neutral: "Gris",
+  violet: "Violet",
+  blue: "Bleu",
+  cyan: "Cyan",
+  green: "Vert",
+  yellow: "Jaune",
+  orange: "Orange",
+  red: "Rouge",
+  pink: "Rose",
+  brown: "Brun",
+};
+
+/** Noms français des pictogrammes, pour la grille de choix (lecteur d'écran). */
+export const INVENTORY_ICON_LABELS: Record<InventoryIcon, string> = {
+  notebook: "Classeur",
+  books: "Livres",
+  book_open: "Livre ouvert",
+  folder: "Dossier",
+  archive: "Archive",
+  package: "Boîte",
+  cube: "Cube",
+  tray: "Bac",
+  dresser: "Commode",
+  lockers: "Casiers",
+  toolbox: "Caisse à outils",
+  treasure_chest: "Coffre",
+  vault: "Coffre-fort",
+  briefcase: "Mallette",
+  suitcase: "Valise",
+  backpack: "Sac à dos",
+  house: "Maison",
+  desk: "Bureau",
+  storefront: "Boutique",
+  handshake: "Poignée de main",
+  tag: "Étiquette",
+  gift: "Cadeau",
+  star: "Étoile",
+  heart: "Cœur",
+  crown: "Couronne",
+  trophy: "Trophée",
+  sword: "Épée",
+  shield: "Bouclier",
+  skull: "Crâne",
+  drop: "Goutte",
+  moon: "Lune",
+  flame: "Flamme",
+};

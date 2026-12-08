@@ -122,13 +122,16 @@ from app.schemas.base import (
     WriteModel,
 )
 from app.schemas.collection import (
+    INVENTORY_REF_DESCRIPTION,
     BundleDeposit,
     CardCopyCreate,
     CardSetId,
     DeckCardCreate,
     DeckCreate,
     DeckUpdate,
+    StockTransfer,
 )
+from app.schemas.inventory import InventoryCreate, InventoryUpdate
 from app.schemas.play import (
     GameCreate,
     GameTableReplace,
@@ -146,6 +149,7 @@ from app.schemas.refs import (
     ClientRef,
     DeckRef,
     GameRef,
+    InventoryRef,
     PlayerRef,
     TournamentRef,
     VenueRef,
@@ -218,13 +222,18 @@ class StockDeleteOperation(SyncOperationBase):
     """Retire une entrée de collection.
 
     Refusée (`conflict`) tant qu'un deck vivant l'utilise, comme
-    `DELETE /stock/{card_id}/{language_code}/{card_set_id}`.
+    `DELETE /stock/{card_id}/{language_code}/{card_set_id}`. Depuis le Lot 14,
+    l'entrée est celle du rangement `inventory`, « Non rangé » s'il est omis :
+    une opération saisie avant le lot se rejoue là où elle aurait porté.
     """
 
     type: Literal["stock.delete"]
     card_id: int = Field(ge=1, le=MAX_DB_INT)
     language_code: RequiredText = Field(max_length=8)
     card_set_id: CardSetId
+    inventory: InventoryRef | None = Field(
+        default=None, description=INVENTORY_REF_DESCRIPTION
+    )
 
 
 class DeckCreateOperation(SyncOperationBase):
@@ -464,6 +473,76 @@ class GameDeleteOperation(SyncOperationBase):
     game: GameRef
 
 
+# --------------------------------------------------------------------------
+# Lot 14 : rangements et transfert
+# --------------------------------------------------------------------------
+#
+# Quatre types (A7). Les opérations de collection d'avant le lot gardent leur
+# forme, le rangement y étant facultatif (« Non rangé » par défaut) : une file
+# en attente sur un téléphone au moment de la mise en service se rejoue telle
+# quelle, et son empreinte ne change pas (`fingerprint` ne lit que les champs
+# fournis).
+#
+# Écrits et joints à `AnySyncOperation` à l'étape A1, appliqués par
+# `app.services.sync` depuis l'étape B2.
+
+
+class InventoryCreateOperation(SyncOperationBase):
+    """Crée un rangement saisi hors ligne.
+
+    Upsert par nom, comme `player.create` et `venue.create` (P5 du Lot 7) : si
+    le compte a déjà un rangement de ce nom (casse et accents ignorés),
+    l'opération est appliquée sans rien écrire et la référence client est liée
+    au rangement existant. Un nom qui est celui de « Non rangé » est refusé
+    (`conflict`) plutôt que lié : la référence d'un classeur ne doit pas
+    désigner le rangement réservé.
+    """
+
+    type: Literal["inventory.create"]
+    client_ref: ClientRef = _CREATION_REF
+    data: InventoryCreate
+
+
+class InventoryUpdateOperation(SyncOperationBase):
+    """Modifie un rangement (cf. `PATCH /inventaires/{id}`) ; sur « Non rangé »,
+    seules les notes."""
+
+    type: Literal["inventory.update"]
+    inventory: InventoryRef
+    data: InventoryUpdate
+
+
+class InventoryDeleteOperation(SyncOperationBase):
+    """Supprime un rangement et verse son contenu dans « Non rangé » (P6), en
+    une seule opération, comme `DELETE /inventaires/{id}`. Refusée (`conflict`)
+    pour « Non rangé »."""
+
+    type: Literal["inventory.delete"]
+    inventory: InventoryRef
+
+
+class StockTransferOperation(SyncOperationBase):
+    """Transfère des exemplaires d'un rangement à un autre (A5).
+
+    Un delta, comme `bundle.deposit` : la clé d'idempotence empêche de le
+    compter deux fois au rejeu. Refusée (`conflict`) si la quantité dépasse le
+    disponible à la source, (`not_found`) si un rangement a été supprimé
+    entre-temps par un autre appareil.
+    """
+
+    type: Literal["stock.transfer"]
+    data: StockTransfer
+
+
+LOT14_SYNC_OPERATIONS = (
+    InventoryCreateOperation,
+    InventoryUpdateOperation,
+    InventoryDeleteOperation,
+    StockTransferOperation,
+)
+"""Les quatre types du Lot 14, joints à `AnySyncOperation` dès l'étape A1."""
+
+
 LOT7_SYNC_OPERATIONS = (
     PlayerCreateOperation,
     PlayerUpdateOperation,
@@ -501,7 +580,11 @@ AnySyncOperation = Annotated[
     | TournamentDeleteOperation
     | GameCreateOperation
     | GameUpdateOperation
-    | GameDeleteOperation,
+    | GameDeleteOperation
+    | InventoryCreateOperation
+    | InventoryUpdateOperation
+    | InventoryDeleteOperation
+    | StockTransferOperation,
     Field(discriminator="type"),
 ]
 """Union discriminée par `type`.
@@ -599,6 +682,15 @@ class SyncResourceRef(ReadModel):
         default=None, description="`tournament.*` (Lot 7)."
     )
     game_id: int | None = Field(default=None, description="`game.*` (Lot 7).")
+    inventory_id: int | None = Field(
+        default=None,
+        description=(
+            "Rangement touché (Lot 14) : le rangement lui-même pour "
+            "`inventory.*`, celui de l'entrée pour `stock.*` et `bundle.deposit`, "
+            "la destination pour `stock.transfer`. Nul pour une opération "
+            "journalisée avant le Lot 14."
+        ),
+    )
 
 
 class SyncOperationResult(ReadModel):
@@ -612,7 +704,8 @@ class SyncOperationResult(ReadModel):
         description=(
             "Référence client de l'opération, renvoyée telle quelle. Avec "
             "l'identifiant du genre de la ressource créée (`resource.deck_id`, "
-            "`player_id`, `venue_id`, `tournament_id` ou `game_id`), c'est la "
+            "`player_id`, `venue_id`, `tournament_id`, `game_id` ou "
+            "`inventory_id`), c'est la "
             "correspondance que le client doit enregistrer pour ses prochaines "
             "requêtes."
         ),

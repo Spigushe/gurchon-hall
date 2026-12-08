@@ -430,6 +430,25 @@ changeant ; les lots suivants donnent des v2.x.
     **convertir des données de production** : essai sur une copie de la base
     servie, sauvegarde datée, comparaison par `scripts/compare_db.py`, références
     d'inventaire facultatives dans `/sync` pour les files en attente.
+    *Précisé à l'ouverture, le 2026-11-29* (P1 à P9 tranchés,
+    `docs/lots/14-inventaires/plan.md`) : à l'écran, des **rangements** (genres
+    `binder`, `box`, `drawer`, `other`, chacun avec un pictogramme et une
+    couleur choisis) et un rangement réservé « Non rangé » qui remplace le
+    principal ; plus de sélecteur, la Collection s'ouvre sur « Tout », chaque
+    ligne portant les symboles des rangements et des decks où sont ses
+    exemplaires, avec des filtres par rangement et par type de carte ; un deck
+    s'y affiche comme une zone calculée, sans rien déplacer en base ; supprimer
+    un rangement verse son contenu dans « Non rangé », après double
+    confirmation.
+
+    **Lot 14b : Prêts (v2.1)**, *ajouté le 2026-11-29* (P2 du Lot 14), juste
+    après le Lot 14. Suivre ce qu'on prête et ce qu'on nous prête : à qui ou de
+    qui, date du prêt, détail, date de retour effective, commentaires, en
+    version simple (un texte) ou détaillée (des cartes). Proposé sur le patron
+    des decks du Lot 14 : un prêt sortant est une zone calculée à symbole propre
+    dans la Collection, dont les exemplaires ne sont plus libres. Remplace la
+    piste « Prêt de cartes à un ami » de la réserve d'idées. Plan à écrire à
+    l'ouverture.
 18. **Lot 15 : Decks par inventaire.** Ferme l'issue #49. Choisir l'inventaire
     d'un deck et le changer (A5, `carry_copies`) ; picker, `+` des tableaux et
     disponibilités lus dans l'inventaire du deck ; l'import d'un deck VDB prend
@@ -485,7 +504,7 @@ changeant ; les lots suivants donnent des v2.x.
     et points à trancher dans `docs/lots/a-venir/brief-archon.md`.
 
 Hors feuille de route, une réserve d'idées non décidées (filtres de VDB restants,
-inventaire partagé, prêt de cartes, historique des versions, statistiques de deck,
+inventaire partagé, historique des versions, statistiques de deck,
 garde optimiste et verrou par compte de `/sync`, cache des images) est tenue dans
 la section « Réserve d'idées », plus bas. Une piste n'entre dans la liste des lots
 que par décision de l'utilisateur.
@@ -881,6 +900,7 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 | v1.2.1 | image de la carte au survol sur la page d'une liste partagée | Lot 13 | #71 |
 | Compte-rendu | compte-rendu de tournoi v1.2.1 : trame hors ligne, versions, lien vivant, PDF par l'impression | Lot 13 | #68 en partie |
 | 14 | inventaires et classeurs, transfert, migration de production | Lot 12, retours | #48 |
+| 14b | prêts, ajouté le 2026-11-29 | Lot 14 | |
 | 15 | decks par inventaire | Lot 14 | #49 |
 | 16 | import d'une collection VDB | Lot 14, un vrai export | |
 | 17 | manques et checklist d'assemblage | Lot 15 | |
@@ -993,8 +1013,7 @@ plus bas, marquée du lot qui la reprend ; les autres ont quitté ce fichier.
 
 | Piste | Ce qu'elle apporterait | Place proposée |
 | --- | --- | --- |
-| Inventaire partagé entre comptes | la boîte du club, utilisée par plusieurs membres (P5 du lot Inventaires) | après les Lots 14 et 15, quand plusieurs comptes réels existent |
-| Prêt de cartes à un ami | savoir ce qui est sorti, chez qui, depuis quand ; un genre d'inventaire ou un mouvement daté | après les Lots 14 et 15 |
+| Inventaire partagé entre comptes | la boîte du club, utilisée par plusieurs membres (P5 du lot Inventaires) | après les Lots 14 et 15, quand plusieurs comptes réels existent ; priorité basse tant que les retours d'usage ne le demandent pas (P9 du Lot 14, 2026-11-29) |
 | Classeur d'échange et liste de souhaits | marquer des exemplaires proposés à l'échange, noter des cartes voulues sans les posséder | après le Lot 14, si P2 ne les absorbe pas |
 | Emplacement fin dans un classeur | page et pochette d'un exemplaire | seulement si le besoin apparaît à l'usage |
 | Lier ou délier un deck VDB | lier après coup à un deck VDB un deck créé autrement, ou couper le lien ; le Lot 9 ne lie qu'à l'import par l'URL d'un deck (P7, P8) | quand le besoin apparaît |

@@ -13,7 +13,7 @@ import {
   useLocalDeckCards,
   useLocalDecks,
   useLocalGames,
-  useLocalStock,
+  useLocalStockLines,
   useLocalTournaments,
   type LocalDeck,
   type LocalTournament,
@@ -259,7 +259,8 @@ function CurrentTournament({ tournament }: { tournament: LocalTournament }) {
 
 /** Point d'entrée : chiffres du jour, alerte de synchronisation, decks joués (non archivés). */
 export function HomePage() {
-  const stock = useLocalStock();
+  // Une entrée de la collection = une ligne carte × langue × extension, tous rangements réunis (Lot 14).
+  const stock = useLocalStockLines();
   const decks = useLocalDecks({ state: "active" });
   const activeCount = decks?.filter((deck) => deck.status === "active").length;
   const draftCount = decks?.filter((deck) => deck.status === "draft").length;

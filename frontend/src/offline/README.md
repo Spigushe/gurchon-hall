@@ -768,10 +768,67 @@ de la liste connue (miroir de `GET /langues`, langues déjà en stock, `XX`) par
 `XX`, à corriger en ligne ensuite. Tant que la liste n'a jamais été lue, les langues
 semées par le serveur (`EN`, `FR`, `ES`, `XX`) font foi. Un code vide est refusé.
 
+## Rangements et collection par ligne (Lot 14)
+
+La collection est répartie en **rangements** (`inventory` côté contrat et base,
+« rangements » à l'écran) : classeurs, boîtes, tiroirs, et « Non rangé », le rangement
+réservé de chaque compte. Une carte × langue × extension a une entrée **par rangement**
+qui en contient. Le cœur générique (`core/`, `react/`) ne nomme rien de tout cela : tout
+vit dans `vtes/`.
+
+**Miroirs.** `stock` a pour clé `[inventoryId+cardId+languageCode+cardSetId]` ;
+`inventories` (`GET /inventaires`) est le miroir des rangements ; `decks` gagne
+`inventoryId`. `refreshStock` lit `GET /inventaires` puis `GET /stock` (tous les
+rangements, chaque entrée avec son `inventory_id`) avant d'écrire, remplace les deux
+miroirs dans **une** transaction et retire de `settled` les opérations des familles
+`stock.*`, `bundle.*` et `inventory.*` : un `inventory.delete` tranché verse le contenu
+dans « Non rangé », et ne reprendre qu'un des deux miroirs laisserait un instant des
+entrées dans un rangement disparu. Un serveur d'avant le lot (pas de `/inventaires`,
+entrées sans `inventory_id`) fait échouer le rafraîchissement **avant** toute écriture :
+le miroir reste ce qu'il était.
+
+**Surcouche** (`overlayInventory.ts`, `overlayStock.ts`). Une opération sans rangement
+vise « Non rangé », ce qui laisse se rejouer une file saisie avant le lot. Un rangement
+créé hors ligne se lit sous `ref:<uuid>` avant comme après sa synchronisation (genre
+`inventory` des correspondances) ; la création est un upsert par nom, comme les lieux.
+Tant que le miroir n'a pas rendu « Non rangé » (base montée, pas encore rafraîchie), un
+« Non rangé » provisoire de clé `id:0` tient sa place (`PROVISIONAL_UNSORTED_KEY`).
+Transfert (delta, source vidée supprimée, note rapprochée), suppression d'un rangement
+(contenu versé dans « Non rangé », quantités additionnées, notes rapprochées par
+`mergeNotes`, comme `merge_notes` du serveur). Un rangement que seules des entrées
+désignent (supprimé ailleurs) reçoit un rangement provisoire « Rangement n° N » : aucun
+exemplaire ne sort du total.
+
+**Lectures.**
+
+| Lecture | Ce qu'elle rend |
+| --- | --- |
+| `readProjection` / `project` | `stock` (une entrée par rangement, `inventoryKey`), `inventories`, `unsortedKey`, `decks` (`inventoryKey`) |
+| `readStock({ inventory })` | les entrées d'un rangement : **« Non rangé » par défaut**, `"all"` pour tous (plusieurs par carte × langue × extension) |
+| `readStockLines` / `useLocalStockLines` | la Collection par **ligne** carte × langue × extension (`projectStockLines`, `stockLines.ts`) |
+| `readInventories` / `useLocalInventories` | les rangements, « Non rangé » en tête, compteurs recalculés sur la file |
+| `readInventory` / `useLocalInventory` | un rangement par clé canonique ou alias |
+| `readCardUsage` | `copies` (tous rangements réunis) et `unsortedCopies` (la base d'un `stock.upsert` sans rangement) |
+| `availableStock(projection, ligne, deck?, rangement?)` | le disponible d'une entrée dans un rangement : celui donné, celui du deck, sinon « Non rangé » |
+
+**La ligne** (`LocalStockLine`) : `owned` (total possédé) et `zones`, dont la somme des
+`count` égale `owned`. Une zone `inventory` porte le **disponible** du rangement
+(`owned` de l'entrée moins ce que les zones calculées y prélèvent) ; une zone calculée
+(aujourd'hui le deck, `{ kind: "deck", deckKey, takesFrom, count }`) porte son alloué
+réel. Les zones calculées viennent de `ComputedZoneSource` : un prêt (Lot 14b) s'ajoutera
+en déclarant une source de plus (`COMPUTED_ZONE_SOURCES`) et une variante de
+`ComputedZoneId`, sans toucher à la répartition. Un prélèvement qui dépasserait le
+rangement (saisie en file que le serveur refusera) est ramené à ce qui reste.
+
+**Écritures.** `saveStock`, `removeStock` et `depositBundle` prennent un rangement
+facultatif (omis : le champ n'est pas écrit, l'empreinte d'une opération d'avant le lot
+ne change pas) ; `createInventory`, `updateInventory`, `deleteInventory` et
+`transferStock` sont les quatre types nouveaux.
+
 ## Versionnage du schéma IndexedDB
 
 Une base IndexedDB a un seul numéro de version pour toutes ses tables. Le schéma
-actuel est la version 6 : la 1 (`CORE_STORES_V1` plus `VTES_STORES_V1`), la 2 qui
+actuel est la version 10 (les versions 7 à 10 sont décrites plus bas) ; jusqu'à la 6 : la 1 (`CORE_STORES_V1` plus `VTES_STORES_V1`), la 2 qui
 ajoute `settled` (`CORE_STORES_V2`), les 3 et 4 du Lot 4 (`VTES_STORES_V2`,
 `VTES_STORES_V3`), la 5 du Lot 7 (`VTES_STORES_V4` : `players`, `venues`,
 `tournaments`, `games`, un ajout de magasins sans changement de clé, donc un seul
@@ -783,6 +840,20 @@ resterait bloquée tant qu'un ancien onglet est ouvert. Pour faire évoluer le s
 `this.version(n + 1).stores({...})` avec les seules tables modifiées, et un
 `.upgrade()` si des données doivent migrer. Ne jamais réécrire une version déjà
 livrée : des navigateurs ont déjà ouvert la base.
+
+**Versions 7 à 10.** La 7 (Lot 8, `deckVersions`, `cardDetails` vidé), la 8 (lot
+Compte-rendu, `reportVersions`), puis les deux crans du Lot 14 : la **9** ajoute
+`inventories` et supprime `stock` (`VTES_STORES_V8`), la **10** recrée `stock` avec le
+rangement en tête de sa clé (`VTES_STORES_V9`) et vide `decks`, qui gagne `inventoryId`.
+Les magasins du cœur (file, opérations tranchées, correspondances) ne sont pas touchés :
+une file en attente sur un téléphone survit à la montée et se rejoue sans perte, ses
+`stock.*` sans rangement visant « Non rangé » comme sur le serveur
+(`tests/unit/offline/vtesLot14Db.test.ts`). Les miroirs vidés se rechargent au premier
+rafraîchissement ; en attendant, la file se lit sur un « Non rangé » provisoire.
+**Ancienne coquille contre base montée :** un onglet resté sur le code d'avant le lot
+rouvre la base à la version installée, lit sa file comme avant, mais ne peut plus
+réécrire `stock` sous l'ancienne clé (l'écriture est refusée) : il ne peut pas écraser un
+rangement par un autre.
 
 **Cas particulier : changer la clé primaire d'une table.** IndexedDB ne permet pas
 de modifier le `keyPath` d'un magasin existant ; Dexie lève `Not yet support for
@@ -835,6 +906,16 @@ attente, qui ne prend la main qu'à ce message (pas de `clientsClaim`). Quand il
 prend, le plugin recharge **chaque onglet** qui l'avait vu attendre ; un filet recharge
 la page d'office après `RELOAD_FALLBACK_MS` (10 s) si rien ne l'a fait, pour qu'un
 appareil ne reste pas sur l'ancienne coquille sans le savoir.
+
+**Voir vite une nouvelle version (Lot 14).** Le navigateur ne cherche un nouveau
+service worker qu'au chargement complet d'une page, et le routeur à hash n'en fait
+aucun : un onglet resté ouvert ne le voyait qu'au contrôle horaire. `versionProbe.ts`
+lit `GET /health` toutes les 5 minutes (onglet visible, appareil en ligne), au retour
+sur l'onglet et au retour du réseau (au plus une fois par 30 s). Dès que la version du
+serveur diffère de `__APP_VERSION__`, il appelle `registration.update()`, puis chaque
+minute tant que l'écart dure et qu'aucune version n'est proposée. Le contrôle horaire
+reste en filet. Cela ne vaut qu'à partir d'une coquille qui porte le sondage : un
+appareil en v1.2.2 voit la v2.0.0 au plus tard une heure après l'ouverture de l'onglet.
 
 `useAppUpdate()` rend une vue (`appUpdateViewOf`, fonction pure) :
 

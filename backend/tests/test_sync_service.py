@@ -26,7 +26,13 @@ from app.models.enums import SyncOperationStatus
 from app.schemas.sync import SyncRequest
 from app.services import stock, sync
 from app.services.errors import InvalidRequestError
-from tests.helpers import login_default_account, make_card, make_copy, make_printing
+from tests.helpers import (
+    login_default_account,
+    make_card,
+    make_copy,
+    make_printing,
+    unsorted_inventory_id,
+)
 
 RECORDED_AT = "2026-09-20T20:00:00+02:00"
 
@@ -122,7 +128,7 @@ def spare(db, world) -> Card:
 # --------------------------------------------------------------------------
 
 
-def test_an_applied_operation_answers_with_its_verdict(api, world, spare):
+def test_an_applied_operation_answers_with_its_verdict(api, db, world, spare):
     key = str(uuid4())
     body = sync_batch(
         api,
@@ -146,6 +152,7 @@ def test_an_applied_operation_answers_with_its_verdict(api, world, spare):
         "venue_id": None,
         "tournament_id": None,
         "game_id": None,
+        "inventory_id": unsorted_inventory_id(db),  # sans rangement : « Non rangé »
     }
     assert result["processed_at"].endswith("Z")
     assert body["synced_at"].endswith("Z")
@@ -986,7 +993,12 @@ def test_the_deck_lifecycle_goes_through_the_queue(api, db, world):
     # Le deck supprimé a rendu ses exemplaires : le stock n'est plus retenu.
     assert (
         stock.allocated_real(
-            db, world.user_id, world.card.id, "EN", world.printing.card_set_id
+            db,
+            world.user_id,
+            unsorted_inventory_id(db, world.user_id),
+            world.card.id,
+            "EN",
+            world.printing.card_set_id,
         )
         == 0
     )
@@ -1029,8 +1041,8 @@ def test_an_unexpected_error_cancels_the_whole_batch_and_its_journal(
     """Pas un verdict : rien n'est journalisé, tout est défait, le lot se rejoue."""
     real = stock.deposit_bundle
 
-    def deposit_then_crash(session, user_id, bundle_id, payload):
-        real(session, user_id, bundle_id, payload)  # écrit, puis…
+    def deposit_then_crash(session, user_id, inventory_id, bundle_id, payload):
+        real(session, user_id, inventory_id, bundle_id, payload)  # écrit, puis…
         raise RuntimeError("panne")
 
     monkeypatch.setattr(stock, "deposit_bundle", deposit_then_crash)
@@ -1124,6 +1136,11 @@ def test_no_operation_leaves_a_deck_card_without_its_stock(api, db, world, spare
     )
     assert lines == 3  # 3 exemplaires possédés : le 4e deck est refusé
     allocated = stock.allocated_real(
-        db, world.user_id, spare.id, "EN", spare.card_set_id
+        db,
+        world.user_id,
+        unsorted_inventory_id(db, world.user_id),
+        spare.id,
+        "EN",
+        spare.card_set_id,
     )
     assert allocated == 3

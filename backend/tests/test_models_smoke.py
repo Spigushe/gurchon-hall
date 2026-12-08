@@ -52,6 +52,10 @@ from app.models import (
     DeletedDeckCard,
     Discipline,
     Game,
+    Inventory,
+    InventoryColor,
+    InventoryIcon,
+    InventoryKind,
     Language,
     Participation,
     Player,
@@ -120,8 +124,28 @@ def seeded(session):
         company="White Wolf",
     )
     venue = Venue(user_id=user_id, name="Club de test", city="Nantes")
+    # Lot 14 : le « Non rangé » du compte, et un classeur vide.
+    unsorted = Inventory(user_id=user_id, name="Non rangé", kind=InventoryKind.UNSORTED)
+    binder = Inventory(
+        user_id=user_id,
+        name="Échanges",
+        kind=InventoryKind.BINDER,
+        icon=InventoryIcon.NOTEBOOK,
+        color=InventoryColor.VIOLET,
+    )
     session.add_all(
-        [language_en, language_fr, clan, sect, discipline, card_type, card_set, venue]
+        [
+            language_en,
+            language_fr,
+            clan,
+            sect,
+            discipline,
+            card_type,
+            card_set,
+            venue,
+            unsorted,
+            binder,
+        ]
     )
     session.flush()
 
@@ -163,6 +187,7 @@ def seeded(session):
             ),
             CardCopy(
                 user_id=user_id,
+                inventory_id=unsorted.id,
                 card_id=card.id,
                 language_code="EN",
                 card_set_id=card_set.id,
@@ -173,6 +198,7 @@ def seeded(session):
             # le deck, Lot 4, pas ici).
             CardCopy(
                 user_id=user_id,
+                inventory_id=unsorted.id,
                 card_id=card.id,
                 language_code="FR",
                 card_set_id=card_set.id,
@@ -188,6 +214,7 @@ def seeded(session):
         created_on=date(2026, 1, 15),
         status=DeckStatus.ACTIVE,
         archetype=DeckArchetype.VOTE,
+        inventory_id=unsorted.id,
     )
     # Un deck supprimé, dont la decklist a été figée : c'est la seule façon
     # d'avoir une ligne dans `deleted_deck_card`.

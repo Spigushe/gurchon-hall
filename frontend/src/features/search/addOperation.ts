@@ -1,5 +1,5 @@
 import { computeAddedLine, MAX_INT } from "../decks/useAddDeckCard";
-import type { DeckCardInput, DeckKey, StockInput } from "../../offline/vtes";
+import type { DeckCardInput, DeckKey, InventoryKey, StockInput } from "../../offline/vtes";
 
 /**
  * Feuille d'ajout de Chercher (lot Chercher, D2, P10) : ce que l'ajout écrira,
@@ -11,7 +11,8 @@ import type { DeckCardInput, DeckKey, StockInput } from "../../offline/vtes";
  *   exemplaires possédés sont pris au stock disponible, jamais acquis ici
  *   (« Les deux » sert à cela) ; le reste est en proxy. Un deck qui refuse les
  *   proxies ne prend que ce que le stock couvre ;
- * - **Collection** : un `stock.upsert` à la quantité de la projection plus *n* ;
+ * - **Collection** : un `stock.upsert` à la quantité de la projection plus *n*, dans
+ *   le rangement choisi (« Non rangé » par défaut, omis de l'opération) ;
  * - **Les deux** : un achat déclaré, une seule `deck_card.upsert` avec
  *   `acquired_quantity = n`. Les *n* exemplaires remplacent d'abord les proxies
  *   de la ligne, puis s'y ajoutent.
@@ -35,8 +36,14 @@ export interface AddState {
   possessed: number;
   /** Exemplaires réels disponibles pour ce deck, autres decks déduits ; `undefined` tant que non lu. */
   available: number | undefined;
-  /** Exemplaires de l'entrée de collection visée (projection, file comprise). */
+  /** Exemplaires de l'entrée de collection visée (projection, file comprise), dans le rangement `inventory`. */
   owned: number;
+  /**
+   * Rangement où « Collection » écrit (Lot 14, D2) ; omis : « Non rangé », et
+   * l'opération garde la forme d'avant le lot. Les ajouts au deck ne le lisent
+   * pas : les exemplaires acquis entrent dans le rangement du deck.
+   */
+  inventory?: InventoryKey;
   /** Ligne du deck pour ce triplet, le cas échéant. */
   existing?: { quantity: number; proxyQuantity: number };
   deck: AddDeckContext | null;
@@ -116,7 +123,13 @@ function planCollection(state: AddState, cardSetId: number, where: string): AddP
     ok: true,
     operation: {
       kind: "stock",
-      input: { cardId: state.cardId, languageCode: state.languageCode, cardSetId, quantityOwned: after },
+      input: {
+        cardId: state.cardId,
+        languageCode: state.languageCode,
+        cardSetId,
+        quantityOwned: after,
+        ...(state.inventory === undefined ? {} : { inventory: state.inventory }),
+      },
     },
     effect: `Vous en aurez ${after} ${where}`,
     detail: `Collection : ${state.owned} → ${after}`,

@@ -93,10 +93,11 @@ describe("version 6 du schéma (lot Chercher : détails du catalogue)", () => {
     const after = new VtesOfflineDb(name);
     try {
       await after.open();
-      expect(after.verno).toBe(8);
+      expect(after.verno).toBe(10);
       expect(await after.cards.count()).toBe(2);
-      expect(await after.stock.count()).toBe(1);
-      expect(await after.decks.count()).toBe(1);
+      // Lot 14 (versions 9 et 10) : `stock` et `decks` sont vidés, rechargés au prochain rafraîchissement.
+      expect(await after.stock.count()).toBe(0);
+      expect(await after.decks.count()).toBe(0);
       expect(await after.players.count()).toBe(1);
       expect(await after.outbox.count()).toBe(1);
       expect(await after.refs.get("r")).toEqual({ ref: "r", id: 1, boundAt: "t" });
@@ -139,7 +140,7 @@ describe("version 6 du schéma (lot Chercher : détails du catalogue)", () => {
       const db = new VtesOfflineDb(target);
       try {
         await db.open();
-        expect(db.verno).toBe(8);
+        expect(db.verno).toBe(10);
         expect((await db.outbox.toArray()).map((row) => row.operationId)).toEqual(["op-1"]);
       } finally {
         db.close();
@@ -156,8 +157,8 @@ describe("version 6 du schéma (lot Chercher : détails du catalogue)", () => {
     const second = new VtesOfflineDb(name);
     try {
       await Promise.all([first.open(), second.open()]);
-      expect(first.verno).toBe(8);
-      expect(second.verno).toBe(8);
+      expect(first.verno).toBe(10);
+      expect(second.verno).toBe(10);
       await first.cardDetails.bulkPut(mirrorRows([elan]).details);
       expect(await second.cardDetails.count()).toBe(1);
     } finally {

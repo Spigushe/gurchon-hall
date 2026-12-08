@@ -5,11 +5,19 @@ import type {
   DeckCardRow,
   DeckRow,
   GameRow,
+  InventoryRow,
   PlayerRow,
   StockRow,
   TournamentRow,
   VenueRow,
 } from "./db";
+import {
+  createInventoryProjector,
+  isInventoryOp,
+  type InventoryCounts,
+  type LocalInventory,
+} from "./overlayInventory";
+import { createStockProjector, pairKey, type LocalStockEntry } from "./overlayStock";
 import {
   createPlayProjector,
   findByKey,
@@ -19,21 +27,16 @@ import {
   type LocalVenue,
 } from "./overlayPlay";
 import { bindingsOfKind } from "./references";
-import type { CardCategory, DeckArchetype, DeckKey, DeckStatus, VtesOperation } from "./types";
+import type {
+  DeckArchetype,
+  DeckKey,
+  DeckStatus,
+  InventoryKey,
+  VtesOperation,
+} from "./types";
 
-/** Entrée de collection telle que l'UI la lit : instantané + opérations en file. */
-export interface LocalStockEntry {
-  cardId: number;
-  languageCode: string;
-  /** Extension de l'impression possédée (Lot 4). */
-  cardSetId: number;
-  quantityOwned: number;
-  notes: string | null;
-  cardName: string | null;
-  category: CardCategory | null;
-  /** Une opération en file touche cette entrée : elle n'est pas encore au serveur. */
-  pending: boolean;
-}
+export type { LocalStockEntry } from "./overlayStock";
+export type { LocalInventory } from "./overlayInventory";
 
 export interface LocalDeck {
   /** Clé stable : `ref:<uuid>` pour un deck créé hors ligne, `id:<n>` sinon. */
@@ -55,6 +58,11 @@ export interface LocalDeck {
   archivedAt: string | null;
   /** Deck VDB dont ce deck est importé par son adresse (Lot 9), nul sinon : il se met à jour depuis VDB. */
   vdbDeckId: string | null;
+  /**
+   * Rangement d'où le deck puise ses exemplaires réels (Lot 14, A3) : « Non
+   * rangé » pour tous les decks au Lot 14, le Lot 15 le fera choisir.
+   */
+  inventoryKey: InventoryKey;
   pending: boolean;
 }
 
@@ -75,6 +83,8 @@ export interface Snapshot {
   deckCards: DeckCardRow[];
   cards: CardRow[];
   refs: RefBinding[];
+  /** Rangements (Lot 14). Facultatif : un instantané d'avant le Lot 14 n'en a pas, « Non rangé » seul s'y lit. */
+  inventories?: InventoryRow[];
   /** Pratique de jeu (Lot 7). Facultatifs : un instantané d'avant le Lot 7 n'en a pas. */
   players?: PlayerRow[];
   venues?: VenueRow[];
@@ -83,7 +93,16 @@ export interface Snapshot {
 }
 
 export interface Projection {
+  /**
+   * Entrées de collection **par rangement** (A2) : une carte × langue ×
+   * extension a une entrée par rangement qui en contient. La ligne de la
+   * Collection, qui les réunit, se lit par `projectStockLines` (`stockLines.ts`).
+   */
   stock: LocalStockEntry[];
+  /** Les rangements, « Non rangé » toujours présent (provisoire tant que le miroir n'est pas lu). */
+  inventories: LocalInventory[];
+  /** Clé de « Non rangé » : le rangement de toute opération qui n'en désigne aucun, et de tous les decks au Lot 14. */
+  unsortedKey: InventoryKey;
   decks: LocalDeck[];
   /** Pratique de jeu (Lot 7) : voir `overlayPlay.ts`. */
   players: LocalPlayer[];
@@ -93,10 +112,6 @@ export interface Projection {
   /** Composition par clé de deck. */
   deckCards: Map<DeckKey, LocalDeckCard[]>;
 }
-
-/** Clé d'une entrée carte × langue × extension (Lot 4). */
-const pairKey = (cardId: number, languageCode: string, cardSetId: number) =>
-  `${cardId}|${languageCode}|${cardSetId}`;
 
 /**
  * Lecture locale = instantané du serveur **plus** opérations tranchées dont le
@@ -131,19 +146,8 @@ export function project(
   const deckIdByRef = new Map(deckBindings.map((binding) => [binding.ref, binding.id]));
 
   // --- Instantané ---
-  const stock = new Map<string, LocalStockEntry>();
-  for (const row of snapshot.stock) {
-    stock.set(pairKey(row.cardId, row.languageCode, row.cardSetId), {
-      cardId: row.cardId,
-      languageCode: row.languageCode,
-      cardSetId: row.cardSetId,
-      quantityOwned: row.quantityOwned,
-      notes: row.notes,
-      cardName: row.cardName ?? cardsById.get(row.cardId)?.name ?? null,
-      category: row.category ?? cardsById.get(row.cardId)?.category ?? null,
-      pending: false,
-    });
-  }
+  const inventories = createInventoryProjector(snapshot.inventories ?? [], snapshot.refs);
+  const stock = createStockProjector(snapshot.stock, cardsById, inventories);
 
   const decks = new Map<DeckKey, LocalDeck>();
   const keyByDeckId = new Map<number, DeckKey>();
@@ -164,6 +168,7 @@ export function project(
       proxyAllowed: row.proxyAllowed,
       archivedAt: row.archivedAt,
       vdbDeckId: row.vdbDeckId ?? null,
+      inventoryKey: inventories.keyOfId(row.inventoryId),
       pending: false,
     });
     keyByDeckId.set(row.id, key);
@@ -218,23 +223,6 @@ export function project(
   // sinon elle est tranchée, seul le miroir n'est pas à jour.
   type Op<T extends VtesOperation["type"]> = Extract<VtesOperation, { type: T }>;
 
-  const applyStockUpsert = (operation: Op<"stock.upsert">, pending: boolean) => {
-    const { card_id: cardId, language_code: languageCode, card_set_id: cardSetId, ...rest } = operation.data;
-    const card = cardsById.get(cardId);
-    const key = pairKey(cardId, languageCode, cardSetId);
-    stock.set(key, {
-      cardId,
-      languageCode,
-      cardSetId,
-      // État complet voulu : ce qui n'est pas fourni prend la valeur par défaut.
-      quantityOwned: rest.quantity_owned ?? 0,
-      notes: rest.notes ?? null,
-      cardName: card?.name ?? stock.get(key)?.cardName ?? null,
-      category: card?.category ?? stock.get(key)?.category ?? null,
-      pending,
-    });
-  };
-
   const applyDeckCreate = (operation: Op<"deck.create">, pending: boolean) => {
     const key: DeckKey = `ref:${operation.client_ref}`;
     // Le miroir a déjà ce deck (rafraîchi après le verdict, avant l'effacement
@@ -256,6 +244,7 @@ export function project(
       proxyAllowed: data.proxy_allowed ?? false,
       archivedAt: null,
       vdbDeckId: data.vdb_deck_id ?? null,
+      inventoryKey: inventories.unsortedKey,
       pending,
     });
     keyByRef.set(operation.client_ref, key);
@@ -301,25 +290,6 @@ export function project(
     deckCards.delete(key);
   };
 
-  // Lot 4b : l'acquisition entre en collection avec la ligne, comme le
-  // serveur (entrée absente créée à `acquired`, présente incrémentée).
-  const addAcquisition = (data: Op<"deck_card.upsert">["data"], acquired: number, pending: boolean) => {
-    const { card_id: cardId, language_code: languageCode, card_set_id: cardSetId } = data;
-    const stockKey = pairKey(cardId, languageCode, cardSetId);
-    const owned = stock.get(stockKey);
-    const card = cardsById.get(cardId);
-    stock.set(stockKey, {
-      cardId,
-      languageCode,
-      cardSetId,
-      quantityOwned: (owned?.quantityOwned ?? 0) + acquired,
-      notes: owned?.notes ?? null,
-      cardName: card?.name ?? owned?.cardName ?? null,
-      category: card?.category ?? owned?.category ?? null,
-      pending: pending || (owned?.pending ?? false),
-    });
-  };
-
   const applyDeckCardUpsert = (operation: Op<"deck_card.upsert">, pending: boolean) => {
     const target = targetDeck(operation.deck);
     if (!target) return;
@@ -345,7 +315,10 @@ export function project(
     });
     deckCards.set(key, cards);
     decks.set(key, { ...deck, pending: deck.pending || pending });
-    if (acquired !== undefined && acquired > 0) addAcquisition(operation.data, acquired, pending);
+    // Lot 4b : l'acquisition entre en collection avec la ligne, dans le rangement du deck.
+    if (acquired !== undefined && acquired > 0) {
+      stock.acquire(operation.data, acquired, deck.inventoryKey, pending);
+    }
   };
 
   const applyDeckCardDelete = (operation: Op<"deck_card.delete">, pending: boolean) => {
@@ -357,12 +330,14 @@ export function project(
   };
 
   const apply = (operation: VtesOperation, pending: boolean) => {
+    if (isInventoryOp(operation)) return inventories.apply(operation, pending, stock);
     switch (operation.type) {
       case "stock.upsert":
-        return applyStockUpsert(operation, pending);
+        return stock.upsert(operation, pending);
       case "stock.delete":
-        stock.delete(pairKey(operation.card_id, operation.language_code, operation.card_set_id));
-        return;
+        return stock.remove(operation);
+      case "stock.transfer":
+        return stock.transfer(operation, pending);
       case "deck.create":
         return applyDeckCreate(operation, pending);
       case "deck.update":
@@ -397,9 +372,19 @@ export function project(
   for (const operation of settled) apply(operation, false);
   for (const operation of operations) apply(operation, true);
 
+  const entries = stock.entries();
+  const localDecks = [...decks.values()];
+  // Un rangement que seules des entrées ou des decks désignent (supprimé ailleurs,
+  // miroir pas encore lu) garde ses exemplaires dans le total plutôt que de les perdre.
+  for (const entry of entries) inventories.ensure(entry.inventoryKey);
+  for (const deck of localDecks) inventories.ensure(deck.inventoryKey);
+  const counts = inventoryCounts(entries, localDecks);
+
   return {
-    stock: [...stock.values()],
-    decks: [...decks.values()],
+    stock: entries,
+    inventories: inventories.finish((key) => counts.get(key) ?? NO_COUNTS),
+    unsortedKey: inventories.unsortedKey,
+    decks: localDecks,
     ...play.finish(),
     deckCards: new Map(
       [...deckCards].map(([key, cards]) => [key, [...cards.values()]] as const),
@@ -407,45 +392,33 @@ export function project(
   };
 }
 
+const NO_COUNTS: InventoryCounts = { entryCount: 0, copyCount: 0, deckCount: 0 };
+
 /**
- * Exemplaires réels encore disponibles pour une entrée (carte × langue ×
- * extension), compte tenu de ce qui est déjà alloué par les decks vivants
- * (Lot 5, picker fusionné du deck) : même comptabilité que le serveur
- * (CLAUDE.md §6 — `quantity_owned` moins la somme des `quantity -
- * proxy_quantity` déjà allouée), lue sur la même projection que l'UI affiche.
- * `excludeDeckKey` retire l'allocation du deck en cours d'édition, pour ne pas
- * compter deux fois la ligne qu'on s'apprête à réécrire. Lecture dérivée pure,
- * indicative : la borne qui compte est celle que `saveDeckCard` fait
- * respecter (`AcquisitionBoundError`).
+ * Compteurs de chaque rangement, calculés sur la projection (file comprise) :
+ * ceux du serveur ne suivent pas ce qui est encore en file. Les exemplaires
+ * comptés sont les possédés, decks compris, comme `copy_count` du serveur.
  */
-export function availableStock(
-  projection: Pick<Projection, "stock" | "deckCards">,
-  selector: { cardId: number; languageCode: string; cardSetId: number },
-  excludeDeckKey?: DeckKey,
-): number {
-  const owned =
-    projection.stock.find(
-      (entry) =>
-        entry.cardId === selector.cardId &&
-        entry.languageCode === selector.languageCode &&
-        entry.cardSetId === selector.cardSetId,
-    )?.quantityOwned ?? 0;
-  let allocated = 0;
-  for (const [deckKey, lines] of projection.deckCards) {
-    if (deckKey === excludeDeckKey) continue;
-    for (const line of lines) {
-      if (
-        line.cardId === selector.cardId &&
-        line.languageCode === selector.languageCode &&
-        line.cardSetId === selector.cardSetId
-      ) {
-        allocated += line.quantity - line.proxyQuantity;
-      }
-    }
+function inventoryCounts(
+  entries: readonly LocalStockEntry[],
+  decks: readonly LocalDeck[],
+): Map<InventoryKey, InventoryCounts> {
+  const counts = new Map<InventoryKey, InventoryCounts>();
+  const of = (key: InventoryKey) => {
+    const current = counts.get(key) ?? { ...NO_COUNTS };
+    counts.set(key, current);
+    return current;
+  };
+  for (const entry of entries) {
+    const count = of(entry.inventoryKey);
+    count.entryCount += 1;
+    count.copyCount += entry.quantityOwned;
   }
-  return Math.max(0, owned - allocated);
+  for (const deck of decks) of(deck.inventoryKey).deckCount += 1;
+  return counts;
 }
 
+export { availableStock } from "./stockLines";
 export { findByKey };
 export type {
   LocalGame,

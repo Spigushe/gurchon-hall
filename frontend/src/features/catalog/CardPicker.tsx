@@ -59,7 +59,8 @@ export function CardPicker({
 }) {
   const inputId = useId();
   const catalog = useCatalog();
-  const stock = useLocalStock();
+  // Tous les rangements : le picker dit combien d'exemplaires on possède, où qu'ils soient (Lot 14).
+  const stock = useLocalStock({ inventory: "all" });
   const [term, setTerm] = useState("");
   const deferred = useDeferredValue(term.trim());
   const searching = deferred.length >= MIN_TERM;

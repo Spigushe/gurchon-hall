@@ -412,8 +412,13 @@ def test_the_batch_is_a_discriminated_union_usable_from_typescript():
         "game.create",
         "game.update",
         "game.delete",
+        # Lot 14 (étape A1, appliqués à B2)
+        "inventory.create",
+        "inventory.update",
+        "inventory.delete",
+        "stock.transfer",
     }
-    assert len(items["oneOf"]) == len(items["discriminator"]["mapping"]) == 20
+    assert len(items["oneOf"]) == len(items["discriminator"]["mapping"]) == 24
 
 
 def test_the_batch_reuses_the_payloads_of_the_online_routes():

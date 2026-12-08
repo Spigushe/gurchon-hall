@@ -39,6 +39,7 @@ from tests.helpers import (
     make_player,
     make_printing,
     make_tournament,
+    unsorted_inventory_id,
 )
 
 # --------------------------------------------------------------------------
@@ -86,6 +87,7 @@ def test_card_copy_defaults_to_nothing_owned(db):
     printing = make_printing(db, card)
     copy = CardCopy(
         user_id=default_user_id(db),
+        inventory_id=unsorted_inventory_id(db, default_user_id(db)),
         card_id=card.id,
         language_code="EN",
         card_set_id=printing.card_set_id,
@@ -98,7 +100,13 @@ def test_card_copy_defaults_to_nothing_owned(db):
 def test_deck_defaults_to_proxy_not_allowed(db):
     # Lot 4 : l'autorisation de proxy est portée par le deck, pas par
     # l'entrée de collection (`CardCopy` n'a plus ce champ).
-    deck = Deck(user_id=default_user_id(db), name="Sans proxy", discriminator="0001")
+    user_id = default_user_id(db)
+    deck = Deck(
+        user_id=user_id,
+        name="Sans proxy",
+        discriminator="0001",
+        inventory_id=unsorted_inventory_id(db, user_id),
+    )
     db.add(deck)
     db.commit()
     assert deck.proxy_allowed is False
@@ -333,10 +341,10 @@ def test_every_index_has_a_name():
             assert index.name, f"{table.name}: index anonyme"
 
 
-def test_model_registry_covers_thirty_two_tables():
-    """Filet : le modèle décrit 32 tables, ni plus ni moins (Lot 6 : +2, Lot 8 : +3,
-    Lot 13 : +2, lot Compte-rendu : +2)."""
-    assert len(Base.metadata.tables) == 32
+def test_model_registry_covers_thirty_three_tables():
+    """Filet : le modèle décrit 33 tables, ni plus ni moins (Lot 6 : +2, Lot 8 : +3,
+    Lot 13 : +2, lot Compte-rendu : +2, Lot 14 : +1)."""
+    assert len(Base.metadata.tables) == 33
     assert set(Base.metadata.tables) == {
         "language",
         "clan",
@@ -352,6 +360,7 @@ def test_model_registry_covers_thirty_two_tables():
         "card_printing",
         "card_printing_occurrence",
         "card_translation",
+        "inventory",
         "card_copy",
         "deck",
         "deck_card",

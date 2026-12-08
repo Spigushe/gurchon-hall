@@ -57,7 +57,8 @@ SHARES_REVISION = "dda2c510a2f2"  # liens publics vers une decklist (Lot 13, R16
 REPORTS_REVISION = "b3f1c7a9e2d4"  # comptes-rendus de tournoi (lot Compte-rendu, R17)
 MY_NOTES_REVISION = "e6d2a4b8c1f5"  # mes notes de table au compte-rendu (v1.2.2, R18)
 DISPLAY_NAME_REVISION = "f7a3c9e1b5d2"  # nom à afficher du compte (v1.2.2, R19)
-HEAD_REVISION = DISPLAY_NAME_REVISION
+INVENTORIES_REVISION = "af86e280b054"  # rangements de la collection (Lot 14, R20)
+HEAD_REVISION = INVENTORIES_REVISION
 REVISIONS = [
     INITIAL_REVISION,
     ARCHIVE_REVISION,
@@ -78,6 +79,7 @@ REVISIONS = [
     REPORTS_REVISION,
     MY_NOTES_REVISION,
     DISPLAY_NAME_REVISION,
+    INVENTORIES_REVISION,
 ]
 
 # Compte historique créé par `ACCOUNTS_REVISION` (Lot 6, D6) : propriétaire de
@@ -107,6 +109,7 @@ EXPECTED_TABLES = {
     "deleted_deck_card",
     "discipline",
     "game",
+    "inventory",
     "language",
     "participation",
     "player",
@@ -126,7 +129,10 @@ LOT13_TABLES = {"deck_share", "deck_share_card"}
 # Les deux tables du lot Compte-rendu (R17) : absentes de toute base montée à
 # R16 ou avant.
 REPORT_TABLES = {"tournament_report", "tournament_report_version"}
-TABLES_AT_R16 = EXPECTED_TABLES - REPORT_TABLES
+# La table du Lot 14 (R20) : absente de toute base montée à R19 ou avant.
+LOT14_TABLES = {"inventory"}
+TABLES_AT_R19 = EXPECTED_TABLES - LOT14_TABLES
+TABLES_AT_R16 = TABLES_AT_R19 - REPORT_TABLES
 TABLES_BEFORE_LOT13 = TABLES_AT_R16 - LOT13_TABLES
 
 SEEDED_LANGUAGES = [
@@ -287,11 +293,11 @@ def test_history_has_a_single_head_and_a_single_root():
 # --------------------------------------------------------------------------
 
 
-def test_upgrade_head_creates_the_thirty_two_tables(empty_db):
+def test_upgrade_head_creates_the_thirty_three_tables(empty_db):
     assert not empty_db.exists()
     alembic(empty_db, "upgrade", "head")
     assert table_names(empty_db) == EXPECTED_TABLES
-    assert len(table_names(empty_db) - {"alembic_version"}) == 32
+    assert len(table_names(empty_db) - {"alembic_version"}) == 33
 
 
 def test_upgrade_head_stamps_the_revision(migrated):
@@ -310,11 +316,14 @@ def test_upgrade_head_seeds_the_four_languages(migrated):
 
 
 def test_upgrade_head_seeds_nothing_else(migrated):
-    """Les quatre langues, le compte historique (Lot 6, D6) et son « Moi »
-    (Lot 7, A1), rien d'autre."""
+    """Les quatre langues, le compte historique (Lot 6, D6), son « Moi »
+    (Lot 7, A1) et son « Non rangé » (Lot 14, A1), rien d'autre."""
     assert scalar(migrated, "SELECT COUNT(*) FROM user_account") == 1
     assert scalar(migrated, "SELECT COUNT(*) FROM player") == 1
-    seeded = {"alembic_version", "language", "user_account", "player"}
+    assert rows(migrated, "SELECT user_id, name, kind FROM inventory") == [
+        (LEGACY, "Non rangé", "unsorted")
+    ]
+    seeded = {"alembic_version", "language", "user_account", "player", "inventory"}
     for table in EXPECTED_TABLES - seeded:
         assert scalar(migrated, f"SELECT COUNT(*) FROM {table}") == 0, table
 
@@ -355,8 +364,9 @@ def test_seeded_language_is_usable_by_a_collection_entry(migrated):
             for code in ("EN", "FR", "ES", "XX"):
                 connection.execute(
                     text(
-                        "INSERT INTO card_copy (user_id, card_id, language_code,"
-                        " card_set_id, quantity_owned) VALUES (1, 1, :code, 1, 1)"
+                        "INSERT INTO card_copy (user_id, inventory_id, card_id,"
+                        " language_code, card_set_id, quantity_owned)"
+                        " VALUES (1, 1, 1, :code, 1, 1)"
                     ),
                     {"code": code},
                 )
@@ -400,7 +410,7 @@ def test_migrated_schema_equals_the_models_schema(migrated, tmp_path):
 
     from_migration = snapshot_of(migrated)
 
-    assert len(from_models) == 32
+    assert len(from_models) == 33
     assert set(from_migration) == set(from_models)
     for table in from_models:
         assert from_migration[table] == from_models[table], table
@@ -451,6 +461,12 @@ def test_migration_creates_the_named_enum_check_constraints(migrated):
         "ck_sync_operation_sync_resource_kind",
         "ck_sync_operation_error_code_iff_rejected",
         "ck_sync_operation_resource_kind_when_applied",
+        "ck_inventory_inventory_kind",
+        "ck_inventory_inventory_icon",
+        "ck_inventory_inventory_color",
+        "ck_inventory_icon_iff_not_unsorted",
+        "ck_inventory_color_iff_not_unsorted",
+        "ck_deck_inventory_iff_not_deleted",
     } <= names
 
 
@@ -491,8 +507,8 @@ def test_migrated_database_enforces_composite_foreign_key_and_partial_index(migr
             )
             connection.execute(
                 text(
-                    "INSERT INTO deck (id, user_id, name, discriminator, status)"
-                    " VALUES (1, 1, 'D', '0001', 'draft')"
+                    "INSERT INTO deck (id, user_id, name, discriminator, status,"
+                    " inventory_id) VALUES (1, 1, 'D', '0001', 'draft', 1)"
                 )
             )
             connection.commit()
@@ -526,22 +542,22 @@ def test_migrated_database_enforces_composite_foreign_key_and_partial_index(migr
             with pytest.raises(Exception) as bad_enum:
                 connection.execute(
                     text(
-                        "INSERT INTO deck (user_id, name, discriminator, status)"
-                        " VALUES (1, 'E', '0001', 'bogus')"
+                        "INSERT INTO deck (user_id, name, discriminator, status,"
+                        " inventory_id) VALUES (1, 'E', '0001', 'bogus', 1)"
                     )
                 )
-            assert "CHECK" in str(bad_enum.value)
+            assert "ck_deck_deck_status" in str(bad_enum.value)
             connection.rollback()
 
             # Discriminant hors format -> refusé aussi.
             with pytest.raises(Exception) as bad_discriminator:
                 connection.execute(
                     text(
-                        "INSERT INTO deck (user_id, name, discriminator, status)"
-                        " VALUES (1, 'F', '42', 'draft')"
+                        "INSERT INTO deck (user_id, name, discriminator, status,"
+                        " inventory_id) VALUES (1, 'F', '42', 'draft', 1)"
                     )
                 )
-            assert "CHECK" in str(bad_discriminator.value)
+            assert "ck_deck_discriminator_format" in str(bad_discriminator.value)
     finally:
         engine.dispose()
 
@@ -869,12 +885,12 @@ def seed_decks_at_head(db_path: Path) -> None:
     """
     execute(
         db_path,
-        "INSERT INTO deck (id, user_id, name, discriminator, status, deleted_at)"
-        " VALUES"
-        " (1, 1, 'Grinder', '0001', 'draft', '2026-09-01 10:00:00'),"
-        " (2, 1, 'Grinder', '0002', 'active', NULL),"
-        " (3, 1, 'Grinder', '0003', 'draft', '2026-09-02 10:00:00'),"
-        " (4, 1, 'Autre', '0001', 'draft', NULL)",
+        "INSERT INTO deck (id, user_id, name, discriminator, status, deleted_at,"
+        " inventory_id) VALUES"
+        " (1, 1, 'Grinder', '0001', 'draft', '2026-09-01 10:00:00', NULL),"
+        " (2, 1, 'Grinder', '0002', 'active', NULL, 1),"
+        " (3, 1, 'Grinder', '0003', 'draft', '2026-09-02 10:00:00', NULL),"
+        " (4, 1, 'Autre', '0001', 'draft', NULL, 1)",
     )
     execute(
         db_path,
@@ -888,8 +904,8 @@ def seed_decks_at_head(db_path: Path) -> None:
     )
     execute(
         db_path,
-        "INSERT INTO card_copy (user_id, card_id, language_code, card_set_id,"
-        " quantity_owned) VALUES (1, 1, 'EN', 1, 2)",
+        "INSERT INTO card_copy (user_id, inventory_id, card_id, language_code,"
+        " card_set_id, quantity_owned) VALUES (1, 1, 1, 'EN', 1, 2)",
     )
     execute(
         db_path,
@@ -1011,8 +1027,8 @@ def test_head_keeps_the_name_and_discriminator_unique_even_for_deleted_decks(mig
     with pytest.raises(Exception) as duplicate:
         execute(
             migrated,
-            "INSERT INTO deck (user_id, name, discriminator, status)"
-            " VALUES (1, 'Grinder', '0001', 'draft')",
+            "INSERT INTO deck (user_id, name, discriminator, status, inventory_id)"
+            " VALUES (1, 'Grinder', '0001', 'draft', 1)",
         )
     assert "UNIQUE" in str(duplicate.value)
 
@@ -1021,8 +1037,8 @@ def test_head_allows_the_same_name_with_another_discriminator(migrated):
     for discriminator in ("0001", "0002", "9999"):
         execute(
             migrated,
-            "INSERT INTO deck (user_id, name, discriminator, status)"
-            f" VALUES (1, 'Grinder', '{discriminator}', 'draft')",
+            "INSERT INTO deck (user_id, name, discriminator, status, inventory_id)"
+            f" VALUES (1, 'Grinder', '{discriminator}', 'draft', 1)",
         )
     assert scalar(migrated, "SELECT COUNT(*) FROM deck WHERE name = 'Grinder'") == 3
 
@@ -1032,20 +1048,20 @@ def test_head_refuses_a_discriminator_that_is_not_four_digits(migrated, value):
     with pytest.raises(Exception) as bad:
         execute(
             migrated,
-            "INSERT INTO deck (user_id, name, discriminator, status)"
-            f" VALUES (1, 'D', '{value}', 'draft')",
+            "INSERT INTO deck (user_id, name, discriminator, status, inventory_id)"
+            f" VALUES (1, 'D', '{value}', 'draft', 1)",
         )
-    assert "CHECK" in str(bad.value)
+    assert "ck_deck_discriminator_format" in str(bad.value)
 
 
 def test_head_drops_the_retired_status_from_the_check(migrated):
     with pytest.raises(Exception) as retired:
         execute(
             migrated,
-            "INSERT INTO deck (user_id, name, discriminator, status)"
-            " VALUES (1, 'D', '0001', 'retired')",
+            "INSERT INTO deck (user_id, name, discriminator, status, inventory_id)"
+            " VALUES (1, 'D', '0001', 'retired', 1)",
         )
-    assert "CHECK" in str(retired.value)
+    assert "ck_deck_deck_status" in str(retired.value)
 
 
 def test_head_adds_legal_from_and_the_identifying_index(migrated):
@@ -1252,9 +1268,9 @@ def test_downgrade_truncates_the_merged_name_to_the_column_length(empty_db):
     long_name = "N" * 120
     execute(
         empty_db,
-        "INSERT INTO deck (id, user_id, name, discriminator, status) VALUES"
-        f" (1, 1, '{long_name}', '0001', 'draft'),"
-        f" (2, 1, '{long_name}', '0002', 'draft')",
+        "INSERT INTO deck (id, user_id, name, discriminator, status, inventory_id)"
+        f" VALUES (1, 1, '{long_name}', '0001', 'draft', 1),"
+        f" (2, 1, '{long_name}', '0002', 'draft', 1)",
     )
 
     alembic(empty_db, "downgrade", ARCHIVE_REVISION)
@@ -1559,8 +1575,8 @@ def test_head_moves_proxy_allowed_from_the_collection_to_the_deck(migrated):
 def test_deck_proxy_allowed_defaults_to_false_at_the_database_level(migrated):
     execute(
         migrated,
-        "INSERT INTO deck (user_id, name, discriminator, status)"
-        " VALUES (1, 'D', '0001', 'draft')",
+        "INSERT INTO deck (user_id, name, discriminator, status, inventory_id)"
+        " VALUES (1, 'D', '0001', 'draft', 1)",
     )
     assert scalar(migrated, "SELECT proxy_allowed FROM deck WHERE name = 'D'") == 0
 
@@ -1638,7 +1654,13 @@ def test_head_adds_the_card_set_id_columns_and_the_placeholder_marker(migrated):
     finally:
         engine.dispose()
     # Le compte est entré en tête de la clé au Lot 6.
-    assert copy_pk == ["user_id", "card_id", "language_code", "card_set_id"]
+    assert copy_pk == [
+        "user_id",
+        "inventory_id",
+        "card_id",
+        "language_code",
+        "card_set_id",
+    ]
     assert deck_card_pk == ["deck_id", "card_id", "language_code", "card_set_id"]
     assert "is_placeholder" in card_set_columns
     assert "card_set_id" in sync_columns
@@ -1675,8 +1697,9 @@ def test_migrated_database_enforces_the_composite_foreign_key_to_card_printing(
             with pytest.raises(Exception) as not_printed:
                 connection.execute(
                     text(
-                        "INSERT INTO card_copy (user_id, card_id, language_code,"
-                        " card_set_id, quantity_owned) VALUES (1, 1, 'EN', 1, 1)"
+                        "INSERT INTO card_copy (user_id, inventory_id, card_id,"
+                        " language_code, card_set_id, quantity_owned)"
+                        " VALUES (1, 1, 1, 'EN', 1, 1)"
                     )
                 )
             assert "FOREIGN KEY" in str(not_printed.value)
@@ -1690,8 +1713,9 @@ def test_migrated_database_enforces_the_composite_foreign_key_to_card_printing(
             )
             connection.execute(
                 text(
-                    "INSERT INTO card_copy (user_id, card_id, language_code,"
-                    " card_set_id, quantity_owned) VALUES (1, 1, 'EN', 1, 1)"
+                    "INSERT INTO card_copy (user_id, inventory_id, card_id,"
+                    " language_code, card_set_id, quantity_owned)"
+                    " VALUES (1, 1, 1, 'EN', 1, 1)"
                 )
             )
             connection.commit()
@@ -1783,8 +1807,8 @@ def seed_a_fully_proxy_line_without_a_collection_entry(db_path: Path) -> None:
     )
     execute(
         db_path,
-        "INSERT INTO deck (id, user_id, name, discriminator, status, proxy_allowed)"
-        " VALUES (1, 1, 'Tout proxy', '0001', 'draft', 1)",
+        "INSERT INTO deck (id, user_id, name, discriminator, status, proxy_allowed,"
+        " inventory_id) VALUES (1, 1, 'Tout proxy', '0001', 'draft', 1, 1)",
     )
     execute(
         db_path,
@@ -1953,11 +1977,19 @@ def availabilities(db_path: Path, *, by_owner: bool) -> list[tuple]:
 
 
 def add_account(db_path: Path, account_id: int = 2) -> None:
+    """Un compte de plus ; à partir de R20, avec son « Non rangé » (Lot 14, A1),
+    comme le crée l'inscription."""
     execute(
         db_path,
         "INSERT INTO user_account (id, email, username, password_hash) VALUES"
         f" ({account_id}, 'b{account_id}@exemple.fr', 'compte-{account_id}', 'x')",
     )
+    if "inventory" in table_names(db_path):
+        execute(
+            db_path,
+            "INSERT INTO inventory (user_id, name, kind)"
+            f" VALUES ({account_id}, 'Non rangé', 'unsorted')",
+        )
 
 
 def test_head_creates_the_legacy_account(migrated):
@@ -2022,6 +2054,9 @@ def test_a_session_stores_a_unique_token_hash_and_follows_its_account(migrated):
     engine = create_app_engine(url_for(migrated))
     try:
         with engine.begin() as connection:
+            # Le « Non rangé » du compte (Lot 14) ne le suit pas, comme toute
+            # donnée privée : aucune cascade, on le retire d'abord.
+            connection.execute(text("DELETE FROM inventory WHERE user_id = 2"))
             connection.execute(text("DELETE FROM user_account WHERE id = 2"))
     finally:
         engine.dispose()
@@ -2059,14 +2094,15 @@ def test_two_accounts_can_hold_the_same_deck_identity_but_not_one(migrated):
     add_account(migrated)
     execute(
         migrated,
-        "INSERT INTO deck (user_id, name, discriminator, status) VALUES"
-        " (1, 'Banu Princes', '1234', 'draft'), (2, 'Banu Princes', '1234', 'draft')",
+        "INSERT INTO deck (user_id, name, discriminator, status, inventory_id)"
+        " VALUES (1, 'Banu Princes', '1234', 'draft', 1),"
+        " (2, 'Banu Princes', '1234', 'draft', 2)",
     )
     with pytest.raises(Exception) as duplicate:
         execute(
             migrated,
-            "INSERT INTO deck (user_id, name, discriminator, status)"
-            " VALUES (2, 'Banu Princes', '1234', 'draft')",
+            "INSERT INTO deck (user_id, name, discriminator, status, inventory_id)"
+            " VALUES (2, 'Banu Princes', '1234', 'draft', 2)",
         )
     assert "UNIQUE" in str(duplicate.value)
 
@@ -2076,8 +2112,8 @@ def test_two_accounts_can_own_the_same_collection_entry(migrated):
     seed_decks_at_head(migrated)
     execute(
         migrated,
-        "INSERT INTO card_copy (user_id, card_id, language_code, card_set_id,"
-        " quantity_owned) VALUES (2, 1, 'EN', 1, 5)",
+        "INSERT INTO card_copy (user_id, inventory_id, card_id, language_code,"
+        " card_set_id, quantity_owned) VALUES (2, 2, 1, 'EN', 1, 5)",
     )
     assert rows(
         migrated, "SELECT user_id, quantity_owned FROM card_copy ORDER BY user_id"
@@ -2111,8 +2147,8 @@ def test_a_participation_cannot_point_at_another_accounts_deck(migrated):
     try:
         with engine.connect() as connection:
             for statement in (
-                "INSERT INTO deck (id, user_id, name, discriminator, status)"
-                " VALUES (10, 1, 'De A', '0001', 'draft')",
+                "INSERT INTO deck (id, user_id, name, discriminator, status,"
+                " inventory_id) VALUES (10, 1, 'De A', '0001', 'draft', 1)",
                 "INSERT INTO player (id, user_id, name, is_me) VALUES (20, 2, 'B', 1)",
                 "INSERT INTO game (id, user_id, played_at, player_count, round_type)"
                 " VALUES (30, 2, '2026-10-01 20:00:00', 5, 'casual')",
@@ -2841,6 +2877,8 @@ def test_head_gives_an_autoincrement_key_to_the_four_tables_and_the_versions(
         "deck_share",
         "tournament_report",
         "tournament_report_version",
+        # Lot 14 (R20) : un rangement supprimé ne rend jamais son identifiant.
+        "inventory",
     }
     assert autoincrement_tables(migrated) == expected
     assert autoincrement_tables(models_path) == expected
@@ -2914,9 +2952,10 @@ def test_upgrade_starts_each_sequence_above_every_known_identifier(empty_db):
 
 def test_upgrade_of_an_empty_practice_writes_only_the_me_sequence(empty_db):
     """Une table vide, que le journal ne cite pas, n'a pas d'entrée de séquence
-    (comme SQLite la laisse) ; le « Moi » de R10 en donne une à `player`."""
+    (comme SQLite la laisse) ; le « Moi » de R10 en donne une à `player`, et le
+    « Non rangé » de R20 une à `inventory`."""
     alembic(empty_db, "upgrade", "head")
-    assert sequences(empty_db) == {"player": 1}
+    assert sequences(empty_db) == {"player": 1, "inventory": 1}
 
 
 def test_head_still_enforces_the_practice_constraints_after_the_rebuild(empty_db):
@@ -3015,10 +3054,11 @@ def test_a_populated_lot6_database_crosses_r10_and_r11_without_loss(empty_db):
 
     alembic(empty_db, "upgrade", "head")
 
-    # R14 (Lot 9) ajoute `vdb_deck_id` en fin de `deck`, vide.
+    # R14 (Lot 9) ajoute `vdb_deck_id` en fin de `deck`, vide ; R20 (Lot 14)
+    # ajoute `inventory_id` après lui, « Non rangé » (1) pour ce deck vivant.
     decks_at_head = rows(empty_db, "SELECT * FROM deck ORDER BY id")
-    assert [deck[:-1] for deck in decks_at_head] == decks_before
-    assert [deck[-1] for deck in decks_at_head] == [None]
+    assert [deck[:-2] for deck in decks_at_head] == decks_before
+    assert [deck[-2:] for deck in decks_at_head] == [(None, 1)]
     assert journal(empty_db) == journal_before
     assert rows(empty_db, "SELECT user_id, is_me FROM player") == [(1, 1)]
     assert foreign_key_violations(empty_db) == []
@@ -3311,10 +3351,10 @@ def versioned(migrated) -> Path:
     )
     execute(
         migrated,
-        "INSERT INTO deck (id, user_id, name, discriminator, status, archetype)"
-        " VALUES (1, 1, 'Banu Princes', '0001', 'active', 'vote'),"
-        " (2, 1, 'Wall', '0001', 'draft', NULL),"
-        " (3, 2, 'Autre', '0001', 'draft', NULL)",
+        "INSERT INTO deck (id, user_id, name, discriminator, status, archetype,"
+        " inventory_id) VALUES (1, 1, 'Banu Princes', '0001', 'active', 'vote', 1),"
+        " (2, 1, 'Wall', '0001', 'draft', NULL, 1),"
+        " (3, 2, 'Autre', '0001', 'draft', NULL, 2)",
     )
     execute(
         migrated,
@@ -4121,7 +4161,11 @@ def test_head_never_gives_a_purged_share_identifier_again(shared):
 
 def test_head_keeps_the_frozen_share_of_a_deleted_deck(shared):
     """Un deck ne se supprime que logiquement : le figé garde sa clé (P5)."""
-    execute(shared, "UPDATE deck SET deleted_at = '2026-11-20 10:00:00' WHERE id = 2")
+    execute(
+        shared,
+        "UPDATE deck SET deleted_at = '2026-11-20 10:00:00', inventory_id = NULL"
+        " WHERE id = 2",
+    )
     assert foreign_key_violations(shared) == []
     assert scalar(shared, "SELECT COUNT(*) FROM deck_share WHERE deck_id = 2") == 1
 
@@ -4334,7 +4378,7 @@ def test_upgrade_to_reports_keeps_every_row_and_adds_two_empty_tables(empty_db):
     alembic(empty_db, "upgrade", REPORTS_REVISION)
 
     after = every_row(empty_db)
-    assert table_names(empty_db) == EXPECTED_TABLES
+    assert table_names(empty_db) == TABLES_AT_R19
     assert {t: lines for t, lines in after.items() if t not in REPORT_TABLES} == before
     assert after["tournament_report"] == after["tournament_report_version"] == []
     assert [
@@ -4459,7 +4503,7 @@ def test_the_my_notes_revision_adds_no_table_and_no_index(empty_db):
 
     alembic(empty_db, "upgrade", MY_NOTES_REVISION)
 
-    assert table_names(empty_db) == tables == EXPECTED_TABLES
+    assert table_names(empty_db) == tables == TABLES_AT_R19
     assert rows(
         empty_db, "SELECT name, sql FROM sqlite_master WHERE type = 'index'"
     ) == indexes
@@ -4612,7 +4656,7 @@ def test_the_display_name_revision_adds_no_table_and_no_index(empty_db):
 
     alembic(empty_db, "upgrade", DISPLAY_NAME_REVISION)
 
-    assert table_names(empty_db) == tables == EXPECTED_TABLES
+    assert table_names(empty_db) == tables == TABLES_AT_R19
     assert rows(
         empty_db, "SELECT name, sql FROM sqlite_master WHERE type = 'index'"
     ) == indexes
@@ -4711,6 +4755,535 @@ def test_the_display_name_revision_downgrade_does_not_render_offline(empty_db):
         empty_db,
         "downgrade",
         f"{DISPLAY_NAME_REVISION}:{MY_NOTES_REVISION}",
+        "--sql",
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert not empty_db.exists()
+
+
+# --------------------------------------------------------------------------
+# Lot 14 : rangements de la collection (R20)
+# --------------------------------------------------------------------------
+
+INVENTORY_INSERT = (
+    "INSERT INTO inventory (id, user_id, name, kind, icon, color, notes) VALUES {}"
+)
+# `inventory` sans ses horodatages, posés par `CURRENT_TIMESTAMP` à la montée.
+INVENTORY_ROWS = "SELECT id, user_id, name, kind, icon, color, notes FROM inventory"
+
+
+def populated_at_r19(db_path: Path) -> None:
+    """Une collection et des decks de deux comptes, et un journal, montés à R19.
+
+    L'état de départ du Lot 6 (trois entrées, un deck vivant qui en consomme,
+    une ligne tout-proxy, un deck supprimé et sa liste figée, une création
+    appliquée et un refus au journal) traverse R9 à R19 ; on y ajoute un deck
+    archivé du compte 1, un second compte avec son entrée, son deck et sa
+    ligne, et une opération du Lot 7 au journal.
+    """
+    alembic(db_path, "upgrade", LOT4B_REVISION)
+    seed_the_state_before_the_accounts(db_path)
+    alembic(db_path, "upgrade", DISPLAY_NAME_REVISION)
+    add_account(db_path)
+    execute(
+        db_path,
+        "INSERT INTO card_copy (user_id, card_id, language_code, card_set_id,"
+        " quantity_owned, notes) VALUES (2, 1, 'EN', 1, 2, 'Classeur bleu')",
+    )
+    execute(
+        db_path,
+        "INSERT INTO deck (id, user_id, name, discriminator, status, archived_at)"
+        " VALUES (3, 1, 'Rangé', '0002', 'draft', '2026-11-01 10:00:00'),"
+        " (10, 2, 'Compte deux', '0001', 'active', NULL)",
+    )
+    execute(
+        db_path,
+        "INSERT INTO deck_card (deck_id, user_id, card_id, language_code,"
+        " card_set_id, quantity, proxy_quantity) VALUES"
+        " (3, 1, 2, 'EN', 2, 1, 0), (10, 2, 1, 'EN', 1, 2, 0)",
+    )
+    insert_sync_row(
+        db_path,
+        **applied_row(
+            operation_id="op-lot7",
+            operation_type="player.create",
+            client_ref="ref-joueur",
+            resource_kind="player",
+            deck_id=None,
+            player_id=42,
+        ),
+    )
+    assert foreign_key_violations(db_path) == []
+
+
+def availabilities_by_inventory(db_path: Path) -> list[tuple]:
+    """La disponibilité de chaque entrée à R20 (A4) : possédé moins réel alloué
+    par les decks vivants du compte qui puisent dans son rangement."""
+    return rows(
+        db_path,
+        "SELECT cc.user_id, cc.card_id, cc.language_code, cc.card_set_id,"
+        " cc.quantity_owned - COALESCE((SELECT SUM(dc.quantity - dc.proxy_quantity)"
+        "   FROM deck_card dc JOIN deck d ON d.id = dc.deck_id"
+        "   WHERE d.inventory_id = cc.inventory_id AND d.user_id = cc.user_id"
+        "   AND dc.card_id = cc.card_id AND dc.language_code = cc.language_code"
+        "   AND dc.card_set_id = cc.card_set_id), 0)"
+        " FROM card_copy cc ORDER BY 1, 2, 3, 4",
+    )
+
+
+def availabilities_by_account(db_path: Path) -> list[tuple]:
+    """La même chose à R19 : par compte seulement."""
+    return rows(
+        db_path,
+        "SELECT cc.user_id, cc.card_id, cc.language_code, cc.card_set_id,"
+        " cc.quantity_owned - COALESCE((SELECT SUM(dc.quantity - dc.proxy_quantity)"
+        "   FROM deck_card dc JOIN deck d ON d.id = dc.deck_id"
+        "   WHERE d.deleted_at IS NULL AND d.user_id = cc.user_id"
+        "   AND dc.card_id = cc.card_id AND dc.language_code = cc.language_code"
+        "   AND dc.card_set_id = cc.card_set_id), 0)"
+        " FROM card_copy cc ORDER BY 1, 2, 3, 4",
+    )
+
+
+def unsorted_of(db_path: Path) -> dict[int, int]:
+    return dict(
+        rows(db_path, "SELECT user_id, id FROM inventory WHERE kind = 'unsorted'")
+    )
+
+
+@pytest.fixture
+def ranged(migrated) -> Path:
+    """La tête, avec un second compte et son « Non rangé » (id 2), un classeur
+    du compte 1 (id 5) et une impression où ranger des entrées."""
+    add_account(migrated)
+    execute(
+        migrated,
+        "INSERT INTO card (id, vekn_id, name, category, advanced, burn_option, trifle)"
+        " VALUES (1, 1, 'X', 'crypt', 0, 0, 0)",
+    )
+    execute(migrated, "INSERT INTO card_set (id, abbrev) VALUES (1, 'FN')")
+    execute(
+        migrated,
+        "INSERT INTO card_printing (id, card_id, card_set_id) VALUES (1, 1, 1)",
+    )
+    execute(
+        migrated,
+        INVENTORY_INSERT.format(
+            "(5, 1, 'Échanges', 'binder', 'notebook', 'violet', NULL)"
+        ),
+    )
+    return migrated
+
+
+def test_head_creates_the_inventory_table_with_its_rules(migrated):
+    sql = scalar(migrated, "SELECT sql FROM sqlite_master WHERE name = 'inventory'")
+    assert "PRIMARY KEY AUTOINCREMENT" in sql
+    for name in (
+        "uq_inventory_user_id_name",
+        "uq_inventory_id_user_id",
+        "ck_inventory_inventory_kind",
+        "ck_inventory_inventory_icon",
+        "ck_inventory_inventory_color",
+        "ck_inventory_icon_iff_not_unsorted",
+        "ck_inventory_color_iff_not_unsorted",
+        "fk_inventory_user_id_user_account",
+    ):
+        assert name in sql, name
+    index = scalar(
+        migrated, "SELECT sql FROM sqlite_master WHERE name = 'ux_inventory_unsorted'"
+    )
+    assert "UNIQUE" in index.upper()
+    assert "WHERE kind = 'unsorted'" in index
+
+
+def test_head_puts_the_inventory_in_the_key_of_the_stock_and_on_the_deck(migrated):
+    card_copy = scalar(
+        migrated, "SELECT sql FROM sqlite_master WHERE name = 'card_copy'"
+    )
+    assert (
+        "PRIMARY KEY (user_id, inventory_id, card_id, language_code, card_set_id)"
+        in card_copy
+    )
+    assert "fk_card_copy_inventory_id_user_id_inventory" in card_copy
+    deck = scalar(migrated, "SELECT sql FROM sqlite_master WHERE name = 'deck'")
+    assert "ck_deck_inventory_iff_not_deleted" in deck
+    assert "fk_deck_inventory_id_user_id_inventory" in deck
+    index = scalar(
+        migrated,
+        "SELECT sql FROM sqlite_master WHERE name = 'ix_deck_user_id_inventory_id'",
+    )
+    assert "(user_id, inventory_id)" in index
+    journal_columns = [
+        row[1] for row in rows(migrated, "PRAGMA table_info(sync_operation)")
+    ]
+    assert journal_columns[-3:] == ["inventory_id", "recorded_at", "processed_at"]
+
+
+def _bad_inventory(values: str, refused_by: str, label: str):
+    return pytest.param(INVENTORY_INSERT.format(values), refused_by, id=label)
+
+
+@pytest.mark.parametrize(
+    "statement,refused_by",
+    [
+        _bad_inventory(
+            "(9, 1, 'Second', 'unsorted', NULL, NULL, NULL)",
+            "UNIQUE",
+            "deux-non-ranges",
+        ),
+        _bad_inventory(
+            "(9, 1, 'Échanges', 'box', 'package', 'red', NULL)", "UNIQUE", "nom-pris"
+        ),
+        _bad_inventory(
+            "(9, 1, 'Sous le lit', 'unsorted', 'cube', NULL, NULL)",
+            "ck_inventory_icon_iff_not_unsorted",
+            "non-range-avec-pictogramme",
+        ),
+        _bad_inventory(
+            "(9, 1, 'Boîte', 'box', NULL, 'red', NULL)",
+            "ck_inventory_icon_iff_not_unsorted",
+            "boite-sans-pictogramme",
+        ),
+        _bad_inventory(
+            "(9, 1, 'Boîte', 'box', 'package', NULL, NULL)",
+            "ck_inventory_color_iff_not_unsorted",
+            "boite-sans-couleur",
+        ),
+        _bad_inventory(
+            "(9, 1, 'Boîte', 'box', 'bat', 'red', NULL)",
+            "ck_inventory_inventory_icon",
+            "pictogramme-inconnu",
+        ),
+        _bad_inventory(
+            "(9, 1, 'Boîte', 'box', 'package', '#ff0000', NULL)",
+            "ck_inventory_inventory_color",
+            "couleur-inconnue",
+        ),
+        _bad_inventory(
+            "(9, 1, 'Pochette', 'sleeve', 'package', 'red', NULL)",
+            "ck_inventory_inventory_kind",
+            "genre-inconnu",
+        ),
+        pytest.param(
+            "INSERT INTO card_copy (user_id, inventory_id, card_id, language_code,"
+            " card_set_id, quantity_owned) VALUES (2, 5, 1, 'EN', 1, 1)",
+            "FOREIGN KEY",
+            id="entree-dans-le-rangement-d-un-autre-compte",
+        ),
+        pytest.param(
+            "INSERT INTO deck (id, user_id, name, discriminator, status, inventory_id)"
+            " VALUES (9, 2, 'Emprunt', '0001', 'draft', 5)",
+            "FOREIGN KEY",
+            id="deck-dans-le-rangement-d-un-autre-compte",
+        ),
+        pytest.param(
+            "INSERT INTO deck (id, user_id, name, discriminator, status)"
+            " VALUES (9, 1, 'Sans rangement', '0001', 'draft')",
+            "ck_deck_inventory_iff_not_deleted",
+            id="deck-vivant-sans-rangement",
+        ),
+        pytest.param(
+            "INSERT INTO deck (id, user_id, name, discriminator, status, deleted_at,"
+            " inventory_id) VALUES (9, 1, 'Supprimé', '0001', 'draft',"
+            " '2026-11-01 10:00:00', 1)",
+            "ck_deck_inventory_iff_not_deleted",
+            id="deck-supprime-avec-rangement",
+        ),
+    ],
+)
+def test_head_enforces_the_inventory_rules(ranged, statement, refused_by):
+    assert refused_by in refusal(ranged, statement)
+
+
+def test_head_lets_two_accounts_and_two_inventories_hold_the_same_entry(ranged):
+    execute(
+        ranged,
+        "INSERT INTO card_copy (user_id, inventory_id, card_id, language_code,"
+        " card_set_id, quantity_owned) VALUES"
+        " (1, 1, 1, 'EN', 1, 1), (1, 5, 1, 'EN', 1, 2), (2, 2, 1, 'EN', 1, 3)",
+    )
+    assert scalar(ranged, "SELECT SUM(quantity_owned) FROM card_copy") == 6
+    assert "UNIQUE" in refusal(
+        ranged,
+        "INSERT INTO card_copy (user_id, inventory_id, card_id, language_code,"
+        " card_set_id, quantity_owned) VALUES (1, 5, 1, 'EN', 1, 9)",
+    )
+
+
+def test_head_never_gives_a_deleted_inventory_identifier_again(ranged):
+    execute(ranged, "DELETE FROM inventory WHERE id = 5")
+    execute(
+        ranged,
+        "INSERT INTO inventory (user_id, name, kind, icon, color)"
+        " VALUES (1, 'Boîte', 'box', 'package', 'red')",
+    )
+    assert scalar(ranged, "SELECT MAX(id) FROM inventory") == 6
+
+
+def test_head_journal_accepts_the_lot14_types_and_kind(migrated):
+    lot14_types = (
+        "inventory.create",
+        "inventory.update",
+        "inventory.delete",
+        "stock.transfer",
+    )
+    for index, operation_type in enumerate(lot14_types):
+        kind = "card_copy" if operation_type == "stock.transfer" else "inventory"
+        insert_sync_row(
+            migrated,
+            **applied_row(
+                operation_id=f"op-{index}",
+                operation_type=operation_type,
+                resource_kind=kind,
+                deck_id=None,
+                inventory_id=7,
+            ),
+        )
+    assert scalar(migrated, "SELECT COUNT(*) FROM sync_operation") == 4
+    assert "ck_sync_operation_sync_operation_type" in refusal(
+        migrated,
+        "INSERT INTO sync_operation (user_id, operation_id, batch_id, operation_type,"
+        " request_hash, status, resource_kind, recorded_at, processed_at) VALUES"
+        " (1, 'x', 'b', 'loan.create', 'h', 'applied', 'inventory',"
+        " '2026-11-29', '2026-11-29')",
+    )
+
+
+def test_upgrade_puts_everything_in_unsorted_without_loss(empty_db):
+    """La conversion de R20 (A8) : un « Non rangé » par compte, chaque entrée
+    rangée dans celui de son compte, chaque deck vivant (archivé compris) qui y
+    puise, chaque deck supprimé sans rangement, le journal recopié, et la
+    disponibilité de chaque entrée inchangée."""
+    populated_at_r19(empty_db)
+    before = every_row(empty_db)
+    available = availabilities_by_account(empty_db)
+    stock_before = rows(
+        empty_db,
+        "SELECT user_id, card_id, language_code, card_set_id, quantity_owned, notes"
+        " FROM card_copy ORDER BY 1, 2, 3, 4",
+    )
+
+    alembic(empty_db, "upgrade", INVENTORIES_REVISION)
+
+    unsorted = unsorted_of(empty_db)
+    assert sorted(unsorted) == [1, 2]
+    assert rows(empty_db, INVENTORY_ROWS + " ORDER BY id") == [
+        (unsorted[1], 1, "Non rangé", "unsorted", None, None, None),
+        (unsorted[2], 2, "Non rangé", "unsorted", None, None, None),
+    ]
+    stock_after = rows(
+        empty_db,
+        "SELECT user_id, inventory_id, card_id, language_code, card_set_id,"
+        " quantity_owned, notes FROM card_copy ORDER BY 1, 3, 4, 5",
+    )
+    assert [(user, *rest) for user, _, *rest in stock_after] == stock_before
+    assert {(user, inventory) for user, inventory, *_ in stock_after} == {
+        (1, unsorted[1]),
+        (2, unsorted[2]),
+    }
+    assert len(stock_before) == 4
+
+    decks = rows(
+        empty_db, "SELECT id, user_id, deleted_at, inventory_id FROM deck ORDER BY id"
+    )
+    assert decks == [
+        (1, 1, None, unsorted[1]),
+        (2, 1, "2026-09-01 10:00:00", None),
+        (3, 1, None, unsorted[1]),
+        (10, 2, None, unsorted[2]),
+    ]
+    after = every_row(empty_db)
+    deck_without_inventory = sorted(
+        rows(
+            empty_db,
+            "SELECT id, user_id, name, discriminator, created_on, status, archetype,"
+            " notes, proxy_allowed, archived_at, deleted_at, created_at, updated_at,"
+            " vdb_deck_id FROM deck",
+        ),
+        key=repr,
+    )
+    assert deck_without_inventory == before["deck"]
+    journal_without_inventory = sorted(
+        (line[:-3] + line[-2:] for line in after["sync_operation"]), key=repr
+    )
+    assert journal_without_inventory == before["sync_operation"]
+    assert {line[-3] for line in after["sync_operation"]} == {None}
+    unchanged = set(before) - {"card_copy", "deck", "sync_operation"}
+    assert {table: after[table] for table in unchanged} == {
+        table: before[table] for table in unchanged
+    }
+    assert availabilities_by_inventory(empty_db) == available
+    assert foreign_key_violations(empty_db) == []
+    assert rows(empty_db, "PRAGMA integrity_check") == [("ok",)]
+
+
+def test_downgrade_with_nothing_but_unsorted_restores_r19(empty_db):
+    populated_at_r19(empty_db)
+    before = every_row(empty_db)
+    ddl_before = schema_text(empty_db)
+    alembic(empty_db, "upgrade", INVENTORIES_REVISION)
+
+    alembic(empty_db, "downgrade", DISPLAY_NAME_REVISION)
+
+    assert schema_text(empty_db) == ddl_before
+    assert every_row(empty_db) == before
+    assert foreign_key_violations(empty_db) == []
+    assert (
+        scalar(empty_db, "SELECT version_num FROM alembic_version")
+        == DISPLAY_NAME_REVISION
+    )
+
+
+def _use_a_binder(db_path: Path) -> None:
+    execute(
+        db_path,
+        INVENTORY_INSERT.format(
+            "(50, 1, 'Échanges', 'binder', 'notebook', 'red', NULL)"
+        ),
+    )
+
+
+def _range_an_entry_in_the_binder(db_path: Path) -> None:
+    _use_a_binder(db_path)
+    execute(
+        db_path,
+        "INSERT INTO card_copy (user_id, inventory_id, card_id, language_code,"
+        " card_set_id, quantity_owned) VALUES (1, 50, 1, 'EN', 1, 1)",
+    )
+
+
+def _journal_an_inventory_creation(db_path: Path) -> None:
+    insert_sync_row(
+        db_path,
+        **applied_row(
+            operation_id="op-classeur",
+            operation_type="inventory.create",
+            client_ref="ref-classeur",
+            resource_kind="inventory",
+            deck_id=None,
+            inventory_id=50,
+        ),
+    )
+
+
+def _journal_a_deleted_binder(db_path: Path) -> None:
+    """Une entrée versée dans un classeur supprimé depuis : seule la trace au
+    journal en reste."""
+    insert_sync_row(
+        db_path,
+        **applied_row(
+            operation_id="op-versement",
+            operation_type="stock.upsert",
+            resource_kind="card_copy",
+            deck_id=None,
+            card_id=1,
+            language_code="EN",
+            card_set_id=1,
+            inventory_id=999,
+        ),
+    )
+
+
+def _annotate_unsorted(db_path: Path) -> None:
+    execute(
+        db_path, "UPDATE inventory SET notes = 'Boîte à chaussures' WHERE user_id = 1"
+    )
+
+
+@pytest.mark.parametrize(
+    "use,label",
+    [
+        (_use_a_binder, "rangement(s) autre(s) que « Non rangé » : 1"),
+        (
+            _range_an_entry_in_the_binder,
+            "entrée(s) de collection hors de « Non rangé » : 1",
+        ),
+        (_journal_an_inventory_creation, "opération(s) de rangement au journal : 1"),
+        (_journal_a_deleted_binder, "opération(s) de rangement au journal : 1"),
+        (_annotate_unsorted, "« Non rangé » annoté(s) : 1"),
+    ],
+    ids=[
+        "classeur",
+        "entree-rangee",
+        "creation-au-journal",
+        "classeur-supprime",
+        "note",
+    ],
+)
+def test_downgrade_refuses_inventory_use_before_any_change(empty_db, use, label):
+    populated_at_r19(empty_db)
+    alembic(empty_db, "upgrade", INVENTORIES_REVISION)
+    use(empty_db)
+    ddl_before = schema_text(empty_db)
+    data_before = every_row(empty_db)
+
+    result = alembic(empty_db, "downgrade", DISPLAY_NAME_REVISION, check=False)
+
+    output = result.stdout + result.stderr
+    assert result.returncode != 0
+    assert "avant toute modification" in output
+    assert label in output
+    assert (
+        scalar(empty_db, "SELECT version_num FROM alembic_version")
+        == INVENTORIES_REVISION
+    )
+    assert schema_text(empty_db) == ddl_before
+    assert every_row(empty_db) == data_before
+
+
+def test_downgrade_refuses_a_deck_drawing_from_another_inventory(empty_db):
+    populated_at_r19(empty_db)
+    alembic(empty_db, "upgrade", INVENTORIES_REVISION)
+    _use_a_binder(empty_db)
+    execute(empty_db, "UPDATE deck SET inventory_id = 50 WHERE id = 1")
+
+    result = alembic(empty_db, "downgrade", DISPLAY_NAME_REVISION, check=False)
+
+    output = result.stdout + result.stderr
+    assert result.returncode != 0
+    assert "deck(s) qui puisent ailleurs que dans « Non rangé » : 1" in output
+
+
+def test_the_inventories_revision_round_trip_keeps_the_ddl_and_the_rows(empty_db):
+    populated_at_r19(empty_db)
+    alembic(empty_db, "upgrade", INVENTORIES_REVISION)
+    ddl = schema_text(empty_db)
+    data = every_row(empty_db)
+    inventories = rows(empty_db, INVENTORY_ROWS + " ORDER BY id")
+
+    alembic(empty_db, "downgrade", DISPLAY_NAME_REVISION)
+    alembic(empty_db, "upgrade", INVENTORIES_REVISION)
+
+    assert schema_text(empty_db) == ddl
+    assert rows(empty_db, INVENTORY_ROWS + " ORDER BY id") == inventories
+    assert {
+        table: lines for table, lines in every_row(empty_db).items()
+        if table != "inventory"
+    } == {table: lines for table, lines in data.items() if table != "inventory"}
+
+
+def test_the_inventories_revision_upgrade_renders_offline(empty_db):
+    up = alembic(
+        empty_db,
+        "upgrade",
+        f"{DISPLAY_NAME_REVISION}:{INVENTORIES_REVISION}",
+        "--sql",
+    )
+    assert "CREATE TABLE inventory" in up.stdout
+    assert "INSERT INTO inventory (user_id, name, kind)" in up.stdout
+    assert "card_copy_avant_af86e280b054" in up.stdout
+    assert "deck_avant_af86e280b054" in up.stdout
+    assert "sync_operation_avant_af86e280b054" in up.stdout
+    assert not empty_db.exists()
+
+
+def test_the_inventories_revision_downgrade_does_not_render_offline(empty_db):
+    result = alembic(
+        empty_db,
+        "downgrade",
+        f"{INVENTORIES_REVISION}:{DISPLAY_NAME_REVISION}",
         "--sql",
         check=False,
     )

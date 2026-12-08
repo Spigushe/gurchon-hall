@@ -170,6 +170,8 @@ export interface StockInput {
    * `cardSetOptionLabel` à partir d'une extension lue par `GET /extensions`.
    */
   cardSetLabel?: string;
+  /** Nom du rangement choisi (Lot 14) ; sans lui, le formulaire garde « Non rangé » (ou le rangement filtré). */
+  inventory?: string;
 }
 
 /** Saisit une entrée de collection par le formulaire (page Collection). */
@@ -184,6 +186,7 @@ export async function addStock(page: Page, input: StockInput): Promise<void> {
   if (input.cardSetLabel) {
     await form.getByTestId("stock-form-card-set").selectOption({ label: input.cardSetLabel });
   }
+  if (input.inventory) await form.getByTestId("stock-form-inventory").selectOption({ label: input.inventory });
   await form.getByTestId("stock-form-submit").click();
   await expect(form.getByTestId("stock-form-card")).toHaveCount(0); // formulaire remis à zéro
   await expect(form.getByTestId("stock-form-error")).toHaveCount(0);

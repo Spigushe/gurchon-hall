@@ -53,15 +53,18 @@ export default defineConfig({
     baseURL: BASE_URL,
     trace: "retain-on-failure",
   },
+  // Deux `vite preview` du même projet tournent ensemble (dist/ et dist-real/) :
+  // depuis Vite 8.4, le second refuse de démarrer sans `--bypass-lock` (« Found
+  // another Vite preview process for this project »).
   webServer: [
     {
-      command: `npm run preview -- --port ${PORT} --strictPort`,
+      command: `npm run preview -- --port ${PORT} --strictPort --bypass-lock`,
       url: BASE_URL,
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },
     {
-      command: `npm run preview -- --outDir dist-real --port ${REAL_PORT} --strictPort`,
+      command: `npm run preview -- --outDir dist-real --port ${REAL_PORT} --strictPort --bypass-lock`,
       url: REAL_URL,
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,

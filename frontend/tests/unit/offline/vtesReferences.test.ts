@@ -63,10 +63,11 @@ describe("toVerdict : une table type -> genre", () => {
     expect(toVerdict(resultOf("toString", { deck_id: 5 })).refs).toEqual([]);
   });
 
-  it("couvre les cinq créations", () => {
+  it("couvre les six créations", () => {
     expect(Object.keys(CREATION_BINDINGS).sort()).toEqual([
       "deck.create",
       "game.create",
+      "inventory.create",
       "player.create",
       "tournament.create",
       "venue.create",

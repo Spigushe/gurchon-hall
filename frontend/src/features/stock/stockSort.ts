@@ -18,6 +18,7 @@ export type StockSortColumn =
   | "capacity"
   | "language"
   | "quantity"
+  | "zones"
   | "decks"
   | "notes";
 export type StockSortDir = "asc" | "desc";
@@ -29,6 +30,7 @@ export const STOCK_SORT_COLUMNS: Array<{ key: StockSortColumn; label: string }> 
   { key: "capacity", label: "Cap. / coût" },
   { key: "language", label: "Langue" },
   { key: "quantity", label: "Ex." },
+  { key: "zones", label: "Rangements" },
   { key: "decks", label: "Decks" },
   { key: "notes", label: "Notes" },
 ];
@@ -37,6 +39,22 @@ export const DEFAULT_STOCK_SORT: { column: StockSortColumn; dir: StockSortDir } 
   column: "name",
   dir: "asc",
 };
+
+/**
+ * Ce que le tri lit d'une ligne (Lot 14, D1) : une entrée de collection
+ * (`LocalStockEntry`) ou une ligne regroupée de la Collection (`StockRow`) en
+ * sont des instances. `quantityOwned` est le nombre mis en avant (le total, ou
+ * celui du rangement filtré) ; `zones`, le nombre de symboles affichés.
+ */
+export interface StockSortable {
+  cardId: number;
+  cardName: string | null;
+  category: LocalStockEntry["category"];
+  languageCode: string;
+  quantityOwned: number;
+  notes: string | null;
+  zones?: number;
+}
 
 /** Ce que le tri lit en dehors de l'entrée elle-même ; absent tant que le miroir se charge. */
 export interface StockSortLookups {
@@ -53,7 +71,7 @@ const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
  * capacité (bibliothèque ou inconnue) ; 0 deck quand le compte est inconnu.
  */
 export function stockSortValue(
-  entry: LocalStockEntry,
+  entry: StockSortable,
   column: StockSortColumn,
   lookups: StockSortLookups = {},
 ): string | number {
@@ -71,6 +89,8 @@ export function stockSortValue(
       return entry.languageCode;
     case "quantity":
       return entry.quantityOwned;
+    case "zones":
+      return entry.zones ?? 0;
     case "decks":
       return lookups.deckCounts?.get(entry.cardId) ?? 0;
     case "notes":
@@ -79,8 +99,8 @@ export function stockSortValue(
 }
 
 export function compareStockEntries(
-  a: LocalStockEntry,
-  b: LocalStockEntry,
+  a: StockSortable,
+  b: StockSortable,
   column: StockSortColumn,
   dir: StockSortDir,
   lookups: StockSortLookups = {},
@@ -93,11 +113,11 @@ export function compareStockEntries(
 }
 
 /** Copie triée ; le tri est stable, les égalités gardent l'ordre de la lecture locale. */
-export function sortStockEntries(
-  entries: readonly LocalStockEntry[],
+export function sortStockEntries<T extends StockSortable>(
+  entries: readonly T[],
   column: StockSortColumn,
   dir: StockSortDir,
   lookups: StockSortLookups = {},
-): LocalStockEntry[] {
+): T[] {
   return [...entries].sort((a, b) => compareStockEntries(a, b, column, dir, lookups));
 }

@@ -4,7 +4,14 @@ import { LoadingState } from "../../components/Loading";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { CATEGORY_LABELS, cardSetLabelById, plural, stockEntryLabel } from "../../labels";
-import { useDeckCountByCardId, useVtesOffline, type CardRow, type LocalStockEntry } from "../../offline/vtes";
+import {
+  useDeckCountByCardId,
+  useVtesOffline,
+  type CardRow,
+  type InventoryKey,
+  type LocalInventory,
+  type LocalStockLine,
+} from "../../offline/vtes";
 import {
   STOCK_SORT_COLUMNS,
   sortStockEntries,
@@ -12,29 +19,32 @@ import {
   type StockSortDir,
 } from "./stockSort";
 import { PrintingImage } from "../catalog/PrintingImage";
+import {
+  describeZones,
+  inventoryArg,
+  focusFreeLabel,
+  focusLabel,
+  isLineRemovable,
+  targetFor,
+  type LineTarget,
+  type StockLineRow,
+  type WriteScope,
+  type ZoneContext,
+} from "./stockLinesModel";
+import { isProvisionalUnsorted } from "./stockLineSheetModel";
 import { useCardSetOptions } from "./useCardSetOptions";
 import { useCardsById } from "./useCardsById";
+import { ZoneSymbols } from "./ZoneSymbols";
 
-/**
- * Une entrée se retire de la liste, sans passer par la feuille ni confirmer,
- * quand elle ne porte plus rien : aucun exemplaire et aucun deck qui joue la
- * carte. Seules ses notes disparaissent avec elle. Tant que les comptes de
- * decks ne sont pas lus (`undefined`), on ne propose rien.
- */
-function isQuickRemovable(
-  entry: LocalStockEntry,
-  deckCounts: Map<number, number> | undefined,
-): boolean {
-  return deckCounts !== undefined && entry.quantityOwned === 0 && (deckCounts.get(entry.cardId) ?? 0) === 0;
-}
-
-/** Corbeille d'une entrée vide (`isQuickRemovable`) : écrit `stock.delete` dans la file. */
+/** Corbeille d'une ligne vide (`isLineRemovable`) : écrit `stock.delete` dans la file. */
 function QuickRemoveButton({
-  entry,
+  line,
+  scope,
   who,
   className,
 }: {
-  entry: LocalStockEntry;
+  line: LocalStockLine;
+  scope: WriteScope;
   who: string;
   className: string;
 }) {
@@ -50,7 +60,9 @@ function QuickRemoveButton({
         data-testid="stock-entry-quick-delete"
         disabled={action.pending}
         onClick={() =>
-          void action.run(() => actions.removeStock(entry.cardId, entry.languageCode, entry.cardSetId))
+          void action.run(() =>
+            actions.removeStock(line.cardId, line.languageCode, line.cardSetId, inventoryArg(scope.inventory)),
+          )
         }
       >
         <TrashIcon size={16} aria-hidden="true" />
@@ -64,10 +76,54 @@ function QuickRemoveButton({
   );
 }
 
+/** Écrit l'état complet de l'entrée visée par une ligne (quantité et notes partent ensemble). */
+function useSaveQuantity(line: LocalStockLine, scope: WriteScope, target: LineTarget | undefined) {
+  const { actions } = useVtesOffline();
+  const action = useGuardedAction();
+  const save = (quantityOwned: number) =>
+    action.run(() =>
+      actions.saveStock({
+        cardId: line.cardId,
+        languageCode: line.languageCode,
+        cardSetId: line.cardSetId,
+        quantityOwned,
+        notes: target?.notes ?? null,
+        inventory: inventoryArg(scope.inventory),
+      }),
+    );
+  return { action, save };
+}
+
+const LOADING_TARGET_HINT = "Rangements en cours de lecture";
+const NO_COPY_HINT = "Aucun exemplaire dans ce rangement";
+
+/** Sous le nombre d'un rangement filtré : ce qui reste libre quand des decks en jouent. */
+function FocusFree({ line, inventory }: { line: LocalStockLine; inventory: LocalInventory }) {
+  const free = focusFreeLabel(line, inventory);
+  if (free === null) return null;
+  return (
+    <span className="hint stock-table__ext" title={focusLabel(line, inventory)} data-testid="stock-entry-focus">
+      {free}
+    </span>
+  );
+}
+
+/** Corbeille d'une ligne vide, une fois les comptes de decks lus (jamais avant : on ne propose rien). */
+const removableLine = (
+  line: LocalStockLine,
+  target: LineTarget | undefined,
+  deckCount: number | undefined,
+): boolean => target !== undefined && deckCount !== undefined && isLineRemovable(line, target, deckCount);
+
 /**
  * Une ligne de la collection : toucher le titre ouvre la feuille de modification
  * (où vivent aussi la suppression et les notes), le pas − / + écrit tout de suite
  * dans la file, sans attendre le réseau.
+ *
+ * Depuis le Lot 14 (D1), la ligne réunit tous les rangements de la carte : le
+ * nombre est son total possédé (ou celui du rangement filtré), suivi des symboles
+ * de ses rangements et de ses decks (`ZoneSymbols`). Le pas écrit dans le
+ * rangement visé (`WriteScope`).
  *
  * Rendu mobile (< 1024px) : la méta reprend, depuis le Lot 5c (étape 3), le
  * clan, la capacité et le nombre de decks que le tableau bureau montrait déjà
@@ -80,84 +136,81 @@ function QuickRemoveButton({
  * § Risques : « seulement là où l'interaction change réellement »).
  */
 function StockRow({
-  entry,
+  row,
   card,
   deckCount,
-  removable,
+  scope,
+  zoneContext,
   onEdit,
 }: {
-  entry: LocalStockEntry;
+  row: StockLineRow;
   card: CardRow | undefined;
-  deckCount: number;
-  /** Aucun exemplaire et aucun deck : la corbeille remplace le « − » (`isQuickRemovable`). */
-  removable: boolean;
-  onEdit: (entry: LocalStockEntry) => void;
+  /** Decks qui jouent la carte ; `undefined` tant que les comptes ne sont pas lus. */
+  deckCount: number | undefined;
+  scope: WriteScope;
+  zoneContext: ZoneContext;
+  onEdit: (line: LocalStockLine) => void;
 }) {
-  const { actions } = useVtesOffline();
   const cardSets = useCardSetOptions();
-  const action = useGuardedAction();
-  const name = stockEntryLabel(entry);
-  const who = `${name} (${entry.languageCode})`;
-
-  // Un upsert porte l'état complet : quantité et notes partent ensemble.
-  // L'extension fait partie de l'identité de la ligne (Lot 4) : elle ne change pas ici.
-  const setQuantity = (quantityOwned: number) =>
-    action.run(() =>
-      actions.saveStock({
-        cardId: entry.cardId,
-        languageCode: entry.languageCode,
-        cardSetId: entry.cardSetId,
-        quantityOwned,
-        notes: entry.notes,
-      }),
-    );
+  const { line } = row;
+  const target = targetFor(line, scope);
+  const { action, save } = useSaveQuantity(line, scope, target);
+  const name = stockEntryLabel(line);
+  const who = `${name} (${line.languageCode})`;
+  // Comme avant le lot, le « − » ne descend pas sous 0 ; sous ce que les decks retiennent, le serveur refuse.
+  const noCopy = target !== undefined && target.owned <= 0;
 
   return (
     <li
       className="row row--interactive"
       data-testid="stock-entry"
-      data-card-id={entry.cardId}
-      data-language={entry.languageCode}
-      data-quantity={entry.quantityOwned}
-      data-pending={entry.pending}
+      data-card-id={line.cardId}
+      data-language={line.languageCode}
+      data-quantity={row.quantityOwned}
+      data-pending={line.pending}
     >
       <button
         type="button"
         className="row__title-button"
         aria-label={`Modifier ${who}`}
-        onClick={() => onEdit(entry)}
+        onClick={() => onEdit(line)}
       >
         <span className="row__name" data-testid="stock-entry-name">
           {name}
         </span>
         <span className="row__meta">
-          {entry.category && `${CATEGORY_LABELS[entry.category]} · `}
+          {line.category && `${CATEGORY_LABELS[line.category]} · `}
           {card?.clanName && (
             <>
               <span data-testid="stock-entry-clan">{card.clanName}</span>
               {" · "}
             </>
           )}
-          {entry.category === "crypt" && card?.capacity != null && (
+          {line.category === "crypt" && card?.capacity != null && (
             <>
               <span data-testid="stock-entry-capacity">cap. {card.capacity}</span>
               {" · "}
             </>
           )}
-          {entry.languageCode}
+          {line.languageCode}
           {" · "}
           <span data-testid="stock-entry-card-set">
-            {cardSetLabelById(entry.cardSetId, cardSets.byId)}
+            {cardSetLabelById(line.cardSetId, cardSets.byId)}
           </span>
-          {deckCount > 0 && (
+          {deckCount !== undefined && deckCount > 0 && (
             <>
               {" · "}
               <span data-testid="stock-entry-decks">dans {plural(deckCount, "deck")}</span>
             </>
           )}
         </span>
-        {entry.notes && <span className="row__meta">{entry.notes}</span>}
-        {entry.pending && (
+        {scope.focused && scope.inventory && (
+          <span className="row__meta" data-testid="stock-entry-focus">
+            {focusLabel(line, scope.inventory)}
+          </span>
+        )}
+        {row.notes && <span className="row__meta">{row.notes}</span>}
+        {line.pending && (
           <span className="row__pending" data-testid="pending-badge">
             <ClockCountdownIcon size={14} />
             En attente de synchronisation
@@ -165,30 +218,34 @@ function StockRow({
         )}
       </button>
 
+      <ZoneSymbols details={describeZones(line, zoneContext)} who={who} onShowInventory={zoneContext.onShowInventory} />
+
       <div className="stepper stepper--row" role="group" aria-label={`Exemplaires de ${who}`}>
         {/* À 0 exemplaire et hors de tout deck, le « − » (inutile à 0) cède la place à la corbeille. */}
-        {removable ? (
-          <QuickRemoveButton entry={entry} who={who} className="stepper__btn stepper__btn--danger" />
+        {removableLine(line, target, deckCount) ? (
+          <QuickRemoveButton line={line} scope={scope} who={who} className="stepper__btn stepper__btn--danger" />
         ) : (
           <button
             type="button"
             className="stepper__btn"
             aria-label={`Retirer un exemplaire de ${who}`}
-            disabled={action.pending || entry.quantityOwned <= 0}
-            onClick={() => void setQuantity(entry.quantityOwned - 1)}
+            title={target === undefined ? LOADING_TARGET_HINT : noCopy ? NO_COPY_HINT : undefined}
+            disabled={action.pending || target === undefined || noCopy}
+            onClick={() => target && void save(target.owned - 1)}
           >
             −
           </button>
         )}
         <span className="stepper__value" data-testid="stock-entry-quantity">
-          {entry.quantityOwned}
+          {row.quantityOwned}
         </span>
         <button
           type="button"
           className="stepper__btn stepper__btn--accent"
           aria-label={`Ajouter un exemplaire de ${who}`}
-          disabled={action.pending}
-          onClick={() => void setQuantity(entry.quantityOwned + 1)}
+          title={target === undefined ? LOADING_TARGET_HINT : undefined}
+          disabled={action.pending || target === undefined}
+          onClick={() => target && void save(target.owned + 1)}
         >
           +
         </button>
@@ -202,17 +259,16 @@ function StockRow({
   );
 }
 
-const pairKeyOf = (entry: Pick<LocalStockEntry, "cardId" | "languageCode" | "cardSetId">) =>
-  `${entry.cardId}|${entry.languageCode}|${entry.cardSetId}`;
-
 /**
  * Vue tableau bureau de la Collection (Lot 5bis, étape 8 ;
  * `docs/lots/05bis-design-bureau/handoff/DESKTOP.md` « d02 »).
  *
  * - **Tri** : colonne + direction tenues par `StockPage` (partagées avec la
  *   feuille de filtres mobile, Lot 5c étape 3), appliquées par `StockList` avec
- *   la fonction pure de `stockSort.ts` — ce composant reçoit les `entries` déjà
+ *   la fonction pure de `stockSort.ts` — ce composant reçoit les lignes déjà
  *   triées et ne fait que porter les en-têtes cliquables.
+ * - **Rangements** (Lot 14, D1) : une colonne de symboles réunit les rangements
+ *   et les decks de la ligne, détail au survol.
  * - **« Decks »** : nombre de decks utilisant la carte, lu sur la même
  *   projection locale que le reste de l'UI (`useDeckCountByCardId`, qui
  *   réutilise `readProjection`/`project` — pas une deuxième façon de lire
@@ -224,10 +280,12 @@ const pairKeyOf = (entry: Pick<LocalStockEntry, "cardId" | "languageCode" | "car
  *   `↵` appelle `actions.saveStock` (même fonction que le stepper mobile et
  *   la feuille « Modifier une entrée », `docs/lots/05bis-design-bureau/plan.md` §8
  *   revue pwa-offline : aucun second chemin d'écriture) avec l'état complet
- *   de la ligne (quantité modifiée, notes inchangées) ; `Échap` referme sans
- *   écrire. Géré par un `onKeyDown` local sur l'input plutôt que
+ *   de l'entrée visée (quantité modifiée, notes inchangées) ; `Échap` referme
+ *   sans écrire. Une ligne qui a des exemplaires hors du rangement visé ne
+ *   s'édite pas sur place (le nombre affiché est son total) : le double-clic
+ *   ouvre la feuille. Géré par un `onKeyDown` local sur l'input plutôt que
  *   `useKeyboardShortcuts` : l'action a besoin de la ligne exacte en cours
- *   d'édition (fermeture sur `entry`), ce qui serait plus lourd à faire
+ *   d'édition (fermeture sur `line`), ce qui serait plus lourd à faire
  *   transiter par un registre global de raccourcis pour un geste strictement
  *   scopé à une cellule.
  * - **Sélection clavier** : le nom de chaque ligne est un bouton focalisable
@@ -239,21 +297,25 @@ const pairKeyOf = (entry: Pick<LocalStockEntry, "cardId" | "languageCode" | "car
  *   « sinon reste simple »).
  */
 function StockTable({
-  entries,
+  rows,
   cardsById,
   deckCounts,
+  scope,
+  zoneContext,
   sortColumn,
   sortDir,
   onToggleSort,
   onEdit,
 }: {
-  entries: LocalStockEntry[];
+  rows: StockLineRow[];
   cardsById: Map<number, CardRow> | undefined;
   deckCounts: Map<number, number> | undefined;
+  scope: WriteScope;
+  zoneContext: ZoneContext;
   sortColumn: StockSortColumn;
   sortDir: StockSortDir;
   onToggleSort: (column: StockSortColumn) => void;
-  onEdit: (entry: LocalStockEntry) => void;
+  onEdit: (line: LocalStockLine) => void;
 }) {
   const { actions } = useVtesOffline();
   const cardSets = useCardSetOptions();
@@ -295,28 +357,37 @@ function StockTable({
     setPreviewKey(null);
   };
 
-  const startEdit = (entry: LocalStockEntry) =>
-    setEditing({ key: pairKeyOf(entry), value: String(entry.quantityOwned) });
+  const editsInPlace = (row: StockLineRow) => {
+    const target = targetFor(row.line, scope);
+    return target !== undefined && (scope.focused || target.owned === row.line.owned);
+  };
+
+  const startEdit = (row: StockLineRow) => {
+    if (!editsInPlace(row)) return onEdit(row.line);
+    setEditing({ key: row.line.key, value: String(row.quantityOwned) });
+  };
 
   const stopEdit = (key: string) => {
     refocusKey.current = key;
     setEditing(null);
   };
 
-  const commitEdit = async (entry: LocalStockEntry) => {
+  const commitEdit = async (row: StockLineRow) => {
     if (!editing) return;
+    const { line } = row;
     const parsed = Number(editing.value);
     const quantity = Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
     const done = await action.run(() =>
       actions.saveStock({
-        cardId: entry.cardId,
-        languageCode: entry.languageCode,
-        cardSetId: entry.cardSetId,
+        cardId: line.cardId,
+        languageCode: line.languageCode,
+        cardSetId: line.cardSetId,
         quantityOwned: quantity,
-        notes: entry.notes,
+        notes: targetFor(line, scope)?.notes ?? null,
+        inventory: inventoryArg(scope.inventory),
       }),
     );
-    if (done) stopEdit(pairKeyOf(entry));
+    if (done) stopEdit(line.key);
   };
 
   return (
@@ -351,12 +422,14 @@ function StockTable({
         </div>
       </div>
       <div role="rowgroup">
-        {entries.map((entry) => {
-          const rowKey = pairKeyOf(entry);
-          const card = cardsById?.get(entry.cardId);
-          const name = stockEntryLabel(entry);
-          const who = `${name} (${entry.languageCode})`;
+        {rows.map((row) => {
+          const { line } = row;
+          const rowKey = line.key;
+          const card = cardsById?.get(line.cardId);
+          const name = stockEntryLabel(line);
+          const who = `${name} (${line.languageCode})`;
           const isEditing = editing?.key === rowKey;
+          const target = targetFor(line, scope);
 
           return (
             <div
@@ -364,10 +437,10 @@ function StockTable({
               className="stock-table__row"
               role="row"
               data-testid="stock-entry"
-              data-card-id={entry.cardId}
-              data-language={entry.languageCode}
-              data-quantity={entry.quantityOwned}
-              data-pending={entry.pending}
+              data-card-id={line.cardId}
+              data-language={line.languageCode}
+              data-quantity={row.quantityOwned}
+              data-pending={line.pending}
             >
               <div
                 className="stock-table__cell stock-table__cell--name"
@@ -384,17 +457,17 @@ function StockTable({
                   type="button"
                   className="stock-table__name-btn"
                   aria-label={`Modifier ${who}`}
-                  onClick={() => onEdit(entry)}
+                  onClick={() => onEdit(line)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       event.preventDefault();
-                      onEdit(entry);
+                      onEdit(line);
                     }
                   }}
                 >
                   <span data-testid="stock-entry-name">{name}</span>
                 </button>
-                {entry.pending && (
+                {line.pending && (
                   <span className="row__pending" data-testid="pending-badge">
                     <ClockCountdownIcon size={14} />
                     En attente de synchronisation
@@ -402,23 +475,23 @@ function StockTable({
                 )}
                 {previewKey === rowKey && (
                   <div className="stock-table__preview" data-testid="stock-table-preview">
-                    <PrintingImage cardId={entry.cardId} cardSetId={entry.cardSetId} fallbackSrc={card?.imageUrl} alt={name} size="lg" />
+                    <PrintingImage cardId={line.cardId} cardSetId={line.cardSetId} fallbackSrc={card?.imageUrl} alt={name} size="lg" />
                   </div>
                 )}
               </div>
               <div className="stock-table__cell" role="cell">
-                {entry.category ? CATEGORY_LABELS[entry.category] : "—"}
+                {line.category ? CATEGORY_LABELS[line.category] : "—"}
               </div>
               <div className="stock-table__cell" role="cell">
                 {card?.clanName ?? "—"}
               </div>
               <div className="stock-table__cell" role="cell">
-                {entry.category === "crypt" ? (card?.capacity ?? "—") : "—"}
+                {line.category === "crypt" ? (card?.capacity ?? "—") : "—"}
               </div>
               <div className="stock-table__cell" role="cell">
-                {entry.languageCode}
+                {line.languageCode}
                 <span className="hint stock-table__ext" data-testid="stock-entry-card-set">
-                  {cardSets.byId.get(entry.cardSetId)?.abbrev ?? entry.cardSetId}
+                  {cardSets.byId.get(line.cardSetId)?.abbrev ?? line.cardSetId}
                 </span>
               </div>
               <div
@@ -433,11 +506,11 @@ function StockTable({
                 // remontent jusqu'ici et ne doivent pas rouvrir l'édition.
                 tabIndex={0}
                 aria-keyshortcuts="Enter"
-                onDoubleClick={() => startEdit(entry)}
+                onDoubleClick={() => startEdit(row)}
                 onKeyDown={(event) => {
                   if (event.target === event.currentTarget && event.key === "Enter" && !isEditing) {
                     event.preventDefault();
-                    startEdit(entry);
+                    startEdit(row);
                   }
                 }}
               >
@@ -460,7 +533,7 @@ function StockTable({
                     onKeyDown={(event) => {
                       if (event.key === "Enter") {
                         event.preventDefault();
-                        void commitEdit(entry);
+                        void commitEdit(row);
                       } else if (event.key === "Escape") {
                         event.preventDefault();
                         stopEdit(rowKey);
@@ -471,17 +544,23 @@ function StockTable({
                     }
                   />
                 ) : (
-                  <span data-testid="stock-entry-quantity">{entry.quantityOwned}</span>
+                  <span data-testid="stock-entry-quantity">{row.quantityOwned}</span>
+                )}
+                {scope.focused && scope.inventory && !isEditing && (
+                  <FocusFree line={line} inventory={scope.inventory} />
                 )}
               </div>
+              <div className="stock-table__cell stock-table__cell--zones" role="cell">
+                <ZoneSymbols details={describeZones(line, zoneContext)} who={who} onShowInventory={zoneContext.onShowInventory} />
+              </div>
               <div className="stock-table__cell" role="cell" data-testid="stock-entry-decks">
-                {deckCounts?.get(entry.cardId) ?? 0}
+                {deckCounts?.get(line.cardId) ?? 0}
               </div>
               <div className="stock-table__cell stock-table__cell--notes" role="cell">
                 {isEditing ? (
                   <span className="hint">↵ valider · Échap annuler</span>
                 ) : (
-                  (entry.notes ?? "—")
+                  (row.notes ?? "—")
                 )}
                 {isEditing && action.error && (
                   <span className="error-text" role="alert" data-testid="stock-table-qty-error">
@@ -490,8 +569,8 @@ function StockTable({
                 )}
               </div>
               <div className="stock-table__cell stock-table__cell--actions" role="cell">
-                {isQuickRemovable(entry, deckCounts) && (
-                  <QuickRemoveButton entry={entry} who={who} className="stock-table__remove" />
+                {removableLine(line, target, deckCounts?.get(line.cardId) ?? (deckCounts ? 0 : undefined)) && (
+                  <QuickRemoveButton line={line} scope={scope} who={who} className="stock-table__remove" />
                 )}
               </div>
             </div>
@@ -502,77 +581,181 @@ function StockTable({
   );
 }
 
-export function StockList({
-  entries,
+/** Liste vide : une collection vide propose d'ajouter ou de verser, un filtre sans résultat le dit. */
+function EmptyStock({
   filtered,
-  sortColumn,
-  sortDir,
-  onToggleSort,
-  onEdit,
+  contentFiltered,
+  focus,
+  canMove,
   onAdd,
   onDeposit,
+  onClearInventory,
+  onMoveHere,
 }: {
-  entries: LocalStockEntry[] | undefined;
-  /** Vrai quand une recherche ou un filtre est actif (message de liste vide différent). */
   filtered: boolean;
-  /** Tri courant, tenu par la page : un seul état pour le tableau et la feuille de filtres. */
-  sortColumn: StockSortColumn;
-  sortDir: StockSortDir;
-  /** Clic sur un en-tête du tableau : même colonne, inverse le sens ; autre colonne, croissant. */
-  onToggleSort: (column: StockSortColumn) => void;
-  onEdit: (entry: LocalStockEntry) => void;
+  /** Recherche ou filtre de contenu actif (hors rangement) : change le message d'un rangement sans carte. */
+  contentFiltered: boolean;
+  focus: LocalInventory | undefined;
+  /** Un autre rangement existe, d'où l'on peut ranger des cartes dans celui-ci. */
+  canMove: boolean;
   onAdd: () => void;
   onDeposit: () => void;
+  onClearInventory: () => void;
+  onMoveHere: (key: InventoryKey) => void;
 }) {
-  const isDesktop = useIsDesktop();
-  // Lectures locales faites une fois pour les deux dispositions : le tri et la
-  // méta des lignes (clan, capacité, nombre de decks) s'appuient dessus.
-  const cardIds = useMemo(() => (entries ?? []).map((entry) => entry.cardId), [entries]);
-  const cardsById = useCardsById(cardIds);
-  const deckCounts = useDeckCountByCardId();
-  const sorted = useMemo(
-    () => (entries ? sortStockEntries(entries, sortColumn, sortDir, { cards: cardsById, deckCounts }) : undefined),
-    [entries, sortColumn, sortDir, cardsById, deckCounts],
-  );
-
-  if (sorted === undefined) {
-    return isDesktop ? <LoadingState variant="table" groups={6} /> : <LoadingState />;
-  }
-  if (sorted.length === 0) {
-    return filtered ? (
-      <p className="empty-state__body" data-testid="stock-empty">
-        Aucune entrée ne correspond à cette recherche.
-      </p>
-    ) : (
+  if (focus) {
+    return (
       <div className="empty-state" data-testid="stock-empty">
-        <h3 className="empty-state__title">Collection vide</h3>
-        <p className="empty-state__body">
-          Aucune carte en collection pour l'instant. Ajoutez-en une, ou versez un produit entier.
+        <h3 className="empty-state__title">Rien dans « {focus.name} »</h3>
+        <p className="empty-state__body" data-testid="stock-empty-inventory">
+          {contentFiltered
+            ? "Aucune carte ne correspond à cette recherche ou à ces filtres dans ce rangement."
+            : "Ce rangement est vide."}
         </p>
         <div className="empty-state__actions">
-          <button type="button" className="btn btn-primary btn--pill" data-testid="stock-add" onClick={onAdd}>
+          <button
+            type="button"
+            className="btn btn-primary btn--pill"
+            data-testid="stock-empty-add"
+            onClick={onAdd}
+          >
             <PlusIcon size={18} />
             Ajouter une carte
           </button>
           <button
             type="button"
             className="btn btn-secondary btn--pill"
-            data-testid="bundle-open"
+            data-testid="stock-empty-deposit"
             onClick={onDeposit}
           >
             Verser un produit
           </button>
+          {canMove && !isProvisionalUnsorted(focus) && (
+            <button
+              type="button"
+              className="btn btn-secondary btn--pill"
+              data-testid="stock-empty-move"
+              onClick={() => onMoveHere(focus.key)}
+            >
+              Ranger des cartes ici
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-secondary btn--pill"
+            data-testid="stock-empty-clear-inventory"
+            onClick={onClearInventory}
+          >
+            Voir toute la collection
+          </button>
         </div>
       </div>
+    );
+  }
+  if (filtered) {
+    return (
+      <p className="empty-state__body" data-testid="stock-empty">
+        Aucune entrée ne correspond à cette recherche.
+      </p>
+    );
+  }
+  return (
+    <div className="empty-state" data-testid="stock-empty">
+      <h3 className="empty-state__title">Collection vide</h3>
+      <p className="empty-state__body">
+        Aucune carte en collection pour l'instant. Ajoutez-en une, ou versez un produit entier.
+      </p>
+      <div className="empty-state__actions">
+        <button type="button" className="btn btn-primary btn--pill" data-testid="stock-add" onClick={onAdd}>
+          <PlusIcon size={18} />
+          Ajouter une carte
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary btn--pill"
+          data-testid="bundle-open"
+          onClick={onDeposit}
+        >
+          Verser un produit
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function StockList({
+  rows,
+  filtered,
+  contentFiltered,
+  scope,
+  zoneContext,
+  sortColumn,
+  sortDir,
+  onToggleSort,
+  onEdit,
+  onAdd,
+  onDeposit,
+  onClearInventory,
+  onMoveHere,
+}: {
+  /** Lignes déjà filtrées ; `undefined` tant que la lecture locale n'a pas abouti. */
+  rows: StockLineRow[] | undefined;
+  /** Vrai quand une recherche ou un filtre est actif (message de liste vide différent). */
+  filtered: boolean;
+  /** Vrai quand une recherche ou un filtre de contenu (hors rangement) est actif ; `filtered` à défaut. */
+  contentFiltered?: boolean;
+  scope: WriteScope;
+  zoneContext: ZoneContext;
+  /** Tri courant, tenu par la page : un seul état pour le tableau et la feuille de filtres. */
+  sortColumn: StockSortColumn;
+  sortDir: StockSortDir;
+  /** Clic sur un en-tête du tableau : même colonne, inverse le sens ; autre colonne, croissant. */
+  onToggleSort: (column: StockSortColumn) => void;
+  onEdit: (line: LocalStockLine) => void;
+  onAdd: () => void;
+  onDeposit: () => void;
+  /** Quitte le filtre par rangement (état vide d'un rangement filtré). */
+  onClearInventory: () => void;
+  /** « Ranger des cartes ici » : quitte le filtre et propose ce rangement comme destination. */
+  onMoveHere: (key: InventoryKey) => void;
+}) {
+  const isDesktop = useIsDesktop();
+  // Lectures locales faites une fois pour les deux dispositions : le tri et la
+  // méta des lignes (clan, capacité, nombre de decks) s'appuient dessus.
+  const cardIds = useMemo(() => (rows ?? []).map((row) => row.cardId), [rows]);
+  const cardsById = useCardsById(cardIds);
+  const deckCounts = useDeckCountByCardId();
+  const sorted = useMemo(
+    () => (rows ? sortStockEntries(rows, sortColumn, sortDir, { cards: cardsById, deckCounts }) : undefined),
+    [rows, sortColumn, sortDir, cardsById, deckCounts],
+  );
+
+  if (sorted === undefined) {
+    return isDesktop ? <LoadingState variant="table" groups={6} /> : <LoadingState />;
+  }
+  if (sorted.length === 0) {
+    return (
+      <EmptyStock
+        filtered={filtered}
+        contentFiltered={contentFiltered ?? filtered}
+        focus={scope.focused ? scope.inventory : undefined}
+        canMove={zoneContext.inventories.length > 1}
+        onAdd={onAdd}
+        onDeposit={onDeposit}
+        onClearInventory={onClearInventory}
+        onMoveHere={onMoveHere}
+      />
     );
   }
 
   if (isDesktop) {
     return (
       <StockTable
-        entries={sorted}
+        rows={sorted}
         cardsById={cardsById}
         deckCounts={deckCounts}
+        scope={scope}
+        zoneContext={zoneContext}
         sortColumn={sortColumn}
         sortDir={sortDir}
         onToggleSort={onToggleSort}
@@ -583,13 +766,14 @@ export function StockList({
 
   return (
     <ul className="list" data-testid="stock-list">
-      {sorted.map((entry) => (
+      {sorted.map((row) => (
         <StockRow
-          key={pairKeyOf(entry)}
-          entry={entry}
-          card={cardsById?.get(entry.cardId)}
-          deckCount={deckCounts?.get(entry.cardId) ?? 0}
-          removable={isQuickRemovable(entry, deckCounts)}
+          key={row.line.key}
+          row={row}
+          card={cardsById?.get(row.cardId)}
+          deckCount={deckCounts ? (deckCounts.get(row.cardId) ?? 0) : undefined}
+          scope={scope}
+          zoneContext={zoneContext}
           onEdit={onEdit}
         />
       ))}

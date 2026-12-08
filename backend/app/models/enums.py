@@ -128,6 +128,107 @@ class DeckShareKind(StrEnum):
     FROZEN = "frozen"
 
 
+class InventoryKind(StrEnum):
+    """Genre d'un rangement de la collection (Lot 14, P2 et A1).
+
+    `UNSORTED` est le rangement réservé « Non rangé », un par compte, créé avec
+    le compte et par la révision R20 : il reçoit toute carte sans rangement et
+    ne se choisit pas. Les quatre autres genres sont ceux que l'utilisateur
+    donne à ses rangements ; le genre propose le pictogramme par défaut
+    (`app.models.inventory.DEFAULT_ICON_BY_KIND`) et l'ordre d'affichage, dans
+    l'ordre de cette énumération.
+    """
+
+    UNSORTED = "unsorted"
+    BINDER = "binder"
+    BOX = "box"
+    DRAWER = "drawer"
+    OTHER = "other"
+
+
+class InventoryIcon(StrEnum):
+    """Pictogramme d'un rangement (Lot 14, P2, liste arrêtée à A1).
+
+    Trente-deux pictogrammes de la bibliothèque d'icônes du client,
+    `@phosphor-icons/react` (2.1.10) : chaque valeur est le nom d'un composant
+    Phosphor en `snake_case` (`treasure_chest` pour `TreasureChestIcon`), et le
+    client fait la correspondance. Une liste fermée plutôt qu'un nom libre : le
+    rendu est le même sur tous les appareils, hors ligne compris, puisque les
+    icônes sont dans le paquet de l'application.
+
+    Deux pictogrammes de l'application en sont exclus exprès : `Stack`, qui
+    désigne la Collection dans la barre d'onglets, et `Cards`, qui désigne les
+    decks et que la Collection affiche pour un deck vu comme une zone calculée
+    (P4) ; un rangement ne doit pas se confondre avec eux. Ajouter une valeur
+    demande une révision (CHECK nommé), c'est le prix d'une liste fermée.
+
+    Quatre groupes, dans l'ordre de la grille de choix : contenants, lieux,
+    échanges, marques.
+    """
+
+    # Contenants (seize).
+    NOTEBOOK = "notebook"
+    BOOKS = "books"
+    BOOK_OPEN = "book_open"
+    FOLDER = "folder"
+    ARCHIVE = "archive"
+    PACKAGE = "package"
+    CUBE = "cube"
+    TRAY = "tray"
+    DRESSER = "dresser"
+    LOCKERS = "lockers"
+    TOOLBOX = "toolbox"
+    TREASURE_CHEST = "treasure_chest"
+    VAULT = "vault"
+    BRIEFCASE = "briefcase"
+    SUITCASE = "suitcase"
+    BACKPACK = "backpack"
+    # Lieux (trois).
+    HOUSE = "house"
+    DESK = "desk"
+    STOREFRONT = "storefront"
+    # Échanges (trois).
+    HANDSHAKE = "handshake"
+    TAG = "tag"
+    GIFT = "gift"
+    # Marques (dix).
+    STAR = "star"
+    HEART = "heart"
+    CROWN = "crown"
+    TROPHY = "trophy"
+    SWORD = "sword"
+    SHIELD = "shield"
+    SKULL = "skull"
+    DROP = "drop"
+    MOON = "moon"
+    FLAME = "flame"
+
+
+class InventoryColor(StrEnum):
+    """Couleur du pictogramme d'un rangement (Lot 14, P2, liste arrêtée à A1).
+
+    Le thème Nocturne (`docs/design/nocturne/`) n'a qu'un accent et une rampe
+    neutre : il n'offre pas de teintes à choisir. La liste fixe donc dix noms de
+    teinte, dont deux reprennent le thème (`neutral` pour `color-neutral-300`,
+    `violet` pour la rampe de l'accent) ; les huit autres deviennent des tokens
+    du design system à l'étape D1 (`--color-inventory-<nom>`), un trait de
+    pictogramme lisible sur `color-bg` et `color-surface` (4,5:1 au moins),
+    jamais un aplat. Le contrat ne porte que le nom ; la valeur vit côté
+    client, si bien qu'un rangement s'affiche pareil partout.
+    """
+
+    NEUTRAL = "neutral"
+    VIOLET = "violet"
+    BLUE = "blue"
+    CYAN = "cyan"
+    GREEN = "green"
+    YELLOW = "yellow"
+    ORANGE = "orange"
+    RED = "red"
+    PINK = "pink"
+    BROWN = "brown"
+
+
 class DeckPolicy(StrEnum):
     """Contrainte de deck d'un tournoi (CLAUDE.md §5, « mono / multi-deck »)."""
 
@@ -261,6 +362,13 @@ class SyncOperationType(StrEnum):
     GAME_CREATE = "game.create"
     GAME_UPDATE = "game.update"
     GAME_DELETE = "game.delete"
+    # Lot 14 (A7) : entrés dans la contrainte par R20, avant que `/sync` sache
+    # les appliquer (étape B2), sur le précédent de R10. Le Lot 15 n'en ajoute
+    # pas : changer le rangement d'un deck passe par `deck.update`.
+    INVENTORY_CREATE = "inventory.create"
+    INVENTORY_UPDATE = "inventory.update"
+    INVENTORY_DELETE = "inventory.delete"
+    STOCK_TRANSFER = "stock.transfer"
 
 
 class SyncOperationStatus(StrEnum):
@@ -304,3 +412,5 @@ class SyncResourceKind(StrEnum):
     VENUE = "venue"
     TOURNAMENT = "tournament"
     GAME = "game"
+    # Lot 14 (A7) : `inventory.*` ; un transfert touche une entrée, `card_copy`.
+    INVENTORY = "inventory"

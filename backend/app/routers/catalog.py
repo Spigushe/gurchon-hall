@@ -37,7 +37,7 @@ from app.schemas.reference import (
     LanguageCreate,
     LanguageRead,
 )
-from app.services import catalog, stock
+from app.services import catalog, inventories, stock
 
 router = APIRouter(tags=["catalogue"])
 
@@ -161,9 +161,12 @@ def get_bundle(bundle_id: PathId, db: DbSession):
     summary="Verser un produit dans la collection",
     description=(
         "Ajoute le contenu du produit à la collection du compte, dans la "
-        "langue indiquée et sous l'extension du produit. Le produit est "
+        "langue indiquée, sous l'extension du produit et dans le rangement "
+        "`inventory` (« Non rangé » s'il est omis, Lot 14). Le produit est "
         "partagé, le versement est privé. Les quantités s'additionnent à "
-        "l'existant. Non idempotent : deux appels versent deux produits. 409 "
+        "l'existant. Non idempotent : deux appels versent deux produits. 404 "
+        "pour un rangement inconnu ou d'un autre compte, 422 pour une "
+        "référence client de rangement (`/sync` seulement). 409 "
         "si le produit est sans contenu connu, ou si le total d'une entrée "
         "dépasserait le plafond (2147483647) : aucune entrée n'est alors "
         "modifiée."
@@ -173,7 +176,8 @@ def get_bundle(bundle_id: PathId, db: DbSession):
 def deposit_bundle(
     bundle_id: PathId, payload: BundleDeposit, db: DbSession, user: CurrentUser
 ):
-    return stock.deposit_bundle(db, user.id, bundle_id, payload)
+    inventory_id = inventories.resolve_ref(db, user.id, payload.inventory)
+    return stock.deposit_bundle(db, user.id, inventory_id, bundle_id, payload)
 
 
 @router.get(

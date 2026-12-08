@@ -236,7 +236,7 @@ export function RejectedOperations({
           {plural(entries.length, "opération refusée", "opérations refusées")}
         </h2>
         <p className="accent-block__detail">
-          Ces saisies n'ont pas été enregistrées : corrigez puis renvoyez, ou abandonnez. Si une création (deck, joueur, lieu, tournoi, partie) a été refusée, renvoyez-la d'abord : ce qui en dépend a été refusé avec elle.
+          Ces saisies n'ont pas été enregistrées : corrigez puis renvoyez, ou abandonnez. Si une création (deck, rangement, joueur, lieu, tournoi, partie) a été refusée, renvoyez-la d'abord : ce qui en dépend a été refusé avec elle.
         </p>
       </div>
       <ul className="list">

@@ -335,6 +335,31 @@ describe("opérations refusées", () => {
     expect(item).toHaveTextContent("Lasombra");
     expect(item).not.toHaveTextContent("Archivé");
   });
+
+  it("Lot 14 : un transfert refusé nomme ses rangements, connus du miroir ou seulement désignés", async () => {
+    const app = await renderApp({ online: false, catalog: true });
+    const { clientRef } = await app.runtime.actions.createInventory({ name: "Classeur Échanges", kind: "binder" });
+    const move = { cardId: 2, languageCode: "EN", cardSetId: 9, quantity: 1 };
+    await app.runtime.actions.transferStock({ source: "id:1", destination: `ref:${clientRef}`, ...move });
+    await app.runtime.actions.transferStock({ source: "id:1", destination: "id:5", ...move });
+    act(() => setOnline(true));
+    await app.settle();
+    await waitFor(() => expect(screen.getByTestId("sync-status")).toHaveAttribute("data-rejected", "2"));
+    await refreshMirrors(app);
+    act(() => {
+      window.location.hash = hrefFor({ name: "sync" });
+    });
+    const panel = await screen.findByTestId("rejected-operations");
+
+    const descriptions = await waitFor(() => {
+      const texts = within(panel).getAllByTestId("rejected-description").map((node) => node.textContent ?? "");
+      expect(texts[0]).toContain("du rangement « Non rangé » vers le rangement « Classeur Échanges »");
+      return texts;
+    });
+    expect(descriptions[1]).toContain("vers le rangement supprimé");
+    expect(descriptions[1]).not.toContain("n° 5");
+    expect(within(panel).getAllByTestId("rejected-operation")[0]).toHaveAttribute("data-operation-type", "stock.transfer");
+  });
 });
 
 /**

@@ -6,7 +6,7 @@ import * as ops from "../../../src/offline/vtes/operations";
 import { project } from "../../../src/offline/vtes/overlay";
 import { readDeckCards, readStock } from "../../../src/offline/vtes/reads";
 import type { VtesOperation } from "../../../src/offline/vtes/types";
-import { freshDbName } from "./helpers";
+import { freshDbName, UNSORTED_ROW } from "./helpers";
 
 /**
  * Lot 4 : deux impressions de la même carte et de la même langue sont deux
@@ -50,6 +50,7 @@ const cardRow = (id: number, name: string, cardSetIds: number[]): CardRow => ({
 });
 
 const stockRow = (cardSetId: number, quantityOwned: number): StockRow => ({
+  inventoryId: UNSORTED_ROW.id,
   cardId: 1,
   languageCode: "FR",
   cardSetId,
@@ -87,6 +88,7 @@ describe("deux impressions de la même carte et langue : clés Dexie", () => {
   it("coexistent dans `stock`, une entrée par extension", async () => {
     const { db } = open();
     await db.cards.put(cardRow(1, "Govern the Unaligned", [10, 20]));
+    await db.inventories.put(UNSORTED_ROW);
     await db.stock.bulkPut([stockRow(10, 2), stockRow(20, 1)]);
 
     expect(await db.stock.count()).toBe(2);
@@ -106,6 +108,7 @@ describe("deux impressions de la même carte et langue : clés Dexie", () => {
   it("filtre `readStock` par extension (`cardSetId`)", async () => {
     const { db } = open();
     await db.cards.put(cardRow(1, "Govern the Unaligned", [10, 20]));
+    await db.inventories.put(UNSORTED_ROW);
     await db.stock.bulkPut([stockRow(10, 2), stockRow(20, 1)]);
 
     expect(await readStock(db, { cardSetId: 20 })).toEqual([
@@ -145,6 +148,7 @@ describe("deux impressions de la même carte et langue : projection de la file",
     const snapshot = {
       ...emptySnapshot,
       stock: [stockRow(10, 2), stockRow(20, 1)],
+      inventories: [UNSORTED_ROW],
     };
     const projection = project(snapshot, [ops.stockDelete(clock, 1, "FR", 10)]);
     expect(projection.stock).toEqual([expect.objectContaining({ cardSetId: 20, quantityOwned: 1 })]);

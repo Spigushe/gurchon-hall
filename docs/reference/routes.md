@@ -14,6 +14,12 @@ messages, en-têtes) est décrit dans [contrat-api.md](contrat-api.md) et, pour
 facultative (`POST /deconnexion`, qui répond 204 même sans session valide) et
 58 sous session, dont `POST /langues`, réservée au rôle `admin`.
 
+**Lot 14, sur la branche `lot14-inventaires` (pas encore en production) : 77
+opérations sur 48 chemins**, soit 64 sous session. Les six opérations nouvelles
+(`/inventaires`, `/inventaires/{inventory_id}`, `POST /stock/transferts`) sont au
+contrat depuis l'étape A1 et **servies depuis l'étape B1** ; `POST /sync` rejoue les
+rangements depuis l'étape B2.
+
 Colonnes :
 
 - **Accès** : « publique » se lit sans session ni cookie ; « session » rend 401
@@ -77,6 +83,20 @@ coquille à sa place. Une route nouvelle sous un préfixe nouveau doit l'y ajout
 | GET | `/stock/{card_id}/{language_code}/{card_set_id}` | `getStockEntry` | session | 200, 401, 404, 422 | Lot 2 |
 | PATCH | `/stock/{card_id}/{language_code}/{card_set_id}` | `updateStockEntry` | session | 200, 401, 403, 404, 409, 422 | Lot 2 |
 | DELETE | `/stock/{card_id}/{language_code}/{card_set_id}` | `deleteStockEntry` | session | 204, 401, 403, 404, 409, 422 | Lot 2 |
+| POST | `/stock/transferts` | `transferStock` | session | 200, 401, 403, 404, 409, 422 | Lot 14 |
+| GET | `/inventaires` | `listInventories` | session | 200, 401 | Lot 14 |
+| POST | `/inventaires` | `createInventory` | session | 201, 401, 403, 409, 422 | Lot 14 |
+| GET | `/inventaires/{inventory_id}` | `getInventory` | session | 200, 401, 404, 422 | Lot 14 |
+| PATCH | `/inventaires/{inventory_id}` | `updateInventory` | session | 200, 401, 403, 404, 409, 422 | Lot 14 |
+| DELETE | `/inventaires/{inventory_id}` | `deleteInventory` | session | 200, 401, 403, 404, 409, 422 | Lot 14 |
+
+Évolutions (Lot 14, étapes A1 et B1) : les entrées portent `inventory_id` en lecture ;
+`GET /stock` accepte un filtre `inventory_id` et les trois routes par clé un
+paramètre de requête `inventory_id` facultatif, « Non rangé » par défaut ;
+`POST /stock` et `POST /bundles/{bundle_id}/stock` acceptent une `inventory`
+facultative. Un rangement inconnu ou d'un autre compte rend 404 ; une
+référence client en ligne rend 422 avant tout chargement. `DELETE /inventaires/{inventory_id}`
+rend 200 avec ce qu'il a versé dans « Non rangé », pas 204.
 
 ## Decks
 
@@ -128,6 +148,10 @@ coquille à sa place. Une route nouvelle sous un préfixe nouveau doit l'y ajout
 | Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
 | --- | --- | --- | --- | --- | --- |
 | POST | `/sync` | `syncOperations` | session | 200, 401, 403, 422, 503 | Lot 3 |
+
+Évolutions (Lot 14) : quatre types de plus au contrat
+(`inventory.create`, `inventory.update`, `inventory.delete`, `stock.transfer`),
+24 en tout, appliqués depuis l'étape B2 ([sync.md](sync.md), « Lot 14 »).
 
 ## VDB
 

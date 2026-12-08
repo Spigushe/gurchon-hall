@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 
 import app.schemas.catalog as catalog
 import app.schemas.collection as collection
+import app.schemas.inventory as inventory
 import app.schemas.play as play
 import app.schemas.reference as reference
 from app.models import (
@@ -22,6 +23,7 @@ from app.models import (
     Deck,
     DeckCard,
     Game,
+    Inventory,
     Language,
     Participation,
     Player,
@@ -67,6 +69,7 @@ from tests.helpers import (
     make_deck,
     make_game,
     make_player,
+    unsorted_inventory_id,
 )
 
 PLAYED_AT = datetime(2026, 2, 1, 14, 0, tzinfo=UTC)
@@ -92,6 +95,16 @@ MINIMAL_CREATE = {
     GameCreate: {"played_at": PLAYED_AT, "player_count": 4, "participations": [ME]},
     GameTableReplace: {"participations": [ME]},
     TournamentCreate: {"name": "Open", "start_date": date(2026, 2, 1)},
+    # Lot 14 (A1, A6) : rangements et transfert.
+    inventory.InventoryCreate: {"name": "Échanges", "kind": "binder"},
+    collection.StockTransfer: {
+        "source": {"inventory_id": 1},
+        "destination": {"inventory_id": 2},
+        "card_id": 1,
+        "language_code": "EN",
+        "card_set_id": 1,
+        "quantity": 1,
+    },
 }
 
 UPDATE_SCHEMAS = [
@@ -102,6 +115,7 @@ UPDATE_SCHEMAS = [
     PlayerUpdate,
     GameUpdate,
     TournamentUpdate,
+    inventory.InventoryUpdate,
 ]
 
 
@@ -111,7 +125,7 @@ def error_locations(excinfo) -> set[tuple]:
 
 def all_write_schemas() -> list[type[WriteModel]]:
     found = []
-    for module in (catalog, collection, play, reference):
+    for module in (catalog, collection, inventory, play, reference):
         for obj in vars(module).values():
             if (
                 isinstance(obj, type)
@@ -372,6 +386,7 @@ LANGUAGE_CODE_FIELDS = [
     (CardCopyCreate, "language_code"),
     (DeckCardCreate, "language_code"),
     (BundleDeposit, "language_code"),
+    (collection.StockTransfer, "language_code"),
 ]
 
 
@@ -662,7 +677,10 @@ def test_create_defaults_match_the_model_defaults(db):
     """
     user_id = default_user_id(db)
     deck = Deck(
-        user_id=user_id, discriminator="0001", **DeckCreate(name="D").model_dump()
+        user_id=user_id,
+        discriminator="0001",
+        inventory_id=unsorted_inventory_id(db, user_id),
+        **DeckCreate(name="D").model_dump(),
     )
     db.add(deck)
     tournament = Tournament(
@@ -1084,7 +1102,8 @@ SCHEMA_TO_MODEL = [
     (LanguageCreate, Language, set()),
     (VenueCreate, Venue, set()),
     (VenueUpdate, Venue, set()),
-    (CardCopyCreate, CardCopy, set()),
+    # Lot 14 : `inventory` désigne le rangement, que le service résout.
+    (CardCopyCreate, CardCopy, {"inventory"}),
     (CardCopyUpdate, CardCopy, set()),
     (DeckCreate, Deck, set()),
     # `archived` n'est pas une colonne : le service le traduit en `archived_at`.
@@ -1105,6 +1124,8 @@ SCHEMA_TO_MODEL = [
     # Lot Compte-rendu : `report` est une demande au compte-rendu, appliquée par
     # le service après les autres champs, pas une colonne du tournoi.
     (TournamentUpdate, Tournament, {"venue", "report"}),
+    (inventory.InventoryCreate, Inventory, set()),
+    (inventory.InventoryUpdate, Inventory, set()),
 ]
 
 

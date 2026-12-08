@@ -21,6 +21,7 @@ from tests.helpers import (
     make_card,
     make_copy,
     make_deck,
+    unsorted_inventory_id,
 )
 
 MAX_INT = 2**31 - 1
@@ -81,9 +82,12 @@ def free(db, card, language="EN", *, card_set_id):
     """Exemplaires réels encore disponibles pour l'entrée (carte, langue, extension)."""
     db.rollback()  # fin de la transaction courante : on relit la base
     user_id = default_user_id(db)
-    copy = db.get(CardCopy, (user_id, card.id, language, card_set_id))
+    copy = db.get(
+        CardCopy,
+        (user_id, unsorted_inventory_id(db, user_id), card.id, language, card_set_id),
+    )
     return copy.quantity_owned - stock.allocated_real(
-        db, user_id, card.id, language, card_set_id
+        db, user_id, unsorted_inventory_id(db, user_id), card.id, language, card_set_id
     )
 
 
@@ -194,8 +198,10 @@ def test_stock_accounting_holds_through_the_whole_deck_lifecycle(api, db):
     en_free = free(db, card, "EN", card_set_id=en_set)
     fr_free = free(db, card, "FR", card_set_id=fr_set)
     assert (en_free, fr_free) == (3, 1)
-    assert stock.proxies_allocated(db, default_user_id(db), card.id, "EN", en_set) == 0
-    assert stock.proxies_allocated(db, default_user_id(db), card.id, "FR", fr_set) == 0
+    user_id = default_user_id(db)
+    unsorted = unsorted_inventory_id(db, user_id)
+    assert stock.proxies_allocated(db, user_id, unsorted, card.id, "EN", en_set) == 0
+    assert stock.proxies_allocated(db, user_id, unsorted, card.id, "FR", fr_set) == 0
     assert_stock_invariant(db)
 
     # `quantity_owned` est réutilisable en entier par un autre deck.

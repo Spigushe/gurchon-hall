@@ -9,12 +9,15 @@ import {
   useCardUsage,
   useLocalDeckCards,
   useLocalDecks,
+  useLocalStock,
   useVtesOffline,
   type DeckKey,
   type LocalDeck,
   type SearchableCard,
 } from "../../offline/vtes";
 import { useAvailableStock } from "../decks/useAvailableStock";
+import { InventoryField } from "../stock/InventoryField";
+import { useInventoryChoice, type InventoryChoice } from "../stock/useInventoryChoice";
 import { useLanguageOptions } from "../stock/useLanguageOptions";
 import { buildAddOperation, stockFreeFor, type AddChoice, type AddPlan } from "./addOperation";
 import type { SearchPageModel } from "./useSearchPage";
@@ -96,8 +99,14 @@ type AddModel = ReturnType<typeof useAddSheet>;
 function useAddSheet(page: SearchPageModel, item: SearchableCard) {
   const decks = useLocalDecks({ state: "active" });
   const usage = useCardUsage(item.card.id);
+  const inventory = useInventoryChoice();
   const target = page.deck && page.deck.archivedAt === null ? page.deck.key : null;
   const [choice, setChoice] = useState<AddChoice>(target ? "deck" : "collection");
+  // Seul « Collection » choisit son rangement : « Les deux » acquiert dans celui du deck (« Non rangé »).
+  const inventoryKey = choice === "collection" ? inventory.chosen?.key : undefined;
+  const inventoryArg = choice === "collection" ? inventory.arg : undefined;
+  // L'état complet qu'écrit « Ajouter à la collection » est celui du rangement choisi (« Non rangé » par défaut) : c'est de lui qu'on part.
+  const entries = useLocalStock({ inventory: inventoryKey });
   const [deckKey, setDeckKey] = useState<DeckKey | null>(target);
   const [printing, setPrinting] = useState<{ languageCode: string; cardSetId: number } | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -110,20 +119,26 @@ function useAddSheet(page: SearchPageModel, item: SearchableCard) {
   const lines = useLocalDeckCards(effectiveDeckKey ?? NO_DECK);
   const available = useAvailableStock(item.card.id, languageCode, cardSetId, effectiveDeckKey ?? undefined);
   const existing = lines?.find((line) => line.cardId === item.card.id && line.languageCode === languageCode && line.cardSetId === cardSetId);
-  const owned = copies.find((entry) => entry.languageCode === languageCode && entry.cardSetId === cardSetId)?.quantityOwned ?? 0;
-  const where = `en ${LANGUAGE_NAMES[languageCode] ?? languageCode} (${page.setsById.get(cardSetId)?.abbrev ?? cardSetId})`;
+  const owned =
+    (entries ?? []).find(
+      (entry) => entry.cardId === item.card.id && entry.languageCode === languageCode && entry.cardSetId === cardSetId,
+    )?.quantityOwned ?? 0;
+  const named = inventoryArg !== undefined && inventory.chosen ? ` dans « ${inventory.chosen.name} »` : "";
+  const where = `en ${LANGUAGE_NAMES[languageCode] ?? languageCode} (${page.setsById.get(cardSetId)?.abbrev ?? cardSetId})${named}`;
   // Rien n'est jugé avant d'avoir lu les decks, la collection et le stock disponible :
   // sinon « Choisissez un deck » s'afficherait le temps d'une lecture.
-  const ready = decks !== undefined && usage !== undefined && (choice === "collection" || available !== undefined);
+  const ready =
+    decks !== undefined && usage !== undefined && entries !== undefined && (choice === "collection" || available !== undefined);
   const deckContext = deck ? { key: deck.key, proxyAllowed: deck.proxyAllowed } : null;
   const plan = buildAddOperation(
     choice,
-    { cardId: item.card.id, languageCode, cardSetId, quantity, possessed, available, owned, existing, deck: deckContext },
+    { cardId: item.card.id, languageCode, cardSetId, quantity, possessed, available, owned, inventory: inventoryArg, existing, deck: deckContext },
     where,
   );
 
   return {
     decks,
+    inventory,
     choice,
     setChoice,
     effectiveDeckKey,
@@ -146,6 +161,12 @@ function useAddSheet(page: SearchPageModel, item: SearchableCard) {
     ready,
     plan,
   };
+}
+
+/** « Rangement » : seulement pour « Collection », et tant que le compte n'a que « Non rangé », rien à choisir. */
+function InventorySection({ choice, show }: { choice: InventoryChoice; show: boolean }) {
+  if (!show || !choice.hasChoice) return null;
+  return <InventoryField choice={choice} testId="search-add-inventory" />;
 }
 
 function DeckField({ model }: { model: AddModel }) {
@@ -253,6 +274,7 @@ export function AddSheet({
       <SheetHeader kicker="Ajouter" title={cardLabel(item.card)} titleId={titleId} titleRef={titleRef} onClose={onClose} />
       <ChoiceSwitch choice={choice} onChange={model.setChoice} decksAvailable={model.decks === undefined || model.decks.length > 0} />
       <DeckField model={model} />
+      <InventorySection choice={model.inventory} show={choice === "collection"} />
       <PrintingFields model={model} page={page} item={item} />
       <QuantityFields model={model} />
       {ready ? (

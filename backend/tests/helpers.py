@@ -92,6 +92,17 @@ def default_user_id(session: Session) -> int:
     return account.id
 
 
+def unsorted_inventory_id(session: Session, user_id: int | None = None) -> int:
+    """Le « Non rangé » du compte (Lot 14), créé au besoin, comme le fait le
+    service : les comptes des tests sont créés en base, hors de
+    `auth.create_account`. Sans `user_id`, celui du compte de test par défaut."""
+    from app.services import inventories  # import tardif : comme ci-dessus
+
+    if user_id is None:
+        user_id = default_user_id(session)
+    return inventories.unsorted_id(session, user_id)
+
+
 def login_default_account(api, db: Session):
     """Connecte `api` sous le compte de test par défaut (créé au besoin).
 
@@ -166,17 +177,22 @@ def make_copy(
     quantity_owned: int = 1,
     card_set_id: int | None = None,
     user_id: int | None = None,
+    inventory_id: int | None = None,
 ) -> CardCopy:
     """Une entrée de collection. Sans `card_set_id`, une impression de test
     est créée pour la carte (extension neuve), comme `make_card` génère son
     propre `vekn_id`. Sans `user_id`, attribuée au compte de test par défaut
-    (`default_user_id`, Lot 6)."""
+    (`default_user_id`, Lot 6) ; sans `inventory_id`, rangée dans son « Non
+    rangé » (Lot 14), créé au besoin."""
     if card_set_id is None:
         card_set_id = make_printing(session, card).card_set_id
     if user_id is None:
         user_id = default_user_id(session)
+    if inventory_id is None:
+        inventory_id = unsorted_inventory_id(session, user_id)
     copy = CardCopy(
         user_id=user_id,
+        inventory_id=inventory_id,
         card_id=card.id,
         language_code=language_code,
         card_set_id=card_set_id,
@@ -194,10 +210,14 @@ def make_deck(
     user_id: int | None = None,
     **fields,
 ) -> Deck:
-    """Sans `user_id`, attribué au compte de test par défaut (Lot 6)."""
+    """Sans `user_id`, attribué au compte de test par défaut (Lot 6). Un deck non
+    supprimé puise dans le « Non rangé » du compte (Lot 14), sauf
+    `inventory_id` explicite ; un deck supprimé dans aucun."""
     fields.setdefault("discriminator", next(_discriminators))
     if user_id is None:
         user_id = default_user_id(session)
+    if "inventory_id" not in fields and fields.get("deleted_at") is None:
+        fields["inventory_id"] = unsorted_inventory_id(session, user_id)
     deck = Deck(user_id=user_id, name=name, proxy_allowed=proxy_allowed, **fields)
     session.add(deck)
     session.flush()

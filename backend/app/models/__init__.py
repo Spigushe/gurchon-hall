@@ -9,6 +9,7 @@ Découpage :
 * `reference` — listes de référence (langues, clans, disciplines, extensions…) ;
 * `catalog`   — le catalogue VEKN, identité de carte sans langue ;
 * `collection`— la collection possédée (langue, proxy) et les decks ;
+* `inventory` — les rangements de la collection (Lot 14) ;
 * `play`      — joueurs, parties, tournois, participations ;
 * `sync`      — journal d'idempotence de la file hors ligne (`POST /sync`) ;
 * `share`     — liens publics vers une decklist (Lot 13) ;
@@ -44,6 +45,9 @@ from app.models.enums import (
     DisciplineRequirement,
     EventTier,
     FinalDeckRule,
+    InventoryColor,
+    InventoryIcon,
+    InventoryKind,
     PrintOccurrence,
     RoundType,
     SyncErrorCode,
@@ -53,6 +57,7 @@ from app.models.enums import (
     TournamentFormat,
     UserRole,
 )
+from app.models.inventory import Inventory
 from app.models.play import (
     Game,
     Participation,
@@ -106,6 +111,10 @@ __all__ = [
     "EventTier",
     "FinalDeckRule",
     "Game",
+    "Inventory",
+    "InventoryColor",
+    "InventoryIcon",
+    "InventoryKind",
     "Language",
     "Participation",
     "Player",

@@ -36,7 +36,12 @@ from app.models import (
 )
 from app.services import decks
 from app.services.catalog_import import _date_or_none, import_catalog
-from tests.helpers import add_languages, default_user_id, login_default_account
+from tests.helpers import (
+    add_languages,
+    default_user_id,
+    login_default_account,
+    unsorted_inventory_id,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -331,6 +336,7 @@ def test_placeholder_card_is_kept_and_flagged_to_reassign_when_stock_uses_it(
     db.add(
         CardCopy(
             user_id=default_user_id(db),
+            inventory_id=unsorted_inventory_id(db),
             card_id=ghost.id,
             language_code="EN",
             card_set_id=placeholder_set_id,
@@ -371,7 +377,11 @@ def test_placeholder_card_is_kept_when_an_all_proxy_deck_line_uses_it(db, krcg):
     add_languages(db, "EN")
     user_id = default_user_id(db)
     deck = Deck(
-        user_id=user_id, name="Tout proxy", discriminator="0001", proxy_allowed=True
+        user_id=user_id,
+        name="Tout proxy",
+        discriminator="0001",
+        proxy_allowed=True,
+        inventory_id=unsorted_inventory_id(db, user_id),
     )
     db.add(deck)
     db.flush()
@@ -594,13 +604,19 @@ def test_an_imported_legal_date_drives_the_deck_legality(api, db, krcg):
     db.add(
         CardCopy(
             user_id=user_id,
+            inventory_id=unsorted_inventory_id(db, user_id),
             card_id=aabbt.id,
             language_code="EN",
             card_set_id=card_set_id,
             quantity_owned=12,
         )
     )
-    deck = Deck(user_id=user_id, name="Futur", discriminator="0001")
+    deck = Deck(
+        user_id=user_id,
+        name="Futur",
+        discriminator="0001",
+        inventory_id=unsorted_inventory_id(db, user_id),
+    )
     db.add(deck)
     db.commit()
     added = api.post(

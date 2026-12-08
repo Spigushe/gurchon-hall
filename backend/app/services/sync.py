@@ -47,6 +47,7 @@ from app.db.locking import serialized_writes
 from app.models import CardCopy, DeckCard
 from app.models.base import utcnow
 from app.models.enums import (
+    InventoryKind,
     SyncErrorCode,
     SyncOperationStatus,
     SyncOperationType,
@@ -54,7 +55,8 @@ from app.models.enums import (
 )
 from app.models.sync import SyncOperation
 from app.observability import SYNC_LOGGER
-from app.schemas.collection import CardCopyUpdate, DeckCardUpdate
+from app.schemas.collection import CardCopyCreate, CardCopyUpdate, DeckCardUpdate
+from app.schemas.refs import InventoryRef
 from app.schemas.sync import (
     AnySyncOperation,
     BundleDepositOperation,
@@ -67,10 +69,14 @@ from app.schemas.sync import (
     GameCreateOperation,
     GameDeleteOperation,
     GameUpdateOperation,
+    InventoryCreateOperation,
+    InventoryDeleteOperation,
+    InventoryUpdateOperation,
     PlayerCreateOperation,
     PlayerDeleteOperation,
     PlayerUpdateOperation,
     StockDeleteOperation,
+    StockTransferOperation,
     StockUpsertOperation,
     SyncOperationError,
     SyncOperationResult,
@@ -90,6 +96,7 @@ from app.services import (
     catalog,
     decks,
     games,
+    inventories,
     players,
     refs,
     stock,
@@ -119,6 +126,7 @@ class Touched:
     venue_id: int | None = None
     tournament_id: int | None = None
     game_id: int | None = None
+    inventory_id: int | None = None
 
 
 # --------------------------------------------------------------------------
@@ -151,41 +159,23 @@ def _execute(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
     """Appelle le service de la route en ligne équivalente, pour ce compte."""
     match operation:
         case StockUpsertOperation(data=data):
-            code = catalog.normalize_language_code(data.language_code)
-            copy_key = (user_id, data.card_id, code, data.card_set_id)
-            if db.get(CardCopy, copy_key) is None:
-                stock.create_copy(db, user_id, data)
-            else:
-                # L'état complet voulu : les champs omis valent leur défaut, ils
-                # ne conservent pas ce que le serveur avait.
-                stock.update_copy(
-                    db,
-                    user_id,
-                    data.card_id,
-                    code,
-                    data.card_set_id,
-                    CardCopyUpdate(
-                        quantity_owned=data.quantity_owned,
-                        notes=data.notes,
-                    ),
-                )
-            return Touched(
-                SyncResourceKind.CARD_COPY,
-                card_id=data.card_id,
-                language_code=code,
-                card_set_id=data.card_set_id,
-            )
+            return _stock_upsert(db, user_id, data)
 
         case StockDeleteOperation(
-            card_id=card_id, language_code=language_code, card_set_id=card_set_id
+            card_id=card_id,
+            language_code=language_code,
+            card_set_id=card_set_id,
+            inventory=inventory,
         ):
             code = catalog.normalize_language_code(language_code)
-            stock.delete_copy(db, user_id, card_id, code, card_set_id)
+            inventory_id = _inventory_of(db, user_id, inventory)
+            stock.delete_copy(db, user_id, inventory_id, card_id, code, card_set_id)
             return Touched(
                 SyncResourceKind.CARD_COPY,
                 card_id=card_id,
                 language_code=code,
                 card_set_id=card_set_id,
+                inventory_id=inventory_id,
             )
 
         case DeckCreateOperation(client_ref=client_ref, data=data):
@@ -252,11 +242,112 @@ def _execute(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
             )
 
         case BundleDepositOperation(bundle_id=bundle_id, data=data):
-            stock.deposit_bundle(db, user_id, bundle_id, data)
+            inventory_id = _inventory_of(db, user_id, data.inventory)
+            stock.deposit_bundle(db, user_id, inventory_id, bundle_id, data)
             return Touched(
                 SyncResourceKind.BUNDLE,
                 bundle_id=bundle_id,
                 language_code=catalog.normalize_language_code(data.language_code),
+                inventory_id=inventory_id,
+            )
+
+    return _execute_inventory(db, user_id, operation)
+
+
+def _inventory_of(db: Session, user_id: int, ref: InventoryRef | None) -> int:
+    """Rangement désigné par l'opération, vérifié par compte. Une référence
+    absente vise « Non rangé » : c'est ce qui rejoue sans changement une
+    opération saisie avant le Lot 14 (A7)."""
+    return inventories.resolve_ref(db, user_id, ref, allow_client_ref=True)
+
+
+def _stock_upsert(db: Session, user_id: int, data: CardCopyCreate) -> Touched:
+    code = catalog.normalize_language_code(data.language_code)
+    inventory_id = _inventory_of(db, user_id, data.inventory)
+    if db.get(CardCopy, (user_id, inventory_id, data.card_id, code, data.card_set_id)):
+        # L'état complet voulu : les champs omis valent leur défaut, ils ne
+        # conservent pas ce que le serveur avait.
+        stock.update_copy(
+            db,
+            user_id,
+            inventory_id,
+            data.card_id,
+            code,
+            data.card_set_id,
+            CardCopyUpdate(quantity_owned=data.quantity_owned, notes=data.notes),
+        )
+    else:
+        stock.create_copy(db, user_id, inventory_id, data)
+    return Touched(
+        SyncResourceKind.CARD_COPY,
+        card_id=data.card_id,
+        language_code=code,
+        card_set_id=data.card_set_id,
+        inventory_id=inventory_id,
+    )
+
+
+def _execute_inventory(
+    db: Session, user_id: int, operation: AnySyncOperation
+) -> Touched:
+    """Les quatre types du Lot 14 : rangements et transfert (A5, A7).
+
+    Les services de la route en ligne sont appelés tels quels. Tout rangement
+    désigné se résout (et se vérifie par compte) avant la première écriture :
+    un rangement supprimé entre-temps rend `not_found`, sans rien laisser.
+    """
+    match operation:
+        case InventoryCreateOperation(client_ref=client_ref, data=data):
+            _check_ref_free(db, user_id, client_ref)
+            # Upsert par nom, comme `venue.create` : le rangement de même nom
+            # replié est repris, rien n'est écrit. « Non rangé » n'y entre pas.
+            existing = inventories.find_by_name(db, user_id, data.name)
+            if existing is None:
+                inventory_id = inventories.create_inventory(db, user_id, data).id
+            elif existing.kind is InventoryKind.UNSORTED:
+                raise inventories.reserved_name_error()
+            else:
+                inventory_id = existing.id
+            return Touched(SyncResourceKind.INVENTORY, inventory_id=inventory_id)
+
+        case InventoryUpdateOperation(inventory=ref, data=data):
+            inventory_id = _inventory_of(db, user_id, ref)
+            inventories.update_inventory(db, user_id, inventory_id, data)
+            return Touched(SyncResourceKind.INVENTORY, inventory_id=inventory_id)
+
+        case InventoryDeleteOperation(inventory=ref):
+            inventory_id = _inventory_of(db, user_id, ref)
+            inventories.delete_inventory(db, user_id, inventory_id)
+            return Touched(SyncResourceKind.INVENTORY, inventory_id=inventory_id)
+
+        case StockTransferOperation(data=data):
+            source_id = inventories.resolve_ref(
+                db, user_id, data.source, allow_client_ref=True, loc=("body", "source")
+            )
+            destination_id = inventories.resolve_ref(
+                db,
+                user_id,
+                data.destination,
+                allow_client_ref=True,
+                loc=("body", "destination"),
+            )
+            code = catalog.normalize_language_code(data.language_code)
+            stock.transfer(
+                db,
+                user_id,
+                source_id,
+                destination_id,
+                data.card_id,
+                code,
+                data.card_set_id,
+                data.quantity,
+            )
+            return Touched(
+                SyncResourceKind.CARD_COPY,
+                card_id=data.card_id,
+                language_code=code,
+                card_set_id=data.card_set_id,
+                inventory_id=destination_id,
             )
 
     return _execute_play(db, user_id, operation)
@@ -414,6 +505,7 @@ def _result(entry: SyncOperation, outcome: SyncOutcome) -> SyncOperationResult:
             venue_id=entry.venue_id,
             tournament_id=entry.tournament_id,
             game_id=entry.game_id,
+            inventory_id=entry.inventory_id,
         )
     error = None
     if entry.error_code is not None:
@@ -494,6 +586,7 @@ def _process(
         entry.venue_id = touched.venue_id
         entry.tournament_id = touched.tournament_id
         entry.game_id = touched.game_id
+        entry.inventory_id = touched.inventory_id
         outcome = SyncOutcome.APPLIED
 
     result = _result(entry, outcome)  # avant le commit, qui expire l'objet

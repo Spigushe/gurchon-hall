@@ -42,8 +42,14 @@ export interface CardRow {
   latestCardSetId: number;
 }
 
-/** Entrée de collection (miroir de `GET /stock`) : carte × langue × extension (Lot 4). */
+/**
+ * Entrée de collection (miroir de `GET /stock`) : rangement × carte × langue ×
+ * extension (Lot 4, puis Lot 14). Une même carte × langue × extension a une
+ * entrée par rangement qui en contient.
+ */
 export interface StockRow {
+  /** Rangement de l'entrée (Lot 14, version 10 de la base) : « Non rangé » compris. */
+  inventoryId: number;
   cardId: number;
   languageCode: string;
   cardSetId: number;
@@ -69,6 +75,12 @@ export interface DeckRow {
   /** Autorisation de proxy du deck (Lot 4) : ce n'est plus une propriété de l'entrée de collection. */
   proxyAllowed: boolean;
   archivedAt: string | null;
+  /**
+   * Rangement d'où le deck puise ses exemplaires réels (Lot 14, A3) : « Non
+   * rangé » pour tous les decks au Lot 14. Champ non indexé : une ligne sans lui
+   * (ou à `null`) se lit « Non rangé ».
+   */
+  inventoryId?: number | null;
   /**
    * Deck VDB dont ce deck est importé par son adresse (Lot 9, A6), nul sinon.
    * Champ non indexé, donc sans version Dexie : une ligne lue avant le lot ne
@@ -463,13 +475,59 @@ export const VTES_STORES_V7 = {
   reportVersions: "key, tournamentId",
 } as const;
 
+// --- Rangements (Lot 14) ----------------------------------------------------
+
+type InventoryKindName = Schemas["InventoryKind"];
+
+/** Rangement (miroir de `GET /inventaires`), privé au compte ; « Non rangé » en fait partie. */
+export interface InventoryRow {
+  id: number;
+  name: string;
+  /** `foldText(name)`, calculé à l'écriture, comme les autres miroirs. */
+  foldedName: string;
+  kind: InventoryKindName;
+  /** Nuls pour « Non rangé », seul à n'avoir ni pictogramme ni couleur. */
+  icon: Schemas["InventoryIcon"] | null;
+  color: Schemas["InventoryColor"] | null;
+  notes: string | null;
+  /** Compteurs du serveur ; la surcouche recalcule les siens (file comprise). */
+  entryCount: number;
+  copyCount: number;
+  deckCount: number;
+}
+
+/**
+ * Lot 14, premier cran (déclaré en version 9 de la base) : le miroir
+ * `inventories`, et suppression de `stock` dans sa forme du Lot 4.
+ *
+ * Même contrainte qu'au Lot 4 (`VTES_STORES_V2`) : IndexedDB ne change pas la
+ * clé primaire d'un magasin existant, et Dexie refuse de redéclarer `stock`
+ * avec une autre clé dans le même cran. Le magasin est donc supprimé ici, puis
+ * recréé au cran suivant (`VTES_STORES_V9`). Les magasins du cœur (file,
+ * opérations tranchées, correspondances) ne sont pas touchés : une file en
+ * attente survit à la montée.
+ */
+export const VTES_STORES_V8 = {
+  inventories: "id, foldedName",
+  stock: null,
+} as const;
+
+/**
+ * Lot 14, second cran (version 10) : `stock` recréé avec le rangement en tête de
+ * sa clé, comme la clé de `card_copy` côté serveur (A2).
+ */
+export const VTES_STORES_V9 = {
+  stock: "[inventoryId+cardId+languageCode+cardSetId], cardId, foldedName",
+} as const;
+
 export const DEFAULT_DB_NAME = "gurchon-hall-offline";
 
 export class VtesOfflineDb extends OfflineCoreDb {
   declare languages: Table<LanguageRow, string>;
   declare cards: Table<CardRow, number>;
   declare cardSets: Table<CardSetRow, number>;
-  declare stock: Table<StockRow, [number, string, number]>;
+  declare stock: Table<StockRow, [number, number, string, number]>;
+  declare inventories: Table<InventoryRow, number>;
   declare decks: Table<DeckRow, number>;
   declare deckCards: Table<DeckCardRow, [number, number, string, number]>;
   declare players: Table<PlayerRow, number>;
@@ -519,5 +577,20 @@ export class VtesOfflineDb extends OfflineCoreDb {
     // (`VTES_STORES_V7`). Ajout d'un magasin seulement ; `report` des
     // tournois arrive au rafraîchissement suivant.
     this.version(8).stores({ ...VTES_STORES_V7 });
+    // Version 9 (Lot 14, 1er cran) : le miroir `inventories`, et `stock` supprimé
+    // dans sa forme d'avant les rangements (cf. `VTES_STORES_V8`).
+    this.version(9).stores({ ...VTES_STORES_V8 });
+    // Version 10 (Lot 14, 2e cran) : `stock` recréé avec le rangement dans sa
+    // clé (`VTES_STORES_V9`). `decks` gagne `inventoryId` : comme à la version
+    // 4, on vide le miroir plutôt que de laisser des lignes incomplètes, le
+    // prochain rafraîchissement le recharge. La file (`outbox`), les opérations
+    // tranchées et les correspondances ne sont pas touchées : une file en
+    // attente se rejoue après la montée, ses `stock.*` sans rangement visant
+    // « Non rangé » comme sur le serveur.
+    this.version(10)
+      .stores({ ...VTES_STORES_V9 })
+      .upgrade(async (tx) => {
+        await tx.table("decks").clear();
+      });
   }
 }

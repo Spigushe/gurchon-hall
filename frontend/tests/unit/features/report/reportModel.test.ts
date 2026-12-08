@@ -119,6 +119,7 @@ const deck: LocalDeck = {
   proxyAllowed: true,
   archivedAt: null,
   vdbDeckId: null,
+  inventoryKey: "id:1",
   pending: false,
 };
 

@@ -24,7 +24,12 @@ from datetime import date, timedelta
 import pytest
 
 from app.services import decks, stock
-from tests.helpers import login_default_account, make_card, make_copy
+from tests.helpers import (
+    login_default_account,
+    make_card,
+    make_copy,
+    unsorted_inventory_id,
+)
 from tests.test_deck_legality_audit import DAY, LIBRARY, build, crypt, library
 from tests.test_sync_service import op, sync_batch
 
@@ -345,7 +350,11 @@ def test_a_proxy_consumes_no_owned_copy_through_the_queue(api, db, world):
             data={"proxy_allowed": True},
         ),
     )
-    assert stock.allocated_real(db, world.user_id, card.id, "EN", card_set_id) == 0
+    unsorted = unsorted_inventory_id(db, world.user_id)
+    assert (
+        stock.allocated_real(db, world.user_id, unsorted, card.id, "EN", card_set_id)
+        == 0
+    )
 
     result = sync_batch(
         api,
@@ -376,7 +385,11 @@ def test_a_proxy_consumes_no_owned_copy_through_the_queue(api, db, world):
     assert [r["outcome"] for r in result["results"]] == ["applied", "rejected"]
     assert "insuffisants" in result["results"][1]["error"]["message"]
     db.expire_all()
-    assert stock.allocated_real(db, world.user_id, card.id, "EN", card_set_id) == 4
+    unsorted = unsorted_inventory_id(db, world.user_id)
+    assert (
+        stock.allocated_real(db, world.user_id, unsorted, card.id, "EN", card_set_id)
+        == 4
+    )
 
 
 def test_a_stock_entry_used_by_a_deck_cannot_be_removed_through_the_queue(

@@ -38,8 +38,9 @@ cycle de vie (un jour, une purge des decks), et le couplerait au schéma métier
 alors que toute la mécanique doit pouvoir être portée telle quelle sur
 barrins-project (CLAUDE.md §1). Les colonnes `user_id`, `deck_id`, `card_id`,
 `language_code`, `card_set_id`, `bundle_id` et, depuis le Lot 7, `player_id`,
-`venue_id`, `tournament_id` et `game_id` sont donc des identifiants, pas des
-relations — `user_id` compris, par le même principe.
+`venue_id`, `tournament_id`, `game_id` et, depuis le Lot 14, `inventory_id`
+sont donc des identifiants, pas des relations — `user_id` compris, par le même
+principe.
 """
 
 from datetime import datetime
@@ -164,6 +165,11 @@ class SyncOperation(Base):
     venue_id: Mapped[int | None] = mapped_column()
     tournament_id: Mapped[int | None] = mapped_column()
     game_id: Mapped[int | None] = mapped_column()
+    # Lot 14 (A7, R20) : le rangement touché, sur le même patron. Posé par
+    # `inventory.*` (le rangement lui-même) et par les opérations de
+    # collection (`stock.*`, `bundle.deposit`) ; pour `stock.transfer`, c'est
+    # la destination. Nul pour toute opération journalisée avant R20.
+    inventory_id: Mapped[int | None] = mapped_column()
 
     # --- Horodatages (UTC) --------------------------------------------------
     recorded_at: Mapped[datetime] = mapped_column(UtcDateTime())

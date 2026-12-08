@@ -33,10 +33,11 @@ const deckCounts = new Map([
 ]);
 const lookups = { cards, deckCounts };
 
-const a = entry({ cardId: 1, cardName: "Alpha", category: "library", languageCode: "FR", quantityOwned: 5, notes: "z" });
-const b = entry({ cardId: 2, cardName: "Beta", category: "crypt", languageCode: "EN", quantityOwned: 2, notes: null });
-const c = entry({ cardId: 3, cardName: "Gamma", category: "crypt", languageCode: "ES", quantityOwned: 9, notes: "a" });
-const names = (sorted: LocalStockEntry[]) => sorted.map((e) => e.cardName);
+// `zones` (Lot 14, D1) : nombre de symboles de la ligne, que porte une ligne regroupée de la Collection.
+const a = { ...entry({ cardId: 1, cardName: "Alpha", category: "library", languageCode: "FR", quantityOwned: 5, notes: "z" }), zones: 2 };
+const b = { ...entry({ cardId: 2, cardName: "Beta", category: "crypt", languageCode: "EN", quantityOwned: 2, notes: null }), zones: 0 };
+const c = { ...entry({ cardId: 3, cardName: "Gamma", category: "crypt", languageCode: "ES", quantityOwned: 9, notes: "a" }), zones: 1 };
+const names = (sorted: Array<{ cardName: string | null }>) => sorted.map((e) => e.cardName);
 
 describe("tri de la collection (fonction pure partagée)", () => {
   // Entrée toujours [c, a, b] : les égalités (type) gardent cet ordre, dans les deux sens.
@@ -47,6 +48,7 @@ describe("tri de la collection (fonction pure partagée)", () => {
     ["capacity", ["Alpha", "Gamma", "Beta"], ["Beta", "Gamma", "Alpha"]], // -1, 4, 8
     ["language", ["Beta", "Gamma", "Alpha"], ["Alpha", "Gamma", "Beta"]], // EN, ES, FR
     ["quantity", ["Beta", "Alpha", "Gamma"], ["Gamma", "Alpha", "Beta"]], // 2, 5, 9
+    ["zones", ["Beta", "Gamma", "Alpha"], ["Alpha", "Gamma", "Beta"]], // 0, 1, 2 symboles
     ["decks", ["Gamma", "Beta", "Alpha"], ["Alpha", "Beta", "Gamma"]], // 0, 1, 3
     ["notes", ["Beta", "Gamma", "Alpha"], ["Alpha", "Gamma", "Beta"]], // "", "a", "z"
   ];
@@ -71,6 +73,7 @@ describe("tri de la collection (fonction pure partagée)", () => {
     expect(stockSortValue(b, "capacity", lookups)).toBe(8);
     expect(stockSortValue(entry({ cardId: 99 }), "decks", lookups)).toBe(0);
     expect(stockSortValue(b, "notes")).toBe("");
+    expect(stockSortValue(entry({}), "zones")).toBe(0); // une entrée de stock n'a pas de zones
   });
 
   it("égalités : l'ordre d'entrée est conservé (tri stable), dans les deux sens", () => {

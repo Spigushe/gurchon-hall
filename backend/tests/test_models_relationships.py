@@ -61,11 +61,24 @@ def test_deck_cards_and_deck_card_deck_are_mirrors(db, world):
     assert world.deck_card.deck is world.deck
 
 
-def test_card_copy_deck_allocations_and_deck_card_card_copy_are_mirrors(db, world):
-    assert world.copy_en.deck_allocations == [world.deck_card]
-    assert world.deck_card.card_copy is world.copy_en
-    # La copie FR n'est allouée à aucun deck.
-    assert world.copy_fr.deck_allocations == []
+def test_a_deck_line_matches_the_entry_of_the_inventory_its_deck_draws_from(
+    db, world
+):
+    """Lot 14 : les relations `CardCopy.deck_allocations` et `DeckCard.card_copy`
+    sont retirées. Une ligne de deck correspond à l'entrée de même carte,
+    langue et extension dans le rangement d'où puise son deck."""
+    assert not hasattr(CardCopy, "deck_allocations")
+    assert not hasattr(DeckCard, "card_copy")
+    line = world.deck_card
+    key = (
+        line.user_id,
+        line.deck.inventory_id,
+        line.card_id,
+        line.language_code,
+        line.card_set_id,
+    )
+    assert db.get(CardCopy, key) is world.copy_en
+    assert world.copy_fr.inventory_id == world.copy_en.inventory_id
 
 
 def test_game_participations_and_participation_game_are_mirrors(db, world):

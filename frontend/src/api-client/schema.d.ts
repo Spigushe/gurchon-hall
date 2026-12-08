@@ -294,7 +294,7 @@ export interface paths {
         put?: never;
         /**
          * Verser un produit dans la collection
-         * @description Ajoute le contenu du produit à la collection du compte, dans la langue indiquée et sous l'extension du produit. Le produit est partagé, le versement est privé. Les quantités s'additionnent à l'existant. Non idempotent : deux appels versent deux produits. 409 si le produit est sans contenu connu, ou si le total d'une entrée dépasserait le plafond (2147483647) : aucune entrée n'est alors modifiée.
+         * @description Ajoute le contenu du produit à la collection du compte, dans la langue indiquée, sous l'extension du produit et dans le rangement `inventory` (« Non rangé » s'il est omis, Lot 14). Le produit est partagé, le versement est privé. Les quantités s'additionnent à l'existant. Non idempotent : deux appels versent deux produits. 404 pour un rangement inconnu ou d'un autre compte, 422 pour une référence client de rangement (`/sync` seulement). 409 si le produit est sans contenu connu, ou si le total d'une entrée dépasserait le plafond (2147483647) : aucune entrée n'est alors modifiée.
          */
         post: operations["depositBundle"];
         delete?: never;
@@ -333,15 +333,35 @@ export interface paths {
         };
         /**
          * Liste la collection
-         * @description `q` cherche dans le nom anglais de la carte (sous-chaîne, sans tenir compte de la casse ni des accents).
+         * @description Les entrées de tous les rangements, chacune avec son `inventory_id` (une même carte × langue × extension a une entrée par rangement qui en contient) ; `inventory_id` restreint à un rangement. `q` cherche dans le nom anglais de la carte (sous-chaîne, sans tenir compte de la casse ni des accents).
          */
         get: operations["listStock"];
         put?: never;
         /**
-         * Déclare une carte dans une langue et une extension
-         * @description 404 si la carte, la langue ou l'extension est inconnue, ou si la carte n'a pas été imprimée dans cette extension. 409 si l'entrée existe déjà.
+         * Déclare une carte dans une langue, une extension et un rangement
+         * @description Rangement omis : « Non rangé ». 404 si la carte, la langue, l'extension ou le rangement est inconnu, ou si la carte n'a pas été imprimée dans cette extension. 409 si l'entrée existe déjà dans ce rangement. 422 pour une référence client de rangement (`/sync` seulement).
          */
         post: operations["createStockEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/transferts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transfère des exemplaires d'un rangement à un autre
+         * @description Un delta (A5) : `quantity` exemplaires quittent la source et arrivent dans la destination, entrée créée au besoin ; la source vidée est supprimée, sa note rapprochée de la destination. 404 pour un rangement ou une entrée source inconnus, 409 si la quantité dépasse ce qui est disponible à la source (les exemplaires joués dans un deck ne se transfèrent pas), 422 si source et destination sont le même rangement ou pour une référence client (`/sync` seulement, `stock.transfer`).
+         */
+        post: operations["transferStock"];
         delete?: never;
         options?: never;
         head?: never;
@@ -361,13 +381,65 @@ export interface paths {
         post?: never;
         /**
          * Retire une entrée de collection
-         * @description Refusé (409) tant qu'un deck vivant consomme des exemplaires réels de l'entrée. Une ligne de deck entièrement jouée en proxy n'en consomme aucun : elle ne retient pas l'entrée.
+         * @description Refusé (409) tant qu'un deck vivant qui puise dans ce rangement consomme des exemplaires réels de l'entrée. Une ligne de deck entièrement jouée en proxy n'en consomme aucun : elle ne retient pas l'entrée.
          */
         delete: operations["deleteStockEntry"];
         options?: never;
         head?: never;
-        /** Modifie une entrée de collection */
+        /**
+         * Modifie une entrée de collection
+         * @description 409 si `quantity_owned` descend sous ce que les decks qui puisent dans ce rangement en jouent.
+         */
         patch: operations["updateStockEntry"];
+        trace?: never;
+    };
+    "/inventaires": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Liste les rangements
+         * @description Tous les rangements du compte, « Non rangé » en tête, puis par genre (classeur, boîte, tiroir, autre) et par nom, casse et accents ignorés. `entry_count`, `copy_count` et `deck_count` sont calculés par le serveur.
+         */
+        get: operations["listInventories"];
+        put?: never;
+        /**
+         * Crée un rangement
+         * @description Pictogramme et couleur omis : ceux du genre, et `violet`. 409 si un rangement du compte porte déjà ce nom, casse et accents ignorés, « Non rangé » compris. 422 pour le genre réservé `unsorted`.
+         */
+        post: operations["createInventory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inventaires/{inventory_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lit un rangement */
+        get: operations["getInventory"];
+        put?: never;
+        post?: never;
+        /**
+         * Supprime un rangement et verse son contenu dans « Non rangé »
+         * @description Chaque entrée du rangement rejoint « Non rangé », quantités additionnées sous la même clé et notes rapprochées, puis le rangement est supprimé, en une transaction. Les decks qui y puisaient passent à « Non rangé » (Lot 15 ; au Lot 14, tous y puisent déjà). Rend ce qui a été versé. 409 pour « Non rangé ».
+         */
+        delete: operations["deleteInventory"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifie un rangement
+         * @description Modification partielle ; `notes` accepte `null` pour effacer. 409 si le nouveau nom est celui d'un autre rangement, casse et accents ignorés, et pour « Non rangé » dès qu'un autre champ que `notes` est fourni.
+         */
+        patch: operations["updateInventory"];
         trace?: never;
     };
     "/decks": {
@@ -759,7 +831,7 @@ export interface paths {
         put?: never;
         /**
          * Rejoue un lot d'écritures faites hors ligne
-         * @description Rejoue la file d'attente du client : un lot ordonné d'opérations, chacune portant sa clé d'idempotence (`operation_id`). Le lot ne bascule jamais en bloc — chaque opération reçoit son verdict (`applied`, `replayed`, `rejected`) dans l'ordre de la requête, et un refus n'interrompt pas les suivantes. Rejouer une clé déjà tranchée rend le verdict mémorisé sans rien réappliquer ; c'est ce qui rend le versement d'un produit (`bundle.deposit`) sûr au rejeu, là où `POST /bundles/{bundle_id}/stock` additionne à chaque appel. Un deck, un joueur, un lieu, un tournoi ou une partie créé hors ligne se désigne par la référence client de sa création, le serveur restant seul à attribuer identifiant (et discriminant pour un deck). Clés d'idempotence et références client sont propres au compte de la session : celles d'un autre compte n'existent pas. Ni 404 ni 409 ne sortent de cette route : un refus est un verdict dans le corps de la réponse 200. Un 401 (session absente ou expirée, vérifiée avant le lot) et un 503 transitoire (une écriture concurrente tient la base) disent la même chose : rien n'a été appliqué, et le lot se renvoie à l'identique, après reconnexion pour le premier.
+         * @description Rejoue la file d'attente du client : un lot ordonné d'opérations, chacune portant sa clé d'idempotence (`operation_id`). Le lot ne bascule jamais en bloc — chaque opération reçoit son verdict (`applied`, `replayed`, `rejected`) dans l'ordre de la requête, et un refus n'interrompt pas les suivantes. Rejouer une clé déjà tranchée rend le verdict mémorisé sans rien réappliquer ; c'est ce qui rend le versement d'un produit (`bundle.deposit`) sûr au rejeu, là où `POST /bundles/{bundle_id}/stock` additionne à chaque appel. Un deck, un joueur, un lieu, un tournoi, une partie ou un rangement créé hors ligne se désigne par la référence client de sa création, le serveur restant seul à attribuer identifiant (et discriminant pour un deck). Clés d'idempotence et références client sont propres au compte de la session : celles d'un autre compte n'existent pas. Ni 404 ni 409 ne sortent de cette route : un refus est un verdict dans le corps de la réponse 200. Un 401 (session absente ou expirée, vérifiée avant le lot) et un 503 transitoire (une écriture concurrente tient la base) disent la même chose : rien n'a été appliqué, et le lot se renvoie à l'identique, après reconnexion pour le premier.
          */
         post: operations["syncOperations"];
         delete?: never;
@@ -995,10 +1067,10 @@ export interface components {
         AccountExport: {
             /**
              * Format Version
-             * @description Version de la forme du fichier ; change si un champ est retiré ou renommé, pas quand un champ s'ajoute. 2 depuis l'ajout des liens publics (`shares`), 3 depuis celui des comptes-rendus (`tournament_reports`) ; les formes antérieures restent décrites, sans ces champs.
+             * @description Version de la forme du fichier ; change si un champ est retiré ou renommé, pas quand un champ s'ajoute. 2 depuis l'ajout des liens publics (`shares`), 3 depuis celui des comptes-rendus (`tournament_reports`), 4 depuis les rangements (`inventories`, `collection[].inventory`) ; les formes antérieures restent décrites, sans ces champs.
              * @enum {integer}
              */
-            format_version: 1 | 2 | 3;
+            format_version: 1 | 2 | 3 | 4;
             /**
              * Exported At
              * Format: date-time
@@ -1011,6 +1083,11 @@ export interface components {
              */
             schema_revision: string;
             account: components["schemas"]["ExportedAccount"];
+            /**
+             * Inventories
+             * @default []
+             */
+            inventories: components["schemas"]["ExportedInventory"][];
             /**
              * Collection
              * @default []
@@ -1116,6 +1193,8 @@ export interface components {
              * @default 1
              */
             count?: number;
+            /** @description Rangement visé (Lot 14), par identifiant, ou par référence client par `/sync` seulement (422 en ligne). Omis : « Non rangé ». */
+            inventory?: components["schemas"]["InventoryRef"] | null;
         };
         /**
          * BundleDepositOperation
@@ -1201,12 +1280,20 @@ export interface components {
             quantity_owned?: number;
             /** Notes */
             notes?: string | null;
+            /** @description Rangement visé (Lot 14), par identifiant, ou par référence client par `/sync` seulement (422 en ligne). Omis : « Non rangé ». */
+            inventory?: components["schemas"]["InventoryRef"] | null;
         };
         /**
          * CardCopyRead
-         * @description Exemplaires possédés d'une carte, dans une langue, pour une impression.
+         * @description Exemplaires possédés d'une carte, dans une langue, pour une impression,
+         *     dans un rangement.
          */
         CardCopyRead: {
+            /**
+             * Inventory Id
+             * @description Rangement de l'entrée (Lot 14, `GET /inventaires`). Une même carte × langue × extension a une entrée par rangement qui en contient.
+             */
+            inventory_id: number;
             /** Card Id */
             card_id: number;
             /** Language Code */
@@ -1229,9 +1316,11 @@ export interface components {
          * CardCopyUpdate
          * @description Modification d'une entrée de collection.
          *
-         *     La carte, la langue et l'extension forment la clé : elles ne se modifient
-         *     pas, on crée une autre entrée. `quantity_owned` est facultatif mais non nullable
-         *     (colonne NOT NULL) ; `notes`, lui, accepte `null` pour effacer la note.
+         *     Le rangement, la carte, la langue et l'extension forment la clé : ils ne se
+         *     modifient pas, on crée une autre entrée (ou on transfère des exemplaires
+         *     d'un rangement à l'autre, `POST /stock/transferts`). `quantity_owned` est
+         *     facultatif mais non nullable (colonne NOT NULL) ; `notes`, lui, accepte
+         *     `null` pour effacer la note.
          *     L'autorisation de proxy n'est plus ici : elle appartient au deck.
          */
         CardCopyUpdate: {
@@ -2012,6 +2101,11 @@ export interface components {
              */
             vdb_deck_id: string | null;
             /**
+             * Inventory Id
+             * @description Rangement d'où le deck puise ses exemplaires réels (Lot 14), nul pour un deck supprimé. Toujours « Non rangé » au Lot 14 ; il se choisit au Lot 15 et ne s'écrit pas encore.
+             */
+            inventory_id: number | null;
+            /**
              * Created At
              * Format: date-time
              */
@@ -2141,6 +2235,11 @@ export interface components {
              * @description Deck VDB dont ce deck a été importé par son adresse (Lot 9), nul sinon. Posé à la création, jamais modifié : il permet de mettre le deck à jour depuis VDB. Identifiant d'un deck VDB, celui de son adresse `https://vdb.im/decks/<id>` (neuf caractères pour un deck d'utilisateur, un nombre pour un deck de la TWDA, `extension:précon` pour un précon). Lettres, chiffres, `:`, `-` et `_`, 64 caractères au plus.
              */
             vdb_deck_id: string | null;
+            /**
+             * Inventory Id
+             * @description Rangement d'où le deck puise ses exemplaires réels (Lot 14), nul pour un deck supprimé. Toujours « Non rangé » au Lot 14 ; il se choisit au Lot 15 et ne s'écrit pas encore.
+             */
+            inventory_id: number | null;
             /**
              * Created At
              * Format: date-time
@@ -2501,9 +2600,14 @@ export interface components {
         };
         /**
          * ExportedCollectionEntry
-         * @description Une entrée de collection : carte × langue × extension.
+         * @description Une entrée de collection : rangement × carte × langue × extension.
          */
         ExportedCollectionEntry: {
+            /**
+             * Inventory
+             * @description Nom du rangement de l'entrée (Lot 14, forme 4), unique par compte : il désigne un élément d'`inventories`.
+             */
+            inventory: string;
             /**
              * Vekn Id
              * @description Identifiant VEKN de la carte, stable d'une base à l'autre.
@@ -2740,6 +2844,24 @@ export interface components {
              * @default []
              */
             participations: components["schemas"]["ExportedParticipation"][];
+        };
+        /**
+         * ExportedInventory
+         * @description Un rangement de la collection (Lot 14), « Non rangé » compris.
+         */
+        ExportedInventory: {
+            /** Name */
+            name: string;
+            kind: components["schemas"]["InventoryKind"];
+            icon: components["schemas"]["InventoryIcon"] | null;
+            color: components["schemas"]["InventoryColor"] | null;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * ExportedParticipation
@@ -3217,6 +3339,275 @@ export interface components {
          * @enum {string}
          */
         HealthStatus: "ok";
+        /**
+         * InventoryColor
+         * @description Couleur du pictogramme d'un rangement (Lot 14, P2, liste arrêtée à A1).
+         *
+         *     Le thème Nocturne (`docs/design/nocturne/`) n'a qu'un accent et une rampe
+         *     neutre : il n'offre pas de teintes à choisir. La liste fixe donc dix noms de
+         *     teinte, dont deux reprennent le thème (`neutral` pour `color-neutral-300`,
+         *     `violet` pour la rampe de l'accent) ; les huit autres deviennent des tokens
+         *     du design system à l'étape D1 (`--color-inventory-<nom>`), un trait de
+         *     pictogramme lisible sur `color-bg` et `color-surface` (4,5:1 au moins),
+         *     jamais un aplat. Le contrat ne porte que le nom ; la valeur vit côté
+         *     client, si bien qu'un rangement s'affiche pareil partout.
+         * @enum {string}
+         */
+        InventoryColor: "neutral" | "violet" | "blue" | "cyan" | "green" | "yellow" | "orange" | "red" | "pink" | "brown";
+        /**
+         * InventoryCreate
+         * @description Création d'un rangement.
+         *
+         *     Le nom est rogné ; il doit être libre dans le compte, casse et accents
+         *     ignorés (409 sinon), « Non rangé » compris. Un pictogramme ou une couleur
+         *     omis reçoivent ceux du genre (`notebook`, `package`, `dresser`, `cube`) et
+         *     `violet`.
+         */
+        InventoryCreate: {
+            /** Name */
+            name: string;
+            /** @description Genre du rangement : `binder` (classeur), `box` (boîte), `drawer` (tiroir) ou `other`. `unsorted` est réservé à « Non rangé », le rangement de toute carte sans rangement, et ne se choisit pas (422). Le genre propose le pictogramme par défaut et l'ordre d'affichage. */
+            kind: components["schemas"]["InventoryKind"];
+            /** @description Pictogramme, parmi les trente-deux de la bibliothèque d'icônes de l'application (nom Phosphor en `snake_case`). Omis ou nul : celui du genre. */
+            icon?: components["schemas"]["InventoryIcon"] | null;
+            /** @description Couleur du pictogramme, parmi dix teintes ; la valeur affichée vit côté client. Omise ou nulle : `violet`. */
+            color?: components["schemas"]["InventoryColor"] | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * InventoryCreateOperation
+         * @description Crée un rangement saisi hors ligne.
+         *
+         *     Upsert par nom, comme `player.create` et `venue.create` (P5 du Lot 7) : si
+         *     le compte a déjà un rangement de ce nom (casse et accents ignorés),
+         *     l'opération est appliquée sans rien écrire et la référence client est liée
+         *     au rangement existant. Un nom qui est celui de « Non rangé » est refusé
+         *     (`conflict`) plutôt que lié : la référence d'un classeur ne doit pas
+         *     désigner le rangement réservé.
+         */
+        InventoryCreateOperation: {
+            /**
+             * Operation Id
+             * Format: uuid
+             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             */
+            operation_id: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             */
+            recorded_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "inventory.create";
+            /**
+             * Client Ref
+             * @description Référence de la ressource côté client, unique et jamais réutilisée (UUID attendu). Les opérations suivantes s'en servent pour la désigner, dans ce lot comme dans les suivants.
+             */
+            client_ref: string;
+            data: components["schemas"]["InventoryCreate"];
+        };
+        /**
+         * InventoryDeleteOperation
+         * @description Supprime un rangement et verse son contenu dans « Non rangé » (P6), en
+         *     une seule opération, comme `DELETE /inventaires/{id}`. Refusée (`conflict`)
+         *     pour « Non rangé ».
+         */
+        InventoryDeleteOperation: {
+            /**
+             * Operation Id
+             * Format: uuid
+             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             */
+            operation_id: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             */
+            recorded_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "inventory.delete";
+            inventory: components["schemas"]["InventoryRef"];
+        };
+        /**
+         * InventoryDeleteResult
+         * @description Ce que la suppression d'un rangement a versé dans « Non rangé » (P6).
+         *
+         *     Chaque entrée du rangement supprimé est versée dans « Non rangé » : ajoutée
+         *     à l'entrée de même clé si elle existe (quantités additionnées, notes
+         *     rapprochées), créée sinon. Les deux nombres disent ce qui est parti, pour
+         *     que le client le confirme sans relire toute la collection.
+         */
+        InventoryDeleteResult: {
+            /**
+             * Unsorted Inventory Id
+             * @description Le « Non rangé » du compte, qui a reçu le contenu.
+             */
+            unsorted_inventory_id: number;
+            /**
+             * Moved Entries
+             * @description Entrées versées dans « Non rangé ».
+             */
+            moved_entries: number;
+            /**
+             * Moved Copies
+             * @description Exemplaires versés dans « Non rangé ».
+             */
+            moved_copies: number;
+        };
+        /**
+         * InventoryIcon
+         * @description Pictogramme d'un rangement (Lot 14, P2, liste arrêtée à A1).
+         *
+         *     Trente-deux pictogrammes de la bibliothèque d'icônes du client,
+         *     `@phosphor-icons/react` (2.1.10) : chaque valeur est le nom d'un composant
+         *     Phosphor en `snake_case` (`treasure_chest` pour `TreasureChestIcon`), et le
+         *     client fait la correspondance. Une liste fermée plutôt qu'un nom libre : le
+         *     rendu est le même sur tous les appareils, hors ligne compris, puisque les
+         *     icônes sont dans le paquet de l'application.
+         *
+         *     Deux pictogrammes de l'application en sont exclus exprès : `Stack`, qui
+         *     désigne la Collection dans la barre d'onglets, et `Cards`, qui désigne les
+         *     decks et que la Collection affiche pour un deck vu comme une zone calculée
+         *     (P4) ; un rangement ne doit pas se confondre avec eux. Ajouter une valeur
+         *     demande une révision (CHECK nommé), c'est le prix d'une liste fermée.
+         *
+         *     Quatre groupes, dans l'ordre de la grille de choix : contenants, lieux,
+         *     échanges, marques.
+         * @enum {string}
+         */
+        InventoryIcon: "notebook" | "books" | "book_open" | "folder" | "archive" | "package" | "cube" | "tray" | "dresser" | "lockers" | "toolbox" | "treasure_chest" | "vault" | "briefcase" | "suitcase" | "backpack" | "house" | "desk" | "storefront" | "handshake" | "tag" | "gift" | "star" | "heart" | "crown" | "trophy" | "sword" | "shield" | "skull" | "drop" | "moon" | "flame";
+        /**
+         * InventoryKind
+         * @description Genre d'un rangement de la collection (Lot 14, P2 et A1).
+         *
+         *     `UNSORTED` est le rangement réservé « Non rangé », un par compte, créé avec
+         *     le compte et par la révision R20 : il reçoit toute carte sans rangement et
+         *     ne se choisit pas. Les quatre autres genres sont ceux que l'utilisateur
+         *     donne à ses rangements ; le genre propose le pictogramme par défaut
+         *     (`app.models.inventory.DEFAULT_ICON_BY_KIND`) et l'ordre d'affichage, dans
+         *     l'ordre de cette énumération.
+         * @enum {string}
+         */
+        InventoryKind: "unsorted" | "binder" | "box" | "drawer" | "other";
+        /**
+         * InventoryRead
+         * @description Un rangement, avec ses compteurs calculés par le serveur.
+         */
+        InventoryRead: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            kind: components["schemas"]["InventoryKind"];
+            /** @description Nul pour « Non rangé », seul à n'en pas avoir. */
+            icon: components["schemas"]["InventoryIcon"] | null;
+            /** @description Nulle pour « Non rangé ». */
+            color: components["schemas"]["InventoryColor"] | null;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Entry Count
+             * @description Entrées de collection (carte × langue × extension) rangées ici.
+             */
+            entry_count: number;
+            /**
+             * Copy Count
+             * @description Exemplaires possédés rangés ici (somme de `quantity_owned`).
+             */
+            copy_count: number;
+            /**
+             * Deck Count
+             * @description Decks non supprimés, archivés compris, qui puisent dans ce rangement.
+             */
+            deck_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * InventoryRef
+         * @description Désignation d'un rangement : identifiant serveur ou référence client
+         *     (Lot 14, A6 et A7).
+         *
+         *     Facultative partout où elle apparaît (`CardCopyCreate.inventory`,
+         *     `BundleDeposit.inventory`, `StockDeleteOperation.inventory`) : omise, elle
+         *     vaut « Non rangé », le rangement réservé du compte, là où toute la
+         *     collection se trouvait avant le Lot 14. C'est ce qui garde une opération
+         *     saisie avant le lot rejouable telle quelle. La référence client désigne un
+         *     rangement créé hors ligne (`inventory.create`) ; une route en ligne la
+         *     refuse (422), comme les autres références.
+         */
+        InventoryRef: {
+            /** Inventory Id */
+            inventory_id?: number | null;
+            /**
+             * Client Ref
+             * @description Référence donnée par le client à la ressource lors de sa création hors ligne. Résolue par le serveur, dans ce lot ou dans un lot antérieur.
+             */
+            client_ref?: string | null;
+        };
+        /**
+         * InventoryUpdate
+         * @description Modification partielle d'un rangement.
+         *
+         *     `name`, `kind`, `icon` et `color` sont facultatifs mais non nullables ;
+         *     `notes` accepte `null` pour effacer. Sur « Non rangé », seules les notes se
+         *     modifient : tout autre champ fourni est refusé (409, service).
+         */
+        InventoryUpdate: {
+            /** Name */
+            name?: string;
+            /** @description Genre du rangement : `binder` (classeur), `box` (boîte), `drawer` (tiroir) ou `other`. `unsorted` est réservé à « Non rangé », le rangement de toute carte sans rangement, et ne se choisit pas (422). Le genre propose le pictogramme par défaut et l'ordre d'affichage. */
+            kind?: components["schemas"]["InventoryKind"];
+            /** @description Pictogramme, parmi les trente-deux de la bibliothèque d'icônes de l'application (nom Phosphor en `snake_case`). */
+            icon?: components["schemas"]["InventoryIcon"];
+            /** @description Couleur du pictogramme, parmi dix teintes ; la valeur affichée vit côté client. */
+            color?: components["schemas"]["InventoryColor"];
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * InventoryUpdateOperation
+         * @description Modifie un rangement (cf. `PATCH /inventaires/{id}`) ; sur « Non rangé »,
+         *     seules les notes.
+         */
+        InventoryUpdateOperation: {
+            /**
+             * Operation Id
+             * Format: uuid
+             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             */
+            operation_id: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             */
+            recorded_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "inventory.update";
+            inventory: components["schemas"]["InventoryRef"];
+            data: components["schemas"]["InventoryUpdate"];
+        };
         /**
          * LanguageCreate
          * @description Ajout d'une langue.
@@ -3989,7 +4380,9 @@ export interface components {
          * @description Retire une entrée de collection.
          *
          *     Refusée (`conflict`) tant qu'un deck vivant l'utilise, comme
-         *     `DELETE /stock/{card_id}/{language_code}/{card_set_id}`.
+         *     `DELETE /stock/{card_id}/{language_code}/{card_set_id}`. Depuis le Lot 14,
+         *     l'entrée est celle du rangement `inventory`, « Non rangé » s'il est omis :
+         *     une opération saisie avant le lot se rejoue là où elle aurait porté.
          */
         StockDeleteOperation: {
             /**
@@ -4018,6 +4411,78 @@ export interface components {
              * @description Extension de l'impression (`GET /extensions`). Le couple carte × extension doit être une impression du catalogue (`CardRead.card_set_ids`), sinon 404.
              */
             card_set_id: number;
+            /** @description Rangement visé (Lot 14), par identifiant, ou par référence client par `/sync` seulement (422 en ligne). Omis : « Non rangé ». */
+            inventory?: components["schemas"]["InventoryRef"] | null;
+        };
+        /**
+         * StockTransfer
+         * @description Transfert d'exemplaires d'un rangement à un autre (Lot 14, A5).
+         *
+         *     Un **delta**, comme le versement d'un produit, et non un état : `quantity`
+         *     exemplaires de la carte × langue × extension quittent `source` et arrivent
+         *     dans `destination`. L'entrée de destination est créée au besoin ; celle de
+         *     la source, vidée, est supprimée et sa note rapprochée de la destination
+         *     (P5). 409 si `quantity` dépasse ce qui est disponible à la source (une
+         *     carte jouée dans un deck ne se transfère pas) ; 422 si source et
+         *     destination désignent le même rangement.
+         */
+        StockTransfer: {
+            /** @description Rangement d'où partent les exemplaires. */
+            source: components["schemas"]["InventoryRef"];
+            /** @description Rangement où ils arrivent, entrée créée au besoin. */
+            destination: components["schemas"]["InventoryRef"];
+            /** Card Id */
+            card_id: number;
+            /** Language Code */
+            language_code: string;
+            /**
+             * Card Set Id
+             * @description Extension de l'impression (`GET /extensions`). Le couple carte × extension doit être une impression du catalogue (`CardRead.card_set_ids`), sinon 404.
+             */
+            card_set_id: number;
+            /**
+             * Quantity
+             * @description Exemplaires transférés.
+             */
+            quantity: number;
+        };
+        /**
+         * StockTransferOperation
+         * @description Transfère des exemplaires d'un rangement à un autre (A5).
+         *
+         *     Un delta, comme `bundle.deposit` : la clé d'idempotence empêche de le
+         *     compter deux fois au rejeu. Refusée (`conflict`) si la quantité dépasse le
+         *     disponible à la source, (`not_found`) si un rangement a été supprimé
+         *     entre-temps par un autre appareil.
+         */
+        StockTransferOperation: {
+            /**
+             * Operation Id
+             * Format: uuid
+             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             */
+            operation_id: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             */
+            recorded_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stock.transfer";
+            data: components["schemas"]["StockTransfer"];
+        };
+        /**
+         * StockTransferResult
+         * @description Les deux entrées après un transfert.
+         */
+        StockTransferResult: {
+            /** @description L'entrée d'origine, nulle si le transfert l'a vidée (supprimée). */
+            source: components["schemas"]["CardCopyRead"] | null;
+            destination: components["schemas"]["CardCopyRead"];
         };
         /**
          * StockUpsertOperation
@@ -4095,7 +4560,7 @@ export interface components {
             outcome: components["schemas"]["SyncOutcome"];
             /**
              * Client Ref
-             * @description Référence client de l'opération, renvoyée telle quelle. Avec l'identifiant du genre de la ressource créée (`resource.deck_id`, `player_id`, `venue_id`, `tournament_id` ou `game_id`), c'est la correspondance que le client doit enregistrer pour ses prochaines requêtes.
+             * @description Référence client de l'opération, renvoyée telle quelle. Avec l'identifiant du genre de la ressource créée (`resource.deck_id`, `player_id`, `venue_id`, `tournament_id`, `game_id` ou `inventory_id`), c'est la correspondance que le client doit enregistrer pour ses prochaines requêtes.
              */
             client_ref: string | null;
             /** @description Ressource touchée ; nul si l'opération a été refusée. */
@@ -4137,7 +4602,7 @@ export interface components {
          *       `archived`, exactement comme `PATCH /decks/{id}`.
          * @enum {string}
          */
-        SyncOperationType: "stock.upsert" | "stock.delete" | "deck.create" | "deck.update" | "deck.delete" | "deck_card.upsert" | "deck_card.delete" | "bundle.deposit" | "player.create" | "player.update" | "player.delete" | "venue.create" | "venue.update" | "venue.delete" | "tournament.create" | "tournament.update" | "tournament.delete" | "game.create" | "game.update" | "game.delete";
+        SyncOperationType: "stock.upsert" | "stock.delete" | "deck.create" | "deck.update" | "deck.delete" | "deck_card.upsert" | "deck_card.delete" | "bundle.deposit" | "player.create" | "player.update" | "player.delete" | "venue.create" | "venue.update" | "venue.delete" | "tournament.create" | "tournament.update" | "tournament.delete" | "game.create" | "game.update" | "game.delete" | "inventory.create" | "inventory.update" | "inventory.delete" | "stock.transfer";
         /**
          * SyncOutcome
          * @description Issue d'une opération, du point de vue du client.
@@ -4158,14 +4623,14 @@ export interface components {
              * Operations
              * @description Opérations à appliquer dans l'ordre donné. L'ordre compte : une carte ne s'ajoute qu'à un deck déjà créé.
              */
-            operations: (components["schemas"]["StockUpsertOperation"] | components["schemas"]["StockDeleteOperation"] | components["schemas"]["DeckCreateOperation"] | components["schemas"]["DeckUpdateOperation"] | components["schemas"]["DeckDeleteOperation"] | components["schemas"]["DeckCardUpsertOperation"] | components["schemas"]["DeckCardDeleteOperation"] | components["schemas"]["BundleDepositOperation"] | components["schemas"]["PlayerCreateOperation"] | components["schemas"]["PlayerUpdateOperation"] | components["schemas"]["PlayerDeleteOperation"] | components["schemas"]["VenueCreateOperation"] | components["schemas"]["VenueUpdateOperation"] | components["schemas"]["VenueDeleteOperation"] | components["schemas"]["TournamentCreateOperation"] | components["schemas"]["TournamentUpdateOperation"] | components["schemas"]["TournamentDeleteOperation"] | components["schemas"]["GameCreateOperation"] | components["schemas"]["GameUpdateOperation"] | components["schemas"]["GameDeleteOperation"])[];
+            operations: (components["schemas"]["StockUpsertOperation"] | components["schemas"]["StockDeleteOperation"] | components["schemas"]["DeckCreateOperation"] | components["schemas"]["DeckUpdateOperation"] | components["schemas"]["DeckDeleteOperation"] | components["schemas"]["DeckCardUpsertOperation"] | components["schemas"]["DeckCardDeleteOperation"] | components["schemas"]["BundleDepositOperation"] | components["schemas"]["PlayerCreateOperation"] | components["schemas"]["PlayerUpdateOperation"] | components["schemas"]["PlayerDeleteOperation"] | components["schemas"]["VenueCreateOperation"] | components["schemas"]["VenueUpdateOperation"] | components["schemas"]["VenueDeleteOperation"] | components["schemas"]["TournamentCreateOperation"] | components["schemas"]["TournamentUpdateOperation"] | components["schemas"]["TournamentDeleteOperation"] | components["schemas"]["GameCreateOperation"] | components["schemas"]["GameUpdateOperation"] | components["schemas"]["GameDeleteOperation"] | components["schemas"]["InventoryCreateOperation"] | components["schemas"]["InventoryUpdateOperation"] | components["schemas"]["InventoryDeleteOperation"] | components["schemas"]["StockTransferOperation"])[];
         };
         /**
          * SyncResourceKind
          * @description Nature de la ressource touchée par une opération de synchronisation.
          * @enum {string}
          */
-        SyncResourceKind: "card_copy" | "deck" | "deck_card" | "bundle" | "player" | "venue" | "tournament" | "game";
+        SyncResourceKind: "card_copy" | "deck" | "deck_card" | "bundle" | "player" | "venue" | "tournament" | "game" | "inventory";
         /**
          * SyncResourceRef
          * @description Identité de la ressource touchée par une opération.
@@ -4213,6 +4678,11 @@ export interface components {
              * @description `game.*` (Lot 7).
              */
             game_id: number | null;
+            /**
+             * Inventory Id
+             * @description Rangement touché (Lot 14) : le rangement lui-même pour `inventory.*`, celui de l'entrée pour `stock.*` et `bundle.deposit`, la destination pour `stock.transfer`. Nul pour une opération journalisée avant le Lot 14.
+             */
+            inventory_id: number | null;
         };
         /**
          * SyncResult
@@ -5848,6 +6318,8 @@ export interface operations {
                 q?: string | null;
                 limit?: number;
                 offset?: number;
+                /** @description Restreint la liste à un rangement (Lot 14) ; omis, tous les rangements. 404 pour un rangement inconnu ou d'un autre compte. */
+                inventory_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -5953,9 +6425,81 @@ export interface operations {
             };
         };
     };
-    getStockEntry: {
+    transferStock: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockTransfer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockTransferResult"];
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getStockEntry: {
+        parameters: {
+            query?: {
+                /** @description Rangement de l'entrée (Lot 14, `GET /inventaires`). Omis : « Non rangé », où se trouvait toute la collection avant le lot. 404 pour un rangement inconnu ou d'un autre compte. */
+                inventory_id?: number | null;
+            };
             header?: never;
             path: {
                 card_id: number;
@@ -6006,7 +6550,10 @@ export interface operations {
     };
     deleteStockEntry: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Rangement de l'entrée (Lot 14, `GET /inventaires`). Omis : « Non rangé », où se trouvait toute la collection avant le lot. 404 pour un rangement inconnu ou d'un autre compte. */
+                inventory_id?: number | null;
+            };
             header?: never;
             path: {
                 card_id: number;
@@ -6073,7 +6620,10 @@ export interface operations {
     };
     updateStockEntry: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Rangement de l'entrée (Lot 14, `GET /inventaires`). Omis : « Non rangé », où se trouvait toute la collection avant le lot. 404 pour un rangement inconnu ou d'un autre compte. */
+                inventory_id?: number | null;
+            };
             header?: never;
             path: {
                 card_id: number;
@@ -6095,6 +6645,282 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CardCopyRead"];
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listInventories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryRead"][];
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createInventory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventoryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryRead"];
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getInventory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inventory_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryRead"];
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteInventory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inventory_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryDeleteResult"];
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateInventory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inventory_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryRead"];
                 };
             };
             /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
