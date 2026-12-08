@@ -130,7 +130,12 @@ describe.each([
   it("n'écrit que le bloc modifié, dans son rangement ; « Non rangé » s'omet", async () => {
     const app = await openLine(width);
     const before = (await queued(app)).length;
-    // Une note seule : l'entrée garde sa quantité.
+    // Une note seule : l'entrée garde sa quantité. Sans note, le champ est replié derrière un bouton.
+    expect(within(blockOf("Échanges")).queryByLabelText("Notes")).not.toBeInTheDocument();
+    const toggle = within(blockOf("Échanges")).getByTestId("stock-notes-toggle");
+    expect(toggle).toHaveTextContent("Ajouter une note");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
     fireEvent.change(within(blockOf("Échanges")).getByLabelText("Notes"), { target: { value: "foil" } });
     fireEvent.click(screen.getByTestId("stock-form-submit"));
     await waitFor(() => expect(screen.queryByTestId("stock-form")).not.toBeInTheDocument());
@@ -385,6 +390,29 @@ describe("détail des symboles (recette R2)", () => {
     fireEvent.click(toggle());
     fireEvent.keyDown(document, { key: "Escape" });
     expect(zones()).toHaveAttribute("data-open", "false");
+  });
+});
+
+describe("notes d'une entrée, repliées (recette du 2026-12-08)", () => {
+  it("une note écrite s'affiche d'emblée et se replie ; un champ vide attend « Ajouter une note »", async () => {
+    setViewportWidth(1440);
+    const app = await renderApp({ online: false, hash: "#/collection", catalog: true });
+    const { binder } = await seedInventories(app);
+    await app.runtime.actions.saveStock({ cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: 1, notes: "foil" });
+    await app.runtime.actions.saveStock({ cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: 2, inventory: binder.key });
+    await waitFor(() => expect(within(rowOf("1")).getAllByTestId("stock-entry-zone-symbol")).toHaveLength(1));
+    fireEvent.click(within(rowOf("1")).getByRole("button", { name: /Modifier/ }));
+    await screen.findByTestId("stock-form");
+
+    const unsorted = within(totalBlock());
+    expect(unsorted.getByLabelText("Notes")).toHaveValue("foil");
+    fireEvent.click(unsorted.getByTestId("stock-notes-toggle"));
+    expect(unsorted.queryByLabelText("Notes")).not.toBeInTheDocument();
+    expect(unsorted.getByTestId("stock-notes-toggle")).toHaveTextContent("Afficher la note");
+
+    const binderBlock = within(blockOf("Échanges"));
+    expect(binderBlock.queryByLabelText("Notes")).not.toBeInTheDocument();
+    expect(binderBlock.getByTestId("stock-notes-toggle")).toHaveTextContent("Ajouter une note");
   });
 });
 

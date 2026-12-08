@@ -17,6 +17,7 @@ import {
   type StockInput,
 } from "../../offline/vtes";
 import { ChosenCardImage } from "../catalog/ChosenCardImage";
+import { NotesField } from "./NotesField";
 import { MobileTitle, SheetActions, SheetHeading } from "./StockFormParts";
 import { StockTransferForm } from "./StockTransferForm";
 import {
@@ -102,7 +103,6 @@ function BlockEditor({
   moveDisabled: string | null;
   pending: boolean;
 }) {
-  const id = useId();
   const [confirming, setConfirming] = useState(false);
   const quantity = bounds?.quantity ?? draft?.quantity ?? block.owned;
   const notes = draft?.notes ?? block.notes ?? "";
@@ -146,16 +146,7 @@ function BlockEditor({
         </p>
       )}
 
-      <div className="field">
-        <label htmlFor={`${id}-notes`}>Notes</label>
-        <textarea
-          id={`${id}-notes`}
-          className="underline-field"
-          value={notes}
-          onChange={(event) => onChange({ notes: event.target.value })}
-          autoComplete="off"
-        />
-      </div>
+      <NotesField value={notes} onChange={(next) => onChange({ notes: next })} />
 
       {!block.placeholder && <div className="stock-line-block__actions">
         <button
@@ -282,16 +273,7 @@ function ExtraBlock({
           {hint}
         </p>
       )}
-      <div className="field">
-        <label htmlFor={`${id}-notes`}>Notes</label>
-        <textarea
-          id={`${id}-notes`}
-          className="underline-field"
-          value={extra.notes}
-          onChange={(event) => onChange({ notes: event.target.value })}
-          autoComplete="off"
-        />
-      </div>
+      <NotesField value={extra.notes} onChange={(next) => onChange({ notes: next })} />
       <div className="stock-line-block__actions">
         <button type="button" className="btn-text" data-testid="stock-line-extra-cancel" onClick={onCancel}>
           Annuler cet ajout

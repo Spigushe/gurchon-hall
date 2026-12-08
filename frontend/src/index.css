@@ -8804,6 +8804,18 @@ button.revision-search__result:focus-visible {
   white-space: nowrap;
 }
 
+/* Notes d'une entrée, repliées derrière un bouton texte (recette du 2026-12-08). */
+.notes-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.notes-field > .field {
+  align-self: stretch;
+}
+
 /* Le nom d'un rangement filtre la Collection sur lui (recette R2, 2026-12-07). */
 .zone-symbols__link {
   font-size: inherit;

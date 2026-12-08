@@ -10,6 +10,7 @@ import { useVtesOffline, type CardRow, type InventoryKey } from "../../offline/v
 import { CardPicker } from "../catalog/CardPicker";
 import { ChosenCardImage } from "../catalog/ChosenCardImage";
 import { InventoryField } from "./InventoryField";
+import { NotesField } from "./NotesField";
 import { MobileTitle, SheetActions, SheetHeading } from "./StockFormParts";
 import { useCardSetOptions } from "./useCardSetOptions";
 import { useInventoryChoice } from "./useInventoryChoice";
@@ -215,16 +216,7 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
           </p>
         )}
 
-        <div className="field">
-          <label htmlFor={`${formId}-notes`}>Notes</label>
-          <textarea
-            id={`${formId}-notes`}
-            className="underline-field"
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            autoComplete="off"
-          />
-        </div>
+        <NotesField value={notes} onChange={setNotes} />
 
         {invalid && (
           <p className="error-text" role="alert" data-testid="stock-form-error">
