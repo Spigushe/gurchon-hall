@@ -907,6 +907,16 @@ prend, le plugin recharge **chaque onglet** qui l'avait vu attendre ; un filet r
 la page d'office après `RELOAD_FALLBACK_MS` (10 s) si rien ne l'a fait, pour qu'un
 appareil ne reste pas sur l'ancienne coquille sans le savoir.
 
+**Voir vite une nouvelle version (Lot 14).** Le navigateur ne cherche un nouveau
+service worker qu'au chargement complet d'une page, et le routeur à hash n'en fait
+aucun : un onglet resté ouvert ne le voyait qu'au contrôle horaire. `versionProbe.ts`
+lit `GET /health` toutes les 5 minutes (onglet visible, appareil en ligne), au retour
+sur l'onglet et au retour du réseau (au plus une fois par 30 s). Dès que la version du
+serveur diffère de `__APP_VERSION__`, il appelle `registration.update()`, puis chaque
+minute tant que l'écart dure et qu'aucune version n'est proposée. Le contrôle horaire
+reste en filet. Cela ne vaut qu'à partir d'une coquille qui porte le sondage : un
+appareil en v1.2.2 voit la v2.0.0 au plus tard une heure après l'ouverture de l'onglet.
+
 `useAppUpdate()` rend une vue (`appUpdateViewOf`, fonction pure) :
 
 | Vue | Quand | Le bandeau |

@@ -1,5 +1,6 @@
 import { registerSW } from "virtual:pwa-register";
 import { appUpdateStore, type AppUpdateStore } from "./core/appUpdate";
+import { startVersionProbe, type VersionProbeOptions } from "./versionProbe";
 
 /**
  * Délai au-delà duquel la page se recharge d'elle-même après « Mettre à
@@ -35,6 +36,10 @@ export const RELOAD_FALLBACK_MS = 10_000;
  *  - force l'enregistrement immédiat du SW (`immediate: true`) ;
  *  - revérifie toutes les heures une mise à jour disponible (un onglet resté
  *    ouvert longtemps ne redéclenche pas seul le contrôle du navigateur) ;
+ *  - avec `versionSource`, sonde la version du serveur et revérifie dès
+ *    qu'elle diffère de celle de la coquille (`versionProbe.ts`, Lot 14) : un
+ *    onglet ouvert voit la nouvelle version en quelques minutes, plus en une
+ *    heure ;
  *  - journalise les transitions utiles au débogage.
  *
  * Transition : un appareil qui tourne la v1.0 a un service worker en
@@ -43,6 +48,7 @@ export const RELOAD_FALLBACK_MS = 10_000;
 export function registerServiceWorker(
   store: AppUpdateStore = appUpdateStore,
   reload: () => void = () => window.location.reload(),
+  versionSource?: Pick<VersionProbeOptions, "appVersion" | "readServerVersion">,
 ): void {
   if (!("serviceWorker" in navigator)) {
     return;
@@ -58,6 +64,13 @@ export function registerServiceWorker(
       setInterval(() => {
         void registration.update();
       }, ONE_HOUR_MS);
+      if (versionSource) {
+        startVersionProbe({
+          ...versionSource,
+          checkForUpdate: () => registration.update(),
+          isUpdateOffered: () => store.getSnapshot().available,
+        });
+      }
     },
     onNeedRefresh() {
       console.info("[pwa] nouvelle version de l'app shell en attente");

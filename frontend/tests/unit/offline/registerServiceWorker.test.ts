@@ -60,6 +60,39 @@ describe("registerServiceWorker", () => {
     expect(update).toHaveBeenCalledTimes(2);
   });
 
+  it("avec une source de version, revérifie dès que le serveur diffère, et plus une fois la mise à jour proposée", async () => {
+    vi.useFakeTimers();
+    setServiceWorkerSupport(true);
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    const store = new AppUpdateStore();
+    const readServerVersion = vi.fn(async () => "2.0.0");
+    registerServiceWorker(store, () => {}, { appVersion: "1.2.2", readServerVersion });
+    const update = vi.fn(async () => {});
+
+    registered[0].onRegisteredSW?.("/sw.js", { update } as unknown as ServiceWorkerRegistration);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(update).toHaveBeenCalledTimes(1);
+
+    registered[0].onNeedRefresh?.();
+    await vi.advanceTimersByTimeAsync(60 * 1000);
+    expect(readServerVersion).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  });
+
+  it("sans source de version, ne sonde pas le serveur", async () => {
+    vi.useFakeTimers();
+    setServiceWorkerSupport(true);
+    registerServiceWorker(new AppUpdateStore(), () => {});
+    const update = vi.fn(async () => {});
+
+    registered[0].onRegisteredSW?.("/sw.js", { update } as unknown as ServiceWorkerRegistration);
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("journalise mise à jour, disponibilité hors ligne et échec", () => {
     setServiceWorkerSupport(true);
     const info = vi.spyOn(console, "info").mockImplementation(() => {});

@@ -178,6 +178,15 @@ rangements et decks.
   (back) et #81 (front) entrent dans la branche par une fusion chacune, avant
   `chore(release): v2.0.0`, pour qu'elles se ferment à la fusion du lot dans
   `main` et qu'une seule passe de tests les valide avec le reste.
+- **Sondage de version (recette T10, 2026-12-08).** Un onglet du poste resté
+  ouvert sur la v1.2.2 n'a pas montré le bandeau de la v2.0.0 en cinq minutes :
+  la coquille ne revérifie son service worker qu'au chargement d'une page et une
+  fois par heure. À la demande de l'utilisateur, la coquille sonde désormais
+  `GET /health` toutes les 5 minutes et revérifie aussitôt, puis chaque minute,
+  quand la version du serveur diffère de la sienne (`versionProbe.ts`). Rien
+  côté API ni contrat. Le gain ne vaut qu'à la mise à jour suivante : les
+  appareils de production en v1.2.2 gardent le délai d'une heure pour passer en
+  v2.0.0.
 - **`data-testid`** : référence de clôture
   `docs/qa-baselines/testids-lot14-cloture.txt`, 1051 identifiants, aucun disparu.
 
@@ -210,6 +219,9 @@ Application). Le plan de recette et la checklist sont dans [recette.md](recette.
 - **Pas de retour arrière par la migration** une fois l'usage commencé : la
   descente de R20 est refusée, et seule la sauvegarde d'avant déploiement ramène
   la v1.2.2, avec la perte de tout ce qui a été saisi depuis.
+- **Bandeau de la v2.0.0 sur un onglet en v1.2.2** : jusqu'à une heure après
+  l'ouverture de l'onglet, sauf rechargement ; le sondage de version n'existe
+  qu'à partir de la v2.0.0.
 - **Nom d'un rangement supprimé depuis un autre appareil** : le client ne le
   connaît pas, et le refus dit « dans le rangement supprimé ».
 - **« Non rangé » provisoire** : tant que le miroir ne l'a pas reçu, sa clé est
