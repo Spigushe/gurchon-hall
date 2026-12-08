@@ -797,8 +797,17 @@ describe("decks : composition", () => {
       quantity: 4,
       proxyQuantity: 3,
     });
-    const line = await screen.findByTestId("deck-card");
-    fireEvent.click(within(line).getByTestId("deck-card-open"));
+    await screen.findByTestId("deck-card");
+    // La ligne naît « Hors catalogue local » puis change de groupe quand le catalogue arrive :
+    // ce changement remonte le panneau et remet son compteur à 1. Sous couverture, il tombait
+    // parfois après les clics (2026-12-08) ; on attend donc le groupe définitif avant d'agir.
+    await waitFor(() =>
+      expect(screen.getByTestId("deck-card").closest('[data-testid="deck-tables-library-group"]')).not.toHaveAttribute(
+        "data-group",
+        "Hors catalogue local",
+      ),
+    );
+    fireEvent.click(within(screen.getByTestId("deck-card")).getByTestId("deck-card-open"));
     await screen.findByTestId("deck-card-convert");
     // Le panneau et ses boutons sont relus à chaque usage et assertions attendues : sous charge, le rendu suit les clics avec retard.
     const convert = () => within(screen.getByTestId("deck-card-convert"));
