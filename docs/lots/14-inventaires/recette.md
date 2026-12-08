@@ -1,6 +1,6 @@
 # Lot 14 : plan de recette et checklist de mise en service (F)
 
-> Statut : proposé le 2026-12-04, à cocher au fil de l'étape F
+> Statut : proposé le 2026-12-04, à cocher au fil de l'étape F ; allégé le 2026-12-08 (« Version allégée », 13 tests restants)
 > Lot : 14, Inventaires et classeurs (v2.0.0), issue #48
 > Voir aussi : [plan.md](plan.md) (« Mise en service (F) », « Livré à E »), [rapprochement-r20.sql](rapprochement-r20.sql), [../../reference/deploiement.md](../../reference/deploiement.md)
 
@@ -19,6 +19,123 @@ sont jetées ensuite.
 
 Les commandes `ansible-playbook` se lancent depuis `ops/` (WSL), les commandes
 `uv` depuis `backend/` (PowerShell), `npm` et `node` depuis `frontend/`.
+
+## Version allégée (décision du 2026-12-08)
+
+L'utilisateur a réduit la recette à 13 tests, pour passer à la suite du
+travail sur l'inventaire. Cette liste remplace la grille de la section 3 et
+les parties « recette » de 5.1 à 5.3 ; ces sections restent la référence pour
+le détail d'un scénario et les commandes. Les étapes de mise en service qui ne
+sont pas des tests (5.4 à 5.6 : PR, release, déploiement, relevés en lecture
+seule de la production, clôture) ne changent pas. La règle ne change pas non
+plus : rien ne s'écrit en production.
+
+**En local, sur le poste** (`scripts\run.ps1 preview`, `backend/vtes.db`)
+
+- [X] **T1. Feuille d'une ligne, aux deux largeurs** (R4 et R5, après les
+  corrections du 2026-12-08) : en vue « Tout », le bloc « Exemplaires
+  possédés » porte le total ; le monter puis monter un rangement, en un seul
+  « Enregistrer » ; deux « Ajouter dans un autre rangement » sur la même
+  feuille ; « Ranger… » ; notes repliées derrière « Ajouter une note ».
+- [X] **T2. Détail des symboles, aux deux largeurs** (R2) : le nom d'un
+  rangement filtre la Collection ; le détail se replie sur un choix, un appui
+  ailleurs ou Échap.
+- [X] **T3. Rangements au téléphone** (R1, Wi-Fi local) : grilles 8 × 4 et
+  5 × 2, cases de 44 px qui ne débordent pas, refus d'un nom pris.
+- [X] **T4. Comptes et export** (R12) : compte jetable, « Non rangé » dès la
+  première ouverture ; export du compte en `format_version` 4.
+- [X] **T5. pytest complet, machine au repos** : 3470 verts et 2 `xfail`.
+  Joué le 2026-12-08, après l'e2e complet (122 verts) : 3470 verts,
+  2 `xfail`, en 32 min 36 s, alors que T6 à T8 et le build de `preview`
+  tournaient en parallèle.
+
+Relevé du 2026-12-08 : T2 et T4 bons ; T1 en erreur et T3 avec un message, à
+détailler et corriger ; T5 à lancer.
+
+Corrections du 2026-12-08, T1 et T3 à rejouer :
+
+- T1 : la note saisie dans le bloc « Exemplaires possédés » appartient à
+  « Non rangé ». Quand la ligne n'y avait aucun exemplaire (tout rangé ailleurs),
+  elle se perdait sans message. Le bloc du total ne propose plus de note dans ce
+  cas, et quand il en propose une, son bouton et son champ nomment « Non rangé »
+  (« Ajouter une note à « Non rangé » »). Une note restée sur un « Non rangé »
+  qu'on vide est refusée avec un message plutôt que perdue. La note d'un autre
+  rangement se saisit dans son propre bloc ; elle part bien et la ligne l'affiche
+  (tests aux deux largeurs).
+- T3 : le refus d'un nom prend le statut d'alerte de Nocturne, celui de
+  `.sync-alert` (filet d'accent à gauche, texte `color-accent-200`, en gras). Le
+  champ passe en invalide, le refus lui est lié et le focus y revient.
+
+**Sur une copie de la production** (5.2, en local)
+
+- [X] **T6. R20 sur la copie** : migration, temps noté, section 4 points 1
+  et 2, tous les compteurs du rapprochement à 0.
+  Joué le 2026-12-08 sur la sauvegarde de la nuit
+  (`vtes-20261208T033005Z.db`) : `f7a3c9e1b5d2` → `af86e280b054` en 2,8 s,
+  démarrage de `uv` compris. Point 1 conforme, code de sortie 1 attendu :
+  29 tables identiques, `card_copy` 189 « disparues » et 189 « nouvelles »,
+  `deck` (12) et `sync_operation` (476) modifiées sur la seule colonne
+  `inventory_id`, `inventory` 0 → 7, `integrity_check` à `ok`,
+  `foreign_key_check` à 0. Point 2 : 7 comptes, 189 entrées (432
+  exemplaires), 12 decks, 476 opérations au journal, tous les autres
+  compteurs à 0.
+- [X] **T7. Le vrai volume** (`recette.db`) : Collection en vue « Tout »
+  identique à la production (lignes, total, disponibilité de chaque deck) ;
+  R11 (Atelier, bilan, picker d'un deck, Chercher, export VDB) ; un classeur
+  rempli de quelques centaines de lignes puis supprimé (R8), temps noté.
+  Partie scriptée, 2026-12-08 (services du back sur `recette.db`) : le
+  compte le plus fourni a 126 lignes, pas quelques centaines ; un classeur
+  rempli de toutes (126 transferts, 216 exemplaires, 3,4 s, 27 ms chacun),
+  puis supprimé en 49 ms (126 entrées, 216 exemplaires revenus dans « Non
+  rangé »). Le rapprochement de `recette.db` contre `avant.db`, rejoué
+  ensuite, est de nouveau à 0 partout : la suppression n'a rien perdu.
+  `preview` lancé sur `recette.db` (`/health` à `2.0.0`, `/inventaires` en
+  401) ; comparaison à l'écran avec la production et R11 faites par
+  l'utilisateur le 2026-12-08 : bonnes. Copies `apres.db` et `recette.db`
+  supprimées ensuite, `avant.db` gardée.
+- [X] **T8. Descente refusée** sur `recette.db`, base restée à
+  `af86e280b054`. Joué le 2026-12-08, classeur de T7 encore plein : refus
+  `RuntimeError` avant toute modification (« 1 » autre rangement, 126
+  entrées hors de « Non rangé ») ; `alembic current` à `af86e280b054`,
+  `integrity_check` à `ok`, `foreign_key_check` à 0.
+
+**Sur le staging** (5.3)
+
+- [ ] **T9. Montée de la base** : jeu de départ et file en mode avion
+  (section 2), déploiement de la branche, section 4 à 0, relevé du jeu
+  rejoué avec un `diff` vide.
+  État relevé le 2026-12-08, staging toujours en R19 : le jeu de 2.1 est en
+  base (compte `spigushe`, versement de produit fait le 2026-12-07), mais la
+  file de 2.2, saisie en mode avion le 2026-12-07 vers 17 h, s'est rejouée
+  contre la v1.2.2 à 17 h 43, sans refus. Le relevé du jour
+  (`releve-jeu-r19-20261208.txt`) est donc celui d'après rejeu : Deflection
+  V5 à 3 possédés, 1 joué, 2 libres, sans Anson. Il devient la référence
+  d'avant montée, et une nouvelle file est à saisir avant le déploiement
+  (2.2 bis ci-dessous).
+- [ ] **T10. Montée d'un appareil** (R13) : le téléphone rouvert en ligne
+  rejoue sa file sans refus avant de recharger ; bandeau, base à 100,
+  Collection aux nombres relevés.
+- [ ] **T11. Passage court au téléphone installé, en mode avion** (R1, R5,
+  R8 et R9 réunis) : créer un classeur, y ranger une carte depuis la feuille
+  d'une ligne, supprimer un rangement plein, revenir en ligne ; écran
+  Synchronisation vide.
+- [ ] **T12. Hors ligne et journaux** (R14) : ouverture en mode avion,
+  `check-pwa-installability.mjs`, stockage persistant ; `journalctl` sans
+  `"level":"error"`, des `sync.batch` avec `inventory.*` et `stock.transfer`.
+- [ ] **T13. Répétition du retour arrière** : restauration de la copie
+  d'avant déploiement, v1.2.2 redéployée, comportement d'un appareil en Dexie
+  10 noté dans `deploiement.md`, une `inventory.*` en file refusée et isolée,
+  puis la branche redéployée et la section 4 de nouveau à 0.
+
+Sorti de la recette, et pourquoi :
+
+- R3, R6 et R7 sur le staging, et R1 à R8 en dehors de T1, T2, T3, T7 et T11 :
+  même code qu'en local, où ils sont bons aux deux largeurs (relevé de 5.1) ;
+- R9 en local : couvert contre le vrai back par les e2e `parcoursHorsLigne` et
+  `fileCompleteRejouee` ; le vrai mode avion est dans T11 ;
+- R10 : le rangement supprimé ailleurs est couvert par l'e2e
+  `correctionVersUnAutreRangement`, le même nom créé des deux côtés par
+  `test_inventory_create_binds_its_reference_to_the_same_name` (pytest).
 
 ## 1. Où se joue quoi
 
@@ -122,6 +239,15 @@ et sur le poste, pour que leurs miroirs reçoivent le jeu avant la file.
 - sur le poste, un onglet laissé ouvert sur la v1.2.2, sans file, pour voir
   le bandeau de mise à jour.
 
+**2.2 bis (2026-12-08)** : la première file s'étant rejouée avant la montée,
+une seconde, sur des cartes du jeu qu'elle n'a pas touchées : +1 sur
+Deflection Jyhad, une entrée nouvelle (une carte que le compte n'a pas), −1
+sur Govern the Unaligned EN Jyhad, un exemplaire réel de Deflection Jyhad
+ajouté à « Recette R20 en cours », une partie saisie. Relevé attendu après
+la montée et le rejeu : celui du 2026-12-08 avec Deflection Jyhad à 2
+possédés, 1 joué, 1 libre, et Govern the Unaligned EN Jyhad à 1 possédé,
+1 joué, 0 libre.
+
 Ces cinq opérations se rejouent après la montée (R13) : relevé attendu alors,
 celui de 2.1 avec Deflection V5 à 3 possédés, 1 joué, 2 libres, et sans la
 ligne d'Anson ; l'entrée nouvelle n'y paraît pas (le relevé ne lit que les
@@ -136,14 +262,14 @@ et la file se rejoue **sans refus** (écran Synchronisation vide).
 
 | N° | Scénario | L Mob. | L Bur. | S Mob. | S Bur. |
 | --- | --- | --- | --- | --- | --- |
-| R1 | Rangements : créer, modifier, refus | [ ] | [ ] | [ ] | [ ] |
-| R2 | Collection en vue « Tout » et symboles | [ ] | [ ] | [ ] | [ ] |
-| R3 | Filtres par rangement et par type | [ ] | [ ] | [ ] | [ ] |
-| R4 | Feuille d'une ligne | [ ] | [ ] | [ ] | [ ] |
-| R5 | Transfert | [ ] | [ ] | [ ] | [ ] |
-| R6 | Le deck comme zone calculée | [ ] | [ ] | [ ] | [ ] |
-| R7 | Champ « Rangement » des trois chemins de création | [ ] | [ ] | [ ] | [ ] |
-| R8 | Supprimer un rangement plein | [ ] | [ ] | [ ] | [ ] |
+| R1 | Rangements : créer, modifier, refus | [ ] | [X] | [ ] | [ ] |
+| R2 | Collection en vue « Tout » et symboles | [X] | [X] | [ ] | [ ] |
+| R3 | Filtres par rangement et par type | [X] | [X] | [ ] | [ ] |
+| R4 | Feuille d'une ligne | [X] | [X] | [ ] | [ ] |
+| R5 | Transfert | [X] | [X] | [ ] | [ ] |
+| R6 | Le deck comme zone calculée | [X] | [X] | [ ] | [ ] |
+| R7 | Champ « Rangement » des trois chemins de création | [X] | [X] | [ ] | [ ] |
+| R8 | Supprimer un rangement plein | [X] | [X] | [ ] | [ ] |
 | R9 | Tout hors ligne, puis rejeu | [ ] | [ ] | [ ] | [ ] |
 | R10 | Deux appareils et corrections de Synchronisation | [ ] | | [ ] | |
 | R11 | Lectures inchangées ailleurs | [ ] | [ ] | [ ] | [ ] |
@@ -209,19 +335,23 @@ Appui sur une ligne au téléphone, double-clic au bureau sur une ligne
 répartie dans plusieurs rangements.
 
 - surtitre « Dans ma collection », un bloc par rangement (symbole, quantité,
-  notes, libres, « Déplacer… », « Retirer ») et les decks qui jouent la carte,
+  notes, libres, « Ranger… », « Retirer ») et les decks qui jouent la carte,
   en lecture, avec un lien qui ouvre le deck ;
 - une modification par bloc donne une opération par bloc changé, aucune sans
   changement ;
 - baisser sous ce que jouent les decks : refusé avant la file, avec un
   message ; « Retirer » désactivé tant qu'un deck puise dans le rangement ;
-- « Ajouter dans un autre rangement » ; l'aide « Pour une autre langue ou une
+- « Ajouter dans un autre rangement », plusieurs fois sur la même feuille, un
+  rangement différent par ajout ; l'aide « Pour une autre langue ou une
   autre extension, ajoutez une nouvelle ligne. » ;
+- en vue « Tout », le bloc du haut « Exemplaires possédés » porte le total :
+  le monter, puis monter un rangement ou en ajouter un, en un seul
+  « Enregistrer » ;
 - `+` et `−` de la ligne : visent le rangement filtré, sinon « Non rangé ».
 
 ### R5. Transfert
 
-- « Déplacer… » depuis un bloc : destination parmi tous les autres
+- « Ranger… » depuis un bloc : destination parmi tous les autres
   rangements (y compris un rangement créé hors ligne), quantité bornée par le
   libre à la source, rappel de ce que gardent les decks ;
 - source vidée : la ligne disparaît de ce rangement ; sa note passe à la
@@ -264,7 +394,7 @@ répartie dans plusieurs rangements.
   même carte × langue × extension, notes rapprochées ; total de la Collection
   inchangé ;
 - état vide d'un rangement filtré : « Ce rangement est vide. », « Ajouter une
-  carte » (rangement prérempli), « Déplacer des cartes ici » (bandeau, rangement
+  carte » (rangement prérempli), « Ranger des cartes ici » (bandeau, rangement
   présélectionné en destination), « Verser un produit », « Voir toute la
   collection » ; pas de pilule flottante ;
 - en local, sur la copie de la production (5.2) : remplir un classeur de
@@ -397,47 +527,148 @@ la sauvegarde d'avant le déploiement est le seul chemin arrière.
 
 ### 5.0 Relevé de départ
 
-- [ ] `lot14-inventaires` poussée, à jour avec `origin/main` (`2e22287`), six
-  commits devant au 2026-12-04, sans PR.
-- [ ] Production et staging : `/health` à `1.2.2`, tag `v1.2.2` sur
-  `e68a3a7`, release « Latest ». Staging sur `main`.
-- [ ] PR Dependabot ouvertes depuis la v1.2.2 : à fusionner dans la branche,
-  à écarter, ou à laisser pour la suite (décision de l'utilisateur).
-- [ ] Appareils du compte en production : lesquels, sur quelle coquille, avec
+- [X] `lot14-inventaires` poussée, à jour avec `origin/main` (`2e22287`), sans
+  PR. Relevé le 2026-12-07 : sept commits devant, le dernier poussé étant
+  `46495f0` (ce plan de recette) ; les deux fusions Dependabot et
+  `chore(release): v2.0.0` (`2f517a1`) sont venus ensuite, en local.
+- [X] Production et staging : `/health` à `1.2.2` sur les deux (relevé le
+  2026-12-07), release v1.2.2 « Latest ». Le tag `v1.2.2` est sur `f4194a5`,
+  deux commits de documentation après `e68a3a7` (fusion de la PR #78) : même
+  code. Staging sur `main` (clone du VPS, relevé le 2026-12-07).
+- [X] PR Dependabot ouvertes depuis la v1.2.2 : fusionnées dans la branche
+  (décision du 2026-12-07), une fusion par PR pour qu'elles se ferment à la
+  fusion du lot dans `main` : #80 (back, httpx 0.29.0 et coverage 7.18.0,
+  `1d5e3a4`) et #81 (front, sept mises à jour dont vite 8.4.0 et vitest 5.1.2,
+  `f90a11a`).
+- [X] Appareils du compte en production : lesquels, sur quelle coquille, avec
   quelle file. Ils serviront à tenir la consigne de R13 en 5.6.
 
 ### 5.1 Préparation sur le poste
 
-- [ ] Versions à `2.0.0` : `frontend/package.json`, `backend/pyproject.toml`,
+- [X] Versions à `2.0.0` : `frontend/package.json`, `backend/pyproject.toml`,
   `frontend/package-lock.json`, `backend/uv.lock`, contrat réexporté
   (`uv run python scripts/export_openapi.py`, puis `--check`) et client
   régénéré (`npm run generate:client`, rien d'autre ne doit changer).
-- [ ] `docs/reference/deploiement.md` : « Après celui de la v2.0.0 »
+  Commit `2f517a1` du 2026-12-07, cinq fichiers, une ligne chacun ; le client
+  régénéré ne change pas.
+- [X] `docs/reference/deploiement.md` : « Après celui de la v2.0.0 »
   (`/health`, `GET /inventaires` en 401 sans session, `check-me` sans
   `--fix`, ligne `sync.batch` portant des `inventory.*` après une première
-  saisie réelle, base IndexedDB à 100) et le retour arrière (5.7).
-- [ ] `docs/lots/14-inventaires/decisions.md` créé (décisions A0 à E, écarts,
+  saisie réelle, base IndexedDB à 100) et le retour arrière (5.7). Écrit le
+  2026-12-07 ; ce que devient un appareil en Dexie 10 au retour arrière reste
+  à y écrire après la répétition de 5.3.
+- [X] [decisions.md](decisions.md) du lot créé le 2026-12-07 (décisions A0 à E, écarts,
   limites connues : coquille ancienne contre API nouvelle, nom d'un rangement
-  supprimé ailleurs inconnu du client, cases de 44 px).
+  supprimé ailleurs inconnu du client, cases de 44 px). La partie « Appliqué »
+  s'y ajoute en 5.6.
 - [ ] Suites sur l'arbre final, chacune au bon nombre :
   - [ ] `uv run ruff check .` ; `uv run pytest` : **3470 verts et 2 `xfail`** ;
-  - [ ] `uv run alembic check` sur une base du scratchpad montée à la tête ;
-  - [ ] `npm run lint`, `npx tsc --noEmit -p tsconfig.app.json`,
-    `npm run typecheck:tests` ;
-  - [ ] `npm run test` (PowerShell, `C:\…`) : **2249 sur 134 fichiers** ;
-  - [ ] `npm run test:e2e` : **122 tests** (9 `chromium`, 62 `real-backend`,
+    passage du 2026-12-07 sous couverture, machine chargée (37 min) : `ruff`
+    propre, 3469 verts, 2 `xfail` et un échec,
+    `test_sync_concurrency.py::test_concurrent_replays_of_one_batch_apply_it_once`
+    (503 au bout de 5,7 s), vert au rejeu de son fichier seul (8 sur 8).
+    Second passage complet le même jour (35 min, machine encore chargée) :
+    3468 verts, 2 `xfail`, deux échecs dans `test_migrations.py`
+    (`MemoryError` du sous-processus Alembic, mémoire du poste épuisée au même
+    moment), verts au rejeu du fichier seul (279 verts, 1 `xfail`) ; l'échec
+    de concurrence ne s'est pas reproduit. À rejouer en entier sur une machine
+    au repos ;
+  - [X] `uv run alembic check` sur une base du scratchpad montée à la tête :
+    `af86e280b054`, « No new upgrade operations detected » (2026-12-07) ;
+  - [X] `npm run lint`, `npx tsc --noEmit -p tsconfig.app.json`,
+    `npm run typecheck:tests` : propres le 2026-12-07, après les corrections
+    R5 et R2 ;
+  - [X] `npm run test` (PowerShell, `C:\…`) : **2275 sur 135 fichiers**
+    (2249 sur 134 avant les corrections R5 et R2, qui ajoutent
+    `stockLineSheetModel.test.ts` et six tests de feuille, 2273 avant les
+    retouches du 2026-12-08) ; vert le 2026-12-08 sous couverture, sur
+    l'arbre final, avec lint, types, CRAP front et recensement ;
+  - [X] `npm run test:e2e` : **122 tests** (9 `chromium`, 62 `real-backend`,
     4 `desktop`, 47 `desktop-real-backend`) ; un `EPERM` au nettoyage ou un
     worker Chromium planté se rejoue, un total différent de 122 ne vaut pas
     vert ; si un back de développement tourne, les deux échecs « Reconnexion
-    nécessaire » du projet `desktop` sont connus ;
-  - [ ] `scripts\run.ps1 crap` sans régression ;
-  - [ ] `node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-lot14-cloture.txt`
-    (1051 identifiants) ;
-  - [ ] `node scripts/check-docs-links.mjs` (racine).
+    nécessaire » du projet `desktop` sont connus. Passage du 2026-12-07 sur
+    l'arbre final : 120 verts et deux workers plantés (`0xC0000409`,
+    `offline-db-schema.spec.ts` et `lot13-dupliquer-comparer.spec.ts`), verts
+    au rejeu. Il a fallu d'abord corriger `playwright.config.ts` : depuis
+    Vite 8.4.0 (#81), un second `vite preview` du même projet refuse de
+    démarrer (« Found another Vite preview process »), et la config en lance
+    deux (`dist/` et `dist-real/`) ; les deux reçoivent `--bypass-lock`. La
+    CI aurait échoué de même ;
+  - [X] `scripts\run.ps1 crap` sans régression ; back fait le 2026-12-07
+    (560 fonctions, pire 21, aucune régression, `export_openapi --check` à
+    jour) ; front le même jour sur l'arbre final (4292 fonctions, aucune
+    au-dessus de 30, aucune régression) ;
+  - [X] `node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-lot14-cloture.txt`
+    (1051 identifiants) : aucun disparu (2026-12-07) ;
+  - [X] `node scripts/check-docs-links.mjs` (racine) : propre le 2026-12-07,
+    après correction du renvoi à `decisions.md`, alors pas encore créé.
 - [ ] **Recette locale sur le poste** (section 3, colonnes L), avec
   `scripts\run.ps1 preview` contre `backend/vtes.db` (déjà à R20, trois
   rangements de recette). Défauts corrigés sur la branche, suites relancées
   sur ce qui a changé.
+
+  Relevé du 2026-12-07 (largeur précisée quand l'utilisateur l'a donnée) :
+
+  - R1 : bon au bureau ;
+  - R2 : bon au téléphone et au bureau ;
+  - R3, R4, R6 : bons aux deux largeurs ;
+  - R5 : bon aux deux largeurs, avec une demande (ci-dessous) ;
+  - R7 : bon depuis la Collection, depuis un deck (acquisition du Lot 4b
+    vérifiée sur Masika : l'exemplaire entre dans « Non rangé », réservé par
+    le deck) et depuis Chercher, après un premier passage noté KO (ci-dessous) ;
+  - R8 : bon aux deux largeurs ; classeur de 188 lignes supprimé, réponse
+    immédiate à l'œil.
+
+  À corriger ou à trancher en fin de recette locale :
+
+  - [X] R5, ajout dans un rangement depuis la feuille d'une ligne, en vue
+    « Tout » : la quantité peut dépasser le total que la Collection annonce pour
+    la ligne, ce qui crée des exemplaires sans le dire. Exemple relevé :
+    Ariete, versé par 4 préconstruits, est arrivé à 30 exemplaires. En vue
+    filtrée sur un rangement, l'ajout reste normal. Décision de l'utilisateur
+    (2026-12-07) : en vue « Tout », la quantité est bornée par le total de la
+    ligne. Avec 4 au total dont 2 dans GTEST, Échanges ne passe pas 2 ; pour
+    aller au-delà, on monte « Non rangé » ou on baisse GTEST.
+    Corrigé le 2026-12-07 (`stockLineSheetModel.ts`, `pooledPlan`) : en vue
+    « Tout », « Non rangé » est la réserve de la ligne et le seul bloc dont la
+    quantité ajoute ou retire des exemplaires (montré à 0 s'il n'a pas
+    d'entrée). Monter un autre rangement, ou « Ajouter dans un autre
+    rangement », part en `stock.transfer` depuis « Non rangé », borné à ce
+    qu'il a de libre, decks déduits ; baisser un rangement lui rend ses
+    exemplaires. La vue filtrée garde l'écriture directe. Tests :
+    `stockLineSheetModel.test.ts` et `stockLineSheet.test.tsx`. À revoir au
+    poste ;
+  - [X] amélioration (R2) : dans le détail des symboles, cliquer sur le nom d'un
+    rangement ouvre la Collection filtrée sur ce rangement. Fait le 2026-12-07
+    (`ZoneSymbols.tsx`, `stock-entry-zone-link`) ; un deck reste du texte. À
+    revoir au poste, aux deux largeurs ;
+  - [X] retouches du 2026-12-08 : le détail des symboles se replie sur un
+    choix, un appui ailleurs ou Échap, et au bureau le survol ne le rouvre
+    qu'une fois la souris sortie de la zone (`data-dismissed`) ; les notes
+    d'une entrée, dans la feuille d'une ligne et à la création, sont repliées
+    derrière « Ajouter une note » (`NotesField.tsx`, `stock-notes-toggle`),
+    une note déjà écrite reste visible. À revoir au poste, aux deux largeurs ;
+  - [X] R5, demande du 2026-12-08 : dans la feuille d'une ligne en vue
+    « Tout », on doit pouvoir ajouter un exemplaire puis le ranger sans
+    enregistrer entre deux. Le bloc du haut s'intitule « Exemplaires
+    possédés » et porte le total de la ligne (champ « Total, tous rangements
+    réunis »), avec ce qui reste dans « Non rangé » et ce que les
+    decks y jouent ; monter le total ouvre aussitôt la place dans les autres
+    rangements, un seul « Enregistrer » envoie l'entrée de « Non rangé » puis
+    le transfert. Le total ne descend pas sous ce qui est rangé ailleurs et
+    joué. Sous le total, « Retirer » disparaît ; une ligne qui n'est dans
+    aucun autre rangement garde le bloc « Non rangé » d'avant. Corrigé le
+    2026-12-08 (`pooledTotal`, `pooledTotalFloor`, `StockLineSheet.tsx`) ;
+    e2e `lot14-inventaires` vert (10). À revoir au poste, aux deux largeurs ;
+  - [X] demandes du 2026-12-08, même feuille : « Déplacer » devient
+    « Ranger » partout (bouton « Ranger… » de chaque bloc, feuille de
+    transfert « Ranger des exemplaires », bouton « Ranger », « Exemplaires à
+    ranger », « Ranger des cartes ici » de l'état vide et son bandeau) ; et
+    « Ajouter dans un autre rangement » s'ouvre plusieurs fois sur la même
+    feuille, un rangement différent par ajout, les ajouts bornés ensemble par
+    ce que « Non rangé » a de libre, un transfert chacun au même
+    « Enregistrer ». À revoir au poste, aux deux largeurs.
 
 ### 5.2 Essai de R20 sur une copie de la production (local)
 
@@ -559,7 +790,7 @@ Rien de ce qui suit n'écrit de données de recette.
 - [ ] Clôture : `docs/CHANGELOG.md` (v2.0.0, date, tag, R20, contenu, lien
   vers `decisions.md`) ; CLAUDE.md (en-tête : v2.0.0, 33 tables, vingt
   révisions appliquées, 77 opérations sur 48 chemins ; chiffres des suites :
-  pytest 3470 et 2 `xfail`, vitest 2249 sur 134, e2e 122 (9, 62, 4, 47) ;
+  pytest 3470 et 2 `xfail`, vitest 2275 sur 135, e2e 122 (9, 62, 4, 47) ;
   recensement `testids-lot14-cloture.txt`) ; `docs/roadmap.md` et
   `docs/README.md` (Lot 14 livré, Lot 14b suivant) ; `decisions.md`
   « Appliqué le … » ; cette checklist cochée.
@@ -586,7 +817,8 @@ Repris du plan : un compte crée ses rangements avec leur symbole, les remplit
 à la main ou par transfert, lit sa Collection en vue « Tout » avec les
 symboles de ses rangements et de ses decks, la filtre par rangement et par
 type, supprime un rangement plein sans perdre de carte, le tout hors ligne,
-en mobile et en bureau (section 3, local et staging) ; la production est
+en mobile et en bureau (T1 à T13 de la version allégée du 2026-12-08, qui
+remplace ici la section 3) ; la production est
 migrée sans écart (5.2 et 5.5, tout à 0) ; une file en attente s'est rejouée
 sur un téléphone (R13, staging) ; suites vertes au bon nombre ; v2.0.0
 publiée, issue #48 fermée, décisions consignées.
