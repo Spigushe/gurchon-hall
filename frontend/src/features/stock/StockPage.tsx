@@ -127,7 +127,7 @@ export function StockPage({
         filtered={collection.isFiltered}
         contentFiltered={collection.isContentFiltered}
         scope={scope}
-        zoneContext={collection.zoneContext}
+        zoneContext={{ ...collection.zoneContext, onShowInventory: filters.changeWhere }}
         sortColumn={filters.sort.column}
         sortDir={filters.sort.dir}
         onToggleSort={filters.toggleSort}

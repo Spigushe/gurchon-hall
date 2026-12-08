@@ -341,6 +341,53 @@ describe.each([
   });
 });
 
+describe("détail des symboles (recette R2)", () => {
+  it("le nom d'un rangement filtre la Collection sur lui", async () => {
+    setViewportWidth(390);
+    const app = await renderApp({ online: false, hash: "#/collection", catalog: true });
+    await seed(app);
+    await waitFor(() => expect(within(rowOf("1")).getAllByTestId("stock-entry-zone-symbol")).toHaveLength(2));
+    fireEvent.click(within(rowOf("1")).getByTestId("stock-entry-zones-toggle"));
+    const links = within(rowOf("1")).getAllByTestId("stock-entry-zone-link");
+    // « Non rangé » et Échanges ; le deck reste du texte.
+    expect(links.map((link) => link.textContent)).toEqual(["Non rangé : 1 libre sur 3", "Échanges : 2 libres"]);
+    fireEvent.click(links[1]);
+    await waitFor(() => expect(screen.getByTestId("stock-filter-chip")).toHaveTextContent("Échanges"));
+    expect(decodeURIComponent(window.location.hash)).toContain("rangement=");
+    // Le choix replie le détail, survol compris (la ligne reste affichée dans la vue filtrée).
+    const zones = within(rowOf("1")).getByTestId("stock-entry-zones");
+    expect(zones).toHaveAttribute("data-open", "false");
+    expect(zones).toHaveAttribute("data-dismissed", "true");
+    fireEvent.mouseLeave(zones);
+    expect(zones).toHaveAttribute("data-dismissed", "false");
+  });
+
+  it("le détail se replie au second appui, à un appui ailleurs et sur Échap (recette du 2026-12-08)", async () => {
+    setViewportWidth(390);
+    const app = await renderApp({ online: false, hash: "#/collection", catalog: true });
+    await seed(app);
+    await waitFor(() => expect(within(rowOf("1")).getAllByTestId("stock-entry-zone-symbol")).toHaveLength(2));
+    const zones = () => within(rowOf("1")).getByTestId("stock-entry-zones");
+    const toggle = () => within(rowOf("1")).getByTestId("stock-entry-zones-toggle");
+
+    fireEvent.click(toggle());
+    expect(zones()).toHaveAttribute("data-open", "true");
+    fireEvent.click(toggle());
+    expect(zones()).toHaveAttribute("data-open", "false");
+
+    fireEvent.click(toggle());
+    // Un appui dans le détail le garde ouvert ; un appui ailleurs le replie.
+    fireEvent.pointerDown(within(zones()).getByTestId("stock-entry-zones-detail"));
+    expect(zones()).toHaveAttribute("data-open", "true");
+    fireEvent.pointerDown(screen.getByTestId("stock-search"));
+    expect(zones()).toHaveAttribute("data-open", "false");
+
+    fireEvent.click(toggle());
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(zones()).toHaveAttribute("data-open", "false");
+  });
+});
+
 describe.each([
   ["mobile", 390],
   ["bureau", 1440],

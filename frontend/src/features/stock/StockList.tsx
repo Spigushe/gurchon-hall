@@ -218,7 +218,7 @@ function StockRow({
         )}
       </button>
 
-      <ZoneSymbols details={describeZones(line, zoneContext)} who={who} />
+      <ZoneSymbols details={describeZones(line, zoneContext)} who={who} onShowInventory={zoneContext.onShowInventory} />
 
       <div className="stepper stepper--row" role="group" aria-label={`Exemplaires de ${who}`}>
         {/* À 0 exemplaire et hors de tout deck, le « − » (inutile à 0) cède la place à la corbeille. */}
@@ -551,7 +551,7 @@ function StockTable({
                 )}
               </div>
               <div className="stock-table__cell stock-table__cell--zones" role="cell">
-                <ZoneSymbols details={describeZones(line, zoneContext)} who={who} />
+                <ZoneSymbols details={describeZones(line, zoneContext)} who={who} onShowInventory={zoneContext.onShowInventory} />
               </div>
               <div className="stock-table__cell" role="cell" data-testid="stock-entry-decks">
                 {deckCounts?.get(line.cardId) ?? 0}

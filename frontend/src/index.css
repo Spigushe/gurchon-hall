@@ -8804,6 +8804,13 @@ button.revision-search__result:focus-visible {
   white-space: nowrap;
 }
 
+/* Le nom d'un rangement filtre la Collection sur lui (recette R2, 2026-12-07). */
+.zone-symbols__link {
+  font-size: inherit;
+  text-align: left;
+  white-space: nowrap;
+}
+
 /* Mobile : les symboles passent sous le titre et le pas, sur toute la largeur de la ligne. */
 .row--interactive:has(> .zone-symbols) > .row__title-button {
   order: 1;
@@ -9089,8 +9096,21 @@ button.revision-search__result:focus-visible {
     scroll-margin-bottom: 16px;
   }
 
-  .stock-table__cell--zones .zone-symbols:hover .zone-symbols__detail,
-  .stock-table__cell--zones .zone-symbols:focus-within .zone-symbols__detail {
+  /* Pont sur l'écart de 4 px : la souris qui descend vers un nom de rangement garde le survol. */
+  .stock-table__cell--zones .zone-symbols__detail::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -4px;
+    height: 4px;
+  }
+
+  /* Survol, ou focus au clavier seulement (`:focus-visible`) : un clic de souris laisse le
+     focus sur le bouton, et `:focus-within` gardait le détail ouvert après une sélection.
+     `data-dismissed` le replie jusqu'à ce que la souris quitte la zone (recette du 2026-12-08). */
+  .stock-table__cell--zones .zone-symbols:not([data-dismissed="true"]):hover .zone-symbols__detail,
+  .stock-table__cell--zones .zone-symbols:not([data-dismissed="true"]):has(:focus-visible) .zone-symbols__detail {
     display: block;
   }
 

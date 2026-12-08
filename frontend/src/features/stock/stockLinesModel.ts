@@ -261,12 +261,16 @@ export interface ZoneDetail {
   symbol: ZoneSymbol;
   /** « Classeur Échanges : 2 libres » ou « Deck Banu Princes : 2 joués ». */
   text: string;
+  /** Le rangement de la zone, pour filtrer la Collection dessus ; absent pour un deck. */
+  inventoryKey?: InventoryKey;
 }
 
 /** Ce que le détail des zones lit hors de la ligne : les rangements et les noms des decks. */
 export interface ZoneContext {
   inventories: readonly LocalInventory[];
   deckNames: ReadonlyMap<string, string>;
+  /** Filtre la Collection sur un rangement, depuis son nom dans le détail (recette R2, 2026-12-07). */
+  onShowInventory?: (key: InventoryKey) => void;
 }
 
 const freeLabel = (free: number, owned: number): string =>
@@ -290,6 +294,7 @@ function describeZone(zone: LocalStockZone, context: ZoneContext): ZoneDetail {
     key: `inventory:${zone.inventoryKey}`,
     symbol,
     text: `${inventory?.name ?? "Rangement"} : ${freeLabel(zone.count, zone.owned)}`,
+    inventoryKey: inventory?.key ?? zone.inventoryKey,
   };
 }
 
