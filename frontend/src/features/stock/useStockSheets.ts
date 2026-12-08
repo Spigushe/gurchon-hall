@@ -11,7 +11,7 @@ export interface StockSheets {
   bundleOpen: boolean;
   filtersOpen: boolean;
   inventoriesOpen: boolean;
-  /** Rangement vers lequel on déplace des cartes (« Déplacer des cartes ici ») ; proposé comme destination à la feuille d'une ligne. */
+  /** Rangement où l'on range des cartes (« Ranger des cartes ici ») ; proposé comme destination à la feuille d'une ligne. */
   moveTarget: InventoryKey | null;
   openCreate: () => void;
   openEdit: (line: LocalStockLine) => void;

@@ -596,7 +596,7 @@ function EmptyStock({
   /** Recherche ou filtre de contenu actif (hors rangement) : change le message d'un rangement sans carte. */
   contentFiltered: boolean;
   focus: LocalInventory | undefined;
-  /** Un autre rangement existe, d'où l'on peut déplacer des cartes vers celui-ci. */
+  /** Un autre rangement existe, d'où l'on peut ranger des cartes dans celui-ci. */
   canMove: boolean;
   onAdd: () => void;
   onDeposit: () => void;
@@ -637,7 +637,7 @@ function EmptyStock({
               data-testid="stock-empty-move"
               onClick={() => onMoveHere(focus.key)}
             >
-              Déplacer des cartes ici
+              Ranger des cartes ici
             </button>
           )}
           <button
@@ -716,7 +716,7 @@ export function StockList({
   onDeposit: () => void;
   /** Quitte le filtre par rangement (état vide d'un rangement filtré). */
   onClearInventory: () => void;
-  /** « Déplacer des cartes ici » : quitte le filtre et propose ce rangement comme destination. */
+  /** « Ranger des cartes ici » : quitte le filtre et propose ce rangement comme destination. */
   onMoveHere: (key: InventoryKey) => void;
 }) {
   const isDesktop = useIsDesktop();

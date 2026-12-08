@@ -90,8 +90,8 @@ export function StockPage({
 
       {moveTarget && (
         <div className="notice-block" data-testid="stock-move-hint">
-          <p className="notice-block__title">Déplacer des cartes vers « {moveTarget.name} »</p>
-          <p>Ouvrez une carte de la liste, puis choisissez « Déplacer… ».</p>
+          <p className="notice-block__title">Ranger des cartes dans « {moveTarget.name} »</p>
+          <p>Ouvrez une carte de la liste, puis choisissez « Ranger… ».</p>
           <button type="button" className="btn-text" data-testid="stock-move-cancel" onClick={() => sheets.setMoveTarget(null)}>
             Annuler
           </button>
@@ -148,6 +148,7 @@ export function StockPage({
           key={editedLine.key}
           line={editedLine}
           context={collection.zoneContext}
+          pooled={collection.focus === undefined}
           moveTarget={moveTarget?.key}
           onTransferred={() => sheets.setMoveTarget(null)}
           onDone={sheets.closeForm}

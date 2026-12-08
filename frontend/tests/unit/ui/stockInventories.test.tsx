@@ -263,9 +263,11 @@ describe("écritures d'une ligne regroupée (D1)", () => {
     const { runtime } = await renderCollection(390);
     fireEvent.click(within(rowOf("2")).getByRole("button", { name: /Modifier/ }));
     await screen.findByTestId("stock-form");
-    // La carte 2 n'est que dans le classeur : un seul bloc, plus de rangement « Non rangé » à deviner.
-    expect(screen.getAllByTestId("stock-line-inventory")).toHaveLength(1);
-    expect(screen.getByTestId("stock-line-inventory-name")).toHaveTextContent("Échanges");
+    // La carte 2 n'est que dans le classeur. En vue « Tout », le total de la ligne
+    // s'affiche en tête, même sans entrée dans « Non rangé » (recette R5).
+    const blocks = screen.getAllByTestId("stock-line-inventory");
+    expect(blocks.map((block) => within(block).getByTestId("stock-line-inventory-name").textContent)).toEqual(["Exemplaires possédés", "Échanges"]);
+    expect(within(blocks[0]).getByLabelText("Total, tous rangements réunis")).toHaveValue(1);
     const before = (await runtime.outbox.list()).length;
     fireEvent.click(screen.getByTestId("stock-form-submit"));
     await waitFor(() => expect(screen.queryByTestId("stock-form")).not.toBeInTheDocument());

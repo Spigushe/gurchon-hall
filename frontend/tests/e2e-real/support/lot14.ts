@@ -31,7 +31,7 @@ import { DESKTOP_NAV, MOBILE_NAV, type Lot12Nav } from "./lot12";
  * - `fileCompleteRejouee` : création, écriture par `ref:`, transfert et suppression d'un
  *   rangement dans une même file, rejouée sans perte ;
  * - `suppressionDuClasseurPlein` : la double confirmation, le contenu qui retombe dans « Non
- *   rangé », et « Déplacer des cartes ici » ;
+ *   rangé », et « Ranger des cartes ici » ;
  * - `operationAvantLeLot` : une opération sans rangement (celle d'un téléphone resté en file à la
  *   mise à jour) se rejoue sur « Non rangé » ;
  * - `correctionVersUnAutreRangement` : un rangement supprimé entre-temps, la correction de l'écran
@@ -156,13 +156,20 @@ export async function openLine(page: Page, cardId: number): Promise<Locator> {
   return sheet;
 }
 
-/** Le bloc d'un rangement dans la feuille d'une ligne. */
+/**
+ * Le bloc d'un rangement dans la feuille d'une ligne. Celui de « Non rangé » se
+ * trouve par `data-unsorted` : en vue « Tout », dès que la ligne est rangée
+ * ailleurs, il porte le total et s'intitule « Exemplaires possédés » (recette
+ * du 2026-12-08).
+ */
 export const lineBlock = (page: Page, inventoryName: string): Locator =>
-  page
-    .getByTestId("stock-line-inventory")
-    .filter({ has: page.getByTestId("stock-line-inventory-name").getByText(inventoryName, { exact: true }) });
+  inventoryName === "Non rangé"
+    ? page.locator('[data-testid="stock-line-inventory"][data-unsorted="true"]')
+    : page
+        .getByTestId("stock-line-inventory")
+        .filter({ has: page.getByTestId("stock-line-inventory-name").getByText(inventoryName, { exact: true }) });
 
-/** « Déplacer… » depuis un bloc, vers une destination : une seule opération `stock.transfer`. */
+/** « Ranger… » depuis un bloc, vers une destination : une seule opération `stock.transfer`. */
 export async function moveFrom(
   page: Page,
   source: string,
@@ -173,7 +180,7 @@ export async function moveFrom(
   const form = page.getByTestId("stock-transfer-form");
   await expect(form).toBeVisible();
   await form.getByTestId("stock-transfer-destination").selectOption({ label: destination });
-  if (quantity !== 1) await form.getByRole("spinbutton", { name: "Exemplaires à déplacer" }).fill(String(quantity));
+  if (quantity !== 1) await form.getByRole("spinbutton", { name: "Exemplaires à ranger" }).fill(String(quantity));
   await form.getByTestId("stock-transfer-submit").click();
   await expect(page.getByTestId("stock-transfer-sheet")).toHaveCount(0);
 }
@@ -464,7 +471,7 @@ export async function suppressionDuClasseurPlein(
   await expect(aweLine).toHaveAttribute("data-quantity", "3");
   await expect(zoneSymbols(aweLine)).toHaveCount(1);
 
-  // Un rangement vide filtré : « Déplacer des cartes ici » lève le filtre et pose le bandeau.
+  // Un rangement vide filtré : « Ranger des cartes ici » lève le filtre et pose le bandeau.
   await filterByInventory(page, "Vide");
   await expect(page.getByTestId("stock-empty-inventory")).toBeVisible();
   await page.getByTestId("stock-empty-move").click();

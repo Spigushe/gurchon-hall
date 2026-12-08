@@ -21,7 +21,7 @@ import {
  * Captures de l'étape E du Lot 14 (`docs/lots/14-inventaires/plan.md`) à 390 et 1440 px, contre
  * un vrai back : Collection en vue « Tout » avec symboles, détail d'un symbole, feuille d'une
  * ligne, transfert, feuille « Rangements » (grilles de 32 pictogrammes et de 10 couleurs), double
- * confirmation, état vide d'un rangement filtré, bandeau « Déplacer des cartes ici », écran
+ * confirmation, état vide d'un rangement filtré, bandeau « Ranger des cartes ici », écran
  * Synchronisation avec le sélecteur de rangement.
  *
  * Outil de capture : aucune assertion sur les images. Sortie : `docs/qa-baselines/lot14-e/<largeur>/`,
@@ -184,7 +184,7 @@ for (const width of [
       await page.getByTestId("inventory-delete-cancel").click();
       await closeInventories(page);
 
-      // 7. État vide d'un rangement filtré, puis le bandeau « Déplacer des cartes ici ».
+      // 7. État vide d'un rangement filtré, puis le bandeau « Ranger des cartes ici ».
       await filterByInventory(page, "Vide");
       await expect(page.getByTestId("stock-empty-inventory")).toBeVisible();
       await page.waitForTimeout(300);

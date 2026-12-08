@@ -17,7 +17,7 @@ import {
 import type { ZoneContext } from "./stockLinesModel";
 
 const PROVISIONAL_HINT =
-  "Les rangements sont en cours de lecture : un déplacement depuis ou vers « Non rangé » sera possible après la prochaine synchronisation.";
+  "Les rangements sont en cours de lecture : ranger depuis ou vers « Non rangé » sera possible après la prochaine synchronisation.";
 
 /**
  * Transfert d'exemplaires d'un rangement à un autre (Lot 14, D2, A5) : une seule
@@ -39,7 +39,7 @@ export function StockTransferForm({
   line: LocalStockLine;
   context: ZoneContext;
   source: InventoryKey;
-  /** Destination proposée d'emblée (« Déplacer des cartes ici » depuis un rangement vide). */
+  /** Destination proposée d'emblée (« Ranger des cartes ici » depuis un rangement vide). */
   preferredDestination?: InventoryKey;
   onBack: () => void;
   onDone: (moved: { destination: InventoryKey; quantity: number }) => void;
@@ -61,7 +61,7 @@ export function StockTransferForm({
   const destination = destinations.find((inventory) => inventory.key === destinationKey);
   const provisional = isProvisionalUnsorted(read?.block.inventory) || isProvisionalUnsorted(destination);
   const name = stockEntryLabel(line);
-  const title = `Déplacer ${name}`;
+  const title = `Ranger ${name}`;
 
   const runSubmit = async () => {
     if (!read) return;
@@ -98,7 +98,7 @@ export function StockTransferForm({
     >
       <SheetHeading
         isDesktop={isDesktop}
-        kicker="Déplacer des exemplaires"
+        kicker="Ranger des exemplaires"
         title={name}
         backLabel={name}
         titleId={titleId}
@@ -112,7 +112,7 @@ export function StockTransferForm({
         data-testid="stock-transfer-form"
         aria-label={title}
       >
-        {!isDesktop && <MobileTitle kicker="Déplacer des exemplaires" title={name} titleId={titleId} titleRef={titleRef} />}
+        {!isDesktop && <MobileTitle kicker="Ranger des exemplaires" title={name} titleId={titleId} titleRef={titleRef} />}
 
         {read ? (
           <p className="hint" data-testid="stock-transfer-source">
@@ -157,7 +157,7 @@ export function StockTransferForm({
         </div>
 
         <Stepper
-          label="Exemplaires à déplacer"
+          label="Exemplaires à ranger"
           value={quantity}
           onChange={(next) => {
             setQuantity(next);
@@ -185,7 +185,7 @@ export function StockTransferForm({
 
         <SheetActions
           isDesktop={isDesktop}
-          label="Déplacer"
+          label="Ranger"
           pending={action.pending}
           disabled={read === undefined || provisional}
           kind="transfer"

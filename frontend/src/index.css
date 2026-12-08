@@ -787,7 +787,7 @@ main:focus {
 
 /* Lot 14, étape E : une feuille ouverte sur la Collection masque ses pilules flottantes. Posées
    au-dessus de la feuille poussée (z-index 45 contre 30), elles recouvraient le bas de son contenu,
-   dont « Nouveau rangement » de la feuille Rangements et « Déplacer » du transfert. */
+   dont « Nouveau rangement » de la feuille Rangements et « Ranger » du transfert. */
 body:has(.sheet) .page--stock .floating-actions {
   display: none;
 }
@@ -4807,7 +4807,7 @@ select option {
   align-self: flex-start;
 }
 
-/* Lot 14, étape E : le « Annuler » du bandeau « Déplacer des cartes ici » se centrait sous le texte. */
+/* Lot 14, étape E : le « Annuler » du bandeau « Ranger des cartes ici » se centrait sous le texte. */
 .notice-block .btn-text {
   align-self: flex-start;
 }

@@ -8,7 +8,14 @@ import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { hrefFor } from "../../app/routes";
 import { cardSetLabel, plural, stockEntryLabel } from "../../labels";
-import { useLocalStockLines, useVtesOffline, type InventoryKey, type LocalStockLine, type StockInput } from "../../offline/vtes";
+import {
+  useLocalStockLines,
+  useVtesOffline,
+  type InventoryKey,
+  type LocalInventory,
+  type LocalStockLine,
+  type StockInput,
+} from "../../offline/vtes";
 import { ChosenCardImage } from "../catalog/ChosenCardImage";
 import { MobileTitle, SheetActions, SheetHeading } from "./StockFormParts";
 import { StockTransferForm } from "./StockTransferForm";
@@ -16,13 +23,21 @@ import {
   isProvisionalUnsorted,
   lineBlocks,
   lineDecks,
+  pooledBlocks,
+  pooledPlan,
+  pooledTotal,
+  pooledTotalFloor,
+  poolQuantity,
+  poolRoom,
   quantityProblem,
   unplacedInventories,
   unsortedAfter,
   type LineBlock,
   type LineDeck,
+  type PoolDraft,
+  type PooledStep,
 } from "./stockLineSheetModel";
-import { inventoryArg, type ZoneContext } from "./stockLinesModel";
+import { findInventory, inventoryArg, type ZoneContext } from "./stockLinesModel";
 import { useCardSetOptions } from "./useCardSetOptions";
 import { useCardsById } from "./useCardsById";
 import { useLanguageOptions } from "./useLanguageOptions";
@@ -35,6 +50,8 @@ interface Draft {
 
 /** Le rangement à ajouter à la ligne (« Ajouter dans un autre rangement »). */
 interface ExtraDraft {
+  /** Clé de rendu : plusieurs ajouts peuvent être ouverts ensemble (recette du 2026-12-08). */
+  id: number;
   key: InventoryKey | "";
   quantity: number;
   notes: string;
@@ -54,10 +71,22 @@ function isChanged(block: LineBlock, draft: Draft | undefined): boolean {
   return quantityChanged || notesChanged;
 }
 
-/** Un rangement de la ligne : sa quantité et sa note modifiables, ce que les decks y jouent, déplacer, retirer. */
+/** Ce que la vue « Tout » impose à la quantité d'un bloc : sa valeur affichée, son plafond, sa phrase d'aide. */
+interface BlockBounds {
+  quantity: number;
+  min?: number;
+  max?: number;
+  onQuantity: (next: number) => void;
+  hint?: string;
+  /** Bloc du total de la ligne (« Non rangé » en vue « Tout ») : son titre, son état, l'étiquette du pas. */
+  total?: { heading: string; status: string; label: string };
+}
+
+/** Un rangement de la ligne : sa quantité et sa note modifiables, ce que les decks y jouent, ranger, retirer. */
 function BlockEditor({
   block,
   draft,
+  bounds,
   onChange,
   onMove,
   onRemove,
@@ -66,6 +95,7 @@ function BlockEditor({
 }: {
   block: LineBlock;
   draft: Draft | undefined;
+  bounds?: BlockBounds;
   onChange: (patch: Draft) => void;
   onMove: () => void;
   onRemove: () => void;
@@ -74,36 +104,47 @@ function BlockEditor({
 }) {
   const id = useId();
   const [confirming, setConfirming] = useState(false);
-  const quantity = draft?.quantity ?? block.owned;
+  const quantity = bounds?.quantity ?? draft?.quantity ?? block.owned;
   const notes = draft?.notes ?? block.notes ?? "";
   const icon = block.inventory?.icon;
   const color = block.inventory?.color;
+  const total = bounds?.total;
   return (
     <section
       className="stock-line-block"
       role="group"
-      aria-label={`Rangement ${block.name}`}
+      aria-label={total ? total.heading : `Rangement ${block.name}`}
       data-testid="stock-line-inventory"
       data-inventory={block.key}
+      data-unsorted={block.inventory?.kind === "unsorted" ? "true" : undefined}
+      data-total={total ? "true" : undefined}
     >
       <div className="stock-line-block__head">
         {icon && color && <InventorySymbol icon={icon} color={color} size={20} />}
         <h3 className="stock-line-block__name" data-testid="stock-line-inventory-name">
-          {block.name}
+          {total ? total.heading : block.name}
         </h3>
         <span className="hint" data-testid="stock-line-inventory-free">
-          {block.allocated > 0
-            ? `${block.free === 0 ? "aucun libre" : plural(block.free, "libre")} sur ${block.owned}`
-            : plural(block.owned, "possédé")}
+          {total
+            ? total.status
+            : block.allocated > 0
+              ? `${block.free === 0 ? "aucun libre" : plural(block.free, "libre")} sur ${block.owned}`
+              : plural(block.owned, "possédé")}
         </span>
       </div>
 
       <Stepper
-        label="Exemplaires possédés"
+        label={total ? total.label : "Exemplaires possédés"}
         value={quantity}
-        onChange={(next) => onChange({ quantity: next })}
-        min={Math.max(0, block.allocated)}
+        onChange={bounds?.onQuantity ?? ((next) => onChange({ quantity: next }))}
+        min={bounds?.min ?? Math.max(0, block.allocated)}
+        max={bounds?.max}
       />
+      {bounds?.hint && (
+        <p className="hint" data-testid="stock-line-inventory-hint">
+          {bounds.hint}
+        </p>
+      )}
 
       <div className="field">
         <label htmlFor={`${id}-notes`}>Notes</label>
@@ -116,19 +157,20 @@ function BlockEditor({
         />
       </div>
 
-      <div className="stock-line-block__actions">
+      {!block.placeholder && <div className="stock-line-block__actions">
         <button
           type="button"
           className="btn-text"
           disabled={pending || moveDisabled !== null}
           title={moveDisabled ?? undefined}
-          aria-label={`Déplacer depuis ${block.name}`}
+          aria-label={`Ranger depuis ${block.name}`}
           data-testid="stock-line-move"
           onClick={onMove}
         >
-          Déplacer…
+          Ranger…
         </button>
-        {!confirming && (
+        {/* Le total se baisse par son pas : retirer l'entrée de « Non rangé » sous son titre serait trompeur. */}
+        {!confirming && !total && (
           <button
             type="button"
             className="btn-danger-text"
@@ -142,7 +184,7 @@ function BlockEditor({
             Retirer
           </button>
         )}
-      </div>
+      </div>}
       {confirming && (
         <div className="confirm-row">
           <button
@@ -195,11 +237,16 @@ function DecksSection({ decks }: { decks: readonly LineDeck[] }) {
 function ExtraBlock({
   extra,
   options,
+  max,
+  hint,
   onChange,
   onCancel,
 }: {
   extra: ExtraDraft;
   options: ReadonlyArray<{ key: InventoryKey; name: string }>;
+  /** Vue « Tout » : ce que « Non rangé » peut encore donner. */
+  max?: number;
+  hint?: string;
   onChange: (patch: Partial<ExtraDraft>) => void;
   onCancel: () => void;
 }) {
@@ -228,7 +275,13 @@ function ExtraBlock({
         value={extra.quantity}
         onChange={(next) => onChange({ quantity: next })}
         min={1}
+        max={max}
       />
+      {hint && (
+        <p className="hint" data-testid="stock-line-extra-hint">
+          {hint}
+        </p>
+      )}
       <div className="field">
         <label htmlFor={`${id}-notes`}>Notes</label>
         <textarea
@@ -248,12 +301,83 @@ function ExtraBlock({
   );
 }
 
+/** La feuille en vue « Tout » : « Non rangé » en tête, les autres rangements, ce que la feuille demande. */
+interface PoolView {
+  blocks: LineBlock[];
+  pool: LineBlock;
+  others: LineBlock[];
+  draft: PoolDraft;
+}
+
+function poolView(
+  blocks: readonly LineBlock[],
+  inventories: readonly LocalInventory[],
+  drafts: Record<string, Draft>,
+  extras: readonly ExtraDraft[],
+  added: number,
+): PoolView | null {
+  const shown = pooledBlocks(blocks, inventories);
+  const pool = shown.find((block) => block.inventory?.kind === "unsorted");
+  if (!pool) return null;
+  const quantities = new Map<InventoryKey, number>();
+  const notes = new Map<InventoryKey, string | null>();
+  for (const block of shown) {
+    const draft = drafts[block.key];
+    if (block !== pool && draft?.quantity !== undefined) quantities.set(block.key, draft.quantity);
+    if (draft?.notes !== undefined && noteOf(draft.notes) !== block.notes) notes.set(block.key, noteOf(draft.notes));
+  }
+  const pooledExtras = extras.map((extra) => ({ key: extra.key, quantity: extra.quantity, notes: noteOf(extra.notes) }));
+  return { blocks: shown, pool, others: shown.filter((block) => block !== pool), draft: { added, quantities, notes, extras: pooledExtras } };
+}
+
+const TOTAL_HEADING = "Exemplaires possédés";
+
+/** État du bloc du total : ce qui reste dans « Non rangé », et ce que les decks y jouent. */
+function totalStatus(view: PoolView): string {
+  const left = poolQuantity(view.pool, view.others, view.draft);
+  const unsorted = left <= 0 ? `aucun dans « ${view.pool.name} »` : `dont ${left} dans « ${view.pool.name} »`;
+  return view.pool.allocated > 0 ? `${unsorted}, ${plural(view.pool.allocated, "joué")} par des decks` : unsorted;
+}
+
+/** Quantité affichée, plancher, plafond et aide d'un bloc en vue « Tout » ; le bloc de « Non rangé » porte le total. */
+function boundsFor(
+  view: PoolView,
+  block: LineBlock,
+  setAdded: (added: number) => void,
+  patch: (key: InventoryKey, draft: Draft) => void,
+): BlockBounds {
+  const room = poolRoom(view.pool, view.others, view.draft);
+  if (block === view.pool) {
+    const shown = pooledTotal(view.pool, view.others, view.draft);
+    const quantity = {
+      quantity: shown,
+      min: Math.max(0, pooledTotalFloor(view.pool, view.others, view.draft)),
+      onQuantity: (next: number) => setAdded(view.draft.added + next - shown),
+    };
+    // Ligne rangée nulle part ailleurs : le total est « Non rangé », le bloc garde son nom et son retrait.
+    if (view.others.length === 0 && view.draft.extras.length === 0) return quantity;
+    return {
+      ...quantity,
+      hint: `Monter ce total ajoute des exemplaires, qu'un rangement peut prendre aussitôt. Ce qu'aucun rangement ne prend reste dans « ${view.pool.name} ».`,
+      total: { heading: TOTAL_HEADING, status: totalStatus(view), label: "Total, tous rangements réunis" },
+    };
+  }
+  const quantity = view.draft.quantities.get(block.key) ?? block.owned;
+  return { quantity, max: Math.max(block.allocated, quantity + room), onQuantity: (next) => patch(block.key, { quantity: next }) };
+}
+
+/** « Ajouter dans un autre rangement » en vue « Tout » : borné par ce que « Non rangé » peut donner. */
+function extraBounds(view: PoolView, extra: ExtraDraft): { max: number; hint: string } {
+  const max = Math.max(0, extra.quantity + poolRoom(view.pool, view.others, view.draft));
+  return { max, hint: `Pris dans « ${view.pool.name} » : ${max} au plus.` };
+}
+
 /**
  * Feuille d'une ligne de la Collection (Lot 14, D2, P3, P4 et A10) : une carte ×
  * langue × extension réunit les entrées de plusieurs rangements. La feuille
  * détaille **chaque rangement** qui la contient (quantité et notes modifiables,
  * ce qui est libre, retrait), **chaque deck** qui la joue (lecture seule, lien
- * vers le deck), et propose « Déplacer… » (transfert, une seule opération
+ * vers le deck), et propose « Ranger… » (transfert, une seule opération
  * `stock.transfer`) et « Ajouter dans un autre rangement ».
  *
  * L'écriture passe par `actions.saveStock`, une opération par rangement modifié,
@@ -262,17 +386,27 @@ function ExtraBlock({
  * « Non rangé » s'omet de l'opération (la forme d'avant le lot). Une baisse sous ce
  * que les decks y jouent est refusée avant la file, le serveur la refuserait.
  * Rien n'attend le réseau.
+ *
+ * En vue « Tout » (`pooled`, recette R5 des 2026-12-07 et 2026-12-08), la
+ * feuille ne fait pas monter le total en douce : le bloc du haut, « Exemplaires
+ * possédés », est le total de la ligne et le seul endroit où l'on ajoute ou
+ * retire des exemplaires ; ce qu'aucun rangement ne prend reste dans « Non
+ * rangé », où les autres rangements prennent ou rendent les leurs par
+ * `stock.transfer` (`pooledPlan`).
  */
 export function StockLineSheet({
   line: initialLine,
   context,
+  pooled = false,
   moveTarget,
   onTransferred,
   onDone,
 }: {
   line: LocalStockLine;
   context: ZoneContext;
-  /** Destination proposée au transfert (« Déplacer des cartes ici »). */
+  /** Vue « Tout » : la Collection n'est pas filtrée sur un rangement. */
+  pooled?: boolean;
+  /** Destination proposée au transfert (« Ranger des cartes ici »). */
   moveTarget?: InventoryKey;
   /** Un transfert est parti : la destination proposée n'a plus lieu d'être. */
   onTransferred?: () => void;
@@ -291,13 +425,17 @@ export function StockLineSheet({
   const titleId = `${formId}-title`;
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
-  const [extra, setExtra] = useState<ExtraDraft | null>(null);
+  const [extras, setExtras] = useState<ExtraDraft[]>([]);
+  const nextExtraId = useRef(0);
   const [moving, setMoving] = useState<InventoryKey | null>(null);
   const [invalid, setInvalid] = useState<string | null>(null);
+  const [poolAdded, setPoolAdded] = useState(0);
 
   const blocks = lineBlocks(line, context.inventories);
+  const view = pooled ? poolView(blocks, context.inventories, drafts, extras, poolAdded) : null;
   const decks = lineDecks(line, context);
-  const unplaced = unplacedInventories(line, context.inventories);
+  // En vue « Tout », « Non rangé » est toujours un bloc : l'ajout ne le propose pas.
+  const unplaced = unplacedInventories(line, context.inventories).filter((inventory) => !view || inventory.key !== view.pool.key);
   const name = stockEntryLabel(line);
   const languageOptions = languages.some((language) => language.code === line.languageCode)
     ? languages
@@ -353,7 +491,7 @@ export function StockLineSheet({
         inventory: blockArg(block),
       });
     }
-    if (extra) {
+    for (const extra of extras) {
       const target = unplaced.find((inventory) => inventory.key === extra.key);
       if (!target) return { problem: "Choisissez le rangement où ajouter la carte." };
       const problem = quantityProblem(extra.quantity, undefined);
@@ -370,7 +508,39 @@ export function StockLineSheet({
     return { writes };
   };
 
+  /** Une écriture de la vue « Tout » : l'état d'une entrée, ou un transfert. */
+  const runStep = (step: PooledStep) => {
+    const card = { cardId: line.cardId, languageCode: line.languageCode, cardSetId: line.cardSetId };
+    if (step.kind === "transfer") {
+      return actions.transferStock({ ...card, source: step.source, destination: step.destination, quantity: step.quantity });
+    }
+    const inventory = findInventory(context.inventories, step.key);
+    return actions.saveStock({
+      ...card,
+      quantityOwned: step.quantity,
+      notes: step.notes,
+      inventory: inventory ? inventoryArg(inventory) : step.key,
+    });
+  };
+
+  const runPooled = async (pool: PoolView) => {
+    const plan = pooledPlan(pool.pool, pool.others, pool.draft);
+    if ("problem" in plan) return setInvalid(plan.problem);
+    setInvalid(null);
+    const done = await action.run(async () => {
+      for (const step of plan.steps) await runStep(step);
+    });
+    if (!done) return;
+    if (extras.length > 0 && poolQuantity(pool.pool, pool.others, pool.draft) > 0) {
+      // « Ajouter dans un autre rangement » : il reste des exemplaires non rangés, la feuille reste ouverte.
+      setDrafts({});
+      setExtras([]);
+      setPoolAdded(0);
+    } else onDone();
+  };
+
   const runSubmit = async () => {
+    if (view) return runPooled(view);
     const plan = planWrites();
     if ("problem" in plan) return setInvalid(plan.problem);
     setInvalid(null);
@@ -381,11 +551,11 @@ export function StockLineSheet({
     const unsortedKey = context.inventories.find((inventory) => inventory.kind === "unsorted")?.key;
     const unsortedBlock = blocks.find((block) => block.key === unsortedKey);
     const kept = unsortedKey ? (drafts[unsortedKey]?.quantity ?? unsortedBlock?.owned ?? 0) : 0;
-    const left = kept + (extra && extra.key === unsortedKey ? extra.quantity : 0);
-    if (extra && left > 0) {
+    const left = kept + extras.reduce((sum, extra) => sum + (extra.key === unsortedKey ? extra.quantity : 0), 0);
+    if (extras.length > 0 && left > 0) {
       // « Ajouter dans un autre rangement » : il reste des exemplaires non rangés, la feuille reste ouverte.
       setDrafts({});
-      setExtra(null);
+      setExtras([]);
     } else onDone();
   };
 
@@ -474,11 +644,12 @@ export function StockLineSheet({
           </select>
         </div>
 
-        {blocks.map((block) => (
+        {(view?.blocks ?? blocks).map((block) => (
           <BlockEditor
             key={block.key}
             block={block}
             draft={drafts[block.key]}
+            bounds={view ? boundsFor(view, block, (added) => { setInvalid(null); setPoolAdded(added); }, patchDraft) : undefined}
             onChange={(patch) => patchDraft(block.key, patch)}
             onMove={() => setMoving(block.key)}
             onRemove={() => void remove(block)}
@@ -487,27 +658,35 @@ export function StockLineSheet({
           />
         ))}
 
-        {extra ? (
+        {/* Plusieurs ajouts à la fois ; chacun ne propose que les rangements que les autres n'ont pas pris. */}
+        {extras.map((extra) => (
           <ExtraBlock
+            key={extra.id}
             extra={extra}
-            options={unplaced}
+            options={unplaced.filter(
+              (inventory) => inventory.key === extra.key || !extras.some((other) => other.key === inventory.key),
+            )}
+            {...(view ? extraBounds(view, extra) : {})}
             onChange={(patch) => {
               setInvalid(null);
-              setExtra({ ...extra, ...patch });
+              setExtras((current) => current.map((candidate) => (candidate.id === extra.id ? { ...candidate, ...patch } : candidate)));
             }}
-            onCancel={() => setExtra(null)}
+            onCancel={() => setExtras((current) => current.filter((candidate) => candidate.id !== extra.id))}
           />
-        ) : (
-          unplaced.length > 0 && (
-            <button
-              type="button"
-              className="btn-text stock-line-add"
-              data-testid="stock-line-add-inventory"
-              onClick={() => setExtra({ key: "", quantity: 1, notes: "" })}
-            >
-              Ajouter dans un autre rangement
-            </button>
-          )
+        ))}
+        {extras.length < unplaced.length && (
+          <button
+            type="button"
+            className="btn-text stock-line-add"
+            data-testid="stock-line-add-inventory"
+            onClick={() => {
+              setInvalid(null);
+              const id = nextExtraId.current++;
+              setExtras((current) => [...current, { id, key: "", quantity: 1, notes: "" }]);
+            }}
+          >
+            Ajouter dans un autre rangement
+          </button>
         )}
 
         <DecksSection decks={decks} />
