@@ -400,6 +400,12 @@ porte une note. Restaurer la copie d'avant déploiement (tout ce qui a été sai
 depuis est perdu, rangements compris), puis redéployer avec
 `-e gurchon_release_tag=v1.2.2`. Une opération `inventory.*` ou `stock.transfer`
 restée en file serait refusée par l'API v1.2.2 et isolée par la bissection : la
-ressaisir après la remontée. Ce qu'il faut faire d'un appareil déjà monté en
-Dexie 10 sera établi par la répétition du retour arrière sur le staging
-(`recette.md`, 5.3) et écrit ici.
+ressaisir après la remontée. Répété sur le staging le 2026-12-08
+(`docs/lots/14-inventaires/recette.md`, T13) : une création de rangement en
+file est refusée en 422 et le reste de la file passe. Un appareil déjà monté
+en Dexie 10 n'a rien à faire : la coquille v1.2.2, une fois le bandeau accepté,
+s'ouvre sur cette base et synchronise ses saisies. Le bandeau paraît en
+quelques minutes sur un appareil en v2.0.0, qui sonde la version du serveur.
+Si la Collection d'un appareil semblait fausse, attendre que sa file soit vide,
+puis effacer les données du site (panneau Application, « Clear site data ») :
+le miroir se recharge à la connexion suivante.

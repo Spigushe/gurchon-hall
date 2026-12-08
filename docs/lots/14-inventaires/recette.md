@@ -101,7 +101,7 @@ Corrections du 2026-12-08, T1 et T3 à rejouer :
 
 **Sur le staging** (5.3)
 
-- [ ] **T9. Montée de la base** : jeu de départ et file en mode avion
+- [X] **T9. Montée de la base** : jeu de départ et file en mode avion
   (section 2), déploiement de la branche, section 4 à 0, relevé du jeu
   rejoué avec un `diff` vide.
   État relevé le 2026-12-08, staging toujours en R19 : le jeu de 2.1 est en
@@ -112,20 +112,84 @@ Corrections du 2026-12-08, T1 et T3 à rejouer :
   V5 à 3 possédés, 1 joué, 2 libres, sans Anson. Il devient la référence
   d'avant montée, et une nouvelle file est à saisir avant le déploiement
   (2.2 bis ci-dessous).
-- [ ] **T10. Montée d'un appareil** (R13) : le téléphone rouvert en ligne
+  Joué le 2026-12-08 : relevé d'avant déploiement identique à la référence
+  (base en `f7a3c9e1b5d2`, clone sur `e68a3a7`) ; file de 2.2 bis saisie en
+  mode avion sur le téléphone, onglet du poste laissé ouvert ; playbook sur
+  la branche (`7585f5b`, `failed=0`), `/health` à `2.0.0`. Copie
+  `vtes-apres-r20.db` prise avant toute saisie (`sync_operation` à 265 des
+  deux côtés), rapatriée avec `vtes-avant-deploiement-20261208T151753Z.db`.
+  Point 1 conforme, code de sortie 1 attendu : 29 tables identiques
+  (`card_printing_occurrence` en `--by-content`, ses clés étant réécrites
+  par l'import du catalogue), `card_copy` 45 « disparues » et 45
+  « nouvelles », `deck` (9) et `sync_operation` (265) modifiées sur la
+  seule colonne `inventory_id`, `inventory` 0 → 1, `integrity_check` à
+  `ok`, `foreign_key_check` à 0. Point 2 : 1 compte, 45 entrées, tous les
+  autres compteurs à 0. `releve-jeu-r20.txt` : `diff` vide avec
+  `releve-jeu-r19-20261208.txt`.
+- [X] **T10. Montée d'un appareil** (R13) : le téléphone rouvert en ligne
   rejoue sa file sans refus avant de recharger ; bandeau, base à 100,
   Collection aux nombres relevés.
-- [ ] **T11. Passage court au téléphone installé, en mode avion** (R1, R5,
+  Joué le 2026-12-08. Téléphone bon : un lot `sync.batch` à 15:22 UTC,
+  5 appliquées, 0 refusée, aucune ligne `"level":"error"` ; relevé
+  (`releve-jeu-r20-apres-file.txt`) égal à l'attendu de 2.2 bis. Poste :
+  l'onglet resté ouvert (« Application 1.2.2 · Serveur 2.0.0 ») n'a pas
+  montré le bandeau en cinq minutes, la v1.2.2 ne revérifiant son service
+  worker qu'au chargement et une fois par heure ; « Update » du panneau
+  Application l'a fait paraître. Correction : sondage de version
+  (`versionProbe.ts`, `decisions.md`), à vérifier au prochain déploiement du
+  staging (bandeau en moins de 5 minutes sur un onglet en 2.0.0).
+- [X] **T11. Passage court au téléphone installé, en mode avion** (R1, R5,
   R8 et R9 réunis) : créer un classeur, y ranger une carte depuis la feuille
   d'une ligne, supprimer un rangement plein, revenir en ligne ; écran
   Synchronisation vide.
-- [ ] **T12. Hors ligne et journaux** (R14) : ouverture en mode avion,
+  Joué le 2026-12-08, staging sur `7585f5b` : écran Synchronisation vide
+  (relevé de l'utilisateur). Côté serveur, un lot `sync.batch` à 15:41 UTC,
+  5 appliquées, 0 refusée : `inventory.create` (rangement 2), `stock.transfer`
+  vers lui, `inventory.create` (rangement 3), `stock.transfer` vers lui,
+  `inventory.delete` du 3, plein. Base ensuite : « Non rangé » à 45 entrées
+  (105 exemplaires), « T11-classeur » (classeur) à 1 entrée, rangement 3
+  supprimé, son contenu revenu dans « Non rangé ».
+- [X] **T12. Hors ligne et journaux** (R14) : ouverture en mode avion,
   `check-pwa-installability.mjs`, stockage persistant ; `journalctl` sans
   `"level":"error"`, des `sync.batch` avec `inventory.*` et `stock.transfer`.
-- [ ] **T13. Répétition du retour arrière** : restauration de la copie
+  Joué le 2026-12-08, staging redéployé sur `fd815b2` (sondage de version
+  servi, base restée en `af86e280b054`). Poste : service worker #3
+  (`fd815b2`) *activated* après « Mettre à jour » ; « Offline » de DevTools,
+  page rechargée : Collection (46 lignes, 106 exemplaires, égal à la base) et
+  Decks (« Légalité hors ligne ») s'affichent, « Légal » revenu en ligne ;
+  console `[offline] stockage persistant : persisted`.
+  `check-pwa-installability.mjs --url https://gurchon-staging.spigushe.com` :
+  OK sur les critères automatisables. `journalctl` du jour : aucune ligne
+  `"level":"error"`, deux `sync.batch` (T10 et T11) sans refus ; les types
+  `inventory.create`, `inventory.delete` et `stock.transfer` se lisent dans
+  `sync_operation` (le journal ne nomme les types que des refus).
+- [X] **T13. Répétition du retour arrière** : restauration de la copie
   d'avant déploiement, v1.2.2 redéployée, comportement d'un appareil en Dexie
   10 noté dans `deploiement.md`, une `inventory.*` en file refusée et isolée,
   puis la branche redéployée et la section 4 de nouveau à 0.
+  Joué le 2026-12-08. API arrêtée, base R20 gardée en
+  `vtes.db.avant-restauration`, `vtes-avant-deploiement-20261208T151753Z.db`
+  remise (R19, journal SQLite en `delete`, aucun `-wal` à mêler) ; playbook
+  sur `main` (`2e22287`) : `/health` à `1.2.2`. Les saisies de T10 et T11
+  sont perdues, comme prévu.
+  File : le mode avion n'étant pas disponible, la création d'un rangement
+  « T13-retour » et un +1 (Gurchon Hall EN Third) ont été saisis au téléphone
+  pendant l'arrêt de l'API, puis rejoués contre la v1.2.2 : un `POST /sync`
+  en 422 à 16:05:15 UTC (type `inventory.create` inconnu, refusé avant toute
+  écriture, absent de `sync_operation`), puis le `stock.upsert` seul en 200
+  à 16:05:26, appliqué ; l'écran Synchronisation montre la création refusée.
+  Poste (onglet en `fd815b2`) : bandeau de la v1.2.2 en un peu moins de
+  2 minutes, grâce au sondage de version ; coquille v1.2.2 acceptée sur une
+  base Dexie 10 : elle s'ouvre, un +1 (.44 Magnum EN Jyhad, 16:10 UTC) part
+  et s'applique ; Collection non relue carte par carte.
+  Branche redéployée (`fd815b2`) : R20 repasse, copie `vtes-apres-r20-t13.db`
+  prise avant toute saisie (267 opérations des deux côtés). Section 4 sur
+  `vtes-avant-deploiement-20261208T161230Z.db` et cette copie : point 1
+  conforme (29 tables identiques, `card_copy` 46 « disparues » et 46
+  « nouvelles », `deck` 9 et `sync_operation` 267 sur `inventory_id` seul,
+  `inventory` 0 → 1, `integrity_check` à `ok`, `foreign_key_check` à 0) ;
+  point 2 : 1 compte, 46 entrées, tous les autres compteurs à 0 ;
+  `releve-jeu-r20-t13.txt` : `diff` vide avec `releve-jeu-r19-20261208.txt`.
 
 Sorti de la recette, et pourquoi :
 
@@ -555,8 +619,8 @@ la sauvegarde d'avant le déploiement est le seul chemin arrière.
   (`/health`, `GET /inventaires` en 401 sans session, `check-me` sans
   `--fix`, ligne `sync.batch` portant des `inventory.*` après une première
   saisie réelle, base IndexedDB à 100) et le retour arrière (5.7). Écrit le
-  2026-12-07 ; ce que devient un appareil en Dexie 10 au retour arrière reste
-  à y écrire après la répétition de 5.3.
+  2026-12-07 ; ce que devient un appareil en Dexie 10 au retour arrière y est
+  écrit le 2026-12-08, après la répétition (T13).
 - [X] [decisions.md](decisions.md) du lot créé le 2026-12-07 (décisions A0 à E, écarts,
   limites connues : coquille ancienne contre API nouvelle, nom d'un rangement
   supprimé ailleurs inconnu du client, cases de 44 px). La partie « Appliqué »
@@ -578,11 +642,14 @@ la sauvegarde d'avant le déploiement est le seul chemin arrière.
   - [X] `npm run lint`, `npx tsc --noEmit -p tsconfig.app.json`,
     `npm run typecheck:tests` : propres le 2026-12-07, après les corrections
     R5 et R2 ;
-  - [X] `npm run test` (PowerShell, `C:\…`) : **2275 sur 135 fichiers**
+  - [X] `npm run test` (PowerShell, `C:\…`) : **2300 sur 136 fichiers**
     (2249 sur 134 avant les corrections R5 et R2, qui ajoutent
     `stockLineSheetModel.test.ts` et six tests de feuille, 2273 avant les
-    retouches du 2026-12-08) ; vert le 2026-12-08 sous couverture, sur
-    l'arbre final, avec lint, types, CRAP front et recensement ;
+    retouches du 2026-12-08) ; 2275 vert le 2026-12-08 sous couverture, avec
+    lint, types, CRAP front et recensement ; 2288 vert le même jour sur
+    l'arbre d'après les corrections T1 et T3 ; 2300 sur 136 vert le même
+    jour sous couverture, CRAP sans régression, après le sondage de version
+    (T10) ;
   - [X] `npm run test:e2e` : **122 tests** (9 `chromium`, 62 `real-backend`,
     4 `desktop`, 47 `desktop-real-backend`) ; un `EPERM` au nettoyage ou un
     worker Chromium planté se rejoue, un total différent de 122 ne vaut pas
@@ -706,45 +773,46 @@ reste de `ops/sauvegardes/`.
 Comme pour la v1.2.2 : le staging sur la branche avant la PR, pour qu'un
 correctif trouvé là entre dans la même PR.
 
-- [ ] Jeu de départ de la section 2 sur le staging encore en v1.2.2 :
+- [X] Jeu de départ de la section 2 sur le staging encore en v1.2.2 :
   sauvegarde, `jeu-de-depart-staging.sql`, relevé gardé dans
   `ops/sauvegardes/staging/releve-jeu-r19.txt`, versement de produit, miroirs
   rafraîchis en ligne, puis file en attente (2.2).
-- [ ] `ansible-playbook gurchon_hall.yml -e deploy_env=staging -e gurchon_git_branch=lot14-inventaires` :
+- [X] `ansible-playbook gurchon_hall.yml -e deploy_env=staging -e gurchon_git_branch=lot14-inventaires` :
   R20 s'applique, l'API redémarre, `/health` à `2.0.0`.
-- [ ] `bash ops/fetch_backups.sh --environment staging` rapatrie
+- [X] `bash ops/fetch_backups.sh --environment staging` rapatrie
   `vtes-avant-deploiement-<date>.db` ; une copie d'après déploiement, prise
   **avant toute saisie** sur le VPS
   (`cd ~/projects/api-gurchon-staging.spigushe.com/backend && uv run python scripts/compare_db.py backup vtes.db ~/backups/gurchon-hall-staging/vtes-apres-r20.db`),
   rapatriée par le même script ; section 4 sur la paire, tout à 0 ; relevé de
   2.1 rejoué (vers `releve-jeu-r20.txt`), `diff` vide avec
-  `releve-jeu-r19.txt`.
-- [ ] R13 (montée des appareils), puis la section 3, colonnes S, téléphone et
+  `releve-jeu-r19.txt` (référence prise le 2026-12-08 :
+  `releve-jeu-r19-20261208.txt`, voir T9).
+- [X] R13 (montée des appareils), puis la section 3, colonnes S, téléphone et
   poste.
-- [ ] R14.
-- [ ] `journalctl -u gurchon-api-staging -o cat --since today` : aucune ligne
+- [X] R14.
+- [X] `journalctl -u gurchon-api-staging -o cat --since today` : aucune ligne
   `"level":"error"` ; des lignes `sync.batch` avec les types `inventory.*` et
   `stock.transfer`.
-- [ ] **Répétition du retour arrière**, sur le staging seulement :
-  - [ ] restaurer la copie d'avant déploiement (commandes de
+- [X] **Répétition du retour arrière**, sur le staging seulement :
+  - [X] restaurer la copie d'avant déploiement (commandes de
     `deploiement.md`, « Restaurer une copie », avec `gurchon-api-staging` et
     le clone `api-gurchon-staging.spigushe.com`), puis
     `ansible-playbook gurchon_hall.yml -e deploy_env=staging` (sur `main`,
     v1.2.2) : `/health` à `1.2.2` ;
-  - [ ] sur un appareil monté en Dexie 10 avec une file vide : ce que fait la
+  - [X] sur un appareil monté en Dexie 10 avec une file vide : ce que fait la
     coquille v1.2.2 (s'ouvre-t-elle, la Collection est-elle juste, faut-il
     effacer les données du site ?). Le noter dans `deploiement.md`, retour
     arrière depuis la v2.0.0 ;
-  - [ ] une opération `inventory.*` restée en file face à l'API v1.2.2 :
+  - [X] une opération `inventory.*` restée en file face à l'API v1.2.2 :
     refus attendu et isolé par la bissection, sans bloquer le reste ;
-  - [ ] redéployer la branche : R20 repasse sur la base restaurée, section 4
+  - [X] redéployer la branche : R20 repasse sur la base restaurée, section 4
     à nouveau à 0.
-- [ ] Relevé par l'utilisateur ; correctifs sur la branche, staging repassé,
+- [X] Relevé par l'utilisateur ; correctifs sur la branche, staging repassé,
   scénarios touchés rejoués.
 
 ### 5.4 Fusion et release
 
-- [ ] PR `lot14-inventaires` → `main`, CI verte, **fusion par commit de
+- [X] PR `lot14-inventaires` → `main`, CI verte, **fusion par commit de
   fusion**, pas en squash.
 - [ ] `ansible-playbook gurchon_hall.yml -e deploy_env=staging` (sur `main`) :
   `/health` à `2.0.0`, rien à migrer, un scénario court (créer un rangement,
@@ -790,7 +858,7 @@ Rien de ce qui suit n'écrit de données de recette.
 - [ ] Clôture : `docs/CHANGELOG.md` (v2.0.0, date, tag, R20, contenu, lien
   vers `decisions.md`) ; CLAUDE.md (en-tête : v2.0.0, 33 tables, vingt
   révisions appliquées, 77 opérations sur 48 chemins ; chiffres des suites :
-  pytest 3470 et 2 `xfail`, vitest 2275 sur 135, e2e 122 (9, 62, 4, 47) ;
+  pytest 3470 et 2 `xfail`, vitest 2300 sur 136, e2e 122 (9, 62, 4, 47) ;
   recensement `testids-lot14-cloture.txt`) ; `docs/roadmap.md` et
   `docs/README.md` (Lot 14 livré, Lot 14b suivant) ; `decisions.md`
   « Appliqué le … » ; cette checklist cochée.
@@ -805,8 +873,9 @@ Rien de ce qui suit n'écrit de données de recette.
   le retour arrière est la restauration de `vtes-avant-deploiement-<date>.db`,
   puis `ansible-playbook gurchon_hall.yml -e gurchon_release_tag=v1.2.2`. Tout
   ce qui a été saisi depuis est perdu, rangements compris.
-- Sur chaque appareil monté en Dexie 10 : ce que la répétition de 5.3 aura
-  établi (rien à faire, ou synchroniser puis effacer les données du site).
+- Sur chaque appareil monté en Dexie 10 : rien à faire d'après la répétition
+  (T13) ; la coquille v1.2.2 s'ouvre sur la base et synchronise. Si la
+  Collection semblait fausse, vider la file puis effacer les données du site.
 - Une opération `inventory.*` ou `stock.transfer` restée en file serait
   refusée par l'API v1.2.2 et isolée par la bissection : la ressaisir après
   la remontée.
