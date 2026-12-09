@@ -11,7 +11,7 @@ import { focusSearch } from "./features/search/globalSearch";
 import { AccountMenu } from "./features/auth/AccountMenu";
 import { ReconnectBanner } from "./features/auth/ReconnectBanner";
 import { CatalogProvider } from "./features/catalog/CatalogProvider";
-import { AppUpdateBanner } from "./features/sync/AppUpdateBanner";
+import { AppUpdateDialog } from "./features/sync/AppUpdateDialog";
 import { SyncStatusBar } from "./features/sync/SyncStatusBar";
 import { plural } from "./labels";
 import { useConnectivity, useSyncStatus } from "./offline/react";
@@ -519,15 +519,14 @@ function App() {
           )}
         </div>
 
-        {/* Bandeaux de la coquille, dans la colonne de la page, masqués par CSS
-            quand aucun ne s'affiche (`:empty`). Reconnexion d'abord (Lot 6) :
-            visible sur toutes les pages, pas bloquant (la file peut rester
-            utilisable hors ligne pendant ce temps, P3), rendu seulement si le
-            moteur est en pause faute d'authentification. Puis la nouvelle
-            version (Lot 12, P5), qui passe après la reconnexion (1b-76, d48). */}
+        {/* Bandeau de la coquille, dans la colonne de la page, masqué par CSS
+            quand il ne s'affiche pas (`:empty`) : la reconnexion (Lot 6),
+            visible sur toutes les pages, pas bloquante (la file peut rester
+            utilisable hors ligne pendant ce temps, P3), rendue seulement si le
+            moteur est en pause faute d'authentification. La nouvelle version,
+            en bandeau ici jusqu'au 2026-12-09, est désormais une popup (plus bas). */}
         <div className="shell-banners">
           <ReconnectBanner />
-          <AppUpdateBanner />
         </div>
 
         {/* Toujours monté (identifiant unique dans le DOM), visuellement masqué :
@@ -548,6 +547,9 @@ function App() {
         <TabBar route={route} />
       </div>
       {legendOpen && isDesktop && <ShortcutsLegend route={route} onClose={() => setLegendOpen(false)} />}
+      {/* Popup « nouvelle version » (Lot 12, P5) : les notes de la release qui
+          attend, puis « Mettre à jour ». */}
+      <AppUpdateDialog />
     </CatalogProvider>
   );
 }

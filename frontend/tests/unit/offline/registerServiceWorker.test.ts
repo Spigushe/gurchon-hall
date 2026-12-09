@@ -121,8 +121,36 @@ describe("registerServiceWorker", () => {
 
     registered[0].onNeedRefresh?.();
 
-    expect(store.getSnapshot()).toEqual({ available: true, dismissed: false, applying: false });
+    expect(store.getSnapshot()).toEqual({ available: true, dismissed: false, applying: false, notes: null });
     expect(updateCalls).toEqual([]);
+  });
+
+  it("avec `loadReleaseNotes`, offre la version une fois ses notes lues", async () => {
+    setServiceWorkerSupport(true);
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const store = new AppUpdateStore();
+    const notes = { tag: "v2.1.0", name: null, publishedAt: null, body: "## Prêts" };
+    let resolve: (value: typeof notes) => void = () => {};
+    const loadReleaseNotes = vi.fn(() => new Promise<typeof notes>((r) => (resolve = r)));
+    registerServiceWorker(store, () => {}, undefined, loadReleaseNotes);
+
+    registered[0].onNeedRefresh?.();
+    expect(loadReleaseNotes).toHaveBeenCalledTimes(1);
+    expect(store.getSnapshot().available).toBe(false);
+
+    resolve(notes);
+    await vi.waitFor(() => expect(store.getSnapshot()).toMatchObject({ available: true, notes }));
+  });
+
+  it("des notes illisibles n'empêchent pas d'offrir la version", async () => {
+    setServiceWorkerSupport(true);
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const store = new AppUpdateStore();
+    registerServiceWorker(store, () => {}, undefined, () => Promise.reject(new Error("réseau")));
+
+    registered[0].onNeedRefresh?.();
+
+    await vi.waitFor(() => expect(store.getSnapshot()).toMatchObject({ available: true, notes: null }));
   });
 
   it("« Mettre à jour » envoie SKIP_WAITING, puis recharge d'office si rien ne l'a fait", async () => {

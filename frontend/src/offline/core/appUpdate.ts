@@ -11,7 +11,24 @@
  * « Plus tard » (`dismiss`) ne vaut que pour cette page : le store vit en
  * mémoire, un rechargement ou un nouveau démarrage le remet à zéro, et la
  * version qui attend se représente.
+ *
+ * La version offerte peut venir avec ses notes de release (`ReleaseNotes`,
+ * lues par `releaseNotes.ts`), que la popup affiche au-dessus de « Mettre à
+ * jour ». Sans elles, la popup se contente d'annoncer la version.
  */
+
+/** Notes de la release servie, telles que le déploiement les a écrites. */
+export interface ReleaseNotes {
+  /** Étiquette de la release, `v2.1.0` par exemple. */
+  tag: string;
+  /** Titre de la release, s'il en a un. */
+  name: string | null;
+  /** Date de publication (ISO 8601), si connue. */
+  publishedAt: string | null;
+  /** Corps de la release, en Markdown. */
+  body: string;
+}
+
 export interface AppUpdateSnapshot {
   /** Une nouvelle version est installée et attend d'être prise. */
   available: boolean;
@@ -19,9 +36,11 @@ export interface AppUpdateSnapshot {
   dismissed: boolean;
   /** L'installation est lancée ; la page va se recharger. */
   applying: boolean;
+  /** Notes de la version qui attend, ou `null` si elles n'ont pas pu être lues. */
+  notes: ReleaseNotes | null;
 }
 
-const INITIAL: AppUpdateSnapshot = { available: false, dismissed: false, applying: false };
+const INITIAL: AppUpdateSnapshot = { available: false, dismissed: false, applying: false, notes: null };
 
 export class AppUpdateStore {
   private snapshot: AppUpdateSnapshot = INITIAL;
@@ -37,10 +56,13 @@ export class AppUpdateStore {
 
   getSnapshot = (): AppUpdateSnapshot => this.snapshot;
 
-  /** Une nouvelle version attend ; `install` l'active et recharge la page. */
-  offer(install: () => Promise<void>): void {
+  /**
+   * Une nouvelle version attend ; `install` l'active et recharge la page.
+   * `notes` : ses notes de release, quand elles ont pu être lues.
+   */
+  offer(install: () => Promise<void>, notes: ReleaseNotes | null = null): void {
     this.install = install;
-    this.set({ available: true });
+    this.set({ available: true, notes });
   }
 
   /** « Plus tard ». */

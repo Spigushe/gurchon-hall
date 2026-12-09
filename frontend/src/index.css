@@ -7519,9 +7519,9 @@ select option {
 
 /* — Lot 12, D2 — */
 
-/* Bandeaux de la coquille (reconnexion, nouvelle version), dans la colonne de
-   la page ; masqués quand aucun ne s'affiche. Écart de page entre deux
-   bandeaux (1b-76, d48). */
+/* Bandeau de la coquille (reconnexion ; la nouvelle version est une popup
+   depuis le 2026-12-09), dans la colonne de la page ; masqué quand il ne
+   s'affiche pas. */
 .shell-banners {
   display: flex;
   flex-direction: column;
@@ -7543,24 +7543,121 @@ select option {
   }
 }
 
-/* Bandeau « nouvelle version » (1b-72 à 1b-75, d47) : actions `btn-ghost` en
-   13 px, côte à côte. */
-.app-update-banner .hint {
-  margin: 0;
+/* Popup « nouvelle version » (Lot 12, P5 ; bandeau jusqu'au 2026-12-09) :
+   la même feuille que les confirmations (`sheet--dialog`), un peu plus large au
+   bureau pour les notes de release. Les notes défilent, l'en-tête et les
+   boutons restent en place. */
+.app-update-dialog .sheet__inner {
+  overflow: hidden;
 }
 
-.app-update-banner .error-text {
-  margin: 0;
-}
-
-.app-update-banner__actions {
+.app-update-dialog__body {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 18px;
+  min-height: 0;
+  max-height: 100%;
 }
 
-.app-update-banner__actions .btn-ghost {
-  min-height: 32px;
+.app-update-dialog__content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 15px;
+  color: var(--color-text);
+}
+
+.app-update-dialog__content > p {
+  margin: 0;
+}
+
+.app-update-dialog__content > .app-update-dialog__subtitle {
+  margin: 0 0 12px;
+  color: var(--color-neutral-500);
+}
+
+.app-update-dialog__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.app-update-dialog__footer p {
+  margin: 0;
+}
+
+.app-update-dialog__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.app-update-dialog__actions .btn {
+  min-height: 48px;
+  border-radius: 999px;
+  font-size: 16px;
+}
+
+/* Notes de release : titres, paragraphes et listes du Markdown de GitHub. */
+.release-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.5;
+}
+
+.release-notes__heading {
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+
+h4.release-notes__heading {
+  font-size: 15px;
+}
+
+.release-notes__paragraph,
+.release-notes__list {
+  margin: 0;
+}
+
+.release-notes__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 1.25em;
+}
+
+.release-notes code {
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+
+.release-notes a {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1024px) {
+  .sheet.sheet--dialog.app-update-dialog {
+    width: 600px;
+  }
+
+  .app-update-dialog__content {
+    font-size: 14px;
+  }
+
+  .app-update-dialog__actions {
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+  }
+
+  .app-update-dialog__actions .btn {
+    min-height: 40px;
+    font-size: 14px;
+  }
 }
 
 /* « Catalogue en cours de chargement » (1b-77, 1b-78, d49) : 13 px, un anneau

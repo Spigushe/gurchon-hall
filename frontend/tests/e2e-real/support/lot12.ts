@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { deviceLabel } from "../../../src/features/auth/deviceLabel";
@@ -243,17 +243,31 @@ async function waitForControl(page: Page): Promise<void> {
 const hasWaitingWorker = (page: Page) =>
   page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting != null);
 
+const RELEASE_NOTES_PATH = path.join(FRONTEND_DIR, "dist-real", "release-notes.json");
+
+/** Notes d'une release fictive, servies comme le playbook les écrit en production. */
+export const E2E_RELEASE_NOTES = {
+  tag: "v9.9.9",
+  name: "Version de test",
+  published_at: "2026-12-09T10:00:00Z",
+  body: "Cette version est servie par les e2e.\n\n## Prêts\n\n- Prêter une carte à un **ami** ;\n- la reprendre.",
+};
+
 /**
  * Mise à jour en mode `prompt` (A6, P5) sur une vraie mise à jour du service
  * worker : `dist-real/sw.js` est réécrit d'une ligne, ce qui en fait une
  * nouvelle version pour le navigateur (une route Playwright ne voit pas la
  * lecture du script par le navigateur). Le fichier reste réécrit jusqu'à la
  * fin du scénario : rendu plus tôt, la vérification qui suit le rechargement
- * verrait de nouveau une version différente de celle installée.
+ * verrait de nouveau une version différente de celle installée. Les notes de
+ * la release sont posées à côté (`release-notes.json`), comme en production.
  *
- * Proposée, puis bloquée par une saisie hors ligne, de nouveau proposée après
- * le rejeu, installée enfin : la page se recharge sur la nouvelle version,
- * sans bandeau ni version en attente, la saisie conservée.
+ * La popup est modale : la saisie qui bloque la mise à jour est faite avant
+ * que la version soit proposée, `/sync` retenu à la porte (`context.route`)
+ * pour qu'elle reste en attente en ligne. Proposée avec ses notes, « Mettre à
+ * jour » inactif, actif après le rejeu, installée enfin : la page se recharge
+ * sur la nouvelle version, sans popup ni version en attente, la saisie
+ * conservée.
  */
 export async function updateInPromptMode({ page, context, api }: { page: Page; context: BrowserContext; api: Api }, nav: Lot12Nav): Promise<void> {
   const aura = await cardId(api, CARDS.aura);
@@ -263,28 +277,35 @@ export async function updateInPromptMode({ page, context, api }: { page: Page; c
   await expectSynced(page);
   await expect(page.getByTestId("app-update-banner")).toHaveCount(0);
 
+  await context.route("**/sync", (route) => route.abort());
+  await addAura(page, nav, 1);
+  await expectPending(page, 1);
+
   const original = readFileSync(SW_PATH, "utf-8");
+  writeFileSync(RELEASE_NOTES_PATH, JSON.stringify(E2E_RELEASE_NOTES));
   writeFileSync(SW_PATH, `${original}\n// version suivante (e2e Lot 12)\n`);
   try {
     await page.evaluate(async () => {
       await (await navigator.serviceWorker.getRegistration())?.update();
     });
+    const dialog = page.getByRole("dialog", { name: "Nouvelle version 9.9.9" });
     const banner = page.getByTestId("app-update-banner");
-    await expect(banner).toHaveAttribute("data-state", "ready", { timeout: 20_000 });
-    await expect(page.getByTestId("app-update-apply")).toBeVisible();
+    await expect(banner).toHaveAttribute("data-state", "waiting", { timeout: 20_000 });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByTestId("app-update-notes").getByRole("heading", { name: "Prêts" })).toBeVisible();
+    await expect(dialog.getByTestId("app-update-notes")).toContainText("Prêter une carte à un ami ;");
     // Mode `prompt` : la nouvelle version attend, rien ne s'installe seul.
     expect(await hasWaitingWorker(page)).toBe(true);
-
-    await context.setOffline(true);
-    await addAura(page, nav, 1);
-    await expectPending(page, 1);
-    await expect(banner).toHaveAttribute("data-state", "waiting");
-    await expect(page.getByTestId("app-update-apply")).toHaveCount(0);
+    await expect(page.getByTestId("app-update-apply")).toBeDisabled();
     await expect(banner).toContainText("une fois votre saisie synchronisée");
 
+    // `/sync` rouvert, le retour du réseau relance l'envoi.
+    await context.unroute("**/sync");
+    await context.setOffline(true);
     await context.setOffline(false);
     await expectSynced(page);
     await expect(banner).toHaveAttribute("data-state", "ready");
+    await expect(page.getByTestId("app-update-apply")).toBeEnabled();
 
     // Un marqueur posé sur `window` disparaît au rechargement.
     await page.evaluate(() => {
@@ -314,5 +335,6 @@ export async function updateInPromptMode({ page, context, api }: { page: Page; c
     await expect(stockEntry(page, aura, "FR")).toHaveAttribute("data-pending", "false");
   } finally {
     writeFileSync(SW_PATH, original);
+    rmSync(RELEASE_NOTES_PATH, { force: true });
   }
 }

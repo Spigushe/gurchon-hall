@@ -16,4 +16,5 @@ react_frontend_config:
   build_command: "{{ react_frontend_build_command | default('npm run build') }}"
   build_dir: "{{ react_frontend_build_dir | default('dist') }}"
   build_env: "{{ react_frontend_build_env | default({}) }}"
+  release_notes_file: "{{ react_frontend_release_notes_file | default('') }}"
   github_token: "{{ react_frontend_github_token | default(github_token) }}"

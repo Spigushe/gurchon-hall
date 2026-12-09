@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hrefFor } from "../../../src/app/routes";
-import { AppUpdateBanner } from "../../../src/features/sync/AppUpdateBanner";
+import { AppUpdateDialog } from "../../../src/features/sync/AppUpdateDialog";
 import { AppUpdateStore, appUpdateStore } from "../../../src/offline/core/appUpdate";
 import { VtesOfflineProvider } from "../../../src/offline/vtes/VtesOfflineProvider";
 import { createVtesOffline, type VtesOfflineRuntime } from "../../../src/offline/vtes/runtime";
@@ -9,8 +9,9 @@ import { CARD_SET_ID, createFakeServer } from "../offline/fakeServer";
 import { freshDbName, manualTimers } from "../offline/helpers";
 import { flushEffects, renderApp, setOnline } from "./harness";
 
-// Lot 12, D2 : bandeau « nouvelle version » (P5), légende des raccourcis `?`
-// (P8) et « Catalogue en cours de chargement » dans les decks (A8).
+// Lot 12, D2 : « nouvelle version » (P5, popup depuis le 2026-12-09), légende
+// des raccourcis `?` (P8) et « Catalogue en cours de chargement » dans les
+// decks (A8).
 
 const ACCOUNT = { id: 1, email: "lea@example.org", username: "lea-v", role: "user" as const };
 
@@ -28,7 +29,7 @@ afterEach(async () => {
   }
 });
 
-describe("bandeau « nouvelle version » (P5)", () => {
+describe("popup « nouvelle version » (P5)", () => {
   function setup() {
     const server = createFakeServer();
     const state = { online: false };
@@ -42,7 +43,7 @@ describe("bandeau « nouvelle version » (P5)", () => {
     const store = new AppUpdateStore();
     render(
       <VtesOfflineProvider runtime={runtime}>
-        <AppUpdateBanner store={store} />
+        <AppUpdateDialog store={store} />
       </VtesOfflineProvider>,
     );
     return { runtime, state, store };
@@ -53,7 +54,7 @@ describe("bandeau « nouvelle version » (P5)", () => {
     expect(screen.queryByTestId("app-update-banner")).not.toBeInTheDocument();
   });
 
-  it("saisies en attente : pas de « Mettre à jour », puis proposé de lui-même une fois la file vide", async () => {
+  it("saisies en attente : « Mettre à jour » inactif, puis actif de lui-même une fois la file vide", async () => {
     const { runtime, state, store } = setup();
     const install = vi.fn(async () => {});
     await act(async () => {
@@ -68,7 +69,7 @@ describe("bandeau « nouvelle version » (P5)", () => {
     expect(banner).toHaveTextContent("L'envoi se suit dans Compte › Synchronisation.");
     // A11 : aucun lien vers Synchronisation.
     expect(within(banner).queryByRole("link")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("app-update-apply")).not.toBeInTheDocument();
+    expect(screen.getByTestId("app-update-apply")).toBeDisabled();
 
     state.online = true;
     await act(async () => {
@@ -76,6 +77,8 @@ describe("bandeau « nouvelle version » (P5)", () => {
     });
     await waitFor(() => expect(screen.getByTestId("app-update-banner")).toHaveAttribute("data-state", "ready"));
     expect(screen.getByTestId("app-update-banner")).toHaveTextContent("Une nouvelle version est disponible.");
+    expect(screen.queryByTestId("app-update-status")).not.toBeInTheDocument();
+    expect(screen.getByTestId("app-update-apply")).toBeEnabled();
 
     await act(async () => {
       fireEvent.click(screen.getByTestId("app-update-apply"));
@@ -97,6 +100,40 @@ describe("bandeau « nouvelle version » (P5)", () => {
     expect(screen.getByTestId("app-update-apply")).toBeEnabled();
   });
 
+  it("le contenu de la release, puis « Mettre à jour » en dessous", async () => {
+    const { store } = setup();
+    const body = [
+      "Cette version prête des cartes.",
+      "",
+      "## Prêts",
+      "",
+      "- Prêter une carte à un **ami** ;",
+      "- la reprendre.",
+      "",
+      "**Historique complet** : https://github.com/o/r/compare/v2.0.0...v2.1.0",
+    ].join("\n");
+    act(() => store.offer(async () => {}, { tag: "v2.1.0", name: "Prêts de cartes", publishedAt: null, body }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Nouvelle version 2.1.0" });
+    expect(dialog).toHaveTextContent("Prêts de cartes");
+    const notes = within(dialog).getByTestId("app-update-notes");
+    expect(within(notes).getByRole("heading", { name: "Prêts", level: 3 })).toBeInTheDocument();
+    expect(within(notes).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Prêter une carte à un ami ;",
+      "la reprendre.",
+    ]);
+    expect(within(notes).getByText("ami").tagName).toBe("STRONG");
+    const link = within(notes).getByRole("link");
+    expect(link).toHaveAttribute("href", "https://github.com/o/r/compare/v2.0.0...v2.1.0");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(dialog).not.toHaveTextContent("Une nouvelle version est disponible.");
+
+    const apply = within(dialog).getByTestId("app-update-apply");
+    expect(apply).toHaveTextContent("Mettre à jour");
+    expect(notes.compareDocumentPosition(apply) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("« Plus tard » le masque", async () => {
     const { store } = setup();
     act(() => store.offer(async () => {}));
@@ -104,13 +141,22 @@ describe("bandeau « nouvelle version » (P5)", () => {
     expect(screen.queryByTestId("app-update-banner")).not.toBeInTheDocument();
   });
 
-  it("dans la coquille : sous la barre haute, sans prendre le `role=\"status\"` unique", async () => {
+  it("Échap le masque aussi", async () => {
+    const { store } = setup();
+    act(() => store.offer(async () => {}));
+    await screen.findByTestId("app-update-banner");
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("app-update-banner")).not.toBeInTheDocument());
+  });
+
+  it("dans la coquille : une popup, hors des bandeaux, sans prendre le `role=\"status\"` unique", async () => {
     await renderApp({ hash: "#/collection" });
     expect(screen.queryByTestId("app-update-banner")).not.toBeInTheDocument();
 
     act(() => appUpdateStore.offer(async () => {}));
     const banner = await screen.findByTestId("app-update-banner");
-    expect(banner.closest(".shell-banners")).not.toBeNull();
+    expect(banner.closest(".shell-banners")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Nouvelle version" })).toContainElement(banner);
     expect(screen.getAllByRole("status")).toHaveLength(1);
 
     fireEvent.click(screen.getByTestId("app-update-later"));
