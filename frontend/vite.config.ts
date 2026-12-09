@@ -70,7 +70,7 @@ export default defineConfig({
       // `globPatterns` (extension png), qui precache tout fichier de build
       // réel — inutile de le lister deux fois dans le manifeste de precache.
       manifest: {
-        name: "Gurchon Hall — Suivi VtES",
+        name: "Gurchon Hall: VTES collection, decks and results",
         short_name: "Gurchon Hall",
         description:
           "Suivi de collection, decks, parties et tournois Vampire: The Eternal Struggle — utilisable hors-ligne.",

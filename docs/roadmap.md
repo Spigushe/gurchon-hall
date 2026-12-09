@@ -506,7 +506,7 @@ changeant ; les lots suivants donnent des v2.x.
 23. **Synchronisation Archon**, *conditionnelle, numéro attribué à l'ouverture.*
     Renvoyée le 2026-11-12 après la mise en production de la v1 ; souhait du
     2026-11-02, d'abord rangé au Lot 9. **Synchroniser un tournoi depuis Archon**
-    (archon.vekn.net) : le numéro VEKN du compte se saisit dans l'Atelier ou
+    (archon.vekn.net) : le numéro VEKN du compte se saisit dans l'Accueil ou
     ailleurs, la fiche d'un tournoi reçoit son lien Archon, et un bouton, grisé
     hors connexion, lance l'import. L'API publique d'Archon est en lecture seule et
     ne publie aucun nom, seulement des identifiants. Elle exige un client OAuth2,
