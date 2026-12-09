@@ -20,15 +20,6 @@ const entryOf = (cardId: number, language: string) =>
     .getAllByTestId("stock-entry")
     .find((entry) => entry.dataset.cardId === String(cardId) && entry.dataset.language === language)!;
 
-/** Attend qu'une ligne montre la zone d'un deck : la projection des decks arrive parfois un rendu plus tard. */
-async function waitForDeckZone() {
-  await waitFor(() =>
-    expect(
-      screen.getAllByTestId("stock-entry-zone-symbol").some((symbol) => symbol.dataset.zone?.startsWith("deck:")),
-    ).toBe(true),
-  );
-}
-
 describe("collection : supprimer les lignes affichées", () => {
   it("n'est proposé que sous une recherche, un filtre ou un rangement", async () => {
     const { runtime } = await renderApp({ online: false, hash: "#/collection", catalog: true });
@@ -141,7 +132,7 @@ describe("collection : sélectionner des lignes à supprimer", () => {
     const sheet = await screen.findByTestId("stock-bulk-remove");
     expect(within(sheet).getAllByTestId("stock-bulk-row")).toHaveLength(2);
     expect(within(sheet).getByTestId("stock-bulk-summary")).toHaveTextContent("2 lignes (5 exemplaires) sur 2 lignes sélectionnées");
-    expect(rowOf(sheet, "1|FR|9")).toHaveTextContent("3 sur 4 exemplaires");
+    expect(rowOf(sheet, "1|FR|9")).toHaveTextContent("3/4 à supprimer");
 
     fireEvent.click(within(sheet).getByTestId("stock-bulk-submit"));
     fireEvent.click(within(sheet).getByTestId("stock-bulk-confirm"));
@@ -161,33 +152,58 @@ describe("collection : sélectionner des lignes à supprimer", () => {
     expect(within(entryOf(1, "FR")).getByTestId("stock-entry-quantity")).toHaveTextContent("1");
   });
 
-  it("mobile : « Tout sélectionner » prend les lignes affichées ; une ligne qu'un deck joue ne peut pas être cochée", async () => {
+  it("mobile : « Tout sélectionner » ; l'exemplaire libre d'une ligne jouée part, une ligne toute jouée reste", async () => {
     setViewportWidth(390);
     const { runtime } = await renderApp({ online: false, hash: "#/collection", catalog: true });
     await runtime.actions.saveStock({ cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: 2 });
     await runtime.actions.saveStock({ cardId: 3, languageCode: "FR", cardSetId: 9, quantityOwned: 1 });
-    const { key } = await runtime.actions.createDeck({ name: "Joué" });
+    const { key } = await runtime.actions.createDeck({ name: "Recette R20" });
     await runtime.actions.saveDeckCard(key, { cardId: 1, languageCode: "FR", cardSetId: 9, quantity: 1 });
+    await runtime.actions.saveDeckCard(key, { cardId: 3, languageCode: "FR", cardSetId: 9, quantity: 1 });
     await waitFor(() => expect(screen.getAllByTestId("stock-entry")).toHaveLength(2));
-    await waitForDeckZone();
+    // Les deux lignes montrent leur deck : la projection des decks est lue.
+    await waitFor(() => {
+      for (const cardId of [1, 3]) {
+        const symbols = within(entryOf(cardId, "FR")).getAllByTestId("stock-entry-zone-symbol");
+        expect(symbols.some((symbol) => symbol.dataset.zone?.startsWith("deck:"))).toBe(true);
+      }
+    });
 
     fireEvent.click(screen.getByTestId("stock-select-start"));
     fireEvent.click(screen.getByTestId("stock-select-all"));
     expect(screen.getByTestId("stock-select-count")).toHaveTextContent("2 lignes sélectionnées");
+    // Élan vital : 2 possédés, 1 joué, 1 libre à supprimer ; la carte 3, toute jouée, n'a pas de pas.
+    expect(within(entryOf(1, "FR")).getByTestId("stock-entry-remove-count")).toHaveTextContent("1/1+à supprimer");
+    expect(within(entryOf(3, "FR")).queryByTestId("stock-entry-remove-count")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("stock-select-remove"));
     const sheet = await screen.findByTestId("stock-bulk-remove");
 
-    const played = within(rowOf(sheet, "1|FR|9")).getByTestId("stock-bulk-check") as HTMLInputElement;
+    const partial = rowOf(sheet, "1|FR|9");
+    expect(within(partial).getByTestId("stock-bulk-check")).toBeChecked();
+    expect(partial).toHaveTextContent("1 exemplaire à supprimer");
+    expect(within(partial).getByTestId("stock-bulk-kept")).toHaveTextContent(
+      "1 exemplaire joué dans « Recette R20 » reste en collection.",
+    );
+    const played = within(rowOf(sheet, "3|FR|9")).getByTestId("stock-bulk-check") as HTMLInputElement;
     expect(played).toBeDisabled();
     expect(played.checked).toBe(false);
-    expect(within(rowOf(sheet, "1|FR|9")).getByTestId("stock-bulk-kept")).toHaveTextContent("un deck en joue");
-    expect(within(sheet).getByTestId("stock-bulk-kept-count")).toHaveTextContent("1 ligne ne peut pas partir");
+    expect(within(rowOf(sheet, "3|FR|9")).getByTestId("stock-bulk-kept")).toHaveTextContent(
+      "Gardée : 1 exemplaire, joué dans « Recette R20 ».",
+    );
+    expect(within(sheet).getByTestId("stock-bulk-kept-count")).toHaveTextContent(
+      "1 ligne ne peut pas partir : tous ses exemplaires sont joués dans un deck.",
+    );
 
     fireEvent.click(within(sheet).getByTestId("stock-bulk-submit"));
     fireEvent.click(within(sheet).getByTestId("stock-bulk-confirm"));
     await waitFor(() => expect(screen.queryByTestId("stock-bulk-remove")).not.toBeInTheDocument());
-    const deletes = (await runtime.outbox.list()).filter((entry) => entry.type === "stock.delete");
-    expect(deletes.map((entry) => entry.operation)).toEqual([expect.objectContaining({ card_id: 3 })]);
+    const written = (await runtime.outbox.list()).filter((entry) => entry.type.startsWith("stock."));
+    expect(written.slice(2).map((entry) => entry.operation)).toEqual([
+      expect.objectContaining({
+        type: "stock.upsert",
+        data: expect.objectContaining({ card_id: 1, language_code: "FR", quantity_owned: 1 }),
+      }),
+    ]);
   });
 
   it("mobile : le pas « à retirer » remplace celui des exemplaires ; décocher la ligne le remet à tous", async () => {

@@ -191,9 +191,15 @@ dans la mauvaise langue ne se retirait que ligne par ligne.
   entrées (`stock.delete`) ; en retirer une partie les baisse (`stock.upsert`,
   notes gardées), dans l'ordre des rangements de la ligne, une entrée vidée en
   chemin étant supprimée. Sous un rangement filtré, seule son entrée est touchée.
-- **Une entrée qu'un deck joue reste**, comme le veut le serveur (409 sur
-  `DELETE /stock/…`) : sa ligne ne peut pas être cochée, ou garde cette entrée et
-  le dit. Les proxies n'en retiennent aucune.
+- **Seuls les exemplaires libres partent.** Le serveur refuse de descendre une
+  entrée sous ce que les decks en jouent (409), et de supprimer une entrée jouée :
+  une entrée en partie jouée descend donc jusqu'au nombre joué (`stock.upsert`),
+  et une ligne dont tous les exemplaires sont joués ne peut pas être cochée. La
+  feuille dit combien d'exemplaires restent et dans quel deck (« 1 exemplaire
+  joué dans « Recette R20 » reste en collection »). Les proxies ne retiennent
+  rien. *Corrigé à la recette sur le staging, le 2026-12-09* : la première
+  version gardait toute entrée qu'un deck jouait, même en partie, si bien que
+  l'exemplaire libre d'une .44 Magnum (2 possédés, 1 joué) ne pouvait pas partir.
 - **Hors ligne et d'un bloc** : les écritures partent en file dans une seule
   transaction (`actions.writeStockEntries`, `Outbox.enqueueAll`). Aucun type
   d'opération nouveau, `/sync` et le contrat sont inchangés.

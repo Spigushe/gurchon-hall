@@ -199,6 +199,7 @@ export function StockPage({
           counts={bulk.sheet.counts}
           focus={collection.focus}
           inventories={collection.zoneContext.inventories}
+          deckNames={collection.zoneContext.deckNames}
           onClose={bulk.closeSheet}
           onRemoved={bulk.sheet.origin === "selected" ? bulk.stop : undefined}
         />

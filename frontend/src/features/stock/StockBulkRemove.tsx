@@ -7,48 +7,43 @@ import { useVtesOffline, type LocalInventory, type LocalStockLine } from "../../
 import {
   copiesToRemove,
   isRemovable,
+  keptHint,
+  removedLabel,
   planBulkRemoval,
   removalWrites,
   removedCopies,
   selectionTotals,
   type BulkLine,
+  type DeckNames,
 } from "./bulkRemoveModel";
-import { findInventory } from "./stockLinesModel";
 import { useCardSetOptions } from "./useCardSetOptions";
 
 const NO_COUNTS: ReadonlyMap<string, number> = new Map();
+const NO_DECK_NAMES: ReadonlyMap<string, string> = new Map();
 
 /** « 3 lignes (12 exemplaires) ». */
 const totalsLabel = (lines: number, copies: number) =>
   `${plural(lines, "ligne")} (${plural(copies, "exemplaire")})`;
-
-/** Pourquoi une entrée reste : un deck y puise. */
-function keptHint(plan: BulkLine, inventories: readonly LocalInventory[]): string | null {
-  if (plan.kept.length === 0) return null;
-  if (plan.removed.length === 0) return "Gardée : un deck en joue des exemplaires.";
-  const names = plan.kept.map((entry) => findInventory(inventories, entry.inventoryKey)?.name ?? "un rangement");
-  return `Reste dans ${names.join(", ")} : un deck y puise.`;
-}
 
 function BulkRow({
   plan,
   checked,
   onToggle,
   count,
-  inventories,
+  deckNames,
 }: {
   plan: BulkLine;
   checked: boolean;
   onToggle: () => void;
   /** Exemplaires à retirer de la ligne. */
   count: number;
-  inventories: readonly LocalInventory[];
+  deckNames: DeckNames;
 }) {
   const cardSets = useCardSetOptions();
   const { line } = plan;
   const name = stockEntryLabel(line);
   const removable = isRemovable(plan);
-  const hint = keptHint(plan, inventories);
+  const hint = keptHint(plan, deckNames);
   const max = removedCopies(plan);
   return (
     <li className="share-row" data-testid="stock-bulk-row" data-line-key={line.key}>
@@ -67,8 +62,7 @@ function BulkRow({
         <span className="row__name">{name}</span>
         <span className="row__meta">
           {line.languageCode} · {cardSetLabelById(line.cardSetId, cardSets.byId)}
-          {removable &&
-            (count < max ? ` · ${count} sur ${plural(max, "exemplaire")}` : ` · ${plural(max, "exemplaire")}`)}
+          {removable && max > 0 && ` · ${removedLabel(count, max)}`}
         </span>
         {hint && (
           <span className="row__meta" data-testid="stock-bulk-kept">
@@ -100,6 +94,7 @@ export function StockBulkRemove({
   counts = NO_COUNTS,
   focus,
   inventories,
+  deckNames = NO_DECK_NAMES,
   onClose,
   onRemoved,
 }: {
@@ -111,6 +106,8 @@ export function StockBulkRemove({
   /** Rangement filtré : seule son entrée est retirée de chaque ligne. */
   focus: LocalInventory | undefined;
   inventories: readonly LocalInventory[];
+  /** Noms des decks, pour dire lesquels jouent les exemplaires qui restent. */
+  deckNames?: DeckNames;
   onClose: () => void;
   /** Après une suppression mise en file (la feuille se referme ensuite). */
   onRemoved?: () => void;
@@ -202,8 +199,8 @@ export function StockBulkRemove({
         {keptCount > 0 && (
           <p className="hint" data-testid="stock-bulk-kept-count">
             {keptCount === 1
-              ? "1 ligne ne peut pas partir : un deck en joue des exemplaires. Retirez-la du deck d'abord."
-              : `${keptCount} lignes ne peuvent pas partir : un deck en joue des exemplaires. Retirez-les du deck d'abord.`}
+              ? "1 ligne ne peut pas partir : tous ses exemplaires sont joués dans un deck. Retirez-les du deck d'abord."
+              : `${keptCount} lignes ne peuvent pas partir : tous leurs exemplaires sont joués dans des decks. Retirez-les des decks d'abord.`}
           </p>
         )}
         <ul className="share-list" data-testid="stock-bulk-list">
@@ -214,7 +211,7 @@ export function StockBulkRemove({
               checked={selected.has(plan.line.key)}
               onToggle={() => toggle(plan.line.key)}
               count={copiesToRemove(plan, counts)}
-              inventories={inventories}
+              deckNames={deckNames}
             />
           ))}
         </ul>

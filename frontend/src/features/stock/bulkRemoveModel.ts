@@ -1,20 +1,20 @@
-import type { InventoryKey, LocalInventory, LocalStockLine, StockWrite } from "../../offline/vtes";
-import { findInventory, inventoryArg } from "./stockLinesModel";
+import type { DeckKey, InventoryKey, LocalInventory, LocalStockLine, StockWrite } from "../../offline/vtes";
+import { plural } from "../../labels";
+import { findInventory, inventoryArg, type ZoneContext } from "./stockLinesModel";
 
 /**
- * Suppression groupée de la Collection (hors lot, après la v2.0.1) : retirer
- * d'un coup des lignes, celles qu'affichent les filtres ou celles qu'on a
- * sélectionnées, par exemple un précon versé dans la mauvaise langue.
- * Fonctions pures sur la projection par ligne.
+ * Suppression groupée de la Collection (v2.1.0, hors lot) : retirer d'un coup
+ * des lignes, celles qu'affichent les filtres ou celles qu'on a sélectionnées,
+ * par exemple un précon versé dans la mauvaise langue. Fonctions pures sur la
+ * projection par ligne.
  *
- * Retirer tous les exemplaires d'une ligne supprime ses entrées (`stock.delete`,
- * comme la corbeille d'une ligne). En retirer une partie baisse ses entrées
- * (`stock.upsert`, notes gardées), dans l'ordre de ses rangements ; une entrée
- * vidée en chemin est supprimée.
- *
- * Une entrée dont un deck joue des exemplaires réels reste : le serveur
- * refuserait sa suppression (409), et la retirer ici ferait croire à une
- * suppression qui reviendrait au rafraîchissement suivant.
+ * Seuls les exemplaires **libres** partent : ceux qu'un deck joue restent, le
+ * serveur refusant de descendre une entrée sous ce que les decks en prélèvent
+ * (409). Une entrée dont aucun exemplaire n'est joué part entièrement
+ * (`stock.delete`, comme la corbeille d'une ligne) quand on retire tous ses
+ * exemplaires ; sinon elle baisse (`stock.upsert`, notes gardées), au plus
+ * jusqu'au nombre joué. Les entrées d'une ligne se vident dans l'ordre de ses
+ * rangements.
  */
 
 /** Une entrée de la ligne, dans un rangement. */
@@ -22,43 +22,51 @@ export interface BulkEntry {
   inventoryKey: InventoryKey;
   /** Exemplaires possédés dans cette entrée. */
   owned: number;
+  /** Exemplaires libres : possédés moins ce que les decks y jouent. */
+  free: number;
   notes: string | null;
 }
 
 /** Ce que la suppression peut faire d'une ligne. */
 export interface BulkLine {
   line: LocalStockLine;
-  /** Entrées que la suppression peut toucher. */
+  /** Entrées que la suppression peut toucher : un exemplaire libre au moins, ou aucun exemplaire joué. */
   removed: BulkEntry[];
-  /** Entrées gardées : un deck y prélève des exemplaires réels. */
+  /** Entrées gardées telles quelles : tous leurs exemplaires sont joués par des decks. */
   kept: BulkEntry[];
+  /** Exemplaires joués par des decks dans les entrées visées : ils restent. */
+  played: number;
+  /** Decks qui jouent ces exemplaires. */
+  decks: DeckKey[];
 }
 
-/** Rangements où un deck de la ligne prélève des exemplaires réels. */
-function claimedInventories(line: LocalStockLine): Set<InventoryKey> {
-  const claimed = new Set<InventoryKey>();
-  for (const zone of line.zones) {
-    if (zone.kind === "deck" && zone.count > 0) claimed.add(zone.takesFrom);
-  }
-  return claimed;
-}
+const playedOf = (entry: BulkEntry) => entry.owned - entry.free;
 
 /**
  * Le plan d'une ligne : ses entrées, toutes ou seulement celle du rangement
  * filtré (`focus`), réparties entre touchables et gardées.
  */
 export function planLine(line: LocalStockLine, focus: InventoryKey | undefined): BulkLine {
-  const claimed = claimedInventories(line);
   const removed: BulkEntry[] = [];
   const kept: BulkEntry[] = [];
+  const inventories = new Set<InventoryKey>();
   for (const zone of line.zones) {
     if (zone.kind !== "inventory") continue;
     if (focus !== undefined && zone.inventoryKey !== focus) continue;
-    const entry = { inventoryKey: zone.inventoryKey, owned: zone.owned, notes: zone.notes };
-    const retained = claimed.has(zone.inventoryKey) || zone.count < zone.owned;
-    (retained ? kept : removed).push(entry);
+    inventories.add(zone.inventoryKey);
+    const entry = {
+      inventoryKey: zone.inventoryKey,
+      owned: zone.owned,
+      free: Math.max(0, Math.min(zone.count, zone.owned)),
+      notes: zone.notes,
+    };
+    (entry.free > 0 || playedOf(entry) === 0 ? removed : kept).push(entry);
   }
-  return { line, removed, kept };
+  const decks = line.zones.flatMap((zone) =>
+    zone.kind === "deck" && zone.count > 0 && inventories.has(zone.takesFrom) ? [zone.deckKey] : [],
+  );
+  const played = [...removed, ...kept].reduce((sum, entry) => sum + playedOf(entry), 0);
+  return { line, removed, kept, played, decks: [...new Set(decks)] };
 }
 
 /** Le plan de toutes les lignes données, dans leur ordre. */
@@ -69,12 +77,12 @@ export function planBulkRemoval(
   return lines.map((line) => planLine(line, focus));
 }
 
-/** La ligne peut être cochée : au moins une de ses entrées peut partir. */
+/** La ligne peut être cochée : au moins une de ses entrées peut partir ou baisser. */
 export const isRemovable = (plan: BulkLine): boolean => plan.removed.length > 0;
 
-/** Exemplaires que la suppression peut retirer d'une ligne (tous ceux de ses entrées touchables). */
+/** Exemplaires que la suppression peut retirer d'une ligne : tous ses libres. */
 export const removedCopies = (plan: BulkLine): number =>
-  plan.removed.reduce((sum, entry) => sum + entry.owned, 0);
+  plan.removed.reduce((sum, entry) => sum + entry.free, 0);
 
 /** Nombre d'exemplaires à retirer d'une ligne, ramené entre 1 et son maximum ; tous si rien n'est dit. */
 export function copiesToRemove(plan: BulkLine, counts: ReadonlyMap<string, number>): number {
@@ -96,29 +104,30 @@ function entryInventory(
   return inventory ? inventoryArg(inventory) : key;
 }
 
-/** Les écritures d'une ligne pour en retirer `count` exemplaires. */
+/**
+ * Les écritures d'une ligne pour en retirer `count` exemplaires libres. Retirer
+ * tout ce qu'il y a de libre supprime aussi une entrée sans exemplaire (proxy).
+ */
 function lineWrites(plan: BulkLine, count: number, inventories: readonly LocalInventory[]): StockWrite[] {
   const { line } = plan;
-  const ref = (entry: BulkEntry) => ({
-    cardId: line.cardId,
-    languageCode: line.languageCode,
-    cardSetId: line.cardSetId,
-    inventory: entryInventory(inventories, entry.inventoryKey),
-  });
-  if (count >= removedCopies(plan)) {
-    return plan.removed.map((entry) => ({ kind: "delete", ...ref(entry) }));
-  }
+  const all = count >= removedCopies(plan);
   const writes: StockWrite[] = [];
   let left = count;
   for (const entry of plan.removed) {
-    if (left <= 0) break;
-    const taken = Math.min(left, entry.owned);
-    if (taken === 0) continue;
+    const taken = Math.min(left, entry.free);
     left -= taken;
+    if (taken === 0 && !(all && entry.owned === 0)) continue;
+    const ref = {
+      cardId: line.cardId,
+      languageCode: line.languageCode,
+      cardSetId: line.cardSetId,
+      inventory: entryInventory(inventories, entry.inventoryKey),
+    };
+    const quantityOwned = entry.owned - taken;
     writes.push(
-      taken === entry.owned
-        ? { kind: "delete", ...ref(entry) }
-        : { kind: "save", ...ref(entry), quantityOwned: entry.owned - taken, notes: entry.notes },
+      quantityOwned === 0
+        ? { kind: "delete", ...ref }
+        : { kind: "save", ...ref, quantityOwned, notes: entry.notes },
     );
   }
   return writes;
@@ -151,3 +160,35 @@ export function selectionTotals(
   }
   return { lines, copies };
 }
+
+/** Noms des decks par clé, comme la Collection les lit (`ZoneContext.deckNames`). */
+export type DeckNames = ZoneContext["deckNames"];
+
+/** « « Recette R20 » », « « A » et « B » », ou « un deck » quand les noms ne sont pas lus. */
+function decksLabel(plan: BulkLine, deckNames: DeckNames): string {
+  const names = plan.decks.flatMap((key) => {
+    const name = deckNames.get(key);
+    return name ? [`« ${name} »`] : [];
+  });
+  if (names.length === 0) return plan.decks.length > 1 ? "des decks" : "un deck";
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}`;
+}
+
+/**
+ * Ce qui reste d'une ligne : les exemplaires joués par des decks. « 1 exemplaire
+ * joué dans « Recette R20 » reste en collection », ou, quand rien n'est libre,
+ * « Gardée : 1 exemplaire, joué dans « Recette R20 ». »
+ */
+export function keptHint(plan: BulkLine, deckNames: DeckNames): string | null {
+  if (plan.played === 0) return null;
+  const decks = decksLabel(plan, deckNames);
+  const many = plan.played > 1;
+  if (!isRemovable(plan)) {
+    return `Gardée : ${plural(plan.played, "exemplaire")}, ${many ? "tous joués" : "joué"} dans ${decks}.`;
+  }
+  return `${plural(plan.played, "exemplaire")} joué${many ? "s" : ""} dans ${decks} ${many ? "restent" : "reste"} en collection.`;
+}
+
+/** Ce que la ligne perd : « 2 exemplaires à supprimer », ou « 1/3 à supprimer » pour une partie. */
+export const removedLabel = (count: number, max: number) =>
+  count < max ? `${count}/${max} à supprimer` : `${plural(max, "exemplaire")} à supprimer`;
