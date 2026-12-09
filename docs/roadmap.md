@@ -417,7 +417,7 @@ changeant ; les lots suivants donnent des v2.x.
     embarque d'abord les PR Dependabot ouvertes (#75, #76, #77), validées par
     la même passe de tests.
 17. **Lot 14 : Inventaires et classeurs (v2.0.0)**, *livré, en production depuis
-    le 2026-12-08* (issue #48 à fermer par l'utilisateur). Branche
+    le 2026-12-08* (issue #48 fermée). Branche
     `lot14-inventaires`, fusionnée par la PR #82 ; tag `v2.0.0` sur `fad8743`.
     R20 (`af86e280b054`) a converti les données de production : 7 comptes,
     189 entrées, toutes dans « Non rangé », rapprochement ligne à ligne à 0 avant
