@@ -184,8 +184,9 @@ export function StockFilterRow({
                 {option.label}
                 {tabCounts && (
                   <span className="tab-option__count" data-testid={`stock-tab-count-${option.value}`}>
-                    {" "}
-                    · {tabCounts[option.value]}
+                    {/* Espace insécable : en tête d'un élément flex, une espace simple tombe (« Toutes· 6 »). */}
+                    {"\u00a0· "}
+                    {tabCounts[option.value]}
                   </span>
                 )}
               </span>

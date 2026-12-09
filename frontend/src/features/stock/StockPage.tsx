@@ -95,7 +95,7 @@ export function StockPage({
         <div className="notice-block" data-testid="stock-move-hint">
           <p className="notice-block__title">Ranger des cartes dans « {moveTarget.name} »</p>
           <p>Ouvrez une carte de la liste, puis choisissez « Ranger… ».</p>
-          <button type="button" className="btn-text" data-testid="stock-move-cancel" onClick={() => sheets.setMoveTarget(null)}>
+          <button type="button" className="btn btn-secondary" data-testid="stock-move-cancel" onClick={() => sheets.setMoveTarget(null)}>
             Annuler
           </button>
         </div>

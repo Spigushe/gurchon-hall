@@ -592,6 +592,12 @@ main:focus {
   font-size: 26px;
 }
 
+/* Le titre reçoit le focus à l'ouverture (tabIndex -1) pour le lecteur d'écran ; ce
+   n'est pas un contrôle, il ne prend pas l'anneau (vu sur la popup « Nouvelle version »). */
+.sheet__title[tabindex="-1"]:focus {
+  outline: none;
+}
+
 .sheet__title--large {
   font-size: 28px;
 }
@@ -2748,6 +2754,10 @@ fieldset:disabled .chip {
   flex: 1;
   min-width: 0;
   overflow-x: auto;
+  scrollbar-width: none;
+  /* Fondu au bord droit : signale les onglets qui continuent sous les boutons. */
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  padding-right: 24px;
 }
 
 /* Compteurs d'onglets aussi au mobile (Lot 5c, étape 3) : l'onglet ne passe
@@ -2914,13 +2924,13 @@ fieldset:disabled .chip {
   }
 
   .stock-header__language select {
-    min-height: 34px;
-    padding: 0 10px;
+    min-height: 44px;
+    padding: 0 14px;
     border: 1px solid var(--color-divider);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: var(--color-bg);
     color: var(--color-text);
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .stock-header__language select:focus-visible {
@@ -4821,6 +4831,12 @@ select option {
 
 .notice-block .btn {
   align-self: flex-start;
+}
+
+/* « Gérer les rangements » dans la feuille de filtres : à gauche comme le reste de la feuille. */
+.field > .btn-text {
+  align-self: flex-start;
+  min-height: 44px;
 }
 
 /* Lot 14, étape E : le « Annuler » du bandeau « Ranger des cartes ici » se centrait sous le texte. */
@@ -9035,6 +9051,9 @@ button.revision-search__result:focus-visible {
 .row--interactive:has(> .zone-symbols) > .zone-symbols {
   order: 3;
   flex: 1 0 100%;
+  /* Le bouton garde ses 44px de cible ; les symboles remontent sous la ligne et
+     s'alignent sur le titre au lieu de flotter une rangée plus bas. */
+  margin: -10px 0 -6px -4px;
 }
 
 .row--interactive:has(> .zone-symbols) > .row__error {
@@ -9147,9 +9166,14 @@ button.revision-search__result:focus-visible {
   color: var(--color-text);
 }
 
+.filter-row--type .stock-type-filter {
+  flex: 1;
+}
+
 .filter-row--type select {
   width: 100%;
   min-height: 44px;
+  padding-left: 0;
 }
 
 /* Feuille « Rangements ». */
@@ -9327,13 +9351,13 @@ button.revision-search__result:focus-visible {
   }
 
   .stock-type-filter select {
-    min-height: 34px;
-    padding: 0 10px;
+    min-height: 44px;
+    padding: 0 14px;
     border: 1px solid var(--color-divider);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: var(--color-bg);
     color: var(--color-text);
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .inventory-row__name {
