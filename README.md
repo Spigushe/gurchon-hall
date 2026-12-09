@@ -51,8 +51,8 @@ limites connues dans [docs/CHANGELOG.md](docs/CHANGELOG.md) et `docs/lots/`) :
   sessions, export complet du compte en JSON ;
 - PWA : app shell en cache, saisie hors ligne dans IndexedDB, file
   d'opérations rejouée vers `POST /sync` au retour du réseau, mise à jour de
-  l'application proposée par un bandeau, qui attend que les saisies en file
-  soient synchronisées ;
+  l'application proposée par une popup qui montre les notes de la release et
+  attend que les saisies en file soient synchronisées ;
 - UI mobile et bureau (design system Nocturne).
 
 La suite (inventaires et classeurs, decks par inventaire, import d'une
@@ -116,6 +116,23 @@ calcule et exporte `BACKEND_CORS_ORIGINS` à la volée pour que le backend
 accepte les requêtes venant de ces deux origines. Ports personnalisables via
 `-BackendPort`/`-FrontendPort` (`run.ps1`) ou les variables d'environnement
 `BACKEND_PORT`/`FRONTEND_PORT` (`run.sh`).
+
+Le serveur de dev ne montre jamais la popup « nouvelle version », faute de
+service worker. `-UpdateNote` (`run.ps1`, qui accepte aussi `--update-note`) ou
+`--update-note` (`run.sh`) en ouvre une factice une fois connecté, avec les notes
+de `frontend/dev/release-notes.fixture.json` :
+
+```powershell
+.\scripts\run.ps1 dev -UpdateNote
+```
+
+```bash
+./scripts/run.sh dev --update-note
+```
+
+« Mettre à jour » recharge l'onglet sans popup ; un nouvel onglet la rouvre. Le
+détail est dans [docs/reference/deploiement.md](docs/reference/deploiement.md),
+§ « Notes de release dans l'application ».
 
 Le serveur de dev Vite n'a pas de service worker : pour vérifier le hors-ligne et
 l'installation sur un téléphone, il faut le build. La sous-commande `preview` le

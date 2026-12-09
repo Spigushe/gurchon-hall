@@ -72,7 +72,7 @@ export class AppUpdateStore {
 
   /**
    * Installe la version qui attend. Sans version offerte, ou installation déjà
-   * lancée, ne fait rien. Un échec rend le bandeau à son état d'avant, pour
+   * lancée, ne fait rien. Un échec rend la popup à son état d'avant, pour
    * qu'on puisse réessayer, et remonte à l'appelant.
    */
   async apply(): Promise<void> {

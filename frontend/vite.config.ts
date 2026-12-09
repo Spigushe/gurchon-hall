@@ -57,9 +57,9 @@ export default defineConfig({
     react(),
     VitePWA({
       // prompt (Lot 12, A6) : une nouvelle version installée attend que
-      // l'utilisateur la prenne, depuis le bandeau « nouvelle version », qui
-      // ne la propose qu'une fois la file vidée de ses saisies en attente
-      // (P5). Les Lots 14 et suivants changeront Dexie et la forme des
+      // l'utilisateur la prenne, depuis la popup « nouvelle version » (un
+      // bandeau jusqu'au 2026-12-09), qui ne la propose qu'une fois la file
+      // vidée de ses saisies en attente (P5). Les Lots 14 et suivants changeront Dexie et la forme des
       // opérations `/sync` en production : une mise à jour imposée au milieu
       // d'une file pleine ferait dépendre la nouvelle version de sa capacité à
       // rejouer l'ancienne forme. Du Lot 0 à la v1.0 : `autoUpdate`. Le

@@ -8,7 +8,7 @@ import { startVersionProbe, type VersionProbeOptions } from "./versionProbe";
  * `SKIP_WAITING` perdu, version déjà activée par un autre onglet). Sans ce
  * filet, un appareil pourrait rester sur l'ancienne coquille sans que personne
  * ne s'en aperçoive (Lot 12, risques). Recharger alors que la version attend
- * encore ne casse rien : l'ancienne coquille revient, et le bandeau avec elle.
+ * encore ne casse rien : l'ancienne coquille revient, et la popup avec elle.
  */
 export const RELOAD_FALLBACK_MS = 10_000;
 

@@ -9,9 +9,9 @@ import { useSyncStatus } from "./hooks";
  *
  * - `hidden` : aucune version n'attend, ou « Plus tard » a été choisi ;
  * - `waiting` : une version attend, mais des saisies ne sont pas encore
- *   envoyées. Pas de « Mettre à jour » : la nouvelle version ne doit pas
- *   dépendre de sa capacité à rejouer la forme des opérations de l'ancienne.
- *   Le bandeau passe de lui-même à `ready` quand la file se vide ;
+ *   envoyées. « Mettre à jour » reste inactif : la nouvelle version ne doit
+ *   pas dépendre de sa capacité à rejouer la forme des opérations de
+ *   l'ancienne. La popup passe d'elle-même à `ready` quand la file se vide ;
  * - `ready` : rien n'attend l'envoi, la mise à jour est proposée. Des
  *   opérations refusées ne bloquent pas (elles peuvent rester des semaines) :
  *   elles sont comptées pour que la popup dise qu'elles sont conservées.
