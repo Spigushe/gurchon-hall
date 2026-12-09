@@ -6,7 +6,7 @@
 
 Ce fichier suit le contrat de la file hors ligne d'une version à l'autre. Il
 reprend, le 2026-11-28, le texte que `docs/lots/03-sync/brief.md` avait accumulé
-du Lot 3 au Lot 9, puis le complète jusqu'à la v1.2.2. Le brief du Lot 3, lui,
+du Lot 3 au Lot 9, puis le complète jusqu'à la v2.0.0. Le brief du Lot 3, lui,
 est revenu à son état de la fin de son lot. La description formelle reste dans
 `contracts/openapi.json` (`SyncRequest`, `SyncResult`) et dans
 `backend/app/schemas/sync.py` ; le service est `app.services.sync`.
@@ -16,11 +16,12 @@ un code d'erreur ou un effet de bord d'une opération ajoute une ligne au
 journal ci-dessous et, si besoin, une section en fin de fichier. Une release qui
 ne touche pas `/sync` n'ajoute rien.
 
-## État en v1.2.2
+## État en v2.0.0
 
-- 20 types d'opérations en v1.2.2 (24 depuis le Lot 14, section « Lot 14 »), un par écriture de la
-  collection, des decks et de la pratique : tableau du Lot 3 ci-dessous pour les
-  huit premiers, tableau de la section « Lot 7 » pour les douze autres.
+- 24 types d'opérations en v2.0.0 (20 en v1.2.2), un par écriture de la
+  collection, des rangements, des decks et de la pratique : tableau du Lot 3
+  ci-dessous pour les huit premiers, tableau de la section « Lot 7 » pour les
+  douze suivants, section « Lot 14 » pour les quatre derniers.
 - 3 issues (`applied`, `replayed`, `rejected`) et **5 codes de refus**
   (`not_found`, `conflict`, `invalid`, `unresolved_client_ref`,
   `mismatched_replay`), un verdict par opération dans une réponse 200.
@@ -48,7 +49,7 @@ ne touche pas `/sync` n'ajoute rien.
 | v1.2.0 | Lot 13 | `deck.delete` retire les liens vivants du deck | « Lot 13 » |
 | v1.2.1 | Compte-rendu | champ `report` de `tournament.update` ; `tournament.delete` refusé tant qu'un compte-rendu existe | « Compte-rendu » |
 | v1.2.2 | Retours d'usage | case `include_my_notes` dans `report` | « v1.2.2 » |
-| v2.0.0 (en cours) | Lot 14 | quatre types de plus (rangements et transfert), vingt-quatre en tout ; rangement facultatif sur `stock.*` et `bundle.deposit` | « Lot 14 » |
+| v2.0.0 | Lot 14 | quatre types de plus (rangements et transfert), vingt-quatre en tout ; rangement facultatif sur `stock.*` et `bundle.deposit` | « Lot 14 » |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 

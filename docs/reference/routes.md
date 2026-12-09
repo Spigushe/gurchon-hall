@@ -5,20 +5,16 @@
 > Voir aussi : [contrat-api.md](contrat-api.md), [sync.md](sync.md), `contracts/openapi.json`
 
 Suivi global des routes, tiré de `contracts/openapi.json` (contrat 1.2.2)
-le 2026-11-28. Le contrat fait foi ; ce fichier sert à voir d'un coup d'œil ce qui
+le 2026-11-28, puis complété au Lot 14 (contrat 2.0.0). Le contrat fait foi ; ce fichier sert à voir d'un coup d'œil ce qui
 existe, qui y accède et depuis quand. Le comportement de chaque route (règles,
 messages, en-têtes) est décrit dans [contrat-api.md](contrat-api.md) et, pour
 `POST /sync`, dans [sync.md](sync.md).
 
-**71 opérations sur 45 chemins** : 12 publiques, 1 à session
+**77 opérations sur 48 chemins** en v2.0.0 : 12 publiques, 1 à session
 facultative (`POST /deconnexion`, qui répond 204 même sans session valide) et
-58 sous session, dont `POST /langues`, réservée au rôle `admin`.
-
-**Lot 14, sur la branche `lot14-inventaires` (pas encore en production) : 77
-opérations sur 48 chemins**, soit 64 sous session. Les six opérations nouvelles
-(`/inventaires`, `/inventaires/{inventory_id}`, `POST /stock/transferts`) sont au
-contrat depuis l'étape A1 et **servies depuis l'étape B1** ; `POST /sync` rejoue les
-rangements depuis l'étape B2.
+64 sous session, dont `POST /langues`, réservée au rôle `admin`. Le Lot 14 a
+ajouté les six opérations de `/inventaires`, `/inventaires/{inventory_id}` et
+`POST /stock/transferts` (71 opérations sur 45 chemins en v1.2.2).
 
 Colonnes :
 
