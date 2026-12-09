@@ -1,19 +1,22 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AppUpdateStore, type AppUpdateSnapshot } from "../../../src/offline/core/appUpdate";
+import { AppUpdateStore, type AppUpdateSnapshot, type ReleaseNotes } from "../../../src/offline/core/appUpdate";
 import { appUpdateViewOf, useAppUpdate } from "../../../src/offline/react/useAppUpdate";
 import { VtesOfflineProvider } from "../../../src/offline/vtes/VtesOfflineProvider";
 import { createVtesOffline, type VtesOfflineRuntime } from "../../../src/offline/vtes/runtime";
 import { CARD_SET_ID, createFakeServer } from "./fakeServer";
 import { freshDbName, manualTimers } from "./helpers";
 
-// Lot 12, A6 et P5 : le store de la version en attente, la vue du bandeau
+// Lot 12, A6 et P5 : le store de la version en attente, la vue de la popup
 // selon la file, et le hook qui les croise.
+
+const NOTES: ReleaseNotes = { tag: "v2.1.0", name: null, publishedAt: null, body: "## Prêts\n\n- Prêter une carte" };
 
 const snapshot = (patch: Partial<AppUpdateSnapshot> = {}): AppUpdateSnapshot => ({
   available: true,
   dismissed: false,
   applying: false,
+  notes: null,
   ...patch,
 });
 const sync = (patch: Partial<{ pending: number; rejected: number; online: boolean; authRequired: boolean }> = {}) => ({
@@ -29,10 +32,11 @@ describe("AppUpdateStore", () => {
     const store = new AppUpdateStore();
     const listener = vi.fn();
     const unsubscribe = store.subscribe(listener);
-    expect(store.getSnapshot()).toEqual({ available: false, dismissed: false, applying: false });
+    expect(store.getSnapshot()).toEqual({ available: false, dismissed: false, applying: false, notes: null });
 
     store.offer(async () => {});
     expect(store.getSnapshot().available).toBe(true);
+    expect(store.getSnapshot().notes).toBeNull();
     store.dismiss();
     expect(store.getSnapshot().dismissed).toBe(true);
     expect(listener).toHaveBeenCalledTimes(2);
@@ -40,6 +44,12 @@ describe("AppUpdateStore", () => {
     unsubscribe();
     store.offer(async () => {});
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it("garde les notes de la version offerte", () => {
+    const store = new AppUpdateStore();
+    store.offer(async () => {}, NOTES);
+    expect(store.getSnapshot()).toMatchObject({ available: true, notes: NOTES });
   });
 
   it("garde le même instantané tant que rien ne change (useSyncExternalStore)", () => {
@@ -84,15 +94,25 @@ describe("appUpdateViewOf", () => {
       pending: 3,
       online: false,
       authRequired: true,
+      notes: null,
     });
   });
 
   it("propose la mise à jour à file vide, refusées comptées mais non bloquantes", () => {
-    expect(appUpdateViewOf(snapshot(), sync())).toEqual({ kind: "ready", rejected: 0, applying: false });
+    expect(appUpdateViewOf(snapshot(), sync())).toEqual({ kind: "ready", rejected: 0, applying: false, notes: null });
     expect(appUpdateViewOf(snapshot({ applying: true }), sync({ rejected: 2 }))).toEqual({
       kind: "ready",
       rejected: 2,
       applying: true,
+      notes: null,
+    });
+  });
+
+  it("passe les notes de la version dans les deux états", () => {
+    expect(appUpdateViewOf(snapshot({ notes: NOTES }), sync())).toMatchObject({ kind: "ready", notes: NOTES });
+    expect(appUpdateViewOf(snapshot({ notes: NOTES }), sync({ pending: 1 }))).toMatchObject({
+      kind: "waiting",
+      notes: NOTES,
     });
   });
 });
@@ -153,7 +173,7 @@ describe("useAppUpdate", () => {
     });
     await waitFor(() => expect(view()).toMatchObject({ kind: "waiting", pending: 1, online: false }));
 
-    // Un clic sur un bandeau resté affiché n'installe rien tant que la file attend.
+    // Un clic sur une popup restée affichée n'installe rien tant que la file attend.
     await act(async () => {
       screen.getByText("Mettre à jour").click();
     });
@@ -171,7 +191,7 @@ describe("useAppUpdate", () => {
     expect(install).toHaveBeenCalledTimes(1);
   });
 
-  it("« Plus tard » masque le bandeau", async () => {
+  it("« Plus tard » masque la popup", async () => {
     const { store, install } = setup();
     act(() => store.offer(install));
     expect(view().kind).toBe("ready");

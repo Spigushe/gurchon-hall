@@ -9,7 +9,8 @@ déploiement ne dépend plus de ce dépôt depuis le 2026-11-17 (O1 de
 `docs/roadmap.md`). Le playbook Ansible `ops/gurchon_hall.yml`
 assemble des rôles rangés dans `ops/roles/` : `github_token`, `register_ssl`,
 `fastapi_backend`, `backend_website` et `react_frontend`, copiés de
-barrins-project (`ops/my-server/roles/`, commit `3c5b48cd`) sans modification,
+barrins-project (`ops/my-server/roles/`, commit `3c5b48cd`) sans modification
+(depuis, `react_frontend` a reçu les notes de release, voir plus bas),
 et `gurchon_sqlite_backup`, propre à gurchon, Barrin ne sauvegardant que du
 PostgreSQL. Les rôles copiés vivent désormais leur vie ici : une évolution chez
 Barrin ne se reporte pas d'elle-même, et une correction faite ici ne remonte
@@ -77,6 +78,37 @@ une IP glissée par le client dans l'en-tête est ignorée.
 4. **Une release.** La production déploie la dernière release GitHub du dépôt,
    comme chez Barrin. Sans release, le rôle s'arrête avec un message. La
    première sera la v1 : la publier depuis le commit à mettre en ligne.
+
+## Notes de release dans l'application
+
+Le corps de la release déployée s'affiche dans l'application : quand une
+nouvelle version attend sur un appareil, une popup en montre le contenu, puis
+« Mettre à jour ». À chaque déploiement de production, `react_frontend` lit la
+release par l'API GitHub (le même jeton) et l'écrit dans
+`frontend/public/release-notes.json` avant le build ; Vite le copie à la racine
+de `dist/`. Le fichier n'entre pas dans le precache : l'ancienne coquille le lit
+sur le serveur, donc il décrit la version qui va s'installer.
+
+Conséquences :
+
+- le corps de la release s'écrit pour l'utilisateur, en Markdown simple : titres,
+  paragraphes, listes, `**gras**`, `` `code` `` et liens (le reste s'affiche tel
+  quel, `frontend/src/features/sync/releaseNotesMarkdown.ts`) ;
+- une release retouchée après le déploiement ne change rien dans l'application
+  avant le déploiement suivant ;
+- le staging déploie une branche, sans release : le fichier est supprimé et la
+  popup s'ouvre sans notes ;
+- des notes qui décrivent la version qui tourne déjà (retour arrière) sont
+  ignorées.
+
+Pour relire la popup en local : `scripts/run.ps1 dev -UpdateNote` (ou
+`scripts/run.sh dev --update-note`). Le serveur de dev n'a pas de service worker :
+le script copie `frontend/dev/release-notes.fixture.json` dans
+`frontend/public/release-notes.json` et l'application offre une version factice une
+fois connecté (`frontend/src/dev/updateNotesFixture.ts`). « Mettre à jour » recharge
+l'onglet sans popup ; un nouvel onglet la rouvre. Pour l'état « en attente »,
+couper le réseau dans DevTools, faire une saisie, puis ouvrir un nouvel onglet.
+Sans l'option, et avant tout build, le script retire la copie.
 
 ## Commandes
 

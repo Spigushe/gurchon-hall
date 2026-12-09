@@ -9,6 +9,7 @@ import { requestPersistentStorage } from "./offline/core/storage";
 import { apiClient } from "./api-client/client";
 import { readServerVersion } from "./features/auth/accountApi";
 import { appUpdateStore } from "./offline/core/appUpdate";
+import { fetchReleaseNotes } from "./offline/releaseNotes";
 import { registerServiceWorker } from "./offline/registerServiceWorker";
 
 // Lot 13 (C1) : `Root` aiguille `#/liste/<jeton>` vers la page publique, sans
@@ -33,11 +34,30 @@ createRoot(document.getElementById("root") as HTMLElement).render(
 // pour la stratégie de mise à jour et `vite.config.ts` pour la config du
 // plugin (manifest, precache, exclusion des routes API). La version du serveur
 // (`/health`) est sondée pour proposer vite une coquille déployée depuis
-// l'ouverture de l'onglet (`src/offline/versionProbe.ts`).
-registerServiceWorker(appUpdateStore, undefined, {
-  appVersion: __APP_VERSION__,
-  readServerVersion: () => readServerVersion(apiClient),
-});
+// l'ouverture de l'onglet (`src/offline/versionProbe.ts`). Les notes de la
+// release servie accompagnent la popup « nouvelle version »
+// (`src/offline/releaseNotes.ts`).
+registerServiceWorker(
+  appUpdateStore,
+  undefined,
+  {
+    appVersion: __APP_VERSION__,
+    readServerVersion: () => readServerVersion(apiClient),
+  },
+  () => fetchReleaseNotes({ appVersion: __APP_VERSION__ }),
+);
+
+// Popup « nouvelle version » en développement, sans service worker :
+// `scripts/run.ps1 dev -UpdateNote` (`src/dev/updateNotesFixture.ts`). Hors
+// build : `import.meta.env.DEV` est faux en production, le bloc disparaît.
+if (import.meta.env.DEV && import.meta.env.VITE_UPDATE_NOTES_FIXTURE === "1") {
+  void import("./dev/updateNotesFixture").then(({ offerUpdateNotesFixture }) =>
+    offerUpdateNotesFixture({
+      store: appUpdateStore,
+      loadNotes: () => fetchReleaseNotes({ appVersion: __APP_VERSION__ }),
+    }),
+  );
+}
 
 // Polices d'icônes chargées d'emblée, pour qu'un écran à icônes ouvert pour
 // la première fois hors ligne les ait même sans service worker (`http://` sur

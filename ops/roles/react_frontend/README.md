@@ -30,16 +30,21 @@ redeploys stay idempotent even though the last step hands ownership to
    the app's working directory (the repo root, or `react_frontend_repo_subdir`
    within it) before building (for build-time variables baked into the
    bundle, e.g. Vite's `VITE_*`).
-7. Runs `<react_frontend_package_manager> install` then `react_frontend_build_command`
+7. If `react_frontend_release_notes_file` is set: on a release-tag deploy,
+   reads the deployed release from the GitHub API and writes its tag, name,
+   publication date and Markdown body as JSON to that path (relative to the
+   working directory, e.g. `public/release-notes.json`, which Vite copies to
+   the build root); on a branch deploy, removes the file.
+8. Runs `<react_frontend_package_manager> install` then `react_frontend_build_command`
    from that same working directory.
-8. Symlinks `<site_root>/dist -> <working_dir>/<react_frontend_build_dir>`
+9. Symlinks `<site_root>/dist -> <working_dir>/<react_frontend_build_dir>`
    whenever that doesn't already resolve to `<site_root>/dist` on its own
    (i.e. always when `react_frontend_repo_subdir` is set, or when the build
    output isn't literally named `dist`) — the nginx template always serves
    `<site_root>/dist`.
-9. Recursively chowns the site root to `www-data` so nginx can read it —
+10. Recursively chowns the site root to `www-data` so nginx can read it —
    this is the **last** task with `tags: deploy`, done every deploy run.
-10. Templates the HTTPS vhost and reloads nginx.
+11. Templates the HTTPS vhost and reloads nginx.
 
 ## Variables
 
@@ -57,6 +62,7 @@ redeploys stay idempotent even though the last step hands ownership to
 | `react_frontend_build_command` | no | `npm run build` | Full build command, run from the repo root. |
 | `react_frontend_build_dir` | no | `dist` | Where the build output lands relative to the repo root. Symlinked to `dist` if different. |
 | `react_frontend_build_env` | no | `{}` | Dict written to a `.env` file before building (build-time vars, not runtime secrets — there's no running process to pass `Environment=` to). |
+| `react_frontend_release_notes_file` | no | `''` (disabled) | Path, relative to the working directory, where a release-tag deploy writes the deployed release's notes as JSON (`tag`, `name`, `published_at`, `body`) before building. Removed on a branch deploy. |
 | `react_frontend_github_token` | no | the play's `github_token` | Overrides the GitHub PAT used to clone this specific app, for when it lives in a different org/repo than the shared token covers. |
 
 ## Requirements

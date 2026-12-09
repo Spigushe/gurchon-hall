@@ -5,7 +5,7 @@
  *
  * Écarts au fichier du handoff, tous mineurs :
  * - la coquille masquée compte aussi le lien d'évitement, l'alerte de
- *   synchronisation et le bandeau de mise à jour ;
+ *   synchronisation et la popup de mise à jour ;
  * - les rondes vivent dans `.cr-rounds`, qui porte l'écart avec ce qui précède.
  */
 
@@ -30,13 +30,13 @@
   }
 
   /* Le chrome de l'application ne s'imprime pas. Ajouter ici tout élément
-     global qui apparaîtrait (toast, bannière de mise à jour). */
+     global qui apparaîtrait (toast, popup de mise à jour). */
   .topbar,
   .tabbar,
   .shell-bar,
   .skip-link,
   .sync-alert,
-  .app-update-banner,
+  .app-update-dialog,
   .cr-screen {
     display: none !important;
   }

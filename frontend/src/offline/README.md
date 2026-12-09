@@ -901,7 +901,10 @@ et le precache ne porte que les fichiers du build. Un test compare la liste à
 
 **Mise à jour en mode `prompt` (Lot 12, A6).** Une nouvelle version installée attend
 (`registerType: "prompt"`). `onNeedRefresh` l'offre au store `appUpdateStore`, avec la
-fonction qui l'installe : `updateSW()` envoie `SKIP_WAITING` au service worker en
+fonction qui l'installe et, quand `loadReleaseNotes` est fourni, les notes de la
+release servie (`releaseNotes.ts` : `GET /release-notes.json`, hors precache et hors
+cache HTTP, 5 s au plus, `null` sur tout échec ; le playbook écrit ce fichier au
+déploiement de production, `docs/reference/deploiement.md`) : `updateSW()` envoie `SKIP_WAITING` au service worker en
 attente, qui ne prend la main qu'à ce message (pas de `clientsClaim`). Quand il la
 prend, le plugin recharge **chaque onglet** qui l'avait vu attendre ; un filet recharge
 la page d'office après `RELOAD_FALLBACK_MS` (10 s) si rien ne l'a fait, pour qu'un
@@ -919,11 +922,14 @@ appareil en v1.2.2 voit la v2.0.0 au plus tard une heure après l'ouverture de l
 
 `useAppUpdate()` rend une vue (`appUpdateViewOf`, fonction pure) :
 
-| Vue | Quand | Le bandeau |
+| Vue | Quand | La popup (bandeau jusqu'au 2026-12-09) |
 | --- | --- | --- |
 | `hidden` | aucune version, ou « Plus tard » | rien |
-| `waiting` | une version attend et `pending > 0` | « s'installera une fois vos N saisies synchronisées », sans « Mettre à jour » ; `online` et `authRequired` pour dire pourquoi l'envoi n'avance pas |
-| `ready` | une version attend, file vidée de ses saisies en attente | « Mettre à jour » ; `rejected` compté, non bloquant |
+| `waiting` | une version attend et `pending > 0` | les notes, « s'installera une fois vos N saisies synchronisées », « Mettre à jour » inactif ; `online` et `authRequired` pour dire pourquoi l'envoi n'avance pas |
+| `ready` | une version attend, file vidée de ses saisies en attente | les notes, puis « Mettre à jour » ; `rejected` compté, non bloquant |
+
+Les deux vues visibles portent `notes` (`ReleaseNotes` ou `null`). La popup est
+modale : « Plus tard », la croix ou Échap la ferment.
 
 `apply()` ne fait rien hors de `ready` : une saisie arrivée entre l'affichage et le clic
 n'est pas suivie d'une installation. « Plus tard » vit en mémoire et ne dure que

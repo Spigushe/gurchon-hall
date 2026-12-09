@@ -1,5 +1,5 @@
 import { registerSW } from "virtual:pwa-register";
-import { appUpdateStore, type AppUpdateStore } from "./core/appUpdate";
+import { appUpdateStore, type AppUpdateStore, type ReleaseNotes } from "./core/appUpdate";
 import { startVersionProbe, type VersionProbeOptions } from "./versionProbe";
 
 /**
@@ -8,7 +8,7 @@ import { startVersionProbe, type VersionProbeOptions } from "./versionProbe";
  * `SKIP_WAITING` perdu, version déjà activée par un autre onglet). Sans ce
  * filet, un appareil pourrait rester sur l'ancienne coquille sans que personne
  * ne s'en aperçoive (Lot 12, risques). Recharger alors que la version attend
- * encore ne casse rien : l'ancienne coquille revient, et le bandeau avec elle.
+ * encore ne casse rien : l'ancienne coquille revient, et la popup avec elle.
  */
 export const RELOAD_FALLBACK_MS = 10_000;
 
@@ -22,9 +22,10 @@ export const RELOAD_FALLBACK_MS = 10_000;
  * plugin (manifest, precache, exclusion des routes API).
  *
  * Stratégie de mise à jour : `prompt` depuis le Lot 12 (A6). Une nouvelle
- * version installée attend ; `onNeedRefresh` la signale au store, et le
- * bandeau (`useAppUpdate`) la propose une fois la file vidée de ses saisies en
- * attente (P5). « Mettre à jour » appelle `updateSW`, qui envoie
+ * version installée attend ; `onNeedRefresh` la signale au store, avec ses
+ * notes de release quand `loadReleaseNotes` est fourni (`releaseNotes.ts`), et
+ * la popup (`useAppUpdate`) la propose une fois la file vidée de ses saisies
+ * en attente (P5). « Mettre à jour » appelle `updateSW`, qui envoie
  * `SKIP_WAITING` au service worker en attente ; quand il prend la main, le
  * plugin recharge la page, et **chaque onglet ouvert** qui l'avait vu attendre
  * se recharge aussi (comportement par défaut du plugin, gardé : un onglet
@@ -49,6 +50,7 @@ export function registerServiceWorker(
   store: AppUpdateStore = appUpdateStore,
   reload: () => void = () => window.location.reload(),
   versionSource?: Pick<VersionProbeOptions, "appVersion" | "readServerVersion">,
+  loadReleaseNotes?: () => Promise<ReleaseNotes | null>,
 ): void {
   if (!("serviceWorker" in navigator)) {
     return;
@@ -74,10 +76,19 @@ export function registerServiceWorker(
     },
     onNeedRefresh() {
       console.info("[pwa] nouvelle version de l'app shell en attente");
-      store.offer(async () => {
+      const install = async () => {
         await updateSW();
         setTimeout(reload, RELOAD_FALLBACK_MS);
-      });
+      };
+      if (!loadReleaseNotes) {
+        store.offer(install);
+        return;
+      }
+      // Les notes d'abord (5 s au plus, `releaseNotes.ts`), pour que la popup
+      // s'ouvre d'un coup avec son contenu ; sans elles, elle s'ouvre quand même.
+      void loadReleaseNotes()
+        .catch(() => null)
+        .then((notes) => store.offer(install, notes));
     },
     onOfflineReady() {
       console.info("[pwa] app shell disponible hors-ligne");

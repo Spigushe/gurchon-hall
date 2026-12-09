@@ -139,6 +139,9 @@
       react_frontend_release_tag: "{{ gurchon_release_tag }}"
       react_frontend_git_branch: "{{ gurchon_git_branch }}"
       react_frontend_node_version: "22"
+      # Notes de la release déployée, lues par la popup « nouvelle version »
+      # (frontend/src/offline/releaseNotes.ts) ; hors precache, en production seulement.
+      react_frontend_release_notes_file: public/release-notes.json
       react_frontend_build_env:
         VITE_API_BASE_URL: "https://{{ backend_domain }}"
 

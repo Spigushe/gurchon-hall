@@ -110,6 +110,41 @@
       {% endfor %}
   when: react_frontend_config.build_env | length > 0
 
+# Release notes (optional, react_frontend_release_notes_file): the body of
+# the GitHub release being deployed, written into the build as a static JSON
+# file the app reads to show what a new version brings. Only for release-tag
+# deploys; a branch deploy removes any file a previous run left behind.
+- name: Read the notes of the release being deployed
+  when: react_frontend_config.release_notes_file | length > 0 and react_frontend_config.use_release_tag
+  delegate_to: localhost
+  become: false
+  no_log: true
+  ansible.builtin.uri:
+    url: "https://api.github.com/repos/{{ react_frontend_config.repo }}/releases/tags/{{ react_frontend_deploy_ref }}"
+    headers:
+      Authorization: "token {{ react_frontend_config.github_token }}"
+      Accept: "application/vnd.github+json"
+  register: react_frontend_release
+
+- name: Write the release notes into the build
+  when: react_frontend_config.release_notes_file | length > 0 and react_frontend_config.use_release_tag
+  ansible.builtin.copy:
+    dest: "{{ react_frontend_config.build_root }}/{{ react_frontend_config.release_notes_file }}"
+    mode: "0644"
+    content: >-
+      {{ {
+        'tag': react_frontend_release.json.tag_name,
+        'name': react_frontend_release.json.name | default('', true),
+        'published_at': react_frontend_release.json.published_at | default('', true),
+        'body': react_frontend_release.json.body | default('', true)
+      } | to_nice_json }}
+
+- name: Remove release notes on a branch deploy
+  when: react_frontend_config.release_notes_file | length > 0 and not react_frontend_config.use_release_tag
+  ansible.builtin.file:
+    path: "{{ react_frontend_config.build_root }}/{{ react_frontend_config.release_notes_file }}"
+    state: absent
+
 - name: Install dependencies and build the application
   tags:
     - deploy

@@ -12,7 +12,7 @@ export {
   type ReferenceUse,
 } from "./references";
 export { compareCodeUnits, compareFolded, compareFoldedKeys, containsFolded, foldText } from "./foldText";
-export { AppUpdateStore, appUpdateStore, type AppUpdateSnapshot } from "./appUpdate";
+export { AppUpdateStore, appUpdateStore, type AppUpdateSnapshot, type ReleaseNotes } from "./appUpdate";
 export { requestPersistentStorage, type PersistResult } from "./storage";
 export {
   DuplicateOperationError,
