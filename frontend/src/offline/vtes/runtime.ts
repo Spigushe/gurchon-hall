@@ -91,6 +91,14 @@ type Entry = OutboxEntry<VtesOperation>;
  * IndexedDB et rend la main dès que c'est fait. Aucune n'attend le réseau ; le
  * rejeu part en arrière-plan si l'on est en ligne (§10 de CLAUDE.md).
  */
+/** Une entrée de collection à retirer : carte × langue × extension, et son rangement (« Non rangé » si omis). */
+export interface StockEntryRef {
+  cardId: number;
+  languageCode: string;
+  cardSetId: number;
+  inventory?: ResourceTarget | null;
+}
+
 export interface VtesActions {
   /**
    * Écrit l'état complet d'une entrée de collection (`input.inventory` : son
@@ -104,6 +112,13 @@ export interface VtesActions {
     cardSetId: number,
     inventory?: ResourceTarget | null,
   ): Promise<Entry>;
+  /**
+   * Retire plusieurs entrées d'un coup (suppression groupée de la Collection) :
+   * un `stock.delete` par entrée, **en une seule transaction** de la file
+   * (`Outbox.enqueueAll`), dans l'ordre donné. Rien n'est en file si la liste
+   * est vide.
+   */
+  removeStockEntries(entries: readonly StockEntryRef[]): Promise<Entry[]>;
   /** Le deck n'a pas d'identifiant serveur : la référence rendue le désigne d'ici là. */
   createDeck(input: DeckInput): Promise<{ clientRef: string; key: DeckKey; entry: Entry }>;
   updateDeck(deck: DeckTarget, patch: DeckPatch): Promise<Entry>;
@@ -584,6 +599,15 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     },
     async removeStock(cardId, languageCode, cardSetId, inventory) {
       return enqueue(stockDelete(clock, cardId, await language(languageCode), cardSetId, inventory));
+    },
+    async removeStockEntries(entries) {
+      if (entries.length === 0) return [];
+      const items: EnqueueItem<VtesOperation>[] = [];
+      for (const entry of entries) {
+        const code = await language(entry.languageCode);
+        items.push({ operation: stockDelete(clock, entry.cardId, code, entry.cardSetId, entry.inventory) });
+      }
+      return enqueueAll(items);
     },
     async createDeck(input) {
       const clientRef = newUuid();

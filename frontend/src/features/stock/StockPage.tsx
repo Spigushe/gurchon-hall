@@ -1,5 +1,5 @@
-import { useId } from "react";
-import { DatabaseIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { useId, useState } from "react";
+import { DatabaseIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import type { StockInventoryParam, StockIntent } from "../../app/routes";
 import { Kbd } from "../../components/Kbd";
 import { Pill } from "../../components/Pill";
@@ -12,6 +12,7 @@ import { ActiveFilterChips } from "./ActiveFilterChips";
 import { BundleDeposit } from "./BundleDeposit";
 import { InventoriesSheet } from "./InventoriesSheet";
 import { StockFilterRow } from "./StockFilterRow";
+import { StockBulkRemove } from "./StockBulkRemove";
 import { StockFilterSheet } from "./StockFilterSheet";
 import { StockForm } from "./StockForm";
 import { StockLineSheet } from "./StockLineSheet";
@@ -42,6 +43,7 @@ export function StockPage({
   const collection = useStockCollection(filters);
   const sheets = useStockSheets(intent, inventory);
   const { rows, scope } = collection;
+  const [bulkOpen, setBulkOpen] = useState(false);
   const editedLine = sheets.editing
     ? (rows?.find((row) => row.line.key === sheets.editing?.key)?.line ?? sheets.editing)
     : null;
@@ -122,6 +124,20 @@ export function StockPage({
         onOpenInventories={() => sheets.setInventoriesOpen(true)}
       />
 
+      {rows !== undefined && rows.length > 0 && (
+        <div className="stock-bulk__open">
+          <button
+            type="button"
+            className="btn-danger-text"
+            data-testid="stock-bulk-open"
+            onClick={() => setBulkOpen(true)}
+          >
+            <TrashIcon size={16} aria-hidden="true" />
+            {rows.length === 1 ? "Supprimer la ligne affichée…" : `Supprimer les ${rows.length} lignes affichées…`}
+          </button>
+        </div>
+      )}
+
       <StockList
         rows={rows}
         filtered={collection.isFiltered}
@@ -183,6 +199,15 @@ export function StockPage({
         <InventoriesSheet
           onClose={() => sheets.setInventoriesOpen(false)}
           onShow={(key) => filters.changeWhere(key)}
+        />
+      )}
+
+      {bulkOpen && rows !== undefined && (
+        <StockBulkRemove
+          lines={rows.map((row) => row.line)}
+          focus={collection.focus}
+          inventories={collection.zoneContext.inventories}
+          onClose={() => setBulkOpen(false)}
         />
       )}
 

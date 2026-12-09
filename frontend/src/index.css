@@ -7983,6 +7983,32 @@ h4.release-notes__heading {
   gap: 8px;
 }
 
+/* — Suppression groupée de la Collection (hors lot, après la v2.0.1) — */
+.stock-bulk__open {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 4px;
+}
+
+.stock-bulk__open .btn-danger-text {
+  min-height: 32px;
+}
+
+.stock-bulk__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.stock-bulk__tools .hint {
+  flex: 1 1 100%;
+}
+
+.stock-bulk__footer {
+  padding-bottom: 8px;
+}
+
 .share-preview {
   display: flex;
   flex-direction: column;
