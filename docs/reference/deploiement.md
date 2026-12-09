@@ -481,3 +481,19 @@ Après celui de la v2.0.1 (tous relevés le 2026-12-09) :
 Retour arrière depuis la v2.0.1 : aucune révision, aucun type `/sync` ni version
 Dexie nouveaux. `-e gurchon_release_tag=v2.0.0` suffit ; les fragments de la
 v2.0.1 restent servis pour les pages encore ouvertes.
+
+Après celui de la v2.1.0 (relevés le 2026-12-09) :
+
+- `curl -s https://api-gurchon.spigushe.com/health` rend la version `2.1.0`,
+  comme le staging ;
+- `https://gurchon.spigushe.com/release-notes.json` contient le corps de la
+  release `v2.1.0` ;
+- la suppression groupée a été essayée sur le staging avant la production ; le
+  défaut des exemplaires libres d'une ligne jouée par un deck y a été trouvé, et
+  sa correction reproduite puis vérifiée sur la base de développement avant de
+  déplacer le tag (`docs/lots/hors-lot/decisions.md`).
+
+Retour arrière depuis la v2.1.0 : aucune révision, aucun type `/sync` ni version
+Dexie nouveaux (la suppression groupée écrit des `stock.delete` et des
+`stock.upsert`). `-e gurchon_release_tag=v2.0.1` suffit ; une file en attente sur
+un appareil se rejoue telle quelle sur la v2.0.1.

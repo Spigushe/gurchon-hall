@@ -459,7 +459,8 @@ changeant ; les lots suivants donnent des v2.x.
     test instable stabilisé (#84) ; au déploiement, les fragments JS des builds
     précédents restent servis (`docs/lots/hors-lot/decisions.md`).
 
-    **v2.1.0, hors lot**, *prévue (V12, 2026-12-09)* : suppression groupée dans
+    **v2.1.0, hors lot**, *décidée le 2026-12-09 (V12), en production depuis le
+    même jour* (PR #88, tag sur `bae18e4`) : suppression groupée dans
     la Collection, sur un retour d'usage (un précon versé dans la mauvaise
     langue ne se retirait que ligne par ligne). Mode « Sélectionner » avec un
     pas « − 1/3 + à supprimer » par ligne, et « Supprimer les N lignes affichées »

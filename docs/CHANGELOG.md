@@ -9,6 +9,26 @@ production ; la release GitHub porte sa propre date de publication, parfois le
 lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
 version est dans les notes de sa release et dans le `decisions.md` du lot.
 
+## v2.1.0, 2026-12-09
+
+Hors lot, PR #88 et le correctif `bae18e4`, tag sur `bae18e4`. Aucune révision,
+contrat inchangé, aucun type `/sync` nouveau.
+
+- Suppression groupée dans la Collection, sur un retour d'usage : un précon versé
+  dans la mauvaise langue ne se retirait que ligne par ligne. « Sélectionner »
+  met une case devant chaque ligne (mobile et bureau), et une ligne cochée
+  montre « − 1/3 + à supprimer ». « Supprimer les N lignes affichées » prend ce
+  que montrent une recherche, un filtre ou un rangement, et n'est proposé que
+  sous l'un d'eux. Une feuille récapitule les lignes, puis confirme.
+- Seuls les exemplaires libres partent : une entrée en partie jouée par un deck
+  descend jusqu'au nombre joué, une ligne toute jouée reste, et la feuille dit
+  dans quel deck. Corrigé à la recette sur le staging, avant la production : le
+  tag, d'abord posé sur `8b1cb5b`, a été déplacé sur le correctif.
+- Les écritures partent en file en une seule transaction
+  (`actions.writeStockEntries`) : la suppression marche hors ligne.
+- Feuille de route : la v2.1 étant prise, les lots prévus reculent d'une
+  mineure (V12) ; le lot Import VDB passe en v2.2.
+
 ## v2.0.1, 2026-12-09
 
 Hors lot, PR #84, #85 et #87, tag sur `1ec0318`. Aucune révision, contrat

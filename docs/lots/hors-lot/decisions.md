@@ -203,3 +203,10 @@ dans la mauvaise langue ne se retirait que ligne par ligne.
 - **Hors ligne et d'un bloc** : les écritures partent en file dans une seule
   transaction (`actions.writeStockEntries`, `Outbox.enqueueAll`). Aucun type
   d'opération nouveau, `/sync` et le contrat sont inchangés.
+- **Tag déplacé avant la production.** La recette sur le staging a trouvé le
+  défaut des exemplaires libres (ci-dessus) après la publication de la release
+  sur `8b1cb5b` (`chore(release): v2.1.0`). La v2.1.0 n'étant pas encore en
+  production, son tag a été déplacé sur le correctif `bae18e4` plutôt que de
+  sortir une v2.1.1 ; la correction a été reproduite puis vérifiée sur la base
+  de développement avant.
+- **En production depuis le 2026-12-09**, release v2.1.0 sur `bae18e4`.

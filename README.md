@@ -5,7 +5,7 @@
 extension et rangée en classeurs, boîtes ou tiroirs, les decks, les parties et
 les tournois. L'outil est en production depuis la v1.0.0 (2026-11-17) sur
 [gurchon.spigushe.com](https://gurchon.spigushe.com), et la version en ligne est
-la v2.0.1 (2026-12-09).
+la v2.1.0 (2026-12-09).
 
 C'est une PWA *offline-first* : on saisit une partie au club, sans réseau
 fiable, et elle se synchronise au retour de la connexion. Ce n'est pas une
@@ -30,8 +30,8 @@ projet dans [`.mcp.json`](.mcp.json) et n'est pas une dépendance de l'applicati
 
 Livré jusqu'au Lot 14, inventaires et classeurs (v2.0.0, 2026-12-08), puis la
 v2.0.1 (popup « nouvelle version » avec les notes de la release, nom complet de
-l'application, écran d'accueil « Accueil »), en ligne depuis le 2026-12-09
-(détail et limites connues dans [docs/CHANGELOG.md](docs/CHANGELOG.md) et
+l'application, écran d'accueil « Accueil ») et la v2.1.0 (suppression groupée
+dans la Collection), en ligne depuis le 2026-12-09 (détail et limites connues dans [docs/CHANGELOG.md](docs/CHANGELOG.md) et
 `docs/lots/`) :
 
 - catalogue complet importé depuis krcg, avec une recherche hors ligne aux
@@ -40,7 +40,9 @@ l'application, écran d'accueil « Accueil »), en ligne depuis le 2026-12-09
   rangements (classeur, boîte, tiroir, autre) avec pictogramme et couleur, et
   « Non rangé » ; vue « Tout » avec le total de chaque ligne et un symbole par
   rangement et par deck, filtres par rangement et par type de carte, « Ranger… »
-  pour déplacer des exemplaires ;
+  pour déplacer des exemplaires ; suppression groupée, par sélection de lignes
+  (avec le nombre d'exemplaires à retirer) ou des lignes affichées sous un
+  filtre, les exemplaires joués par un deck restant en collection ;
 - decks avec légalité VEKN, proxies, archivage, composition en tableaux à
   icônes, import depuis VDB (texte collé, fichier ou lien de deck) et export
   aux formats `TEXT`, `TWD`, `JOL` et `LACKEY` de VDB ;
