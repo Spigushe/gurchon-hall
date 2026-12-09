@@ -1,6 +1,6 @@
 # Décisions : Lot 14, Inventaires et classeurs (v2.0.0)
 
-> Statut : écrit le 2026-12-07 pendant l'étape F, avant la mise en production ; la partie « Appliqué » s'ajoute à la clôture (`recette.md`, 5.6)
+> Statut : écrit le 2026-12-07 pendant l'étape F ; appliqué le 2026-12-08 (v2.0.0 en production, section « Appliqué le 2026-12-08 »)
 > Lot : 14, Inventaires et classeurs (v2.0.0), issue #48
 > Voir aussi : [plan.md](plan.md), [recette.md](recette.md), [../../reference/modele-donnees.md](../../reference/modele-donnees.md), [../../reference/sync.md](../../reference/sync.md)
 
@@ -243,3 +243,33 @@ Application). Le plan de recette et la checklist sont dans [recette.md](recette.
   `syncInventoryCorrection` et `lot14LabelsAndCorrections` ; e2e
   `lot14-inventaires` aux deux largeurs contre le vrai back ; captures de
   `docs/qa-baselines/lot14-e/`.
+
+## Appliqué le 2026-12-08
+
+Mise en service de la v2.0.0, étape F ; checklist et relevés complets dans
+[recette.md](recette.md), recette allégée à treize tests le 2026-12-08.
+
+- **En local (T1 à T5)** : feuille d'une ligne et rangements au téléphone corrigés
+  pendant la recette (note de « Non rangé » jamais perdue, refus d'un nom au statut
+  d'alerte), puis rejoués ; pytest complet, 3470 verts et 2 `xfail`.
+- **Sur une copie de la production (T6 à T8)** : R20 en 2,8 s, 7 comptes, 189 entrées,
+  rapprochement à 0 ; Collection et lectures identiques à la production ; un
+  classeur de 126 lignes rempli puis supprimé sans perte ; descente refusée.
+- **Sur le staging (T9 à T13)** : montée depuis la v1.2.2 avec jeu de départ et
+  file en attente, rapprochement à 0 et relevé identique ; file du téléphone
+  rejouée sans refus ; parcours hors ligne d'un classeur ; retour arrière répété
+  (copie restaurée, v1.2.2 redéployée, `inventory.create` en file refusé en 422
+  sans bloquer le reste, coquille v1.2.2 ouverte sur une base Dexie 10), puis R20
+  rejouée, rapprochement à 0.
+- **Sondage de version** ajouté pendant la recette (T10, `fd815b2`) : bandeau en
+  moins de 2 minutes au retour arrière du staging, contre une heure au plus avant.
+- **PR #82 fusionnée par commit de fusion, tag `v2.0.0` sur `fad8743`**, release
+  « Latest » ; staging sur `main`, scénario court sans refus.
+- **Production** : `--tags backend` puis `--tags frontend` ; R20 appliquée,
+  rapprochement de la copie d'avant déploiement et de la copie prise avant toute
+  saisie à 0 (7 comptes, 189 entrées), `check-me` sans `--fix` sans écart, journal
+  sans erreur. Tous les appareils de l'utilisateur passés en 2.0.0, Collection
+  bonne ; la consigne sur le second rangement est levée.
+- **Suites à la fusion** (CI de la PR #82) : pytest 3470 et 2 `xfail`, vitest 2300
+  sur 136 fichiers, Playwright 122 ; recensement de 1051 `data-testid`, aucun
+  disparu.

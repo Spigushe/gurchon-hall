@@ -416,7 +416,19 @@ changeant ; les lots suivants donnent des v2.x.
     nom à afficher réglé dans l'écran Compte, avec un badge « Moi ». Elle
     embarque d'abord les PR Dependabot ouvertes (#75, #76, #77), validées par
     la même passe de tests.
-17. **Lot 14 : Inventaires et classeurs (v2.0.0).** Ferme l'issue #48. Le lot
+17. **Lot 14 : Inventaires et classeurs (v2.0.0)**, *livré, en production depuis
+    le 2026-12-08* (issue #48 fermée). Branche
+    `lot14-inventaires`, fusionnée par la PR #82 ; tag `v2.0.0` sur `fad8743`.
+    R20 (`af86e280b054`) a converti les données de production : 7 comptes,
+    189 entrées, toutes dans « Non rangé », rapprochement ligne à ligne à 0 avant
+    et après le déploiement. 33 tables, vingt révisions ; contrat à 77 opérations
+    sur 48 chemins, 24 types `/sync`, Dexie 10. 3470 tests backend (2 `xfail`) ;
+    2300 tests vitest sur 136 fichiers ; 122 tests Playwright (9 `chromium`, 62
+    `real-backend`, 4 `desktop`, 47 `desktop-real-backend`) ; 1051 `data-testid`,
+    aucun disparu. Recette allégée à treize tests, en local, sur une copie de la
+    production et sur le staging, retour arrière compris
+    (`docs/lots/14-inventaires/recette.md`, décisions et « Appliqué le
+    2026-12-08 » dans `docs/lots/14-inventaires/decisions.md`). Ferme l'issue #48. Le lot
     Inventaires, proposé le 2026-11-03 et reporté après la mise en ligne le
     2026-11-13, est **découpé** en quatre lots et une suite (V3, classeurs avant
     suggestions) ; `docs/lots/a-venir/inventaires-plan.md` reste la référence de conception
@@ -441,8 +453,8 @@ changeant ; les lots suivants donnent des v2.x.
     un rangement verse son contenu dans « Non rangé », après double
     confirmation.
 
-    **Lot 14b : Prêts (v2.1)**, *ajouté le 2026-11-29* (P2 du Lot 14), juste
-    après le Lot 14. Suivre ce qu'on prête et ce qu'on nous prête : à qui ou de
+    **Lot 14b : Prêts (v2.1)**, *ajouté le 2026-11-29* (P2 du Lot 14), prochain
+    lot, juste après le Lot 14. Suivre ce qu'on prête et ce qu'on nous prête : à qui ou de
     qui, date du prêt, détail, date de retour effective, commentaires, en
     version simple (un texte) ou détaillée (des cartes). Proposé sur le patron
     des decks du Lot 14 : un prêt sortant est une zone calculée à symbole propre

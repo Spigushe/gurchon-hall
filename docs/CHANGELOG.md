@@ -9,6 +9,32 @@ production ; la release GitHub porte sa propre date de publication, parfois le
 lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
 version est dans les notes de sa release et dans le `decisions.md` du lot.
 
+## v2.0.0, 2026-12-08
+
+Lot 14, inventaires et classeurs, PR #82, tag sur `fad8743`. Révision R20, la
+première qui convertit des données de production.
+
+- Rangements (classeur, boîte, tiroir, autre) avec pictogramme et couleur, et
+  « Non rangé », réservé, où R20 place toute la collection d'avant ; gestion dans
+  une feuille « Rangements », hors ligne compris.
+- Collection en vue « Tout » : une ligne par carte, langue et extension, avec le
+  total et un symbole par rangement et par deck ; filtres par rangement (dans
+  l'adresse) et par type de carte de bibliothèque.
+- Feuille d'une ligne par rangement, « Ranger… » (`stock.transfer`), « Ajouter dans
+  un autre rangement » ; champ « Rangement » à la création, au versement et dans
+  Chercher. Supprimer un rangement plein verse son contenu dans « Non rangé ».
+- Le deck devient une zone calculée et puise toujours dans « Non rangé » ; le choix
+  du rangement d'un deck vient au Lot 15.
+- Contrat à 77 opérations sur 48 chemins, quatre types `/sync` de plus (24), Dexie 10,
+  export du compte en `format_version` 4.
+- La coquille sonde la version du serveur et propose une nouvelle version en
+  quelques minutes (recette T10) ; chunk d'entrée ramené de 633 à 140 kB.
+- Mises à jour Dependabot #80 et #81.
+
+Décisions : [lots/14-inventaires/decisions.md](lots/14-inventaires/decisions.md),
+recette et relevés de mise en service dans
+[lots/14-inventaires/recette.md](lots/14-inventaires/recette.md).
+
 ## v1.2.2, 2026-11-28
 
 Retours d'usage, PR #78, tag sur `e68a3a7`. Révisions R18 et R19.

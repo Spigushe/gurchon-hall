@@ -1,6 +1,6 @@
 # Règles VtES du produit
 
-> Statut : référence, état en v1.2.2, à tenir à jour quand une règle change
+> Statut : référence, état en v2.0.0 (le Lot 14 ne change aucune règle), à tenir à jour quand une règle change
 > Lot : règles VEKN relues au Lot 7, conventions décidées du Lot 2 à la v1.2.2
 > Voir aussi : [modele-donnees.md](modele-donnees.md), CLAUDE.md §5, `backend/app/services/vtes_rules.py`
 

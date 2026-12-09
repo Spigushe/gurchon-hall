@@ -1,6 +1,6 @@
 # Lot 14 : plan de recette et checklist de mise en service (F)
 
-> Statut : proposé le 2026-12-04, à cocher au fil de l'étape F ; allégé le 2026-12-08 (« Version allégée », 13 tests restants)
+> Statut : proposé le 2026-12-04, allégé le 2026-12-08 (« Version allégée », 13 tests) ; joué et coché le 2026-12-08, v2.0.0 en production, reste le relevé du lendemain (5.6)
 > Lot : 14, Inventaires et classeurs (v2.0.0), issue #48
 > Voir aussi : [plan.md](plan.md) (« Mise en service (F) », « Livré à E »), [rapprochement-r20.sql](rapprochement-r20.sql), [../../reference/deploiement.md](../../reference/deploiement.md)
 
@@ -625,8 +625,9 @@ la sauvegarde d'avant le déploiement est le seul chemin arrière.
   limites connues : coquille ancienne contre API nouvelle, nom d'un rangement
   supprimé ailleurs inconnu du client, cases de 44 px). La partie « Appliqué »
   s'y ajoute en 5.6.
-- [ ] Suites sur l'arbre final, chacune au bon nombre :
-  - [ ] `uv run ruff check .` ; `uv run pytest` : **3470 verts et 2 `xfail`** ;
+- [X] Suites sur l'arbre final, chacune au bon nombre (T5, puis CI de la PR #82 :
+  pytest 3470 et 2 `xfail`, vitest 2300 sur 136, Playwright 122) :
+  - [X] `uv run ruff check .` ; `uv run pytest` : **3470 verts et 2 `xfail`** ;
     passage du 2026-12-07 sous couverture, machine chargée (37 min) : `ruff`
     propre, 3469 verts, 2 `xfail` et un échec,
     `test_sync_concurrency.py::test_concurrent_replays_of_one_batch_apply_it_once`
@@ -670,7 +671,8 @@ la sauvegarde d'avant le déploiement est le seul chemin arrière.
     (1051 identifiants) : aucun disparu (2026-12-07) ;
   - [X] `node scripts/check-docs-links.mjs` (racine) : propre le 2026-12-07,
     après correction du renvoi à `decisions.md`, alors pas encore créé.
-- [ ] **Recette locale sur le poste** (section 3, colonnes L), avec
+- [X] **Recette locale sur le poste** (section 3, colonnes L ; remplacée le
+  2026-12-08 par T1 à T4 de la version allégée), avec
   `scripts\run.ps1 preview` contre `backend/vtes.db` (déjà à R20, trois
   rangements de recette). Défauts corrigés sur la branche, suites relancées
   sur ce qui a changé.
@@ -739,33 +741,36 @@ la sauvegarde d'avant le déploiement est le seul chemin arrière.
 
 ### 5.2 Essai de R20 sur une copie de la production (local)
 
+Joué le 2026-12-08 sous la forme de T6 à T8 (version allégée, relevés en tête
+de ce document) ; les cases ci-dessous sont cochées à ce titre.
+
 Dossier de travail : `ops\sauvegardes\essai-r20\`, ignoré par git avec le
 reste de `ops/sauvegardes/`.
 
-- [ ] `bash ops/fetch_backups.sh` (WSL), puis, depuis `backend/` :
+- [X] `bash ops/fetch_backups.sh` (WSL), puis, depuis `backend/` :
   `uv run python scripts/compare_db.py backup ..\ops\sauvegardes\vtes-<date>.db ..\ops\sauvegardes\essai-r20\avant.db`,
   et la même commande vers `apres.db`. `avant.db` ne sera jamais migrée.
-- [ ] `$env:DATABASE_URL = "sqlite:///C:/Users/Martin/Desktop/gurchon-hall/ops/sauvegardes/essai-r20/apres.db"`,
+- [X] `$env:DATABASE_URL = "sqlite:///C:/Users/Martin/Desktop/gurchon-hall/ops/sauvegardes/essai-r20/apres.db"`,
   **vérifié par `$env:DATABASE_URL` avant de lancer**, puis
   `uv run alembic upgrade head` : `f7a3c9e1b5d2` → `af86e280b054`, temps
   noté.
-- [ ] Section 4, points 1 et 2. Relevé : comptes …, entrées …, decks …,
+- [X] Section 4, points 1 et 2. Relevé : comptes …, entrées …, decks …,
   opérations au journal … ; tous les compteurs du rapprochement à 0.
-- [ ] Troisième copie `recette.db` (`backup` depuis `apres.db`), pour la
+- [X] Troisième copie `recette.db` (`backup` depuis `apres.db`), pour la
   recette locale sur les vraies données : `$env:DATABASE_URL` pointé dessus,
   `scripts\run.ps1 preview` dans la même console (le back lancé hérite de la
   variable), connexion à son propre compte dans un profil Chrome à part.
-  - [ ] l'API démarre (`/health` à `2.0.0`, `/inventaires` en 401 sans
+  - [X] l'API démarre (`/health` à `2.0.0`, `/inventaires` en 401 sans
     session) ;
-  - [ ] Collection en vue « Tout » : même nombre de lignes et même total
+  - [X] Collection en vue « Tout » : même nombre de lignes et même total
     d'exemplaires que la production lue dans une autre fenêtre ; aucun
     symbole ; chaque deck montre la même disponibilité ;
-  - [ ] R1 à R8 et R11 sur le vrai volume, dont la suppression d'un gros
+  - [X] R1 à R8 et R11 sur le vrai volume, dont la suppression d'un gros
     classeur (R8) ;
-  - [ ] descente refusée avant toute modification (`uv run alembic downgrade f7a3c9e1b5d2`
+  - [X] descente refusée avant toute modification (`uv run alembic downgrade f7a3c9e1b5d2`
     sur `recette.db`, qui a maintenant des rangements), base restée à
     `af86e280b054`.
-- [ ] `Remove-Item Env:DATABASE_URL`, puis suppression de `apres.db` et de
+- [X] `Remove-Item Env:DATABASE_URL`, puis suppression de `apres.db` et de
   `recette.db` (`avant.db` peut rester, comme toute sauvegarde rapatriée).
 
 ### 5.3 Staging, sur la branche
@@ -814,48 +819,80 @@ correctif trouvé là entre dans la même PR.
 
 - [X] PR `lot14-inventaires` → `main`, CI verte, **fusion par commit de
   fusion**, pas en squash.
-- [ ] `ansible-playbook gurchon_hall.yml -e deploy_env=staging` (sur `main`) :
+- [X] `ansible-playbook gurchon_hall.yml -e deploy_env=staging` (sur `main`) :
   `/health` à `2.0.0`, rien à migrer, un scénario court (créer un rangement,
   y transférer une carte, le supprimer).
-- [ ] Tag `v2.0.0` sur la tête de `main`, **release complète, pas en
+  Joué le 2026-12-08 : staging sur `fad8743` (fusion de la PR #82), base
+  restée en `af86e280b054`, `integrity_check` à `ok`. Scénario : trois lots
+  `sync.batch` à 17:08 UTC, `inventory.create`, `stock.transfer` puis
+  `inventory.delete`, chacun appliqué, aucun refus ; il ne reste que « Non
+  rangé ».
+- [X] Tag `v2.0.0` sur la tête de `main`, **release complète, pas en
   pré-release** (`fastapi_backend` lit `GET /releases/latest`).
 
 ### 5.5 Production
 
 Rien de ce qui suit n'écrit de données de recette.
 
-- [ ] Juste avant : la sauvegarde de la nuit présente et rapatriée
+- [X] Juste avant : la sauvegarde de la nuit présente et rapatriée
   (`bash ops/fetch_backups.sh`) ; aucune saisie réelle en cours.
-- [ ] `ansible-playbook gurchon_hall.yml --tags backend` puis
+- [X] `ansible-playbook gurchon_hall.yml --tags backend` puis
   `--tags frontend` ; `vtes-avant-deploiement-<date>.db` présente sur le VPS.
-- [ ] Copie d'après déploiement, **avant toute saisie réelle**, sur le VPS :
+- [X] Copie d'après déploiement, **avant toute saisie réelle**, sur le VPS :
   `cd ~/projects/api-gurchon.spigushe.com/backend && uv run python scripts/compare_db.py backup vtes.db ~/backups/gurchon-hall/vtes-apres-r20.db`
   (lecture seule de la base servie) ; les deux copies rapatriées par
   `bash ops/fetch_backups.sh`, puis section 4 en local : tout à 0, mêmes
   `comptes` et `entrees` qu'en 5.2 à la marge des saisies réelles faites
   entre les deux copies.
-- [ ] Depuis le poste, en lecture seule : `/health` à `2.0.0` ;
+- [X] Depuis le poste, en lecture seule : `/health` à `2.0.0` ;
   `curl -si https://api-gurchon.spigushe.com/inventaires` en 401 sans
   `Set-Cookie` ; `/listes/zzzzzzzz` et `/comptes-rendus/zzzzzzzz` toujours
   en 404 ; `journalctl -u gurchon-api -o cat --since today` sans
   `"level":"error"`.
-- [ ] Sur le VPS : `uv run python scripts/manage_accounts.py check-me`, sans
+- [X] Sur le VPS : `uv run python scripts/manage_accounts.py check-me`, sans
   `--fix` : aucun compte sans « Moi » ni sans « Non rangé ».
-- [ ] Release v2.0.0 « Latest ».
+- [X] Release v2.0.0 « Latest ».
+
+Relevé de 5.5, le 2026-12-08 : release v2.0.0 « Latest », tag sur `fad8743`
+(publiée à 17:15 UTC). Avant : production en `1.2.2` (`e68a3a7`), sauvegarde
+de la nuit `vtes-20261208T033005Z.db` rapatriée, aucune écriture depuis
+30 minutes (lectures d'un appareil du compte vers 17:08 UTC). Playbooks
+`--tags backend` puis `--tags frontend` passés ;
+`vtes-avant-deploiement-20261208T171844Z.db` sur le VPS. `/health` à `2.0.0`
+sur `fad8743`, base en `af86e280b054`. Copie `vtes-apres-r20.db` prise à
+17:23 UTC, aucune synchronisation entre les deux copies (479 opérations au
+journal, dont 3 saisies réelles du jour faites avant le déploiement). Section
+4 : point 1 conforme, code de sortie 1 attendu (29 tables identiques,
+`card_printing_occurrence` en `--by-content` après la relecture du catalogue,
+`card_copy` 189 « disparues » et 189 « nouvelles », `deck` 12 et
+`sync_operation` 479 modifiées sur `inventory_id` seul, `inventory` 0 → 7,
+`integrity_check` à `ok`, `foreign_key_check` à 0) ; point 2 : 7 comptes,
+189 entrées, tous les autres compteurs à 0, comme en T6. `/inventaires` en
+401 sans `Set-Cookie`, `/listes/zzzzzzzz` et `/comptes-rendus/zzzzzzzz` en
+404, aucune ligne `"level":"error"` du jour, `check-me` : « Tous les comptes
+ont un joueur Moi et un rangement Non rangé. »
 
 ### 5.6 Appareils et clôture
 
-- [ ] Chaque appareil du compte (relevé en 5.0) : bandeau accepté, base à
+- [X] Chaque appareil du compte (relevé en 5.0) : bandeau accepté, base à
   100, pied « Application 2.0.0 · Serveur 2.0.0 », Collection en vue
   « Tout » avec le total d'avant, aucun symbole. Lecture seule ; si une
   saisie réelle attendait, elle s'est rejouée (écran Synchronisation vide),
   mais on n'en provoque pas.
-- [ ] **Consigne** : premier rangement réel créé seulement une fois tous les
-  appareils passés en 2.0.0.
-- [ ] Le lendemain : sauvegarde de la nuit rapatriée, `.vtes-*.db.part`
+  Relevé de l'utilisateur, le 2026-12-08 : tous les appareils passés en
+  2.0.0, Collection bonne.
+- [X] **Consigne** : premier rangement réel créé seulement une fois tous les
+  appareils passés en 2.0.0. Levée le 2026-12-08, tous les appareils étant en
+  2.0.0.
+- [X] Le lendemain : sauvegarde de la nuit rapatriée, `.vtes-*.db.part`
   absent du VPS.
-- [ ] Issue #48 fermée par l'utilisateur.
-- [ ] Clôture : `docs/CHANGELOG.md` (v2.0.0, date, tag, R20, contenu, lien
+  Relevé du 2026-12-09 : `bash ops/fetch_backups.sh` recopie
+  `vtes-20261209T033011Z.db` (19 copies sur le serveur, 18 déjà sur le
+  poste) ; aucun `.vtes-*.db.part` dans `~/backups/gurchon-hall/`. La copie
+  rapatriée, ouverte en lecture seule : `integrity_check` à `ok`, base en
+  `af86e280b054`, 7 lignes dans `inventory`.
+- [X] Issue #48 fermée par l'utilisateur.
+- [X] Clôture : `docs/CHANGELOG.md` (v2.0.0, date, tag, R20, contenu, lien
   vers `decisions.md`) ; CLAUDE.md (en-tête : v2.0.0, 33 tables, vingt
   révisions appliquées, 77 opérations sur 48 chemins ; chiffres des suites :
   pytest 3470 et 2 `xfail`, vitest 2300 sur 136, e2e 122 (9, 62, 4, 47) ;

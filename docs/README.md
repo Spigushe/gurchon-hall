@@ -54,7 +54,7 @@ est aujourd'hui dans `reference/`.
 | Document | Contenu |
 | --- | --- |
 | [`roadmap.md`](roadmap.md) | feuille de route, fait foi ; décisions de la v2 et réserve d'idées non décidées |
-| [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v1.2.2 |
+| [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v2.0.0 |
 
 ## Lots, dans l'ordre de livraison
 
@@ -77,7 +77,7 @@ est aujourd'hui dans `reference/`.
 | 13 : Partage | v1.2.0 | [plan](lots/13-partage/plan.md), [décisions](lots/13-partage/decisions.md) | clos le 2026-11-23 |
 | 13b : Compte-rendu | v1.2.1 | [plan](lots/13b-compte-rendu/plan.md), [handoff](lots/13b-compte-rendu/handoff/COMPTE-RENDU.md), [décisions](lots/13b-compte-rendu/decisions.md) | clos le 2026-11-27 |
 | 13c : Retours d'usage | v1.2.2 | [plan](lots/13c-retours-usage/plan.md), [handoff](lots/13c-retours-usage/handoff/COMPTE-RENDU-ECRAN.md), [décisions](lots/13c-retours-usage/decisions.md) | livré le 2026-11-28 |
-| 14 : Inventaires et classeurs | v2.0.0 | [plan](lots/14-inventaires/plan.md), [recette](lots/14-inventaires/recette.md) | en cours, plan proposé le 2026-11-29 |
+| 14 : Inventaires et classeurs | v2.0.0 | [plan](lots/14-inventaires/plan.md), [recette](lots/14-inventaires/recette.md), [décisions](lots/14-inventaires/decisions.md) | livré le 2026-12-08 |
 
 Les Lots 0 à 2 n'ont pas de plan propre ; leurs décisions sont dans
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Le Lot 10 a été
@@ -89,7 +89,7 @@ corrections hors lot).
 
 | Sujet | Document | Statut |
 | --- | --- | --- |
-| Inventaires (Lots 14 à 17) | [`inventaires-plan.md`](lots/a-venir/inventaires-plan.md) | référence de conception ; Lot 14 ouvert ([plan](lots/14-inventaires/plan.md)) |
+| Inventaires (Lots 14 à 17) | [`inventaires-plan.md`](lots/a-venir/inventaires-plan.md) | référence de conception ; Lot 14 livré ([décisions](lots/14-inventaires/decisions.md)), Lot 14b (prêts) ensuite |
 | Prendre au stock (Lot 15) | [`prendre-au-stock-plan.md`](lots/a-venir/prendre-au-stock-plan.md) | proposition, P6 ouvert |
 | Synchronisation Archon | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposition, non commencé |
 

@@ -4,11 +4,10 @@
 > modèle de données, le contrat d'API, les agents et les skills. À lire avant
 > toute intervention.
 
-**État actuel** : v1.2.2 en production depuis le 2026-11-28 (PR #78, tag sur
-`e68a3a7`) ; issues #72 et #73 fermées à la mise en production. Le prochain lot
-est le Lot 14 (inventaires et classeurs, v2.0.0), après la période de retours
-d'usage ([`docs/roadmap.md`](docs/roadmap.md)). Le modèle compte 32 tables et dix-neuf révisions Alembic, toutes
-appliquées en production ; le contrat, 71 opérations sur 45 chemins.
+**État actuel** : v2.0.0 en production depuis le 2026-12-08 (Lot 14, inventaires et
+classeurs, PR #82, tag sur `fad8743`). Le prochain lot est le Lot 14b (prêts,
+v2.1, [`docs/roadmap.md`](docs/roadmap.md)). Le modèle compte 33 tables et vingt révisions Alembic, toutes
+appliquées en production ; le contrat, 77 opérations sur 48 chemins.
 
 Où lire le reste : [`docs/README.md`](docs/README.md) indexe toute la
 documentation ; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) dit ce que contient
@@ -21,7 +20,7 @@ Commandes réelles : un seul script par plateforme, `scripts/run.ps1 <install|te
 (équivalent `scripts/run.sh`) ; `preview` refait le build puis lance le back et
 `vite preview` (port 4173, service worker compris), avec le CORS et le cookie réglés
 pour un téléphone sur le réseau local, comme `dev`. Back (depuis `backend/`, via uv) : `uv sync --extra dev`,
-`uv run pytest` (3293 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
+`uv run pytest` (3470 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
 `uv run ruff check .`, `uv run alembic upgrade head`,
 `uv run python scripts/import_catalog.py` (importe ou met à jour le catalogue krcg et
 les exigences de `vteslibmeta.csv` ;
@@ -39,17 +38,17 @@ le back lit ce dossier au lieu de joindre vdb.im, ce que font les e2e),
 (Lot 12 : refus `/sync` comptés par motif, par type et par jour, base ouverte en
 lecture seule, sur le VPS ou sur une copie).
 Front (depuis `frontend/`) : `npm run lint`, `npm run typecheck:tests` (contrôle de
-types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 2040 tests sur 120 fichiers, à lancer depuis PowerShell en
+types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 2300 tests sur 136 fichiers, à lancer depuis PowerShell en
 `C:\…` et non depuis Git Bash en `/c/…`, où chaque fichier échoue),
-`npm run test:e2e` (Playwright, 112 tests sur quatre projets : à 390 × 844, 9 dans
-`chromium` et 57 contre un vrai back sur base éphémère (projet `real-backend`, cf.
-`frontend/tests/e2e-real/`) ; à 1440 × 900, 4 dans `desktop` et 42 dans
+`npm run test:e2e` (Playwright, 122 tests sur quatre projets : à 390 × 844, 9 dans
+`chromium` et 62 contre un vrai back sur base éphémère (projet `real-backend`, cf.
+`frontend/tests/e2e-real/`) ; à 1440 × 900, 4 dans `desktop` et 47 dans
 `desktop-real-backend` ; si un back de développement tourne et que
 `frontend/.env.local` pointe dessus, comme après `run.ps1 preview`, deux tests du
 projet `desktop` tombent sur « Reconnexion nécessaire » sans que ce soit un défaut ; il reconstruit `dist/` et `dist-real/` avant de lancer
 Playwright, alors qu'un `npx playwright test` seul tourne sur le dernier build, périmé
 si le code a changé depuis),
-`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v1.2.2-cloture.txt`
+`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-lot14-cloture.txt`
 (recensement des `data-testid`, échoue si un identifiant a disparu),
 `npx tsc --noEmit -p tsconfig.app.json` (le `tsconfig.json` racine ne liste aucun
 fichier : un `tsc --noEmit` sans `-p` ne vérifie rien),
@@ -94,9 +93,10 @@ catalogue : le code sur `main` lit `card_set.is_placeholder` (ajoutée par
 `scripts/import_catalog.py`. Remède : vider les trois tables (ou repartir d'une base
 neuve), puis `upgrade head` avant de relancer l'import.
 
-**Routes de l'API** : 71 opérations sur 45 chemins, suivies une à une dans
+**Routes de l'API** : 77 opérations sur 48 chemins, suivies une à une dans
 [`docs/reference/routes.md`](docs/reference/routes.md). Une UI
-métier de consultation et de saisie existe pour la collection, les decks, les parties,
+métier de consultation et de saisie existe pour la collection et ses rangements
+(`#/collection?rangement=<id>|ref:<uuid>|decks`, depuis le Lot 14), les decks, les parties,
 les tournois, le carnet d'adversaires et de lieux, la recherche dans le catalogue
 (`#/chercher`, depuis le lot Chercher), le bilan (`#/bilan`) et la liste d'une
 version jouée (`#/decks/<clé>/versions/<n>`, depuis le Lot 8), l'import et l'export
@@ -247,8 +247,8 @@ Ces règles relèvent de l'agent **architecte-contrat** (skill `regles-vtes`).
 ## 6. Modèle de données (relationnel)
 
 Tables, invariants et révisions : [`docs/reference/modele-donnees.md`](docs/reference/modele-donnees.md).
-En bref : SQLAlchemy 2.0 (`backend/app/models/`), 32 tables, dix-neuf révisions
-Alembic de `a59a3613de12` à `f7a3c9e1b5d2`, SQLite avec `PRAGMA foreign_keys = ON`
+En bref : SQLAlchemy 2.0 (`backend/app/models/`), 33 tables, vingt révisions
+Alembic de `a59a3613de12` à `af86e280b054`, SQLite avec `PRAGMA foreign_keys = ON`
 sur chaque connexion. Chaque donnée privée porte un `user_id` ; le catalogue et les
 référentiels (sauf `venue`) sont partagés. Dates en UTC, enums fermés en CHECK
 nommés. Les règles qui portent sur plusieurs lignes (comptabilité du stock par
@@ -268,7 +268,7 @@ par l'agent **architecte-contrat** avant l'implémentation.
 - [`docs/reference/contrat-api.md`](docs/reference/contrat-api.md) : rôle de chaque
   route, authentification, erreurs, conventions de contrat ;
 - [`docs/reference/routes.md`](docs/reference/routes.md) : accès, codes et lot
-  d'origine de chacune des 71 opérations ;
+  d'origine de chacune des 77 opérations ;
 - [`docs/reference/sync.md`](docs/reference/sync.md) : `POST /sync`, tenu à chaque
   release.
 
@@ -394,16 +394,15 @@ convention du §10 ou un piège à connaître avant de coder, comme ceux-ci :
 La feuille de route complète est dans [`docs/roadmap.md`](docs/roadmap.md), qui fait
 foi pour la portée et l'ordre des lots. Livrés : Lots 0 à 9, Chercher, Affichage des
 decks, Lot 11 (v1.0.0), Lot 12 (v1.1.0), correction de connexion (v1.1.1), Lot 13
-(v1.2.0), Compte-rendu et issue #71 (v1.2.1), retours d'usage (v1.2.2). Le Lot 10 a
-été retiré le 2026-11-17. À venir, dans cet ordre :
+(v1.2.0), Compte-rendu et issue #71 (v1.2.1), retours d'usage (v1.2.2), Lot 14,
+inventaires et classeurs (v2.0.0, première conversion de données de production). Le
+Lot 10 a été retiré le 2026-11-17. À venir, dans cet ordre :
 
-1. période de retours d'usage, close par une décision de l'utilisateur ;
-2. Lot 14, inventaires et classeurs (v2.0.0, issue #48), première conversion de
-   données de production ;
-3. Lot 15, decks par inventaire (issue #49), avec « Prendre au stock » ;
-4. Lot 16, import d'une collection VDB, bloqué par un vrai export de l'utilisateur ;
-5. Lot 17, manques et assemblage, et renommage des statuts de deck ;
-6. puis, sans numéro : commentaires, suggestions de decklists, synchronisation
+1. Lot 14b, prêts (v2.1) ;
+2. Lot 15, decks par inventaire (issue #49), avec « Prendre au stock » ;
+3. Lot 16, import d'une collection VDB, bloqué par un vrai export de l'utilisateur ;
+4. Lot 17, manques et assemblage, et renommage des statuts de deck ;
+5. puis, sans numéro : commentaires, suggestions de decklists, synchronisation
    Archon (conditionnelle).
 
 Une idée non décidée va dans la réserve d'idées de [`docs/roadmap.md`](docs/roadmap.md) ;
