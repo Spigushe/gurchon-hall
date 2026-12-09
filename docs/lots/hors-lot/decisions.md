@@ -168,3 +168,26 @@ gardés** :
   puis en production, où le fragment d'entrée de la v2.0.0 reste servi et où un
   appareil en v2.0.0 est passé à la v2.0.1 sans page blanche.
 - **En production depuis le 2026-12-09**, release v2.0.1 sur `1ec0318`.
+
+Tranchée hors lot (2026-12-09, après la v2.0.1, branche `multi-delete-collection`),
+**suppression groupée dans la Collection**, sur un retour d'usage : un précon versé
+dans la mauvaise langue ne se retirait que ligne par ligne.
+
+- **Deux entrées.** « Sélectionner » met une case devant chaque ligne (mobile et
+  bureau) ; toucher le nom coche la ligne au lieu d'ouvrir sa feuille, et la
+  sélection survit à un changement de recherche ou de filtre. « Supprimer les N
+  lignes affichées… » prend d'un coup ce qu'affichent la recherche, les filtres
+  ou le rangement filtré ; il n'est proposé que sous l'un d'eux, pour qu'un seul
+  geste ne puisse pas vider toute la collection.
+- **Une feuille commune** liste les lignes, toutes cochées, avec un pas
+  « Exemplaires à retirer » pour une ligne qui en compte plus d'un (tous par
+  défaut), puis une confirmation en deux temps. Tout retirer supprime les
+  entrées (`stock.delete`) ; en retirer une partie les baisse (`stock.upsert`,
+  notes gardées), dans l'ordre des rangements de la ligne, une entrée vidée en
+  chemin étant supprimée. Sous un rangement filtré, seule son entrée est touchée.
+- **Une entrée qu'un deck joue reste**, comme le veut le serveur (409 sur
+  `DELETE /stock/…`) : sa ligne ne peut pas être cochée, ou garde cette entrée et
+  le dit. Les proxies n'en retiennent aucune.
+- **Hors ligne et d'un bloc** : les écritures partent en file dans une seule
+  transaction (`actions.writeStockEntries`, `Outbox.enqueueAll`). Aucun type
+  d'opération nouveau, `/sync` et le contrat sont inchangés.

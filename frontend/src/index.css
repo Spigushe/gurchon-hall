@@ -7986,12 +7986,35 @@ h4.release-notes__heading {
 /* — Suppression groupée de la Collection (hors lot, après la v2.0.1) — */
 .stock-bulk__open {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  align-items: center;
+  gap: 4px 16px;
   margin: -4px 0 4px;
 }
 
-.stock-bulk__open .btn-danger-text {
+.stock-bulk__open > .hint {
+  margin-right: auto;
+}
+
+.stock-bulk__open .btn-danger-text,
+.stock-bulk__open .btn-text {
   min-height: 32px;
+}
+
+.stock-bulk__count {
+  display: block;
+  margin-top: 6px;
+}
+
+/* Case du mode « Sélectionner », devant le nom (ligne mobile et cellule du tableau). */
+.stock-select {
+  margin-right: -6px;
+}
+
+.stock-table__row[data-selected="true"],
+.row[data-selected="true"] {
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
 .stock-bulk__tools {

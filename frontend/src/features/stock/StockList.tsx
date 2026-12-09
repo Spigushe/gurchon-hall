@@ -36,6 +36,28 @@ import { useCardSetOptions } from "./useCardSetOptions";
 import { useCardsById } from "./useCardsById";
 import { ZoneSymbols } from "./ZoneSymbols";
 
+/** Sélection de lignes pour une suppression groupée ; absente hors du mode « Sélectionner ». */
+export interface StockSelection {
+  has: (key: string) => boolean;
+  toggle: (line: LocalStockLine) => void;
+}
+
+/** Case d'une ligne en mode « Sélectionner ». */
+function SelectBox({ line, who, selection }: { line: LocalStockLine; who: string; selection: StockSelection }) {
+  return (
+    <label className="share-row__pick stock-select">
+      <input
+        type="checkbox"
+        className="share-row__check"
+        checked={selection.has(line.key)}
+        onChange={() => selection.toggle(line)}
+        aria-label={`Sélectionner ${who}`}
+        data-testid="stock-entry-select"
+      />
+    </label>
+  );
+}
+
 /** Corbeille d'une ligne vide (`isLineRemovable`) : écrit `stock.delete` dans la file. */
 function QuickRemoveButton({
   line,
@@ -142,6 +164,7 @@ function StockRow({
   scope,
   zoneContext,
   onEdit,
+  selection,
 }: {
   row: StockLineRow;
   card: CardRow | undefined;
@@ -150,6 +173,7 @@ function StockRow({
   scope: WriteScope;
   zoneContext: ZoneContext;
   onEdit: (line: LocalStockLine) => void;
+  selection?: StockSelection;
 }) {
   const cardSets = useCardSetOptions();
   const { line } = row;
@@ -168,12 +192,15 @@ function StockRow({
       data-language={line.languageCode}
       data-quantity={row.quantityOwned}
       data-pending={line.pending}
+      data-selected={selection?.has(line.key) ? "true" : undefined}
     >
+      {selection && <SelectBox line={line} who={who} selection={selection} />}
       <button
         type="button"
         className="row__title-button"
-        aria-label={`Modifier ${who}`}
-        onClick={() => onEdit(line)}
+        aria-label={selection ? `Sélectionner ${who}` : `Modifier ${who}`}
+        aria-pressed={selection ? selection.has(line.key) : undefined}
+        onClick={() => (selection ? selection.toggle(line) : onEdit(line))}
       >
         <span className="row__name" data-testid="stock-entry-name">
           {name}
@@ -306,6 +333,7 @@ function StockTable({
   sortDir,
   onToggleSort,
   onEdit,
+  selection,
 }: {
   rows: StockLineRow[];
   cardsById: Map<number, CardRow> | undefined;
@@ -316,6 +344,7 @@ function StockTable({
   sortDir: StockSortDir;
   onToggleSort: (column: StockSortColumn) => void;
   onEdit: (line: LocalStockLine) => void;
+  selection?: StockSelection;
 }) {
   const { actions } = useVtesOffline();
   const cardSets = useCardSetOptions();
@@ -441,6 +470,7 @@ function StockTable({
               data-language={line.languageCode}
               data-quantity={row.quantityOwned}
               data-pending={line.pending}
+              data-selected={selection?.has(rowKey) ? "true" : undefined}
             >
               <div
                 className="stock-table__cell stock-table__cell--name"
@@ -453,15 +483,18 @@ function StockTable({
                 onFocus={() => setPreviewKey(rowKey)}
                 onBlur={cancelHover}
               >
+                {selection && <SelectBox line={line} who={who} selection={selection} />}
                 <button
                   type="button"
                   className="stock-table__name-btn"
-                  aria-label={`Modifier ${who}`}
-                  onClick={() => onEdit(line)}
+                  aria-label={selection ? `Sélectionner ${who}` : `Modifier ${who}`}
+                  aria-pressed={selection ? selection.has(rowKey) : undefined}
+                  onClick={() => (selection ? selection.toggle(line) : onEdit(line))}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       event.preventDefault();
-                      onEdit(line);
+                      if (selection) selection.toggle(line);
+                      else onEdit(line);
                     }
                   }}
                 >
@@ -697,6 +730,7 @@ export function StockList({
   onDeposit,
   onClearInventory,
   onMoveHere,
+  selection,
 }: {
   /** Lignes déjà filtrées ; `undefined` tant que la lecture locale n'a pas abouti. */
   rows: StockLineRow[] | undefined;
@@ -718,6 +752,8 @@ export function StockList({
   onClearInventory: () => void;
   /** « Ranger des cartes ici » : quitte le filtre et propose ce rangement comme destination. */
   onMoveHere: (key: InventoryKey) => void;
+  /** Mode « Sélectionner » : une case par ligne, le nom coche au lieu d'ouvrir la feuille. */
+  selection?: StockSelection;
 }) {
   const isDesktop = useIsDesktop();
   // Lectures locales faites une fois pour les deux dispositions : le tri et la
@@ -760,6 +796,7 @@ export function StockList({
         sortDir={sortDir}
         onToggleSort={onToggleSort}
         onEdit={onEdit}
+        selection={selection}
       />
     );
   }
@@ -775,6 +812,7 @@ export function StockList({
           scope={scope}
           zoneContext={zoneContext}
           onEdit={onEdit}
+          selection={selection}
         />
       ))}
     </ul>

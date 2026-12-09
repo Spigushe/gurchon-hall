@@ -1,11 +1,11 @@
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { DatabaseIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import type { StockInventoryParam, StockIntent } from "../../app/routes";
 import { Kbd } from "../../components/Kbd";
 import { Pill } from "../../components/Pill";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { plural } from "../../labels";
-import type { LocalInventory } from "../../offline/vtes";
+import type { LocalInventory, LocalStockLine } from "../../offline/vtes";
 import { useCatalog } from "../catalog/catalogContext";
 import { CatalogPanel } from "../catalog/CatalogPanel";
 import { ActiveFilterChips } from "./ActiveFilterChips";
@@ -16,7 +16,8 @@ import { StockBulkRemove } from "./StockBulkRemove";
 import { StockFilterSheet } from "./StockFilterSheet";
 import { StockForm } from "./StockForm";
 import { StockLineSheet } from "./StockLineSheet";
-import { StockList } from "./StockList";
+import { StockList, type StockSelection } from "./StockList";
+import type { StockLineRow } from "./stockLinesModel";
 import { activeChips } from "./stockChips";
 import type { WhereFilter } from "./stockLinesModel";
 import { useCardSetOptions } from "./useCardSetOptions";
@@ -43,7 +44,7 @@ export function StockPage({
   const collection = useStockCollection(filters);
   const sheets = useStockSheets(intent, inventory);
   const { rows, scope } = collection;
-  const [bulkOpen, setBulkOpen] = useState(false);
+  const bulk = useBulkSelection(rows);
   const editedLine = sheets.editing
     ? (rows?.find((row) => row.line.key === sheets.editing?.key)?.line ?? sheets.editing)
     : null;
@@ -124,19 +125,7 @@ export function StockPage({
         onOpenInventories={() => sheets.setInventoriesOpen(true)}
       />
 
-      {rows !== undefined && rows.length > 0 && (
-        <div className="stock-bulk__open">
-          <button
-            type="button"
-            className="btn-danger-text"
-            data-testid="stock-bulk-open"
-            onClick={() => setBulkOpen(true)}
-          >
-            <TrashIcon size={16} aria-hidden="true" />
-            {rows.length === 1 ? "Supprimer la ligne affichée…" : `Supprimer les ${rows.length} lignes affichées…`}
-          </button>
-        </div>
-      )}
+      <BulkBar bulk={bulk} rows={rows} filtered={collection.isFiltered} />
 
       <StockList
         rows={rows}
@@ -151,6 +140,7 @@ export function StockPage({
         onAdd={sheets.openCreate}
         onDeposit={() => sheets.setBundleOpen(true)}
         onClearInventory={() => filters.changeWhere("all")}
+        selection={bulk.selection}
         onMoveHere={(key) => {
           sheets.setMoveTarget(key);
           filters.changeWhere("all");
@@ -202,12 +192,14 @@ export function StockPage({
         />
       )}
 
-      {bulkOpen && rows !== undefined && (
+      {bulk.sheet && (
         <StockBulkRemove
-          lines={rows.map((row) => row.line)}
+          lines={bulk.sheet.lines}
+          origin={bulk.sheet.origin}
           focus={collection.focus}
           inventories={collection.zoneContext.inventories}
-          onClose={() => setBulkOpen(false)}
+          onClose={bulk.closeSheet}
+          onRemoved={bulk.sheet.origin === "selected" ? bulk.stop : undefined}
         />
       )}
 
@@ -231,6 +223,127 @@ export function StockPage({
             <DatabaseIcon size={20} />
           </button>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Ce que la suppression groupée tient : le mode « Sélectionner », les lignes choisies, la feuille ouverte. */
+interface BulkSelection {
+  selecting: boolean;
+  count: number;
+  /** Passée à la liste en mode « Sélectionner » seulement. */
+  selection: StockSelection | undefined;
+  start: () => void;
+  stop: () => void;
+  selectRows: (rows: readonly StockLineRow[]) => void;
+  sheet: { lines: LocalStockLine[]; origin: "displayed" | "selected" } | null;
+  openDisplayed: () => void;
+  openSelected: () => void;
+  closeSheet: () => void;
+}
+
+/**
+ * La sélection survit à un changement de recherche ou de filtre : on cherche
+ * « theo », on coche, on cherche « elan », on coche encore. Une ligne choisie
+ * se relit dans les lignes affichées quand elle y est encore, pour la feuille.
+ */
+function useBulkSelection(rows: StockLineRow[] | undefined): BulkSelection {
+  const [selecting, setSelecting] = useState(false);
+  const [chosen, setChosen] = useState<ReadonlyMap<string, LocalStockLine>>(() => new Map());
+  const [sheet, setSheet] = useState<BulkSelection["sheet"]>(null);
+  const selection = useMemo<StockSelection | undefined>(
+    () =>
+      selecting
+        ? {
+            has: (key) => chosen.has(key),
+            toggle: (line) =>
+              setChosen((current) => {
+                const next = new Map(current);
+                if (next.has(line.key)) next.delete(line.key);
+                else next.set(line.key, line);
+                return next;
+              }),
+          }
+        : undefined,
+    [selecting, chosen],
+  );
+  const current = (line: LocalStockLine) => rows?.find((row) => row.line.key === line.key)?.line ?? line;
+  return {
+    selecting,
+    count: chosen.size,
+    selection,
+    start: () => setSelecting(true),
+    stop: () => {
+      setSelecting(false);
+      setChosen(new Map());
+    },
+    selectRows: (list) =>
+      setChosen((before) => {
+        const next = new Map(before);
+        for (const row of list) next.set(row.line.key, row.line);
+        return next;
+      }),
+    sheet,
+    openDisplayed: () => setSheet({ lines: (rows ?? []).map((row) => row.line), origin: "displayed" }),
+    openSelected: () => setSheet({ lines: [...chosen.values()].map(current), origin: "selected" }),
+    closeSheet: () => setSheet(null),
+  };
+}
+
+/**
+ * Au-dessus de la liste : « Sélectionner » pour choisir des lignes, et, sous un
+ * filtre, une recherche ou un rangement, « Supprimer les N lignes affichées ».
+ * Sans filtre, ce second bouton viderait la collection d'un geste : il n'est pas
+ * proposé.
+ */
+function BulkBar({
+  bulk,
+  rows,
+  filtered,
+}: {
+  bulk: BulkSelection;
+  rows: StockLineRow[] | undefined;
+  filtered: boolean;
+}) {
+  if (bulk.selecting) {
+    return (
+      <div className="stock-bulk__open" role="toolbar" aria-label="Sélection" data-testid="stock-select-bar">
+        <span className="hint" data-testid="stock-select-count">
+          {bulk.count === 0 ? "Aucune ligne sélectionnée" : `${plural(bulk.count, "ligne")} sélectionnée${bulk.count > 1 ? "s" : ""}`}
+        </span>
+        {rows !== undefined && rows.length > 0 && (
+          <button type="button" className="btn-text" data-testid="stock-select-all" onClick={() => bulk.selectRows(rows)}>
+            Tout sélectionner
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn-danger-text"
+          data-testid="stock-select-remove"
+          disabled={bulk.count === 0}
+          onClick={bulk.openSelected}
+        >
+          <TrashIcon size={16} aria-hidden="true" />
+          Supprimer la sélection…
+        </button>
+        <button type="button" className="btn-text" data-testid="stock-select-stop" onClick={bulk.stop}>
+          Annuler
+        </button>
+      </div>
+    );
+  }
+  if (rows === undefined || rows.length === 0) return null;
+  return (
+    <div className="stock-bulk__open">
+      <button type="button" className="btn-text" data-testid="stock-select-start" onClick={bulk.start}>
+        Sélectionner
+      </button>
+      {filtered && (
+        <button type="button" className="btn-danger-text" data-testid="stock-bulk-open" onClick={bulk.openDisplayed}>
+          <TrashIcon size={16} aria-hidden="true" />
+          {rows.length === 1 ? "Supprimer la ligne affichée…" : `Supprimer les ${rows.length} lignes affichées…`}
+        </button>
       )}
     </div>
   );

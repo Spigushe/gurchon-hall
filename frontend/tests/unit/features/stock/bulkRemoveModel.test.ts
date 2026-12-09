@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  copiesToRemove,
   isRemovable,
   planBulkRemoval,
   planLine,
@@ -34,12 +35,12 @@ const INVENTORIES: LocalInventory[] = [
 ];
 
 /** Zone d'un rangement : `free` libres sur `owned` possédés. */
-const zone = (key: InventoryKey, free: number, owned = free): LocalStockZone => ({
+const zone = (key: InventoryKey, free: number, owned = free, notes: string | null = null): LocalStockZone => ({
   kind: "inventory",
   inventoryKey: key,
   count: free,
   owned,
-  notes: null,
+  notes,
   pending: false,
 });
 
@@ -66,8 +67,8 @@ describe("plan de la suppression groupée", () => {
   it("retire toutes les entrées d'une ligne libre, tous rangements confondus", () => {
     const plan = planLine(line(1, [zone(UNSORTED, 3), zone(BINDER, 2)]), undefined);
     expect(plan.removed).toEqual([
-      { inventoryKey: UNSORTED, owned: 3 },
-      { inventoryKey: BINDER, owned: 2 },
+      { inventoryKey: UNSORTED, owned: 3, notes: null },
+      { inventoryKey: BINDER, owned: 2, notes: null },
     ]);
     expect(plan.kept).toEqual([]);
     expect(isRemovable(plan)).toBe(true);
@@ -76,14 +77,14 @@ describe("plan de la suppression groupée", () => {
 
   it("sous un rangement filtré, ne retire que l'entrée de ce rangement", () => {
     const plan = planLine(line(1, [zone(UNSORTED, 3), zone(BINDER, 2)]), BINDER);
-    expect(plan.removed).toEqual([{ inventoryKey: BINDER, owned: 2 }]);
+    expect(plan.removed).toEqual([{ inventoryKey: BINDER, owned: 2, notes: null }]);
     expect(removedCopies(plan)).toBe(2);
   });
 
   it("garde l'entrée d'où un deck puise, retire les autres", () => {
     const plan = planLine(line(2, [zone(UNSORTED, 1, 3), zone(BINDER, 2), deckZone(2)]), undefined);
-    expect(plan.kept).toEqual([{ inventoryKey: UNSORTED, owned: 3 }]);
-    expect(plan.removed).toEqual([{ inventoryKey: BINDER, owned: 2 }]);
+    expect(plan.kept).toEqual([{ inventoryKey: UNSORTED, owned: 3, notes: null }]);
+    expect(plan.removed).toEqual([{ inventoryKey: BINDER, owned: 2, notes: null }]);
     expect(isRemovable(plan)).toBe(true);
   });
 
@@ -95,7 +96,7 @@ describe("plan de la suppression groupée", () => {
 
   it("une entrée à 0 exemplaire part aussi (ligne proxy)", () => {
     const plan = planLine(line(4, [zone(UNSORTED, 0)]), undefined);
-    expect(plan.removed).toEqual([{ inventoryKey: UNSORTED, owned: 0 }]);
+    expect(plan.removed).toEqual([{ inventoryKey: UNSORTED, owned: 0, notes: null }]);
     expect(isRemovable(plan)).toBe(true);
   });
 
@@ -118,9 +119,9 @@ describe("écritures et totaux de la suppression groupée", () => {
   it("une écriture par entrée des lignes cochées ; « Non rangé » s'omet, un autre rangement se désigne", () => {
     const writes = removalWrites(plans, new Set(["1|EN|9", "3|EN|9"]), INVENTORIES);
     expect(writes).toEqual([
-      { cardId: 1, languageCode: "EN", cardSetId: 9, inventory: undefined },
-      { cardId: 1, languageCode: "EN", cardSetId: 9, inventory: BINDER },
-      { cardId: 3, languageCode: "EN", cardSetId: 9, inventory: BOX },
+      { kind: "delete", cardId: 1, languageCode: "EN", cardSetId: 9, inventory: undefined },
+      { kind: "delete", cardId: 1, languageCode: "EN", cardSetId: 9, inventory: BINDER },
+      { kind: "delete", cardId: 3, languageCode: "EN", cardSetId: 9, inventory: BOX },
     ]);
   });
 
@@ -132,7 +133,7 @@ describe("écritures et totaux de la suppression groupée", () => {
   it("un rangement introuvable se désigne par sa clé", () => {
     const orphan = planBulkRemoval([line(5, [zone("id:42" as InventoryKey, 1)])], undefined);
     expect(removalWrites(orphan, new Set(["5|EN|9"]), INVENTORIES)).toEqual([
-      { cardId: 5, languageCode: "EN", cardSetId: 9, inventory: "id:42" },
+      { kind: "delete", cardId: 5, languageCode: "EN", cardSetId: 9, inventory: "id:42" },
     ]);
   });
 
@@ -140,5 +141,40 @@ describe("écritures et totaux de la suppression groupée", () => {
     expect(selectionTotals(plans, new Set(["1|EN|9", "3|EN|9"]))).toEqual({ lines: 2, copies: 6 });
     expect(selectionTotals(plans, new Set())).toEqual({ lines: 0, copies: 0 });
     expect(selectionTotals(plans, new Set(["2|EN|9"]))).toEqual({ lines: 0, copies: 0 });
+  });
+});
+
+describe("retirer une partie des exemplaires d'une ligne", () => {
+  const plans = planBulkRemoval([line(1, [zone(UNSORTED, 3, 3, "abîmées"), zone(BINDER, 2)])], undefined);
+  const selected = new Set(["1|EN|9"]);
+
+  it("le nombre se ramène entre 1 et le total touchable ; tous par défaut", () => {
+    const [plan] = plans;
+    expect(copiesToRemove(plan, new Map())).toBe(5);
+    expect(copiesToRemove(plan, new Map([["1|EN|9", 2]]))).toBe(2);
+    expect(copiesToRemove(plan, new Map([["1|EN|9", 0]]))).toBe(1);
+    expect(copiesToRemove(plan, new Map([["1|EN|9", 9]]))).toBe(5);
+    expect(copiesToRemove(plan, new Map([["1|EN|9", Number.NaN]]))).toBe(5);
+  });
+
+  it("une partie : l'entrée baisse et garde ses notes", () => {
+    expect(removalWrites(plans, selected, INVENTORIES, new Map([["1|EN|9", 2]]))).toEqual([
+      { kind: "save", cardId: 1, languageCode: "EN", cardSetId: 9, inventory: undefined, quantityOwned: 1, notes: "abîmées" },
+    ]);
+    expect(selectionTotals(plans, selected, new Map([["1|EN|9", 2]]))).toEqual({ lines: 1, copies: 2 });
+  });
+
+  it("une entrée vidée en chemin est supprimée, la suivante baisse", () => {
+    expect(removalWrites(plans, selected, INVENTORIES, new Map([["1|EN|9", 4]]))).toEqual([
+      { kind: "delete", cardId: 1, languageCode: "EN", cardSetId: 9, inventory: undefined },
+      { kind: "save", cardId: 1, languageCode: "EN", cardSetId: 9, inventory: BINDER, quantityOwned: 1, notes: null },
+    ]);
+  });
+
+  it("tout retirer supprime toutes les entrées touchables", () => {
+    expect(removalWrites(plans, selected, INVENTORIES, new Map([["1|EN|9", 5]])).map((write) => write.kind)).toEqual([
+      "delete",
+      "delete",
+    ]);
   });
 });

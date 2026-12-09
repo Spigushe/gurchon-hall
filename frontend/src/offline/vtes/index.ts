@@ -11,6 +11,7 @@ export type {
   RefreshOptions,
   RefreshReport,
   StockEntryRef,
+  StockWrite,
   VtesActions,
   VtesOfflineOptions,
   VtesOfflineRuntime,
