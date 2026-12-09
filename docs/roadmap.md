@@ -453,6 +453,12 @@ changeant ; les lots suivants donnent des v2.x.
     un rangement verse son contenu dans « Non rangé », après double
     confirmation.
 
+    **v2.0.1, hors lot**, *en production depuis le 2026-12-09* (tag sur
+    `1ec0318`) : popup « nouvelle version » avec les notes de la release (#87),
+    nom complet de l'application et « Atelier » renommé « Accueil » (#85), un
+    test instable stabilisé (#84) ; au déploiement, les fragments JS des builds
+    précédents restent servis (`docs/lots/hors-lot/decisions.md`).
+
 18. **Lot Import VDB (v2.1)**, *décidé le 2026-12-09 (V11)*, prochain lot. Nommé
     et non numéroté, comme Chercher, pour que le Lot 15 garde l'issue #49. Il
     reprend la partie « import » de l'ancien Lot 15. À l'import d'un deck VDB, un

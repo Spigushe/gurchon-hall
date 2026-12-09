@@ -938,6 +938,14 @@ ou la forme des opérations `/sync` savent rejouer l'ancienne forme, mais une mi
 jour n'a pas de raison d'en dépendre. Transition : un appareil resté en v1.0 a un
 service worker en `autoUpdate`, qui installe la v1.1 tout seul une dernière fois.
 
+Fragments chargés à la demande (depuis la v2.0.0) : quand la nouvelle version prend la
+main, son service worker retire de son cache les fragments de l'ancienne. Une page
+encore ouverte sur l'ancienne version peut en demander un avant de se recharger ; il
+vient alors du serveur, qui garde les fichiers `assets/` des builds précédents
+pendant 90 jours et rend 404 pour un fichier absent (rôle `react_frontend`,
+`docs/reference/deploiement.md`). Sans ce relais, la page restait blanche jusqu'au
+rechargement suivant (staging, 2026-12-09).
+
 Conséquence pour l'UI : ne pas nommer une route cliente comme une ressource de l'API
 (`/decks`), elle ne s'ouvrirait plus hors ligne à un rechargement. Préférer un préfixe
 dédié ou un routeur à hash.

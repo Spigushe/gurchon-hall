@@ -54,7 +54,7 @@ est aujourd'hui dans `reference/`.
 | Document | Contenu |
 | --- | --- |
 | [`roadmap.md`](roadmap.md) | feuille de route, fait foi ; décisions de la v2 et réserve d'idées non décidées |
-| [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v2.0.0 |
+| [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v2.0.1 |
 
 ## Lots, dans l'ordre de livraison
 
@@ -81,7 +81,8 @@ est aujourd'hui dans `reference/`.
 
 Les Lots 0 à 2 n'ont pas de plan propre ; leurs décisions sont dans
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Le Lot 10 a été
-retiré le 2026-11-17 ; la v1.1.1 (connexion par le nom) est une correction hors lot
+retiré le 2026-11-17 ; la v1.1.1 (connexion par le nom) et la v2.0.1 (popup de
+mise à jour, nom complet de l'application) sont hors lot
 ([`lots/hors-lot/decisions.md`](lots/hors-lot/decisions.md), avec les autres
 corrections hors lot).
 

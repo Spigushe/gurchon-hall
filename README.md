@@ -1,10 +1,11 @@
 # gurchon-hall
 
-Suivi de pratique *Vampire: The Eternal Struggle* : la collection, comptée par
-carte, langue et extension, les decks, les parties et les tournois. L'outil est
-en production depuis la v1.0.0 (2026-11-17) sur
+**Gurchon Hall: VTES collection, decks and results.** Suivi de pratique
+*Vampire: The Eternal Struggle* : la collection, comptée par carte, langue et
+extension et rangée en classeurs, boîtes ou tiroirs, les decks, les parties et
+les tournois. L'outil est en production depuis la v1.0.0 (2026-11-17) sur
 [gurchon.spigushe.com](https://gurchon.spigushe.com), et la version en ligne est
-la v1.2.2 (2026-11-28).
+la v2.0.1 (2026-12-09).
 
 C'est une PWA *offline-first* : on saisit une partie au club, sans réseau
 fiable, et elle se synchronise au retour de la connexion. Ce n'est pas une
@@ -27,14 +28,19 @@ projet dans [`.mcp.json`](.mcp.json) et n'est pas une dépendance de l'applicati
 
 ## État actuel
 
-Livré jusqu'au Lot 13 et au compte-rendu de tournoi, puis les retours d'usage de
-la v1.2.2 (légalité sans recalcul, produits en liste, notes de table, écran du
-compte-rendu refait, nom à afficher), en ligne depuis le 2026-11-28 (détail et
-limites connues dans [docs/CHANGELOG.md](docs/CHANGELOG.md) et `docs/lots/`) :
+Livré jusqu'au Lot 14, inventaires et classeurs (v2.0.0, 2026-12-08), puis la
+v2.0.1 (popup « nouvelle version » avec les notes de la release, nom complet de
+l'application, écran d'accueil « Accueil »), en ligne depuis le 2026-12-09
+(détail et limites connues dans [docs/CHANGELOG.md](docs/CHANGELOG.md) et
+`docs/lots/`) :
 
 - catalogue complet importé depuis krcg, avec une recherche hors ligne aux
   filtres de VDB (onglet Chercher) ;
 - collection par carte × langue × extension, versement d'un produit entier ;
+  rangements (classeur, boîte, tiroir, autre) avec pictogramme et couleur, et
+  « Non rangé » ; vue « Tout » avec le total de chaque ligne et un symbole par
+  rangement et par deck, filtres par rangement et par type de carte, « Ranger… »
+  pour déplacer des exemplaires ;
 - decks avec légalité VEKN, proxies, archivage, composition en tableaux à
   icônes, import depuis VDB (texte collé, fichier ou lien de deck) et export
   aux formats `TEXT`, `TWD`, `JOL` et `LACKEY` de VDB ;
@@ -55,8 +61,9 @@ limites connues dans [docs/CHANGELOG.md](docs/CHANGELOG.md) et `docs/lots/`) :
   attend que les saisies en file soient synchronisées ;
 - UI mobile et bureau (design system Nocturne).
 
-La suite (inventaires et classeurs, decks par inventaire, import d'une
-collection VDB, liste des manques) est la feuille de route de la v2, dans
+La suite de la v2 (prise des cartes de la collection à l'import d'un deck VDB et
+« Prendre au stock », liste des manques et checklist d'assemblage, decks par
+rangement et suggestions de decklists, prêts) est dans
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Installation
@@ -397,7 +404,11 @@ ignoré par git, est à fournir.
   ignorée), front et API ensemble.
 - **Staging** : la branche `main` (`-e deploy_env=staging`).
 - **À chaque passage** : sauvegarde de la base SQLite, migration Alembic,
-  import du catalogue krcg, puis redémarrage de l'API.
+  import du catalogue krcg, puis redémarrage de l'API. En production, les notes
+  de la release déployée sont écrites dans le build pour la popup « nouvelle
+  version ». Les fragments JS des builds précédents restent servis 90 jours,
+  pour qu'une page restée sur l'ancienne version se mette à jour sans page
+  blanche.
 - **Sauvegardes** : une avant chaque déploiement et une chaque nuit, gardées
   quatorze jours sur le VPS ; `ops/fetch_backups.sh` les recopie sur le poste,
   dans `ops/sauvegardes/` (ignoré par git).

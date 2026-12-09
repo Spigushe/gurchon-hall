@@ -9,6 +9,30 @@ production ; la release GitHub porte sa propre date de publication, parfois le
 lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
 version est dans les notes de sa release et dans le `decisions.md` du lot.
 
+## v2.0.1, 2026-12-09
+
+Hors lot, PR #84, #85 et #87, tag sur `1ec0318`. Aucune révision, contrat
+inchangé.
+
+- Une popup annonce une nouvelle version avec les notes de sa release GitHub,
+  lues au déploiement de production dans `release-notes.json`, et ne propose
+  « Mettre à jour » qu'une fois la file de saisies vide ; elle remplace le
+  bandeau. Les notes ne paraissent qu'à partir de la version suivante : une
+  coquille v2.0.0 ne sait pas les lire et montre encore le bandeau.
+- L'application s'appelle « Gurchon Hall: VTES collection, decks and results »
+  (manifeste et titre de la page), et l'écran « Atelier » devient « Accueil ».
+- Un test vitest instable stabilisé (#84).
+- Déploiement : les fragments JS des builds précédents restent servis 90 jours,
+  et un fichier absent de `/assets/` rend une 404. Sans cela, une page restée
+  sur l'ancienne version pendant la mise à jour recevait la page d'accueil à la
+  place d'un fragment et restait blanche jusqu'au rechargement (vu sur le
+  staging en passant de 2.0.0 à 2.0.1, corrigé avant la production, commit
+  `36e9a85`).
+
+Décisions : [lots/hors-lot/decisions.md](lots/hors-lot/decisions.md), et
+[reference/deploiement.md](reference/deploiement.md) pour les notes de release
+et les fragments gardés.
+
 ## v2.0.0, 2026-12-08
 
 Lot 14, inventaires et classeurs, PR #82, tag sur `fad8743`. Révision R20, la
@@ -49,8 +73,8 @@ Retours d'usage, PR #78, tag sur `e68a3a7`. Révisions R18 et R19.
   repris dans l'export du compte sans changer `format_version`.
 - Mises à jour Dependabot #75, #76 et #77.
 
-Décisions : [lots/13c-retours-usage/decisions.md](lots/13c-retours-usage/decisions.md). Les issues #72 et
-#73 ont été fermées à la mise en production.
+Décisions : [lots/13c-retours-usage/decisions.md](lots/13c-retours-usage/decisions.md). Les issues
+#72 et #73 ont été fermées à la mise en production.
 
 ## v1.2.1, 2026-11-26
 

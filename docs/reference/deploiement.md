@@ -464,3 +464,20 @@ quelques minutes sur un appareil en v2.0.0, qui sonde la version du serveur.
 Si la Collection d'un appareil semblait fausse, attendre que sa file soit vide,
 puis effacer les données du site (panneau Application, « Clear site data ») :
 le miroir se recharge à la connexion suivante.
+
+Après celui de la v2.0.1 (tous relevés le 2026-12-09) :
+
+- `curl -s https://api-gurchon.spigushe.com/health` rend la version `2.0.1`, et
+  la page d'accueil porte le titre « Gurchon Hall: VTES collection, decks and
+  results » ;
+- `https://gurchon.spigushe.com/release-notes.json` contient le corps de la
+  release `v2.0.1` (les deux tâches de notes de `react_frontend` en `ok` ou
+  `changed` ; sur le staging, elles sont sautées et le fichier supprimé) ;
+- le fragment d'entrée de la v2.0.0 (`/assets/index-BfJ86yEv.js`) rend encore
+  `200 application/javascript`, et un fichier absent de `/assets/` rend 404 ;
+- sur un appareil en v2.0.0, « Mettre à jour » passe à la v2.0.1 sans page
+  blanche. La popup et ses notes ne paraissent qu'à la mise à jour suivante.
+
+Retour arrière depuis la v2.0.1 : aucune révision, aucun type `/sync` ni version
+Dexie nouveaux. `-e gurchon_release_tag=v2.0.0` suffit ; les fragments de la
+v2.0.1 restent servis pour les pages encore ouvertes.

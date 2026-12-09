@@ -140,3 +140,31 @@ nom** :
   Les versions n'avaient pas été montées : `/health` et le pied de l'écran Compte
   disent encore 1.1.0. La v1.2.0 remet tag et version d'accord (*fait le
   2026-11-22* : « Application 1.2.0 · Serveur 1.2.0 » en production).
+
+Tranchées hors lot (2026-12-08 et 2026-12-09, PR #85 et #87, puis la mise en
+service), **v2.0.1 : nom de l'application, popup de mise à jour et fragments
+gardés** :
+
+- **Nom complet** : « Gurchon Hall: VTES collection, decks and results », dans
+  le `name` du manifeste et le `<title>` de la page. En anglais, exception voulue
+  à la convention des libellés en français, qui ne vaut que pour ce nom. Restent
+  « Gurchon Hall » : le `short_name`, la marque de l'en-tête et les pages
+  publiques. La `description` du manifeste n'a pas été tranchée.
+- **« Atelier » devient « Accueil »** : titre de la page, onglet du bas, entrée
+  de la barre du haut et légende des raccourcis (`g a` inchangé). Les documents
+  de lots clos qui disent « Atelier » décrivent leur époque.
+- **Popup « nouvelle version »** à la place du bandeau du Lot 12 : elle montre
+  le corps de la release GitHub déployée, écrit dans `release-notes.json` par
+  `react_frontend` au déploiement de production, hors precache, et garde la
+  règle P5 (« Mettre à jour » attend la file vide). Fonctionnement et limites
+  dans `docs/reference/deploiement.md`, « Notes de release dans l'application ».
+- **Fragments des builds précédents gardés** (2026-12-09, commit `36e9a85`) :
+  page blanche vue sur le staging après « Mettre à jour » de 2.0.0 à 2.0.1,
+  l'ancienne page ayant demandé un fragment que le build avait effacé et nginx
+  ayant répondu la page d'accueil. `react_frontend` garde 90 jours les fichiers
+  de `assets/` des builds précédents et rend une 404 pour un fichier absent.
+  Corrigé côté déploiement seulement, donc valable aussi pour les appareils
+  encore en v2.0.0 ; vérifié sur le staging par un aller-retour 2.0.0 → 2.0.1,
+  puis en production, où le fragment d'entrée de la v2.0.0 reste servi et où un
+  appareil en v2.0.0 est passé à la v2.0.1 sans page blanche.
+- **En production depuis le 2026-12-09**, release v2.0.1 sur `1ec0318`.
