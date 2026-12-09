@@ -1,7 +1,7 @@
 # Prendre au stock : remplacer les proxies d'un deck par ses propres cartes
 
-> Statut : proposition, tranchée le 2026-11-23 sauf P6, rattachée au Lot 15
-> Lot : 15, Decks par inventaire
+> Statut : proposition, tranchée le 2026-11-23 sauf P6, rattachée au Lot 15, puis au lot Import VDB (v2.1) le 2026-12-09
+> Lot : Import VDB (v2.1), d'abord 15, Decks par inventaire
 > Voir aussi : [inventaires-plan.md](inventaires-plan.md)
 
 Piste ouverte le 2026-11-23, à la suite d'une question de l'utilisateur : « y
@@ -15,6 +15,12 @@ d'explication (ce qui rend P1 sans objet pour l'action), P7 au **Lot 15**. P6
 reste ouvert. L'action entre donc au Lot 15 (Decks par inventaire, CLAUDE.md
 `docs/roadmap.md`), où les exemplaires libres se lisent dans l'inventaire du deck et non plus
 dans toute la collection.
+
+**Décision du 2026-12-09** (V11 de `docs/roadmap.md`) : l'action passe au lot
+Import VDB (v2.1), avant le Lot 15 qui part en v2.3. Jusqu'au Lot 15, tout deck
+puise dans « Non rangé ». Les formulaires du lot proposent aussi les
+exemplaires libres des autres rangements, et en choisir un demande leur
+transfert vers « Non rangé ».
 
 ## Le problème
 

@@ -5,8 +5,8 @@
 > toute intervention.
 
 **État actuel** : v2.0.0 en production depuis le 2026-12-08 (Lot 14, inventaires et
-classeurs, PR #82, tag sur `fad8743`). Le prochain lot est le Lot 14b (prêts,
-v2.1, [`docs/roadmap.md`](docs/roadmap.md)). Le modèle compte 33 tables et vingt révisions Alembic, toutes
+classeurs, PR #82, tag sur `fad8743`). Le prochain lot est le lot Import VDB
+(v2.1, [`docs/roadmap.md`](docs/roadmap.md)). Le modèle compte 33 tables et vingt révisions Alembic, toutes
 appliquées en production ; le contrat, 77 opérations sur 48 chemins.
 
 Où lire le reste : [`docs/README.md`](docs/README.md) indexe toute la
@@ -398,12 +398,17 @@ decks, Lot 11 (v1.0.0), Lot 12 (v1.1.0), correction de connexion (v1.1.1), Lot 1
 inventaires et classeurs (v2.0.0, première conversion de données de production). Le
 Lot 10 a été retiré le 2026-11-17. À venir, dans cet ordre :
 
-1. Lot 14b, prêts (v2.1) ;
-2. Lot 15, decks par inventaire (issue #49), avec « Prendre au stock » ;
-3. Lot 16, import d'une collection VDB, bloqué par un vrai export de l'utilisateur ;
-4. Lot 17, manques et assemblage, et renommage des statuts de deck ;
-5. puis, sans numéro : commentaires, suggestions de decklists, synchronisation
-   Archon (conditionnelle).
+1. lot Import VDB (v2.1) : prise de cartes de la collection à l'import d'un deck,
+   formulaire des changements à la mise à jour depuis VDB, « Prendre au stock » ;
+2. Lot 17, manques et assemblage, et renommage des statuts de deck (v2.2) ;
+3. Lot 15, decks par inventaire (issue #49), et suggestions de decklists (v2.3,
+   à raffiner) ;
+4. Lot 14b, prêts (v2.4), dernière version de la v2 sauf autres livraisons sur
+   la collection ;
+5. puis : commentaires, synchronisation Archon (conditionnelle).
+
+Le Lot 16 (import d'une collection VDB) est reporté sans date : VDB n'exporte une
+collection que par nom de carte, sans extension ni langue (V11, 2026-12-09).
 
 Une idée non décidée va dans la réserve d'idées de [`docs/roadmap.md`](docs/roadmap.md) ;
 elle n'entre dans la liste des lots que par décision de l'utilisateur.
