@@ -10,6 +10,8 @@ export type {
   EnsuredResource,
   RefreshOptions,
   RefreshReport,
+  StockEntryRef,
+  StockWrite,
   VtesActions,
   VtesOfflineOptions,
   VtesOfflineRuntime,

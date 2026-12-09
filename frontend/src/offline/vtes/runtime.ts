@@ -91,6 +91,17 @@ type Entry = OutboxEntry<VtesOperation>;
  * IndexedDB et rend la main dès que c'est fait. Aucune n'attend le réseau ; le
  * rejeu part en arrière-plan si l'on est en ligne (§10 de CLAUDE.md).
  */
+/** Une entrée de collection : carte × langue × extension, et son rangement (« Non rangé » si omis). */
+export interface StockEntryRef {
+  cardId: number;
+  languageCode: string;
+  cardSetId: number;
+  inventory?: ResourceTarget | null;
+}
+
+/** Une écriture d'une suppression groupée : retirer l'entrée, ou l'écrire à son nouvel état complet. */
+export type StockWrite = ({ kind: "delete" } & StockEntryRef) | ({ kind: "save" } & StockInput);
+
 export interface VtesActions {
   /**
    * Écrit l'état complet d'une entrée de collection (`input.inventory` : son
@@ -104,6 +115,13 @@ export interface VtesActions {
     cardSetId: number,
     inventory?: ResourceTarget | null,
   ): Promise<Entry>;
+  /**
+   * Écrit plusieurs entrées d'un coup (suppression groupée de la Collection) :
+   * un `stock.delete` ou un `stock.upsert` par écriture, **en une seule
+   * transaction** de la file (`Outbox.enqueueAll`), dans l'ordre donné. Rien
+   * n'est en file si la liste est vide.
+   */
+  writeStockEntries(writes: readonly StockWrite[]): Promise<Entry[]>;
   /** Le deck n'a pas d'identifiant serveur : la référence rendue le désigne d'ici là. */
   createDeck(input: DeckInput): Promise<{ clientRef: string; key: DeckKey; entry: Entry }>;
   updateDeck(deck: DeckTarget, patch: DeckPatch): Promise<Entry>;
@@ -584,6 +602,28 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     },
     async removeStock(cardId, languageCode, cardSetId, inventory) {
       return enqueue(stockDelete(clock, cardId, await language(languageCode), cardSetId, inventory));
+    },
+    async writeStockEntries(writes) {
+      if (writes.length === 0) return [];
+      const items: EnqueueItem<VtesOperation>[] = [];
+      for (const write of writes) {
+        const languageCode = await language(write.languageCode);
+        if (write.kind === "delete") {
+          items.push({ operation: stockDelete(clock, write.cardId, languageCode, write.cardSetId, write.inventory) });
+        } else {
+          items.push({
+            operation: stockUpsert(clock, {
+              cardId: write.cardId,
+              languageCode,
+              cardSetId: write.cardSetId,
+              quantityOwned: write.quantityOwned,
+              notes: write.notes,
+              inventory: write.inventory,
+            }),
+          });
+        }
+      }
+      return enqueueAll(items);
     },
     async createDeck(input) {
       const clientRef = newUuid();

@@ -1,7 +1,7 @@
 # Prendre au stock : remplacer les proxies d'un deck par ses propres cartes
 
-> Statut : proposition, tranchée le 2026-11-23 sauf P6, rattachée au Lot 15, puis au lot Import VDB (v2.1) le 2026-12-09
-> Lot : Import VDB (v2.1), d'abord 15, Decks par inventaire
+> Statut : proposition, tranchée le 2026-11-23 sauf P6, rattachée au Lot 15, puis au lot Import VDB (v2.1) le 2026-12-09, décalé en v2.2 le même jour (V12)
+> Lot : Import VDB (v2.2), d'abord 15, Decks par inventaire
 > Voir aussi : [inventaires-plan.md](inventaires-plan.md)
 
 Piste ouverte le 2026-11-23, à la suite d'une question de l'utilisateur : « y
@@ -20,7 +20,9 @@ dans toute la collection.
 Import VDB (v2.1), avant le Lot 15 qui part en v2.3. Jusqu'au Lot 15, tout deck
 puise dans « Non rangé ». Les formulaires du lot proposent aussi les
 exemplaires libres des autres rangements, et en choisir un demande leur
-transfert vers « Non rangé ».
+transfert vers « Non rangé ». Décalé le même jour (V12) : le lot Import VDB
+passe en v2.2 et le Lot 15 en v2.4, la v2.1 étant prise par la suppression
+groupée dans la Collection.
 
 ## Le problème
 

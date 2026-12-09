@@ -823,7 +823,9 @@ rangement (saisie en file que le serveur refusera) est ramené à ce qui reste.
 **Écritures.** `saveStock`, `removeStock` et `depositBundle` prennent un rangement
 facultatif (omis : le champ n'est pas écrit, l'empreinte d'une opération d'avant le lot
 ne change pas) ; `createInventory`, `updateInventory`, `deleteInventory` et
-`transferStock` sont les quatre types nouveaux.
+`transferStock` sont les quatre types nouveaux. `writeStockEntries` (suppression
+groupée de la Collection, après la v2.0.1) met en file, en une seule transaction,
+une suite de `stock.delete` et de `stock.upsert` : aucun type nouveau.
 
 ## Versionnage du schéma IndexedDB
 

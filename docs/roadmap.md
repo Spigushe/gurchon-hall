@@ -459,7 +459,15 @@ changeant ; les lots suivants donnent des v2.x.
     test instable stabilisé (#84) ; au déploiement, les fragments JS des builds
     précédents restent servis (`docs/lots/hors-lot/decisions.md`).
 
-18. **Lot Import VDB (v2.1)**, *décidé le 2026-12-09 (V11)*, prochain lot. Nommé
+    **v2.1.0, hors lot**, *prévue (V12, 2026-12-09)* : suppression groupée dans
+    la Collection, sur un retour d'usage (un précon versé dans la mauvaise
+    langue ne se retirait que ligne par ligne). Mode « Sélectionner » avec un
+    pas « − 1/3 + à supprimer » par ligne, et « Supprimer les N lignes affichées »
+    sous un filtre, une recherche ou un rangement ; hors ligne, sans type
+    `/sync` nouveau (`docs/lots/hors-lot/decisions.md`).
+
+18. **Lot Import VDB (v2.2)**, *décidé le 2026-12-09 (V11), décalé en v2.2
+    (V12)*, prochain lot. Nommé
     et non numéroté, comme Chercher, pour que le Lot 15 garde l'issue #49. Il
     reprend la partie « import » de l'ancien Lot 15. À l'import d'un deck VDB, un
     formulaire propose, carte par carte, les exemplaires libres de la collection
@@ -473,7 +481,7 @@ changeant ; les lots suivants donnent des v2.x.
     n'est pas fait, tout deck puise dans « Non rangé » ; les formulaires proposent
     aussi les exemplaires libres des autres rangements, et en choisir un demande
     leur transfert vers « Non rangé » (décidé le 2026-12-09).
-19. **Lot 17 : Manques et assemblage (v2.2).** Liste des manques (ce que mes decks jouent
+19. **Lot 17 : Manques et assemblage (v2.3, V12).** Liste des manques (ce que mes decks jouent
     en proxy, moins ce qui dort dans mes inventaires), exportable pour une commande
     en impression à la demande ; checklist d'assemblage imprimable, une case par
     exemplaire, qui dit dans quel inventaire prendre chaque carte. Lectures
@@ -488,22 +496,22 @@ changeant ; les lots suivants donnent des v2.x.
     `active`, le retour en brouillon de « Mettre à jour depuis VDB », et un
     deck en préparation qui réserve quand même ses exemplaires réels (règles
     gardées telles quelles en attendant).
-20. **Lot 15 : Decks par inventaire (v2.3)**, *contenu à raffiner (V11).* Ferme
+20. **Lot 15 : Decks par inventaire (v2.4, V12)**, *contenu à raffiner (V11).* Ferme
     l'issue #49. Choisir l'inventaire d'un deck et le changer (A5,
     `carry_copies`) ; picker, `+` des tableaux et disponibilités lus dans
     l'inventaire du deck. Le Lot 14 a posé `deck.inventory_id` ; le changement
     passera par `deck.update`, sans type `/sync` nouveau. L'import VDB et
-    « Prendre au stock », qui en faisaient partie, forment la v2.1 ; ils liront
+    « Prendre au stock », qui en faisaient partie, forment la v2.2 ; ils liront
     alors les libres dans l'inventaire du deck et non plus dans « Non rangé ».
-21. **Suggestions de decklists (v2.3)**, *contenu à raffiner (V11), numéro
+21. **Suggestions de decklists (v2.4, V12)**, *contenu à raffiner (V11), numéro
     attribué à l'ouverture.* Import rejouable de la TWDA de krcg
     (`static.krcg.org/data/v5/twda.json`, 4708 decks au 2026-11-03), suggestions
     classées par cartes manquantes pour un ou plusieurs inventaires, à partir de la
     TWDA et des decks du compte, handoff de l'écran, construction d'un deck depuis
     une suggestion (P6, P8, P9, A11 du plan Inventaires). C'est la finalité donnée
     au lot Inventaires par l'utilisateur le 2026-11-03.
-22. **Lot 14b : Prêts (v2.4)**, *ajouté le 2026-11-29 (P2 du Lot 14), placé en
-    v2.4 le 2026-12-09 (V11).* La v2.4 pourrait clore la v2, sauf si d'autres
+22. **Lot 14b : Prêts (v2.5, V12)**, *ajouté le 2026-11-29 (P2 du Lot 14), placé en
+    v2.4 le 2026-12-09 (V11), puis en v2.5 (V12).* La v2.5 pourrait clore la v2, sauf si d'autres
     livraisons liées à l'amélioration de la collection s'ajoutent. Suivre ce qu'on
     prête et ce qu'on nous prête : à qui ou de
     qui, date du prêt, détail, date de retour effective, commentaires, en
@@ -687,6 +695,20 @@ Le lot Import VDB est nommé et non numéroté, comme Chercher (V7), pour que le
 Lot 15 garde l'issue #49 et les renvois qui l'annoncent (`docs/reference/sync.md`,
 `docs/reference/contrat-api.md`). Le Lot 17 passe avant le Lot 15 : tant que
 celui-ci n'est pas fait, chaque deck puise dans « Non rangé ».
+
+**V12. La v2.1.0 est la suppression groupée dans la Collection**, le même jour,
+sur un retour d'usage : un précon versé dans la mauvaise langue ne se retirait
+que ligne par ligne. Livrée hors lot, elle prend la v2.1 et repousse d'une
+version mineure tout ce que V11 avait placé :
+
+1. **v2.1 : suppression groupée** (mode « Sélectionner », retrait partiel par
+   ligne, « Supprimer les N lignes affichées » sous un filtre) ;
+2. **v2.2 : lot Import VDB** ;
+3. **v2.3 : Lot 17**, manques et assemblage, avec le renommage des statuts ;
+4. **v2.4 : Lot 15 (#49) et suggestions de decklists** ;
+5. **v2.5 : Lot 14b**, prêts, qui pourrait clore la v2.
+
+L'ordre et le contenu des lots ne changent pas.
 
 ### Ce que V1 change
 
@@ -916,6 +938,8 @@ stock » forment le lot Import VDB (v2.1) ; le reste du Lot 15, qui ferme #49,
 passe en v2.3 avec les suggestions. Le Lot 14 a posé `deck.inventory_id`, et le
 changement d'inventaire passera par `deck.update`, sans type `/sync` nouveau.
 
+*Décalé le 2026-12-09 (V12)* : lot Import VDB en v2.2, reste du Lot 15 en v2.4.
+
 #### Lot 16 : import d'une collection VDB
 
 L'étape B3 du plan, moins la TWDA (A10, P7). Un lot à part parce qu'il est
@@ -948,7 +972,7 @@ Lectures dérivées, sans table nouvelle prévue. Dépend du Lot 15 pour savoir
 dans quel inventaire puise chaque deck.
 
 *Amendé le 2026-12-09 (V11)* : v2.2, avant le Lot 15 ; chaque deck puise alors
-dans « Non rangé ».
+dans « Non rangé ». *Décalé en v2.3 le même jour (V12).*
 
 #### Fin de v2 ou v3 : suggestions de decklists
 
@@ -960,6 +984,7 @@ conception ; le Lot 17 lui aura préparé la lecture « ce qui manque à un deck
 pour cet inventaire ».
 
 *Amendé le 2026-12-09 (V11)* : v2.3, avec le Lot 15 (#49), contenu à raffiner.
+*Décalé en v2.4 le même jour (V12).*
 
 #### Lot Archon (conditionnel)
 
@@ -977,11 +1002,12 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 | v1.2.1 | image de la carte au survol sur la page d'une liste partagée | Lot 13 | #71 |
 | Compte-rendu | compte-rendu de tournoi v1.2.1 : trame hors ligne, versions, lien vivant, PDF par l'impression | Lot 13 | #68 en partie |
 | 14 | inventaires et classeurs, transfert, migration de production | Lot 12, retours | #48 |
-| Import VDB | v2.1 : prise au stock à l'import, changements à la mise à jour, « Prendre au stock » (V11) | Lot 14 | |
-| 17 | v2.2 : manques et checklist d'assemblage | Lot Import VDB | |
-| 15 | v2.3 : decks par inventaire (V11) | Lot 14 | #49 |
-| … | v2.3 : suggestions de decklists (TWDA) (V11) | Lot 17 | |
-| 14b | v2.4 : prêts, ajouté le 2026-11-29 ; fin de v2 possible (V11) | Lot 14 | |
+| v2.1.0 | suppression groupée dans la Collection, hors lot (V12) | Lot 14 | |
+| Import VDB | v2.2 : prise au stock à l'import, changements à la mise à jour, « Prendre au stock » (V11, V12) | Lot 14 | |
+| 17 | v2.3 : manques et checklist d'assemblage (V12) | Lot Import VDB | |
+| 15 | v2.4 : decks par inventaire (V11, V12) | Lot 14 | #49 |
+| … | v2.4 : suggestions de decklists (TWDA) (V11, V12) | Lot 17 | |
+| 14b | v2.5 : prêts, ajouté le 2026-11-29 ; fin de v2 possible (V11, V12) | Lot 14 | |
 | … | commentaires sur un compte-rendu, puis sur une liste partagée | lot Compte-rendu | #68, v2.x |
 | 16 | import d'une collection VDB, reporté (V11) | Lot 14, un export avec extension et langue | |
 | … | Archon | rôle DEV (V6) | conditionnel |
@@ -1081,11 +1107,11 @@ plus bas, marquée du lot qui la reprend ; les autres ont quitté ce fichier.
 | Lien public vers une decklist, vivant ou figé | Lot 13 (conception plus bas) |
 | Export d'un deck aux formats `TWD`, `JOL`, `LACKEY` | Lot 13 |
 | L'art de l'extension dans la Collection | Lot 13 (conception plus bas) |
-| Import VDB : prendre au stock avant de mettre en proxy | lot Import VDB, v2.1 (V11) |
-| Prendre au stock dans un deck (remplacer ses proxies par les exemplaires libres, décidé le 2026-11-23) | lot Import VDB, v2.1 (V11 ; plan dans `docs/lots/a-venir/prendre-au-stock-plan.md`) |
+| Import VDB : prendre au stock avant de mettre en proxy | lot Import VDB, v2.2 (V11, V12) |
+| Prendre au stock dans un deck (remplacer ses proxies par les exemplaires libres, décidé le 2026-11-23) | lot Import VDB, v2.2 (V11, V12 ; plan dans `docs/lots/a-venir/prendre-au-stock-plan.md`) |
 | Export de la collection | Lot 16, avec l'import d'une collection VDB, reporté (V11) |
-| La liste des manques, la checklist d'assemblage | Lot 17, v2.2 (V11) |
-| Not in TWD (filtre de Chercher), suggestions à partir des decks des adversaires | avec les suggestions de decklists, v2.3 (V11) |
+| La liste des manques, la checklist d'assemblage | Lot 17, v2.3 (V11, V12) |
+| Not in TWD (filtre de Chercher), suggestions à partir des decks des adversaires | avec les suggestions de decklists, v2.4 (V11, V12) |
 
 ### Collection et decks
 
@@ -1181,7 +1207,7 @@ sur des fichiers générés depuis les CSV de vtescsv
 | Capacité exigée (bibliothèque) | `≤` ou `≥` suivi de 1 à 11, par expression régulière sur le texte | à faire avec les exigences brutes de `vteslibmeta.csv` (« capacity 7 or … »), mieux qu'en lisant le texte |
 | Artiste | égalité exacte | une seule colonne `card.artist`, artistes joints par une virgule |
 | Précon | OU entre produits, avec Only In, First Print, Reprint | les occurrences `precon` sont en base ; demande une lecture par produit dans le miroir |
-| Not in TWD | cartes jamais jouées dans un deck de la TWDA (nombre `twd` calculé depuis l'archive) | dépend de l'import de la TWDA, prévu avec les suggestions de decklists (v2.3, V11) |
+| Not in TWD | cartes jamais jouées dans un deck de la TWDA (nombre `twd` calculé depuis l'archive) | dépend de l'import de la TWDA, prévu avec les suggestions de decklists (v2.4, V11, V12) |
 | Options d'extension | pour une extension seule : Or Newer, Or Older, Not Newer, Not Older ; Only In, First Print, Reprint ; « ANY BCP (incl. Promo) », extensions datées du 2018-01-01 ou après | Or Newer serait bon marché (dates d'extension dans le miroir) ; First Print et Reprint demandent une chronologie des impressions par carte |
 | Alias de nom | `aka` chez VDB | krcg publie `name_variants`, non importé (décision 1 de `docs/lots/00-02-socle/decisions.md`) |
 | Titre fusionné | un *advanced* répond aussi par un titre nommé après `[MERGED]` | le lot Chercher prend le titre de la face ; 52 textes `[MERGED]` |

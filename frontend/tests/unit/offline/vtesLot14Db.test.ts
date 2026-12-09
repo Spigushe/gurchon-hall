@@ -479,6 +479,30 @@ describe("saisie hors ligne des rangements", () => {
     expect(JSON.stringify(depositBare)).not.toContain("inventory");
     expect(depositRanged).toMatchObject({ data: { inventory: { inventory_id: 2 } } });
   });
+
+  it("une suppression groupée met ses écritures en file, dans l'ordre, en une fois", async () => {
+    const { runtime } = await boot();
+    const entries = await runtime.actions.writeStockEntries([
+      { kind: "delete", cardId: 1, languageCode: "EN", cardSetId: CARD_SET_ID },
+      { kind: "delete", cardId: 1, languageCode: "EN", cardSetId: CARD_SET_ID, inventory: "id:2" },
+      { kind: "save", cardId: 3, languageCode: "EN", cardSetId: CARD_SET_ID, quantityOwned: 2, notes: "rare" },
+    ]);
+    expect(entries).toHaveLength(3);
+    const operations = (await runtime.outbox.list()).map((entry) => entry.operation);
+    expect(operations.map((operation) => operation.type)).toEqual(["stock.delete", "stock.delete", "stock.upsert"]);
+    expect(operations[0]).not.toHaveProperty("inventory");
+    expect(operations[1]).toMatchObject({ card_id: 1, inventory: { inventory_id: 2 } });
+    expect(operations[2]).toMatchObject({ data: { card_id: 3, language_code: "EN", quantity_owned: 2, notes: "rare" } });
+    expect(operations[2]).not.toHaveProperty("kind");
+    expect(JSON.stringify(operations[2])).not.toContain("kind");
+    expect(new Set(operations.map((operation) => operation.operation_id)).size).toBe(3);
+  });
+
+  it("une suppression groupée vide ne met rien en file", async () => {
+    const { runtime } = await boot();
+    expect(await runtime.actions.writeStockEntries([])).toEqual([]);
+    expect(await runtime.outbox.list()).toEqual([]);
+  });
 });
 
 describe("lectures de la collection avec plusieurs rangements", () => {
