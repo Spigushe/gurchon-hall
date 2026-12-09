@@ -17,4 +17,8 @@ react_frontend_config:
   build_dir: "{{ react_frontend_build_dir | default('dist') }}"
   build_env: "{{ react_frontend_build_env | default({}) }}"
   release_notes_file: "{{ react_frontend_release_notes_file | default('') }}"
+  keep_assets_days: "{{ react_frontend_keep_assets_days | default(0) }}"
+  assets_dir: "{{ react_frontend_assets_dir | default('assets') }}"
+  # Outside the clone, which the next deploy rewrites.
+  kept_assets_root: "/home/{{ username }}/projects/.kept-assets/{{ react_frontend_server_name }}"
   github_token: "{{ react_frontend_github_token | default(github_token) }}"

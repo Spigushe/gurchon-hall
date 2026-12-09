@@ -145,6 +145,33 @@
     path: "{{ react_frontend_config.build_root }}/{{ react_frontend_config.release_notes_file }}"
     state: absent
 
+# Kept assets (optional, react_frontend_keep_assets_days > 0): the build
+# empties its output folder, so a page still running the previous version
+# would ask for lazy-loaded chunks that no longer exist, and nginx would answer
+# with nothing usable. A PWA hits this on every update: once the new service
+# worker takes over, it drops the old chunks from its cache, and the old page
+# may still request one before it reloads. Each deploy copies the hashed
+# assets of the build it replaces aside, forgets those no build has produced
+# for that many days, then puts back into the new build any it lacks. They are
+# copied after the build, so the service worker never precaches them.
+- name: Set aside the assets of the build being replaced
+  when: react_frontend_config.keep_assets_days | int > 0
+  tags:
+    - deploy
+  ansible.builtin.shell: |
+    set -euo pipefail
+    out="{{ react_frontend_config.build_root }}/{{ react_frontend_config.build_dir }}/{{ react_frontend_config.assets_dir }}"
+    keep="{{ react_frontend_config.kept_assets_root }}"
+    mkdir -p "$keep"
+    if [ -d "$out" ]; then
+      cp -rp "$out/." "$keep/"
+    fi
+    find "$keep" -type f -mtime +{{ react_frontend_config.keep_assets_days | int }} -delete
+    echo "kept: $(find "$keep" -type f | wc -l) files"
+  args:
+    executable: /bin/bash
+  changed_when: true
+
 - name: Install dependencies and build the application
   tags:
     - deploy
@@ -157,6 +184,29 @@
   args:
     executable: /bin/bash
     chdir: "{{ react_frontend_config.build_root }}"
+  changed_when: true
+
+- name: Put back the assets of earlier builds the new one lacks
+  when: react_frontend_config.keep_assets_days | int > 0
+  tags:
+    - deploy
+  ansible.builtin.shell: |
+    set -euo pipefail
+    out="{{ react_frontend_config.build_root }}/{{ react_frontend_config.build_dir }}/{{ react_frontend_config.assets_dir }}"
+    keep="{{ react_frontend_config.kept_assets_root }}"
+    mkdir -p "$out"
+    restored=0
+    cd "$keep"
+    while IFS= read -r -d '' f; do
+      if [ ! -e "$out/$f" ]; then
+        mkdir -p "$out/$(dirname "$f")"
+        cp -p "$f" "$out/$f"
+        restored=$((restored + 1))
+      fi
+    done < <(find . -type f -print0)
+    echo "restored: $restored files"
+  args:
+    executable: /bin/bash
   changed_when: true
 
 - name: Point dist/ to the actual build output folder

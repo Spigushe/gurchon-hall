@@ -10,7 +10,8 @@ déploiement ne dépend plus de ce dépôt depuis le 2026-11-17 (O1 de
 assemble des rôles rangés dans `ops/roles/` : `github_token`, `register_ssl`,
 `fastapi_backend`, `backend_website` et `react_frontend`, copiés de
 barrins-project (`ops/my-server/roles/`, commit `3c5b48cd`) sans modification
-(depuis, `react_frontend` a reçu les notes de release, voir plus bas),
+(depuis, `react_frontend` a reçu les notes de release et la conservation des
+fragments des builds précédents, voir plus bas),
 et `gurchon_sqlite_backup`, propre à gurchon, Barrin ne sauvegardant que du
 PostgreSQL. Les rôles copiés vivent désormais leur vie ici : une évolution chez
 Barrin ne se reporte pas d'elle-même, et une correction faite ici ne remonte
@@ -109,6 +110,28 @@ fois connecté (`frontend/src/dev/updateNotesFixture.ts`). « Mettre à jour » 
 l'onglet sans popup ; un nouvel onglet la rouvre. Pour l'état « en attente »,
 couper le réseau dans DevTools, faire une saisie, puis ouvrir un nouvel onglet.
 Sans l'option, et avant tout build, le script retire la copie.
+
+## Fragments des builds précédents
+
+Depuis la v2.0.0, le code est découpé en fragments chargés à la demande
+(`assets/*.js`). Quand une mise à jour s'applique, le nouveau service worker
+retire de son cache les fragments de l'ancienne version ; si l'ancienne page en
+demande encore un avant de se recharger, il doit venir du serveur. Le build
+vidant `dist/`, il n'y était plus, et nginx répondait la page d'accueil à la
+place du JavaScript : page blanche jusqu'au rechargement suivant, vue sur le
+staging au passage de 2.0.0 à 2.0.1 (2026-12-09).
+
+Deux parades dans `react_frontend`, réglées dans `gurchon_hall.yml` :
+
+- chaque déploiement met de côté les fichiers de `dist/assets/` qu'il remplace,
+  dans `~/projects/.kept-assets/<domaine>/` (hors du clone), oublie ceux
+  qu'aucun build n'a produits depuis 90 jours (`react_frontend_keep_assets_days`),
+  puis recopie dans le nouveau build ceux qui lui manquent. Ils arrivent après le
+  build : le service worker ne les precache pas ;
+- un fichier absent de `/assets/` rend une vraie 404, jamais la page d'accueil.
+
+Le premier déploiement qui porte cette parade ne garde que ce que `dist/`
+contient à ce moment-là : la version qu'il remplace, pas les précédentes.
 
 ## Commandes
 

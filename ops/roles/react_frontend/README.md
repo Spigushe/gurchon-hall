@@ -36,7 +36,13 @@ redeploys stay idempotent even though the last step hands ownership to
    working directory, e.g. `public/release-notes.json`, which Vite copies to
    the build root); on a branch deploy, removes the file.
 8. Runs `<react_frontend_package_manager> install` then `react_frontend_build_command`
-   from that same working directory.
+   from that same working directory. If `react_frontend_keep_assets_days` is above
+   0, the hashed assets of the build being replaced are first copied aside (to
+   `/home/<username>/projects/.kept-assets/<server_name>`, outside the clone),
+   those no build has produced for that many days are forgotten, and after the
+   build any the new one lacks are copied back into it. A page still running the
+   previous version can then load its lazy chunks while it updates; they land
+   after the build, so a service worker built from it never precaches them.
 9. Symlinks `<site_root>/dist -> <working_dir>/<react_frontend_build_dir>`
    whenever that doesn't already resolve to `<site_root>/dist` on its own
    (i.e. always when `react_frontend_repo_subdir` is set, or when the build
@@ -63,6 +69,8 @@ redeploys stay idempotent even though the last step hands ownership to
 | `react_frontend_build_dir` | no | `dist` | Where the build output lands relative to the repo root. Symlinked to `dist` if different. |
 | `react_frontend_build_env` | no | `{}` | Dict written to a `.env` file before building (build-time vars, not runtime secrets — there's no running process to pass `Environment=` to). |
 | `react_frontend_release_notes_file` | no | `''` (disabled) | Path, relative to the working directory, where a release-tag deploy writes the deployed release's notes as JSON (`tag`, `name`, `published_at`, `body`) before building. Removed on a branch deploy. |
+| `react_frontend_keep_assets_days` | no | `0` (disabled) | Keeps serving the assets of earlier builds for that many days after the last build that produced them (step 8). |
+| `react_frontend_assets_dir` | no | `assets` | Folder of hashed assets inside the build output (Vite's `build.assetsDir`): the one kept across deploys, and served with a plain 404 for a missing file. |
 | `react_frontend_github_token` | no | the play's `github_token` | Overrides the GitHub PAT used to clone this specific app, for when it lives in a different org/repo than the shared token covers. |
 
 ## Requirements
@@ -77,7 +85,9 @@ redeploys stay idempotent even though the last step hands ownership to
 - `register_ssl` must have run for `react_frontend_server_name` first.
 - The build must produce a client-side-routed SPA (or a plain static
   site) — the nginx `try_files $uri /index.html;` fallback assumes any
-  unmatched path should render the app shell, not 404.
+  unmatched path should render the app shell, not 404. The one exception is
+  `/<react_frontend_assets_dir>/`: a missing asset there is a 404, so a page
+  asking for a chunk that is gone gets a failed load instead of HTML.
 
 ## Example
 

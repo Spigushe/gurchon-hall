@@ -142,6 +142,10 @@
       # Notes de la release déployée, lues par la popup « nouvelle version »
       # (frontend/src/offline/releaseNotes.ts) ; hors precache, en production seulement.
       react_frontend_release_notes_file: public/release-notes.json
+      # Les fragments JS des builds précédents restent servis 90 jours : une page
+      # restée sur l'ancienne version les demande encore pendant une mise à jour
+      # (page blanche vue sur le staging en passant de 2.0.0 à 2.0.1).
+      react_frontend_keep_assets_days: 90
       react_frontend_build_env:
         VITE_API_BASE_URL: "https://{{ backend_domain }}"
 
