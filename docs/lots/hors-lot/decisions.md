@@ -170,7 +170,8 @@ gardés** :
 - **En production depuis le 2026-12-09**, release v2.0.1 sur `1ec0318`.
 
 Tranchée hors lot (2026-12-09, après la v2.0.1, branche `multi-delete-collection`),
-**suppression groupée dans la Collection**, sur un retour d'usage : un précon versé
+**v2.1.0 : suppression groupée dans la Collection** (V12 de `docs/roadmap.md`, qui
+repousse d'une mineure les lots prévus), sur un retour d'usage : un précon versé
 dans la mauvaise langue ne se retirait que ligne par ligne.
 
 - **Deux entrées.** « Sélectionner » met une case devant chaque ligne (mobile et
