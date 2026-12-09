@@ -528,7 +528,18 @@ changeant ; les lots suivants donnent des v2.x.
     précèdent. Ce sera la première interaction entre comptes de l'outil. À
     trancher à l'ouverture : qui peut commenter (comptes seulement ou visiteurs),
     modération, suppression, avis à l'auteur.
-24. **Lot 16 : Import d'une collection VDB**, *reporté le 2026-12-09 (V11), sans
+24. **Servir une ligne en proxy depuis la collection**, *ajouté le 2026-12-09
+    (V13), v2.x, numéro et place attribués à l'ouverture.* Dans la composition
+    d'un deck, prendre des exemplaires libres de la collection pour une ligne
+    qui joue des proxies, en remplacement de tout ou partie de ces proxies, sans
+    supprimer la ligne pour la recréer. « Prendre au stock » (lot Import VDB)
+    le fait pour tout le deck en une action ; ici, la prise se fait ligne par
+    ligne. Elle peut reprendre l'écriture en deux temps du lot Import VDB
+    (ligne en proxy, puis `proxy_quantity` baissé sur la même clé), sans type
+    `/sync` nouveau. À trancher à l'ouverture : l'entrée dans l'écran (menu de
+    la ligne ou compteur de la composition) et les impressions proposées (celle
+    de la ligne seulement, ou toutes, comme le formulaire du lot Import VDB).
+25. **Lot 16 : Import d'une collection VDB**, *reporté le 2026-12-09 (V11), sans
     version.* VDB n'exporte une collection que par nom de carte, sans extension
     ni langue, alors que l'outil compte le stock par impression et par langue :
     chaque entrée importée resterait à compléter à la main. Le reste tient
@@ -536,7 +547,7 @@ changeant ; les lots suivants donnent des v2.x.
     appariement côté client comme au Lot 9 ou jumeau Python sur la même table de
     cas, export de la collection en complément. Ne dépend que du Lot 14 ; rouvert
     sur décision de l'utilisateur.
-25. **Synchronisation Archon**, *conditionnelle, numéro attribué à l'ouverture.*
+26. **Synchronisation Archon**, *conditionnelle, numéro attribué à l'ouverture.*
     Renvoyée le 2026-11-12 après la mise en production de la v1 ; souhait du
     2026-11-02, d'abord rangé au Lot 9. **Synchroniser un tournoi depuis Archon**
     (archon.vekn.net) : le numéro VEKN du compte se saisit dans l'Accueil ou
@@ -547,6 +558,14 @@ changeant ; les lots suivants donnent des v2.x.
     l'utilisateur (V6). Faisabilité à évaluer à l'ouverture ; l'import d'un deck
     joué réutilisera l'appariement des cartes du Lot 9. Relevé de l'API, limites
     et points à trancher dans `docs/lots/a-venir/brief-archon.md`.
+27. **Changer l'impression d'une ligne en proxy (v3)**, *ajouté le 2026-12-09
+    (V13), numéro attribué à l'ouverture.* Dans un deck, changer l'extension et
+    la langue d'une carte jouée en proxy, sans retirer la ligne. L'idée est liée
+    à la précédente (24) : on passe la ligne sous une impression que l'on
+    possède, puis ses proxies deviennent des cartes physiques. L'extension et la
+    langue font partie de la clé de `deck_card` : le changement s'écrit comme
+    une nouvelle ligne et le retrait de l'ancienne, dans une même transaction de
+    la file.
 
 Hors feuille de route, une réserve d'idées non décidées (filtres de VDB restants,
 inventaire partagé, historique des versions, statistiques de deck,
@@ -710,6 +729,16 @@ version mineure tout ce que V11 avait placé :
 5. **v2.5 : Lot 14b**, prêts, qui pourrait clore la v2.
 
 L'ordre et le contenu des lots ne changent pas.
+
+**V13. Deux idées sur les lignes en proxy d'un deck**, ajoutées le même jour par
+l'utilisateur :
+
+- en **v2**, prendre des cartes de la collection pour une ligne en proxy, en
+  remplacement de ses proxies, sans supprimer la ligne (point 24 de la liste des
+  lots, place attribuée à l'ouverture) ;
+- en **v3**, changer l'extension et la langue d'une carte jouée en proxy dans
+  un deck (point 27), idée liée à la précédente : la ligne passe sous
+  l'impression possédée, puis ses proxies deviennent des cartes physiques.
 
 ### Ce que V1 change
 
@@ -1010,6 +1039,8 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 | … | v2.4 : suggestions de decklists (TWDA) (V11, V12) | Lot 17 | |
 | 14b | v2.5 : prêts, ajouté le 2026-11-29 ; fin de v2 possible (V11, V12) | Lot 14 | |
 | … | commentaires sur un compte-rendu, puis sur une liste partagée | lot Compte-rendu | #68, v2.x |
+| … | v2.x : servir une ligne en proxy depuis la collection, sans la supprimer (V13) | Lot Import VDB | |
+| … | v3 : changer l'extension et la langue d'une ligne en proxy (V13) | ligne servie depuis la collection | |
 | 16 | import d'une collection VDB, reporté (V11) | Lot 14, un export avec extension et langue | |
 | … | Archon | rôle DEV (V6) | conditionnel |
 

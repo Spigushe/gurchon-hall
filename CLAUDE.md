@@ -410,7 +410,9 @@ ordre (V12 décale d'une mineure l'ordre de V11) :
    à raffiner) ;
 4. Lot 14b, prêts (v2.5), dernière version de la v2 sauf autres livraisons sur
    la collection ;
-5. puis : commentaires, synchronisation Archon (conditionnelle).
+5. puis : commentaires, prise de cartes de la collection pour une ligne en
+   proxy sans la supprimer (v2.x, V13), synchronisation Archon (conditionnelle) ;
+   en v3, changer l'extension et la langue d'une ligne en proxy (V13).
 
 Le Lot 16 (import d'une collection VDB) est reporté sans date : VDB n'exporte une
 collection que par nom de carte, sans extension ni langue (V11, 2026-12-09).
