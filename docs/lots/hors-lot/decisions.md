@@ -179,9 +179,14 @@ dans la mauvaise langue ne se retirait que ligne par ligne.
   lignes affichées… » prend d'un coup ce qu'affichent la recherche, les filtres
   ou le rangement filtré ; il n'est proposé que sous l'un d'eux, pour qu'un seul
   geste ne puisse pas vider toute la collection.
-- **Une feuille commune** liste les lignes, toutes cochées, avec un pas
-  « Exemplaires à retirer » pour une ligne qui en compte plus d'un (tous par
-  défaut), puis une confirmation en deux temps. Tout retirer supprime les
+- **Combien retirer se choisit dans la ligne** : en mode « Sélectionner », une
+  ligne cochée qui compte plus d'un exemplaire montre « − 1/3 + supprimé » (de 1
+  à tout, tous par défaut), à la place de son pas d'exemplaires au mobile, dans
+  la colonne « Ex. », élargie le temps de la sélection, au bureau ; décochée,
+  elle repart sur « tous ». Depuis les lignes
+  affichées, tout est retiré.
+- **Une feuille commune** récapitule les lignes, toutes cochées et décochables,
+  puis confirme en deux temps. Tout retirer supprime les
   entrées (`stock.delete`) ; en retirer une partie les baisse (`stock.upsert`,
   notes gardées), dans l'ordre des rangements de la ligne, une entrée vidée en
   chemin étant supprimée. Sous un rangement filtré, seule son entrée est touchée.

@@ -2945,6 +2945,11 @@ fieldset:disabled .chip {
     border-bottom: 1px solid var(--color-divider);
   }
 
+  /* Sélection : la colonne « Ex. » s'élargit pour le pas « à retirer » compact. */
+  .stock-table--selecting .stock-table__row {
+    grid-template-columns: 2.1fr 110px 1.3fr 96px 72px 184px 120px 64px 1.5fr 32px;
+  }
+
   .stock-table__row--head {
     min-height: 34px;
   }
@@ -8002,9 +8007,47 @@ h4.release-notes__heading {
   min-height: 32px;
 }
 
-.stock-bulk__count {
-  display: block;
-  margin-top: 6px;
+/* Pas « à retirer » d'une ligne sélectionnée, à la place du pas des exemplaires (mobile) ou après le nom (bureau). */
+.stock-remove-count {
+  gap: 6px;
+}
+
+.stock-remove-count--compact {
+  gap: 4px;
+}
+
+.stock-remove-count--compact .stepper__btn {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  font-size: 15px;
+}
+
+/* « 1/3 » : le nombre retiré, puis le total en plus discret. */
+.stock-remove-count__fraction {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.stock-remove-count__fraction .stepper__value {
+  min-width: 0;
+}
+
+.stock-remove-count__max {
+  color: var(--color-neutral-400);
+  font-family: var(--font-heading);
+  font-size: 0.8em;
+}
+
+.stock-remove-count--compact .stepper__value {
+  font-size: 15px;
+}
+
+.stock-remove-count__label {
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-weight: normal;
 }
 
 /* Case du mode « Sélectionner », devant le nom (ligne mobile et cellule du tableau). */

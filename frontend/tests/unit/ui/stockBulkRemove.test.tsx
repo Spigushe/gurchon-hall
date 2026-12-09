@@ -117,15 +117,24 @@ describe("collection : sélectionner des lignes à supprimer", () => {
     expect(screen.getByTestId("stock-select-count")).toHaveTextContent("2 lignes sélectionnées");
     expect(entryOf(1, "FR")).toHaveAttribute("data-selected", "true");
 
+    // Le pas « à retirer » est dans la ligne, seulement cochée et à plus d'un exemplaire.
+    expect(within(entryOf(1, "EN")).queryByTestId("stock-entry-remove-count")).not.toBeInTheDocument();
+    const elanCount = within(entryOf(1, "FR")).getByTestId("stock-entry-remove-count");
+    expect(within(elanCount).getByTestId("stock-entry-remove-value")).toHaveTextContent("4");
+    // Au bureau, dans la colonne « Ex. », en version compacte.
+    expect(within(entryOf(1, "FR")).getByTestId("stock-entry-quantity-cell")).toContainElement(elanCount);
+    expect(elanCount).toHaveTextContent("4/4+supprimés");
+    expect(within(entryOf(1, "FR")).queryByTestId("stock-entry-quantity")).not.toBeInTheDocument();
+    // Élan vital FR : 4 exemplaires, on n'en retire que 3.
+    fireEvent.click(within(elanCount).getByRole("button", { name: "Retirer un exemplaire de moins de Élan vital (FR)" }));
+    expect(within(elanCount).getByTestId("stock-entry-remove-value")).toHaveTextContent("3");
+    expect(within(entryOf(3, "EN")).getByTestId("stock-entry-remove-value")).toHaveTextContent("2");
+
     fireEvent.click(screen.getByTestId("stock-select-remove"));
     const sheet = await screen.findByTestId("stock-bulk-remove");
     expect(within(sheet).getAllByTestId("stock-bulk-row")).toHaveLength(2);
-    expect(within(sheet).getByTestId("stock-bulk-summary")).toHaveTextContent("2 lignes (6 exemplaires) sur 2 lignes sélectionnées");
-
-    // Élan vital FR : 4 exemplaires, on n'en retire que 3.
-    const elan = rowOf(sheet, "1|FR|9");
-    fireEvent.click(within(elan).getByRole("button", { name: "Retirer un exemplaire de moins de Élan vital (FR)" }));
-    expect(within(sheet).getByTestId("stock-bulk-summary")).toHaveTextContent("2 lignes (5 exemplaires)");
+    expect(within(sheet).getByTestId("stock-bulk-summary")).toHaveTextContent("2 lignes (5 exemplaires) sur 2 lignes sélectionnées");
+    expect(rowOf(sheet, "1|FR|9")).toHaveTextContent("3 sur 4 exemplaires");
 
     fireEvent.click(within(sheet).getByTestId("stock-bulk-submit"));
     fireEvent.click(within(sheet).getByTestId("stock-bulk-confirm"));
@@ -172,6 +181,32 @@ describe("collection : sélectionner des lignes à supprimer", () => {
     await waitFor(() => expect(screen.queryByTestId("stock-bulk-remove")).not.toBeInTheDocument());
     const deletes = (await runtime.outbox.list()).filter((entry) => entry.type === "stock.delete");
     expect(deletes.map((entry) => entry.operation)).toEqual([expect.objectContaining({ card_id: 3 })]);
+  });
+
+  it("mobile : le pas « à retirer » remplace celui des exemplaires ; décocher la ligne le remet à tous", async () => {
+    setViewportWidth(390);
+    const { runtime } = await renderApp({ online: false, hash: "#/collection", catalog: true });
+    await runtime.actions.saveStock({ cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: 3 });
+    const entry = await screen.findByTestId("stock-entry");
+    expect(within(entry).getByRole("group", { name: "Exemplaires de Élan vital (FR)" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("stock-select-start"));
+    expect(within(entry).queryByRole("group", { name: "Exemplaires de Élan vital (FR)" })).not.toBeInTheDocument();
+    fireEvent.click(within(entry).getByTestId("stock-entry-select"));
+    const count = within(entry).getByRole("group", { name: "Exemplaires à retirer de Élan vital (FR)" });
+    expect(within(count).getByRole("button", { name: "Retirer un exemplaire de plus de Élan vital (FR)" })).toBeDisabled();
+    fireEvent.click(within(count).getByRole("button", { name: "Retirer un exemplaire de moins de Élan vital (FR)" }));
+    fireEvent.click(within(count).getByRole("button", { name: "Retirer un exemplaire de moins de Élan vital (FR)" }));
+    expect(within(count).getByTestId("stock-entry-remove-value")).toHaveTextContent("1");
+    expect(count).toHaveTextContent("1/3+supprimé");
+    expect(count).not.toHaveTextContent("supprimés");
+    expect(within(count).getByRole("button", { name: "Retirer un exemplaire de moins de Élan vital (FR)" })).toBeDisabled();
+
+    fireEvent.click(within(entry).getByTestId("stock-entry-select"));
+    expect(within(entry).queryByTestId("stock-entry-remove-count")).not.toBeInTheDocument();
+    fireEvent.click(within(entry).getByTestId("stock-entry-select"));
+    expect(within(entry).getByTestId("stock-entry-remove-value")).toHaveTextContent("3");
+    expect(await runtime.outbox.list()).toHaveLength(1);
   });
 
   it("« Annuler » quitte la sélection sans rien écrire", async () => {

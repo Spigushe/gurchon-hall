@@ -32,6 +32,7 @@ import {
   type ZoneContext,
 } from "./stockLinesModel";
 import { isProvisionalUnsorted } from "./stockLineSheetModel";
+import { planLine, removedCopies } from "./bulkRemoveModel";
 import { useCardSetOptions } from "./useCardSetOptions";
 import { useCardsById } from "./useCardsById";
 import { ZoneSymbols } from "./ZoneSymbols";
@@ -40,6 +41,72 @@ import { ZoneSymbols } from "./ZoneSymbols";
 export interface StockSelection {
   has: (key: string) => boolean;
   toggle: (line: LocalStockLine) => void;
+  /** Exemplaires à retirer d'une ligne choisie ; `undefined` : tous. */
+  count: (key: string) => number | undefined;
+  setCount: (line: LocalStockLine, count: number) => void;
+}
+
+/** Exemplaires qu'une suppression peut retirer de la ligne (le rangement filtré seul, sous un filtre). */
+const removableMax = (line: LocalStockLine, scope: WriteScope): number =>
+  removedCopies(planLine(line, scope.focused ? scope.inventory?.key : undefined));
+
+/**
+ * Pas « à retirer » d'une ligne cochée qui compte plus d'un exemplaire : de 1 à
+ * tout ce que la suppression peut retirer, tous au départ : « − 1/3 + supprimé ».
+ * Au bureau, il tient dans la colonne « Ex. » (`compact`) ; au mobile, il prend
+ * la place du pas des exemplaires.
+ */
+function RemoveStepper({
+  line,
+  who,
+  scope,
+  selection,
+  compact = false,
+}: {
+  line: LocalStockLine;
+  who: string;
+  scope: WriteScope;
+  selection: StockSelection;
+  compact?: boolean;
+}) {
+  const max = removableMax(line, scope);
+  if (!selection.has(line.key) || max <= 1) return null;
+  const value = Math.min(max, Math.max(1, selection.count(line.key) ?? max));
+  return (
+    <div
+      className={`stepper stepper--row stock-remove-count${compact ? " stock-remove-count--compact" : ""}`}
+      role="group"
+      title={`Exemplaires à retirer, sur ${max}`}
+      aria-label={`Exemplaires à retirer de ${who}`}
+      data-testid="stock-entry-remove-count"
+    >
+      <button
+        type="button"
+        className="stepper__btn"
+        aria-label={`Retirer un exemplaire de moins de ${who}`}
+        disabled={value <= 1}
+        onClick={() => selection.setCount(line, value - 1)}
+      >
+        −
+      </button>
+      <span className="stock-remove-count__fraction">
+        <span className="stepper__value" data-testid="stock-entry-remove-value">
+          {value}
+        </span>
+        <span className="stock-remove-count__max">/{max}</span>
+      </span>
+      <button
+        type="button"
+        className="stepper__btn stepper__btn--accent"
+        aria-label={`Retirer un exemplaire de plus de ${who}`}
+        disabled={value >= max}
+        onClick={() => selection.setCount(line, value + 1)}
+      >
+        +
+      </button>
+      <span className="hint stock-remove-count__label">{value > 1 ? "supprimés" : "supprimé"}</span>
+    </div>
+  );
 }
 
 /** Case d'une ligne en mode « Sélectionner ». */
@@ -247,36 +314,40 @@ function StockRow({
 
       <ZoneSymbols details={describeZones(line, zoneContext)} who={who} onShowInventory={zoneContext.onShowInventory} />
 
-      <div className="stepper stepper--row" role="group" aria-label={`Exemplaires de ${who}`}>
-        {/* À 0 exemplaire et hors de tout deck, le « − » (inutile à 0) cède la place à la corbeille. */}
-        {removableLine(line, target, deckCount) ? (
-          <QuickRemoveButton line={line} scope={scope} who={who} className="stepper__btn stepper__btn--danger" />
-        ) : (
+      {selection ? (
+        <RemoveStepper line={line} who={who} scope={scope} selection={selection} />
+      ) : (
+        <div className="stepper stepper--row" role="group" aria-label={`Exemplaires de ${who}`}>
+          {/* À 0 exemplaire et hors de tout deck, le « − » (inutile à 0) cède la place à la corbeille. */}
+          {removableLine(line, target, deckCount) ? (
+            <QuickRemoveButton line={line} scope={scope} who={who} className="stepper__btn stepper__btn--danger" />
+          ) : (
+            <button
+              type="button"
+              className="stepper__btn"
+              aria-label={`Retirer un exemplaire de ${who}`}
+              title={target === undefined ? LOADING_TARGET_HINT : noCopy ? NO_COPY_HINT : undefined}
+              disabled={action.pending || target === undefined || noCopy}
+              onClick={() => target && void save(target.owned - 1)}
+            >
+              −
+            </button>
+          )}
+          <span className="stepper__value" data-testid="stock-entry-quantity">
+            {row.quantityOwned}
+          </span>
           <button
             type="button"
-            className="stepper__btn"
-            aria-label={`Retirer un exemplaire de ${who}`}
-            title={target === undefined ? LOADING_TARGET_HINT : noCopy ? NO_COPY_HINT : undefined}
-            disabled={action.pending || target === undefined || noCopy}
-            onClick={() => target && void save(target.owned - 1)}
+            className="stepper__btn stepper__btn--accent"
+            aria-label={`Ajouter un exemplaire de ${who}`}
+            title={target === undefined ? LOADING_TARGET_HINT : undefined}
+            disabled={action.pending || target === undefined}
+            onClick={() => target && void save(target.owned + 1)}
           >
-            −
+            +
           </button>
-        )}
-        <span className="stepper__value" data-testid="stock-entry-quantity">
-          {row.quantityOwned}
-        </span>
-        <button
-          type="button"
-          className="stepper__btn stepper__btn--accent"
-          aria-label={`Ajouter un exemplaire de ${who}`}
-          title={target === undefined ? LOADING_TARGET_HINT : undefined}
-          disabled={action.pending || target === undefined}
-          onClick={() => target && void save(target.owned + 1)}
-        >
-          +
-        </button>
-      </div>
+        </div>
+      )}
       {action.error && (
         <p className="error-text row__error" role="alert">
           {action.error}
@@ -392,6 +463,8 @@ function StockTable({
   };
 
   const startEdit = (row: StockLineRow) => {
+    // En mode « Sélectionner », la colonne « Ex. » porte le pas « à retirer » : pas d'édition en place.
+    if (selection) return;
     if (!editsInPlace(row)) return onEdit(row.line);
     setEditing({ key: row.line.key, value: String(row.quantityOwned) });
   };
@@ -420,7 +493,13 @@ function StockTable({
   };
 
   return (
-    <div className="stock-table" role="table" aria-label="Collection" data-testid="stock-table" ref={tableRef}>
+    <div
+      className={selection ? "stock-table stock-table--selecting" : "stock-table"}
+      role="table"
+      aria-label="Collection"
+      data-testid="stock-table"
+      ref={tableRef}
+    >
       <div role="rowgroup">
         <div className="stock-table__row stock-table__row--head" role="row">
           {STOCK_SORT_COLUMNS.map((column) => {
@@ -547,7 +626,9 @@ function StockTable({
                   }
                 }}
               >
-                {isEditing ? (
+                {selection && selection.has(rowKey) && removableMax(line, scope) > 1 ? (
+                  <RemoveStepper line={line} who={who} scope={scope} selection={selection} compact />
+                ) : isEditing ? (
                   <input
                     type="number"
                     min={0}
@@ -579,7 +660,7 @@ function StockTable({
                 ) : (
                   <span data-testid="stock-entry-quantity">{row.quantityOwned}</span>
                 )}
-                {scope.focused && scope.inventory && !isEditing && (
+                {scope.focused && scope.inventory && !isEditing && !selection && (
                   <FocusFree line={line} inventory={scope.inventory} />
                 )}
               </div>

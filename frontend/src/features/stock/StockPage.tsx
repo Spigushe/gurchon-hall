@@ -196,6 +196,7 @@ export function StockPage({
         <StockBulkRemove
           lines={bulk.sheet.lines}
           origin={bulk.sheet.origin}
+          counts={bulk.sheet.counts}
           focus={collection.focus}
           inventories={collection.zoneContext.inventories}
           onClose={bulk.closeSheet}
@@ -237,7 +238,12 @@ interface BulkSelection {
   start: () => void;
   stop: () => void;
   selectRows: (rows: readonly StockLineRow[]) => void;
-  sheet: { lines: LocalStockLine[]; origin: "displayed" | "selected" } | null;
+  sheet: {
+    lines: LocalStockLine[];
+    origin: "displayed" | "selected";
+    /** Exemplaires à retirer, choisis ligne par ligne dans la liste (sélection seulement). */
+    counts: ReadonlyMap<string, number>;
+  } | null;
   openDisplayed: () => void;
   openSelected: () => void;
   closeSheet: () => void;
@@ -251,22 +257,35 @@ interface BulkSelection {
 function useBulkSelection(rows: StockLineRow[] | undefined): BulkSelection {
   const [selecting, setSelecting] = useState(false);
   const [chosen, setChosen] = useState<ReadonlyMap<string, LocalStockLine>>(() => new Map());
+  const [counts, setCounts] = useState<ReadonlyMap<string, number>>(() => new Map());
   const [sheet, setSheet] = useState<BulkSelection["sheet"]>(null);
   const selection = useMemo<StockSelection | undefined>(
     () =>
       selecting
         ? {
             has: (key) => chosen.has(key),
-            toggle: (line) =>
+            toggle: (line) => {
+              const removing = chosen.has(line.key);
               setChosen((current) => {
                 const next = new Map(current);
-                if (next.has(line.key)) next.delete(line.key);
+                if (removing) next.delete(line.key);
                 else next.set(line.key, line);
                 return next;
-              }),
+              });
+              // Décochée puis recochée, la ligne repart sur « tous ».
+              if (removing) {
+                setCounts((current) => {
+                  const next = new Map(current);
+                  next.delete(line.key);
+                  return next;
+                });
+              }
+            },
+            count: (key) => counts.get(key),
+            setCount: (line, count) => setCounts((current) => new Map(current).set(line.key, count)),
           }
         : undefined,
-    [selecting, chosen],
+    [selecting, chosen, counts],
   );
   const current = (line: LocalStockLine) => rows?.find((row) => row.line.key === line.key)?.line ?? line;
   return {
@@ -277,6 +296,7 @@ function useBulkSelection(rows: StockLineRow[] | undefined): BulkSelection {
     stop: () => {
       setSelecting(false);
       setChosen(new Map());
+      setCounts(new Map());
     },
     selectRows: (list) =>
       setChosen((before) => {
@@ -285,8 +305,9 @@ function useBulkSelection(rows: StockLineRow[] | undefined): BulkSelection {
         return next;
       }),
     sheet,
-    openDisplayed: () => setSheet({ lines: (rows ?? []).map((row) => row.line), origin: "displayed" }),
-    openSelected: () => setSheet({ lines: [...chosen.values()].map(current), origin: "selected" }),
+    openDisplayed: () =>
+      setSheet({ lines: (rows ?? []).map((row) => row.line), origin: "displayed", counts: new Map() }),
+    openSelected: () => setSheet({ lines: [...chosen.values()].map(current), origin: "selected", counts }),
     closeSheet: () => setSheet(null),
   };
 }

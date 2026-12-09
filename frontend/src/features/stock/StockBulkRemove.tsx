@@ -1,6 +1,5 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { BackRow, Sheet, SheetHeader } from "../../components/Sheet";
-import { Stepper } from "../../components/Stepper";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { cardSetLabelById, plural, stockEntryLabel } from "../../labels";
@@ -16,6 +15,8 @@ import {
 } from "./bulkRemoveModel";
 import { findInventory } from "./stockLinesModel";
 import { useCardSetOptions } from "./useCardSetOptions";
+
+const NO_COUNTS: ReadonlyMap<string, number> = new Map();
 
 /** « 3 lignes (12 exemplaires) ». */
 const totalsLabel = (lines: number, copies: number) =>
@@ -34,7 +35,6 @@ function BulkRow({
   checked,
   onToggle,
   count,
-  onCount,
   inventories,
 }: {
   plan: BulkLine;
@@ -42,7 +42,6 @@ function BulkRow({
   onToggle: () => void;
   /** Exemplaires à retirer de la ligne. */
   count: number;
-  onCount: (next: number) => void;
   inventories: readonly LocalInventory[];
 }) {
   const cardSets = useCardSetOptions();
@@ -68,25 +67,12 @@ function BulkRow({
         <span className="row__name">{name}</span>
         <span className="row__meta">
           {line.languageCode} · {cardSetLabelById(line.cardSetId, cardSets.byId)}
-          {removable && ` · ${plural(max, "exemplaire")}`}
+          {removable &&
+            (count < max ? ` · ${count} sur ${plural(max, "exemplaire")}` : ` · ${plural(max, "exemplaire")}`)}
         </span>
         {hint && (
           <span className="row__meta" data-testid="stock-bulk-kept">
             {hint}
-          </span>
-        )}
-        {removable && checked && max > 1 && (
-          <span className="stock-bulk__count" data-testid="stock-bulk-count">
-            <Stepper
-              label="Exemplaires à retirer"
-              decrementLabel={`Retirer un exemplaire de moins de ${name} (${line.languageCode})`}
-              incrementLabel={`Retirer un exemplaire de plus de ${name} (${line.languageCode})`}
-              value={count}
-              onChange={onCount}
-              min={1}
-              max={max}
-              variant="row"
-            />
           </span>
         )}
       </span>
@@ -97,8 +83,10 @@ function BulkRow({
 /**
  * Suppression groupée de la Collection : les lignes affichées (filtres et
  * recherche appliqués) ou celles sélectionnées dans la liste arrivent toutes
- * cochées ; on décoche ce qu'on garde, on choisit combien d'exemplaires retirer
- * d'une ligne qui en a plusieurs (tous par défaut), puis on confirme. Les
+ * cochées ; on décoche ce qu'on garde, puis on confirme. Combien d'exemplaires
+ * retirer d'une ligne qui en a plusieurs se choisit dans la liste, au pas de la
+ * ligne sélectionnée (tous par défaut, et toujours tous depuis les lignes
+ * affichées). Les
  * écritures partent en file en une seule transaction : la suppression marche
  * hors ligne, comme la corbeille d'une ligne. Sous un rangement filtré, seule
  * l'entrée de ce rangement est touchée.
@@ -109,6 +97,7 @@ function BulkRow({
 export function StockBulkRemove({
   lines,
   origin,
+  counts = NO_COUNTS,
   focus,
   inventories,
   onClose,
@@ -117,6 +106,8 @@ export function StockBulkRemove({
   lines: readonly LocalStockLine[];
   /** D'où viennent les lignes : celles qu'affichent les filtres, ou la sélection de la liste. */
   origin: "displayed" | "selected";
+  /** Exemplaires à retirer par ligne (clé de ligne) ; une ligne absente : tous. */
+  counts?: ReadonlyMap<string, number>;
   /** Rangement filtré : seule son entrée est retirée de chaque ligne. */
   focus: LocalInventory | undefined;
   inventories: readonly LocalInventory[];
@@ -135,7 +126,6 @@ export function StockBulkRemove({
     [plans],
   );
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set(removableKeys));
-  const [counts, setCounts] = useState<ReadonlyMap<string, number>>(() => new Map());
   const [confirming, setConfirming] = useState(false);
   const totals = selectionTotals(plans, selected, counts);
   const keptCount = plans.length - removableKeys.length;
@@ -148,10 +138,6 @@ export function StockBulkRemove({
       else next.add(key);
       return next;
     });
-  };
-  const changeCount = (key: string, next: number) => {
-    setConfirming(false);
-    setCounts((current) => new Map(current).set(key, next));
   };
   const selectAll = (all: boolean) => {
     setConfirming(false);
@@ -228,7 +214,6 @@ export function StockBulkRemove({
               checked={selected.has(plan.line.key)}
               onToggle={() => toggle(plan.line.key)}
               count={copiesToRemove(plan, counts)}
-              onCount={(next) => changeCount(plan.line.key, next)}
               inventories={inventories}
             />
           ))}
