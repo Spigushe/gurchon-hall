@@ -2923,20 +2923,6 @@ fieldset:disabled .chip {
     flex: none;
   }
 
-  .stock-header__language select {
-    min-height: 44px;
-    padding: 0 14px;
-    border: 1px solid var(--color-divider);
-    border-radius: var(--radius-md);
-    background: var(--color-bg);
-    color: var(--color-text);
-    font-size: 14px;
-  }
-
-  .stock-header__language select:focus-visible {
-    border-color: var(--color-accent);
-    outline: none;
-  }
 
   .tab-option__count {
     color: inherit;
@@ -8087,8 +8073,196 @@ h4.release-notes__heading {
   flex: 1 1 100%;
 }
 
+/* Repère des trois temps : Choisir, Vérifier, Confirmer. */
+.bulk-steps {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--color-neutral-500);
+}
+
+.bulk-steps__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bulk-steps__step + .bulk-steps__step::before {
+  content: "";
+  width: 16px;
+  height: 1px;
+  background: var(--color-divider);
+}
+
+.bulk-steps__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--color-divider);
+  border-radius: 999px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bulk-steps__step[data-state="done"] {
+  color: var(--color-neutral-300);
+}
+
+.bulk-steps__step[data-state="current"] {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.bulk-steps__step[data-state="current"] .bulk-steps__number {
+  border-color: var(--color-accent);
+  color: var(--color-accent-300);
+}
+
+/* Pied de la feuille, collé en bas : l'action reste à portée quelle que soit la longueur
+   de la liste, et la confirmation prend sa place. */
 .stock-bulk__footer {
-  padding-bottom: 8px;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: auto calc(-1 * var(--page-padding)) -48px;
+  padding: 14px var(--page-padding) 16px;
+  border-top: 1px solid var(--color-divider);
+  background: var(--color-bg);
+}
+
+.stock-bulk__submit {
+  width: 100%;
+  gap: 8px;
+}
+
+.stock-bulk__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stock-bulk__warning {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-text);
+}
+
+.stock-bulk__buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stock-bulk__buttons .btn,
+.stock-bulk__remove {
+  gap: 8px;
+}
+
+.stock-bulk__open .btn-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stock-bulk__count {
+  margin-right: auto;
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+/* Mobile : en mode « Sélectionner », la barre d'actions descend en bas de l'écran, à la place
+   des pilules « Ajouter une carte » (masquées), et la liste garde de la marge pour son dernier
+   élément. */
+@media (max-width: 1023.98px) {
+  .stock-bulk__open--selecting {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(var(--tabbar-height) + 12px);
+    z-index: 45;
+    max-width: calc(var(--page-max-width) - 2 * var(--page-padding));
+    margin: 0 auto;
+    padding: 10px 12px;
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-lg);
+    gap: 8px 12px;
+  }
+
+  .stock-bulk__open--selecting {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .stock-bulk__open--selecting .stock-bulk__count {
+    grid-column: 1;
+  }
+
+  .stock-bulk__open--selecting [data-testid="stock-select-all"] {
+    grid-column: 2;
+    min-height: 44px;
+  }
+
+  .stock-bulk__open--selecting .stock-bulk__remove {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .stock-bulk__open--selecting .btn {
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+
+  .stock-bulk__open--selecting [data-testid="stock-select-stop"] {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  /* Une feuille ouverte (celle de la suppression) passe devant : la barre s'efface, comme les pilules. */
+  body:has(.sheet) .stock-bulk__open--selecting {
+    display: none;
+  }
+
+  .page--stock:has(.stock-bulk__open--selecting) .floating-actions {
+    display: none;
+  }
+
+  .page--stock:has(.stock-bulk__open--selecting) {
+    padding-bottom: 180px;
+  }
+
+  /* Le pas « à supprimer » passe sous le nom, aligné sur lui, au lieu d'écraser la ligne. */
+  .row--interactive > .stock-remove-count:not(.stock-remove-count--compact) {
+    order: 2;
+    flex: 1 0 calc(100% - 40px);
+    margin-left: 40px;
+  }
+}
+
+/* Bureau : la barre reste au-dessus du tableau et le suit au défilement. */
+@media (min-width: 1024px) {
+  .stock-bulk__open--selecting {
+    position: sticky;
+    top: var(--topbar-height);
+    z-index: 5;
+    padding: 10px 0;
+    background: var(--color-bg);
+    gap: 12px 16px;
+  }
+
+  .stock-bulk__footer {
+    margin: auto -32px -28px;
+    padding: 16px 32px 20px;
+    background: var(--color-surface);
+  }
 }
 
 .share-preview {
@@ -9166,14 +9340,55 @@ button.revision-search__result:focus-visible {
   color: var(--color-text);
 }
 
-.filter-row--type .stock-type-filter {
-  flex: 1;
+/* Type et langue en pilules : même forme au mobile (ligne à part, défilante) et au bureau
+   (dans la rangée des onglets). Un filtre posé passe à l'accent. */
+.filter-pills {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.filter-row--type select {
-  width: 100%;
+.filter-pill {
+  appearance: none;
   min-height: 44px;
-  padding-left: 0;
+  max-width: 220px;
+  padding: 0 34px 0 16px;
+  border: 1px solid var(--color-divider);
+  border-radius: 999px;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23b2b6ca' stroke-width='1.4'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: border-color 140ms ease-out, background-color 140ms ease-out;
+}
+
+.filter-pill:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-text) 7%, transparent);
+}
+
+.filter-pill[data-active="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-accent-300);
+}
+
+.filter-pill:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.filter-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.filter-pill option {
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 /* Feuille « Rangements ». */
@@ -9350,15 +9565,6 @@ button.revision-search__result:focus-visible {
     display: block;
   }
 
-  .stock-type-filter select {
-    min-height: 44px;
-    padding: 0 14px;
-    border: 1px solid var(--color-divider);
-    border-radius: var(--radius-md);
-    background: var(--color-bg);
-    color: var(--color-text);
-    font-size: 14px;
-  }
 
   .inventory-row__name {
     font-size: 15px;

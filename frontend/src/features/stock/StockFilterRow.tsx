@@ -35,7 +35,8 @@ function TypeFilter({
       </label>
       <select
         id={id}
-        className="underline-field"
+        className="filter-pill"
+        data-active={value !== "" || undefined}
         value={value}
         disabled={!enabled}
         title={enabled ? undefined : "Types disponibles quand le catalogue est chargé"}
@@ -53,17 +54,24 @@ function TypeFilter({
   );
 }
 
-/** Langue au bureau, dans la rangée des filtres (au mobile elle est dans la feuille). */
-function DesktopLanguage({
+/** Langue en pilule, dans la rangée des filtres (au mobile, aussi dans la feuille des filtres). */
+function LanguageFilter({
   value,
   languages,
   onChange,
+  desktop,
 }: {
   value: string;
   languages: LanguageOption[];
   onChange: (code: string) => void;
+  /** Au bureau dans la rangée des onglets, au mobile sur la ligne des pilules. */
+  desktop: boolean;
 }) {
   const id = useId();
+  // Littéraux en objet : le recensement des `data-testid` les voit (scripts/testid-census.mjs).
+  const testIdProps = desktop
+    ? { "data-testid": "stock-language-select-desktop" }
+    : { "data-testid": "stock-language-pill" };
   return (
     <div className="stock-header__language">
       <label className="sr-only" htmlFor={id}>
@@ -71,10 +79,11 @@ function DesktopLanguage({
       </label>
       <select
         id={id}
-        className="underline-field"
+        className="filter-pill"
+        data-active={value !== "" || undefined}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        data-testid="stock-language-select-desktop"
+        {...testIdProps}
       >
         <option value="">Langue : toutes</option>
         {languages.map((language) => (
@@ -135,8 +144,8 @@ function FiltersButton({ isDesktop, onOpen }: { isDesktop: boolean; onOpen: () =
 
 /**
  * Rangée des filtres de la Collection : onglets de catégorie avec leurs
- * compteurs, type de carte (à côté de l'onglet au bureau, sur sa propre ligne au
- * mobile, masqué sur l'onglet Crypte), langue au bureau, et les deux boutons
+ * compteurs, type de carte et langue en pilules (à côté des onglets au bureau, sur
+ * leur propre ligne au mobile ; le type est masqué sur l'onglet Crypte), et les deux boutons
  * « Rangements » et « Filtrer ». Les compteurs reprennent les prédicats de la
  * liste (handoff « d02 », étendus au mobile au Lot 5c étape 3) : présentation
  * seule, ni état ni requête nouveaux.
@@ -167,6 +176,9 @@ export function StockFilterRow({
       onChange={filters.setTypeFilter}
     />
   );
+  const languageFilter = (desktop: boolean) => (
+    <LanguageFilter value={filters.languageCode} languages={languages} onChange={filters.setLanguageCode} desktop={desktop} />
+  );
   return (
     <>
       <div className="filter-row">
@@ -194,13 +206,16 @@ export function StockFilterRow({
           ))}
         </fieldset>
         {isDesktop && typeFilter}
-        {isDesktop && (
-          <DesktopLanguage value={filters.languageCode} languages={languages} onChange={filters.setLanguageCode} />
-        )}
+        {isDesktop && languageFilter(true)}
         <InventoriesButton isDesktop={isDesktop} onOpen={onOpenInventories} />
         <FiltersButton isDesktop={isDesktop} onOpen={onOpenFilters} />
       </div>
-      {!isDesktop && typeFilter && <div className="filter-row filter-row--type">{typeFilter}</div>}
+      {!isDesktop && (
+        <div className="filter-pills" role="group" aria-label="Type et langue">
+          {typeFilter}
+          {languageFilter(false)}
+        </div>
+      )}
     </>
   );
 }

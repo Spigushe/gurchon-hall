@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import { DatabaseIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { CheckSquareIcon, DatabaseIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import type { StockInventoryParam, StockIntent } from "../../app/routes";
 import { Kbd } from "../../components/Kbd";
 import { Pill } from "../../components/Pill";
@@ -330,8 +330,8 @@ function BulkBar({
 }) {
   if (bulk.selecting) {
     return (
-      <div className="stock-bulk__open" role="toolbar" aria-label="Sélection" data-testid="stock-select-bar">
-        <span className="hint" data-testid="stock-select-count">
+      <div className="stock-bulk__open stock-bulk__open--selecting" role="toolbar" aria-label="Sélection" data-testid="stock-select-bar">
+        <span className="stock-bulk__count" data-testid="stock-select-count">
           {bulk.count === 0 ? "Aucune ligne sélectionnée" : `${plural(bulk.count, "ligne")} sélectionnée${bulk.count > 1 ? "s" : ""}`}
         </span>
         {rows !== undefined && rows.length > 0 && (
@@ -339,18 +339,18 @@ function BulkBar({
             Tout sélectionner
           </button>
         )}
+        <button type="button" className="btn btn-secondary" data-testid="stock-select-stop" onClick={bulk.stop}>
+          Annuler
+        </button>
         <button
           type="button"
-          className="btn-danger-text"
+          className="btn btn-primary stock-bulk__remove"
           data-testid="stock-select-remove"
           disabled={bulk.count === 0}
           onClick={bulk.openSelected}
         >
           <TrashIcon size={16} aria-hidden="true" />
           Supprimer la sélection…
-        </button>
-        <button type="button" className="btn-text" data-testid="stock-select-stop" onClick={bulk.stop}>
-          Annuler
         </button>
       </div>
     );
@@ -359,6 +359,7 @@ function BulkBar({
   return (
     <div className="stock-bulk__open">
       <button type="button" className="btn-text" data-testid="stock-select-start" onClick={bulk.start}>
+        <CheckSquareIcon size={16} aria-hidden="true" />
         Sélectionner
       </button>
       {filtered && (

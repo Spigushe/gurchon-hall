@@ -1,3 +1,4 @@
+import { TrashIcon } from "@phosphor-icons/react";
 import { useId, useMemo, useRef, useState } from "react";
 import { BackRow, Sheet, SheetHeader } from "../../components/Sheet";
 import { useGuardedAction } from "../../components/useGuardedAction";
@@ -20,6 +21,31 @@ import { useCardSetOptions } from "./useCardSetOptions";
 
 const NO_COUNTS: ReadonlyMap<string, number> = new Map();
 const NO_DECK_NAMES: ReadonlyMap<string, string> = new Map();
+
+const STEPS = ["Choisir", "Vérifier", "Confirmer"] as const;
+
+/**
+ * Les trois temps de la suppression groupée : choisir les lignes (la liste, ou les
+ * filtres), vérifier ce qui part (cette feuille), confirmer. Repère seul : aucun
+ * clic, l'étape courante porte `aria-current="step"`.
+ */
+function BulkSteps({ current }: { current: 1 | 2 }) {
+  return (
+    <ol className="bulk-steps" aria-label="Étapes de la suppression" data-testid="stock-bulk-steps">
+      {STEPS.map((label, index) => {
+        const state = index < current ? "done" : index === current ? "current" : "todo";
+        return (
+          <li key={label} className="bulk-steps__step" data-state={state} aria-current={state === "current" ? "step" : undefined}>
+            <span className="bulk-steps__number" aria-hidden="true">
+              {index + 1}
+            </span>
+            {label}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 /** « 3 lignes (12 exemplaires) ». */
 const totalsLabel = (lines: number, copies: number) =>
@@ -166,6 +192,7 @@ export function StockBulkRemove({
           </h2>
         </>
       )}
+      <BulkSteps current={confirming ? 2 : 1} />
       <p className="page-meta">{intro}</p>
 
       <div className="share-section">
@@ -223,40 +250,44 @@ export function StockBulkRemove({
         </p>
       )}
 
-      <div className="share-purge stock-bulk__footer">
+      <div className="stock-bulk__footer">
         {confirming ? (
-          <div className="confirm-row" role="group" aria-label="Confirmer la suppression">
-            <span className="hint" data-testid="stock-bulk-warning">
+          <div className="stock-bulk__confirm" role="group" aria-label="Confirmer la suppression">
+            <p className="stock-bulk__warning" data-testid="stock-bulk-warning">
               Retirer {totalsLabel(totals.lines, totals.copies)} de la collection ? Ce ne sera pas rétabli.
-            </span>
-            <button
-              type="button"
-              className="chip-action chip-action--accent"
-              disabled={action.pending}
-              data-testid="stock-bulk-confirm"
-              onClick={() => void remove()}
-            >
-              Retirer
-            </button>
-            <button
-              type="button"
-              className="chip-action chip-action--neutral"
-              disabled={action.pending}
-              data-testid="stock-bulk-cancel"
-              onClick={() => setConfirming(false)}
-            >
-              Garder
-            </button>
+            </p>
+            <div className="stock-bulk__buttons">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={action.pending}
+                data-testid="stock-bulk-cancel"
+                onClick={() => setConfirming(false)}
+              >
+                Garder
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={action.pending}
+                data-testid="stock-bulk-confirm"
+                onClick={() => void remove()}
+              >
+                <TrashIcon size={16} aria-hidden="true" />
+                Retirer
+              </button>
+            </div>
           </div>
         ) : (
           <button
             type="button"
-            className="btn-danger-text"
+            className="btn btn-primary stock-bulk__submit"
             disabled={totals.lines === 0 || action.pending}
             data-testid="stock-bulk-submit"
             onClick={() => setConfirming(true)}
           >
-            {totals.lines === 0 ? "Retirer la sélection" : `Retirer ${totalsLabel(totals.lines, totals.copies)}`}
+            <TrashIcon size={16} aria-hidden="true" />
+            {totals.lines === 0 ? "Retirer la sélection" : `Retirer ${totalsLabel(totals.lines, totals.copies)}…`}
           </button>
         )}
       </div>
