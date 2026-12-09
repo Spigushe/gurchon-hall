@@ -181,7 +181,7 @@ dans la mauvaise langue ne se retirait que ligne par ligne.
   ou le rangement filtré ; il n'est proposé que sous l'un d'eux, pour qu'un seul
   geste ne puisse pas vider toute la collection.
 - **Combien retirer se choisit dans la ligne** : en mode « Sélectionner », une
-  ligne cochée qui compte plus d'un exemplaire montre « − 1/3 + supprimé » (de 1
+  ligne cochée qui a au moins un exemplaire montre « − 1/3 + à supprimer » (de 1
   à tout, tous par défaut), à la place de son pas d'exemplaires au mobile, dans
   la colonne « Ex. », élargie le temps de la sélection, au bureau ; décochée,
   elle repart sur « tous ». Depuis les lignes

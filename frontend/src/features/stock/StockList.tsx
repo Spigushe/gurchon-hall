@@ -51,8 +51,8 @@ const removableMax = (line: LocalStockLine, scope: WriteScope): number =>
   removedCopies(planLine(line, scope.focused ? scope.inventory?.key : undefined));
 
 /**
- * Pas « à retirer » d'une ligne cochée qui compte plus d'un exemplaire : de 1 à
- * tout ce que la suppression peut retirer, tous au départ : « − 1/3 + supprimé ».
+ * Pas « à retirer » d'une ligne cochée qui a au moins un exemplaire : de 1 à
+ * tout ce que la suppression peut retirer, tous au départ : « − 1/3 + à supprimer ».
  * Au bureau, il tient dans la colonne « Ex. » (`compact`) ; au mobile, il prend
  * la place du pas des exemplaires.
  */
@@ -70,7 +70,7 @@ function RemoveStepper({
   compact?: boolean;
 }) {
   const max = removableMax(line, scope);
-  if (!selection.has(line.key) || max <= 1) return null;
+  if (!selection.has(line.key) || max < 1) return null;
   const value = Math.min(max, Math.max(1, selection.count(line.key) ?? max));
   return (
     <div
@@ -104,7 +104,7 @@ function RemoveStepper({
       >
         +
       </button>
-      <span className="hint stock-remove-count__label">{value > 1 ? "supprimés" : "supprimé"}</span>
+      <span className="hint stock-remove-count__label">à supprimer</span>
     </div>
   );
 }
@@ -626,7 +626,7 @@ function StockTable({
                   }
                 }}
               >
-                {selection && selection.has(rowKey) && removableMax(line, scope) > 1 ? (
+                {selection && selection.has(rowKey) && removableMax(line, scope) > 0 ? (
                   <RemoveStepper line={line} who={who} scope={scope} selection={selection} compact />
                 ) : isEditing ? (
                   <input

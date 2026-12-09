@@ -2947,7 +2947,7 @@ fieldset:disabled .chip {
 
   /* Sélection : la colonne « Ex. » s'élargit pour le pas « à retirer » compact. */
   .stock-table--selecting .stock-table__row {
-    grid-template-columns: 2.1fr 110px 1.3fr 96px 72px 184px 120px 64px 1.5fr 32px;
+    grid-template-columns: 2.1fr 110px 1.3fr 96px 72px 196px 120px 64px 1.5fr 32px;
   }
 
   .stock-table__row--head {

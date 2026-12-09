@@ -117,13 +117,20 @@ describe("collection : sélectionner des lignes à supprimer", () => {
     expect(screen.getByTestId("stock-select-count")).toHaveTextContent("2 lignes sélectionnées");
     expect(entryOf(1, "FR")).toHaveAttribute("data-selected", "true");
 
-    // Le pas « à retirer » est dans la ligne, seulement cochée et à plus d'un exemplaire.
+    // Le pas « à supprimer » est dans la ligne cochée ; une ligne non cochée garde son nombre.
     expect(within(entryOf(1, "EN")).queryByTestId("stock-entry-remove-count")).not.toBeInTheDocument();
+    expect(within(entryOf(1, "EN")).getByTestId("stock-entry-quantity")).toHaveTextContent("1");
+    // Un seul exemplaire : le pas s'affiche aussi, bloqué sur 1/1.
+    fireEvent.click(within(entryOf(1, "EN")).getByTestId("stock-entry-select"));
+    const single = within(entryOf(1, "EN")).getByTestId("stock-entry-remove-count");
+    expect(single).toHaveTextContent("1/1+à supprimer");
+    expect(within(single).getAllByRole("button").every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
+    fireEvent.click(within(entryOf(1, "EN")).getByTestId("stock-entry-select"));
     const elanCount = within(entryOf(1, "FR")).getByTestId("stock-entry-remove-count");
     expect(within(elanCount).getByTestId("stock-entry-remove-value")).toHaveTextContent("4");
     // Au bureau, dans la colonne « Ex. », en version compacte.
     expect(within(entryOf(1, "FR")).getByTestId("stock-entry-quantity-cell")).toContainElement(elanCount);
-    expect(elanCount).toHaveTextContent("4/4+supprimés");
+    expect(elanCount).toHaveTextContent("4/4+à supprimer");
     expect(within(entryOf(1, "FR")).queryByTestId("stock-entry-quantity")).not.toBeInTheDocument();
     // Élan vital FR : 4 exemplaires, on n'en retire que 3.
     fireEvent.click(within(elanCount).getByRole("button", { name: "Retirer un exemplaire de moins de Élan vital (FR)" }));
@@ -198,8 +205,7 @@ describe("collection : sélectionner des lignes à supprimer", () => {
     fireEvent.click(within(count).getByRole("button", { name: "Retirer un exemplaire de moins de Élan vital (FR)" }));
     fireEvent.click(within(count).getByRole("button", { name: "Retirer un exemplaire de moins de Élan vital (FR)" }));
     expect(within(count).getByTestId("stock-entry-remove-value")).toHaveTextContent("1");
-    expect(count).toHaveTextContent("1/3+supprimé");
-    expect(count).not.toHaveTextContent("supprimés");
+    expect(count).toHaveTextContent("1/3+à supprimer");
     expect(within(count).getByRole("button", { name: "Retirer un exemplaire de moins de Élan vital (FR)" })).toBeDisabled();
 
     fireEvent.click(within(entry).getByTestId("stock-entry-select"));

@@ -462,7 +462,7 @@ changeant ; les lots suivants donnent des v2.x.
     **v2.1.0, hors lot**, *prévue (V12, 2026-12-09)* : suppression groupée dans
     la Collection, sur un retour d'usage (un précon versé dans la mauvaise
     langue ne se retirait que ligne par ligne). Mode « Sélectionner » avec un
-    pas « − 1/3 + supprimé » par ligne, et « Supprimer les N lignes affichées »
+    pas « − 1/3 + à supprimer » par ligne, et « Supprimer les N lignes affichées »
     sous un filtre, une recherche ou un rangement ; hors ligne, sans type
     `/sync` nouveau (`docs/lots/hors-lot/decisions.md`).
 
