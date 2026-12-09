@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiClientContext } from "../../../../src/app/apiClientContext";
 import { PublicDecklistPage } from "../../../../src/features/share/PublicDecklistPage";
@@ -118,7 +118,8 @@ describe("page publique : liste", () => {
   it("pose le titre du document et noindex, puis les retire", async () => {
     const { view } = renderPage(LIVE);
     await screen.findByTestId("public-list-name");
-    expect(document.title).toBe("Banu Princes");
+    // Le titre vient d'un effet : il peut suivre de peu l'apparition du nom.
+    await waitFor(() => expect(document.title).toBe("Banu Princes"));
     expect(document.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("noindex");
     view.unmount();
     expect(document.title).toBe("avant");
@@ -200,6 +201,6 @@ describe("page publique : états d'erreur", () => {
     renderPage(undefined, 404);
     await screen.findByTestId("public-list-not-found");
     expect(screen.getByTestId("public-list-app-link").getAttribute("href")).toBe("/");
-    expect(document.title).toBe("Liste introuvable.");
+    await waitFor(() => expect(document.title).toBe("Liste introuvable."));
   });
 });
