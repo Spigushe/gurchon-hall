@@ -437,7 +437,9 @@ describe("figer sur la liste actuelle", () => {
     );
     expect(within(dialog).getByTestId("game-freeze-confirm")).toHaveTextContent("Figer la partie");
 
-    // Le focus est sur le titre : Entrée confirme.
+    // Le focus est sur le titre : Entrée confirme. La feuille le pose dans un effet :
+    // on l'attend, sans quoi un runner lent envoie la touche au `body` (CI du 2026-12-09).
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Enter" });
     await waitFor(() => expect(screen.queryByTestId("game-freeze-dialog")).not.toBeInTheDocument());
     const [op] = (await app.runtime.outbox.list()).map((entry) => entry.operation);
