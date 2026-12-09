@@ -47,6 +47,18 @@ registerServiceWorker(
   () => fetchReleaseNotes({ appVersion: __APP_VERSION__ }),
 );
 
+// Popup « nouvelle version » en développement, sans service worker :
+// `scripts/run.ps1 dev -UpdateNote` (`src/dev/updateNotesFixture.ts`). Hors
+// build : `import.meta.env.DEV` est faux en production, le bloc disparaît.
+if (import.meta.env.DEV && import.meta.env.VITE_UPDATE_NOTES_FIXTURE === "1") {
+  void import("./dev/updateNotesFixture").then(({ offerUpdateNotesFixture }) =>
+    offerUpdateNotesFixture({
+      store: appUpdateStore,
+      loadNotes: () => fetchReleaseNotes({ appVersion: __APP_VERSION__ }),
+    }),
+  );
+}
+
 // Polices d'icônes chargées d'emblée, pour qu'un écran à icônes ouvert pour
 // la première fois hors ligne les ait même sans service worker (`http://` sur
 // le réseau local) ; cf. `src/components/glyphs/preloadGlyphFonts.ts`.

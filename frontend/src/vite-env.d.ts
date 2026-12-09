@@ -8,6 +8,8 @@ interface ImportMetaEnv {
    * cf. `scripts/dev.ps1` / `scripts/dev.sh`).
    */
   readonly VITE_API_BASE_URL?: string;
+  /** `1` : popup « nouvelle version » factice en développement (`src/dev/updateNotesFixture.ts`). */
+  readonly VITE_UPDATE_NOTES_FIXTURE?: string;
 }
 
 interface ImportMeta {

@@ -12,7 +12,9 @@ Usage :
   scripts\run.ps1 test [-SkipFrontendE2e]
   scripts\run.ps1 crap        (tests unitaires sous couverture + score CRAP, docs/reference/qa-crap.md)
   scripts\run.ps1 build
-  scripts\run.ps1 dev [-BackendPort <int>] [-FrontendPort <int>]
+  scripts\run.ps1 dev [-UpdateNote] [-BackendPort <int>] [-FrontendPort <int>]
+                (-UpdateNote, ou --update-note : popup "nouvelle version" factice avec
+                 les notes de frontend/dev/release-notes.fixture.json)
   scripts\run.ps1 preview [-SkipBuild] [-BackendPort <int>] [-PreviewPort <int>]
                 (build, puis back + `vite preview`, service worker compris : test sur telephone)
 #>
@@ -27,11 +29,19 @@ param(
     # `preview` : servir le build existant sans le refaire.
     [switch]$SkipBuild,
 
+    # `dev` : popup "nouvelle version" factice, avec les notes de la fixture
+    # (frontend/dev/release-notes.fixture.json, src/dev/updateNotesFixture.ts).
+    [switch]$UpdateNote,
+
     [int]$BackendPort = 8000,
     [int]$FrontendPort = 5173,
     # Port de `npm run preview` (build servi avec son service worker, celui qu'on
     # teste sur telephone) : autorise en CORS par `dev` comme par `preview`.
-    [int]$PreviewPort = 4173
+    [int]$PreviewPort = 4173,
+
+    # Accepte aussi l'ecriture `--update-note`, celle de run.sh.
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]]$ExtraArgs
 )
 
 $ErrorActionPreference = "Stop"
@@ -39,6 +49,31 @@ $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $backendDir = Join-Path $repoRoot "backend"
 $frontendDir = Join-Path $repoRoot "frontend"
+
+foreach ($extra in $ExtraArgs) {
+    if ($extra -eq "--update-note") { $UpdateNote = $true }
+    else { throw "Option inconnue : $extra" }
+}
+if ($UpdateNote -and $Command -ne "dev") {
+    throw "-UpdateNote ne vaut que pour 'dev' (le serveur de dev n'a pas de service worker : la popup y est factice)."
+}
+
+# Copie de la fixture des notes de release (dev -UpdateNote) : Vite la sert a
+# /release-notes.json. Ignoree par git, retiree des qu'on ne la demande plus, pour
+# qu'elle ne finisse jamais dans un build (en production, le playbook ecrit les
+# vraies notes au meme endroit, ops/roles/react_frontend).
+$publicReleaseNotes = Join-Path $frontendDir "public\release-notes.json"
+
+function Set-UpdateNotesFixture {
+    param([bool]$Enabled)
+    if ($Enabled) {
+        Copy-Item (Join-Path $frontendDir "dev\release-notes.fixture.json") $publicReleaseNotes -Force
+        Write-Host "Fixture des notes copiee dans frontend/public/release-notes.json." -ForegroundColor DarkGray
+    } elseif (Test-Path $publicReleaseNotes) {
+        Remove-Item $publicReleaseNotes -Force
+        Write-Host "frontend/public/release-notes.json retire (copie de la fixture)." -ForegroundColor DarkGray
+    }
+}
 
 function Invoke-Step {
     param([string]$Description, [scriptblock]$Action)
@@ -191,6 +226,7 @@ function Invoke-BuildCommand {
         try { & $backendPython -c "import app; print(f'app importe OK, version {app.__version__}')" } finally { Pop-Location }
     }
 
+    Set-UpdateNotesFixture $false
     Invoke-Step "Frontend : build (npm run build)" {
         Push-Location $frontendDir
         try { npm run build } finally { Pop-Location }
@@ -229,6 +265,8 @@ function Start-Servers {
     if (-not (Test-Path (Join-Path $frontendDir "node_modules"))) {
         throw "node_modules introuvable dans frontend/ (lancer scripts\run.ps1 install d'abord)"
     }
+
+    Set-UpdateNotesFixture ($Mode -eq "dev" -and $UpdateNote)
 
     $lanIp = Get-LanIp
     if (-not $lanIp) {
@@ -292,6 +330,10 @@ function Start-Servers {
         $frontLabel = "Frontend (Vite)   "
         $frontPort = $FrontendPort
         $frontCommand = "npm run dev -- --host 0.0.0.0 --port $FrontendPort"
+        if ($UpdateNote) {
+            # Pose dans la seule fenetre du front : la session courante n'en garde rien.
+            $frontCommand = "`$env:VITE_UPDATE_NOTES_FIXTURE = '1'; $frontCommand"
+        }
     }
 
     Write-Host ""
@@ -304,6 +346,10 @@ function Start-Servers {
         Write-Host "                     http://${lanIp}:${frontPort}  (reseau Wifi, ex. telephone)" -ForegroundColor Green
     }
     Write-Host "CORS               : $($env:BACKEND_CORS_ORIGINS)" -ForegroundColor DarkGray
+    if ($Mode -eq "dev" -and $UpdateNote) {
+        Write-Host "Popup de mise a jour : factice, une fois connecte (notes : frontend/dev/release-notes.fixture.json)." -ForegroundColor Magenta
+        Write-Host "                       'Mettre a jour' recharge l'onglet sans popup ; un nouvel onglet la rouvre." -ForegroundColor Magenta
+    }
     Write-Host ""
     Write-Host "Deux fenetres vont s'ouvrir. Fermez-les (ou Ctrl+C dedans) pour arreter." -ForegroundColor Yellow
     Write-Host ""

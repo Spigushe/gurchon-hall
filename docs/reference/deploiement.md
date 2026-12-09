@@ -101,6 +101,15 @@ Conséquences :
 - des notes qui décrivent la version qui tourne déjà (retour arrière) sont
   ignorées.
 
+Pour relire la popup en local : `scripts/run.ps1 dev -UpdateNote` (ou
+`scripts/run.sh dev --update-note`). Le serveur de dev n'a pas de service worker :
+le script copie `frontend/dev/release-notes.fixture.json` dans
+`frontend/public/release-notes.json` et l'application offre une version factice une
+fois connecté (`frontend/src/dev/updateNotesFixture.ts`). « Mettre à jour » recharge
+l'onglet sans popup ; un nouvel onglet la rouvre. Pour l'état « en attente »,
+couper le réseau dans DevTools, faire une saisie, puis ouvrir un nouvel onglet.
+Sans l'option, et avant tout build, le script retire la copie.
+
 ## Commandes
 
 Toujours depuis `ops/`, dans WSL :

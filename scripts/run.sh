@@ -11,7 +11,10 @@
 #   scripts/run.sh test [--skip-frontend-e2e]
 #   scripts/run.sh crap           (tests unitaires sous couverture + score CRAP, docs/reference/qa-crap.md)
 #   scripts/run.sh build
-#   scripts/run.sh dev            (BACKEND_PORT / FRONTEND_PORT / PREVIEW_PORT en env pour changer les ports)
+#   scripts/run.sh dev [--update-note]
+#                                 (BACKEND_PORT / FRONTEND_PORT / PREVIEW_PORT en env pour changer les ports ;
+#                                  --update-note : popup "nouvelle version" factice avec les notes de
+#                                  frontend/dev/release-notes.fixture.json)
 #   scripts/run.sh preview [--skip-build]
 #                                 (build, puis back + `vite preview`, service worker compris : test sur telephone)
 
@@ -31,6 +34,22 @@ subcommand="${1:-}"
 shift
 
 step() { echo ""; echo "== $1 =="; }
+
+# Copie de la fixture des notes de release (dev --update-note) : Vite la sert a
+# /release-notes.json. Ignoree par git, retiree des qu'on ne la demande plus, pour
+# qu'elle ne finisse jamais dans un build (en production, le playbook ecrit les
+# vraies notes au meme endroit, ops/roles/react_frontend).
+public_release_notes="$frontend_dir/public/release-notes.json"
+
+set_update_notes_fixture() {
+    if [ "$1" -eq 1 ]; then
+        cp "$frontend_dir/dev/release-notes.fixture.json" "$public_release_notes"
+        echo "Fixture des notes copiee dans frontend/public/release-notes.json."
+    elif [ -f "$public_release_notes" ]; then
+        rm -f "$public_release_notes"
+        echo "frontend/public/release-notes.json retire (copie de la fixture)."
+    fi
+}
 
 has_npm_script() {
     node -p "!!((require('$frontend_dir/package.json').scripts)||{})['$1']" 2>/dev/null
@@ -162,6 +181,7 @@ cmd_build() {
     step "Backend : verification de l'import (sanity check)"
     (cd "$backend_dir" && "$venv_python" -c "import app; print(f'app importe OK, version {app.__version__}')")
 
+    set_update_notes_fixture 0
     step "Frontend : build (npm run build)"
     (cd "$frontend_dir" && npm run build)
 
@@ -177,14 +197,19 @@ cmd_build() {
 serve() {
     local mode="$1"
     shift
-    local skip_build=0
+    local skip_build=0 update_note=0
     while [ $# -gt 0 ]; do
         case "$1" in
             --skip-build) skip_build=1 ;;
+            --update-note) update_note=1 ;;
             *) echo "Option inconnue : $1" >&2; exit 1 ;;
         esac
         shift
     done
+    if [ "$update_note" -eq 1 ] && [ "$mode" != "dev" ]; then
+        echo "--update-note ne vaut que pour 'dev' (le serveur de dev n'a pas de service worker : la popup y est factice)." >&2
+        exit 1
+    fi
 
     local venv_python
     venv_python="$(resolve_venv_python)"
@@ -202,6 +227,8 @@ serve() {
     # Port de `npm run preview` (build servi avec son service worker, celui qu'on
     # teste sur telephone) : autorise en CORS par `dev` comme par `preview`.
     local preview_port="${PREVIEW_PORT:-4173}"
+
+    set_update_notes_fixture "$update_note"
 
     local lan_ip=""
     if command -v hostname >/dev/null 2>&1 && hostname -I >/dev/null 2>&1; then
@@ -262,6 +289,9 @@ serve() {
         front_label="Frontend (Vite)   "
         front_port="$frontend_port"
         front_cmd=(npm run dev -- --host 0.0.0.0 --port "$frontend_port")
+        if [ "$update_note" -eq 1 ]; then
+            front_cmd=(env VITE_UPDATE_NOTES_FIXTURE=1 "${front_cmd[@]}")
+        fi
     fi
 
     echo ""
@@ -270,6 +300,10 @@ serve() {
     echo "${front_label} : http://localhost:${front_port}"
     [ -n "$lan_ip" ] && echo "                     http://${lan_ip}:${front_port}  (reseau Wifi, ex. telephone)"
     echo "CORS               : ${BACKEND_CORS_ORIGINS}"
+    if [ "$update_note" -eq 1 ]; then
+        echo "Popup de mise a jour : factice, une fois connecte (notes : frontend/dev/release-notes.fixture.json)."
+        echo "                       'Mettre a jour' recharge l'onglet sans popup ; un nouvel onglet la rouvre."
+    fi
     echo ""
     echo "Ctrl+C arrete les deux serveurs."
     echo ""
