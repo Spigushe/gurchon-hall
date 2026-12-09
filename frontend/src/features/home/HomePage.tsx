@@ -284,7 +284,7 @@ export function HomePage() {
         <div className="home-main">
           <div>
             <p className="kicker">Gurchon Hall</p>
-            <h2 className="page-title">Atelier</h2>
+            <h2 className="page-title">Accueil</h2>
             <p className="page-meta">{TODAY.charAt(0).toUpperCase() + TODAY.slice(1)}</p>
           </div>
 

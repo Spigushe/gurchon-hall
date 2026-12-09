@@ -136,7 +136,7 @@ describe("légende des raccourcis (P8)", () => {
     expect(within(screen.getByTestId("shortcuts-legend-screen")).getByText("Decks")).toBeInTheDocument();
     expect(legendRows("shortcuts-legend-screen")).toEqual(["Nouveau deckN", "Ouvrir le deck sélectionné↵"]);
     expect(legendRows("shortcuts-legend-global")).toEqual([
-      "AtelierG A",
+      "AccueilG A",
       "CollectionG C",
       "DecksG D",
       "PartiesG P",

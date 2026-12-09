@@ -173,7 +173,7 @@ describe("navigation des parties", () => {
     // Entre Decks et Chercher (tab bar), en dernier dans la barre haute depuis que
     // Synchronisation l'a quittée (Lot 12, A11).
     const tabs = Array.from(document.querySelectorAll(".tabbar__item")).map((el) => el.textContent);
-    expect(tabs).toEqual(["Atelier", "Collection", "Decks", "Parties", "Chercher"]);
+    expect(tabs).toEqual(["Accueil", "Collection", "Decks", "Parties", "Chercher"]);
     const top = Array.from(document.querySelectorAll(".topbar__tab")).map((el) => el.getAttribute("data-testid"));
     expect(top).toEqual(["topnav-home", "topnav-stock", "topnav-decks", "topnav-games"]);
 

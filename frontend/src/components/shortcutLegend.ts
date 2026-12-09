@@ -128,7 +128,7 @@ class ShortcutLegendRegistry {
 export const shortcutLegendRegistry = new ShortcutLegendRegistry();
 
 const SCREEN_TITLES: Record<Route["name"], string> = {
-  home: "Atelier",
+  home: "Accueil",
   stock: "Collection",
   decks: "Decks",
   deck: "Deck",

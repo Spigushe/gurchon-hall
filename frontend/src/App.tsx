@@ -231,7 +231,7 @@ function Page({ route }: { route: Route }) {
           <p className="not-found__body">Cette adresse ne correspond à aucun écran connu.</p>
           <p>
             <Link to={{ name: "home" }} className="btn-ghost">
-              Retour à l'atelier →
+              Retour à l'accueil →
             </Link>
           </p>
         </div>
@@ -239,7 +239,7 @@ function Page({ route }: { route: Route }) {
   }
 }
 
-/** Tab bar fixe en bas (< 1024px) : Atelier, Collection, Decks, Parties, Chercher. */
+/** Tab bar fixe en bas (< 1024px) : Accueil, Collection, Decks, Parties, Chercher. */
 function TabBar({ route }: { route: Route }) {
   const status = useSyncStatus();
   const active = navActive(route);
@@ -254,7 +254,7 @@ function TabBar({ route }: { route: Route }) {
         data-testid="nav-home"
       >
         <HouseIcon size={22} weight={active.home ? "fill" : "regular"} />
-        <span>Atelier</span>
+        <span>Accueil</span>
         {status.rejected > 0 && <span className="tabbar__badge" aria-label={rejectedLabel} />}
       </Link>
       <Link to={{ name: "stock" }} current={active.stock} className="tabbar__item" data-testid="nav-stock">
@@ -285,7 +285,7 @@ const TOP_NAV_ITEMS: Array<{
   chordKey: string;
   testId: string;
 }> = [
-  { key: "home", route: { name: "home" }, label: "Atelier", chordKey: "a", testId: "topnav-home" },
+  { key: "home", route: { name: "home" }, label: "Accueil", chordKey: "a", testId: "topnav-home" },
   { key: "stock", route: { name: "stock" }, label: "Collection", chordKey: "c", testId: "topnav-stock" },
   { key: "decks", route: { name: "decks" }, label: "Decks", chordKey: "d", testId: "topnav-decks" },
   { key: "games", route: { name: "games" }, label: "Parties", chordKey: "p", testId: "topnav-games" },

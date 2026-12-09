@@ -36,12 +36,12 @@ describe("displayToken / displayKeys", () => {
 describe("buildLegend", () => {
   it("range les raccourcis par portée, dans l'ordre des inscriptions", () => {
     const legend = buildLegend([
-      { scope: "global", entries: [{ label: "Atelier", keys: ["g", "a"] }] },
+      { scope: "global", entries: [{ label: "Accueil", keys: ["g", "a"] }] },
       { scope: "screen", entries: [{ label: "Nouveau deck", keys: ["n"] }] },
       { scope: "screen", entries: [{ label: "Ouvrir le deck sélectionné", keys: ["enter"] }] },
     ]);
     expect(legend.screen.map((line) => line.label)).toEqual(["Nouveau deck", "Ouvrir le deck sélectionné"]);
-    expect(legend.global).toEqual([{ label: "Atelier", keys: [["g", "a"]] }]);
+    expect(legend.global).toEqual([{ label: "Accueil", keys: [["g", "a"]] }]);
   });
 
   it("fusionne deux raccourcis de même libellé en une ligne à deux touches, sans doublon", () => {

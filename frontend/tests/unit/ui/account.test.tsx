@@ -382,7 +382,7 @@ describe("D5 : Synchronisation depuis le compte (A11)", () => {
     expect(within(topbar).getByTestId("account-menu-toggle")).toHaveAttribute("data-current", "true");
   });
 
-  it("mobile : la tab bar ne surligne plus Atelier sur Synchronisation", async () => {
+  it("mobile : la tab bar ne surligne plus Accueil sur Synchronisation", async () => {
     await renderApp({ hash: "#/synchronisation" });
     await screen.findByTestId("sync-page");
     expect(screen.getByTestId("nav-home")).not.toHaveAttribute("aria-current");
