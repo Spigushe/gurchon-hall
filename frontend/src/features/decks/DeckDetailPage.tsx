@@ -188,19 +188,6 @@ function DeckActions({
         >
           Modifier
         </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={archived || action.pending}
-          data-testid="deck-status-toggle"
-          onClick={() =>
-            void action.run(() =>
-              actions.updateDeck(deck.key, { status: deck.status === "draft" ? "active" : "draft" }),
-            )
-          }
-        >
-          {deck.status === "draft" ? "Marquer monté" : "Repasser en préparation"}
-        </button>
         {archived ? (
           <button
             type="button"
@@ -248,9 +235,6 @@ function DeckActions({
       </div>
       {deck.vdbDeckId && <VdbRefreshHint deck={deck} />}
       <ShareOfflineHint deck={deck} testId="deck-share-offline" />
-      {!archived && deck.status === "draft" && (
-        <p className="hint">Seul un deck légal peut être marqué monté.</p>
-      )}
     </div>
   );
 }

@@ -857,7 +857,6 @@ describe("decks : cycle de vie", () => {
     // Deck archivé : plus de stepper, la quantité se lit seulement.
     expect(screen.queryByRole("button", { name: /Ajouter un exemplaire de Élan vital/ })).not.toBeInTheDocument();
     expect(screen.getByTestId("deck-card")).toHaveTextContent("1×");
-    expect(screen.getByTestId("deck-status-toggle")).toBeDisabled();
     expect(screen.getByTestId("deck-edit")).toBeDisabled();
     expect(screen.queryByTestId("deck-card-form")).not.toBeInTheDocument();
     expect(screen.getByTestId("deck-unarchive")).toBeInTheDocument();
@@ -878,7 +877,7 @@ describe("decks : cycle de vie", () => {
     expect(types[types.length - 1]).toBe("deck.delete");
   });
 
-  it("renomme et change le statut par la file, en n'envoyant que les champs modifiés", async () => {
+  it("renomme par la file, en n'envoyant que les champs modifiés", async () => {
     const { runtime } = await withDeck();
     fireEvent.click(screen.getByTestId("deck-edit"));
     const form = await screen.findByTestId("deck-edit-form");
@@ -886,13 +885,9 @@ describe("decks : cycle de vie", () => {
     fireEvent.click(within(form).getByTestId("deck-edit-submit"));
     await waitFor(() => expect(screen.getByTestId("deck-title")).toHaveTextContent("Malkavien 2023"));
 
-    fireEvent.click(screen.getByTestId("deck-status-toggle"));
-    await waitFor(() => expect(screen.getByTestId("deck-status")).toHaveAttribute("data-status", "active"));
-
     const ops = (await runtime.outbox.list()).map((entry) => entry.operation);
     expect(ops[1]).toMatchObject({ type: "deck.update", data: { name: "Malkavien 2023" } });
     expect(ops[1]).not.toHaveProperty("data.archetype");
-    expect(ops[2]).toMatchObject({ type: "deck.update", data: { status: "active" } });
   });
 });
 
