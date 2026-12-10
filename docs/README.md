@@ -93,7 +93,7 @@ corrections hors lot).
 | Sujet | Document | Statut |
 | --- | --- | --- |
 | Inventaires (Lots 14 à 17) | [`inventaires-plan.md`](lots/a-venir/inventaires-plan.md) | référence de conception ; Lot 14 livré ([décisions](lots/14-inventaires/decisions.md)), v2.1.0 (suppression groupée), puis lot Import VDB (v2.2) |
-| Prendre au stock (lot Import VDB, v2.2) | [`prendre-au-stock-plan.md`](lots/a-venir/prendre-au-stock-plan.md) | proposition, P6 ouvert |
+| Prendre au stock (lot Import VDB, v2.2) | [`prendre-au-stock-plan.md`](lots/a-venir/prendre-au-stock-plan.md) | proposition reprise par le lot Import VDB : P5 remplacé par P1 du lot, P6 tranché par P6 du lot |
 | Synchronisation Archon | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposition, non commencé |
 
 ## Incidents

@@ -405,7 +405,8 @@ ordre (V12 puis V15 décalent chacun d'une mineure l'ordre de V11) :
 
 1. lot Import VDB (v2.2) : prise de cartes de la collection à l'import d'un deck,
    formulaire des changements à la mise à jour depuis VDB, « Prendre au stock »,
-   pour le deck entier ou une seule carte (P10, V13) ;
+   pour le deck entier ou une seule carte (P10, V13), et la ligne en proxy
+   d'abord pour tout ajout pris au stock (P11) ;
 2. Lot 17, manques et assemblage, et renommage des statuts de deck (v2.3) ;
 3. relecture de la branche de refonte d'apparence (V16), qui touche aussi
    l'affichage des lignes en proxy, puis changer l'extension et la langue d'une

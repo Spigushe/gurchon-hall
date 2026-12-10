@@ -476,12 +476,19 @@ changeant ; les lots suivants donnent des v2.x.
     ou carte laissée »). À « Mettre à jour depuis VDB », un formulaire montre les
     changements de la liste (cartes ajoutées, retirées, quantités modifiées) et
     laisse choisir comment servir les ajouts. « Prendre au stock » sur un deck,
-    ajouté le 2026-11-23, remplace en une action ses proxies par les exemplaires
-    libres sous la même impression (`docs/lots/a-venir/prendre-au-stock-plan.md`,
-    P6 ouvert) ; les deux formulaires peuvent s'appuyer dessus. Tant que le Lot 15
-    n'est pas fait, tout deck puise dans « Non rangé » ; les formulaires proposent
-    aussi les exemplaires libres des autres rangements, et en choisir un demande
-    leur transfert vers « Non rangé » (décidé le 2026-12-09).
+    ajouté le 2026-11-23 (`docs/lots/a-venir/prendre-au-stock-plan.md`), remplace
+    en une action ses proxies par les exemplaires libres ; le lot prend toute
+    impression (P1, à la place de la même impression seulement) et tranche le
+    libellé du détail d'une carte (P6, « Ajouter à ma collection »). Tant que le
+    Lot 15 n'est pas fait, tout deck puise dans « Non rangé » ; les formulaires
+    proposent aussi les exemplaires libres des autres rangements, et en choisir
+    un demande leur transfert vers « Non rangé » (décidé le 2026-12-09). Ajoutés
+    en cours de lot le 2026-12-10 : « Prendre au stock » pour une seule carte et
+    le remplacement d'un proxy depuis le détail d'une carte (P10, point 24
+    ci-dessous), puis l'écriture en deux temps, la ligne en proxy d'abord, pour
+    tout ajout de cartes possédées pris au stock dans un deck qui autorise les
+    proxies (P11, issu de la recette sur le staging). Plan, recette et
+    décisions : `docs/lots/14c-import-vdb/`.
 19. **Lot 17 : Manques et assemblage (v2.3, V12).** Liste des manques (ce que mes decks jouent
     en proxy, moins ce qui dort dans mes inventaires), exportable pour une commande
     en impression à la demande ; checklist d'assemblage imprimable, une case par
@@ -534,11 +541,12 @@ changeant ; les lots suivants donnent des v2.x.
     qui joue des proxies, en remplacement de tout ou partie de ces proxies, sans
     supprimer la ligne pour la recréer. « Prendre au stock » (lot Import VDB)
     le fait pour tout le deck en une action ; ici, la prise se fait ligne par
-    ligne. Elle peut reprendre l'écriture en deux temps du lot Import VDB
-    (ligne en proxy, puis `proxy_quantity` baissé sur la même clé), sans type
-    `/sync` nouveau. À trancher à l'ouverture : l'entrée dans l'écran (menu de
-    la ligne ou compteur de la composition) et les impressions proposées (celle
-    de la ligne seulement, ou toutes, comme le formulaire du lot Import VDB).
+    ligne. Elle reprend l'écriture en deux temps du lot Import VDB (ligne en
+    proxy, puis `proxy_quantity` baissé sur la même clé), sans type `/sync`
+    nouveau. Tranché dans le lot : un bouton « Prendre au stock » dans le détail
+    de la carte, qui propose toutes les impressions comme le formulaire du lot,
+    et des boutons d'exemplaires du stock qui remplacent un proxy au lieu
+    d'ajouter une carte quand la carte en joue.
 25. **Lot 16 : Import d'une collection VDB**, *reporté le 2026-12-09 (V11), sans
     version.* VDB n'exporte une collection que par nom de carte, sans extension
     ni langue, alors que l'outil compte le stock par impression et par langue :
@@ -1060,7 +1068,7 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 | Compte-rendu | compte-rendu de tournoi v1.2.1 : trame hors ligne, versions, lien vivant, PDF par l'impression | Lot 13 | #68 en partie |
 | 14 | inventaires et classeurs, transfert, migration de production | Lot 12, retours | #48 |
 | v2.1.0 | suppression groupée dans la Collection, hors lot (V12) | Lot 14 | |
-| Import VDB | v2.2 : prise au stock à l'import, changements à la mise à jour, « Prendre au stock » (V11, V12) | Lot 14 | |
+| Import VDB | v2.2 : prise au stock à l'import, changements à la mise à jour, « Prendre au stock » ; proxy d'abord pour tout ajout pris au stock (V11, V12, P11 du lot) | Lot 14 | |
 | 17 | v2.3 : manques et checklist d'assemblage (V12) | Lot Import VDB | |
 | 15 | v2.5 : decks par inventaire (V11, V12, V15) | Lot 14 | #49 |
 | … | v2.5 : suggestions de decklists (TWDA) (V11, V12, V15) | Lot 17 | |
