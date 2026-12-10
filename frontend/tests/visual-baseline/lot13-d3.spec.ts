@@ -119,6 +119,7 @@ for (const width of [
       await page.getByTestId("deck-tables").screenshot({ path: path.join(out, "07-application-detail-deck.png") });
       if (width.desktop) {
         await page.route("**/sync", (route) => route.abort());
+        // TODO Lot 17 (P11) : `deck-status-toggle` disparaît (statut calculé) ; choisir une autre modification de deck coincée hors réseau.
         await page.getByTestId("deck-status-toggle").click();
         await expect(page.getByTestId("topbar-sync-alert")).toBeVisible();
         await page.screenshot({ path: path.join(out, "08-barre-haute-alerte.png"), clip: { x: 0, y: 0, width: 1440, height: 120 } });

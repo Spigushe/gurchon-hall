@@ -57,7 +57,7 @@ test("n°14 : la pastille de légalité du Deckbuilder détaille le verdict au s
   await expect(issues).toContainText("Crypt trop petite");
   await expect(issues).toContainText("bannie");
   await expect(details.getByTestId("legality-banned-names")).toContainText(CARDS.tarbaby);
-  // Brouillon : l'illégalité ne bloque rien, la note le dit ; pas d'alerte « actif ».
+  // En préparation : l'illégalité ne bloque rien, la note le dit ; pas d'alerte « monté ».
   await expect(details.getByTestId("legality-draft-note")).toBeVisible();
   await expect(details.getByTestId("legality-active-illegal")).toHaveCount(0);
   await expect(details.getByTestId("legality-not-yet-legal-names")).toHaveCount(0);
@@ -128,17 +128,17 @@ test("n°17c : le tableau « Joués » de l'Atelier bureau montre discriminant e
   page,
   api,
 }) => {
-  const created = await api.post<{ discriminator: string }>("/decks", { name: "Table brouillon" }, 201);
+  const created = await api.post<{ discriminator: string }>("/decks", { name: "Table en préparation" }, 201);
 
   await openAppDesktop(page);
   await expectCatalogDownloaded(page);
   await expectSynced(page);
 
-  const row = page.getByTestId("home-deck-row").filter({ hasText: "Table brouillon" });
+  const row = page.getByTestId("home-deck-row").filter({ hasText: "Table en préparation" });
   await expect(row).toBeVisible();
   await expect(row.getByTestId("home-deck-row-discriminator")).toHaveText(`#${created.discriminator}`);
   await expect(row.getByTestId("home-deck-row-discriminator")).toHaveText(/^#\d{4}$/);
-  await expect(row.getByTestId("home-deck-row-status")).toHaveText("brouillon");
+  await expect(row.getByTestId("home-deck-row-status")).toHaveText("en préparation");
   await expect(row.getByTestId("home-deck-row-status")).toHaveAttribute("data-status", "draft");
 });
 

@@ -154,6 +154,7 @@ for (const width of [
 
       // 3. Un figé attend la file du deck : une modification coincée hors réseau.
       await page.route("**/sync", (route) => route.abort());
+      // TODO Lot 17 (P11) : `deck-status-toggle` disparaît (statut calculé) ; choisir une autre modification de deck coincée hors réseau.
       await page.getByTestId("deck-status-toggle").click();
       await expect(page.getByTestId("pending-badge")).toBeVisible();
       await page.getByTestId("deck-share").click();
