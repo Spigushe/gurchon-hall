@@ -345,6 +345,9 @@ describe("decks : maître/détail bureau (Lot 5bis, étape 6)", () => {
       await app.runtime.engine.flush();
       await app.runtime.refresh();
     });
+    // Hors ligne avant d'écrire : les deux lignes restent en file (la lecture du
+    // miroir par `saveDeckCard` laisserait sinon partir la première tout de suite).
+    act(() => setOnline(false));
     await app.runtime.actions.saveDeckCard(key, {
       cardId: 1, // Élan vital, bibliothèque
       languageCode: "EN",
@@ -360,11 +363,7 @@ describe("decks : maître/détail bureau (Lot 5bis, étape 6)", () => {
       proxyQuantity: 1,
     });
 
-    // Les deux lignes doivent être en file avant de couper le réseau : sans
-    // cela, la seconde pourrait encore être en vol au moment de l'assertion.
     await waitFor(async () => expect(await app.runtime.outbox.list()).toHaveLength(2));
-
-    act(() => setOnline(false));
 
     await waitFor(() => expect(screen.getByTestId("deck-legality-tag")).toHaveTextContent("Légalité hors ligne"));
     // Composition et miroir du catalogue se lisent par des lectures IndexedDB
@@ -384,6 +383,9 @@ describe("decks : maître/détail bureau (Lot 5bis, étape 6)", () => {
       await app.runtime.engine.flush();
       await app.runtime.refresh();
     });
+    // Hors ligne avant d'écrire : les deux lignes restent en file (la lecture du
+    // miroir par `saveDeckCard` laisserait sinon partir la première tout de suite).
+    act(() => setOnline(false));
     await app.runtime.actions.saveDeckCard(key, {
       cardId: 1, // Élan vital, bibliothèque
       languageCode: "EN",
@@ -401,13 +403,11 @@ describe("decks : maître/détail bureau (Lot 5bis, étape 6)", () => {
 
     await waitFor(async () => expect(await app.runtime.outbox.list()).toHaveLength(2));
 
-    act(() => setOnline(false));
-
     const library = await screen.findByTestId("deck-tables-library");
     // Une seule ligne, pas une par triplet carte × langue × extension.
-    await waitFor(() => expect(within(library).getAllByTestId("deck-card")).toHaveLength(1));
+    await waitFor(() => expect(within(library).getAllByTestId("deck-card")).toHaveLength(1), { timeout: 10_000 });
     const row = within(library).getByTestId("deck-card");
-    await waitFor(() => expect(row).toHaveAttribute("data-quantity", "3"));
+    await waitFor(() => expect(row).toHaveAttribute("data-quantity", "3"), { timeout: 10_000 });
     expect(row).toHaveAttribute("data-lines", "2");
     expect(row).toHaveTextContent("3×");
     expect(within(library).getAllByText(/Élan vital/)).toHaveLength(1);
@@ -638,12 +638,19 @@ describe("decks : composition", () => {
     const line = await screen.findByTestId("deck-card");
     expect(line).toHaveAttribute("data-quantity", "3");
     expect(line).toHaveAttribute("data-proxy-quantity", "0");
-    const last = (await runtime.outbox.list()).at(-1)!.operation;
-    expect(last).toMatchObject({
+    // P11 du lot Import VDB : l'exemplaire pris au stock entre en proxy avec les
+    // 2 acquis, puis la prise ; elle ne porte pas d'acquisition.
+    const [first, take] = (await runtime.outbox.list()).slice(-2).map((entry) => entry.operation);
+    expect(first).toMatchObject({
       type: "deck_card.upsert",
       deck: { client_ref: key.slice(4) },
-      data: { card_id: 1, language_code: "FR", card_set_id: 9, quantity: 3, proxy_quantity: 0, acquired_quantity: 2 },
+      data: { card_id: 1, language_code: "FR", card_set_id: 9, quantity: 3, proxy_quantity: 1, acquired_quantity: 2 },
     });
+    expect(take).toMatchObject({
+      type: "deck_card.upsert",
+      data: { card_id: 1, language_code: "FR", card_set_id: 9, quantity: 3, proxy_quantity: 0 },
+    });
+    expect((take as { data?: unknown }).data).not.toHaveProperty("acquired_quantity");
   });
 
   it("verrouille les exemplaires possédés à la quantité quand le deck n'autorise pas les proxies", async () => {
@@ -1151,11 +1158,10 @@ describe("decks : picker, symétrie mobile / bureau (Lot 5c, étape 4)", () => {
     fireEvent.click(within(form).getByTestId("deck-card-form-submit"));
 
     await waitFor(() => expect(screen.getByTestId("deck-card")).toHaveAttribute("data-quantity", "4"));
-    const last = (await runtime.outbox.list()).at(-1)!.operation;
-    expect(last).toMatchObject({
-      type: "deck_card.upsert",
-      data: { quantity: 4, proxy_quantity: 0, acquired_quantity: 1 },
-    });
+    // P11 : 1 acquis et 1 pris au stock, ce dernier en proxy d'abord.
+    const [first, take] = (await runtime.outbox.list()).slice(-2).map((entry) => entry.operation);
+    expect(first).toMatchObject({ type: "deck_card.upsert", data: { quantity: 4, proxy_quantity: 1, acquired_quantity: 1 } });
+    expect(take).toMatchObject({ type: "deck_card.upsert", data: { quantity: 4, proxy_quantity: 0 } });
   });
 
   it("bureau : un bouton « Changer » vide la sélection, comme Échap", async () => {

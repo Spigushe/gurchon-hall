@@ -8,7 +8,9 @@ import {
   disciplineSlots,
   packedDisciplineSlots,
   isTrifle,
+  lineParts,
   mergeDeckLines,
+  partWrite,
   plusDecision,
   sectInitial,
   OUTSIDE_CATALOG_LABEL,
@@ -277,5 +279,36 @@ describe("sectInitial", () => {
     [null, null],
   ])("%s", (sect, expected) => {
     expect(sectInitial(sect)).toBe(expected);
+  });
+});
+
+// Lot Import VDB (2026-12-10) : une ligne avec possédés et proxies se lit en deux parts.
+describe("lineParts", () => {
+  it.each<[number, number, Array<{ part: string; count: number }>]>([
+    [2, 1, [{ part: "owned", count: 1 }, { part: "proxy", count: 1 }]],
+    [5, 2, [{ part: "owned", count: 3 }, { part: "proxy", count: 2 }]],
+    [2, 0, []],
+    [2, 2, []],
+  ])("%i exemplaires dont %i proxies", (quantity, proxyQuantity, expected) => {
+    expect(lineParts({ quantity, proxyQuantity })).toEqual(expected);
+  });
+});
+
+describe("partWrite", () => {
+  const line = { quantity: 5, proxyQuantity: 2 }; // 3 possédés, 2 proxies
+  it.each<[Parameters<typeof partWrite>[1], Parameters<typeof partWrite>[2], ReturnType<typeof partWrite>]>([
+    ["owned", 1, { quantity: 6, proxyQuantity: 2 }],
+    ["owned", -1, { quantity: 4, proxyQuantity: 2 }],
+    ["owned", "remove", { quantity: 2, proxyQuantity: 2 }],
+    ["proxy", 1, { quantity: 6, proxyQuantity: 3 }],
+    ["proxy", -1, { quantity: 4, proxyQuantity: 1 }],
+    ["proxy", "remove", { quantity: 3, proxyQuantity: 0 }],
+  ])("%s %s", (part, change, expected) => {
+    expect(partWrite(line, part, change)).toEqual(expected);
+  });
+
+  it("retirer la seule part qui reste retire la ligne", () => {
+    expect(partWrite({ quantity: 2, proxyQuantity: 2 }, "proxy", "remove")).toBeNull();
+    expect(partWrite({ quantity: 1, proxyQuantity: 0 }, "owned", -1)).toBeNull();
   });
 });

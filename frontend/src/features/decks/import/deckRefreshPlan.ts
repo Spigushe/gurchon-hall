@@ -8,6 +8,7 @@ import type {
 } from "../../../offline/vtes";
 import { cardLabel, plural } from "../../../labels";
 import { lowerLine } from "../deckTablesModel";
+import type { StockNeed } from "../stockServe/stockServeTypes";
 import type { ImportCard } from "./cardIndex";
 import { DEFAULT_IMPORT_LANGUAGE } from "./deckImportPlan";
 import type { MatchedCard } from "./matchDecklist";
@@ -30,6 +31,11 @@ import type { MatchedCard } from "./matchDecklist";
  * Nom, notes et archétype ne bougent pas. Le deck repasse en brouillon s'il y a
  * quelque chose à écrire. Le plan se recalcule à « Appliquer », sur la liste du
  * deck à cet instant.
+ *
+ * Lot Import VDB (P5) : ce qui entre (ajoutée, augmentée, refaite) peut être
+ * servi par la collection. Le plan rend ces cartes en `needs`, que le
+ * formulaire de service (`features/decks/stockServe/`) transforme en lignes en
+ * proxy, transferts et prises ; les baisses et les retraits restent ceux d'ici.
  */
 
 export type CardChangeKind = "added" | "increased" | "decreased" | "remade" | "removed";
@@ -59,6 +65,10 @@ export interface DeckRefreshPlan extends DeckRefreshInput {
   allowsProxies: boolean;
   /** Rien à mettre à jour : les listes sont identiques. */
   empty: boolean;
+  /** Cartes dont des exemplaires entrent en proxy et que la collection peut servir. */
+  needs: StockNeed[];
+  /** Proxies que le deck garde hors de ces cartes une fois la mise à jour écrite. */
+  otherProxies: number;
 }
 
 export interface DeckRefreshChoices {
@@ -152,6 +162,71 @@ const WRITERS: Record<CardChangeKind, (state: CardState, languageCode: string, l
   },
 };
 
+/** Le besoin d'une carte : la ligne écrite en proxy d'abord, dont `convertible` proxies peuvent être pris à la collection. */
+function needOf(
+  state: CardState,
+  label: string,
+  written: DeckCardInput,
+  convertible: number,
+  extra: Pick<StockNeed["lines"][number], "before"> & Pick<StockNeed, "released">,
+): StockNeed {
+  return {
+    cardId: state.cardId,
+    label,
+    languageCode: written.languageCode,
+    lines: [
+      {
+        languageCode: written.languageCode,
+        cardSetId: written.cardSetId,
+        quantity: written.quantity,
+        proxyQuantity: written.proxyQuantity ?? written.quantity,
+        convertible,
+        before: extra.before,
+      },
+    ],
+    released: extra.released,
+  };
+}
+
+/** Réels qu'un retrait rend : ils redeviennent libres dans « Non rangé » avant les prises. */
+const releasedBy = (state: CardState) =>
+  state.lines
+    .filter((line) => line.quantity > line.proxyQuantity)
+    .map((line) => ({ languageCode: line.languageCode, cardSetId: line.cardSetId, count: line.quantity - line.proxyQuantity }));
+
+type NeedBuilder = (state: CardState, languageCode: string, label: string) => StockNeed;
+
+/** Cartes qui reçoivent des exemplaires (P5), chacune sur sa ligne telle qu'elle est après l'étape « proxy d'abord ». */
+const NEEDS: Partial<Record<CardChangeKind, NeedBuilder>> = {
+  added: (state, languageCode, label) =>
+    needOf(state, label, proxyLine(state, languageCode), state.target, { before: null, released: [] }),
+  remade: (state, languageCode, label) =>
+    needOf(state, label, proxyLine(state, languageCode), state.target, { before: null, released: releasedBy(state) }),
+  increased: (state, _languageCode, label) => {
+    const [line] = state.lines;
+    const added = state.target - line.quantity;
+    const written = { ...keyOf(line), quantity: state.target, proxyQuantity: line.proxyQuantity + added };
+    const before = { quantity: line.quantity, proxyQuantity: line.proxyQuantity };
+    return needOf(state, label, written, added, { before, released: [] });
+  },
+};
+
+/** Proxies des lignes du deck que la mise à jour ne fait pas servir : lignes des autres cartes, retraits et baisses comptés. */
+function otherProxiesOf(
+  deckLines: readonly LocalDeckCard[],
+  removed: readonly DeckCardKey[],
+  saved: readonly DeckCardInput[],
+  needs: readonly StockNeed[],
+): number {
+  const id = (line: DeckCardKey) => `${line.cardId}|${line.languageCode}|${line.cardSetId}`;
+  const gone = new Set(removed.map(id));
+  const written = new Map(saved.map((line) => [id(line), line.proxyQuantity ?? line.quantity]));
+  const served = new Set(needs.map((need) => need.cardId));
+  return deckLines
+    .filter((line) => !served.has(line.cardId) && !gone.has(id(line)))
+    .reduce((sum, line) => sum + (written.get(id(line)) ?? line.proxyQuantity), 0);
+}
+
 const classify = (state: CardState) =>
   (CLASSIFIERS.find(([, applies]) => applies(state)) ?? CLASSIFIERS[CLASSIFIERS.length - 1])[0];
 
@@ -198,6 +273,7 @@ export function planDeckRefresh(
   const removed: DeckCardKey[] = [];
   const saved: DeckCardInput[] = [];
   const changes: CardChange[] = [];
+  const needs: StockNeed[] = [];
   let unchanged = 0;
 
   for (const state of cardStates(deckLines, vdbCards, choices.cardOf)) {
@@ -211,6 +287,8 @@ export function planDeckRefresh(
     removed.push(...writes.removed);
     saved.push(...writes.saved);
     changes.push({ kind, cardId: state.cardId, label, before: state.total, after: state.target, message: writes.message });
+    const need = NEEDS[kind]?.(state, languageCode, label);
+    if (need) needs.push(need);
   }
 
   changes.sort(
@@ -223,5 +301,6 @@ export function planDeckRefresh(
     ...(toDraft ? { status: "draft" as const } : {}),
     ...(allowsProxies ? { proxyAllowed: true } : {}),
   };
-  return { deck, removed, saved, changes, unchanged, toDraft, allowsProxies, empty };
+  const otherProxies = otherProxiesOf(deckLines, removed, saved, needs);
+  return { deck, removed, saved, changes, unchanged, toDraft, allowsProxies, empty, needs, otherProxies };
 }

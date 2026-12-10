@@ -152,7 +152,10 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
       "deck_card.upsert",
       "deck_card.upsert",
     ]);
-    expect(ops[0]).toEqual(expect.objectContaining({ type: "deck.update", data: { status: "draft" } }));
+    // Le runtime joint l'autorisation de proxy dès qu'un proxy est écrit (miroir peut-être en retard).
+    expect(ops[0]).toEqual(
+      expect.objectContaining({ type: "deck.update", data: { status: "draft", proxy_allowed: true } }),
+    );
     const upserts = ops.filter((op) => op.type === "deck_card.upsert").map((op) => op.data);
     expect(upserts).toEqual(
       expect.arrayContaining([

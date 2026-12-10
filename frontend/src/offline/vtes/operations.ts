@@ -385,12 +385,72 @@ export interface DeckCardKey {
 }
 
 /**
- * Import d'un deck (Lot 9, A4) : le deck, puis ses lignes, rangés en une seule
- * transaction de la file. Les lignes sont des états complets voulus, comme
- * `saveDeckCard` ; l'appelant (le plan d'import) les veut toutes en proxy et
- * pose `proxyAllowed` sur le deck, sans quoi le serveur les refuse.
+ * Un transfert vers « Non rangé » (lot Import VDB) : la destination n'est pas
+ * dans l'entrée, le runtime la lit dans le miroir des rangements (comme
+ * `transferStock`, qui la reçoit de l'appelant).
  */
-export interface DeckImportInput {
+export type StockTransferLine = Omit<StockTransferInput, "destination">;
+
+/**
+ * Ce que l'import, la mise à jour et « Prendre au stock » ajoutent pour puiser
+ * dans la collection (lot Import VDB, A2). Tous les champs sont facultatifs :
+ * sans eux, les opérations rangées sont exactement celles d'avant le lot.
+ *
+ * Le planificateur du frontend en remplit l'ordre implicite ; le runtime range
+ * les opérations dans cet ordre (`orderDeckWrites`) : lignes toutes en proxy
+ * (`saved`), puis `transfers`, puis `takes`, puis le retrait de l'autorisation.
+ *
+ * Les lignes sont **calculées par l'appelant** (le planificateur du frontend), le
+ * runtime ne les corrige pas : une ligne qui tient déjà des exemplaires réels
+ * s'écrit q+n, proxies p+n (jamais toute en proxy, ce qui rendrait ses réels au
+ * stock) ; la baisse d'une ligne d'origine retire des proxies (q-n, p-n) et ne
+ * passe pas par `lowerLine` ; une ligne remplacée en entier va dans `dropped`.
+ * Seule l'autorisation de proxy est assurée par le runtime : dès qu'une
+ * ligne de `saved` (ou de `lines` à l'import) porte un proxy, `proxyAllowed: true` part en tête (`deck.create` ou
+ * `deck.update`), même si le miroir la dit déjà donnée.
+ */
+export interface DeckStockServe {
+  /**
+   * Lignes d'origine remplacées en entier (lot Import VDB) : un `deck_card.delete`
+   * rangé à l'étape 3, après les lignes écrites, pas avec les retraits de
+   * l'étape 2. Jamais un upsert à quantité 0 (422, tout le lot refusé).
+   */
+  dropped?: readonly DeckCardKey[];
+  /**
+   * Transferts d'un autre rangement vers « Non rangé », avant les prises. Un
+   * refus au rejeu (exemplaires partis) fait refuser la prise qui en dépend :
+   * la ligne reste en proxy.
+   */
+  transfers?: readonly StockTransferLine[];
+  /**
+   * Prises : l'état final de chaque ligne servie (`quantity` inchangée,
+   * `proxyQuantity` baissé du nombre d'exemplaires pris), sur la **même clé**
+   * carte × langue × extension qu'une ligne de `saved` (ou qu'une ligne déjà
+   * écrite du deck). Rangées après les transferts.
+   */
+  takes?: readonly DeckCardInput[];
+  /**
+   * Retire l'autorisation de proxy en dernière opération (`deck.update`
+   * `proxy_allowed: false`), quand plus aucune ligne ne porte de proxy. Le serveur
+   * la refuse si une prise l'a été : le deck garde alors son autorisation.
+   */
+  dropProxyAllowed?: boolean;
+}
+
+/**
+ * Import d'un deck (Lot 9, A4) : le deck, puis ses lignes, rangés en une seule
+ * transaction de la file. Les lignes (`lines`) sont des états complets voulus,
+ * comme `saveDeckCard` ; l'appelant (le plan d'import) les veut toutes en proxy
+ * et pose `proxyAllowed` sur le deck, sans quoi le serveur les refuse. Avec
+ * `transfers`, `takes` et `dropProxyAllowed` (lot Import VDB), les lignes servies
+ * par la collection s'écrivent d'abord en proxy puis se prennent, voir
+ * `DeckStockServe`.
+ *
+ * Exemple : `{ deck, lines: [{ cardId: 7, languageCode: "EN", cardSetId: 3,
+ * quantity: 3, proxyQuantity: 3 }], takes: [{ cardId: 7, languageCode: "EN",
+ * cardSetId: 3, quantity: 3, proxyQuantity: 1 }], dropProxyAllowed: false }`.
+ */
+export interface DeckImportInput extends DeckStockServe {
   deck: DeckInput;
   lines: readonly DeckCardInput[];
 }
@@ -398,13 +458,19 @@ export interface DeckImportInput {
 /**
  * Mise à jour d'un deck depuis VDB (Lot 9, A4) : un patch du deck (le passage en
  * brouillon), des lignes retirées, puis des lignes écrites, en une seule
- * transaction de la file. Un patch vide n'envoie pas de `deck.update`.
+ * transaction de la file. Un patch vide n'envoie pas de `deck.update`. Même
+ * extension que l'import pour puiser dans la collection (`DeckStockServe`).
+ * Sert aussi « Prendre au stock » (`serveDeckFromStock`), sans `removed` ni
+ * `saved` si les lignes à prendre existent déjà dans le deck.
  */
-export interface DeckRefreshInput {
+export interface DeckRefreshInput extends DeckStockServe {
   deck?: DeckPatch;
   removed?: readonly DeckCardKey[];
   saved?: readonly DeckCardInput[];
 }
+
+/** Entrée de `serveDeckFromStock` : celle de `refreshDeck`. */
+export type DeckServeInput = DeckRefreshInput;
 
 export function bundleDeposit(
   clock: OperationClock,

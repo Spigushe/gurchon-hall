@@ -46,7 +46,17 @@ describe("saisie hors ligne", () => {
 
     expect(server.state.requests).toEqual([]); // §10 : jamais d'appel API dans le chemin de saisie
     const queued = await runtime.outbox.list();
-    expect(queued.map((entry) => entry.type)).toEqual(["stock.upsert", "deck.create", "deck_card.upsert"]);
+    // P11 du lot Import VDB : les 2 exemplaires pris au stock entrent en proxy, puis la prise.
+    expect(queued.map((entry) => entry.type)).toEqual([
+      "stock.upsert",
+      "deck.create",
+      "deck_card.upsert",
+      "deck_card.upsert",
+    ]);
+    expect(queued.slice(2).map((entry) => (entry.operation as { data?: unknown }).data)).toMatchObject([
+      { quantity: 2, proxy_quantity: 2 },
+      { quantity: 2, proxy_quantity: 0 },
+    ]);
     expect(queued.every((entry) => entry.state === "pending")).toBe(true);
 
     expect(await readStock(runtime.db)).toMatchObject([

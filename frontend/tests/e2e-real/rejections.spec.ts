@@ -79,19 +79,21 @@ test("proxy non autorisé : refus motivé, les opérations suivantes passent, «
 
   await goToStock(page);
   await addStock(page, { search: "awe", card: CARDS.awe, quantity: 1, language: "EN" });
-  await addStock(page, { search: "aura", card: CARDS.aura, quantity: 2, language: "EN" });
   await goToDecksList(page);
   await page.getByTestId("deck-link").click();
   await expect(page.getByTestId("deck-proxy-allowed")).toBeVisible(); // encore autorisé, localement
   await addDeckCard(page, { search: "awe", card: CARDS.awe, language: "EN", quantity: 1, proxyQuantity: 1 });
+  // Aura n'est pas en collection : le formulaire l'acquiert avec la ligne, en une
+  // écriture. Prise au stock, elle partirait en deux temps (P11 du lot Import
+  // VDB), et sa ligne en proxy serait refusée elle aussi sur ce deck devenu strict.
   await addDeckCard(page, { search: "aura", card: CARDS.aura, language: "EN", quantity: 1 });
   await page.keyboard.press("Escape"); // ferme la feuille « Ajouter », restée ouverte après l'envoi
-  await expectPending(page, 4); // le deck existe déjà côté serveur : deux entrées de stock, deux lignes
+  await expectPending(page, 3); // le deck existe déjà côté serveur : une entrée de stock, deux lignes
 
   await context.setOffline(false);
   await expect(syncStatus(page)).toHaveAttribute("data-rejected", "1");
   await expectPending(page, 0);
-  expect(syncCalls).toHaveLength(1); // un seul lot de quatre opérations
+  expect(syncCalls).toHaveLength(1); // un seul lot de trois opérations
 
   // Le refus est visible, avec son type, son code et son motif (page Synchronisation, Lot 5).
   await goToRejectedOperations(page);

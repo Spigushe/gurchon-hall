@@ -963,20 +963,22 @@ describe("page parties au bureau", () => {
   });
 
   it("N n'empile pas une seconde feuille pendant une modification ouverte depuis le détail", async () => {
+    // Attentes allongées : sous une machine chargée, les 5 s par défaut ont expiré le 2026-12-10.
+    const loaded = { timeout: 10_000 };
     await openSeeded();
-    await screen.findByTestId("game-detail");
+    await screen.findByTestId("game-detail", {}, loaded);
     await flushEffects();
     fireEvent.click(screen.getByTestId("game-edit"));
-    await screen.findByTestId("game-form");
+    await screen.findByTestId("game-form", {}, loaded);
     await flushEffects();
     fireEvent.keyDown(document, { key: "n" });
     await flushEffects();
     expect(screen.getAllByTestId("game-form-sheet")).toHaveLength(1);
     fireEvent.keyDown(document, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByTestId("game-form")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByTestId("game-form")).not.toBeInTheDocument(), loaded);
     await flushEffects();
     fireEvent.keyDown(document, { key: "n" });
-    await screen.findByTestId("game-form");
+    await screen.findByTestId("game-form", {}, loaded);
   });
 
   it("la partie qui vient d'être créée devient la ligne sélectionnée", async () => {

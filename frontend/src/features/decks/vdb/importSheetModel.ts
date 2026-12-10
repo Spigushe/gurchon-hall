@@ -1,6 +1,7 @@
 import { plural } from "../../../labels";
 import type { LocalDeck, LocalDeckCard } from "../../../offline/vtes";
 import type { DeckImportPlan, ImportSource, ParsedDecklist } from "../import";
+import type { StockServeSummary } from "../stockServe/stockServeTypes";
 import type { VdbDeckRead } from "./useReadVdbDeck";
 
 /** Logique de la feuille d'import (Lot 9, D2), sans React. */
@@ -56,8 +57,23 @@ export function previewLines(plan: { lines: readonly DeckImportPlan["lines"][num
   }));
 }
 
-/** « 102 cartes en proxy : le deck autorisera les proxies. Il est créé en brouillon. » */
-export function importEffectText(plan: Pick<DeckImportPlan, "summary">): string {
-  if (plan.summary.proxies === 0) return "Aucune carte reconnue : rien à importer.";
-  return `${plural(plan.summary.proxies, "carte")} en proxy : le deck autorisera les proxies. Il est créé en brouillon, sans rien prendre à la collection.`;
+/**
+ * « 102 cartes en proxy : le deck autorisera les proxies. Il est créé en
+ * brouillon. » Avec des exemplaires pris à la collection (lot Import VDB), le
+ * texte dit combien sont pris, combien restent en proxy, et si l'autorisation
+ * de proxy est retirée.
+ */
+export function importEffectText(
+  plan: Pick<DeckImportPlan, "summary">,
+  serve?: Pick<StockServeSummary, "taken" | "dropsProxyAllowed">,
+): string {
+  const total = plan.summary.proxies;
+  if (total === 0) return "Aucune carte reconnue : rien à importer.";
+  if (!serve || serve.taken === 0) {
+    return `${plural(total, "carte")} en proxy : le deck autorisera les proxies. Il est créé en brouillon, sans rien prendre à la collection.`;
+  }
+  const proxies = serve.dropsProxyAllowed
+    ? "Aucun proxy : le deck n'autorisera pas les proxies."
+    : "Le deck autorisera les proxies.";
+  return `${plural(total, "carte")} : ${plural(serve.taken, "prise", "prises")} à la collection, ${total - serve.taken} en proxy. ${proxies} Il est créé en brouillon.`;
 }

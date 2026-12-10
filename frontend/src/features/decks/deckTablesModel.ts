@@ -337,6 +337,43 @@ export function lowerLine(
   return { quantity, proxyQuantity: Math.min(line.proxyQuantity, quantity) };
 }
 
+/** Les deux parts d'une ligne de deck : exemplaires possédés, proxies. */
+export type LinePart = "owned" | "proxy";
+
+/**
+ * Les parts à afficher séparément (lot Import VDB, 2026-12-10) : une ligne qui
+ * tient à la fois des exemplaires possédés et des proxies se lit en deux
+ * rangées, même langue et même extension. Une ligne d'une seule sorte rend une
+ * liste vide et garde son affichage d'une rangée.
+ */
+export function lineParts(
+  line: Pick<LocalDeckCard, "quantity" | "proxyQuantity">,
+): Array<{ part: LinePart; count: number }> {
+  const owned = line.quantity - line.proxyQuantity;
+  if (owned <= 0 || line.proxyQuantity <= 0) return [];
+  return [
+    { part: "owned", count: owned },
+    { part: "proxy", count: line.proxyQuantity },
+  ];
+}
+
+/**
+ * La ligne après un changement sur une seule de ses parts : un exemplaire de
+ * plus ou de moins, ou la part retirée en entier. `null` : il ne reste rien, la
+ * ligne se retire (un upsert à 0 serait refusé).
+ */
+export function partWrite(
+  line: Pick<LocalDeckCard, "quantity" | "proxyQuantity">,
+  part: LinePart,
+  change: 1 | -1 | "remove",
+): { quantity: number; proxyQuantity: number } | null {
+  const owned = line.quantity - line.proxyQuantity;
+  const step = change === "remove" ? -(part === "owned" ? owned : line.proxyQuantity) : change;
+  const quantity = line.quantity + step;
+  const proxyQuantity = part === "proxy" ? line.proxyQuantity + step : line.proxyQuantity;
+  return quantity <= 0 ? null : { quantity, proxyQuantity: Math.max(0, Math.min(proxyQuantity, quantity)) };
+}
+
 /**
  * Colonnes de disciplines de la crypte (P5, d'après l'affichage de VDB) : une
  * colonne par discipline présente, la plus répandue d'abord (en exemplaires),

@@ -7,7 +7,9 @@ import type { OutboxEntry } from "../core/types";
 import type { OfflineRuntime } from "../react/context";
 import { CatalogMemory } from "./catalogMemory";
 import { DEFAULT_DB_NAME, VtesOfflineDb } from "./db";
+import { orderDeckWrites, stockTakeWrites, type DeckLineState, type DeckWriteParts } from "./deckWrites";
 import { findByKey } from "./overlay";
+import { PROVISIONAL_UNSORTED_KEY } from "./overlayInventory";
 import { readProjection } from "./reads";
 import { knownLanguageCodes, resolveLanguageCode } from "./languages";
 import {
@@ -41,6 +43,7 @@ import {
   type DeckInput,
   type DeckPatch,
   type DeckRefreshInput,
+  type DeckServeInput,
   type GameInput,
   type GameUpdate,
   type InventoryInput,
@@ -50,6 +53,7 @@ import {
   type PlayerPatch,
   type StockInput,
   type StockTransferInput,
+  type StockTransferLine,
   type TournamentInput,
   type TournamentPatch,
   type VenueInput,
@@ -137,6 +141,12 @@ export interface VtesActions {
    * (`quantity > proxyQuantity`) ; sans acquisition, une carte absente du
    * stock est alors refusée par le serveur (verdict `conflict`), mais une
    * ligne entièrement en proxy s'écrit sans entrée ni acquisition.
+   *
+   * Une écriture qui prend des exemplaires réels à la collection (hors
+   * acquisition) part en deux temps, en une transaction (P11 du lot Import
+   * VDB) : la ligne avec ces exemplaires en proxy, puis la prise, entourées de
+   * l'autorisation de proxy si le deck ne l'a pas (`stockTakeWrites`). Une prise
+   * refusée au rejeu laisse la ligne en proxy. L'entrée rendue est la prise.
    */
   saveDeckCard(deck: DeckTarget, input: DeckCardInput): Promise<Entry>;
   /**
@@ -189,7 +199,8 @@ export interface VtesActions {
    * `deck_card.upsert` par ligne, reliés par la `client_ref` du deck, rangés
    * **en une seule transaction** de la file (`Outbox.enqueueAll`). Rien n'est
    * rangé si une opération est refusée à l'entrée. Le deck se lit aussitôt sous
-   * la clé rendue.
+   * la clé rendue. Avec `transfers`, `takes` et `dropProxyAllowed` : voir
+   * `DeckStockServe` ; sans eux, rien ne change.
    */
   importDeck(input: DeckImportInput): Promise<{ clientRef: string; key: DeckKey; entries: Entry[] }>;
   /**
@@ -200,9 +211,18 @@ export interface VtesActions {
    * ses lignes retirées puis refaite en une ligne de proxies, même si celle-ci
    * a la clé d'une ligne retirée. Lève `DeckNotRefreshableError`, sans rien
    * mettre en file, pour un deck inconnu de l'appareil ou archivé. Rend la
-   * liste vide sans rien ranger s'il n'y a rien à écrire.
+   * liste vide sans rien ranger s'il n'y a rien à écrire. Avec `transfers`,
+   * `takes` et `dropProxyAllowed` (lot Import VDB), les opérations suivent
+   * l'ordre fixe de `orderDeckWrites` : lignes en proxy, transferts, prises,
+   * retrait de l'autorisation.
    */
   refreshDeck(deck: DeckTarget, input: DeckRefreshInput): Promise<Entry[]>;
+  /**
+   * « Prendre au stock » (lot Import VDB) : même transaction et même ordre que
+   * `refreshDeck`, mêmes refus (`DeckNotRefreshableError`, rien en file), pour un
+   * deck qui remplace des proxies par des exemplaires de la collection.
+   */
+  serveDeckFromStock(deck: DeckTarget, input: DeckServeInput): Promise<Entry[]>;
 
   // --- Pratique de jeu (Lot 7) ---------------------------------------------
   //
@@ -361,6 +381,29 @@ export class AcquisitionBoundError extends Error {
 }
 
 const describe = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** `acquiredQuantity`, s'il est donné, est un entier positif ou nul. */
+function checkAcquiredFormat(acquired: number | undefined): void {
+  if (acquired !== undefined && (!Number.isInteger(acquired) || acquired < 0)) {
+    throw new AcquisitionBoundError("Le nombre d'exemplaires acquis est un entier positif ou nul.");
+  }
+}
+
+/**
+ * Même borne que le serveur : l'acquisition ne peut pas dépasser les
+ * exemplaires réels que l'écriture ajoute à la ligne.
+ */
+function checkAcquiredBound(before: DeckLineState | undefined, line: DeckCardInput): void {
+  const acquired = line.acquiredQuantity ?? 0;
+  if (acquired === 0) return;
+  const realBefore = before ? before.quantity - before.proxyQuantity : 0;
+  const added = line.quantity - (line.proxyQuantity ?? 0) - realBefore;
+  if (acquired > added) {
+    throw new AcquisitionBoundError(
+      `Acquisition de ${acquired} exemplaire(s) au-delà des ${Math.max(added, 0)} ajouté(s) réellement à la ligne.`,
+    );
+  }
+}
 
 /**
  * Assemble la couche offline VtES : base Dexie, file, moteur de rejeu vers
@@ -591,8 +634,27 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     }
   };
 
-  const hasFields = (patch: DeckPatch | undefined): patch is DeckPatch =>
-    patch !== undefined && Object.values(patch).some((value) => value !== undefined);
+  /** Les lignes et transferts d'un lot avec leur langue résolue, comme `saveDeckCard`. */
+  const resolvedParts = async (parts: DeckWriteParts): Promise<DeckWriteParts> => ({
+    ...parts,
+    removed: await withLanguages(parts.removed ?? []),
+    dropped: await withLanguages(parts.dropped ?? []),
+    saved: await withLanguages(parts.saved ?? []),
+    transfers: await withLanguages<StockTransferLine>(parts.transfers ?? []),
+    takes: await withLanguages(parts.takes ?? []),
+  });
+
+  /** « Non rangé », lu dans le miroir des rangements : seulement s'il y a des transferts. */
+  const unsortedTarget = async (parts: DeckWriteParts): Promise<ResourceTarget> =>
+    parts.transfers?.length ? (await readProjection(db)).unsortedKey : PROVISIONAL_UNSORTED_KEY;
+
+  /** Une transaction pour un deck existant : refus d'un deck inconnu ou archivé, rien en file si rien à écrire. */
+  const rewriteDeck = async (deck: DeckTarget, input: DeckRefreshInput): Promise<Entry[]> => {
+    await refreshableDeck(deck);
+    const parts = await resolvedParts({ ...input, patch: input.deck });
+    const items = orderDeckWrites(clock, deck, parts, await unsortedTarget(parts));
+    return items.length === 0 ? [] : enqueueAll(items);
+  };
 
   const actions: VtesActions = {
     async saveStock(input) {
@@ -640,34 +702,25 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
       return enqueue(deckDelete(clock, deck));
     },
     async saveDeckCard(deck, input) {
-      const languageCode = await language(input.languageCode);
-      const acquired = input.acquiredQuantity;
-      if (acquired !== undefined) {
-        if (!Number.isInteger(acquired) || acquired < 0) {
-          throw new AcquisitionBoundError("Le nombre d'exemplaires acquis est un entier positif ou nul.");
-        }
-        if (acquired > 0) {
-          // Même borne que le serveur : l'acquisition ne peut pas dépasser les
-          // exemplaires réels que l'écriture ajoute à la ligne (état d'avant lu
-          // dans la projection, file comprise).
-          const key = typeof deck === "string" ? deck : deckKeyOf(deck);
-          const { deckCards } = await readProjection(db);
-          const before = (deckCards.get(key) ?? []).find(
-            (line) =>
-              line.cardId === input.cardId &&
-              line.languageCode === languageCode &&
-              line.cardSetId === input.cardSetId,
-          );
-          const realBefore = before ? before.quantity - before.proxyQuantity : 0;
-          const added = input.quantity - (input.proxyQuantity ?? 0) - realBefore;
-          if (acquired > added) {
-            throw new AcquisitionBoundError(
-              `Acquisition de ${acquired} exemplaire(s) au-delà des ${Math.max(added, 0)} ajouté(s) réellement à la ligne.`,
-            );
-          }
-        }
-      }
-      return enqueue(deckCardUpsert(clock, deck, { ...input, languageCode }));
+      const line = { ...input, languageCode: await language(input.languageCode) };
+      checkAcquiredFormat(line.acquiredQuantity);
+      // État d'avant lu dans la projection, file comprise : borne de
+      // l'acquisition, et exemplaires pris au stock (P11).
+      const key = typeof deck === "string" ? deck : deckKeyOf(deck);
+      const { deckCards, decks } = await readProjection(db);
+      const before = (deckCards.get(key) ?? []).find(
+        (item) =>
+          item.cardId === line.cardId && item.languageCode === line.languageCode && item.cardSetId === line.cardSetId,
+      );
+      checkAcquiredBound(before, line);
+      const proxyAllowed = decks.find((item) => item.key === key)?.proxyAllowed ?? false;
+      const steps = stockTakeWrites(before, line, proxyAllowed);
+      if (!steps) return enqueue(deckCardUpsert(clock, deck, line));
+      // Proxy d'abord, prise ensuite, en une transaction ; l'entrée rendue est la prise.
+      const entries = await enqueueAll(
+        steps.map((step) => ({ operation: deckCardUpsert(clock, deck, step) })),
+      );
+      return entries[entries.length - 1];
     },
     async convertProxies(deck, line, count) {
       const languageCode = await language(line.languageCode);
@@ -717,24 +770,24 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
 
     async importDeck(input) {
       const clientRef = newUuid();
-      const lines = await withLanguages(input.lines);
-      const entries = await enqueueAll([
-        { operation: deckCreate(clock, clientRef, input.deck), createsRef: clientRef },
-        ...lines.map((line) => ({ operation: deckCardUpsert(clock, { clientRef }, line) })),
-      ]);
+      const parts = await resolvedParts({
+        create: { clientRef, deck: input.deck },
+        saved: input.lines,
+        dropped: input.dropped,
+        transfers: input.transfers,
+        takes: input.takes,
+        dropProxyAllowed: input.dropProxyAllowed,
+      });
+      const entries = await enqueueAll(
+        orderDeckWrites(clock, { clientRef }, parts, await unsortedTarget(parts)),
+      );
       return { clientRef, key: `ref:${clientRef}`, entries };
     },
     async refreshDeck(deck, input) {
-      await refreshableDeck(deck);
-      const removed = await withLanguages(input.removed ?? []);
-      const saved = await withLanguages(input.saved ?? []);
-      const operations: VtesOperation[] = [
-        ...(hasFields(input.deck) ? [deckUpdate(clock, deck, input.deck)] : []),
-        ...removed.map((line) => deckCardDelete(clock, deck, line.cardId, line.languageCode, line.cardSetId)),
-        ...saved.map((line) => deckCardUpsert(clock, deck, line)),
-      ];
-      if (operations.length === 0) return [];
-      return enqueueAll(operations.map((operation) => ({ operation })));
+      return rewriteDeck(deck, input);
+    },
+    async serveDeckFromStock(deck, input) {
+      return rewriteDeck(deck, input);
     },
 
     async createPlayer(input) {

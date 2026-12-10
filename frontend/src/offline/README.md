@@ -618,7 +618,21 @@ Côté VtES, deux actions s'en servent :
   ranger, pour un deck absent de l'appareil ou archivé ; ne range rien s'il n'y a rien
   à écrire.
 
-Les deux reçoivent des écritures déjà calculées (les plans d'import et de mise à jour
+- `actions.serveDeckFromStock(deck, input)` (lot Import VDB) : « Prendre au stock » sur un
+  deck existant. Même entrée, même transaction et mêmes refus que `refreshDeck`.
+
+**Puiser dans la collection (lot Import VDB).** `importDeck`, `refreshDeck` et
+`serveDeckFromStock` acceptent trois champs facultatifs (`DeckStockServe`) : `transfers`
+(transferts d'un autre rangement vers « Non rangé », la destination est lue dans le miroir
+des rangements), `takes` (état final des lignes servies, `proxyQuantity` baissé) et
+`dropProxyAllowed` (retire l'autorisation de proxy). Sans eux, rien ne change. Les
+opérations sont rangées dans l'ordre fixe de `orderDeckWrites` (`deckWrites.ts`, fonction
+pure) : `deck.create` ou patch, retraits, lignes toutes en proxy, transferts, prises,
+retrait de l'autorisation. Un refus au rejeu d'un transfert ou d'une prise laisse la ligne
+en proxy, jamais un deck amputé. La projection applique chaque opération dans l'ordre : le
+deck, le stock transféré et `availableStock` se lisent à jour pendant l'attente.
+
+Les trois reçoivent des écritures déjà calculées (les plans d'import et de mise à jour
 vivent dans `features/decks/import/`, en fonctions pures) : la couche offline ne
 décide ni des proxies ni des quantités, elle garantit seulement que le lot est rangé
 d'un bloc.

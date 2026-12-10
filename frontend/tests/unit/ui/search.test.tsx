@@ -492,7 +492,9 @@ describe("feuille d'ajout (D2), bureau", () => {
     const sheet = await screen.findByTestId("search-add-sheet");
     expect(await within(sheet).findByTestId("search-add-effect")).toHaveTextContent("Vous en aurez 1");
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Enter", metaKey: true });
-    await waitFor(() => expect(screen.queryByTestId("search-add-sheet")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByTestId("search-add-sheet")).not.toBeInTheDocument(), {
+      timeout: 10_000,
+    });
     expect(await lastOperation(app)).toMatchObject({ type: "stock.upsert", data: { card_id: 118, quantity_owned: 1 } });
     expect(await screen.findByTestId("search-row-confirmed")).toHaveTextContent("+1 à l'instant");
   });

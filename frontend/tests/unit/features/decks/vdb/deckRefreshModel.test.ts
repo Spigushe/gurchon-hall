@@ -31,6 +31,8 @@ const plan = (overrides: Partial<DeckRefreshPlan>): DeckRefreshPlan => ({
   toDraft: false,
   allowsProxies: false,
   empty: false,
+  needs: [],
+  otherProxies: 0,
   ...overrides,
 });
 
@@ -56,6 +58,26 @@ describe("changeDetail", () => {
     [{ kind: "remade", before: 2, after: 3, message: null }, "2 → 3"],
   ])("%j → %s", (overrides, expected) => {
     expect(changeDetail(change(overrides))).toBe(expected);
+  });
+
+  // Lot Import VDB : le détail suit ce que le formulaire de service prend à la collection.
+  it.each<[Partial<CardChange>, number, string]>([
+    [{ kind: "added", before: 0, after: 2 }, 0, "2 proxies"],
+    [{ kind: "added", before: 0, after: 2 }, 1, "2 exemplaires : 1 de la collection, 1 proxy"],
+    [{ kind: "added", before: 0, after: 3 }, 1, "3 exemplaires : 1 de la collection, 2 proxies"],
+    [{ kind: "added", before: 0, after: 2 }, 2, "2 exemplaires de la collection"],
+    [{ kind: "added", before: 0, after: 1 }, 1, "1 exemplaire de la collection"],
+    [{ kind: "increased", before: 1, after: 4 }, 1, "1 → 4, 1 de la collection, 2 proxies ajoutés"],
+    [{ kind: "increased", before: 2, after: 3 }, 1, "2 → 3, 1 exemplaire de la collection"],
+    [{ kind: "decreased", before: 6, after: 4 }, 2, "6 → 4"],
+    [
+      { kind: "remade", label: "Blur", before: 2, after: 3, message: "Blur : 2 lignes remplacées par 3 proxies." },
+      2,
+      "2 lignes remplacées par 3 proxies. 2 exemplaires repris à la collection.",
+    ],
+    [{ kind: "remade", before: 2, after: 3, message: null }, 1, "2 → 3, 1 exemplaire repris à la collection"],
+  ])("%j, %i pris → %s", (overrides, taken, expected) => {
+    expect(changeDetail(change(overrides), taken)).toBe(expected);
   });
 
   it("nomme chaque sorte de changement", () => {

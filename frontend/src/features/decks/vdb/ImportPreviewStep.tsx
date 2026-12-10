@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from "react";
 import { navigate } from "../../../app/routes";
 import { LanguageChips } from "../../../components/LanguageChips";
 import { LoadingState } from "../../../components/Loading";
+import { cardLabel } from "../../../labels";
 import { useGuardedAction } from "../../../components/useGuardedAction";
 import { useVtesOffline, type DeckArchetype, type DeckKey } from "../../../offline/vtes";
 import { ArchetypeChips } from "../ArchetypeChips";
@@ -19,12 +20,15 @@ import {
 } from "../import";
 import { FORMAT_LABELS, localDay } from "../import/importLabels";
 import { useLanguageOptions } from "../../stock/useLanguageOptions";
+import { StockServeForm } from "../stockServe/StockServeForm";
+import { importWithStockServe, needsFromImport } from "../stockServe/stockServeNeeds";
+import { useStockServe } from "../stockServe/useStockServe";
 import { ImportFooter } from "./ImportFooter";
 import { ImportReportDetails } from "./ImportReportDetails";
 import { importEffectText, previewLines, type ImportSelection } from "./importSheetModel";
 
-function PreviewTables({ plan }: { plan: DeckImportPlan }) {
-  const lines = useMemo(() => previewLines(plan), [plan]);
+function PreviewTables({ lines: planned }: { lines: readonly DeckImportPlan["lines"][number][] }) {
+  const lines = useMemo(() => previewLines({ lines: planned }), [planned]);
   const ids = useMemo(() => lines.map((line) => line.cardId), [lines]);
   const facts = useDeckCardFacts(ids);
   if (!facts) return <LoadingState groups={2} caption="Lecture de la composition…" />;
@@ -36,6 +40,11 @@ function PreviewTables({ plan }: { plan: DeckImportPlan }) {
  * proxies et notes, l'effet écrit, la composition en lecture seule et le
  * rapport replié. « Créer le deck » range le deck et ses lignes en une
  * transaction de la file (A4), puis ouvre le deckbuilder.
+ *
+ * Lot Import VDB : le formulaire de service propose, carte par carte, les
+ * exemplaires libres de la collection avant de mettre le reste en proxy. Rien
+ * n'est pris par défaut ; le plan se recalcule à « Créer le deck » sur la
+ * collection à cet instant.
  */
 export function ImportPreviewStep({
   selection,
@@ -68,10 +77,22 @@ export function ImportPreviewStep({
     return { ...planned, deck: { ...planned.deck, notes: notes.trim() || null } };
   }, [decklist, match, name, archetype, languageCode, vdbDeckId, importedOn, notes]);
 
+  const needs = useMemo(
+    () =>
+      needsFromImport(plan.lines, (cardId) => {
+        const card = index.byId.get(cardId);
+        return card ? cardLabel(card) : undefined;
+      }),
+    [plan.lines, index],
+  );
+  const serve = useStockServe(needs, 0);
+  const served = useMemo(() => (serve.plan ? importWithStockServe(serve.plan) : null), [serve.plan]);
+
   const create = async () => {
     const created: { key: DeckKey | null } = { key: null };
     const done = await action.run(async () => {
-      created.key = (await actions.importDeck({ deck: plan.deck, lines: plan.lines })).key;
+      const fresh = importWithStockServe(await serve.planNow());
+      created.key = (await actions.importDeck({ deck: plan.deck, ...fresh })).key;
     });
     if (done && created.key) navigate({ name: "deck", key: created.key });
   };
@@ -111,10 +132,11 @@ export function ImportPreviewStep({
         />
       </div>
       <p className="quote-block" data-testid="deck-import-effect">
-        {importEffectText(plan)}
+        {importEffectText(plan, serve.plan?.summary)}
       </p>
+      <StockServeForm needs={needs} state={serve} />
       <ImportReportDetails report={plan.report} format={decklist.format} />
-      {plan.lines.length > 0 && <PreviewTables plan={plan} />}
+      {plan.lines.length > 0 && <PreviewTables lines={served?.lines ?? plan.lines} />}
       {action.error && (
         <p className="error-text" role="alert" data-testid="deck-import-create-error">
           {action.error}
