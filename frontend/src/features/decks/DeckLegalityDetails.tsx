@@ -38,7 +38,7 @@ export function DeckLegalityDetails({
       <p className="hint" data-testid="legality-unavailable">
         Légalité indisponible hors ligne : elle sera consultable au retour du réseau.
         {deck.status === "active" &&
-          " Un deck actif peut devenir illégal (bannissement, sortie de légalité) : vérifiez-le dès que vous êtes en ligne."}
+          " Un deck monté peut devenir illégal (bannissement, sortie de légalité) : vérifiez-le dès que vous êtes en ligne."}
       </p>
     );
   } else if (outcome?.kind === "error") {
@@ -53,12 +53,12 @@ export function DeckLegalityDetails({
       <>
         {deck.status === "active" && !legality.is_legal && (
           <p className="error-text" role="alert" data-testid="legality-active-illegal">
-            Ce deck est actif mais n'est plus légal. Corrigez-le ou repassez-le en brouillon.
+            Ce deck est monté mais n'est plus légal. Corrigez-le ou repassez-le en préparation.
           </p>
         )}
         {deck.status === "draft" && !legality.is_legal && (
           <p className="hint" data-testid="legality-draft-note">
-            Un brouillon n'a pas à être légal : seule l'activation l'exige.
+            Un deck en préparation n'a pas à être légal : seul le passage à « monté » l'exige.
           </p>
         )}
         {legality.banned_cards.length > 0 && (

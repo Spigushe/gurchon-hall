@@ -41,11 +41,11 @@ describe("libellés du formulaire de service", () => {
   it("le texte d'effet de l'import garde l'ancien libellé sans prise, et dit la prise sinon", () => {
     const plan = { summary: { cards: 2, crypt: 0, library: 2, proxies: 3 } };
     expect(importEffectText(plan)).toBe(
-      "3 cartes en proxy : le deck autorisera les proxies. Il est créé en brouillon, sans rien prendre à la collection.",
+      "3 cartes en proxy : le deck autorisera les proxies. Il est créé en préparation, sans rien prendre à la collection.",
     );
     expect(importEffectText(plan, { taken: 0, dropsProxyAllowed: false })).toContain("sans rien prendre");
     expect(importEffectText(plan, { taken: 2, dropsProxyAllowed: false })).toBe(
-      "3 cartes : 2 prises à la collection, 1 en proxy. Le deck autorisera les proxies. Il est créé en brouillon.",
+      "3 cartes : 2 prises à la collection, 1 en proxy. Le deck autorisera les proxies. Il est créé en préparation.",
     );
     expect(importEffectText(plan, { taken: 3, dropsProxyAllowed: true })).toContain("n'autorisera pas les proxies");
     expect(importEffectText({ summary: { ...plan.summary, proxies: 0 } })).toBe("Aucune carte reconnue : rien à importer.");

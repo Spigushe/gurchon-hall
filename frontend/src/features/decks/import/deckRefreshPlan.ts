@@ -11,6 +11,7 @@ import { lowerLine } from "../deckTablesModel";
 import type { StockNeed } from "../stockServe/stockServeTypes";
 import type { ImportCard } from "./cardIndex";
 import { DEFAULT_IMPORT_LANGUAGE } from "./deckImportPlan";
+import { headStatusOf } from "./deckRefreshStatus";
 import type { MatchedCard } from "./matchDecklist";
 
 /**
@@ -28,8 +29,9 @@ import type { MatchedCard } from "./matchDecklist";
  * - **retirée** chez VDB : ses lignes sont retirées ;
  * - **inchangée** : rien, quelle que soit la répartition.
  *
- * Nom, notes et archétype ne bougent pas. Le deck repasse en brouillon s'il y a
- * quelque chose à écrire. Le plan se recalcule à « Appliquer », sur la liste du
+ * Nom, notes et archétype ne bougent pas. Le deck monté repasse en préparation s'il y a
+ * quelque chose à écrire ; s'il redevient monté (Lot 17, P9), c'est une décision
+ * d'« Appliquer », une fois connus les choix du formulaire (`deckRefreshStatus.ts`). Le plan se recalcule à « Appliquer », sur la liste du
  * deck à cet instant.
  *
  * Lot Import VDB (P5) : ce qui entre (ajoutée, augmentée, refaite) peut être
@@ -59,7 +61,7 @@ export interface DeckRefreshPlan extends DeckRefreshInput {
   changes: CardChange[];
   /** Cartes que les deux listes ont en même quantité. */
   unchanged: number;
-  /** Le deck repasse en brouillon. */
+  /** Le deck monté repasse en préparation (patch de tête). */
   toDraft: boolean;
   /** Le deck n'autorisait plus les proxies et les autorise de nouveau (des lignes écrites en portent). */
   allowsProxies: boolean;
@@ -295,7 +297,7 @@ export function planDeckRefresh(
     (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0),
   );
   const empty = changes.length === 0;
-  const toDraft = !empty && choices.status !== "draft";
+  const toDraft = headStatusOf(choices.status, empty) === "draft";
   const allowsProxies = !choices.proxyAllowed && saved.some((line) => (line.proxyQuantity ?? 0) > 0);
   const deck: DeckPatch = {
     ...(toDraft ? { status: "draft" as const } : {}),

@@ -110,7 +110,7 @@ function recencyOf(games: LocalGame[]): Map<DeckKey, number> {
   return recency;
 }
 
-/** Decks vivants, actifs d'abord, brouillons, archivés en dernier ; le dernier joué en premier dans chaque groupe. */
+/** Decks vivants, montés d'abord, en préparation, archivés en dernier ; le dernier joué en premier dans chaque groupe. */
 function sortedDecks(decks: LocalDeck[], recency: Map<DeckKey, number>): LocalDeck[] {
   const rank = (deck: LocalDeck) => (deck.archivedAt !== null ? 2 : deck.status === "active" ? 0 : 1);
   return [...decks].sort(
@@ -172,7 +172,7 @@ function roundOptions(tournament: LocalTournament, draft: GameDraft, tournamentG
   ];
 }
 
-/** « Actif · archivé · #1234 » : statut, archivage et discriminant d'un deck. */
+/** « Monté · archivé · #1234 » : statut, archivage et discriminant d'un deck. */
 function deckMeta(deck: LocalDeck): string {
   return [
     DECK_STATUS_LABELS[deck.status],

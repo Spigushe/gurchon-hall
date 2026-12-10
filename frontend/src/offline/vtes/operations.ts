@@ -435,6 +435,13 @@ export interface DeckStockServe {
    * la refuse si une prise l'a été : le deck garde alors son autorisation.
    */
   dropProxyAllowed?: boolean;
+  /**
+   * Repasse le deck en `active` en toute dernière opération (`deck.update`
+   * `{status: "active"}`, étape 7, Lot 17 P9), séparée du retrait de l'autorisation.
+   * Pour une mise à jour depuis VDB dont l'import est complet ; le serveur la
+   * refuse en `conflict` si la liste est illégale. Sans effet à l'import.
+   */
+  activate?: boolean;
 }
 
 /**

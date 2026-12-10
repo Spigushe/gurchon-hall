@@ -46,13 +46,14 @@ import { DeckImportSheet } from "./vdb/DeckImportSheet";
 
 /**
  * Onglets de la liste : un état d'archivage (comme `GET /decks?state=`), et un
- * statut pour Actifs et Brouillons. « Joués » réunit les decks non archivés,
- * actifs comme brouillons : c'était l'onglet « En cours ».
+ * statut pour Montés et En préparation (codes `active` et `draft`, Lot 17, P7).
+ * « Joués » réunit les decks non archivés, montés comme en préparation :
+ * c'était l'onglet « En cours ».
  */
 const FILTERS: Array<{ value: DecksFilter; label: string; state: DeckListState; status?: DeckStatus }> = [
   { value: "played", label: "Joués", state: "active" },
-  { value: "active", label: "Actifs", state: "active", status: "active" },
-  { value: "draft", label: "Brouillons", state: "active", status: "draft" },
+  { value: "active", label: "Montés", state: "active", status: "active" },
+  { value: "draft", label: "En préparation", state: "active", status: "draft" },
   { value: "archived", label: "Archivés", state: "archived" },
   { value: "all", label: "Tous", state: "all" },
 ];
@@ -167,7 +168,7 @@ function DeckCreateForm({ onClose, onImport }: { onClose: () => void; onImport: 
           </button>
         </p>
         <p className="quote-block">
-          Le deck est créé en brouillon.
+          Le deck est créé en préparation.
         </p>
         {action.error && (
           <p className="error-text" role="alert" data-testid="deck-form-error">
@@ -511,6 +512,9 @@ export function DecksPage({
             <div>
               <h2 className="page-title">Decks</h2>
               <p className="page-meta">{decks ? plural(decks.length, "deck") : "…"}</p>
+              <Link to={{ name: "missing" }} className="btn-text" data-testid="decks-missing-link">
+                Ce qui manque
+              </Link>
             </div>
             {isDesktop && (
               <div className="decks-header__actions">

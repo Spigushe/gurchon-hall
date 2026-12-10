@@ -44,6 +44,10 @@ const TournamentDetailPage = lazy(() =>
 const TournamentReportPage = lazy(() =>
   import("./features/report/TournamentReportPage").then((m) => ({ default: m.TournamentReportPage })),
 );
+const MissingPage = lazy(() => import("./features/missing/MissingPage").then((m) => ({ default: m.MissingPage })));
+const DeckChecklistPage = lazy(() =>
+  import("./features/decks/checklist/DeckChecklistPage").then((m) => ({ default: m.DeckChecklistPage })),
+);
 const BilanPage = lazy(() => import("./features/analysis/BilanPage").then((m) => ({ default: m.BilanPage })));
 const DeckVersionPage = lazy(() =>
   import("./features/decks/DeckVersionPage").then((m) => ({ default: m.DeckVersionPage })),
@@ -89,6 +93,8 @@ for (const importRoute of [
   () => import("./features/games/NotebookPage"),
   () => import("./features/analysis/BilanPage"),
   () => import("./features/decks/DeckVersionPage"),
+  () => import("./features/missing/MissingPage"),
+  () => import("./features/decks/checklist/DeckChecklistPage"),
   () => import("./features/share/ComparePage"),
   () => import("./features/sync/SyncPage"),
   () => import("./features/search/SearchPage"),
@@ -112,7 +118,13 @@ function navActive(route: Route): Record<NavKey, boolean> {
   return {
     home: route.name === "home",
     stock: route.name === "stock",
-    decks: route.name === "decks" || route.name === "deck" || route.name === "deckVersion" || route.name === "compare",
+    decks:
+      route.name === "decks" ||
+      route.name === "deck" ||
+      route.name === "deckVersion" ||
+      route.name === "deckChecklist" ||
+      route.name === "missing" ||
+      route.name === "compare",
     // Parties : actif sur toutes les routes parties, tournois et carnet.
     games:
       route.name === "games" ||
@@ -194,7 +206,12 @@ function Page({ route }: { route: Route }) {
     case "decks":
       return <DecksPage intent={route.intent} filter={route.filter} list={route.list} />;
     case "deck":
-      return <DeckDetailPage key={route.key} deckKey={route.key} />;
+      return <DeckDetailPage key={route.key} deckKey={route.key} intent={route.intent} />;
+    case "deckChecklist":
+      return <DeckChecklistPage key={route.key} deckKey={route.key} />;
+    case "missing":
+      // Le deck de l'adresse n'est lu qu'au montage ; une clé remonte la page quand on vient d'un autre deck.
+      return <MissingPage key={route.deck ?? "all"} deck={route.deck ?? null} />;
     case "games":
       return <GamesPage intent={route.intent} />;
     case "game":
@@ -471,7 +488,7 @@ function App() {
   // Après une navigation, le focus va au contenu : sans cela, un utilisateur au
   // clavier ou au lecteur d'écran reste sur le lien qu'il vient d'activer.
   const routeId =
-    route.name === "deck" || route.name === "game" || route.name === "tournament" || route.name === "tournamentReport"
+    route.name === "deck" || route.name === "deckChecklist" || route.name === "game" || route.name === "tournament" || route.name === "tournamentReport"
       ? `${route.name}:${route.key}`
       : route.name;
   const previousId = useRef(routeId);

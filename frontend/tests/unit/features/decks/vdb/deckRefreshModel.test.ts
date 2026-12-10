@@ -92,17 +92,17 @@ describe("refreshEffectText", () => {
     );
   });
 
-  it("changements seuls, deck déjà brouillon", () => {
+  it("changements seuls, deck déjà en préparation", () => {
     expect(refreshEffectText(plan({ unchanged: 1 }))).toBe(
       "1 carte change, 1 inchangée. Nom, notes, archétype et versions jouées ne changent pas.",
     );
   });
 
-  it("passage en brouillon et proxies de nouveau autorisés", () => {
+  it("passage en préparation et proxies de nouveau autorisés", () => {
     expect(
       refreshEffectText(plan({ changes: [change({}), change({ cardId: 2 })], toDraft: true, allowsProxies: true })),
     ).toBe(
-      "2 cartes changent, 3 inchangées. Le deck repasse en brouillon. Il autorisera de nouveau les proxies, que la mise à jour ajoute. Nom, notes, archétype et versions jouées ne changent pas.",
+      "2 cartes changent, 3 inchangées. Le deck repasse en préparation ; il redevient monté si tout ce qui entre est pris à la collection, sans nouveau proxy, et que sa liste est légale. Il autorisera de nouveau les proxies, que la mise à jour ajoute. Nom, notes, archétype et versions jouées ne changent pas.",
     );
   });
 });

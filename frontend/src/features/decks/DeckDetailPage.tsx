@@ -1,7 +1,7 @@
-import { useCallback, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { CaretRightIcon, ClockCountdownIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
-import { navigate } from "../../app/routes";
+import { consumeIntent, navigate, type DeckIntent } from "../../app/routes";
 import { LoadingState } from "../../components/Loading";
 import { Pill } from "../../components/Pill";
 import { BackRow, Sheet, SheetHeader } from "../../components/Sheet";
@@ -199,7 +199,7 @@ function DeckActions({
             )
           }
         >
-          {deck.status === "draft" ? "Passer en actif" : "Repasser en brouillon"}
+          {deck.status === "draft" ? "Marquer monté" : "Repasser en préparation"}
         </button>
         {archived ? (
           <button
@@ -241,11 +241,20 @@ function DeckActions({
             Prendre au stock
           </button>
         )}
+        {/* Lot 17 : ce que le deck joue en proxy et que la collection ne couvre pas ; la checklist se lit aussi pour un deck archivé. */}
+        {proxies && !archived && (
+          <Link to={{ name: "missing", deck: deck.key }} className="btn btn-secondary" data-testid="deck-missing-link">
+            Ce qui manque
+          </Link>
+        )}
+        <Link to={{ name: "deckChecklist", key: deck.key }} className="btn btn-secondary" data-testid="deck-checklist-link">
+          Checklist d'assemblage
+        </Link>
       </div>
       {deck.vdbDeckId && <VdbRefreshHint deck={deck} />}
       <ShareOfflineHint deck={deck} testId="deck-share-offline" />
       {!archived && deck.status === "draft" && (
-        <p className="hint">Seul un deck légal peut être activé.</p>
+        <p className="hint">Seul un deck légal peut être marqué monté.</p>
       )}
     </div>
   );
@@ -263,7 +272,7 @@ function DeckActions({
  *
  * Bureau (≥ 1024px, Lot 5bis étape 11, `docs/lots/05bis-design-bureau/handoff/DESKTOP.md`
  * « d01 ») : même page, même logique, deux différences de présentation
- * seulement — l'en-tête devient un fil (« ← Decks · Deck actif · #0001 »), et
+ * seulement — l'en-tête devient un fil (« ← Decks · Deck monté · #0001 »), et
  * la composition rejoint le picker d'`AddDeckCardForm` (repliable depuis le
  * lot Affichage des decks) au lieu de la pilule flottante + feuille pleine du
  * mobile. La légalité est la même pastille aux deux largeurs
@@ -271,7 +280,7 @@ function DeckActions({
  * sous la méta au téléphone, son détail (motifs, cartes bannies, alertes)
  * s'ouvrant au survol ou au toucher ; aucun recalcul manuel.
  */
-function DeckView({ deck }: { deck: LocalDeck }) {
+function DeckView({ deck, intent }: { deck: LocalDeck; intent?: DeckIntent }) {
   const { actions } = useVtesOffline();
   const lines = useLocalDeckCards(deck.key);
   const action = useGuardedAction();
@@ -281,7 +290,11 @@ function DeckView({ deck }: { deck: LocalDeck }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [taking, setTaking] = useState(false);
+  // `#/decks/<clé>?action=prendre` (page des manques) : la feuille s'ouvre à l'arrivée, puis l'intention est retirée.
+  const [taking, setTaking] = useState(() => intent === "take" && deck.archivedAt === null);
+  useEffect(() => {
+    if (intent) consumeIntent({ name: "deck", key: deck.key, intent });
+  }, [intent, deck.key]);
   const [pickerOpen, setPickerOpen] = usePickerOpen();
   const archived = deck.archivedAt !== null;
 
@@ -541,7 +554,7 @@ function deckMeta(deck: LocalDeck, archived: boolean, withDiscriminator: boolean
 }
 
 /** Détail d'un deck, adressé par sa clé stable (`ref:<uuid>` ou `id:<n>`). */
-export function DeckDetailPage({ deckKey }: { deckKey: DeckKey }) {
+export function DeckDetailPage({ deckKey, intent }: { deckKey: DeckKey; intent?: DeckIntent }) {
   // `undefined` : pas encore lu ; `null` : introuvable.
   const deck = useLocalDeck(deckKey);
   if (deck === undefined) {
@@ -567,5 +580,5 @@ export function DeckDetailPage({ deckKey }: { deckKey: DeckKey }) {
       </div>
     );
   }
-  return <DeckView deck={deck} />;
+  return <DeckView deck={deck} intent={intent} />;
 }

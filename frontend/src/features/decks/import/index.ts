@@ -48,4 +48,12 @@ export type {
   ImportReport,
 } from "./deckImportPlan";
 export { planDeckRefresh } from "./deckRefreshPlan";
+export {
+  decideRefreshStatus,
+  headStatusOf,
+  isImportComplete,
+  proxiesAfterRefresh,
+  proxiesByCard,
+} from "./deckRefreshStatus";
+export type { ProxiesByCard, RefreshStatusDecision, RefreshStatusInput } from "./deckRefreshStatus";
 export type { CardChange, CardChangeKind, DeckRefreshChoices, DeckRefreshPlan } from "./deckRefreshPlan";

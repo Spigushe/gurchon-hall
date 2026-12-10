@@ -132,7 +132,7 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
       "Retirée Pursuit — 1 exemplaire retiré",
     ]);
     expect(within(sheet).getByTestId("deck-refresh-effect")).toHaveTextContent(
-      "5 cartes changent, 1 inchangée. Le deck repasse en brouillon. Nom, notes, archétype et versions jouées ne changent pas.",
+      "5 cartes changent, 1 inchangée. Le deck repasse en préparation ; il redevient monté si tout ce qui entre est pris à la collection, sans nouveau proxy, et que sa liste est légale. Nom, notes, archétype et versions jouées ne changent pas.",
     );
     expect(within(sheet).getByTestId("deck-import-report-summary")).toHaveTextContent("1 ligne non reconnue");
 
@@ -165,6 +165,46 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
         expect.objectContaining({ card_id: 21, language_code: "EN", card_set_id: 9, quantity: 4, proxy_quantity: 4 }),
       ]),
     );
+    await waitFor(() => expect(screen.getByTestId("deck-status")).toHaveAttribute("data-status", "draft"));
+  });
+
+  it("P9 : un deck monté dont l'import est complet finit par un passage en monté, séparé, en dernière opération", async () => {
+    const app = await linkedDeck();
+    // Pursuit retiré : rien n'entre, aucune carte n'a plus de proxies qu'avant.
+    app.ui.vdbDecks.set(VDB_ID, vdbBody(SAME_CARDS.filter((card) => card.vekn_id !== 100023)));
+    await openDeck(app.key);
+    fireEvent.click(screen.getByTestId("deck-vdb-refresh"));
+    const sheet = await screen.findByTestId("deck-refresh-sheet");
+    await within(sheet).findAllByTestId("deck-refresh-change");
+
+    setOnline(false);
+    fireEvent.click(within(sheet).getByTestId("deck-refresh-apply"));
+    await waitFor(() => expect(screen.queryByTestId("deck-refresh-sheet")).not.toBeInTheDocument());
+
+    const ops = await operations(app);
+    expect(ops.map((op) => [op.type, "data" in op ? (op.data as Record<string, unknown>).status : undefined])).toEqual([
+      ["deck.update", "draft"],
+      ["deck_card.delete", undefined],
+      ["deck.update", "active"],
+    ]);
+    await waitFor(() => expect(screen.getByTestId("deck-status")).toHaveAttribute("data-status", "active"));
+  });
+
+  it("P9 : un deck monté qui reçoit un proxy de plus reste en préparation, sans passage final", async () => {
+    const app = await linkedDeck();
+    app.ui.vdbDecks.set(VDB_ID, vdbBody([...SAME_CARDS, { vekn_id: 200011, quantity: 1 }]));
+    await openDeck(app.key);
+    fireEvent.click(screen.getByTestId("deck-vdb-refresh"));
+    const sheet = await screen.findByTestId("deck-refresh-sheet");
+    await within(sheet).findAllByTestId("deck-refresh-change");
+
+    setOnline(false);
+    fireEvent.click(within(sheet).getByTestId("deck-refresh-apply"));
+    await waitFor(() => expect(screen.queryByTestId("deck-refresh-sheet")).not.toBeInTheDocument());
+
+    const ops = await operations(app);
+    expect(ops[0]).toMatchObject({ type: "deck.update", data: { status: "draft" } });
+    expect(ops.filter((op) => op.type === "deck.update" && (op.data as { status?: string }).status === "active")).toEqual([]);
     await waitFor(() => expect(screen.getByTestId("deck-status")).toHaveAttribute("data-status", "draft"));
   });
 

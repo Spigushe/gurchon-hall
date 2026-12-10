@@ -1,0 +1,244 @@
+/*
+ * Checklist d'assemblage (Lot 17, P6), à l'écran et sur papier. Même principe
+ * que `features/report/reportPrint.css` : à l'impression, la coquille de
+ * l'application disparaît et seul `.ck-sheet` reste, sur papier blanc, A4
+ * portrait. Contrairement au compte-rendu, le bloc d'écran et le bloc imprimé
+ * sont le même (`.ck-sheet`) : les cases se cochent à l'écran comme sur papier.
+ * Ni compteur de pages ni pied de page.
+ */
+
+/* ------------------------------------------------------------ écran */
+
+.ck-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ck-head {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.ck-title {
+  margin: 0;
+  font-size: 22px;
+}
+
+.ck-meta {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--color-neutral-400);
+}
+
+.ck-columns {
+  display: block;
+}
+
+.ck-section {
+  break-inside: avoid;
+  margin-bottom: 14px;
+}
+
+.ck-section__title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 4px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--color-divider);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.ck-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ck-card {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  column-gap: 6px;
+  padding: 4px 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.ck-qty {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+}
+
+.ck-parts {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.ck-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ck-boxes {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.ck-box {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  border: 1.5px solid var(--color-neutral-400);
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ck-box:checked {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.ck-where {
+  font-size: 12px;
+  color: var(--color-neutral-400);
+}
+
+.ck-part[data-kind="proxy"] .ck-where {
+  font-style: italic;
+}
+
+@media (min-width: 1024px) {
+  .ck-columns {
+    column-count: 2;
+    column-gap: 36px;
+  }
+}
+
+/* ------------------------------------------------------------ impression */
+
+@page ck {
+  size: A4 portrait;
+  margin: 12mm 12mm 12mm 12mm;
+
+  /* Aucun compteur ni pied de page, même si la feuille du compte-rendu (globale
+     une fois chargée) en pose sur les `@page` sans nom. */
+  @top-left { content: none; border: none; padding: 0; margin: 0; }
+  @bottom-left { content: none; border: none; padding: 0; }
+  @bottom-center { content: none; border: none; }
+  @bottom-right { content: none; border: none; padding: 0; }
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111;
+  }
+
+  /* Le chrome de l'application ne s'imprime pas (liste identique à celle du
+     compte-rendu, plus la zone des bannières). */
+  .topbar,
+  .tabbar,
+  .shell-bar,
+  .shell-banners,
+  .skip-link,
+  .sync-alert,
+  .app-update-dialog,
+  .ck-screen,
+  .floating-actions {
+    display: none !important;
+  }
+
+  .app-shell {
+    padding: 0 !important;
+    min-height: 0 !important;
+    background: none !important;
+  }
+
+  .ck-page {
+    max-width: none !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+
+  .ck-sheet {
+    page: ck;
+    gap: 8px;
+    font-family: "Inter", system-ui, sans-serif;
+    color: #111111;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ck-head {
+    padding-bottom: 6px;
+    border-bottom: 2px solid #111111;
+  }
+
+  .ck-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: #111111;
+  }
+
+  .ck-meta {
+    font-size: 12px;
+    color: #333333;
+  }
+
+  .ck-columns {
+    column-count: 2;
+    column-gap: 10mm;
+  }
+
+  .ck-section {
+    margin-bottom: 8px;
+  }
+
+  .ck-section__title {
+    font-size: 11px;
+    border-bottom: 1px solid #111111;
+    color: #111111;
+    text-transform: uppercase;
+    break-after: avoid;
+  }
+
+  .ck-card {
+    padding: 1.5px 0;
+    font-size: 11px;
+    line-height: 1.3;
+    break-inside: avoid;
+    border-bottom: 1px solid #d0d0d0;
+  }
+
+  .ck-qty {
+    color: #111111;
+  }
+
+  .ck-box {
+    width: 11px;
+    height: 11px;
+    border: 1.2px solid #111111;
+    background: #ffffff !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .ck-box:checked {
+    background: #111111 !important;
+  }
+
+  .ck-where {
+    font-size: 10px;
+    color: #333333;
+  }
+}

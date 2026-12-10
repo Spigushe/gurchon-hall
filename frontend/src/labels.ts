@@ -8,8 +8,8 @@ export type DeckStatus = NonNullable<DeckPatch["status"]>;
 export const CATEGORY_LABELS = { crypt: "Crypte", library: "Bibliothèque" } as const;
 
 export const DECK_STATUS_LABELS: Record<DeckStatus, string> = {
-  draft: "Brouillon",
-  active: "Actif",
+  draft: "En préparation",
+  active: "Monté",
 };
 
 /** Motif d'un refus, en clair ; le texte du service (`message`) le précise. */

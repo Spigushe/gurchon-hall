@@ -191,19 +191,19 @@ describe("decks : liste et création", () => {
     const filter = screen.getByTestId("decks-filter");
     expect(within(filter).getAllByRole("radio").map((radio) => radio.closest("label")?.textContent)).toEqual([
       "Joués",
-      "Actifs",
-      "Brouillons",
+      "Montés",
+      "En préparation",
       "Archivés",
       "Tous",
     ]);
     // « Joués » par défaut : actifs et brouillons, pas l'archivé.
     await waitFor(() => expect(names()).toEqual(["Toreador", "Ventrue"]));
 
-    fireEvent.click(screen.getByLabelText("Actifs"));
+    fireEvent.click(screen.getByLabelText("Montés"));
     await waitFor(() => expect(names()).toEqual(["Ventrue"]));
     expect(window.location.hash).toBe("#/decks?filtre=actifs");
 
-    fireEvent.click(screen.getByLabelText("Brouillons"));
+    fireEvent.click(screen.getByLabelText("En préparation"));
     await waitFor(() => expect(names()).toEqual(["Toreador"]));
     expect(window.location.hash).toBe("#/decks?filtre=brouillons");
 
@@ -216,7 +216,7 @@ describe("decks : liste et création", () => {
     const { runtime } = await renderApp({ online: false, hash: "#/decks?filtre=actifs" });
     await runtime.actions.createDeck({ name: "Toreador" });
 
-    expect(await screen.findByLabelText("Actifs")).toBeChecked();
+    expect(await screen.findByLabelText("Montés")).toBeChecked();
     await waitFor(() => expect(screen.getByTestId("decks-empty")).toHaveTextContent("Aucun deck ne correspond."));
   });
 
@@ -960,7 +960,7 @@ describe("decks : légalité", () => {
     });
 
     expect(await screen.findByTestId("legality-active-illegal")).toHaveTextContent(
-      "actif mais n'est plus légal",
+      "monté mais n'est plus légal",
     );
     // Et la page prévient que le verdict porte sur la version du serveur.
     expect(screen.getByTestId("legality-stale")).toBeInTheDocument();
@@ -1054,7 +1054,7 @@ describe("decks : légalité détaillée au bureau (Lot 5c, étape 1 ; pastille 
     });
 
     expect(await screen.findByTestId("legality-active-illegal")).toHaveTextContent(
-      "actif mais n'est plus légal",
+      "monté mais n'est plus légal",
     );
     expect(screen.getByTestId("legality-stale")).toBeInTheDocument();
   });

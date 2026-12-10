@@ -41,6 +41,12 @@ export interface SharedListRef {
 }
 export type GamesIntent = "new";
 /**
+ * `#/decks/<clé>?action=prendre` ouvre « Prendre au stock » du deck à l'arrivée (Lot 17 :
+ * la page des manques y renvoie pour la partie « À prendre dans la collection »). Consommée
+ * une fois, comme les autres intentions.
+ */
+export type DeckIntent = "take";
+/**
  * Onglet de la liste des decks : `played` (non archivés, actifs et brouillons,
  * l'onglet par défaut), `active`, `draft`, `archived`, `all`. Contrairement à
  * l'intention, il reste dans l'adresse (`#/decks?filtre=actifs`) : un retour
@@ -52,7 +58,9 @@ export type Route =
   | { name: "home" }
   | { name: "stock"; intent?: StockIntent; inventory?: StockInventoryParam }
   | { name: "decks"; intent?: DecksIntent; filter?: DecksFilter; list?: SharedListRef }
-  | { name: "deck"; key: DeckKey }
+  | { name: "deck"; key: DeckKey; intent?: DeckIntent }
+  | { name: "deckChecklist"; key: DeckKey }
+  | { name: "missing"; deck?: DeckKey }
   | ({ name: "compare"; key: DeckKey } & SharedListRef)
   | { name: "deckVersion"; key: DeckKey; number: number }
   | { name: "games"; intent?: GamesIntent }
@@ -86,6 +94,7 @@ const DECKS_ACTION_PARAMS: Record<DecksIntent, string> = {
   compare: "comparer",
 };
 const GAMES_ACTIONS: Record<string, GamesIntent> = { nouvelle: "new" };
+const DECK_ACTIONS: Record<string, DeckIntent> = { prendre: "take" };
 /** `played`, l'onglet par défaut, n'a pas de paramètre : `#/decks` nu. */
 const DECKS_FILTERS: Record<string, Exclude<DecksFilter, "played">> = {
   actifs: "active",
@@ -225,6 +234,20 @@ function bilanRoute(hash: string): Route {
   return deck !== null && DECK_KEY.test(deck) ? { name: "bilan", deck: deck as DeckKey } : { name: "bilan" };
 }
 
+/** Manques (Lot 17) : `deck` limite la lecture à un deck (« Ce qui manque » de sa page). */
+function missingRoute(hash: string): Route {
+  const deck = new URLSearchParams(hash.split("?")[1] ?? "").get("deck");
+  return deck !== null && DECK_KEY.test(deck) ? { name: "missing", deck: deck as DeckKey } : { name: "missing" };
+}
+
+/** Checklist d'assemblage d'un deck (Lot 17, P6) : `#/decks/<clé>/checklist`. */
+function checklistRoute(path: string): Route | null {
+  const match = /^\/decks\/(.+)\/checklist$/.exec(path);
+  if (!match) return null;
+  const key = decodeKey(match[1]);
+  return key !== null && DECK_KEY.test(key) ? { name: "deckChecklist", key: key as DeckKey } : null;
+}
+
 /** Liste d'une version jouée (Lot 8) : `#/decks/<clé>/versions/<n>`. */
 function deckVersionRoute(path: string): Route | null {
   const match = /^\/decks\/(.+)\/versions\/(\d+)$/.exec(path);
@@ -259,6 +282,9 @@ export function parseHash(hash: string): Route {
   if (path === "/compte") return { name: "account" };
   if (path === "/chercher") return searchRoute(hash);
   if (path === "/bilan") return bilanRoute(hash);
+  if (path === "/manques") return missingRoute(hash);
+  const checklist = checklistRoute(path);
+  if (checklist) return checklist;
   const version = deckVersionRoute(path);
   if (version) return version;
   const compare = compareRoute(path, hash);
@@ -266,7 +292,10 @@ export function parseHash(hash: string): Route {
   const match = /^\/decks\/(.+)$/.exec(path);
   if (match) {
     const key = decodeKey(match[1]);
-    if (key !== null && DECK_KEY.test(key)) return { name: "deck", key: key as DeckKey };
+    if (key !== null && DECK_KEY.test(key)) {
+      const intent = actionOf(hash, DECK_ACTIONS);
+      return intent ? { name: "deck", key: key as DeckKey, intent } : { name: "deck", key: key as DeckKey };
+    }
   }
   const gameMatch = /^\/parties\/(.+)$/.exec(path);
   if (gameMatch) {
@@ -295,7 +324,11 @@ export function hrefFor(route: Route): string {
     case "decks":
       return decksHref(route);
     case "deck":
-      return `#/decks/${keySegment(route.key)}`;
+      return `#/decks/${keySegment(route.key)}${route.intent ? "?action=prendre" : ""}`;
+    case "deckChecklist":
+      return `#/decks/${keySegment(route.key)}/checklist`;
+    case "missing":
+      return route.deck ? `#/manques?deck=${keySegment(route.deck)}` : "#/manques";
     case "deckVersion":
       return `#/decks/${keySegment(route.key)}/versions/${route.number}`;
     case "compare":
@@ -359,6 +392,12 @@ function bareRoute(route: Route & { name: "stock" | "decks" | "games" }): Route 
  * rendue ne change pas sous les pieds de la page.
  */
 export function consumeIntent(route: Route): void {
+  if (route.name === "deck") {
+    if (!route.intent) return;
+    const bare = hrefFor({ name: "deck", key: route.key });
+    if (window.location.hash !== bare) window.history.replaceState(window.history.state, "", bare);
+    return;
+  }
   if (route.name !== "stock" && route.name !== "decks" && route.name !== "games") return;
   if (!route.intent) return;
   // L'onglet des decks n'est pas une intention : il reste dans l'adresse.

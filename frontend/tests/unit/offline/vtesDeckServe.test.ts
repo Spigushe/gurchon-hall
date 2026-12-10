@@ -144,6 +144,48 @@ describe("orderDeckWrites : suppressions et autorisation", () => {
   });
 });
 
+describe("orderDeckWrites : passage final en monté (Lot 17, P9, étape 7)", () => {
+  const unsorted = "id:1" as const;
+  const parts = {
+    patch: { status: "draft" as const },
+    saved: [line(1, 2, 2)],
+    takes: [line(1, 2, 0)],
+    dropProxyAllowed: true,
+    activate: true,
+  };
+
+  it("range un deck.update `active` séparé en toute dernière opération, après le retrait de l'autorisation", () => {
+    const items = orderDeckWrites(systemClock, { deckId: 4 }, parts, unsorted);
+    expect(items.map((item) => item.operation.type)).toEqual([
+      "deck.update",
+      "deck_card.upsert",
+      "deck_card.upsert",
+      "deck.update",
+      "deck.update",
+    ]);
+    const data = items.map((item) => (item.operation as unknown as Wire).data);
+    expect(data[0]).toEqual({ status: "draft", proxy_allowed: true });
+    expect(data[3]).toEqual({ proxy_allowed: false });
+    expect(data[4]).toEqual({ status: "active" });
+  });
+
+  it("sans retrait de l'autorisation, le passage final reste une opération à part, en dernier", () => {
+    const items = orderDeckWrites(
+      systemClock,
+      { deckId: 4 },
+      { patch: { status: "draft" }, removed: [{ cardId: 9, languageCode: "EN", cardSetId: CARD_SET_ID }], activate: true },
+      unsorted,
+    );
+    expect(items.map((item) => item.operation.type)).toEqual(["deck.update", "deck_card.delete", "deck.update"]);
+    expect((items[2].operation as unknown as Wire).data).toEqual({ status: "active" });
+  });
+
+  it("sans `activate`, rien n'est ajouté", () => {
+    const items = orderDeckWrites(systemClock, { deckId: 4 }, { ...parts, activate: undefined }, unsorted);
+    expect(items).toHaveLength(4);
+  });
+});
+
 describe("actions.importDeck avec prises", () => {
   const deck = { name: "Servi", proxyAllowed: true, status: "draft" as const };
 
@@ -261,6 +303,38 @@ describe("actions.refreshDeck et serveDeckFromStock", () => {
     expect(transfer.data.destination).toEqual({ inventory_id: 1 });
     expect(transfer.data.source).toEqual({ client_ref: binder.clientRef });
     expect(transfer.data.language_code).toBe("FR");
+  });
+
+  it("refreshDeck d'un deck monté : draft en tête, prise, retrait de l'autorisation, puis active en dernier, en une transaction", async () => {
+    const { runtime, binder, key } = await withBinder();
+    await runtime.actions.updateDeck(key, { status: "active" });
+    const seen: string[] = [];
+    runtime.outbox.onChange((change) => seen.push(change));
+
+    const entries = await runtime.actions.refreshDeck(key, {
+      deck: { status: "draft" },
+      saved: [line(1, 2, 2)],
+      transfers: [{ source: binder.key, cardId: 1, languageCode: "EN", cardSetId: CARD_SET_ID, quantity: 2 }],
+      takes: [line(1, 2, 0)],
+      dropProxyAllowed: true,
+      activate: true,
+    });
+
+    expect(types(entries)).toEqual([
+      "deck.update",
+      "deck_card.upsert",
+      "stock.transfer",
+      "deck_card.upsert",
+      "deck.update",
+      "deck.update",
+    ]);
+    expect(seen).toEqual(["enqueued"]);
+    const data = entries.map((entry) => (entry.operation as unknown as Wire).data);
+    expect(data[0]).toMatchObject({ status: "draft" });
+    expect(data[4]).toEqual({ proxy_allowed: false });
+    expect(data[5]).toEqual({ status: "active" });
+    // La projection lit l'état final : monté de nouveau, en attente.
+    expect(await readDeck(runtime.db, key)).toMatchObject({ status: "active", proxyAllowed: false, pending: true });
   });
 
   it("serveDeckFromStock : transfert puis prise, rangés d'un bloc", async () => {

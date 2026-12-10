@@ -37,7 +37,11 @@ type DeckTarget = DeckSelector | DeckKey;
  * 4. les `stock.transfer` vers « Non rangé » ;
  * 5. les prises : un second `deck_card.upsert` sur la même clé qu'à l'étape 3,
  *    `proxyQuantity` baissé ;
- * 6. un `deck.update` qui retire `proxyAllowed`, s'il est demandé.
+ * 6. un `deck.update` qui retire `proxyAllowed`, s'il est demandé ;
+ * 7. depuis le Lot 17 (P9), un `deck.update` `{ status: "active" }` séparé, en toute
+ *    dernière opération, s'il est demandé (`activate`) : une mise à jour depuis VDB
+ *    complète d'un deck monté. Jamais fusionné avec l'étape 6 : le serveur juge la
+ *    légalité sur la liste finale, et un refus de l'un ne doit pas emporter l'autre.
  *
  * Un refus à l'étape 4 ou 5 laisse donc la ligne en proxy, jamais un deck amputé.
  */
@@ -53,6 +57,8 @@ export interface DeckWriteParts {
   transfers?: readonly StockTransferLine[];
   takes?: readonly DeckCardInput[];
   dropProxyAllowed?: boolean;
+  /** Étape 7 : repasser le deck en `active` en dernière opération. */
+  activate?: boolean;
 }
 
 const hasFields = (patch: DeckPatch | undefined): patch is DeckPatch =>
@@ -83,8 +89,10 @@ const tailItems = (
   clock: OperationClock,
   target: DeckTarget,
   parts: DeckWriteParts,
-): EnqueueItem<VtesOperation>[] =>
-  parts.dropProxyAllowed ? [item(deckUpdate(clock, target, { proxyAllowed: false }))] : [];
+): EnqueueItem<VtesOperation>[] => [
+  ...(parts.dropProxyAllowed ? [item(deckUpdate(clock, target, { proxyAllowed: false }))] : []),
+  ...(parts.activate ? [item(deckUpdate(clock, target, { status: "active" }))] : []),
+];
 
 /** Une ligne de deck telle que le miroir la connaît, avant l'écriture. */
 export interface DeckLineState {
