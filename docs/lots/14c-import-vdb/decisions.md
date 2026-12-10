@@ -5,7 +5,7 @@
 > Voir aussi : [plan.md](plan.md), [../a-venir/prendre-au-stock-plan.md](../a-venir/prendre-au-stock-plan.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Tranchées pendant le lot Import VDB : P1 à P9 par l'utilisateur le 2026-12-09 à
-l'étape A0, P10 le 2026-12-10, puis les précisions de l'architecte à A1 et de l'orchestrateur à A2.
+l'étape A0, P10 et P11 le 2026-12-10, puis les précisions de l'architecte à A1 et de l'orchestrateur à A2.
 Le plan, qui fait foi pour le détail, est dans [plan.md](plan.md). Ce qui vaut
 aujourd'hui est dans `docs/reference/` : l'ordre des écritures dans `sync.md`
 (section « Lot Import VDB (v2.2) »), les conventions d'import dans
@@ -61,6 +61,16 @@ aujourd'hui est dans `docs/reference/` : l'ordre des écritures dans `sync.md`
   détail d'une carte qui joue des proxies et a des exemplaires libres : la même
   feuille, limitée à cette carte. P7 est levé pour ce cas ; le bouton du deck
   entier reste. Reprend le point 24 de la feuille de route (V13).
+- **Le proxy d'abord pour tout ajout pris au stock (P11, 2026-12-10)**, issu
+  du test T7 de la recette : `saveDeckCard` écrit une ligne qui prend des
+  exemplaires réels à la collection en deux temps, la ligne avec ces
+  exemplaires en proxy, puis la prise (`stockTakeWrites`,
+  `frontend/src/offline/vtes/deckWrites.ts`). Cela couvre l'ajout de carte, le `+`
+  du tableau, les steppers, les boutons du détail et la feuille d'ajout de
+  Chercher. Une écriture qui ne prend rien au stock (retrait, proxy ajouté,
+  exemplaires acquis) part seule, comme avant. Un deck sans proxy reçoit
+  l'autorisation en tête et la perd en dernier ; si la prise est refusée, ce
+  retrait l'est aussi et le deck garde sa ligne en proxy.
 - **Un exemplaire du stock remplace un proxy (2026-12-10)**, décidé par
   l'utilisateur à la relecture de P10 : dans le détail d'une carte qui joue des
   proxies, les boutons « + EN · NB · 4 disponibles » remplacent un proxy au lieu

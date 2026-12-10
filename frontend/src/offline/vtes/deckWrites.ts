@@ -86,6 +86,50 @@ const tailItems = (
 ): EnqueueItem<VtesOperation>[] =>
   parts.dropProxyAllowed ? [item(deckUpdate(clock, target, { proxyAllowed: false }))] : [];
 
+/** Une ligne de deck telle que le miroir la connaît, avant l'écriture. */
+export interface DeckLineState {
+  quantity: number;
+  proxyQuantity: number;
+}
+
+/**
+ * Une écriture de ligne qui ajoute des exemplaires réels pris à la collection
+ * (P11 du lot Import VDB, 2026-12-10) : le formulaire d'ajout, le `+` du
+ * tableau, les steppers et les boutons du détail. Les exemplaires pris entrent
+ * d'abord en proxy (`saved`), puis la prise (`takes`) baisse `proxyQuantity` :
+ * une prise refusée au rejeu laisse la ligne en proxy, comme à l'import.
+ *
+ * Rend `null` quand l'écriture ne prend rien au stock (retrait, proxy ajouté,
+ * exemplaires acquis par `acquiredQuantity`, qui ne peuvent pas manquer) : elle
+ * part alors seule, comme avant. Les exemplaires acquis restent sur la première
+ * écriture, qui les ajoute ; la prise n'en porte pas.
+ *
+ * Seulement dans un deck qui autorise les proxies : ailleurs, l'écriture part
+ * seule, comme avant (un ajout refusé au rejeu y retire la ligne, limite connue
+ * du lot). L'autorisation n'est pas rendue en tête, à la différence de
+ * `orderDeckWrites` : si un autre appareil l'a retirée, la ligne en proxy est
+ * refusée et la prise s'applique seule quand le stock le permet, ce qui revient
+ * à l'écriture d'avant P11, sans rouvrir les proxies d'un deck qui les a fermés.
+ *
+ * Rend les écritures dans l'ordre de la file : la ligne en proxy (omise si elle
+ * ne change rien à la ligne d'avant, quand des proxies deviennent réels sans
+ * changer le compte), puis la prise.
+ */
+export function stockTakeWrites(
+  before: DeckLineState | undefined,
+  line: DeckCardInput,
+  proxyAllowed: boolean,
+): DeckCardInput[] | null {
+  const proxies = line.proxyQuantity ?? 0;
+  const realBefore = before ? before.quantity - before.proxyQuantity : 0;
+  const taken = line.quantity - proxies - realBefore - (line.acquiredQuantity ?? 0);
+  if (!proxyAllowed || taken <= 0) return null;
+  const first = { ...line, proxyQuantity: proxies + taken };
+  const unchanged = before?.quantity === first.quantity && before.proxyQuantity === first.proxyQuantity;
+  const take = { ...line, proxyQuantity: proxies, acquiredQuantity: undefined };
+  return unchanged ? [take] : [first, take];
+}
+
 /**
  * @param target le deck visé par les opérations qui ne sont pas sa création (pour
  *   un import, `{ clientRef }` de `parts.create`).

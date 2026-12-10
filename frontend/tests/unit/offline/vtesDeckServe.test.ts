@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { orderDeckWrites } from "../../../src/offline/vtes/deckWrites";
+import { orderDeckWrites, stockTakeWrites } from "../../../src/offline/vtes/deckWrites";
 import { availableStock } from "../../../src/offline/vtes/overlay";
 import { systemClock, type DeckCardInput } from "../../../src/offline/vtes/operations";
 import { readDeck, readDeckCards, readProjection } from "../../../src/offline/vtes/reads";
@@ -332,5 +332,84 @@ describe("actions.refreshDeck et serveDeckFromStock", () => {
     const before = await runtime.outbox.counts();
     expect(await runtime.actions.serveDeckFromStock(key, {})).toEqual([]);
     expect(await runtime.outbox.counts()).toEqual(before);
+  });
+});
+
+// --- P11 (2026-12-10) : le proxy d'abord pour tout ajout pris au stock ---------
+
+describe("stockTakeWrites (P11)", () => {
+  const before = (quantity: number, proxyQuantity: number) => ({ quantity, proxyQuantity });
+
+  it("une ligne neuve prise au stock : la ligne en proxy, puis la prise", () => {
+    expect(stockTakeWrites(undefined, line(1, 3, 0), true)).toEqual([line(1, 3, 3), { ...line(1, 3, 0), acquiredQuantity: undefined }]);
+  });
+
+  it("une hausse garde les réels d'avant et ne met en proxy que ce qui est pris", () => {
+    const steps = stockTakeWrites(before(2, 1), line(1, 4, 1), true);
+    expect(steps?.map(({ quantity, proxyQuantity }) => [quantity, proxyQuantity])).toEqual([
+      [4, 3],
+      [4, 1],
+    ]);
+  });
+
+  it("des proxies deviennent réels sans changer le compte : la prise seule", () => {
+    expect(stockTakeWrites(before(3, 3), line(1, 3, 2), true)).toEqual([{ ...line(1, 3, 2), acquiredQuantity: undefined }]);
+  });
+
+  it("les exemplaires acquis restent sur la première écriture, la prise n'en porte pas", () => {
+    const steps = stockTakeWrites(undefined, { ...line(1, 3, 0), acquiredQuantity: 2 }, true);
+    expect(steps).toEqual([
+      { ...line(1, 3, 1), acquiredQuantity: 2 },
+      { ...line(1, 3, 0), acquiredQuantity: undefined },
+    ]);
+  });
+
+  it("rien n'est pris au stock : null, l'écriture part seule", () => {
+    expect(stockTakeWrites(before(2, 0), line(1, 1, 0), true)).toBeNull(); // baisse
+    expect(stockTakeWrites(before(2, 0), line(1, 3, 1), true)).toBeNull(); // un proxy de plus
+    expect(stockTakeWrites(undefined, { ...line(1, 2, 0), acquiredQuantity: 2 }, true)).toBeNull(); // tout acquis
+  });
+
+  it("un deck sans proxy : null, l'écriture part seule comme avant", () => {
+    expect(stockTakeWrites(undefined, line(1, 3, 0), false)).toBeNull();
+  });
+});
+
+describe("actions.saveDeckCard : le proxy d'abord (P11)", () => {
+  it("range la ligne en proxy puis la prise en une transaction, et rend la prise", async () => {
+    const { runtime } = await boot();
+    const { key } = await runtime.actions.createDeck({ name: "Servi", proxyAllowed: true });
+    const seen: string[] = [];
+    runtime.outbox.onChange((change) => seen.push(change));
+
+    const entry = await runtime.actions.saveDeckCard(key, line(1, 3, 0));
+
+    expect(seen).toEqual(["enqueued"]);
+    const queued = (await runtime.outbox.list()).slice(1).map((item) => item.operation) as Array<Sent>;
+    expect(types(queued)).toEqual(["deck_card.upsert", "deck_card.upsert"]);
+    expect(queued[0].data).toMatchObject({ quantity: 3, proxy_quantity: 3 });
+    expect(queued[1].data).toMatchObject({ quantity: 3, proxy_quantity: 0 });
+    expect((entry.operation as Wire).data).toMatchObject({ quantity: 3, proxy_quantity: 0 });
+    expect(await readDeckCards(runtime.db, key)).toMatchObject([{ cardId: 1, quantity: 3, proxyQuantity: 0 }]);
+  });
+
+  it("une prise refusée au rejeu laisse la ligne en proxy", async () => {
+    const { server, runtime, state } = await boot();
+    const { key } = await runtime.actions.createDeck({ name: "Servi", proxyAllowed: true });
+    // Aucun exemplaire possédé sur le serveur : un autre appareil les a pris.
+    await runtime.actions.saveDeckCard(key, line(1, 3, 0));
+    state.online = true;
+    expect(await runtime.engine.flush()).toMatchObject({ sent: 3, applied: 2, rejected: 1 });
+    expect(server.state.deckCards).toMatchObject([{ card_id: 1, quantity: 3, proxy_quantity: 3 }]);
+  });
+
+  it("un deck sans proxy écrit la ligne en une fois, refusée en entier au rejeu (limite connue)", async () => {
+    const { server, runtime, state } = await boot();
+    const { key } = await runtime.actions.createDeck({ name: "Strict", proxyAllowed: false });
+    await runtime.actions.saveDeckCard(key, line(1, 3, 0));
+    expect(types(await runtime.outbox.list())).toEqual(["deck.create", "deck_card.upsert"]);
+    state.online = true;
+    expect(await runtime.engine.flush()).toMatchObject({ sent: 2, applied: 1, rejected: 1 });
+    expect(server.state.deckCards).toEqual([]);
   });
 });

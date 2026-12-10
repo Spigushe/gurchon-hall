@@ -7,7 +7,7 @@ import type { OutboxEntry } from "../core/types";
 import type { OfflineRuntime } from "../react/context";
 import { CatalogMemory } from "./catalogMemory";
 import { DEFAULT_DB_NAME, VtesOfflineDb } from "./db";
-import { orderDeckWrites, type DeckWriteParts } from "./deckWrites";
+import { orderDeckWrites, stockTakeWrites, type DeckLineState, type DeckWriteParts } from "./deckWrites";
 import { findByKey } from "./overlay";
 import { PROVISIONAL_UNSORTED_KEY } from "./overlayInventory";
 import { readProjection } from "./reads";
@@ -141,6 +141,12 @@ export interface VtesActions {
    * (`quantity > proxyQuantity`) ; sans acquisition, une carte absente du
    * stock est alors refusée par le serveur (verdict `conflict`), mais une
    * ligne entièrement en proxy s'écrit sans entrée ni acquisition.
+   *
+   * Une écriture qui prend des exemplaires réels à la collection (hors
+   * acquisition) part en deux temps, en une transaction (P11 du lot Import
+   * VDB) : la ligne avec ces exemplaires en proxy, puis la prise, entourées de
+   * l'autorisation de proxy si le deck ne l'a pas (`stockTakeWrites`). Une prise
+   * refusée au rejeu laisse la ligne en proxy. L'entrée rendue est la prise.
    */
   saveDeckCard(deck: DeckTarget, input: DeckCardInput): Promise<Entry>;
   /**
@@ -375,6 +381,29 @@ export class AcquisitionBoundError extends Error {
 }
 
 const describe = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** `acquiredQuantity`, s'il est donné, est un entier positif ou nul. */
+function checkAcquiredFormat(acquired: number | undefined): void {
+  if (acquired !== undefined && (!Number.isInteger(acquired) || acquired < 0)) {
+    throw new AcquisitionBoundError("Le nombre d'exemplaires acquis est un entier positif ou nul.");
+  }
+}
+
+/**
+ * Même borne que le serveur : l'acquisition ne peut pas dépasser les
+ * exemplaires réels que l'écriture ajoute à la ligne.
+ */
+function checkAcquiredBound(before: DeckLineState | undefined, line: DeckCardInput): void {
+  const acquired = line.acquiredQuantity ?? 0;
+  if (acquired === 0) return;
+  const realBefore = before ? before.quantity - before.proxyQuantity : 0;
+  const added = line.quantity - (line.proxyQuantity ?? 0) - realBefore;
+  if (acquired > added) {
+    throw new AcquisitionBoundError(
+      `Acquisition de ${acquired} exemplaire(s) au-delà des ${Math.max(added, 0)} ajouté(s) réellement à la ligne.`,
+    );
+  }
+}
 
 /**
  * Assemble la couche offline VtES : base Dexie, file, moteur de rejeu vers
@@ -673,34 +702,25 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
       return enqueue(deckDelete(clock, deck));
     },
     async saveDeckCard(deck, input) {
-      const languageCode = await language(input.languageCode);
-      const acquired = input.acquiredQuantity;
-      if (acquired !== undefined) {
-        if (!Number.isInteger(acquired) || acquired < 0) {
-          throw new AcquisitionBoundError("Le nombre d'exemplaires acquis est un entier positif ou nul.");
-        }
-        if (acquired > 0) {
-          // Même borne que le serveur : l'acquisition ne peut pas dépasser les
-          // exemplaires réels que l'écriture ajoute à la ligne (état d'avant lu
-          // dans la projection, file comprise).
-          const key = typeof deck === "string" ? deck : deckKeyOf(deck);
-          const { deckCards } = await readProjection(db);
-          const before = (deckCards.get(key) ?? []).find(
-            (line) =>
-              line.cardId === input.cardId &&
-              line.languageCode === languageCode &&
-              line.cardSetId === input.cardSetId,
-          );
-          const realBefore = before ? before.quantity - before.proxyQuantity : 0;
-          const added = input.quantity - (input.proxyQuantity ?? 0) - realBefore;
-          if (acquired > added) {
-            throw new AcquisitionBoundError(
-              `Acquisition de ${acquired} exemplaire(s) au-delà des ${Math.max(added, 0)} ajouté(s) réellement à la ligne.`,
-            );
-          }
-        }
-      }
-      return enqueue(deckCardUpsert(clock, deck, { ...input, languageCode }));
+      const line = { ...input, languageCode: await language(input.languageCode) };
+      checkAcquiredFormat(line.acquiredQuantity);
+      // État d'avant lu dans la projection, file comprise : borne de
+      // l'acquisition, et exemplaires pris au stock (P11).
+      const key = typeof deck === "string" ? deck : deckKeyOf(deck);
+      const { deckCards, decks } = await readProjection(db);
+      const before = (deckCards.get(key) ?? []).find(
+        (item) =>
+          item.cardId === line.cardId && item.languageCode === line.languageCode && item.cardSetId === line.cardSetId,
+      );
+      checkAcquiredBound(before, line);
+      const proxyAllowed = decks.find((item) => item.key === key)?.proxyAllowed ?? false;
+      const steps = stockTakeWrites(before, line, proxyAllowed);
+      if (!steps) return enqueue(deckCardUpsert(clock, deck, line));
+      // Proxy d'abord, prise ensuite, en une transaction ; l'entrée rendue est la prise.
+      const entries = await enqueueAll(
+        steps.map((step) => ({ operation: deckCardUpsert(clock, deck, step) })),
+      );
+      return entries[entries.length - 1];
     },
     async convertProxies(deck, line, count) {
       const languageCode = await language(line.languageCode);

@@ -1,6 +1,6 @@
 # Lot Import VDB (v2.2.0) : plan d'implémentation
 
-> Statut : proposé le 2026-12-09, P1 à P9 tranchés le même jour (A0), P2 contre la proposition ; P10 ajouté et tranché le 2026-12-10
+> Statut : proposé le 2026-12-09, P1 à P9 tranchés le même jour (A0), P2 contre la proposition ; P10 et P11 ajoutés et tranchés le 2026-12-10
 > Lot : Import VDB (v2.2), décidé le 2026-12-09 (V11 de la feuille de route), décalé de la v2.1 à la v2.2 le même jour (V12)
 > Voir aussi : [../a-venir/prendre-au-stock-plan.md](../a-venir/prendre-au-stock-plan.md), [../09-import-vdb/plan.md](../09-import-vdb/plan.md), [../14-inventaires/plan.md](../14-inventaires/plan.md), [../../roadmap.md](../../roadmap.md)
 
@@ -230,6 +230,20 @@ proposition ; P7 est levé pour une seule carte, le bouton du deck entier reste.
 devenu « Remplacer un proxy par un exemplaire du stock » quand la carte joue
 des proxies (voir decisions.md) : il remplace un proxy au lieu d'ajouter une
 carte.*
+
+**P11. Le proxy d'abord pour tout ajout pris au stock.** Ajouté le 2026-12-10,
+issu du test T7 de la recette sur le staging : un ajout de cartes possédées
+depuis le formulaire d'ajout du deck, refusé au rejeu parce qu'un autre appareil
+avait pris les exemplaires entre-temps, faisait perdre la ligne au deck.
+L'ajout de carte, le `+` du tableau, les steppers, les boutons « Ajouter un
+exemplaire du stock » du détail et la feuille d'ajout de Chercher passent tous
+par `saveDeckCard`, qui écrivait les réels en une seule opération. Décision :
+`saveDeckCard` écrit en deux temps, comme l'import, toute écriture qui prend des
+exemplaires réels au stock (`stockTakeWrites`) ; les exemplaires acquis
+(`acquiredQuantity`, Lot 4b) restent sur la première écriture, car ils ne
+peuvent pas manquer. Un deck sans proxy les autorise le temps de la transaction
+et les interdit de nouveau en dernier, comme à l'import (P4). Ni route, ni type
+`/sync`. *Décidé par l'utilisateur le 2026-12-10.*
 
 ## Découpage et délégation
 
