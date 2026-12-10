@@ -168,7 +168,9 @@
   gap: 5px;
 }
 
-.ck-part[data-kind="proxy"] @media (min-width: 1024px) {
+/* Deux colonnes dès le gabarit bureau (1024 px, le point de rupture du projet) : la crypte puis les
+   sections de la bibliothèque s'enchaînent d'une colonne à l'autre, sans couper une section. */
+@media (min-width: 1024px) {
   .ck-columns {
     column-count: 2;
     column-gap: 36px;
