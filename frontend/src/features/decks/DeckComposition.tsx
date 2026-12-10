@@ -5,6 +5,7 @@ import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { cardSetLabelById, plural } from "../../labels";
 import {
+  readDeckCards,
   useVtesOffline,
   type DeckKey,
   type LocalDeck,
@@ -13,10 +14,11 @@ import {
 import { CatalogLoadingComposition } from "../catalog/CatalogLoadingState";
 import { useCatalogLoading } from "../catalog/catalogContext";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
-import { convertGuard, convertHelp } from "./deckConvertLabels";
+import { STOCK_ADD_KICKER, STOCK_REPLACE_KICKER, convertGuard, convertHelp } from "./deckConvertLabels";
+import { planReplaceOne, replacesProxy } from "./stockServe/replaceOne";
 import { takeCardHint } from "./stockServe/stockServeLabels";
 import { TakeFromStockSheet } from "./stockServe/TakeFromStockSheet";
-import { useFreeCopies } from "./stockServe/useStockServe";
+import { readStockSnapshot, useFreeCopies } from "./stockServe/useStockServe";
 import { DeckTables } from "./DeckTables";
 import {
   buildDeckTables,
@@ -531,7 +533,7 @@ function TakeCardControl({ row, context }: { row: DeckTableRow; context: EditCon
  * et l'ajout d'un proxy.
  */
 function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: EditContext; id: string }) {
-  const { actions: offline } = useVtesOffline();
+  const { db, actions: offline } = useVtesOffline();
   const { deck, locked, actions, stock, setLabel } = context;
   const busy = actions.pending.has(row.cardId);
   const options = (stock.get(row.cardId) ?? []).filter((entry) => entry.available > 0);
@@ -551,6 +553,17 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
     );
   };
 
+  // La carte joue des proxies : un exemplaire du stock en remplace un au lieu d'ajouter une carte (2026-12-10).
+  const replacing = replacesProxy(row.lines);
+  const replaceFrom = (entry: StockAvailability) =>
+    actions.run(row.cardId, async () => {
+      const snapshot = await readStockSnapshot(db, [row.cardId]);
+      const plan = planReplaceOne(await readDeckCards(db, deck.key), row.cardId, entry, deck.inventoryKey, snapshot);
+      if (!plan) throw new Error("Cet exemplaire n'est plus libre, ou la carte ne joue plus de proxy.");
+      const { saved, dropped, transfers, takes, dropProxyAllowed } = plan;
+      await offline.serveDeckFromStock(deck.key, { saved, dropped, transfers, takes, dropProxyAllowed });
+    });
+
   const addProxy = () => {
     const line = row.lines[0];
     return actions.run(row.cardId, () =>
@@ -568,7 +581,11 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
   const addBlock =
     !locked && (options.length > 0 || deck.proxyAllowed) ? (
       <div className="deck-card-detail__add">
-        {options.length > 0 && <p className="deck-card-detail__kicker">Ajouter un exemplaire du stock</p>}
+        {options.length > 0 && (
+          <p className="deck-card-detail__kicker" data-testid="deck-card-stock-kicker">
+            {replacing ? STOCK_REPLACE_KICKER : STOCK_ADD_KICKER}
+          </p>
+        )}
         {options.map((entry) => (
           <button
             key={`${entry.languageCode}|${entry.cardSetId}`}
@@ -578,7 +595,8 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
             data-testid="deck-card-stock-option"
             data-language={entry.languageCode}
             data-card-set-id={entry.cardSetId}
-            onClick={() => void addFrom(entry)}
+            data-replaces={replacing}
+            onClick={() => void (replacing ? replaceFrom(entry) : addFrom(entry))}
           >
             <PlusIcon size={14} />
             {entry.languageCode} · {setLabel(entry.cardSetId)} · {plural(entry.available, "disponible")}

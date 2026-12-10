@@ -505,7 +505,7 @@ export async function convertWording(f: Fixtures, nav: Lot14Nav): Promise<void> 
   await openDeckCardDetail(page, awe.id);
   await expect(page.getByTestId("deck-card-convert-submit")).toHaveText("Ajouter à ma collection");
   await expect(page.getByTestId("deck-card-convert-guard")).toHaveText(
-    "Vous en avez déjà 1 libre en collection : Ajouter un exemplaire du stock l'utilise sans rien ajouter",
+    "Vous en avez déjà 1 libre en collection : Remplacer un proxy par un exemplaire du stock l'utilise sans rien ajouter",
   );
   await expect(page.getByTestId("deck-card-convert-help")).toHaveText(
     "1 proxy devient une carte possédée, ajoutée à votre collection",
@@ -513,7 +513,7 @@ export async function convertWording(f: Fixtures, nav: Lot14Nav): Promise<void> 
   await expect(page.getByTestId("deck-card-stock-option")).toHaveCount(1);
   const stockBox = await page.getByTestId("deck-card-stock-option").boundingBox();
   const convertBox = await page.getByTestId("deck-card-convert-submit").boundingBox();
-  expect(stockBox && convertBox && stockBox.y < convertBox.y, "« Ajouter un exemplaire du stock » est au-dessus").toBe(true);
+  expect(stockBox && convertBox && stockBox.y < convertBox.y, "« Remplacer un proxy par un exemplaire du stock » est au-dessus").toBe(true);
   await page.getByTestId("deck-card-convert-help").evaluate((node) => node.scrollIntoView({ block: "center" }));
   await capture(page, nav, "detail-carte");
   await expect(page.getByText("Plus un proxy")).toHaveCount(0);

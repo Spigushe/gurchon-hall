@@ -61,6 +61,14 @@ aujourd'hui est dans `docs/reference/` : l'ordre des écritures dans `sync.md`
   détail d'une carte qui joue des proxies et a des exemplaires libres : la même
   feuille, limitée à cette carte. P7 est levé pour ce cas ; le bouton du deck
   entier reste. Reprend le point 24 de la feuille de route (V13).
+- **Un exemplaire du stock remplace un proxy (2026-12-10)**, décidé par
+  l'utilisateur à la relecture de P10 : dans le détail d'une carte qui joue des
+  proxies, les boutons « + EN · NB · 4 disponibles » remplacent un proxy au lieu
+  d'ajouter une carte au deck, sous le titre « Remplacer un proxy par un
+  exemplaire du stock » (la phrase de garde de P6 le reprend). Même plan que
+  « Prendre au stock » avec un seul exemplaire choisi (`planReplaceOne`), donc
+  mêmes écritures en deux temps. Sans proxy, le bouton ajoute comme avant, sous
+  « Ajouter un exemplaire du stock » ; le `+` du tableau ne change pas.
 - **Possédés et proxies d'une même impression sur deux rangées (2026-12-10)**,
   dans le détail d'une carte : « 1 × EN · KMW · exemplaire possédé » puis
   « 1 × EN · KMW · proxy », chacune avec son retrait (la part seule, jamais la
