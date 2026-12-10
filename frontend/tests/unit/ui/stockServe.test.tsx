@@ -303,8 +303,12 @@ describe("mise à jour depuis VDB : le formulaire sert ce qui entre", () => {
     const card = await within(sheet).findByTestId("stock-serve-card");
     expect(card).toHaveTextContent("Blur");
     expect(within(card).getByTestId("stock-serve-need")).toHaveTextContent("1 exemplaire à servir");
+    const change = within(sheet).getByTestId("deck-refresh-change");
+    expect(change).toHaveTextContent("2 → 3, 1 proxy ajouté");
     setOnline(false);
     fireEvent.click(plusOf(card));
+    // La liste des changements suit le compteur : plus de « proxy ajouté » pour ce qui est pris.
+    expect(change).toHaveTextContent("2 → 3, 1 exemplaire de la collection");
     fireEvent.click(within(sheet).getByTestId("deck-refresh-apply"));
     await waitFor(() => expect(screen.queryByTestId("deck-refresh-sheet")).not.toBeInTheDocument());
 

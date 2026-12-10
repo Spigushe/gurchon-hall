@@ -65,6 +65,9 @@ aujourd'hui est dans `docs/reference/` : l'ordre des écritures dans `sync.md`
   et ses opérations ne changent pas. Décidé par l'utilisateur après une
   mise à jour depuis VDB où « 2 × EN · KMW · 1 proxy » se lisait comme une ligne
   toute en proxy.
+- **La liste des changements de la mise à jour suit les compteurs (2026-12-10)** :
+  « 2 exemplaires : 1 de la collection, 1 proxy » au lieu de « 2 proxies » quand
+  le formulaire en prend un. Même relecture.
 - **v2.2.0, recette sur le staging (P9).** P9 disait v2.1.0 ; V12 a donné cette version à la suppression groupée dans la Collection.
 
 ## Vérifié à A4 (2026-12-09)

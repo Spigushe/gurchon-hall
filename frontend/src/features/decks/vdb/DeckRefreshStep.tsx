@@ -23,6 +23,7 @@ import {
 import { vdbDeckUrl } from "../import/vdbLinks";
 import { StockServeForm } from "../stockServe/StockServeForm";
 import { withStockServe } from "../stockServe/stockServeNeeds";
+import type { StockServePlan } from "../stockServe/stockServeTypes";
 import { useStockServe } from "../stockServe/useStockServe";
 import {
   CHANGE_KIND_LABELS,
@@ -36,14 +37,22 @@ import { ImportFooter } from "./ImportFooter";
 import { ImportReportDetails } from "./ImportReportDetails";
 import { useReadVdbDeck, type VdbDeckRead } from "./useReadVdbDeck";
 
+/** Exemplaires pris à la collection, par carte, selon le plan du formulaire (vide tant que la collection n'est pas lue). */
+const takenByCard = (serve: StockServePlan | null): Map<number, number> =>
+  new Map((serve?.cards ?? []).map((card) => [card.cardId, card.taken.reduce((sum, item) => sum + item.count, 0)]));
+
 const choicesOf = (deck: LocalDeck, index: CardIndex): DeckRefreshChoices => ({
   status: deck.status,
   proxyAllowed: deck.proxyAllowed,
   cardOf: (cardId) => index.byId.get(cardId),
 });
 
-/** Les changements carte par carte, dans l'ordre du plan (ajoutées, augmentées, diminuées, refaites, retirées). */
-function ChangeList({ plan }: { plan: ReturnType<typeof planDeckRefresh> }) {
+/**
+ * Les changements carte par carte, dans l'ordre du plan (ajoutées, augmentées,
+ * diminuées, refaites, retirées). `taken` : exemplaires que le formulaire de
+ * service prend à la collection, par carte, pour que le détail suive les compteurs.
+ */
+function ChangeList({ plan, taken }: { plan: ReturnType<typeof planDeckRefresh>; taken: ReadonlyMap<number, number> }) {
   if (plan.empty) return null;
   return (
     <ul className="deck-refresh__changes" data-testid="deck-refresh-changes">
@@ -57,7 +66,7 @@ function ChangeList({ plan }: { plan: ReturnType<typeof planDeckRefresh> }) {
         >
           <span className="deck-refresh__kind">{CHANGE_KIND_LABELS[change.kind]}</span>{" "}
           <span className="deck-refresh__card">{change.label}</span>
-          <span className="deck-refresh__detail"> — {changeDetail(change)}</span>
+          <span className="deck-refresh__detail"> — {changeDetail(change, taken.get(change.cardId) ?? 0)}</span>
         </li>
       ))}
     </ul>
@@ -107,7 +116,7 @@ function RefreshPlanView({
       <p className="quote-block" data-testid="deck-refresh-effect">
         {refreshEffectText(plan)}
       </p>
-      <ChangeList plan={plan} />
+      <ChangeList plan={plan} taken={takenByCard(serve.plan)} />
       <StockServeForm needs={plan.needs} state={serve} />
       {match.unmatched.length > 0 && <ImportReportDetails report={refreshReport(match)} format="vdb-api" />}
       {action.error && (

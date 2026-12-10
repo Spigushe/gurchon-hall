@@ -19,18 +19,39 @@ export const CHANGE_KIND_LABELS: Readonly<Record<CardChangeKind, string>> = {
   removed: "Retirée",
 };
 
-const DETAILS: Readonly<Record<CardChangeKind, (change: CardChange) => string>> = {
-  added: (change) => `${plural(change.after, "proxy", "proxies")}`,
-  increased: (change) => `${change.before} → ${change.after}, ${plural(change.after - change.before, "proxy ajouté", "proxies ajoutés")}`,
+/** Ce qui entre : en proxy, pris à la collection, ou les deux (lot Import VDB, formulaire de service). */
+function incoming(count: number, taken: number, proxyWords: [string, string]): string {
+  if (taken <= 0) return plural(count, ...proxyWords);
+  if (taken >= count) return `${plural(count, "exemplaire")} de la collection`;
+  return `${taken} de la collection, ${plural(count - taken, ...proxyWords)}`;
+}
+
+const DETAILS: Readonly<Record<CardChangeKind, (change: CardChange, taken: number) => string>> = {
+  added: (change, taken) =>
+    taken > 0 && taken < change.after
+      ? `${plural(change.after, "exemplaire")} : ${incoming(change.after, taken, ["proxy", "proxies"])}`
+      : incoming(change.after, taken, ["proxy", "proxies"]),
+  increased: (change, taken) =>
+    `${change.before} → ${change.after}, ${incoming(change.after - change.before, taken, ["proxy ajouté", "proxies ajoutés"])}`,
   decreased: (change) => `${change.before} → ${change.after}`,
   // Le message du plan commence par le libellé de la carte, déjà affiché devant.
-  remade: (change) => (change.message ?? `${change.before} → ${change.after}`).replace(`${change.label} : `, ""),
+  remade: (change, taken) => {
+    const base = (change.message ?? `${change.before} → ${change.after}`).replace(`${change.label} : `, "");
+    if (taken <= 0) return base;
+    const back = `${plural(taken, "exemplaire repris", "exemplaires repris")} à la collection`;
+    return base.endsWith(".") ? `${base} ${back[0].toUpperCase()}${back.slice(1)}.` : `${base}, ${back}`;
+  },
   removed: (change) => `${plural(change.before, "exemplaire retiré", "exemplaires retirés")}`,
 };
 
-/** Le détail d'un changement : « 2 → 3, 1 proxy ajouté », ou le message d'une carte refaite. */
-export function changeDetail(change: CardChange): string {
-  return DETAILS[change.kind](change);
+/**
+ * Le détail d'un changement : « 2 → 3, 1 proxy ajouté », ou le message d'une
+ * carte refaite. `taken` : exemplaires que le formulaire de service prend à la
+ * collection pour cette carte (0 par défaut), pour que la liste ne dise pas
+ * « 2 proxies » quand le formulaire en sert un.
+ */
+export function changeDetail(change: CardChange, taken = 0): string {
+  return DETAILS[change.kind](change, taken);
 }
 
 /**
