@@ -319,7 +319,8 @@ export async function parcoursHorsLigne(
   await expect(aweDetail).toContainText("Banu Princes");
   await expect(aweDetail).toContainText("Échanges");
 
-  // 8. La file est complète : création, deux écritures, quatre transferts, la ligne de deck.
+  // 8. La file est complète : création, deux écritures, quatre transferts, la ligne de deck
+  // en deux temps (P11 du lot Import VDB : l'exemplaire pris entre en proxy, puis la prise).
   expect(await outboxTypes(page)).toEqual([
     "inventory.create",
     "stock.upsert",
@@ -328,6 +329,7 @@ export async function parcoursHorsLigne(
     "stock.transfer",
     "stock.transfer",
     "stock.transfer",
+    "deck_card.upsert",
     "deck_card.upsert",
   ]);
   expect(syncCalls).toHaveLength(0);
@@ -346,6 +348,7 @@ export async function parcoursHorsLigne(
     "stock.transfer",
     "stock.transfer",
     "stock.transfer",
+    "deck_card.upsert",
     "deck_card.upsert",
   ]);
   expect(await readOutbox(page)).toEqual([]);

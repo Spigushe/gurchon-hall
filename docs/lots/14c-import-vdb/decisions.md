@@ -112,5 +112,9 @@ bureau, il reste empilé comme au téléphone. Les `+` désactivés gardent un c
   écrire. Une prise devancée est refusée et la ligne reste en proxy.
 - Tant que le Lot 15 n'est pas fait, tout deck puise dans « Non rangé » : prendre
   une carte d'un classeur la transfère.
+- Si un autre appareil retire l'autorisation de proxy d'un deck pendant qu'un
+  appareil hors ligne y ajoute des cartes prises au stock, la ligne en proxy de
+  P11 est refusée au rejeu et la prise passe seule : le deck a bien sa ligne,
+  mais l'écran Synchronisation montre un refus de plus, à abandonner.
 - Le faux serveur des tests vitest ne gère pas `stock.transfer` : le refus d'un
   transfert au rejeu est couvert par pytest et par les e2e contre le vrai back.

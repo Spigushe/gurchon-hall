@@ -124,18 +124,20 @@ test("deux impressions de la même carte et langue, saisies hors ligne puis rejo
     page.getByTestId("deck-card-line").and(page.locator(`[data-card-id="${awe.id}"][data-language="EN"]`)),
   ).toHaveCount(2);
 
-  // Cinq opérations en file : deux entrées de stock, une création de deck (avec
-  // son autorisation de proxy posée dès la création), deux lignes de deck.
-  await expectPending(page, 5);
+  // Sept opérations en file : deux entrées de stock, une création de deck (avec
+  // son autorisation de proxy posée dès la création), puis chaque ligne de deck
+  // en deux temps, puisqu'elle prend des exemplaires au stock (P11 du lot Import
+  // VDB : la ligne en proxy d'abord, puis la prise).
+  await expectPending(page, 7);
   expect(syncCalls).toHaveLength(0);
   const queued = (await readOutbox(page)).map((row) => row.operationId);
-  expect(queued).toHaveLength(5);
+  expect(queued).toHaveLength(7);
 
   // 3. Rechargement hors ligne : la file et les deux lignes distinctes survivent.
   const reloaded = await page.reload();
   expect(reloaded?.fromServiceWorker()).toBe(true);
   await expect(page.getByRole("heading", { name: "Gurchon Hall" })).toBeVisible();
-  await expectPending(page, 5);
+  await expectPending(page, 7);
   await expect(page.getByTestId("deck-page")).toHaveAttribute("data-deck-key", deckKey);
   await openDeckCardDetail(page, awe.id);
   await expect(deckCardLine(page, awe.id, "EN", firstLabel)).toHaveAttribute("data-proxy-quantity", "1");
@@ -150,6 +152,8 @@ test("deux impressions de la même carte et langue, saisies hors ligne puis rejo
     "stock.upsert",
     "stock.upsert",
     "deck.create",
+    "deck_card.upsert",
+    "deck_card.upsert",
     "deck_card.upsert",
     "deck_card.upsert",
   ]);
