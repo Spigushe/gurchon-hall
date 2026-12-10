@@ -101,6 +101,8 @@ export {
   resolveLanguageCode,
 } from "./languages";
 export * as operations from "./operations";
+export { orderDeckWrites } from "./deckWrites";
+export type { DeckWriteParts } from "./deckWrites";
 export type {
   DeckCardInput,
   DeckCardKey,
@@ -108,6 +110,9 @@ export type {
   DeckInput,
   DeckPatch,
   DeckRefreshInput,
+  DeckServeInput,
+  DeckStockServe,
+  StockTransferLine,
   GameInput,
   GamePatch,
   GameUpdate,

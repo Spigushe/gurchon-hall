@@ -1,0 +1,83 @@
+# Décisions : lot Import VDB (v2.2.0)
+
+> Statut : écrit le 2026-12-09 pendant l'étape A4, avant la recette sur le staging et la mise en production
+> Lot : Import VDB (v2.2), décidé le 2026-12-09 (V11 de la feuille de route), décalé de la v2.1 à la v2.2 le même jour (V12)
+> Voir aussi : [plan.md](plan.md), [../a-venir/prendre-au-stock-plan.md](../a-venir/prendre-au-stock-plan.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
+
+Tranchées pendant le lot Import VDB : P1 à P9 par l'utilisateur le 2026-12-09 à
+l'étape A0, puis les précisions de l'architecte à A1 et de l'orchestrateur à A2.
+Le plan, qui fait foi pour le détail, est dans [plan.md](plan.md). Ce qui vaut
+aujourd'hui est dans `docs/reference/` : l'ordre des écritures dans `sync.md`
+(section « Lot Import VDB (v2.2) »), les conventions d'import dans
+`regles-vtes.md`.
+
+## Tranché
+
+- **Le proxy d'abord, la prise ensuite.** Une carte servie par la collection
+  s'écrit en deux `deck_card.upsert` sur la même clé : la part qui entre, en
+  proxy, puis la prise, qui baisse `proxy_quantity`. Un transfert d'un autre
+  rangement vers « Non rangé » se range entre les deux. Une prise refusée au
+  rejeu laisse la ligne en proxy, jamais un deck amputé. Ni route, ni champ de
+  contrat, ni type `/sync`, ni migration, ni version Dexie.
+- **Ordre fixe d'une transaction**, rangé par `orderDeckWrites`
+  (`frontend/src/offline/vtes/deckWrites.ts`) : création ou patch du deck,
+  retraits de la mise à jour, lignes écrites, lignes d'origine retirées en
+  entier (`dropped`), transferts, prises, retrait de l'autorisation de proxy.
+- **Quatre conditions posées à A1** (tests de
+  `backend/tests/test_lot_import_vdb_sync.py`) : une ligne qui tient déjà des
+  réels ne reçoit que la part qui entre (`q+n`, `p+n`) ; la ligne d'origine
+  baisse en retirant des proxies (`q-n`, `p-n`), sans `lowerLine` ; une ligne
+  d'origine vidée se retire par `deck_card.delete`, jamais par un upsert à 0
+  (422 sur tout le lot) ; l'autorisation de proxy part en tête dès que la
+  transaction écrit un proxy.
+- **L'autorisation de proxy toujours rendue (A2, décision de l'orchestrateur).**
+  Elle part en tête même quand le miroir la dit déjà donnée, et aussi pour une
+  mise à jour depuis VDB sans prise : un miroir en retard sur un autre appareil
+  ferait refuser les lignes refaites après leurs retraits. Deux tests du Lot 9
+  attendent désormais ce `deck.update` de tête.
+- **Toute impression se prend (P1).** Le P5 du plan « Prendre au stock » (même
+  impression seulement) est remplacé : l'ordre ci-dessus rend sûre la prise
+  d'une autre langue ou extension. Les impressions se trient par langue de la
+  ligne, puis langue la plus fournie, puis extension la plus récente.
+- **Rien n'est choisi par défaut (P2, contre la proposition).** Chaque
+  impression a un compteur par rangement, à zéro. « Tout prendre dans Non rangé »
+  remplit les compteurs de « Non rangé » jusqu'au besoin ; « Tout remettre à
+  zéro » les vide. Le P3 du plan « Prendre au stock » (cases cochées) est
+  remplacé.
+- **Les proxies restants gardent la ligne du Lot 9 (P3)** : langue choisie,
+  dernière extension.
+- **L'import retire l'autorisation de proxy** si plus aucune carte n'est en
+  proxy (P4).
+- **La mise à jour sert ce qui entre (P5)** : cartes ajoutées, hausses, cartes
+  refaites. Pour une carte refaite, les réels que le retrait rend à « Non rangé »
+  sont proposés comme libres. Baisses et retraits restent ceux du Lot 9.
+- **« Ajouter à ma collection » (P6)** remplace « Plus un proxy » dans le détail
+  d'une carte, avec une phrase de garde quand la carte a des exemplaires libres,
+  et « Ajouter un exemplaire du stock » placé au-dessus.
+- **« Prendre au stock » porte sur le deck entier (P7)**, sans seconde feuille
+  après l'import (P8). Le bouton est absent d'un deck sans proxy ou archivé ;
+  sans rien de libre, la feuille explique et n'offre que « Fermer ».
+- **v2.2.0, recette sur le staging (P9).** P9 disait v2.1.0 ; V12 a donné cette version à la suppression groupée dans la Collection.
+
+## Vérifié à A4 (2026-12-09)
+
+Sur la branche `lot-import-vdb`, avant tout commit : pytest 3488 passés et
+2 `xfail` (3470 avant le lot, plus 18 de A1) ; vitest 2395 tests sur 144
+fichiers ; Playwright 132 tests (122 avant le lot, plus cinq scénarios à 390 et
+à 1440 px contre le vrai back : import hors ligne avec prise, transfert et autre
+impression, « Prendre au stock » qui retire l'autorisation, prise refusée au
+rejeu, mise à jour depuis VDB servie par la collection, P6) ; CRAP sans
+régression aux deux couches, aucun `data-testid` disparu. Après lecture des
+captures, le formulaire passe en deux colonnes par une requête de conteneur à
+640 px et non plus par la largeur de l'écran : dans la feuille latérale du
+bureau, il reste empilé comme au téléphone. Les `+` désactivés gardent un cadre.
+
+## Limites connues
+
+- La file découpe ses envois à 200 opérations sans regarder les transactions :
+  un gros import peut partir en deux lots, entre lesquels un autre appareil peut
+  écrire. Une prise devancée est refusée et la ligne reste en proxy.
+- Tant que le Lot 15 n'est pas fait, tout deck puise dans « Non rangé » : prendre
+  une carte d'un classeur la transfère.
+- Le faux serveur des tests vitest ne gère pas `stock.transfer` : le refus d'un
+  transfert au rejeu est couvert par pytest et par les e2e contre le vrai back.

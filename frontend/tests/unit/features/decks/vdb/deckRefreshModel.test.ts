@@ -31,6 +31,8 @@ const plan = (overrides: Partial<DeckRefreshPlan>): DeckRefreshPlan => ({
   toDraft: false,
   allowsProxies: false,
   empty: false,
+  needs: [],
+  otherProxies: 0,
   ...overrides,
 });
 

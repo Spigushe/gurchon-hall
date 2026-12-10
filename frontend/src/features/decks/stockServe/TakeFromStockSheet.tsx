@@ -1,0 +1,104 @@
+import { useId, useMemo, useRef } from "react";
+import { LoadingState } from "../../../components/Loading";
+import { Sheet, SheetHeader } from "../../../components/Sheet";
+import { useGuardedAction } from "../../../components/useGuardedAction";
+import { cardLabel } from "../../../labels";
+import {
+  readDeckCards,
+  useLocalDeckCards,
+  useVtesOffline,
+  type LocalDeck,
+  type LocalDeckCard,
+} from "../../../offline/vtes";
+import { ImportFooter } from "../vdb/ImportFooter";
+import { useDeckCardFacts } from "../useDeckCardFacts";
+import { SERVE_NOTHING_FREE } from "./stockServeLabels";
+import { needsFromDeck } from "./stockServeNeeds";
+import { hasFreeCopies } from "./stockServeSources";
+import { StockServeForm } from "./StockServeForm";
+import { useStockServe } from "./useStockServe";
+
+function useTakeNeeds(lines: readonly LocalDeckCard[]) {
+  const ids = useMemo(() => lines.map((line) => line.cardId), [lines]);
+  const facts = useDeckCardFacts(ids);
+  const labels = useMemo(
+    () => new Map((facts ? [...facts] : []).map(([id, fact]) => [id, cardLabel(fact.card)])),
+    [facts],
+  );
+  const needs = useMemo(() => needsFromDeck(lines, (id) => labels.get(id)), [lines, labels]);
+  return { needs, labels, ready: facts !== undefined };
+}
+
+function TakeBody({ deck, lines, onClose }: { deck: LocalDeck; lines: LocalDeckCard[]; onClose: () => void }) {
+  const { db, actions } = useVtesOffline();
+  const action = useGuardedAction();
+  const { needs, labels, ready } = useTakeNeeds(lines);
+  const serve = useStockServe(needs, 0);
+
+  const apply = async () => {
+    const done = await action.run(async () => {
+      const fresh = needsFromDeck(await readDeckCards(db, deck.key), (id) => labels.get(id));
+      const { saved, dropped, transfers, takes, dropProxyAllowed } = await serve.planNow({ needs: fresh, otherProxies: 0 });
+      await actions.serveDeckFromStock(deck.key, { saved, dropped, transfers, takes, dropProxyAllowed });
+    });
+    if (done) onClose();
+  };
+
+  if (!ready || !serve.snapshot) return <LoadingState caption="Lecture de la collection…" />;
+  const anyFree = hasFreeCopies(needs, serve.snapshot);
+  return (
+    <div className="sheet-form deck-import" data-testid="deck-take-stock-body">
+      <StockServeForm needs={needs} state={serve} />
+      {!anyFree && (
+        <p className="quote-block" data-testid="deck-take-stock-nothing">
+          {SERVE_NOTHING_FREE}
+        </p>
+      )}
+      {action.error && (
+        <p className="error-text" role="alert" data-testid="deck-take-stock-error">
+          {action.error}
+        </p>
+      )}
+      {anyFree ? (
+        <ImportFooter
+          label="Appliquer"
+          disabled={action.pending || (serve.plan?.summary.taken ?? 0) === 0}
+          onClick={() => void apply()}
+          onCancel={onClose}
+          hint="Écrit sur cet appareil, envoyé au prochain réseau"
+          testId="deck-take-stock-apply"
+        />
+      ) : (
+        <div className="sheet-form__footer">
+          <button type="button" className="btn btn-secondary" data-testid="deck-take-stock-close" onClick={onClose}>
+            Fermer
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Feuille « Prendre au stock » (lot Import VDB, P7) : remplace des proxies du
+ * deck entier par des exemplaires libres de la collection, d'une autre
+ * impression ou d'un autre rangement comprises (P1). Le plan se recalcule à
+ * « Appliquer » sur la collection à cet instant. Sans rien de libre, la feuille
+ * ne montre que l'explication, sans « Appliquer ».
+ */
+export function TakeFromStockSheet({ deck, onClose }: { deck: LocalDeck; onClose: () => void }) {
+  const id = useId();
+  const titleId = `${id}-title`;
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const lines = useLocalDeckCards(deck.key);
+  return (
+    <Sheet titleId={titleId} titleRef={titleRef} onClose={onClose} data-testid="deck-take-stock-sheet">
+      <SheetHeader kicker={deck.name} title="Prendre au stock" titleId={titleId} titleRef={titleRef} onClose={onClose} />
+      {lines === undefined ? (
+        <LoadingState caption="Lecture du deck…" />
+      ) : (
+        <TakeBody deck={deck} lines={lines} onClose={onClose} />
+      )}
+    </Sheet>
+  );
+}

@@ -7068,6 +7068,165 @@ select option {
   color: var(--color-accent-200);
 }
 
+/* Lot Import VDB, P6 : « Ajouter à ma collection », garde et aide autour du stepper de conversion. */
+.deck-card-convert {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.deck-card-convert .hint {
+  margin: 0;
+}
+
+/* Lot Import VDB, A3 : service des cartes par la collection (import, mise à jour, « Prendre au stock »).
+   Une ligne par carte, des compteurs par impression et par rangement ; deux colonnes au bureau. */
+.stock-serve {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* Les deux colonnes dépendent de la place du formulaire (feuille latérale ou page), pas de l'écran. */
+  container-type: inline-size;
+}
+
+.stock-serve__cards,
+.stock-serve__impressions,
+.stock-serve__sources,
+.stock-serve__idle-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.stock-serve__cards {
+  display: flex;
+  flex-direction: column;
+}
+
+.stock-serve__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-divider);
+}
+
+.stock-serve__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0;
+}
+
+.stock-serve__label {
+  font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight);
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.stock-serve__need {
+  font-size: 13px;
+  color: var(--color-neutral-400);
+}
+
+.stock-serve__impressions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stock-serve__print {
+  margin: 0 0 2px;
+  font-size: 13px;
+  color: var(--color-neutral-300);
+}
+
+.stock-serve__sources {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stock-serve__source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stock-serve__where {
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.stock-serve__idle summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--color-neutral-300);
+}
+
+.stock-serve__idle-list {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--color-neutral-400);
+}
+
+.stock-serve__summary p {
+  margin: 0;
+}
+
+.stock-serve__summary p + p {
+  margin-top: 4px;
+}
+
+/* Un « + » au maximum garde le cadre neutre du stepper : sans bordure, l'accent à 45 % s'effaçait. */
+.stock-serve .stepper__btn:disabled {
+  border-color: var(--color-divider);
+  color: var(--color-neutral-500, var(--color-neutral-400));
+  opacity: 0.5;
+}
+
+@container (min-width: 640px) {
+  /* Assez de place : le nom d'un côté, les impressions de l'autre, des compteurs plus compacts. */
+  .stock-serve__card {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 24px;
+  }
+
+  .stock-serve__name {
+    flex: 0 0 38%;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .stock-serve__impressions {
+    flex: 1;
+  }
+
+}
+
+@media (min-width: 1024px) {
+  .stock-serve .stepper__btn {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+  }
+
+  .stock-serve .stepper__value {
+    font-size: 16px;
+    min-width: 2rem;
+  }
+}
+
 /* — Lot 12, D1 : écran Compte, menu du compte (handoff LOT12.md, 1b-59 à 1b-71, d35 à d43) — */
 
 /* Mobile : marque à gauche, nom du compte et état du réseau à droite. */

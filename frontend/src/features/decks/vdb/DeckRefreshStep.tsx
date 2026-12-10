@@ -21,6 +21,9 @@ import {
   type DecklistMatch,
 } from "../import";
 import { vdbDeckUrl } from "../import/vdbLinks";
+import { StockServeForm } from "../stockServe/StockServeForm";
+import { withStockServe } from "../stockServe/stockServeNeeds";
+import { useStockServe } from "../stockServe/useStockServe";
 import {
   CHANGE_KIND_LABELS,
   VDB_REFRESH_ARCHIVED_MESSAGE,
@@ -85,13 +88,16 @@ function RefreshPlanView({
   const action = useGuardedAction();
   const match: DecklistMatch = useMemo(() => matchDecklist(decklistFromVdbDeck(vdbDeck).lines, index), [vdbDeck, index]);
   const plan = useMemo(() => planDeckRefresh(lines, match.cards, choicesOf(deck, index)), [lines, match, deck, index]);
+  const serve = useStockServe(plan.needs, plan.otherProxies);
 
   const apply = async () => {
     const done = await action.run(async () => {
       const current = await readDeck(db, deck.key);
       if (!current) throw new Error("Ce deck n'est plus sur cet appareil.");
       const fresh = planDeckRefresh(await readDeckCards(db, deck.key), match.cards, choicesOf(current, index));
-      await actions.refreshDeck(deck.key, fresh);
+      // La collection est relue ici : le service se recalcule sur le stock de cet instant (P5).
+      const servePlan = await serve.planNow({ needs: fresh.needs, otherProxies: fresh.otherProxies });
+      await actions.refreshDeck(deck.key, withStockServe(fresh, servePlan));
     });
     if (done) onDone();
   };
@@ -102,6 +108,7 @@ function RefreshPlanView({
         {refreshEffectText(plan)}
       </p>
       <ChangeList plan={plan} />
+      <StockServeForm needs={plan.needs} state={serve} />
       {match.unmatched.length > 0 && <ImportReportDetails report={refreshReport(match)} format="vdb-api" />}
       {action.error && (
         <p className="error-text" role="alert" data-testid="deck-refresh-apply-error">

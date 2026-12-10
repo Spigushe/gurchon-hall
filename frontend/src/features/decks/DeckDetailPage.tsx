@@ -27,6 +27,8 @@ import { DeckResults } from "./DeckResults";
 import { DeckLegalityBadge } from "./DeckLegalityBadge";
 import { LiveDeckExport } from "./export/DeckExport";
 import { vdbDeckUrl } from "./import/vdbLinks";
+import { hasProxies } from "./stockServe/stockServeNeeds";
+import { TakeFromStockSheet } from "./stockServe/TakeFromStockSheet";
 import { DeckRefreshSheet } from "./vdb/DeckRefreshSheet";
 import { refreshBlockedReason } from "./vdb/deckRefreshModel";
 import { DeleteSharesNote } from "../share/DeleteSharesNote";
@@ -160,12 +162,17 @@ function DeckActions({
   onEdit,
   onExport,
   onRefresh,
+  onTakeFromStock,
+  proxies,
 }: {
   deck: LocalDeck;
   action: ReturnType<typeof useGuardedAction>;
   onEdit: () => void;
   onExport: () => void;
   onRefresh: () => void;
+  onTakeFromStock: () => void;
+  /** Le deck joue au moins un proxy. */
+  proxies: boolean;
 }) {
   const { actions } = useVtesOffline();
   const archived = deck.archivedAt !== null;
@@ -222,6 +229,18 @@ function DeckActions({
         {/* Un lien se crée en ligne, y compris pour un deck archivé (Lot 13, D2). */}
         <ShareButton deck={deck} />
         {deck.vdbDeckId && <VdbRefreshButton deck={deck} pending={action.pending} onRefresh={onRefresh} />}
+        {/* Lot Import VDB (P7) : le deck entier, absent sans proxy ou archivé. */}
+        {proxies && !archived && (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={action.pending}
+            data-testid="deck-take-stock"
+            onClick={onTakeFromStock}
+          >
+            Prendre au stock
+          </button>
+        )}
       </div>
       {deck.vdbDeckId && <VdbRefreshHint deck={deck} />}
       <ShareOfflineHint deck={deck} testId="deck-share-offline" />
@@ -262,6 +281,7 @@ function DeckView({ deck }: { deck: LocalDeck }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [taking, setTaking] = useState(false);
   const [pickerOpen, setPickerOpen] = usePickerOpen();
   const archived = deck.archivedAt !== null;
 
@@ -272,6 +292,8 @@ function DeckView({ deck }: { deck: LocalDeck }) {
       onEdit={() => setEditing(true)}
       onExport={() => setExporting(true)}
       onRefresh={() => setRefreshing(true)}
+      onTakeFromStock={() => setTaking(true)}
+      proxies={hasProxies(lines)}
     />
   );
 
@@ -463,6 +485,7 @@ function DeckView({ deck }: { deck: LocalDeck }) {
       {editing && <DeckEditForm deck={deck} onClose={() => setEditing(false)} />}
       {exporting && <LiveDeckExport deck={deck} lines={lines} onClose={() => setExporting(false)} />}
       {refreshing && <DeckRefreshSheet deck={deck} onClose={() => setRefreshing(false)} />}
+      {taking && <TakeFromStockSheet deck={deck} onClose={() => setTaking(false)} />}
       {!isDesktop && adding && <AddDeckCardForm deck={deck} onClose={() => setAdding(false)} />}
     </div>
   );

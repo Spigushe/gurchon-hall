@@ -13,6 +13,7 @@ import {
 import { CatalogLoadingComposition } from "../catalog/CatalogLoadingState";
 import { useCatalogLoading } from "../catalog/catalogContext";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
+import { convertGuard, convertHelp } from "./deckConvertLabels";
 import { DeckTables } from "./DeckTables";
 import {
   buildDeckTables,
@@ -112,20 +113,26 @@ function useRecentIncreases(lines: LocalDeckCard[] | undefined): Map<string, num
 }
 
 /**
- * Convertit des proxies de la ligne en exemplaires possédés (`actions.convertProxies`,
- * Lot 4b) : contrairement à un simple pas − sur le compteur de proxies (qui
- * exigerait des exemplaires réels sans jamais les acquérir), cette action fait
- * réellement entrer `count` exemplaires en collection. Visible seulement sur
- * une ligne qui a des proxies, deck non verrouillé.
+ * Ajoute à la collection des exemplaires pour des proxies de la ligne
+ * (`actions.convertProxies`, Lot 4b) : contrairement à un simple pas − sur le
+ * compteur de proxies (qui exigerait des exemplaires réels sans jamais les
+ * acquérir), cette action fait réellement entrer `count` exemplaires en
+ * collection. Visible seulement sur une ligne qui a des proxies, deck non
+ * verrouillé. Libellé « Ajouter à ma collection » et garde `free` depuis le lot
+ * Import VDB (P6) : à côté d'une carte déjà possédée, l'ancien « Plus un proxy »
+ * invitait à la compter deux fois.
  */
 function ConvertProxiesControl({
   deckKey,
   line,
   who,
+  free,
 }: {
   deckKey: DeckKey;
   line: LocalDeckCard;
   who: string;
+  /** Exemplaires libres de la carte en collection, toutes impressions confondues. */
+  free: number;
 }) {
   const { actions } = useVtesOffline();
   const action = useGuardedAction();
@@ -142,39 +149,49 @@ function ConvertProxiesControl({
     );
 
   return (
-    <div className="confirm-row" data-testid="deck-card-convert">
-      <div className="stepper stepper--row" role="group" aria-label={`Proxies à acquérir pour ${who}`}>
+    <div className="deck-card-convert" data-testid="deck-card-convert">
+      {free > 0 && (
+        <p className="hint" data-testid="deck-card-convert-guard">
+          {convertGuard(free)}
+        </p>
+      )}
+      <div className="confirm-row">
+        <div className="stepper stepper--row" role="group" aria-label={`Proxies à acquérir pour ${who}`}>
+          <button
+            type="button"
+            className="stepper__btn"
+            aria-label={`Retirer un proxy à acquérir pour ${who}`}
+            disabled={action.pending || bounded <= 1}
+            onClick={() => setCount((current) => Math.max(1, current - 1))}
+          >
+            −
+          </button>
+          <span className="stepper__value" data-testid="deck-card-convert-count">
+            {bounded}
+          </span>
+          <button
+            type="button"
+            className="stepper__btn stepper__btn--accent"
+            aria-label={`Ajouter un proxy à acquérir pour ${who}`}
+            disabled={action.pending || bounded >= line.proxyQuantity}
+            onClick={() => setCount((current) => Math.min(line.proxyQuantity, current + 1))}
+          >
+            +
+          </button>
+        </div>
         <button
           type="button"
-          className="stepper__btn"
-          aria-label={`Retirer un proxy à acquérir pour ${who}`}
-          disabled={action.pending || bounded <= 1}
-          onClick={() => setCount((current) => Math.max(1, current - 1))}
+          className="chip-action chip-action--accent"
+          disabled={action.pending}
+          data-testid="deck-card-convert-submit"
+          onClick={() => void convert()}
         >
-          −
-        </button>
-        <span className="stepper__value" data-testid="deck-card-convert-count">
-          {bounded}
-        </span>
-        <button
-          type="button"
-          className="stepper__btn stepper__btn--accent"
-          aria-label={`Ajouter un proxy à acquérir pour ${who}`}
-          disabled={action.pending || bounded >= line.proxyQuantity}
-          onClick={() => setCount((current) => Math.min(line.proxyQuantity, current + 1))}
-        >
-          +
+          Ajouter à ma collection
         </button>
       </div>
-      <button
-        type="button"
-        className="chip-action chip-action--accent"
-        disabled={action.pending}
-        data-testid="deck-card-convert-submit"
-        onClick={() => void convert()}
-      >
-        Plus un proxy
-      </button>
+      <p className="hint" data-testid="deck-card-convert-help">
+        {convertHelp(bounded)}
+      </p>
       {action.error && (
         <p className="error-text" role="alert">
           {action.error}
@@ -371,8 +388,45 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
     );
   };
 
+  const free = options.reduce((sum, entry) => sum + entry.available, 0);
+  const addBlock =
+    !locked && (options.length > 0 || deck.proxyAllowed) ? (
+      <div className="deck-card-detail__add">
+        {options.length > 0 && <p className="deck-card-detail__kicker">Ajouter un exemplaire du stock</p>}
+        {options.map((entry) => (
+          <button
+            key={`${entry.languageCode}|${entry.cardSetId}`}
+            type="button"
+            className="chip-action"
+            disabled={busy}
+            data-testid="deck-card-stock-option"
+            data-language={entry.languageCode}
+            data-card-set-id={entry.cardSetId}
+            onClick={() => void addFrom(entry)}
+          >
+            <PlusIcon size={14} />
+            {entry.languageCode} · {setLabel(entry.cardSetId)} · {plural(entry.available, "disponible")}
+          </button>
+        ))}
+        {deck.proxyAllowed && (
+          <button
+            type="button"
+            className="chip-action"
+            disabled={busy}
+            data-testid="deck-card-add-proxy"
+            onClick={() => void addProxy()}
+          >
+            <PlusIcon size={14} />
+            Un proxy
+          </button>
+        )}
+      </div>
+    ) : null;
+
+  // Des exemplaires libres : leur ajout passe au-dessus de la conversion (lot Import VDB, P6).
   return (
     <div className="deck-card-detail" id={id} data-testid="deck-card-detail">
+      {options.length > 0 && addBlock}
       <ul className="deck-card-detail__lines">
         {row.lines.map((line) => (
           <li
@@ -411,43 +465,12 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
               </button>
             )}
             {!locked && line.proxyQuantity > 0 && (
-              <ConvertProxiesControl deckKey={deck.key} line={line} who={who(row, line)} />
+              <ConvertProxiesControl deckKey={deck.key} line={line} who={who(row, line)} free={free} />
             )}
           </li>
         ))}
       </ul>
-      {!locked && (options.length > 0 || deck.proxyAllowed) && (
-        <div className="deck-card-detail__add">
-          {options.length > 0 && <p className="deck-card-detail__kicker">Ajouter un exemplaire du stock</p>}
-          {options.map((entry) => (
-            <button
-              key={`${entry.languageCode}|${entry.cardSetId}`}
-              type="button"
-              className="chip-action"
-              disabled={busy}
-              data-testid="deck-card-stock-option"
-              data-language={entry.languageCode}
-              data-card-set-id={entry.cardSetId}
-              onClick={() => void addFrom(entry)}
-            >
-              <PlusIcon size={14} />
-              {entry.languageCode} · {setLabel(entry.cardSetId)} · {plural(entry.available, "disponible")}
-            </button>
-          ))}
-          {deck.proxyAllowed && (
-            <button
-              type="button"
-              className="chip-action"
-              disabled={busy}
-              data-testid="deck-card-add-proxy"
-              onClick={() => void addProxy()}
-            >
-              <PlusIcon size={14} />
-              Un proxy
-            </button>
-          )}
-        </div>
-      )}
+      {options.length === 0 && addBlock}
     </div>
   );
 }

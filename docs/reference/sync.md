@@ -50,6 +50,7 @@ ne touche pas `/sync` n'ajoute rien.
 | v1.2.1 | Compte-rendu | champ `report` de `tournament.update` ; `tournament.delete` refusé tant qu'un compte-rendu existe | « Compte-rendu » |
 | v1.2.2 | Retours d'usage | case `include_my_notes` dans `report` | « v1.2.2 » |
 | v2.0.0 | Lot 14 | quatre types de plus (rangements et transfert), vingt-quatre en tout ; rangement facultatif sur `stock.*` et `bundle.deposit` | « Lot 14 » |
+| v2.2.0 | Import VDB | aucune forme changée ; ordre d'écriture en six étapes de l'import, de la mise à jour depuis VDB et de « Prendre au stock » | « Lot Import VDB » |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 
@@ -831,16 +832,21 @@ récent.
 **Ce que le client doit faire.**
 
 - Créer un deck importé par une `deck.create` (avec `proxy_allowed: true`,
-  statut brouillon, P5 et P7) puis une `deck_card.upsert` par carte, toutes
-  les lignes entièrement en proxy, reliées par la `client_ref` du deck, et
-  ranger le tout d'un bloc. Une ligne tout en proxy ne demande rien à la
-  collection : un import ne peut pas être refusé au rejeu pour exemplaires
-  insuffisants.
+  statut brouillon, P5 et P7) puis une `deck_card.upsert` par carte, reliées
+  par la `client_ref` du deck, et ranger le tout d'un bloc. Jusqu'à la v2.0.1,
+  toutes les lignes étaient entièrement en proxy : une ligne tout en proxy ne
+  demande rien à la collection, et un import ne pouvait pas être refusé au
+  rejeu pour exemplaires insuffisants. Depuis le lot Import VDB (v2.2), l'import
+  prend les exemplaires choisis dans la collection, dans l'ordre décrit à la
+  section « Lot Import VDB », qui garde cette garantie pour le nombre de cartes
+  du deck.
 - Ne mettre `vdb_deck_id` que sur un deck importé par l'adresse d'un deck VDB ;
   jamais pour une liste collée, un fichier ou une URL qui porte la liste.
 - Mettre à jour un deck lié par une `deck.update` (retour en brouillon), puis
   les `deck_card.upsert` et `deck_card.delete` du plan de mise à jour, rangées
   d'un bloc, le plan recalculé sur le miroir au moment d'« Appliquer » (A3).
+  Depuis le lot Import VDB (v2.2), ce qui entre peut aussi être servi par la
+  collection, dans le même ordre que l'import.
 - La lecture d'un deck VDB (`GET /vdb/decks/{vdb_deck_id}`) est une route en
   ligne, hors `/sync`, comme toute lecture : elle ne crée rien.
 
@@ -999,3 +1005,75 @@ l'étape A1 en avait posé une, retirée à l'étape B2.
 `deck.update` (`DeckUpdate.inventory`, à poser au Lot 15) : aucun type nouveau
 n'est à prévoir dans le CHECK. Le Lot 14b (prêts) en ajoutera s'il les met en
 file, au prix d'une nouvelle recréation du journal.
+
+## Lot Import VDB (v2.2) : le proxy d'abord, la prise ensuite
+
+Le lot Import VDB (`docs/lots/14c-import-vdb/plan.md`, « L'idée centrale »)
+ne change ni type, ni forme d'opération, ni code de refus : une file écrite par
+la v2.0 se rejoue telle quelle. Il change l'usage que le client fait des
+opérations de deck. Depuis la v2.2, l'import d'un deck VDB, la mise à jour
+depuis VDB et « Prendre au stock » servent des cartes par la collection : une
+ligne peut recevoir des exemplaires réels pris dans « Non rangé », au besoin
+après un transfert depuis un autre rangement. Les tests de l'étape A1 sont dans
+`backend/tests/test_lot_import_vdb_sync.py`.
+
+**L'ordre d'une transaction.** Le client range les écritures dans une seule
+transaction de la file (`Outbox.enqueueAll`), dans cet ordre :
+
+1. la `deck.create` de l'import (brouillon, `proxy_allowed: true`), ou une
+   `deck.update` qui donne `proxy_allowed: true` ;
+2. les `deck_card.delete` de la mise à jour, et ceux des lignes d'origine
+   remplacées en entier par une autre impression ;
+3. les lignes écrites avec en proxy tout ce qui entre : une ligne neuve est
+   donc toute en proxy, et la ligne d'origine d'une carte prise sous une autre
+   impression baisse ici, par ses proxies ;
+4. les `stock.transfer` d'un autre rangement vers « Non rangé » ;
+5. les prises : un second `deck_card.upsert` sur la clé de l'étape 3, avec
+   `proxy_quantity` baissé du nombre d'exemplaires pris ;
+6. une `deck.update` qui retire `proxy_allowed`, s'il ne reste plus aucun proxy
+   dans le deck.
+
+**La garantie.** Une écriture de l'étape 3 ne demande au stock rien de plus que
+ce que la ligne tenait déjà en réel, et la comptabilité ne laisse jamais une
+entrée descendre sous ce que les decks y jouent : elle n'est pas refusée faute
+d'exemplaires. Si une prise est refusée au rejeu (exemplaires pris entre-temps
+par une autre opération, du même lot ou d'un lot antérieur), la ligne reste
+dans l'état de l'étape 3. Le deck garde le bon nombre de cartes, seule la prise
+est perdue, et elle se refait par « Prendre au stock ». Un transfert refusé fait
+refuser la prise qui en dépendait, faute d'exemplaires libres dans « Non
+rangé » ; un transfert appliqué suivi d'une prise refusée n'a fait que changer
+des cartes de rangement. Le retrait de l'autorisation, en dernier, est refusé
+en `conflict` tant qu'une ligne du deck joue un proxy, donc dès qu'une prise l'a
+été. Un deck archivé ou supprimé entre-temps refuse chacune de ses écritures et
+garde sa liste ; le transfert, qui ne vise pas le deck, passe.
+
+La légalité ne se vérifie qu'au passage à `active` (`_ensure_can_activate`,
+`backend/app/services/decks.py`), jamais à l'écriture d'une ligne. Un deck,
+même actif, peut donc compter un temps plus de cartes que sa liste finale (la
+nouvelle ligne de l'étape 3 avant la baisse de la ligne d'origine) : le serveur
+l'accepte et le statut ne change pas.
+
+**Ce que le client doit faire.**
+
+- Envoyer l'étape 1 dès que la transaction écrit un proxy, même si le miroir dit
+  le deck déjà autorisé : un autre appareil a pu retirer l'autorisation, et les
+  lignes de l'étape 3 seraient alors refusées, après les retraits de l'étape 2.
+- Ne pas écrire toute en proxy une ligne qui tient déjà des exemplaires réels :
+  seule la part qui entre passe en proxy (`quantity + n`, `proxy_quantity + n`).
+  Écrite toute en proxy, la ligne rendrait ses exemplaires réels à la
+  collection, et une prise refusée la laisserait jouer en proxy des cartes que
+  le deck tenait en vrai.
+- Baisser la ligne d'origine par ses proxies (`quantity - n`,
+  `proxy_quantity - n`), et non comme le `−` du deckbuilder (`lowerLine`, qui
+  rend d'abord les exemplaires réels) : le deck finirait avec un exemplaire réel
+  de moins et un proxy de trop.
+- Retirer par `deck_card.delete` une ligne d'origine remplacée en entier :
+  `quantity` vaut au moins 1, et une ligne à zéro fait refuser tout le lot en 422.
+- N'envoyer l'étape 6 que si le plan ne laisse aucun proxy dans le deck, lignes
+  non touchées comprises.
+
+**Limite connue.** Une transaction de la file n'est pas un lot de `/sync` : le
+moteur coupe la file à 200 opérations sans regarder les transactions
+(`Outbox.nextPending`). Un gros import, une ligne et une prise par carte, peut
+partir en deux lots, entre lesquels un autre appareil peut écrire. La garantie
+tient : une prise devancée est refusée et la ligne reste en proxy.

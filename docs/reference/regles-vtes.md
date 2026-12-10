@@ -240,12 +240,30 @@ n'affiche jamais de pourcentage.
 - Une langue inconnue saisie hors ligne retombe sur `XX` côté client ; le serveur
   répond `not_found` pour une langue absente de la table.
 
-### Import d'un deck VDB (Lot 9)
+### Import d'un deck VDB (Lot 9, lot Import VDB)
 
 Un vampire réimprimé écrit sans groupe prend la version que le reste de la
 crypte rend légale, à défaut la version d'origine, comme VDB ; le rapport
 d'import le dit. Jumelle TypeScript de la règle des groupes adjacents
 (`cryptGroupsLegal`).
+
+Le deck importé naît en brouillon, avec l'autorisation de proxy. Jusqu'à la
+v2.0.1, toutes ses lignes étaient en proxy, dans la langue choisie (anglais par
+défaut) et sous la dernière extension de la carte.
+
+Depuis le lot Import VDB (v2.2), l'import ne met plus tout en proxy. Un
+formulaire montre, carte par carte, les exemplaires libres de la collection,
+rangement par rangement, et l'import prend ceux qu'on y choisit. Rien n'est
+choisi par défaut : chaque impression a un compteur à zéro, et un raccourci
+prend tout ce qui est libre dans « Non rangé ». Un exemplaire choisi dans un
+autre rangement est d'abord transféré vers « Non rangé », où tout deck puise
+jusqu'au Lot 15. Les proxies restants gardent la langue choisie et la dernière
+extension : une carte servie sous deux impressions donne deux lignes, plus celle
+des proxies s'il en reste. Si tout est servi par la collection, l'import retire
+l'autorisation de proxy. La mise à jour depuis VDB sert de la même façon ce qui
+entre dans le deck ; les baisses et les retraits ne changent pas. L'ordre des
+écritures, qui garantit qu'un refus au rejeu ne fait perdre aucune carte au
+deck, est décrit dans [sync.md](sync.md), section « Lot Import VDB ».
 
 ### Ordre des types de bibliothèque (2026-11-23)
 

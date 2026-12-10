@@ -195,7 +195,8 @@ describe("actions.refreshDeck", () => {
       removed: [{ cardId: 2, languageCode: "EN", cardSetId: CARD_SET_ID }],
       saved: [proxyLine(2, 5)],
     });
-    expect(entries.map((entry) => entry.type)).toEqual(["deck_card.delete", "deck_card.upsert"]);
+    // Un proxy est écrit : l'autorisation part en tête (miroir peut-être en retard).
+    expect(entries.map((entry) => entry.type)).toEqual(["deck.update", "deck_card.delete", "deck_card.upsert"]);
     await runtime.engine.flush();
     expect(server.state.deckCards.find((line) => line.card_id === 2)).toMatchObject({
       quantity: 5,
@@ -210,8 +211,9 @@ describe("actions.refreshDeck", () => {
       [],
     );
     expect(await runtime.outbox.counts()).toEqual({ pending: 0, sending: 0, rejected: 0 });
+    // Le miroir peut être en retard sur un autre appareil : un proxy écrit rend toujours l'autorisation.
     const entries = await runtime.actions.refreshDeck(key, { deck: {}, saved: [proxyLine(1, 3)] });
-    expect(entries.map((entry) => entry.type)).toEqual(["deck_card.upsert"]);
+    expect(entries.map((entry) => entry.type)).toEqual(["deck.update", "deck_card.upsert"]);
   });
 
   it("vise un deck créé hors ligne par sa référence, avant sa synchronisation", async () => {

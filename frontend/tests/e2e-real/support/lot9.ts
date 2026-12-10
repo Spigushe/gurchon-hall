@@ -46,7 +46,7 @@ async function openReady(width: Lot9Width, { page, api }: Fixtures): Promise<voi
 }
 
 /** Ouvre la feuille « Importer depuis VDB » depuis la liste des decks, par le bouton propre à chaque largeur. */
-async function openImportSheet(page: Page, desktop: boolean): Promise<Locator> {
+export async function openImportSheet(page: Page, desktop: boolean): Promise<Locator> {
   if (desktop) {
     await goToDecksDesktop(page);
     await page.getByTestId("decks-import-desktop").click();
@@ -61,7 +61,7 @@ async function openImportSheet(page: Page, desktop: boolean): Promise<Locator> {
   return sheet;
 }
 
-async function pasteIntoImport(sheet: Locator, text: string): Promise<void> {
+export async function pasteIntoImport(sheet: Locator, text: string): Promise<void> {
   await sheet.getByTestId("deck-import-text").fill(text);
 }
 
