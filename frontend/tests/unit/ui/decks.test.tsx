@@ -650,7 +650,7 @@ describe("decks : composition", () => {
       type: "deck_card.upsert",
       data: { card_id: 1, language_code: "FR", card_set_id: 9, quantity: 3, proxy_quantity: 0 },
     });
-    expect(take.data).not.toHaveProperty("acquired_quantity");
+    expect((take as { data?: unknown }).data).not.toHaveProperty("acquired_quantity");
   });
 
   it("verrouille les exemplaires possédés à la quantité quand le deck n'autorise pas les proxies", async () => {
