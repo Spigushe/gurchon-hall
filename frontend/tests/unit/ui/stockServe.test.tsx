@@ -359,3 +359,58 @@ describe("détail d'une carte : « Ajouter à ma collection » (P6)", () => {
     expect(option.compareDocumentPosition(convert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+// --- 2026-12-10 : possédés et proxies d'une même impression sur deux rangées ---
+
+describe("détail d'une carte : possédés et proxies sur deux rangées", () => {
+  async function openSplitLine() {
+    const app = await deckWithProxies({ lines: [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 2 }] });
+    // Un exemplaire possédé pris sur la ligne : 2 exemplaires, dont 1 proxy.
+    await app.runtime.actions.saveStock({ cardId: 20, languageCode: "EN", cardSetId: 31, quantityOwned: 1 });
+    await app.runtime.actions.saveDeckCard(app.key, { cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 1 });
+    await openDeck(app.key);
+    await screen.findByTestId("deck-card");
+    // Le catalogue local chargé remonte la ligne de la carte : attendre avant d'ouvrir le détail.
+    await waitFor(() =>
+      expect(screen.getByTestId("deck-card").closest('[data-testid="deck-tables-library-group"]')).not.toHaveAttribute(
+        "data-group",
+        "Hors catalogue local",
+      ),
+    );
+    fireEvent.click(within(screen.getByTestId("deck-card")).getByTestId("deck-card-open"));
+    const line = await screen.findByTestId("deck-card-line");
+    await waitFor(() => expect(within(line).getAllByTestId("deck-card-line-part")).toHaveLength(2));
+    return { app, line };
+  }
+
+  it("une rangée pour le possédé, une pour le proxy, la conversion sur la seconde", async () => {
+    const { line } = await openSplitLine();
+    expect(line).toHaveAttribute("data-quantity", "2");
+    expect(line).toHaveAttribute("data-proxy-quantity", "1");
+    const [owned, proxy] = within(line).getAllByTestId("deck-card-line-part");
+    expect(owned).toHaveAttribute("data-part", "owned");
+    expect(owned).toHaveTextContent(/^1 × EN · .+ · exemplaire possédé/);
+    expect(within(owned).queryByTestId("deck-card-convert")).not.toBeInTheDocument();
+    expect(proxy).toHaveAttribute("data-part", "proxy");
+    expect(proxy).toHaveTextContent(/^1 × EN · .+ · proxy/);
+    expect(within(proxy).getByTestId("deck-card-convert")).toBeInTheDocument();
+  });
+
+  it("« Retirer du deck » sur la rangée des proxies garde le possédé", async () => {
+    const { app, line } = await openSplitLine();
+    const proxy = within(line).getAllByTestId("deck-card-line-part")[1];
+    fireEvent.click(within(proxy).getByTestId("deck-card-detail-remove"));
+    await waitFor(() => expect(screen.getByTestId("deck-card-line")).toHaveAttribute("data-proxy-quantity", "0"));
+    const written = (await operations(app)).filter((op) => op.type === "deck_card.upsert").map((op) => dataOf(op));
+    expect(written.at(-1)).toMatchObject({ card_id: 20, quantity: 1, proxy_quantity: 0 });
+  });
+
+  it("« Retirer du deck » sur la rangée du possédé garde les proxies", async () => {
+    const { app, line } = await openSplitLine();
+    const owned = within(line).getAllByTestId("deck-card-line-part")[0];
+    fireEvent.click(within(owned).getByTestId("deck-card-detail-remove"));
+    await waitFor(() => expect(screen.getByTestId("deck-card-line")).toHaveAttribute("data-quantity", "1"));
+    const written = (await operations(app)).filter((op) => op.type === "deck_card.upsert").map((op) => dataOf(op));
+    expect(written.at(-1)).toMatchObject({ card_id: 20, quantity: 1, proxy_quantity: 1 });
+  });
+});

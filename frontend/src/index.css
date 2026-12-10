@@ -2284,6 +2284,24 @@ fieldset:disabled .chip {
   color: var(--color-neutral-300);
 }
 
+/* Lot Import VDB (2026-12-10) : une ligne qui tient des possédés et des proxies se lit en deux rangées. */
+.deck-card-detail__line--split {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.deck-card-detail__part {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.deck-card-detail__part + .deck-card-detail__part {
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--color-neutral-700);
+}
+
 .deck-card-detail__add {
   display: flex;
   flex-wrap: wrap;

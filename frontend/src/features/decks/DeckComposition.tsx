@@ -17,9 +17,12 @@ import { convertGuard, convertHelp } from "./deckConvertLabels";
 import { DeckTables } from "./DeckTables";
 import {
   buildDeckTables,
+  lineParts,
   lowerLine,
+  partWrite,
   plusDecision,
   type DeckTableRow,
+  type LinePart,
   type StockAvailability,
 } from "./deckTablesModel";
 import { useDeckCardFacts } from "./useDeckCardFacts";
@@ -348,6 +351,147 @@ function RowQuantity({ row, context }: { row: DeckTableRow; context: EditContext
   );
 }
 
+/** Écrit une ligne d'une carte, ou la retire quand il n'en reste rien (`null`). */
+function useLineWriter(row: DeckTableRow, line: LocalDeckCard, context: EditContext) {
+  const { actions: offline } = useVtesOffline();
+  const { deck, actions } = context;
+  return (next: { quantity: number; proxyQuantity: number } | null) =>
+    actions.run(row.cardId, () =>
+      next
+        ? offline.saveDeckCard(deck.key, {
+            cardId: line.cardId,
+            languageCode: line.languageCode,
+            cardSetId: line.cardSetId,
+            ...next,
+          })
+        : offline.removeDeckCard(deck.key, line.cardId, line.languageCode, line.cardSetId),
+    );
+}
+
+const PART_WORDS: Readonly<Record<LinePart, [string, string]>> = {
+  owned: ["exemplaire possédé", "exemplaires possédés"],
+  proxy: ["proxy", "proxies"],
+};
+
+const partWord = (part: LinePart, count: number) => PART_WORDS[part][count > 1 ? 1 : 0];
+
+/**
+ * Stepper d'une part de ligne, quand la carte a plusieurs lignes (là où la
+ * ligne entière avait le sien) : `+` sur les possédés prend au stock de la même
+ * impression, `+` sur les proxies en ajoute un si le deck les autorise.
+ */
+function PartStepper({ row, line, part, context }: { row: DeckTableRow; line: LocalDeckCard; part: LinePart; context: EditContext }) {
+  const write = useLineWriter(row, line, context);
+  const { deck, locked, actions, stock } = context;
+  const busy = actions.pending.has(row.cardId);
+  const label = `${who(row, line)}, ${PART_WORDS[part][1]}`;
+  const canAdd =
+    part === "proxy" ? deck.proxyAllowed : plusDecision(line, stock.get(row.cardId) ?? [], false).kind === "real";
+  const count = part === "proxy" ? line.proxyQuantity : line.quantity - line.proxyQuantity;
+  return (
+    <span className="qty-stepper" role="group" aria-label={`Quantité de ${label}`} data-testid="deck-card-part-stepper">
+      <button
+        type="button"
+        className="qty-stepper__btn"
+        aria-label={`Retirer un exemplaire de ${label}`}
+        disabled={locked || busy}
+        onClick={() => void write(partWrite(line, part, -1))}
+      >
+        −
+      </button>
+      <span className="qty-stepper__value">{count}</span>
+      <button
+        type="button"
+        className="qty-stepper__btn"
+        aria-label={`Ajouter un exemplaire de ${label}`}
+        disabled={locked || busy || !canAdd}
+        onClick={() => void write(partWrite(line, part, 1))}
+      >
+        +
+      </button>
+    </span>
+  );
+}
+
+/**
+ * Une ligne langue × extension du détail. Avec des exemplaires possédés et des
+ * proxies, elle se lit en deux rangées (lot Import VDB, 2026-12-10), chacune
+ * avec son nombre, son retrait et, pour les proxies, la conversion : « 2 × EN ·
+ * KMW · 1 proxy » se lisait comme une ligne toute en proxy.
+ */
+function DetailLine({ row, line, context, free }: { row: DeckTableRow; line: LocalDeckCard; context: EditContext; free: number }) {
+  const write = useLineWriter(row, line, context);
+  const { deck, locked, actions, setLabel } = context;
+  const busy = actions.pending.has(row.cardId);
+  const parts = lineParts(line);
+  const many = row.lines.length > 1;
+  const where = (
+    <>
+      {line.languageCode} · <span data-testid="deck-card-set">{setLabel(line.cardSetId)}</span>
+    </>
+  );
+  const pending = line.pending && " · en attente de synchronisation";
+  const convert = !locked && line.proxyQuantity > 0 && (
+    <ConvertProxiesControl deckKey={deck.key} line={line} who={who(row, line)} free={free} />
+  );
+  const remove = (aria: string, next: ReturnType<typeof partWrite>, part?: LinePart) =>
+    !locked && (
+      <button
+        type="button"
+        className="btn-danger-text"
+        disabled={busy}
+        aria-label={aria}
+        data-testid="deck-card-detail-remove"
+        data-part={part}
+        onClick={() => void write(next)}
+      >
+        <TrashIcon size={16} />
+        Retirer du deck
+      </button>
+    );
+
+  return (
+    <li
+      className={`deck-card-detail__line${parts.length > 0 ? " deck-card-detail__line--split" : ""}`}
+      data-testid="deck-card-line"
+      data-card-id={line.cardId}
+      data-language={line.languageCode}
+      data-card-set-id={line.cardSetId}
+      data-quantity={line.quantity}
+      data-proxy-quantity={line.proxyQuantity}
+      data-pending={line.pending}
+    >
+      {parts.length === 0 ? (
+        <>
+          <span className="deck-card-detail__label">
+            {!many && `${line.quantity} × `}
+            {where}
+            {line.proxyQuantity > 0 && ` · ${plural(line.proxyQuantity, "proxy", "proxies")}`}
+            {pending}
+          </span>
+          {many && <LineStepper row={row} line={line} context={context} />}
+          {remove(`Retirer toute la ligne ${who(row, line)} du deck`, null)}
+          {convert}
+        </>
+      ) : (
+        parts.map(({ part, count }) => (
+          <div key={part} className="deck-card-detail__part" data-testid="deck-card-line-part" data-part={part} data-count={count}>
+            <span className="deck-card-detail__label">
+              {!many && `${count} × `}
+              {part === "owned" ? where : `${line.languageCode} · ${setLabel(line.cardSetId)}`}
+              {` · ${partWord(part, count)}`}
+              {pending}
+            </span>
+            {many && <PartStepper row={row} line={line} part={part} context={context} />}
+            {remove(`Retirer du deck les ${PART_WORDS[part][1]} de ${who(row, line)}`, partWrite(line, part, "remove"), part)}
+            {part === "proxy" && convert}
+          </div>
+        ))
+      )}
+    </li>
+  );
+}
+
 /**
  * Détail d'une carte, sous sa ligne (P2) : chaque ligne langue × extension,
  * son stepper quand la carte en a plusieurs, la conversion de proxies, le
@@ -429,45 +573,7 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
       {options.length > 0 && addBlock}
       <ul className="deck-card-detail__lines">
         {row.lines.map((line) => (
-          <li
-            key={`${line.languageCode}|${line.cardSetId}`}
-            className="deck-card-detail__line"
-            data-testid="deck-card-line"
-            data-card-id={line.cardId}
-            data-language={line.languageCode}
-            data-card-set-id={line.cardSetId}
-            data-quantity={line.quantity}
-            data-proxy-quantity={line.proxyQuantity}
-            data-pending={line.pending}
-          >
-            <span className="deck-card-detail__label">
-              {row.lines.length === 1 && `${line.quantity} × `}
-              {line.languageCode} · <span data-testid="deck-card-set">{setLabel(line.cardSetId)}</span>
-              {line.proxyQuantity > 0 && ` · ${plural(line.proxyQuantity, "proxy", "proxies")}`}
-              {line.pending && " · en attente de synchronisation"}
-            </span>
-            {row.lines.length > 1 && <LineStepper row={row} line={line} context={context} />}
-            {!locked && (
-              <button
-                type="button"
-                className="btn-danger-text"
-                disabled={busy}
-                aria-label={`Retirer toute la ligne ${who(row, line)} du deck`}
-                data-testid="deck-card-detail-remove"
-                onClick={() =>
-                  void actions.run(row.cardId, () =>
-                    offline.removeDeckCard(deck.key, line.cardId, line.languageCode, line.cardSetId),
-                  )
-                }
-              >
-                <TrashIcon size={16} />
-                Retirer du deck
-              </button>
-            )}
-            {!locked && line.proxyQuantity > 0 && (
-              <ConvertProxiesControl deckKey={deck.key} line={line} who={who(row, line)} free={free} />
-            )}
-          </li>
+          <DetailLine key={`${line.languageCode}|${line.cardSetId}`} row={row} line={line} context={context} free={free} />
         ))}
       </ul>
       {options.length === 0 && addBlock}

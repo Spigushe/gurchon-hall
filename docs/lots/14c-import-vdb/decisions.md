@@ -57,6 +57,14 @@ aujourd'hui est dans `docs/reference/` : l'ordre des écritures dans `sync.md`
 - **« Prendre au stock » porte sur le deck entier (P7)**, sans seconde feuille
   après l'import (P8). Le bouton est absent d'un deck sans proxy ou archivé ;
   sans rien de libre, la feuille explique et n'offre que « Fermer ».
+- **Possédés et proxies d'une même impression sur deux rangées (2026-12-10)**,
+  dans le détail d'une carte : « 1 × EN · KMW · exemplaire possédé » puis
+  « 1 × EN · KMW · proxy », chacune avec son retrait (la part seule, jamais la
+  ligne entière) et, quand la carte a plusieurs lignes, son stepper ; la
+  conversion reste sur la rangée des proxies. Affichage seul : la ligne de deck
+  et ses opérations ne changent pas. Décidé par l'utilisateur après une
+  mise à jour depuis VDB où « 2 × EN · KMW · 1 proxy » se lisait comme une ligne
+  toute en proxy.
 - **v2.2.0, recette sur le staging (P9).** P9 disait v2.1.0 ; V12 a donné cette version à la suppression groupée dans la Collection.
 
 ## Vérifié à A4 (2026-12-09)
