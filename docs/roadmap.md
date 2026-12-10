@@ -377,7 +377,7 @@ changeant ; les lots suivants donnent des v2.x.
     Les noms des adversaires et les decks joués à la table sont **publics** dans
     un compte-rendu partagé : c'est la première fois que l'outil publie le
     carnet. Les notes sur les adversaires ne le sont que si l'utilisateur les
-    inclut, dans les options du compte-rendu. Les **commentaires** sont **reportés en v2.x** (entrée 21 ci-dessous),
+    inclut, dans les options du compte-rendu. Les **commentaires** sont **reportés en v2.x**, puis en v3 ou après (V14 ; entrée 23 ci-dessous),
     avec leur extension aux listes partagées du Lot 13 ; une version verrouillera
     alors aussi les commentaires. Décisions prises par l'utilisateur le 2026-11-21
     (V7, plus bas). Une version du compte-rendu
@@ -497,22 +497,22 @@ changeant ; les lots suivants donnent des v2.x.
     `active`, le retour en brouillon de « Mettre à jour depuis VDB », et un
     deck en préparation qui réserve quand même ses exemplaires réels (règles
     gardées telles quelles en attendant).
-20. **Lot 15 : Decks par inventaire (v2.4, V12)**, *contenu à raffiner (V11).* Ferme
+20. **Lot 15 : Decks par inventaire (v2.5, V15)**, *contenu à raffiner (V11).* Ferme
     l'issue #49. Choisir l'inventaire d'un deck et le changer (A5,
     `carry_copies`) ; picker, `+` des tableaux et disponibilités lus dans
     l'inventaire du deck. Le Lot 14 a posé `deck.inventory_id` ; le changement
     passera par `deck.update`, sans type `/sync` nouveau. L'import VDB et
     « Prendre au stock », qui en faisaient partie, forment la v2.2 ; ils liront
     alors les libres dans l'inventaire du deck et non plus dans « Non rangé ».
-21. **Suggestions de decklists (v2.4, V12)**, *contenu à raffiner (V11), numéro
+21. **Suggestions de decklists (v2.5, V15)**, *contenu à raffiner (V11), numéro
     attribué à l'ouverture.* Import rejouable de la TWDA de krcg
     (`static.krcg.org/data/v5/twda.json`, 4708 decks au 2026-11-03), suggestions
     classées par cartes manquantes pour un ou plusieurs inventaires, à partir de la
     TWDA et des decks du compte, handoff de l'écran, construction d'un deck depuis
     une suggestion (P6, P8, P9, A11 du plan Inventaires). C'est la finalité donnée
     au lot Inventaires par l'utilisateur le 2026-11-03.
-22. **Lot 14b : Prêts (v2.5, V12)**, *ajouté le 2026-11-29 (P2 du Lot 14), placé en
-    v2.4 le 2026-12-09 (V11), puis en v2.5 (V12).* La v2.5 pourrait clore la v2, sauf si d'autres
+22. **Lot 14b : Prêts (v2.6, V15)**, *ajouté le 2026-11-29 (P2 du Lot 14), placé en
+    v2.4 le 2026-12-09 (V11), puis en v2.5 (V12), puis en v2.6 (V15).* La v2.6 pourrait clore la v2, sauf si d'autres
     livraisons liées à l'amélioration de la collection s'ajoutent. Suivre ce qu'on
     prête et ce qu'on nous prête : à qui ou de
     qui, date du prêt, détail, date de retour effective, commentaires, en
@@ -521,7 +521,7 @@ changeant ; les lots suivants donnent des v2.x.
     dans la Collection, dont les exemplaires ne sont plus libres. Remplace la
     piste « Prêt de cartes à un ami » de la réserve d'idées. Plan à écrire à
     l'ouverture.
-23. **Commentaires**, *v2.x, numéro et place attribués à l'ouverture.*
+23. **Commentaires**, *v3 ou après (V14, 2026-12-10), numéro et place attribués à l'ouverture.*
     Reportés du lot Compte-rendu le 2026-11-21 (V7). Discuter d'un compte-rendu
     partagé, puis d'une liste partagée du Lot 13 (dernier point de l'issue #68).
     Une version du compte-rendu verrouille aussi les commentaires qui la
@@ -529,7 +529,7 @@ changeant ; les lots suivants donnent des v2.x.
     trancher à l'ouverture : qui peut commenter (comptes seulement ou visiteurs),
     modération, suppression, avis à l'auteur.
 24. **Servir une ligne en proxy depuis la collection**, *ajouté le 2026-12-09
-    (V13), v2.x, numéro et place attribués à l'ouverture.* Dans la composition
+    (V13), entré dans le lot Import VDB (v2.2) le 2026-12-10 comme P10.* Dans la composition
     d'un deck, prendre des exemplaires libres de la collection pour une ligne
     qui joue des proxies, en remplacement de tout ou partie de ces proxies, sans
     supprimer la ligne pour la recréer. « Prendre au stock » (lot Import VDB)
@@ -558,10 +558,12 @@ changeant ; les lots suivants donnent des v2.x.
     l'utilisateur (V6). Faisabilité à évaluer à l'ouverture ; l'import d'un deck
     joué réutilisera l'appariement des cartes du Lot 9. Relevé de l'API, limites
     et points à trancher dans `docs/lots/a-venir/brief-archon.md`.
-27. **Changer l'impression d'une ligne en proxy (v3)**, *ajouté le 2026-12-09
-    (V13), numéro attribué à l'ouverture.* Dans un deck, changer l'extension et
+27. **Changer l'impression d'une ligne en proxy (v2.4)**, *ajouté le 2026-12-09
+    (V13) en v3, avancé en v2.4 le 2026-12-10 (V15), numéro attribué à l'ouverture.*
+    Précédé de la relecture de la branche de refonte d'apparence (V16), qui
+    touche aussi l'affichage des lignes en proxy d'un deck. Dans un deck, changer l'extension et
     la langue d'une carte jouée en proxy, sans retirer la ligne. L'idée est liée
-    à la précédente (24) : on passe la ligne sous une impression que l'on
+    au point 24 : on passe la ligne sous une impression que l'on
     possède, puis ses proxies deviennent des cartes physiques. L'extension et la
     langue font partie de la clé de `deck_card` : le changement s'écrit comme
     une nouvelle ligne et le retrait de l'ancienne, dans une même transaction de
@@ -735,10 +737,34 @@ l'utilisateur :
 
 - en **v2**, prendre des cartes de la collection pour une ligne en proxy, en
   remplacement de ses proxies, sans supprimer la ligne (point 24 de la liste des
-  lots, place attribuée à l'ouverture) ;
-- en **v3**, changer l'extension et la langue d'une carte jouée en proxy dans
+  lots, place attribuée à l'ouverture ; entré dans le lot Import VDB comme P10
+  le 2026-12-10) ;
+- en **v3** (avancé en v2.4 par V15), changer l'extension et la langue d'une carte jouée en proxy dans
   un deck (point 27), idée liée à la précédente : la ligne passe sous
   l'impression possédée, puis ses proxies deviennent des cartes physiques.
+
+### Décision du 2026-12-10
+
+**V14. Les commentaires passent en v3 ou après**, sur décision de l'utilisateur.
+Ils étaient en v2.x depuis V7 ; leur contenu ne change pas (point 23 de la
+liste des lots). L'issue #68, d'où ils viennent, est déjà fermée sur GitHub.
+
+**V15. Le changement d'extension et de langue d'une ligne en proxy passe en
+v2.4**, le même jour, sur décision de l'utilisateur (point 27, en v3 depuis V13).
+Il prend la v2.4 et repousse d'une mineure ce qui y était placé :
+
+1. **v2.2 : lot Import VDB**, P10 compris ;
+2. **v2.3 : Lot 17**, manques et assemblage ;
+3. **v2.4 : changer l'extension et la langue d'une ligne en proxy** ;
+4. **v2.5 : Lot 15 (#49) et suggestions de decklists** ;
+5. **v2.6 : Lot 14b**, prêts, qui pourrait clore la v2.
+
+**V16. Relecture de la branche de refonte d'apparence entre la v2.3 et la
+v2.4**, le même jour, sur décision de l'utilisateur. La branche refond
+l'apparence de l'application, y compris l'affichage des lignes en proxy d'un
+deck : la relire avant de travailler de nouveau sur les proxies (v2.4) évite de
+refaire deux fois le même écran. Le numéro de version de ce qu'elle livrera se
+fixe à la relecture.
 
 ### Ce que V1 change
 
@@ -915,7 +941,7 @@ back ne gagne aucune dépendance de rendu (V9).
 Les versions et les paramètres de partage demandent des tables neuves, donc une
 révision, mais ne convertissent aucune donnée.
 
-#### Commentaires (v2.x)
+#### Commentaires (v3 ou après, V14)
 
 Reportés du lot Compte-rendu le 2026-11-21 (V7, point 4). Ils ferment #68 :
 
@@ -969,6 +995,7 @@ passe en v2.3 avec les suggestions. Le Lot 14 a posé `deck.inventory_id`, et le
 changement d'inventaire passera par `deck.update`, sans type `/sync` nouveau.
 
 *Décalé le 2026-12-09 (V12)* : lot Import VDB en v2.2, reste du Lot 15 en v2.4.
+*Décalé en v2.5 le 2026-12-10 (V15).*
 
 #### Lot 16 : import d'une collection VDB
 
@@ -1014,7 +1041,7 @@ conception ; le Lot 17 lui aura préparé la lecture « ce qui manque à un deck
 pour cet inventaire ».
 
 *Amendé le 2026-12-09 (V11)* : v2.3, avec le Lot 15 (#49), contenu à raffiner.
-*Décalé en v2.4 le même jour (V12).*
+*Décalé en v2.4 le même jour (V12), puis en v2.5 le 2026-12-10 (V15).*
 
 #### Lot Archon (conditionnel)
 
@@ -1035,12 +1062,13 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 | v2.1.0 | suppression groupée dans la Collection, hors lot (V12) | Lot 14 | |
 | Import VDB | v2.2 : prise au stock à l'import, changements à la mise à jour, « Prendre au stock » (V11, V12) | Lot 14 | |
 | 17 | v2.3 : manques et checklist d'assemblage (V12) | Lot Import VDB | |
-| 15 | v2.4 : decks par inventaire (V11, V12) | Lot 14 | #49 |
-| … | v2.4 : suggestions de decklists (TWDA) (V11, V12) | Lot 17 | |
-| 14b | v2.5 : prêts, ajouté le 2026-11-29 ; fin de v2 possible (V11, V12) | Lot 14 | |
-| … | commentaires sur un compte-rendu, puis sur une liste partagée | lot Compte-rendu | #68, v2.x |
-| … | v2.x : servir une ligne en proxy depuis la collection, sans la supprimer (V13) | Lot Import VDB | |
-| … | v3 : changer l'extension et la langue d'une ligne en proxy (V13) | ligne servie depuis la collection | |
+| 15 | v2.5 : decks par inventaire (V11, V12, V15) | Lot 14 | #49 |
+| … | v2.5 : suggestions de decklists (TWDA) (V11, V12, V15) | Lot 17 | |
+| 14b | v2.6 : prêts, ajouté le 2026-11-29 ; fin de v2 possible (V11, V12, V15) | Lot 14 | |
+| … | v3+ : commentaires sur un compte-rendu, puis sur une liste partagée (V14) | lot Compte-rendu | suite de #68, fermée |
+| Import VDB | v2.2 : servir une ligne en proxy depuis la collection, sans la supprimer (V13, P10 du lot) | Lot 14 | |
+| … | entre v2.3 et v2.4 : relecture de la branche de refonte d'apparence (V16) | Lot 17 | |
+| … | v2.4 : changer l'extension et la langue d'une ligne en proxy (V13, V15) | relecture de la refonte d'apparence (V16) | |
 | 16 | import d'une collection VDB, reporté (V11) | Lot 14, un export avec extension et langue | |
 | … | Archon | rôle DEV (V6) | conditionnel |
 
@@ -1143,7 +1171,7 @@ plus bas, marquée du lot qui la reprend ; les autres ont quitté ce fichier.
 | Prendre au stock dans un deck (remplacer ses proxies par les exemplaires libres, décidé le 2026-11-23) | lot Import VDB, v2.2 (V11, V12 ; plan dans `docs/lots/a-venir/prendre-au-stock-plan.md`) |
 | Export de la collection | Lot 16, avec l'import d'une collection VDB, reporté (V11) |
 | La liste des manques, la checklist d'assemblage | Lot 17, v2.3 (V11, V12) |
-| Not in TWD (filtre de Chercher), suggestions à partir des decks des adversaires | avec les suggestions de decklists, v2.4 (V11, V12) |
+| Not in TWD (filtre de Chercher), suggestions à partir des decks des adversaires | avec les suggestions de decklists, v2.5 (V11, V12, V15) |
 
 ### Collection et decks
 
@@ -1239,7 +1267,7 @@ sur des fichiers générés depuis les CSV de vtescsv
 | Capacité exigée (bibliothèque) | `≤` ou `≥` suivi de 1 à 11, par expression régulière sur le texte | à faire avec les exigences brutes de `vteslibmeta.csv` (« capacity 7 or … »), mieux qu'en lisant le texte |
 | Artiste | égalité exacte | une seule colonne `card.artist`, artistes joints par une virgule |
 | Précon | OU entre produits, avec Only In, First Print, Reprint | les occurrences `precon` sont en base ; demande une lecture par produit dans le miroir |
-| Not in TWD | cartes jamais jouées dans un deck de la TWDA (nombre `twd` calculé depuis l'archive) | dépend de l'import de la TWDA, prévu avec les suggestions de decklists (v2.4, V11, V12) |
+| Not in TWD | cartes jamais jouées dans un deck de la TWDA (nombre `twd` calculé depuis l'archive) | dépend de l'import de la TWDA, prévu avec les suggestions de decklists (v2.5, V11, V12, V15) |
 | Options d'extension | pour une extension seule : Or Newer, Or Older, Not Newer, Not Older ; Only In, First Print, Reprint ; « ANY BCP (incl. Promo) », extensions datées du 2018-01-01 ou après | Or Newer serait bon marché (dates d'extension dans le miroir) ; First Print et Reprint demandent une chronologie des impressions par carte |
 | Alias de nom | `aka` chez VDB | krcg publie `name_variants`, non importé (décision 1 de `docs/lots/00-02-socle/decisions.md`) |
 | Titre fusionné | un *advanced* répond aussi par un titre nommé après `[MERGED]` | le lot Chercher prend le titre de la face ; 52 textes `[MERGED]` |

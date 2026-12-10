@@ -10,7 +10,7 @@ le même jour, avant tout code** : P1, P3 et P4 à P9 selon la proposition, P2
 contre elle (rien n'est coché par défaut). Branche `lot-import-vdb`, ouverte
 depuis `main` à `4513b07` le même jour. Le dossier s'appelle
 `14c-import-vdb` parce que le lot vient après le Lot 14 et que `14b` est réservé
-aux prêts (v2.5) ; le lot reste « lot Import VDB » dans le texte, comme
+aux prêts (v2.6) ; le lot reste « lot Import VDB » dans le texte, comme
 Chercher, pour que le Lot 15 garde l'issue #49.
 
 ## Portée
@@ -33,7 +33,7 @@ avant de les prendre, puisque tout deck puise dans « Non rangé » jusqu'au
 Lot 15.
 
 Ce que le lot ne fait pas : choisir ou changer le rangement d'un deck (Lot 15,
-v2.4), la liste des manques et la checklist d'assemblage (Lot 17, v2.3), le
+v2.5), la liste des manques et la checklist d'assemblage (Lot 17, v2.3), le
 renommage des statuts de deck (Lot 17), l'import d'une collection VDB (Lot 16,
 reporté).
 
@@ -226,7 +226,10 @@ des exemplaires libres, un bouton « Prendre au stock » ouvre la feuille de
 formulaire, mêmes écritures en deux temps). Toute impression se prend (P1),
 rien n'est choisi d'avance (P2), l'autorisation de proxy part si le deck n'a
 plus aucun proxy (P4). Ni route, ni type `/sync`. *Tranché le 2026-12-10 : la
-proposition ; P7 est levé pour une seule carte, le bouton du deck entier reste.*
+proposition ; P7 est levé pour une seule carte, le bouton du deck entier reste.* *Le même jour, « Ajouter un exemplaire du stock » est
+devenu « Remplacer un proxy par un exemplaire du stock » quand la carte joue
+des proxies (voir decisions.md) : il remplace un proxy au lieu d'ajouter une
+carte.*
 
 ## Découpage et délégation
 

@@ -401,18 +401,21 @@ decks, Lot 11 (v1.0.0), Lot 12 (v1.1.0), correction de connexion (v1.1.1), Lot 1
 inventaires et classeurs (v2.0.0, première conversion de données de production),
 popup de mise à jour et nom complet de l'application (v2.0.1), suppression groupée
 dans la Collection (v2.1.0). Le Lot 10 a été retiré le 2026-11-17. À venir, dans cet
-ordre (V12 décale d'une mineure l'ordre de V11) :
+ordre (V12 puis V15 décalent chacun d'une mineure l'ordre de V11) :
 
 1. lot Import VDB (v2.2) : prise de cartes de la collection à l'import d'un deck,
-   formulaire des changements à la mise à jour depuis VDB, « Prendre au stock » ;
+   formulaire des changements à la mise à jour depuis VDB, « Prendre au stock »,
+   pour le deck entier ou une seule carte (P10, V13) ;
 2. Lot 17, manques et assemblage, et renommage des statuts de deck (v2.3) ;
-3. Lot 15, decks par inventaire (issue #49), et suggestions de decklists (v2.4,
+3. relecture de la branche de refonte d'apparence (V16), qui touche aussi
+   l'affichage des lignes en proxy, puis changer l'extension et la langue d'une
+   ligne en proxy (v2.4, V15) ;
+4. Lot 15, decks par inventaire (issue #49), et suggestions de decklists (v2.5,
    à raffiner) ;
-4. Lot 14b, prêts (v2.5), dernière version de la v2 sauf autres livraisons sur
+5. Lot 14b, prêts (v2.6), dernière version de la v2 sauf autres livraisons sur
    la collection ;
-5. puis : commentaires, prise de cartes de la collection pour une ligne en
-   proxy sans la supprimer (v2.x, V13), synchronisation Archon (conditionnelle) ;
-   en v3, changer l'extension et la langue d'une ligne en proxy (V13).
+6. puis : synchronisation Archon (conditionnelle) ; en v3 ou après, les
+   commentaires (V14).
 
 Le Lot 16 (import d'une collection VDB) est reporté sans date : VDB n'exporte une
 collection que par nom de carte, sans extension ni langue (V11, 2026-12-09).
