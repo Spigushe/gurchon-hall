@@ -93,19 +93,13 @@ describe("routes clientes", () => {
     expect(parseHash("#/collection?filtre=actifs")).toEqual({ name: "stock" });
   });
 
-  it("Lot 17 : manques, checklist et intention « prendre au stock » d'un deck", () => {
-    expect(hrefFor({ name: "missing" })).toBe("#/manques");
-    expect(hrefFor({ name: "missing", deck: "id:4" })).toBe("#/manques?deck=id:4");
-    expect(parseHash("#/manques")).toEqual({ name: "missing" });
-    expect(parseHash("#/manques?deck=id:4")).toEqual({ name: "missing", deck: "id:4" });
-    expect(parseHash("#/manques?deck=n-importe-quoi")).toEqual({ name: "missing" });
+  it("Lot 17 : checklist et intention « prendre au stock » d'un deck", () => {
+    expect(parseHash("#/manques")).toEqual({ name: "not-found" });
     expect(hrefFor({ name: "deckChecklist", key: "id:4" })).toBe("#/decks/id:4/checklist");
     expect(parseHash("#/decks/id:4/checklist")).toEqual({ name: "deckChecklist", key: "id:4" });
     expect(parseHash("#/decks/ref:ab-12/checklist")).toEqual({ name: "deckChecklist", key: "ref:ab-12" });
     expect(parseHash("#/decks/oups/checklist")).toEqual({ name: "not-found" });
-    expect(hrefFor({ name: "deck", key: "id:4", intent: "take" })).toBe("#/decks/id:4?action=prendre");
-    expect(parseHash("#/decks/id:4?action=prendre")).toEqual({ name: "deck", key: "id:4", intent: "take" });
-    expect(parseHash("#/decks/id:4?action=autre")).toEqual({ name: "deck", key: "id:4" });
+    expect(parseHash("#/decks/id:4?action=prendre")).toEqual({ name: "deck", key: "id:4" });
   });
 
   it("refuse une clé de partie mal formée, et nomme les parties et tournois en français", () => {

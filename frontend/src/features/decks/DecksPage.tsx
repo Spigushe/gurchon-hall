@@ -512,9 +512,6 @@ export function DecksPage({
             <div>
               <h2 className="page-title">Decks</h2>
               <p className="page-meta">{decks ? plural(decks.length, "deck") : "…"}</p>
-              <Link to={{ name: "missing" }} className="btn-text" data-testid="decks-missing-link">
-                Ce qui manque
-              </Link>
             </div>
             {isDesktop && (
               <div className="decks-header__actions">

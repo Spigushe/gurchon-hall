@@ -1,6 +1,6 @@
 # Lot 17 : manques et assemblage (v2.3) : plan d'implémentation
 
-> Statut : proposé le 2026-12-10, P2, P5, P6 et P8 à P10 tranchés le même jour (P5 et P9 contre la proposition) ; P1, P3, P4 et P7 suivent la proposition
+> Statut : proposé le 2026-12-10, P2, P5, P6 et P8 à P10 tranchés le même jour (P5 et P9 contre la proposition) ; P1, P3, P4 et P7 suivent la proposition ; portée revue le même jour (pages des manques retirées, POD dans la checklist, statut automatique P11)
 > Lot : 17 (v2.3), placé avant le Lot 15 le 2026-12-09 (V11), en v2.3 depuis V12
 > Voir aussi : [../../roadmap.md](../../roadmap.md), [../14c-import-vdb/plan.md](../14c-import-vdb/plan.md), [../14-inventaires/decisions.md](../14-inventaires/decisions.md), [../a-venir/inventaires-plan.md](../a-venir/inventaires-plan.md)
 
@@ -34,6 +34,27 @@ deck puise encore dans « Non rangé »), les suggestions de decklists (v2.5), l
 changement d'extension ou de langue d'une ligne en proxy (v2.4), le chapeau
 d'analyse mécanique que la skill imprime en tête de checklist (il demanderait
 d'écrire un texte sur les cartes ; voir P6).
+
+**Portée revue par l'utilisateur le 2026-12-10, après A2.** Le lot se recentre :
+
+- la page générale des manques (`#/manques`) et la vue par deck
+  (`#/manques?deck=<clé>`) sont retirées, avec leurs deux exports et les liens
+  « Ce qui manque ». P2 à P5 ne valent plus que pour ce que la checklist en
+  garde (exemplaires libres pour l'invite « Prendre au stock », statut POD) ;
+- la checklist porte le statut POD : chaque ligne a, à gauche, « `<qté>x <nom>` »,
+  et à droite « POD » si la carte existe en impression à la demande, une case
+  grisée par exemplaire réel du deck, puis une case vide par proxy ; aucune autre
+  mention (P6). *Précisé ensuite* : l'invite « Prendre au stock » est retirée de
+  la checklist (l'action existe sur la page du deck) ; un proxy qu'un exemplaire
+  libre de la collection pourrait remplacer a une case d'une couleur à part,
+  entre les grisées et les vides, et une légende en bas de page explique les
+  trois sortes de cases et « POD » ;
+- le libellé « Monté » devient « Complet », et le statut devient automatique
+  (P11) : un deck légal sans proxy est complet, tout autre deck est en
+  préparation.
+
+La checklist remplace donc seule les deux skills : ce qui manque à un deck se lit
+sur ses cases vides, et la mention POD dit ce qui se commande.
 
 ## Ce que le code fait aujourd'hui
 
@@ -139,7 +160,18 @@ mention donne le rangement (« libre dans Classeur bleu : 2 ») et la page
 propose, avant l'impression, de faire « Prendre au stock » pour que la
 collection suive ce qui sortira du classeur.
 
-*Tranché le 2026-12-10 : la proposition.*
+*Tranché le 2026-12-10 : la proposition.* *Précisé le même jour après A2* : pas
+d'icône ADV dans la checklist ; le libellé « (G5, Adv) » du nom suffit.
+L'icône ADV des tableaux de deck est un correctif à part (commit `2138c2d`).
+*Ajouté par l'utilisateur le même jour* : la checklist affiche les notes du deck,
+sur environ cinq lignes, selon ce que l'impression permet. *Précisé ensuite* :
+à l'impression, les notes sont facultatives ; si elles prennent trop de place,
+elles sont coupées davantage, voire retirées, pour que la checklist tienne sur
+une page. Les cases des
+exemplaires déjà dans le deck (les réels de la ligne) sont grisées, à l'écran
+et à l'impression ; celles des proxies restent à cocher. *Tranché ensuite* :
+plus aucune mention à côté des cases (ni rangement, ni « proxy », ni « libre
+dans … ») ; l'invite à « Prendre au stock » avant l'impression reste.
 
 **P7. Le renommage.** Proposition : « Monté » / « Montés » pour `active`, « En
 préparation » pour `draft` (pluriel de l'onglet : « En préparation »), partout
@@ -200,6 +232,301 @@ garder la réservation. La lever changerait la comptabilité du stock dans le
 service et sa jumelle hors ligne, et deux decks en préparation pourraient alors
 compter sur le même exemplaire ; or c'est justement en préparation qu'on
 rassemble les cartes. *Tranché le 2026-12-10 : la proposition.*
+
+**P11. Un statut automatique.** *Décidé par l'utilisateur le 2026-12-10, après
+A2.* Le bouton « Marquer monté / Repasser en préparation » de la page d'un deck
+est retiré, avec la phrase « Seul un deck légal peut être marqué monté. ». Le
+statut se déduit du deck : un deck légal qui ne joue aucun proxy est « Monté »,
+tout autre deck est « En préparation ». Cette règle remplace le passage manuel,
+et sans doute le mécanisme de P9 (passage en `draft` en tête, `activate` en
+dernier) ainsi que le cas, accepté à A1, d'un deck monté qui garde un proxy
+après une prise refusée. Restent à instruire par l'architecte (A1 bis) : où le
+statut se calcule et quand (à chaque écriture ou à la lecture, le jour d'un
+bannissement compris), ce que deviennent le champ `status` de `DeckUpdate` et les
+`deck.update` déjà en file sur les appareils, et ce que l'écran affiche hors
+ligne, la légalité n'ayant pas de jumelle côté client (P9).
+
+*Tranché par l'utilisateur le même jour, sur quatre points :*
+
+- le libellé « Monté » devient « Complet » (« Complets » pour l'onglet) ;
+  `draft` reste « En préparation », les codes ne changent pas ;
+- le mécanisme de P9 est remplacé par la règle : la mise à jour depuis VDB se
+  contente de rapprocher les changements de la collection (formulaire de la
+  v2.2), et le statut en découle ;
+- la règle acceptée à A1, un deck monté qui garde un proxy après une prise
+  refusée, est changée : ce deck est en préparation ;
+- hors ligne, seuls des cas limites auraient besoin du statut juste après une
+  écriture locale ; ils sont ignorés pour l'instant. L'appareil affiche le
+  dernier statut connu du serveur jusqu'à la synchronisation (limite connue).
+
+*Tranché ensuite* : le message de refus « Un deck illégal ne devrait pas être
+monté » est supprimé ; aucun passage de statut n'est plus refusé pour
+illégalité, le statut découlant de la règle.
+
+*Conception de l'architecte (A1 bis, 2026-12-10).* À appliquer, sur les
+décisions ci-dessus. Les deux points marqués **à trancher** restent ouverts.
+
+**1. Dérivé à la lecture, pas stocké.** Le serveur calcule le statut chaque fois
+qu'il rend un deck : `active` si le deck est légal aujourd'hui (jour UTC, mêmes
+cinq règles que `GET /decks/{id}/legalite`, proxies comptés dans les effectifs)
+et qu'aucune de ses lignes ne porte de proxy (somme des `proxy_quantity` nulle),
+`draft` sinon. Un deck vide est illégal, donc en préparation. L'autorisation de
+proxy (`proxy_allowed`) n'entre pas dans la règle : seules les lignes comptent.
+La décision tient dans une fonction pure de `vtes_rules.py`
+(`deck_is_complete(is_legal, proxy_count)`, nom indicatif), sans jumelle
+TypeScript puisque le client lit la valeur du serveur.
+
+Pourquoi pas une colonne recalculée à chaque écriture : le statut change aussi
+sans aucune écriture. Une carte bannie à une date future (krcg porte la date
+d'effet) ou une extension importée avant sa sortie (`legal_from`) fait basculer
+un deck le jour dit, sans que rien ne soit écrit. Une colonne stockée demanderait
+en plus un recalcul à chaque import du catalogue et une tâche quotidienne, soit
+trois chemins à tenir pour obtenir ce que la lecture donne seule. Elle
+demanderait aussi une migration de réalignement qui calcule la légalité, ce
+qu'une révision Alembic ne doit pas faire en important le code de l'application.
+
+Conséquences :
+
+- Le jour d'un bannissement ou d'une entrée en légalité, le statut rendu par le
+  serveur change au premier jour UTC concerné. L'appareil le voit au
+  rafraîchissement suivant du miroir (`refreshDecks`, après une synchronisation
+  ou à l'ouverture), pas avant.
+- Lectures concernées : `GET /decks` (le filtre `status` s'applique après le
+  calcul), `GET /decks/{id}`, les réponses de `POST /decks` et
+  `PATCH /decks/{id}`, et l'export du compte (`ExportedDeck.status`). Le calcul
+  d'une liste se fait en une requête (lignes et cartes de tous les decks listés),
+  pas une par deck.
+- Deck archivé : même règle, sans exception. Sa liste ne bouge plus, son statut ne
+  change qu'à une date de bannissement ou de légalité. Les onglets « Complets » et
+  « En préparation » ne listent pas les decks archivés (`state=active`), rien ne
+  change donc dans la liste.
+- Deck supprimé : même règle, calculée sur sa liste figée (`deleted_deck_card`) ;
+  il n'est dans aucune liste, la valeur ne sert qu'à sa lecture par identifiant
+  et à l'export.
+- Plus aucun refus pour illégalité : `_ensure_can_activate` et son message
+  disparaissent, avec le 409 de `POST` et `PATCH /decks` dans ce cas, et le
+  `conflict` de `deck.create` et `deck.update` dans `/sync`. Les autres 409 de ces
+  routes restent (archivé, proxies présents à l'interdiction, discriminants
+  épuisés), donc `routes.md` ne change pas de codes.
+
+**2. La colonne `deck.status` reste, ni lue ni écrite. Aucune révision.** Le
+service n'écrit plus la colonne (les créations gardent la valeur par défaut,
+`draft`) et ne la lit plus. Côté modèle, l'attribut ORM change de nom
+(`legacy_status`, la colonne garde son nom en base) : un `model_validate` qui
+lirait encore `deck.status` échoue au lieu de rendre une valeur périmée. Aucune
+migration de réalignement : les decks de production prennent leur statut
+calculé dès la mise en service. Aucun `downgrade` à écrire. Un retour du code à
+la v2.2.0 retrouve dans la colonne les statuts manuels d'avant (valeurs que la
+v2.2 sait lire), et `draft` pour les decks créés depuis.
+
+Effet visible à la mise en service : un deck monté qui joue des proxies, ou devenu
+illégal, passe « En préparation » ; un deck en préparation légal et sans proxy
+passe « Complet ». A5 relève ces nombres sur une copie de la base de production
+(`scripts/compare_db.py snapshot`, puis lecture de `GET /decks` sur la copie)
+pour les annoncer avant la mise en service.
+
+*Tranché le 2026-12-10 : (a), la colonne est gardée sans usage, aucune
+migration dans ce lot.* **Question (1) : le sort de la colonne.** (a) Gardée sans usage, documentée
+comme obsolète dans `modele-donnees.md`, retirée plus tard par une révision qui
+recrée `deck` pour une autre raison (recommandé : aucune recréation de table
+dans ce lot, et le retour à la v2.2 reste sans migration). (b) Retirée dès ce lot
+par une révision en mode batch : `deck` est la cible de plusieurs FK composites,
+la recréation se répète sur une copie de production, et le `downgrade` doit
+recréer la colonne avec une valeur pour chaque deck (`draft` partout, faute de
+pouvoir calculer la légalité dans une révision).
+
+**3. Contrat : `status` accepté et ignoré à l'écriture.** `DeckRead.status`
+reste obligatoire, avec une description nouvelle (« calculé par le serveur à la
+lecture : `active` (complet) si le deck est légal ce jour et ne joue aucun proxy,
+`draft` (en préparation) sinon »). La description de `DeckStatus` (« brouillon ou
+jouable ») change dans le même sens : P11 revient sur la réponse de A1 à P7.
+`DeckCreate.status` et `DeckUpdate.status` restent dans les schémas, facultatifs,
+marqués `deprecated` dans l'OpenAPI, et sans effet. Le filtre `status` de
+`GET /decks` reste, sur la valeur calculée. `openapi.json` et `schema.d.ts` se
+régénèrent ; les types TypeScript ne changent que par leurs commentaires.
+
+Pourquoi ne pas retirer le champ (ce qui, avec `extra="forbid"`, rendrait un
+422) ni le refuser (`conflict`) : des appareils peuvent avoir en file une
+`deck.update` qui porte `status` à côté d'autres champs. La plus exposée est le
+patch de tête d'une mise à jour depuis VDB de la v2.2
+(`{proxy_allowed: true, status: "draft"}`). Un 422 la ferait isoler par la
+bissection et refuser localement, l'autorisation de proxy serait perdue, et les
+lignes en proxy de l'étape 3 seraient refusées après les retraits de l'étape 2 :
+un deck amputé, contraire à l'acquis n° 3. Garder le champ dans le schéma garde
+aussi l'empreinte (`exclude_unset`) : une opération appliquée avant la mise en
+service, dont la réponse s'est perdue, revient en `replayed` et non en
+`mismatched_replay`.
+
+Le service retire `status` des changements **avant** tout autre contrôle. Une
+`deck.update` qui ne porte que `status` est appliquée sans rien écrire, même sur
+un deck archivé (aujourd'hui, elle y serait refusée en `conflict`) : rien ne se
+perd, et l'écran Synchronisation n'a plus de refus à montrer pour elle. Une
+ancienne demande de passage à `active` sur un deck illégal n'est plus refusée et
+n'a plus d'effet. Le client cesse d'envoyer `status` dans les opérations neuves.
+`sync.md` : une ligne v2.3.0 au journal (« aucune forme changée ; `status` de
+`deck.create` et `deck.update` accepté et ignoré ; plus de refus pour
+illégalité »), et la section « Lot Import VDB » revient à six étapes, sans
+`status: "draft"` à l'étape 1. L'étape 7 n'est jamais sortie de cette branche :
+aucune file de production n'en contient.
+
+**4. Hors ligne.** Le miroir garde le statut rendu par le serveur au dernier
+rafraîchissement, et la projection ne le modifie plus. `applyDeckUpdate`
+n'applique plus `data.status` : une ancienne opération en file qui le porte
+n'a plus d'effet sur le serveur, elle ne doit pas en avoir à l'écran. Un deck
+créé hors ligne se lit « En préparation » jusqu'à son premier rafraîchissement.
+La marque « en attente » du deck (`pending`) dit déjà que l'affichage peut
+changer au retour du réseau. Limite connue : après une saisie hors ligne, le
+statut affiché peut être faux jusqu'à la synchronisation, dans les deux sens (un
+deck qui gagne son dernier exemplaire réel reste « En préparation », un deck rendu
+illégal reste « Complet »). Une jumelle de légalité le corrigerait. Elle est
+faisable (le miroir du catalogue porte catégorie, groupe, `bannedOn` et
+`legalFrom`, et `cardLegality.ts` existe déjà), mais elle n'est pas faite :
+c'est à l'utilisateur de rouvrir ce point s'il le souhaite.
+
+**5. Ce qui change dans le travail déjà commité.**
+
+Serveur :
+
+- `backend/app/services/vtes_rules.py` : ajouter la fonction pure du statut.
+- `backend/app/services/decks.py` : retirer `_ensure_can_activate` et ses deux
+  appels ; retirer `status` des changements de `create_deck` et `update_deck`
+  avant tout contrôle ; calculer le statut dans `list_decks` (filtre après
+  calcul), `get_deck_detail` et les réponses de création et de modification.
+  Mettre à jour le docstring du module (« Elle ne gate qu'une chose »).
+- `backend/app/services/account_export.py` : statut calculé.
+- `backend/app/models/collection.py` : attribut ORM renommé, colonne inchangée.
+- `backend/app/models/enums.py`, `backend/app/schemas/collection.py`,
+  `backend/app/routers/decks.py` : descriptions, `deprecated` sur les deux
+  champs d'écriture.
+- `contracts/openapi.json`, `frontend/src/api-client/schema.d.ts` : régénérés.
+
+Tests serveur :
+
+- `backend/tests/test_lot17_refresh_status_sync.py` : réécrit, pas supprimé.
+  Les scénarios restent (mise à jour complète et légale, complète mais illégale,
+  baisses seules, prise refusée, incomplète, proxies antérieurs), sans étape 7.
+  Les attentes suivent la règle : la prise refusée donne un deck en préparation.
+  S'y ajoutent l'ancienne forme en file (patch de tête avec `status: "draft"` et,
+  pour mémoire, une étape 7), qui se rejoue sans refus, et le rejeu d'une
+  opération déjà appliquée, qui revient en `replayed`.
+- `backend/tests/test_deck_legality_audit.py` : les refus d'activation par règle
+  de taille deviennent des statuts calculés, sans le message. Le jour
+  d'un bannissement et celui d'une entrée en légalité s'y testent avec
+  `frozen_today`, sans écriture.
+- `backend/tests/test_sync_vtes_rules.py` : les bornes de taille par la file
+  vérifient le statut calculé, plus aucun `conflict` ni message.
+- À revoir pour les attentes de statut : `test_api_decks.py`,
+  `test_sync_service.py`, `test_api_deck_lifecycle.py`,
+  `test_deck_state_matrix.py`, `test_deck_acquisition.py`,
+  `test_lot_import_vdb_sync.py`, `test_schemas_write.py`, `test_schemas_read.py`,
+  `helpers.py`. `test_models_*` ne changent que par l'attribut renommé.
+- Nouveaux : `GET /decks?status=` sur la valeur calculée ; deck archivé ; deck
+  supprimé ; `deck.update` réduite à `status` sur un deck archivé, appliquée sans
+  effet ; export du compte.
+
+Client :
+
+- `frontend/src/features/decks/import/deckRefreshStatus.ts`, son test
+  `tests/unit/features/decks/import/deckRefreshStatus.test.ts` et la table de cas
+  `frontend/tests/fixtures/deck-refresh-status-cases.json` : retirés.
+- `frontend/src/features/decks/import/index.ts` : exports retirés.
+- `frontend/src/features/decks/import/deckRefreshPlan.ts` : plus de `toDraft` ni
+  de `status` dans le patch de tête. Le patch garde `proxy_allowed: true` quand
+  des lignes écrites en portent (v2.2).
+- `frontend/src/features/decks/vdb/DeckRefreshStep.tsx` : plus de
+  `decideRefreshStatus` ni d'`activate`.
+- `frontend/src/features/decks/vdb/deckRefreshModel.ts` (`refreshEffectText`) et
+  `importSheetModel.ts` (`importEffectText`) : la phrase de statut devient la
+  règle (« Le deck sera complet si sa liste est légale et sans proxy. »), au lieu
+  de « repasse en préparation… » et « Il est créé en préparation ».
+- `frontend/src/offline/vtes/deckWrites.ts` et `operations.ts` : `activate` et
+  l'étape 7 retirés. L'étape 6 (retrait de l'autorisation de proxy) reste : c'est
+  une décision de la v2.2, indépendante du statut.
+- `frontend/src/offline/vtes/operations.ts` : plus de `status` dans les entrées
+  de création et de modification d'un deck ;
+  `features/decks/import/deckImportPlan.ts` et `features/share/duplicateModel.ts`
+  ne l'envoient plus.
+- `frontend/src/offline/vtes/overlay.ts` : `applyDeckUpdate` ignore
+  `data.status` ; `applyDeckCreate` pose `draft`.
+- `frontend/src/offline/README.md` : le paragraphe « Étape 7 » est retiré (il
+  n'est pas encore commité).
+- `frontend/src/features/decks/DeckDetailPage.tsx` : bouton
+  `deck-status-toggle` et phrase « Seul un deck légal peut être marqué monté »
+  retirés ; le badge `deck-status` reste.
+- `frontend/src/features/decks/DeckLegalityDetails.tsx` : l'alerte
+  `legality-active-illegal` et la note `legality-draft-note` ne correspondent
+  plus à rien. À leur place, une explication du statut : pourquoi le deck est en
+  préparation (liste illégale, avec les motifs déjà affichés, ou nombre de
+  proxies). La phrase hors ligne cesse de parler d'un deck « monté ».
+- `frontend/src/labels.ts`, `features/decks/DecksPage.tsx`,
+  `features/home/HomePage.tsx` : « Complet » et « Complets ». Les compteurs de
+  l'accueil restent, sur les mêmes `data-testid`.
+- `frontend/src/features/games/GameForm.tsx` : le tri (complets d'abord) reste.
+- `frontend/src/features/sync/describeOperation.ts` : « passage à monté » et
+  « retour en préparation » deviennent une mention sans effet (« statut demandé,
+  ignoré depuis la v2.3 »), pour une ancienne opération encore en file.
+- `frontend/src/features/sync/correctable.ts`, `CorrectionForm.tsx`,
+  `collectionCorrection.ts` : plus de correction du statut, plus rien à
+  corriger sur ce champ.
+- `frontend/src/features/missing/missingCards.ts`, `MissingPage.tsx` et
+  `frontend/tests/fixtures/missing-cards-cases.json` : un deck retenu joue au
+  moins un proxy, il est donc toujours en préparation pour le serveur.
+  L'ordre « montés d'abord » (P2, question de A1) devient sans objet, comme la
+  mention du statut à côté de chaque deck. Proposé : ordre par nom seul,
+  `status` retiré des cas (ceux qui mettent un deck `active` avec des proxies
+  décrivent un état qui n'existe plus).
+- Tests à revoir : `deckRefreshCombinations.test.ts`, `deckPlans.test.ts`,
+  `vtesDeckServe.test.ts` et `fakeServer.ts` (`refuseActivation` retiré, il n'est
+  pas encore commité), `ui/deckRefresh.test.tsx`, `ui/decks.test.tsx`,
+  `ui/home.test.tsx`, `ui/missing.test.tsx`, `missingCards.test.ts`,
+  `collectionCorrection.test.ts`, `lot14LabelsAndCorrections.test.ts`,
+  `vtesReads.test.ts`, `vtesLot8.test.ts`, `deckLegalityVersion.test.ts`,
+  `e2e-desktop-real/lot5c-symetrie.spec.ts`, `e2e-real/support/lot17.ts`, et les
+  captures `visual-baseline/lot13-d2` et `lot13-d3` si le bouton y figure.
+- Recensement des `data-testid` : `deck-status-toggle`, `legality-active-illegal`
+  et `legality-draft-note` disparaissent. La référence se met à jour dans la PR,
+  avec cette justification.
+
+Documentation : `docs/reference/regles-vtes.md`, section « Statut d'un deck »
+réécrite sur la règle (Complet / En préparation, calcul à la lecture, jour
+d'un bannissement, limite hors ligne, plus aucun refus), section « Statut après
+une mise à jour depuis VDB » retirée, et dans « Proxies » la phrase « un deck
+intégralement joué en proxy […] peut être monté » corrigée (il reste légal, mais
+en préparation) ; `sync.md`, comme dit au point 3 et dans la section « Lot 9 » ;
+`contrat-api.md` (filtre `status` de `GET /decks`, calculé) ;
+`modele-donnees.md` (colonne obsolète) ; P7, P8 et P9 de ce plan, renvoyés ici.
+
+**6. Découpage, contract-first.**
+
+1. **architecte-contrat** : la fonction pure et ses tests ; les schémas
+   (descriptions, `deprecated`) ; `openapi.json` régénéré ; les docs de
+   référence ci-dessus ; la réécriture de `test_lot17_refresh_status_sync.py`
+   avec les cas de file ancienne, qui fondent le comportement attendu du
+   service. Ces tests sont rouges tant que l'étape 2 n'est pas faite.
+2. **backend-fastapi** : `decks.py` (calcul à la lecture en une requête,
+   `status` ignoré, suppression de `_ensure_can_activate`), attribut ORM renommé,
+   export du compte, tests serveur listés au point 5.
+3. **frontend-react** : `schema.d.ts` régénéré, retrait du bouton et du
+   mécanisme P9 côté formulaire, libellés « Complet », explication du statut dans
+   la légalité, page des manques, écran Synchronisation, tests vitest.
+4. **pwa-offline** : `overlay.ts`, `operations.ts`, `deckWrites.ts`, README de
+   la couche offline. À vérifier par un test : une file écrite en v2.2 (création
+   d'import avec `status: "draft"`, patch de tête de mise à jour, bascule
+   manuelle) se rejoue sans perte et sans refus après la mise à jour, et
+   l'affichage reste sur le dernier statut serveur jusqu'au rafraîchissement.
+5. **qa-tests** : e2e aux deux largeurs (prise au stock du dernier proxy, deck qui
+   passe « Complet » après synchronisation ; deck rendu illégal qui repasse « En
+   préparation » ; mise à jour depuis VDB complète puis incomplète ; bascule de
+   date figée côté serveur), recensement des `data-testid` avec les trois
+   retraits justifiés, CRAP.
+6. **devops-deploiement (A5)** : relevé, sur une copie de la production, des
+   decks dont le statut change à la mise en service, avant la recette sur le
+   staging.
+
+**À trancher (2) : la liste des manques.** L'ordre « decks complets d'abord » ne
+sert plus. Proposé : ordre par nom seul, et plus de mention du statut à côté
+des decks de la page (tous sont en préparation). Autre choix : garder le code
+tel quel, sans effet sauf pendant l'attente d'une synchronisation.
 
 ## Découpage et délégation
 

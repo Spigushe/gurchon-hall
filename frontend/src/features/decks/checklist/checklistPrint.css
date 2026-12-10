@@ -31,6 +31,25 @@
   color: var(--color-neutral-400);
 }
 
+.ck-notes__text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  overflow: hidden;
+}
+
+.ck-notes__hint {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: var(--color-neutral-400);
+}
+
 .ck-columns {
   display: block;
 }
@@ -59,31 +78,43 @@
 }
 
 .ck-card {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  column-gap: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
   padding: 4px 0;
   font-size: 14px;
   line-height: 1.35;
 }
 
-.ck-qty {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  text-align: right;
+.ck-name {
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
-.ck-parts {
-  grid-column: 2;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
+.ck-right {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.ck-pod {
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  color: var(--color-neutral-400);
 }
 
 .ck-part {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
 }
 
 .ck-boxes {
@@ -108,16 +139,36 @@
   border-color: var(--color-accent);
 }
 
-.ck-where {
+/* Déjà dans le deck : fond et bordure gris, lisibles aussi en noir et blanc. */
+.ck-box[data-state="in-deck"] {
+  background: var(--color-neutral-400);
+  border-color: var(--color-neutral-400);
+  opacity: 0.7;
+}
+
+/* Un exemplaire libre de la collection : fond bleu clair et bordure en tirets. */
+.ck-box[data-state="in-collection"] {
+  background: #bcd7f5;
+  border: 1.5px dashed #2a5fa5;
+}
+
+.ck-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-divider);
   font-size: 12px;
   color: var(--color-neutral-400);
 }
 
-.ck-part[data-kind="proxy"] .ck-where {
-  font-style: italic;
+.ck-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
-@media (min-width: 1024px) {
+.ck-part[data-kind="proxy"] @media (min-width: 1024px) {
   .ck-columns {
     column-count: 2;
     column-gap: 36px;
@@ -195,6 +246,15 @@
     color: #333333;
   }
 
+  .ck-notes__text {
+    font-size: 11px;
+    color: #111111;
+  }
+
+  .ck-notes__hint {
+    display: none;
+  }
+
   .ck-columns {
     column-count: 2;
     column-gap: 10mm;
@@ -220,8 +280,32 @@
     border-bottom: 1px solid #d0d0d0;
   }
 
-  .ck-qty {
+  .ck-box[data-state="in-collection"] {
+    background: #dbe8f8 !important;
+    border: 1.2px dashed #111111;
+  }
+
+  .ck-legend {
+    break-inside: avoid;
+    padding-top: 4px;
+    border-top: 1px solid #111111;
+    font-size: 9px;
     color: #111111;
+  }
+
+  .ck-notes[data-print="hidden"] {
+    display: none;
+  }
+
+  .ck-notes__text {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  .ck-pod {
+    font-size: 8px;
+    color: #111111;
+    border-color: #111111;
   }
 
   .ck-box {
@@ -237,8 +321,10 @@
     background: #111111 !important;
   }
 
-  .ck-where {
-    font-size: 10px;
-    color: #333333;
+  .ck-box[data-state="in-deck"] {
+    background: #b5b5b5 !important;
+    border: 1.2px solid #555555;
+    opacity: 1;
   }
+
 }

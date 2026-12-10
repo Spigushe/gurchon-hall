@@ -5,12 +5,12 @@ import { navigate } from "../../../app/routes";
 import { LoadingState } from "../../../components/Loading";
 import { BackRow } from "../../../components/Sheet";
 import { plural } from "../../../labels";
-import { useLocalDeck, useLocalDeckCards, type DeckKey, type InventoryKey, type LocalDeck } from "../../../offline/vtes";
-import { computeMissing, type MissingInput } from "../../missing/missingCards";
-import { useMissingInput } from "../../missing/readMissing";
+import { useLocalDeck, useLocalDeckCards, type DeckKey, type LocalDeck } from "../../../offline/vtes";
 import { buildDeckTables, type DeckCardFacts } from "../deckTablesModel";
 import { useDeckCardFacts } from "../useDeckCardFacts";
-import { buildChecklist, partText, type Checklist, type ChecklistCard, type ChecklistSection } from "./checklistModel";
+import { buildChecklist, type Checklist, type ChecklistCard, type ChecklistPart, type ChecklistSection } from "./checklistModel";
+import { clampNotes, notesPrintable } from "./checklistNotes";
+import { freeCover, podSetIds, useChecklistSource, type ChecklistSource } from "./checklistSource";
 import "./checklistPrint.css";
 
 /**
@@ -25,11 +25,33 @@ import "./checklistPrint.css";
  * une page A4 quand le deck y tient, sans compteur ni pied de page.
  */
 
-function Boxes({ count, label }: { count: number; label: string }) {
+type BoxState = "in-deck" | "in-collection" | "to-get";
+
+const STATE_LABEL: Record<BoxState, string> = {
+  "in-deck": "déjà dans le deck",
+  "in-collection": "un exemplaire libre de la collection peut le remplacer",
+  "to-get": "à se procurer",
+};
+
+const STATE_OF_KIND: Record<ChecklistPart["kind"], BoxState> = { real: "in-deck", free: "in-collection", proxy: "to-get" };
+
+/** Une case ; les cases vides (à se procurer) n'ont pas de `data-state`. */
+function Box({ state, label }: { state: BoxState; label: string }) {
+  return (
+    <input
+      type="checkbox"
+      className="ck-box"
+      data-state={state === "to-get" ? undefined : state}
+      aria-label={`${label}, ${STATE_LABEL[state]}`}
+    />
+  );
+}
+
+function Boxes({ count, label, state }: { count: number; label: string; state: BoxState }) {
   return (
     <span className="ck-boxes">
       {Array.from({ length: count }, (_, index) => (
-        <input key={index} type="checkbox" className="ck-box" aria-label={`${label}, exemplaire ${index + 1}`} />
+        <Box key={index} state={state} label={`${label}, exemplaire ${index + 1}`} />
       ))}
     </span>
   );
@@ -38,13 +60,18 @@ function Boxes({ count, label }: { count: number; label: string }) {
 function CardRow({ card }: { card: ChecklistCard }) {
   return (
     <li className="ck-card" data-testid="checklist-card" data-card-id={card.cardId}>
-      <span className="ck-qty">{card.quantity}</span>
-      <span className="ck-name">{card.label}</span>
-      <span className="ck-parts">
+      <span className="ck-name">
+        {card.quantity}x {card.label}
+      </span>
+      <span className="ck-right">
+        {card.pod && (
+          <span className="ck-pod" data-testid="checklist-pod">
+            POD
+          </span>
+        )}
         {card.parts.map((part, index) => (
           <span key={index} className="ck-part" data-kind={part.kind} data-testid="checklist-part">
-            <Boxes count={part.count} label={card.label} />
-            <span className="ck-where">{partText(part)}</span>
+            <Boxes count={part.count} label={card.label} state={STATE_OF_KIND[part.kind]} />
           </span>
         ))}
       </span>
@@ -69,6 +96,48 @@ function Section({ section }: { section: ChecklistSection }) {
   );
 }
 
+const rowCount = (checklist: Checklist) =>
+  [checklist.crypt, ...checklist.library].reduce((sum, section) => sum + section.cards.length, 0);
+
+function Notes({ notes, printable }: { notes: string | null; printable: boolean }) {
+  const clamped = clampNotes(notes);
+  if (clamped === null) return null;
+  return (
+    <div className="ck-notes" data-testid="checklist-notes" data-truncated={clamped.truncated ? "true" : "false"}
+      data-print={printable ? "shown" : "hidden"}
+    >
+      <p className="ck-notes__text">{clamped.text}</p>
+      {clamped.truncated && (
+        <p className="ck-notes__hint" data-testid="checklist-notes-truncated">
+          Notes tronquées : le texte complet est sur la page du deck.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Legend() {
+  const items: Array<[BoxState, string]> = [
+    ["in-deck", "déjà dans le deck"],
+    ["in-collection", "proxy qu'un exemplaire libre de la collection peut remplacer"],
+    ["to-get", "proxy à se procurer"],
+  ];
+  return (
+    <footer className="ck-legend" data-testid="checklist-legend">
+      {items.map(([state, text]) => (
+        <span key={state} className="ck-legend__item" data-testid="checklist-legend-item" data-legend={state}>
+          <input type="checkbox" className="ck-box" data-state={state === "to-get" ? undefined : state} disabled aria-hidden="true" tabIndex={-1} />
+          {text}
+        </span>
+      ))}
+      <span className="ck-legend__item" data-testid="checklist-legend-item" data-legend="pod">
+        <span className="ck-pod">POD</span>
+        carte disponible en impression à la demande
+      </span>
+    </footer>
+  );
+}
+
 function Sheet({ deck, checklist }: { deck: LocalDeck; checklist: Checklist }) {
   return (
     <article className="ck-sheet" data-testid="deck-checklist">
@@ -80,12 +149,14 @@ function Sheet({ deck, checklist }: { deck: LocalDeck; checklist: Checklist }) {
           Crypte : {plural(checklist.crypt.total, "carte")} · Bibliothèque : {plural(checklist.libraryTotal, "carte")}
         </p>
       </header>
+      <Notes notes={deck.notes} printable={notesPrintable(rowCount(checklist))} />
       <div className="ck-columns">
         <Section section={checklist.crypt} />
         {checklist.library.map((section) => (
           <Section key={section.key} section={section} />
         ))}
       </div>
+      <Legend />
     </article>
   );
 }
@@ -95,13 +166,10 @@ function useChecklist(
   deck: LocalDeck,
   lines: NonNullable<ReturnType<typeof useLocalDeckCards>>,
   facts: Map<number, DeckCardFacts>,
-  input: MissingInput,
+  input: ChecklistSource,
 ): Checklist {
   return useMemo(() => {
-    const names = new Map(input.inventories.map((inventory) => [inventory.key, inventory.name]));
-    const nameOf = (key: InventoryKey) => names.get(key) ?? "Rangement";
-    const takes = new Map(computeMissing(input, { only: deck.key }).toTake.map((line) => [line.cardId, line]));
-    return buildChecklist(buildDeckTables(lines, facts), nameOf(deck.inventoryKey ?? input.unsortedKey), takes, nameOf);
+    return buildChecklist(buildDeckTables(lines, facts), freeCover(input, deck.key), podSetIds(input.cardSets));
   }, [deck, lines, facts, input]);
 }
 
@@ -114,7 +182,7 @@ function ChecklistView({
   deck: LocalDeck;
   lines: NonNullable<ReturnType<typeof useLocalDeckCards>>;
   facts: Map<number, DeckCardFacts>;
-  input: MissingInput;
+  input: ChecklistSource;
 }) {
   const checklist = useChecklist(deck, lines, facts, input);
   const empty = lines.length === 0;
@@ -125,17 +193,8 @@ function ChecklistView({
         <div>
           <p className="kicker">{deck.name}</p>
           <h2 className="page-title">Checklist d'assemblage</h2>
-          <p className="page-meta">Une case par exemplaire, le rangement où le prendre à côté.</p>
+          <p className="page-meta">Une case par exemplaire, la légende est en bas de la feuille.</p>
         </div>
-        {checklist.hasFree && (
-          <p className="quote-block" data-testid="checklist-take-stock">
-            Des exemplaires libres de la collection couvrent des proxies de ce deck. Faites{" "}
-            <Link to={{ name: "deck", key: deck.key, intent: "take" }} data-testid="checklist-take-stock-link">
-              « Prendre au stock »
-            </Link>{" "}
-            avant d'imprimer : la collection suivra ce qui sortira du classeur.
-          </p>
-        )}
         <div className="confirm-row">
           <button
             type="button"
@@ -165,7 +224,7 @@ export function DeckChecklistPage({ deckKey }: { deckKey: DeckKey }) {
   const lines = useLocalDeckCards(deckKey);
   const cardIds = useMemo(() => (lines ?? []).map((line) => line.cardId), [lines]);
   const facts = useDeckCardFacts(cardIds);
-  const input = useMissingInput();
+  const input = useChecklistSource();
   if (deck === undefined || lines === undefined || facts === undefined || input === undefined) {
     return (
       <div className="page" data-testid="deck-checklist-loading">

@@ -133,7 +133,6 @@ const SCREEN_TITLES: Record<Route["name"], string> = {
   decks: "Decks",
   deck: "Deck",
   deckChecklist: "Checklist d'assemblage",
-  missing: "Ce qui manque",
   deckVersion: "Version jouée",
   compare: "Comparaison",
   games: "Parties",

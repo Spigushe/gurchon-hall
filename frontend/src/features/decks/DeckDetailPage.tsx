@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { CaretRightIcon, ClockCountdownIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
-import { consumeIntent, navigate, type DeckIntent } from "../../app/routes";
+import { navigate } from "../../app/routes";
 import { LoadingState } from "../../components/Loading";
 import { Pill } from "../../components/Pill";
 import { BackRow, Sheet, SheetHeader } from "../../components/Sheet";
@@ -241,12 +241,7 @@ function DeckActions({
             Prendre au stock
           </button>
         )}
-        {/* Lot 17 : ce que le deck joue en proxy et que la collection ne couvre pas ; la checklist se lit aussi pour un deck archivé. */}
-        {proxies && !archived && (
-          <Link to={{ name: "missing", deck: deck.key }} className="btn btn-secondary" data-testid="deck-missing-link">
-            Ce qui manque
-          </Link>
-        )}
+        {/* Lot 17 : la checklist se lit aussi pour un deck archivé. */}
         <Link to={{ name: "deckChecklist", key: deck.key }} className="btn btn-secondary" data-testid="deck-checklist-link">
           Checklist d'assemblage
         </Link>
@@ -280,7 +275,7 @@ function DeckActions({
  * sous la méta au téléphone, son détail (motifs, cartes bannies, alertes)
  * s'ouvrant au survol ou au toucher ; aucun recalcul manuel.
  */
-function DeckView({ deck, intent }: { deck: LocalDeck; intent?: DeckIntent }) {
+function DeckView({ deck }: { deck: LocalDeck }) {
   const { actions } = useVtesOffline();
   const lines = useLocalDeckCards(deck.key);
   const action = useGuardedAction();
@@ -290,11 +285,7 @@ function DeckView({ deck, intent }: { deck: LocalDeck; intent?: DeckIntent }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  // `#/decks/<clé>?action=prendre` (page des manques) : la feuille s'ouvre à l'arrivée, puis l'intention est retirée.
-  const [taking, setTaking] = useState(() => intent === "take" && deck.archivedAt === null);
-  useEffect(() => {
-    if (intent) consumeIntent({ name: "deck", key: deck.key, intent });
-  }, [intent, deck.key]);
+  const [taking, setTaking] = useState(false);
   const [pickerOpen, setPickerOpen] = usePickerOpen();
   const archived = deck.archivedAt !== null;
 
@@ -554,7 +545,7 @@ function deckMeta(deck: LocalDeck, archived: boolean, withDiscriminator: boolean
 }
 
 /** Détail d'un deck, adressé par sa clé stable (`ref:<uuid>` ou `id:<n>`). */
-export function DeckDetailPage({ deckKey, intent }: { deckKey: DeckKey; intent?: DeckIntent }) {
+export function DeckDetailPage({ deckKey }: { deckKey: DeckKey }) {
   // `undefined` : pas encore lu ; `null` : introuvable.
   const deck = useLocalDeck(deckKey);
   if (deck === undefined) {
@@ -580,5 +571,5 @@ export function DeckDetailPage({ deckKey, intent }: { deckKey: DeckKey; intent?:
       </div>
     );
   }
-  return <DeckView deck={deck} intent={intent} />;
+  return <DeckView deck={deck} />;
 }
