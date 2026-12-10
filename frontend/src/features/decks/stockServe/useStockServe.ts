@@ -50,6 +50,20 @@ export async function readStockSnapshot(db: VtesOfflineDb, cardIds: readonly num
   };
 }
 
+/**
+ * Exemplaires libres d'une carte, tous rangements confondus, sur le miroir
+ * local (P10 : le bouton « Prendre au stock » du détail d'une carte n'apparaît
+ * que s'il y a quelque chose à prendre). `undefined` tant que rien n'est lu.
+ */
+export function useFreeCopies(cardId: number): number | undefined {
+  const { db } = useVtesOffline();
+  const read = useCallback(
+    async () => (await readStockSnapshot(db, [cardId])).sources.reduce((sum, source) => sum + source.available, 0),
+    [db, cardId],
+  );
+  return useLiveQuery(read);
+}
+
 export interface StockServeState {
   /** `undefined` tant que la collection n'est pas lue. */
   snapshot: StockSnapshot | undefined;

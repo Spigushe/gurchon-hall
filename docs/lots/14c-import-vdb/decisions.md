@@ -5,7 +5,7 @@
 > Voir aussi : [plan.md](plan.md), [../a-venir/prendre-au-stock-plan.md](../a-venir/prendre-au-stock-plan.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Tranchées pendant le lot Import VDB : P1 à P9 par l'utilisateur le 2026-12-09 à
-l'étape A0, puis les précisions de l'architecte à A1 et de l'orchestrateur à A2.
+l'étape A0, P10 le 2026-12-10, puis les précisions de l'architecte à A1 et de l'orchestrateur à A2.
 Le plan, qui fait foi pour le détail, est dans [plan.md](plan.md). Ce qui vaut
 aujourd'hui est dans `docs/reference/` : l'ordre des écritures dans `sync.md`
 (section « Lot Import VDB (v2.2) »), les conventions d'import dans
@@ -57,6 +57,10 @@ aujourd'hui est dans `docs/reference/` : l'ordre des écritures dans `sync.md`
 - **« Prendre au stock » porte sur le deck entier (P7)**, sans seconde feuille
   après l'import (P8). Le bouton est absent d'un deck sans proxy ou archivé ;
   sans rien de libre, la feuille explique et n'offre que « Fermer ».
+- **« Prendre au stock » pour une seule carte (P10, 2026-12-10)**, depuis le
+  détail d'une carte qui joue des proxies et a des exemplaires libres : la même
+  feuille, limitée à cette carte. P7 est levé pour ce cas ; le bouton du deck
+  entier reste. Reprend le point 24 de la feuille de route (V13).
 - **Possédés et proxies d'une même impression sur deux rangées (2026-12-10)**,
   dans le détail d'une carte : « 1 × EN · KMW · exemplaire possédé » puis
   « 1 × EN · KMW · proxy », chacune avec son retrait (la part seule, jamais la

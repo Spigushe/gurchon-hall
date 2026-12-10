@@ -14,6 +14,9 @@ import { CatalogLoadingComposition } from "../catalog/CatalogLoadingState";
 import { useCatalogLoading } from "../catalog/catalogContext";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
 import { convertGuard, convertHelp } from "./deckConvertLabels";
+import { takeCardHint } from "./stockServe/stockServeLabels";
+import { TakeFromStockSheet } from "./stockServe/TakeFromStockSheet";
+import { useFreeCopies } from "./stockServe/useStockServe";
 import { DeckTables } from "./DeckTables";
 import {
   buildDeckTables,
@@ -493,6 +496,35 @@ function DetailLine({ row, line, context, free }: { row: DeckTableRow; line: Loc
 }
 
 /**
+ * « Prendre au stock » pour cette carte seule (lot Import VDB, P10) : présent
+ * quand la carte joue des proxies et qu'un rangement en a des exemplaires
+ * libres ; ouvre la feuille de « Prendre au stock » limitée à la carte.
+ */
+function TakeCardControl({ row, context }: { row: DeckTableRow; context: EditContext }) {
+  const free = useFreeCopies(row.cardId) ?? 0;
+  const [taking, setTaking] = useState(false);
+  const proxies = row.lines.reduce((sum, line) => sum + line.proxyQuantity, 0);
+  if (context.locked || proxies === 0 || (free === 0 && !taking)) return null;
+  return (
+    <div className="deck-card-detail__take" data-testid="deck-card-take">
+      <button
+        type="button"
+        className="chip-action chip-action--accent"
+        disabled={context.actions.pending.has(row.cardId)}
+        data-testid="deck-card-take-stock"
+        onClick={() => setTaking(true)}
+      >
+        Prendre au stock
+      </button>
+      <p className="hint" data-testid="deck-card-take-hint">
+        {takeCardHint(free)}
+      </p>
+      {taking && <TakeFromStockSheet deck={context.deck} cardId={row.cardId} onClose={() => setTaking(false)} />}
+    </div>
+  );
+}
+
+/**
  * Détail d'une carte, sous sa ligne (P2) : chaque ligne langue × extension,
  * son stepper quand la carte en a plusieurs, la conversion de proxies, le
  * retrait ; puis les exemplaires libres d'autres langues ou extensions (P3)
@@ -570,6 +602,7 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
   // Des exemplaires libres : leur ajout passe au-dessus de la conversion (lot Import VDB, P6).
   return (
     <div className="deck-card-detail" id={id} data-testid="deck-card-detail">
+      <TakeCardControl row={row} context={context} />
       {options.length > 0 && addBlock}
       <ul className="deck-card-detail__lines">
         {row.lines.map((line) => (

@@ -2297,6 +2297,19 @@ fieldset:disabled .chip {
   gap: var(--space-3) var(--space-4);
 }
 
+/* Lot Import VDB, P10 : « Prendre au stock » pour la carte seule, en tête du détail. */
+.deck-card-detail__take {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.deck-card-detail__take .hint {
+  margin: 0;
+  flex: 1 1 220px;
+}
+
 .deck-card-detail__part + .deck-card-detail__part {
   padding-top: var(--space-3);
   border-top: 1px dashed var(--color-neutral-700);

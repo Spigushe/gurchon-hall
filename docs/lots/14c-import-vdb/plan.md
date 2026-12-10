@@ -1,6 +1,6 @@
 # Lot Import VDB (v2.2.0) : plan d'implémentation
 
-> Statut : proposé le 2026-12-09, P1 à P9 tranchés le même jour (A0), P2 contre la proposition
+> Statut : proposé le 2026-12-09, P1 à P9 tranchés le même jour (A0), P2 contre la proposition ; P10 ajouté et tranché le 2026-12-10
 > Lot : Import VDB (v2.2), décidé le 2026-12-09 (V11 de la feuille de route), décalé de la v2.1 à la v2.2 le même jour (V12)
 > Voir aussi : [../a-venir/prendre-au-stock-plan.md](../a-venir/prendre-au-stock-plan.md), [../09-import-vdb/plan.md](../09-import-vdb/plan.md), [../14-inventaires/plan.md](../14-inventaires/plan.md), [../../roadmap.md](../../roadmap.md)
 
@@ -213,6 +213,20 @@ en collection, dans « Non rangé » et dans un classeur, hors ligne puis retour
 réseau). Les relevés de production restent en lecture seule. *Tranché : la
 proposition.* *Devenue v2.2.0 le même jour : V12 donne la v2.1.0 à la
 suppression groupée dans la Collection, livrée hors lot.*
+
+**P10. « Prendre au stock » pour une seule carte, depuis son détail.** Ajouté le
+2026-12-10, sur le point 24 de la feuille de route (V13) : prendre des cartes de
+la collection pour une ligne en proxy, en remplacement de ses proxies, sans
+supprimer la ligne. Les deux boutons du détail ne le font pas : « Ajouter un
+exemplaire du stock » ajoute une carte au deck sans retirer de proxy, et
+« Ajouter à ma collection » (P6) fait entrer des exemplaires nouveaux en
+collection. Proposition : dans le détail d'une carte qui joue des proxies et a
+des exemplaires libres, un bouton « Prendre au stock » ouvre la feuille de
+« Prendre au stock » limitée à cette carte (`needsFromDeck` filtré, même
+formulaire, mêmes écritures en deux temps). Toute impression se prend (P1),
+rien n'est choisi d'avance (P2), l'autorisation de proxy part si le deck n'a
+plus aucun proxy (P4). Ni route, ni type `/sync`. *Tranché le 2026-12-10 : la
+proposition ; P7 est levé pour une seule carte, le bouton du deck entier reste.*
 
 ## Découpage et délégation
 

@@ -63,6 +63,22 @@ export function needsFromDeck(
     }));
 }
 
+/**
+ * « Prendre au stock » limité à une carte (P10) : ses lignes, et les proxies des
+ * autres cartes, qui gardent l'autorisation de proxy du deck. Sans `cardId`, le
+ * deck entier, sans autre proxy à compter.
+ */
+export function scopeToCard(
+  lines: readonly LocalDeckCard[],
+  cardId?: number,
+): { lines: LocalDeckCard[]; otherProxies: number } {
+  if (cardId === undefined) return { lines: [...lines], otherProxies: 0 };
+  return {
+    lines: lines.filter((line) => line.cardId === cardId),
+    otherProxies: lines.filter((line) => line.cardId !== cardId).reduce((sum, line) => sum + line.proxyQuantity, 0),
+  };
+}
+
 const sameCard = (cardIds: ReadonlySet<number>) => (line: { cardId: number }) => cardIds.has(line.cardId);
 
 /** Un plan de mise à jour qui sait quelles cartes le formulaire peut servir. */

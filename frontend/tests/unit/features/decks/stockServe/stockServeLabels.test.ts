@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { convertGuard, convertHelp } from "../../../../../src/features/decks/deckConvertLabels";
 import { importEffectText } from "../../../../../src/features/decks/vdb/importSheetModel";
-import { idleCardsLabel, summaryLines } from "../../../../../src/features/decks/stockServe/stockServeLabels";
+import { idleCardsLabel, summaryLines, takeCardHint } from "../../../../../src/features/decks/stockServe/stockServeLabels";
 
 describe("libellés du formulaire de service", () => {
   it("le résumé dit ce qui est pris, déplacé et laissé en proxy, puis le retrait de l'autorisation", () => {
@@ -49,5 +49,12 @@ describe("libellés du formulaire de service", () => {
     );
     expect(importEffectText(plan, { taken: 3, dropsProxyAllowed: true })).toContain("n'autorisera pas les proxies");
     expect(importEffectText({ summary: { ...plan.summary, proxies: 0 } })).toBe("Aucune carte reconnue : rien à importer.");
+  });
+});
+
+describe("takeCardHint (P10)", () => {
+  it("dit combien d'exemplaires libres remplacent des proxies, au singulier et au pluriel", () => {
+    expect(takeCardHint(1)).toBe("1 exemplaire libre en collection : il remplace des proxies de cette carte, sans retirer la ligne");
+    expect(takeCardHint(3)).toBe("3 exemplaires libres en collection : ils remplacent des proxies de cette carte, sans retirer la ligne");
   });
 });

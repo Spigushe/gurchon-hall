@@ -7,6 +7,7 @@ import {
   importWithStockServe,
   needsFromDeck,
   needsFromImport,
+  scopeToCard,
   withStockServe,
 } from "../../../../../src/features/decks/stockServe/stockServeNeeds";
 import { choiceKey } from "../../../../../src/features/decks/stockServe/stockServeSources";
@@ -177,5 +178,22 @@ describe("needsFromDeck", () => {
       ["EN", 0],
       ["FR", 1],
     ]);
+  });
+});
+
+describe("scopeToCard (P10)", () => {
+  const lines = [deckLine(20, "EN", 31, 3, 2), deckLine(20, "FR", 9, 1, 1), deckLine(21, "EN", 9, 2, 2), deckLine(22, "EN", 9, 1, 0)];
+
+  it("sans carte : le deck entier, aucun autre proxy", () => {
+    expect(scopeToCard(lines)).toEqual({ lines, otherProxies: 0 });
+  });
+
+  it("une carte : ses lignes, et les proxies des autres cartes qui gardent l'autorisation", () => {
+    const scoped = scopeToCard(lines, 20);
+    expect(scoped.lines.map((line) => [line.cardId, line.languageCode])).toEqual([
+      [20, "EN"],
+      [20, "FR"],
+    ]);
+    expect(scoped.otherProxies).toBe(2);
   });
 });

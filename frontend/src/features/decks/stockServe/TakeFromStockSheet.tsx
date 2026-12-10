@@ -13,7 +13,7 @@ import {
 import { ImportFooter } from "../vdb/ImportFooter";
 import { useDeckCardFacts } from "../useDeckCardFacts";
 import { SERVE_NOTHING_FREE } from "./stockServeLabels";
-import { needsFromDeck } from "./stockServeNeeds";
+import { needsFromDeck, scopeToCard } from "./stockServeNeeds";
 import { hasFreeCopies } from "./stockServeSources";
 import { StockServeForm } from "./StockServeForm";
 import { useStockServe } from "./useStockServe";
@@ -29,16 +29,31 @@ function useTakeNeeds(lines: readonly LocalDeckCard[]) {
   return { needs, labels, ready: facts !== undefined };
 }
 
-function TakeBody({ deck, lines, onClose }: { deck: LocalDeck; lines: LocalDeckCard[]; onClose: () => void }) {
+function TakeBody({
+  deck,
+  lines,
+  cardId,
+  onClose,
+}: {
+  deck: LocalDeck;
+  lines: LocalDeckCard[];
+  cardId?: number;
+  onClose: () => void;
+}) {
   const { db, actions } = useVtesOffline();
   const action = useGuardedAction();
-  const { needs, labels, ready } = useTakeNeeds(lines);
-  const serve = useStockServe(needs, 0);
+  const scope = useMemo(() => scopeToCard(lines, cardId), [lines, cardId]);
+  const { needs, labels, ready } = useTakeNeeds(scope.lines);
+  const serve = useStockServe(needs, scope.otherProxies);
 
   const apply = async () => {
     const done = await action.run(async () => {
-      const fresh = needsFromDeck(await readDeckCards(db, deck.key), (id) => labels.get(id));
-      const { saved, dropped, transfers, takes, dropProxyAllowed } = await serve.planNow({ needs: fresh, otherProxies: 0 });
+      const current = scopeToCard(await readDeckCards(db, deck.key), cardId);
+      const fresh = needsFromDeck(current.lines, (id) => labels.get(id));
+      const { saved, dropped, transfers, takes, dropProxyAllowed } = await serve.planNow({
+        needs: fresh,
+        otherProxies: current.otherProxies,
+      });
       await actions.serveDeckFromStock(deck.key, { saved, dropped, transfers, takes, dropProxyAllowed });
     });
     if (done) onClose();
@@ -84,9 +99,10 @@ function TakeBody({ deck, lines, onClose }: { deck: LocalDeck; lines: LocalDeckC
  * deck entier par des exemplaires libres de la collection, d'une autre
  * impression ou d'un autre rangement comprises (P1). Le plan se recalcule à
  * « Appliquer » sur la collection à cet instant. Sans rien de libre, la feuille
- * ne montre que l'explication, sans « Appliquer ».
+ * ne montre que l'explication, sans « Appliquer ». Avec `cardId` (P10, depuis
+ * le détail d'une carte), la même feuille limitée à cette carte.
  */
-export function TakeFromStockSheet({ deck, onClose }: { deck: LocalDeck; onClose: () => void }) {
+export function TakeFromStockSheet({ deck, cardId, onClose }: { deck: LocalDeck; cardId?: number; onClose: () => void }) {
   const id = useId();
   const titleId = `${id}-title`;
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -97,7 +113,7 @@ export function TakeFromStockSheet({ deck, onClose }: { deck: LocalDeck; onClose
       {lines === undefined ? (
         <LoadingState caption="Lecture du deck…" />
       ) : (
-        <TakeBody deck={deck} lines={lines} onClose={onClose} />
+        <TakeBody deck={deck} lines={lines} cardId={cardId} onClose={onClose} />
       )}
     </Sheet>
   );

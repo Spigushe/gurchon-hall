@@ -41,5 +41,10 @@ export function summaryLines(summary: StockServeSummary, unsortedName: string): 
 }
 
 /** Ce que « Prendre au stock » dit quand rien n'est libre, pour ne pas laisser l'utilisateur sans explication. */
+/** L'aide du bouton « Prendre au stock » du détail d'une carte (P10). */
+export function takeCardHint(free: number): string {
+  return `${free} ${free > 1 ? "exemplaires libres" : "exemplaire libre"} en collection : ${free > 1 ? "ils remplacent" : "il remplace"} des proxies de cette carte, sans retirer la ligne`;
+}
+
 export const SERVE_NOTHING_FREE =
   "Aucun exemplaire libre de ces cartes dans votre collection : les proxies restent des proxies. Ajoutez des cartes à la collection ou libérez-en depuis un autre deck.";
