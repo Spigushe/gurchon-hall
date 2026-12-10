@@ -41,6 +41,19 @@ le cycle de vie, indépendamment du statut : `archived_at` (rangé) et `deleted_
 et « supprimé » sont des dates, pas des statuts, et désarchiver n'oblige pas à deviner
 quel statut restaurer.
 
+**Colonne `deck.status`, gardée sans usage (Lot 17, P11).** Depuis la v2.3, le statut
+d'un deck se calcule à chaque lecture (légal au jour du serveur et sans proxy :
+`active`, sinon `draft` ; [regles-vtes.md](regles-vtes.md), « Statut d'un deck »). La
+colonne reste en base, avec son CHECK `ck_deck_deck_status` et sa valeur par défaut
+`draft`, mais le service ne la lit ni ne l'écrit plus : une création y laisse `draft`,
+et aucun deck n'est réaligné. L'attribut ORM porte le nom `legacy_status` (la colonne
+garde le nom `status`), pour qu'un code qui lirait encore `deck.status` échoue au lieu
+de rendre une valeur périmée. Aucune révision : la colonne se retirera le jour où une
+révision recréera `deck` pour une autre raison. Un retour du code à la v2.2 retrouve
+dans la colonne les statuts manuels d'avant la v2.3, et `draft` pour les decks créés
+depuis, valeurs qu'il sait lire, sans migration. Une requête SQL directe ou un relevé
+de `scripts/compare_db.py` qui lirait cette colonne ne dit donc rien du statut affiché.
+
 
 ## Choix transverses
 

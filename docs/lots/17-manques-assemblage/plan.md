@@ -264,7 +264,9 @@ monté » est supprimé ; aucun passage de statut n'est plus refusé pour
 illégalité, le statut découlant de la règle.
 
 *Conception de l'architecte (A1 bis, 2026-12-10).* À appliquer, sur les
-décisions ci-dessus. Les deux points marqués **à trancher** restent ouverts.
+décisions ci-dessus. Ses deux questions ont été tranchées le même jour : la
+colonne est gardée sans usage (point 2), et la question de la liste des manques
+est sans objet, ses pages ayant été retirées (commit `adaa570`).
 
 **1. Dérivé à la lecture, pas stocké.** Le serveur calcule le statut chaque fois
 qu'il rend un deck : `active` si le deck est légal aujourd'hui (jour UTC, mêmes
@@ -325,15 +327,12 @@ passe « Complet ». A5 relève ces nombres sur une copie de la base de producti
 (`scripts/compare_db.py snapshot`, puis lecture de `GET /decks` sur la copie)
 pour les annoncer avant la mise en service.
 
-*Tranché le 2026-12-10 : (a), la colonne est gardée sans usage, aucune
-migration dans ce lot.* **Question (1) : le sort de la colonne.** (a) Gardée sans usage, documentée
-comme obsolète dans `modele-donnees.md`, retirée plus tard par une révision qui
-recrée `deck` pour une autre raison (recommandé : aucune recréation de table
-dans ce lot, et le retour à la v2.2 reste sans migration). (b) Retirée dès ce lot
-par une révision en mode batch : `deck` est la cible de plusieurs FK composites,
-la recréation se répète sur une copie de production, et le `downgrade` doit
-recréer la colonne avec une valeur pour chaque deck (`draft` partout, faute de
-pouvoir calculer la légalité dans une révision).
+*Tranché le 2026-12-10 : la colonne est gardée sans usage, aucune migration
+dans ce lot* (option a). Elle est documentée comme obsolète dans
+`modele-donnees.md` et se retirera par une révision qui recréera `deck` pour une
+autre raison. L'autre option, la retirer dès ce lot par une révision en mode
+batch, demandait de recréer `deck` (cible de plusieurs FK composites) et un
+`downgrade` qui remette `draft` partout.
 
 **3. Contrat : `status` accepté et ignoré à l'écriture.** `DeckRead.status`
 reste obligatoire, avec une description nouvelle (« calculé par le serveur à la
@@ -448,11 +447,9 @@ Client :
   ne l'envoient plus.
 - `frontend/src/offline/vtes/overlay.ts` : `applyDeckUpdate` ignore
   `data.status` ; `applyDeckCreate` pose `draft`.
-- `frontend/src/offline/README.md` : le paragraphe « Étape 7 » est retiré (il
-  n'est pas encore commité).
 - `frontend/src/features/decks/DeckDetailPage.tsx` : bouton
   `deck-status-toggle` et phrase « Seul un deck légal peut être marqué monté »
-  retirés ; le badge `deck-status` reste.
+  retirés ; le badge `deck-status` reste. *Fait (commit `630c04d`).*
 - `frontend/src/features/decks/DeckLegalityDetails.tsx` : l'alerte
   `legality-active-illegal` et la note `legality-draft-note` ne correspondent
   plus à rien. À leur place, une explication du statut : pourquoi le deck est en
@@ -468,17 +465,10 @@ Client :
 - `frontend/src/features/sync/correctable.ts`, `CorrectionForm.tsx`,
   `collectionCorrection.ts` : plus de correction du statut, plus rien à
   corriger sur ce champ.
-- `frontend/src/features/missing/missingCards.ts`, `MissingPage.tsx` et
-  `frontend/tests/fixtures/missing-cards-cases.json` : un deck retenu joue au
-  moins un proxy, il est donc toujours en préparation pour le serveur.
-  L'ordre « montés d'abord » (P2, question de A1) devient sans objet, comme la
-  mention du statut à côté de chaque deck. Proposé : ordre par nom seul,
-  `status` retiré des cas (ceux qui mettent un deck `active` avec des proxies
-  décrivent un état qui n'existe plus).
+- `frontend/src/features/missing/` et sa table de cas : sans objet, retirés avec
+  les pages des manques (commit `adaa570`).
 - Tests à revoir : `deckRefreshCombinations.test.ts`, `deckPlans.test.ts`,
-  `vtesDeckServe.test.ts` et `fakeServer.ts` (`refuseActivation` retiré, il n'est
-  pas encore commité), `ui/deckRefresh.test.tsx`, `ui/decks.test.tsx`,
-  `ui/home.test.tsx`, `ui/missing.test.tsx`, `missingCards.test.ts`,
+  `vtesDeckServe.test.ts`, `ui/deckRefresh.test.tsx`, `ui/decks.test.tsx`, `ui/home.test.tsx`,
   `collectionCorrection.test.ts`, `lot14LabelsAndCorrections.test.ts`,
   `vtesReads.test.ts`, `vtesLot8.test.ts`, `deckLegalityVersion.test.ts`,
   `e2e-desktop-real/lot5c-symetrie.spec.ts`, `e2e-real/support/lot17.ts`, et les
@@ -492,23 +482,32 @@ réécrite sur la règle (Complet / En préparation, calcul à la lecture, jour
 d'un bannissement, limite hors ligne, plus aucun refus), section « Statut après
 une mise à jour depuis VDB » retirée, et dans « Proxies » la phrase « un deck
 intégralement joué en proxy […] peut être monté » corrigée (il reste légal, mais
-en préparation) ; `sync.md`, comme dit au point 3 et dans la section « Lot 9 » ;
-`contrat-api.md` (filtre `status` de `GET /decks`, calculé) ;
-`modele-donnees.md` (colonne obsolète) ; P7, P8 et P9 de ce plan, renvoyés ici.
+en préparation) ; section « Manques » remplacée par « Checklist d'assemblage »
+(parts réelles, libres, proxies ; libres de `freeCover`) et « POD » ajustée à la
+checklist ; `sync.md`, comme dit au point 3, dans les sections « Lot 9 » et
+« Lot Import VDB », et une section « Lot 17 » ; `contrat-api.md` (statut calculé,
+`status` déprécié) ; `modele-donnees.md` (colonne gardée sans usage, attribut
+`legacy_status`) ; `routes.md` inchangé (aucun code ne change). *Fait à l'étape
+1, le 2026-12-10.* Restent P7, P8 et P9 de ce plan, renvoyés ici (clôture).
 
 **6. Découpage, contract-first.**
 
-1. **architecte-contrat** : la fonction pure et ses tests ; les schémas
-   (descriptions, `deprecated`) ; `openapi.json` régénéré ; les docs de
-   référence ci-dessus ; la réécriture de `test_lot17_refresh_status_sync.py`
-   avec les cas de file ancienne, qui fondent le comportement attendu du
-   service. Ces tests sont rouges tant que l'étape 2 n'est pas faite.
-2. **backend-fastapi** : `decks.py` (calcul à la lecture en une requête,
-   `status` ignoré, suppression de `_ensure_can_activate`), attribut ORM renommé,
-   export du compte, tests serveur listés au point 5.
-3. **frontend-react** : `schema.d.ts` régénéré, retrait du bouton et du
-   mécanisme P9 côté formulaire, libellés « Complet », explication du statut dans
-   la légalité, page des manques, écran Synchronisation, tests vitest.
+1. **architecte-contrat** : la fonction pure `deck_status` et ses tests ; les
+   schémas (descriptions, `deprecated`) ; `openapi.json` régénéré ; les docs de
+   référence ci-dessus ; la réécriture de `test_lot17_refresh_status_sync.py`,
+   de la partie « statut » de `test_deck_legality_audit.py` et de
+   `test_sync_vtes_rules.py`, qui fondent le comportement attendu du service.
+   *Fait le 2026-12-10.* 43 de ces tests sont rouges jusqu'à l'étape 2 ; ils
+   passent tous contre une simulation jetable du service.
+2. **backend-fastapi** : `decks.py` (calcul à la lecture en une requête par
+   liste, `status` retiré avant tout contrôle, suppression de
+   `_ensure_can_activate`), attribut ORM renommé `legacy_status`, export du
+   compte, tests serveur listés au point 5.
+3. **frontend-react** : `schema.d.ts` régénéré, mécanisme P9 retiré du
+   formulaire de mise à jour, libellés « Complet » et « Complets »
+   (`labels.ts`, `DecksPage.tsx`, accueil), explication du statut dans la
+   légalité, écran Synchronisation, tests vitest. Le bouton est déjà retiré
+   (`630c04d`).
 4. **pwa-offline** : `overlay.ts`, `operations.ts`, `deckWrites.ts`, README de
    la couche offline. À vérifier par un test : une file écrite en v2.2 (création
    d'import avec `status: "draft"`, patch de tête de mise à jour, bascule
@@ -523,10 +522,9 @@ en préparation) ; `sync.md`, comme dit au point 3 et dans la section « Lot 9 �
    decks dont le statut change à la mise en service, avant la recette sur le
    staging.
 
-**À trancher (2) : la liste des manques.** L'ordre « decks complets d'abord » ne
-sert plus. Proposé : ordre par nom seul, et plus de mention du statut à côté
-des decks de la page (tous sont en préparation). Autre choix : garder le code
-tel quel, sans effet sauf pendant l'attente d'une synchronisation.
+*Question (2), sur la liste des manques : sans objet.* Les pages des manques et
+leurs exports ont été retirés (commit `adaa570`) ; la checklist garde la lecture
+des libres (`freeCover`) et le statut POD, sans ordre entre decks.
 
 ## Découpage et délégation
 
@@ -552,6 +550,10 @@ Ordre contract-first, sur la branche `lot-17-manques`. Aucun commit sans le
   (P6) ; le renommage (P7) ; le statut gardé par `planDeckRefresh` quand l'import
   est complet (P9). Tests vitest, captures à 390 et 1440 px, aperçu
   d'impression.
+- **A1 bis, P11 (statut automatique), le 2026-12-10.** Conception sous P11,
+  point 6 : architecte-contrat (contrat, docs, tests ; fait), puis
+  backend-fastapi, frontend-react, pwa-offline, qa-tests, et le relevé de A5.
+  Remplace, pour le statut, ce que A1 et A2 avaient fait au titre de P9.
 - **A3, pwa-offline.** Seulement si A1 montre un manque dans le miroir : sinon,
   vérifier que les deux pages s'ouvrent hors ligne sur l'app shell en cache.
 - **A4, qa-tests.** e2e contre le vrai back aux deux largeurs : decks avec

@@ -143,7 +143,14 @@ class ExportedDeck(ReadModel):
     id: int = Field(description="Identifiant du deck, valable dans ce fichier.")
     name: str
     discriminator: str
-    status: DeckStatus
+    status: DeckStatus = Field(
+        description=(
+            "Calculé à l'export comme à toute lecture (Lot 17, P11) : `active` "
+            "(complet) si le deck est légal ce jour et ne joue aucun proxy, "
+            "`draft` (en préparation) sinon ; pour un deck supprimé, sur sa "
+            "liste figée."
+        )
+    )
     archetype: DeckArchetype | None = None
     notes: str | None = None
     proxy_allowed: bool
