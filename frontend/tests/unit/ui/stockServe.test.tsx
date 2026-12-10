@@ -43,6 +43,13 @@ const operations = async (app: { runtime: { outbox: { list: () => Promise<Array<
 /** Le champ `data` d'une opération de la file, en clair. */
 const dataOf = (operation: { data?: unknown }) => operation.data as Record<string, unknown>;
 
+/**
+ * Attente des écrans qui lisent le catalogue local et la collection (IndexedDB) :
+ * sous une machine chargée (suite complète en parallèle d'autres runs), les
+ * 5 s par défaut de `asyncUtilTimeout` ont expiré le 2026-12-10.
+ */
+const LOADED = { timeout: 10_000 };
+
 async function openImportPreview(text: string, setup?: (app: Awaited<ReturnType<typeof renderApp>>) => Promise<void>) {
   const app = await renderApp({ server: serveServer(), catalog: true, online: false, hash: "#/decks?action=importer" });
   await setup?.(app);
@@ -50,14 +57,14 @@ async function openImportPreview(text: string, setup?: (app: Awaited<ReturnType<
   await within(sheet).findByTestId("deck-import-input");
   fireEvent.change(screen.getByTestId("deck-import-text"), { target: { value: text } });
   fireEvent.click(screen.getByTestId("deck-import-continue"));
-  const preview = await screen.findByTestId("deck-import-preview");
+  const preview = await screen.findByTestId("deck-import-preview", {}, LOADED);
   return { ...app, preview };
 }
 
 const plusOf = (card: HTMLElement, index = 0) => within(card).getAllByTestId("stock-serve-plus")[index];
 /** Le formulaire lit la collection en direct : ses cartes arrivent après le premier rendu. */
 async function cardOf(preview: HTMLElement, cardId: number): Promise<HTMLElement> {
-  const cards = await within(preview).findAllByTestId("stock-serve-card");
+  const cards = await within(preview).findAllByTestId("stock-serve-card", {}, LOADED);
   return cards.find((card) => card.getAttribute("data-card-id") === String(cardId)) as HTMLElement;
 }
 
@@ -78,7 +85,7 @@ describe("import : le formulaire de service", () => {
     const { preview, runtime } = await openImportPreview("2x Blur\n1x Vessel", (app) =>
       app.runtime.actions.saveStock({ cardId: 20, languageCode: "EN", cardSetId: 31, quantityOwned: 1 }).then(() => undefined),
     );
-    const form = await within(preview).findByTestId("stock-serve");
+    const form = await within(preview).findByTestId("stock-serve", {}, LOADED);
     const cards = within(form).getAllByTestId("stock-serve-card");
     expect(cards).toHaveLength(1);
     expect(cards[0]).toHaveTextContent("Blur");
@@ -107,7 +114,7 @@ describe("import : le formulaire de service", () => {
     expect(within(preview).getByTestId("deck-import-effect")).toHaveTextContent("1 prise à la collection, 2 en proxy");
 
     fireEvent.click(within(preview).getByTestId("deck-import-create"));
-    await screen.findByTestId("deck-page");
+    await screen.findByTestId("deck-page", {}, LOADED);
     const ops = await fromCreate({ runtime });
     expect(ops.map((op) => op.type)).toEqual(["deck.create", "deck_card.upsert", "deck_card.upsert", "deck_card.upsert"]);
     const lines = ops.slice(1).map((op) => dataOf(op));
