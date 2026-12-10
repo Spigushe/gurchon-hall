@@ -141,40 +141,52 @@ function ConvertProxiesControl({
       ),
     );
 
+  const hint =
+    bounded === 1
+      ? "1 proxy devient une carte possédée, ajoutée à votre collection."
+      : `${bounded} proxies deviennent des cartes possédées, ajoutées à votre collection.`;
+
   return (
-    <div className="confirm-row" data-testid="deck-card-convert">
-      <div className="stepper stepper--row" role="group" aria-label={`Proxies à acquérir pour ${who}`}>
+    <div className="deck-proxy-convert" role="group" aria-label={`Proxies acquis pour ${who}`} data-testid="deck-card-convert">
+      <p className="deck-proxy-convert__title">Vous avez acquis la carte ?</p>
+      <div className="deck-proxy-convert__row">
+        <div className="stepper stepper--row deck-proxy-convert__stepper" role="group" aria-label={`Proxies à acquérir pour ${who}`}>
+          <button
+            type="button"
+            className="stepper__btn"
+            aria-label={`Retirer un proxy à acquérir pour ${who}`}
+            disabled={action.pending || bounded <= 1}
+            onClick={() => setCount((current) => Math.max(1, current - 1))}
+          >
+            −
+          </button>
+          <span className="stepper__value" data-testid="deck-card-convert-count">
+            {bounded}
+          </span>
+          <button
+            type="button"
+            className="stepper__btn stepper__btn--accent"
+            aria-label={`Ajouter un proxy à acquérir pour ${who}`}
+            disabled={action.pending || bounded >= line.proxyQuantity}
+            onClick={() => setCount((current) => Math.min(line.proxyQuantity, current + 1))}
+          >
+            +
+          </button>
+          <span className="hint">sur {line.proxyQuantity}</span>
+        </div>
         <button
           type="button"
-          className="stepper__btn"
-          aria-label={`Retirer un proxy à acquérir pour ${who}`}
-          disabled={action.pending || bounded <= 1}
-          onClick={() => setCount((current) => Math.max(1, current - 1))}
+          className="chip-action chip-action--accent"
+          disabled={action.pending}
+          data-testid="deck-card-convert-submit"
+          onClick={() => void convert()}
         >
-          −
-        </button>
-        <span className="stepper__value" data-testid="deck-card-convert-count">
-          {bounded}
-        </span>
-        <button
-          type="button"
-          className="stepper__btn stepper__btn--accent"
-          aria-label={`Ajouter un proxy à acquérir pour ${who}`}
-          disabled={action.pending || bounded >= line.proxyQuantity}
-          onClick={() => setCount((current) => Math.min(line.proxyQuantity, current + 1))}
-        >
-          +
+          Ajouter à ma collection
         </button>
       </div>
-      <button
-        type="button"
-        className="chip-action chip-action--accent"
-        disabled={action.pending}
-        data-testid="deck-card-convert-submit"
-        onClick={() => void convert()}
-      >
-        Plus un proxy
-      </button>
+      <p className="hint deck-proxy-convert__hint" aria-live="polite">
+        {hint}
+      </p>
       {action.error && (
         <p className="error-text" role="alert">
           {action.error}
@@ -386,30 +398,34 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
             data-proxy-quantity={line.proxyQuantity}
             data-pending={line.pending}
           >
-            <span className="deck-card-detail__label">
-              {row.lines.length === 1 && `${line.quantity} × `}
-              {line.languageCode} · <span data-testid="deck-card-set">{setLabel(line.cardSetId)}</span>
-              {line.proxyQuantity > 0 && ` · ${plural(line.proxyQuantity, "proxy", "proxies")}`}
-              {line.pending && " · en attente de synchronisation"}
-            </span>
-            {row.lines.length > 1 && <LineStepper row={row} line={line} context={context} />}
-            {!locked && (
-              <button
-                type="button"
-                className="btn-danger-text"
-                disabled={busy}
-                aria-label={`Retirer toute la ligne ${who(row, line)} du deck`}
-                data-testid="deck-card-detail-remove"
-                onClick={() =>
-                  void actions.run(row.cardId, () =>
-                    offline.removeDeckCard(deck.key, line.cardId, line.languageCode, line.cardSetId),
-                  )
-                }
-              >
-                <TrashIcon size={16} />
-                Retirer du deck
-              </button>
-            )}
+            <div className="deck-card-detail__head">
+              <span className="deck-card-detail__label">
+                {row.lines.length === 1 && `${line.quantity} × `}
+                {line.languageCode} · <span data-testid="deck-card-set">{setLabel(line.cardSetId)}</span>
+                {line.pending && " · en attente de synchronisation"}
+              </span>
+              {line.proxyQuantity > 0 && (
+                <span className="deck-card-detail__badge">{plural(line.proxyQuantity, "proxy", "proxies")}</span>
+              )}
+              {row.lines.length > 1 && <LineStepper row={row} line={line} context={context} />}
+              {!locked && (
+                <button
+                  type="button"
+                  className="btn-danger-text deck-card-detail__remove"
+                  disabled={busy}
+                  aria-label={`Retirer toute la ligne ${who(row, line)} du deck`}
+                  data-testid="deck-card-detail-remove"
+                  onClick={() =>
+                    void actions.run(row.cardId, () =>
+                      offline.removeDeckCard(deck.key, line.cardId, line.languageCode, line.cardSetId),
+                    )
+                  }
+                >
+                  <TrashIcon size={16} />
+                  Retirer du deck
+                </button>
+              )}
+            </div>
             {!locked && line.proxyQuantity > 0 && (
               <ConvertProxiesControl deckKey={deck.key} line={line} who={who(row, line)} />
             )}
@@ -418,12 +434,18 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
       </ul>
       {!locked && (options.length > 0 || deck.proxyAllowed) && (
         <div className="deck-card-detail__add">
-          {options.length > 0 && <p className="deck-card-detail__kicker">Ajouter un exemplaire du stock</p>}
+          <p className="deck-card-detail__kicker">
+            {options.length === 0
+              ? "Ajouter au deck"
+              : deck.proxyAllowed
+                ? "Ajouter au deck, depuis la collection ou en proxy"
+                : "Ajouter un exemplaire du stock"}
+          </p>
           {options.map((entry) => (
             <button
               key={`${entry.languageCode}|${entry.cardSetId}`}
               type="button"
-              className="chip-action"
+              className="chip-action chip-action--neutral"
               disabled={busy}
               data-testid="deck-card-stock-option"
               data-language={entry.languageCode}
@@ -437,7 +459,7 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
           {deck.proxyAllowed && (
             <button
               type="button"
-              className="chip-action"
+              className="chip-action chip-action--neutral"
               disabled={busy}
               data-testid="deck-card-add-proxy"
               onClick={() => void addProxy()}
