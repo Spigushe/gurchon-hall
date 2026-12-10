@@ -424,6 +424,72 @@ describe("détail d'une carte : possédés et proxies sur deux rangées", () => 
     const written = (await operations(app)).filter((op) => op.type === "deck_card.upsert").map((op) => dataOf(op));
     expect(written.at(-1)).toMatchObject({ card_id: 20, quantity: 1, proxy_quantity: 1 });
   });
+
+  describe("avec une seconde impression : un stepper par rangée", () => {
+    /** EN · 31 en deux rangées (1 possédé, 1 proxy), plus une ligne FR · 9 en proxy ; `free` exemplaires EN · 31 libres. */
+    async function openTwoLines(free: number) {
+      const app = await deckWithProxies({
+        lines: [
+          { cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 2 },
+          { cardId: 20, languageCode: "FR", cardSetId: 9, quantity: 1, proxyQuantity: 1 },
+        ],
+      });
+      await app.runtime.actions.saveStock({ cardId: 20, languageCode: "EN", cardSetId: 31, quantityOwned: 1 + free });
+      await app.runtime.actions.saveDeckCard(app.key, { cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 1 });
+      await openDeck(app.key);
+      await screen.findByTestId("deck-card");
+      await waitFor(() =>
+        expect(screen.getByTestId("deck-card").closest('[data-testid="deck-tables-library-group"]')).not.toHaveAttribute(
+          "data-group",
+          "Hors catalogue local",
+        ),
+      );
+      fireEvent.click(within(screen.getByTestId("deck-card")).getByTestId("deck-card-merged"));
+      const splitLine = async () => {
+        const lines = await screen.findAllByTestId("deck-card-line", {}, LOADED);
+        return lines.find((line) => line.getAttribute("data-language") === "EN") as HTMLElement;
+      };
+      await waitFor(async () => expect(within(await splitLine()).getAllByTestId("deck-card-part-stepper")).toHaveLength(2), LOADED);
+      return { app, splitLine };
+    }
+
+    const steppers = async (splitLine: () => Promise<HTMLElement>) => {
+      const [owned, proxy] = within(await splitLine()).getAllByTestId("deck-card-part-stepper");
+      return { owned, proxy };
+    };
+
+    const lastUpsert = async (app: Parameters<typeof operations>[0]) =>
+      dataOf((await operations(app)).filter((op) => op.type === "deck_card.upsert").at(-1) as { data?: unknown });
+
+    it("chaque rangée montre son nombre ; sans exemplaire libre, le `+` des possédés est désactivé", async () => {
+      const { splitLine } = await openTwoLines(0);
+      const { owned, proxy } = await steppers(splitLine);
+      expect(owned).toHaveAccessibleName(/exemplaires possédés$/);
+      expect(within(owned).getByText("1")).toBeInTheDocument();
+      expect(within(owned).getByRole("button", { name: /^Ajouter un exemplaire/ })).toBeDisabled();
+      expect(within(proxy).getByText("1")).toBeInTheDocument();
+      expect(within(proxy).getByRole("button", { name: /^Ajouter un exemplaire/ })).toBeEnabled();
+    });
+
+    it("`+` sur les proxies ajoute un proxy à la ligne", async () => {
+      const { app, splitLine } = await openTwoLines(0);
+      fireEvent.click(within((await steppers(splitLine)).proxy).getByRole("button", { name: /^Ajouter un exemplaire/ }));
+      await waitFor(async () => expect(await splitLine()).toHaveAttribute("data-proxy-quantity", "2"), LOADED);
+      expect(await lastUpsert(app)).toMatchObject({ card_id: 20, language_code: "EN", quantity: 3, proxy_quantity: 2 });
+    });
+
+    it("`+` sur les possédés prend un exemplaire libre, `−` en retire un", async () => {
+      const { app, splitLine } = await openTwoLines(1);
+      const plus = within((await steppers(splitLine)).owned).getByRole("button", { name: /^Ajouter un exemplaire/ });
+      await waitFor(() => expect(plus).toBeEnabled(), LOADED);
+      fireEvent.click(plus);
+      await waitFor(async () => expect(await splitLine()).toHaveAttribute("data-quantity", "3"), LOADED);
+      expect(await lastUpsert(app)).toMatchObject({ card_id: 20, language_code: "EN", quantity: 3, proxy_quantity: 1 });
+      fireEvent.click(within((await steppers(splitLine)).owned).getByRole("button", { name: /^Retirer un exemplaire/ }));
+      await waitFor(async () => expect(await splitLine()).toHaveAttribute("data-quantity", "2"), LOADED);
+      expect(await lastUpsert(app)).toMatchObject({ card_id: 20, language_code: "EN", quantity: 2, proxy_quantity: 1 });
+    });
+  });
 });
 
 // --- P10 : « Prendre au stock » pour une seule carte ---------------------------
