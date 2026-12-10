@@ -1,0 +1,383 @@
+{
+  "description": "Table de cas de la liste des manques (Lot 17, P2 à P5), écrite par l'architecte-contrat à l'étape A1 (docs/lots/17-manques-assemblage/plan.md). Elle porte sur la fonction pure de l'étape A2, calculée dans le front sur la projection hors ligne (readProjection : instantané du serveur plus file en attente, donc une saisie encore en file compte comme une saisie appliquée), et sur le miroir du catalogue (cards, cardSets). Le catalogue de ces cas est inventé : noms, impressions et dates ne disent rien des vraies cartes. Les règles sont celles de docs/reference/regles-vtes.md, section « Manques (Lot 17) ».\n\nEntrées. `catalog` (commun, remplaçable par cas : `cardSets` ou `cards` au niveau du cas) : les extensions (id, abbrev, releaseDate, isPlaceholder) et les cartes (id, name, category, groupCode, advanced, cardSetIds). L'extension POD se reconnaît à son abréviation « POD », jamais à son identifiant, qui change d'une base à l'autre (2 en développement, 42 ici). `inventories` (communs) : les rangements, « Non rangé » compris (`unsortedKey`). Par cas : `decks` (key, name, status active ou draft, archivedAt, lines : cardId, languageCode, cardSetId, quantity, proxyQuantity, cardName) ; tout deck puise dans « Non rangé » (Lot 15 non fait) ; un deck supprimé n'est pas dans la projection. `stock` : les entrées de collection (inventory, cardId, languageCode, cardSetId, quantityOwned). `excluded` : decks décochés par l'utilisateur. `only` : la clé du deck de la vue « Ce qui manque » d'un deck, sinon absent.\n\nRègles. (1) Decks retenus : non archivés, avec au moins une ligne en proxy, hors `excluded`, et seulement `only` s'il est donné ; ordre : montés (active) d'abord, puis en préparation (draft), puis nom (compareFolded), puis clé. (2) Besoin d'une carte : somme des proxyQuantity de toutes ses lignes dans les decks retenus, langues et extensions confondues. (3) Libres d'une carte dans un rangement : pour chaque entrée de la carte dans ce rangement, max(0, possédés moins les exemplaires réels (quantity moins proxyQuantity) que tous les decks de la projection qui puisent dans ce rangement jouent sur la même clé carte × langue × extension), additionnés ; les decks archivés, décochés ou sans proxy réservent aussi leurs réels. Le plancher à zéro se prend entrée par entrée, comme availableStock. (4) Couvert = min(besoin, libres de la carte dans tous les rangements) ; à commander = besoin moins couvert. Un libre ne sert qu'une fois. (5) « À prendre » (`toTake`) : le couvert, puisé dans les rangements dans l'ordre « Non rangé », puis genre (INVENTORY_KIND_ORDER), puis nom (compareFolded), puis clé ; `from` ne cite que ce qui est pris. (6) « À commander » se découpe en `pod` (une des extensions de la carte a l'abréviation POD), `notPod` (avec `sets` : les abréviations des autres extensions de la carte, tampon exclu, par date de sortie, les extensions sans date à la fin, puis abréviation, comme readCardSets) et `unknown` (carte absente du miroir, ou aucune extension POD dans le miroir des extensions). (7) Dans chaque partie, crypte d'abord, puis bibliothèque, puis carte inconnue ; puis libellé (cardLabel : « Dusk Warden (G2) », le nom seul en bibliothèque ; à défaut de carte, cardName de la ligne) par compareFolded, puis identifiant. (8) Par deck (`perDeck`, decks dans l'ordre de la règle 1) : pour chaque carte jouée en proxy, `take` = min(ses proxies, couvert restant de la carte), le couvert étant servi aux decks dans l'ordre de la règle 1 ; `order` = ses proxies moins `take`. Les sommes par deck égalent les totaux. (9) Exports : une ligne « Nx Libellé » par carte ; `search` (liste de recherche) = pod, puis notPod, puis unknown ; `pod` = pod seul ; lignes jointes par un saut de ligne, sans saut final, chaîne vide si rien. Les cartes « À prendre » n'entrent dans aucun export.",
+  "unsortedKey": "id:1",
+  "inventories": [
+    {"key": "id:1", "name": "Non rangé", "kind": "unsorted"},
+    {"key": "id:2", "name": "Classeur bleu", "kind": "binder"},
+    {"key": "id:3", "name": "Boîte rouge", "kind": "box"},
+    {"key": "id:4", "name": "Album vert", "kind": "binder"}
+  ],
+  "catalog": {
+    "cardSets": [
+      {"id": 10, "abbrev": "Jyhad", "releaseDate": "1994-08-16", "isPlaceholder": false},
+      {"id": 11, "abbrev": "KMW", "releaseDate": "2005-02-21", "isPlaceholder": false},
+      {"id": 12, "abbrev": "V5", "releaseDate": "2020-11-01", "isPlaceholder": false},
+      {"id": 41, "abbrev": "Promo", "releaseDate": null, "isPlaceholder": false},
+      {"id": 42, "abbrev": "POD", "releaseDate": null, "isPlaceholder": false},
+      {"id": 99, "abbrev": "Tampon", "releaseDate": null, "isPlaceholder": true}
+    ],
+    "cards": [
+      {"id": 1, "name": "Ashen Ledger", "category": "library", "groupCode": null, "advanced": false, "cardSetIds": [10, 42]},
+      {"id": 2, "name": "Brass Lantern", "category": "library", "groupCode": null, "advanced": false, "cardSetIds": [10, 11]},
+      {"id": 3, "name": "Cinder Oath", "category": "library", "groupCode": null, "advanced": false, "cardSetIds": [11, 12, 41]},
+      {"id": 4, "name": "Dusk Warden", "category": "crypt", "groupCode": "G2", "advanced": false, "cardSetIds": [12, 42]},
+      {"id": 5, "name": "Dusk Warden", "category": "crypt", "groupCode": "G5", "advanced": true, "cardSetIds": [12]},
+      {"id": 6, "name": "Ember Veil", "category": "library", "groupCode": null, "advanced": false, "cardSetIds": [12, 42]},
+      {"id": 7, "name": "Fallow Rite", "category": "library", "groupCode": null, "advanced": false, "cardSetIds": [99]}
+    ]
+  },
+  "cases": [
+    {
+      "description": "un deck, rien de libre : une carte en POD, une autre pas",
+      "decks": [
+        {"key": "id:10", "name": "Alpha", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 1, "languageCode": "EN", "cardSetId": 42, "quantity": 3, "proxyQuantity": 3, "cardName": "Ashen Ledger"},
+          {"cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantity": 2, "proxyQuantity": 2, "cardName": "Brass Lantern"}
+        ]}
+      ],
+      "stock": [],
+      "expected": {
+        "decks": ["id:10"],
+        "toTake": [],
+        "toOrder": {
+          "pod": [{"cardId": 1, "label": "Ashen Ledger", "quantity": 3}],
+          "notPod": [{"cardId": 2, "label": "Brass Lantern", "quantity": 2, "sets": ["Jyhad", "KMW"]}],
+          "unknown": []
+        },
+        "perDeck": [{"deck": "id:10", "cards": [{"cardId": 1, "take": 0, "order": 3}, {"cardId": 2, "take": 0, "order": 2}]}],
+        "exports": {"search": "3x Ashen Ledger\n2x Brass Lantern", "pod": "3x Ashen Ledger"}
+      }
+    },
+    {
+      "description": "impressions et langues confondues, côté deck comme côté collection",
+      "decks": [
+        {"key": "id:10", "name": "Alpha", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantity": 2, "proxyQuantity": 2, "cardName": "Brass Lantern"},
+          {"cardId": 2, "languageCode": "FR", "cardSetId": 10, "quantity": 1, "proxyQuantity": 1, "cardName": "Brass Lantern"}
+        ]}
+      ],
+      "stock": [
+        {"inventory": "id:1", "cardId": 2, "languageCode": "FR", "cardSetId": 10, "quantityOwned": 1},
+        {"inventory": "id:1", "cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantityOwned": 1}
+      ],
+      "expected": {
+        "decks": ["id:10"],
+        "toTake": [{"cardId": 2, "label": "Brass Lantern", "quantity": 2, "from": [{"inventory": "id:1", "count": 2}]}],
+        "toOrder": {
+          "pod": [],
+          "notPod": [{"cardId": 2, "label": "Brass Lantern", "quantity": 1, "sets": ["Jyhad", "KMW"]}],
+          "unknown": []
+        },
+        "perDeck": [{"deck": "id:10", "cards": [{"cardId": 2, "take": 2, "order": 1}]}],
+        "exports": {"search": "1x Brass Lantern", "pod": ""}
+      }
+    },
+    {
+      "description": "les exemplaires réels d'un deck ne sont pas libres",
+      "decks": [
+        {"key": "id:10", "name": "Alpha", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantity": 3, "proxyQuantity": 1, "cardName": "Brass Lantern"}
+        ]}
+      ],
+      "stock": [
+        {"inventory": "id:1", "cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantityOwned": 3}
+      ],
+      "expected": {
+        "decks": ["id:10"],
+        "toTake": [{"cardId": 2, "label": "Brass Lantern", "quantity": 1, "from": [{"inventory": "id:1", "count": 1}]}],
+        "toOrder": {"pod": [], "notPod": [], "unknown": []},
+        "perDeck": [{"deck": "id:10", "cards": [{"cardId": 2, "take": 1, "order": 0}]}],
+        "exports": {"search": "", "pod": ""}
+      }
+    },
+    {
+      "description": "deck archivé : ses proxies ne comptent pas, ses réels restent réservés",
+      "decks": [
+        {"key": "id:10", "name": "Alpha", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantity": 2, "proxyQuantity": 2, "cardName": "Brass Lantern"}
+        ]},
+        {"key": "id:19", "name": "Zeta", "status": "draft", "archivedAt": "2026-11-01T10:00:00Z", "lines": [
+          {"cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantity": 2, "proxyQuantity": 1, "cardName": "Brass Lantern"},
+          {"cardId": 1, "languageCode": "EN", "cardSetId": 42, "quantity": 1, "proxyQuantity": 1, "cardName": "Ashen Ledger"}
+        ]}
+      ],
+      "stock": [
+        {"inventory": "id:1", "cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantityOwned": 2}
+      ],
+      "expected": {
+        "decks": ["id:10"],
+        "toTake": [{"cardId": 2, "label": "Brass Lantern", "quantity": 1, "from": [{"inventory": "id:1", "count": 1}]}],
+        "toOrder": {
+          "pod": [],
+          "notPod": [{"cardId": 2, "label": "Brass Lantern", "quantity": 1, "sets": ["Jyhad", "KMW"]}],
+          "unknown": []
+        },
+        "perDeck": [{"deck": "id:10", "cards": [{"cardId": 2, "take": 1, "order": 1}]}],
+        "exports": {"search": "1x Brass Lantern", "pod": ""}
+      }
+    },
+    {
+      "description": "deck sans proxy : écarté de la liste, ses réels réservés",
+      "decks": [
+        {"key": "id:10", "name": "Alpha", "status": "draft", "archivedAt": null, "lines": [
+          {"cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantity": 1, "proxyQuantity": 1, "cardName": "Brass Lantern"}
+        ]},
+        {"key": "id:11", "name": "Beta", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantity": 1, "proxyQuantity": 0, "cardName": "Brass Lantern"}
+        ]}
+      ],
+      "stock": [
+        {"inventory": "id:1", "cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantityOwned": 1}
+      ],
+      "expected": {
+        "decks": ["id:10"],
+        "toTake": [],
+        "toOrder": {
+          "pod": [],
+          "notPod": [{"cardId": 2, "label": "Brass Lantern", "quantity": 1, "sets": ["Jyhad", "KMW"]}],
+          "unknown": []
+        },
+        "perDeck": [{"deck": "id:10", "cards": [{"cardId": 2, "take": 0, "order": 1}]}],
+        "exports": {"search": "1x Brass Lantern", "pod": ""}
+      }
+    },
+    {
+      "description": "un libre ne sert qu'une fois : decks montés d'abord, puis par nom",
+      "decks": [
+        {"key": "id:12", "name": "Zeta", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 1, "languageCode": "EN", "cardSetId": 42, "quantity": 2, "proxyQuantity": 2, "cardName": "Ashen Ledger"}
+        ]},
+        {"key": "id:10", "name": "Alpha", "status": "draft", "archivedAt": null, "lines": [
+          {"cardId": 1, "languageCode": "EN", "cardSetId": 42, "quantity": 2, "proxyQuantity": 2, "cardName": "Ashen Ledger"}
+        ]},
+        {"key": "id:11", "name": "Beta", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 1, "languageCode": "EN", "cardSetId": 42, "quantity": 1, "proxyQuantity": 1, "cardName": "Ashen Ledger"}
+        ]}
+      ],
+      "stock": [
+        {"inventory": "id:1", "cardId": 1, "languageCode": "EN", "cardSetId": 10, "quantityOwned": 1},
+        {"inventory": "id:2", "cardId": 1, "languageCode": "FR", "cardSetId": 10, "quantityOwned": 1}
+      ],
+      "expected": {
+        "decks": ["id:11", "id:12", "id:10"],
+        "toTake": [{"cardId": 1, "label": "Ashen Ledger", "quantity": 2, "from": [{"inventory": "id:1", "count": 1}, {"inventory": "id:2", "count": 1}]}],
+        "toOrder": {
+          "pod": [{"cardId": 1, "label": "Ashen Ledger", "quantity": 3}],
+          "notPod": [],
+          "unknown": []
+        },
+        "perDeck": [
+          {"deck": "id:11", "cards": [{"cardId": 1, "take": 1, "order": 0}]},
+          {"deck": "id:12", "cards": [{"cardId": 1, "take": 1, "order": 1}]},
+          {"deck": "id:10", "cards": [{"cardId": 1, "take": 0, "order": 2}]}
+        ],
+        "exports": {"search": "3x Ashen Ledger", "pod": "3x Ashen Ledger"}
+      }
+    },
+    {
+      "description": "vue d'un seul deck : le même calcul, ce deck seul retenu",
+      "only": "id:10",
+      "decks": [
+        {"key": "id:12", "name": "Zeta", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 1, "languageCode": "EN", "cardSetId": 42, "quantity": 2, "proxyQuantity": 2, "cardName": "Ashen Ledger"}
+        ]},
+        {"key": "id:10", "name": "Alpha", "status": "draft", "archivedAt": null, "lines": [
+          {"cardId": 1, "languageCode": "EN", "cardSetId": 42, "quantity": 2, "proxyQuantity": 2, "cardName": "Ashen Ledger"}
+        ]},
+        {"key": "id:11", "name": "Beta", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 1, "languageCode": "EN", "cardSetId": 42, "quantity": 1, "proxyQuantity": 1, "cardName": "Ashen Ledger"}
+        ]}
+      ],
+      "stock": [
+        {"inventory": "id:1", "cardId": 1, "languageCode": "EN", "cardSetId": 10, "quantityOwned": 1},
+        {"inventory": "id:2", "cardId": 1, "languageCode": "FR", "cardSetId": 10, "quantityOwned": 1}
+      ],
+      "expected": {
+        "decks": ["id:10"],
+        "toTake": [{"cardId": 1, "label": "Ashen Ledger", "quantity": 2, "from": [{"inventory": "id:1", "count": 1}, {"inventory": "id:2", "count": 1}]}],
+        "toOrder": {"pod": [], "notPod": [], "unknown": []},
+        "perDeck": [{"deck": "id:10", "cards": [{"cardId": 1, "take": 2, "order": 0}]}],
+        "exports": {"search": "", "pod": ""}
+      }
+    },
+    {
+      "description": "rangements des libres : Non rangé, puis genre, puis nom ; seul ce qui est pris est cité",
+      "decks": [
+        {"key": "id:10", "name": "Alpha", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 3, "languageCode": "EN", "cardSetId": 12, "quantity": 3, "proxyQuantity": 3, "cardName": "Cinder Oath"}
+        ]}
+      ],
+      "stock": [
+        {"inventory": "id:3", "cardId": 3, "languageCode": "EN", "cardSetId": 12, "quantityOwned": 1},
+        {"inventory": "id:2", "cardId": 3, "languageCode": "EN", "cardSetId": 12, "quantityOwned": 1},
+        {"inventory": "id:1", "cardId": 3, "languageCode": "FR", "cardSetId": 11, "quantityOwned": 1},
+        {"inventory": "id:4", "cardId": 3, "languageCode": "EN", "cardSetId": 11, "quantityOwned": 1}
+      ],
+      "expected": {
+        "decks": ["id:10"],
+        "toTake": [{"cardId": 3, "label": "Cinder Oath", "quantity": 3, "from": [{"inventory": "id:1", "count": 1}, {"inventory": "id:4", "count": 1}, {"inventory": "id:2", "count": 1}]}],
+        "toOrder": {"pod": [], "notPod": [], "unknown": []},
+        "perDeck": [{"deck": "id:10", "cards": [{"cardId": 3, "take": 3, "order": 0}]}],
+        "exports": {"search": "", "pod": ""}
+      }
+    },
+    {
+      "description": "deck décoché : ses proxies sortent du besoin",
+      "excluded": ["id:11"],
+      "decks": [
+        {"key": "id:10", "name": "Alpha", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 1, "languageCode": "EN", "cardSetId": 42, "quantity": 2, "proxyQuantity": 2, "cardName": "Ashen Ledger"}
+        ]},
+        {"key": "id:11", "name": "Beta", "status": "draft", "archivedAt": null, "lines": [
+          {"cardId": 1, "languageCode": "EN", "cardSetId": 42, "quantity": 1, "proxyQuantity": 1, "cardName": "Ashen Ledger"}
+        ]}
+      ],
+      "stock": [
+        {"inventory": "id:1", "cardId": 1, "languageCode": "EN", "cardSetId": 10, "quantityOwned": 1}
+      ],
+      "expected": {
+        "decks": ["id:10"],
+        "toTake": [{"cardId": 1, "label": "Ashen Ledger", "quantity": 1, "from": [{"inventory": "id:1", "count": 1}]}],
+        "toOrder": {
+          "pod": [{"cardId": 1, "label": "Ashen Ledger", "quantity": 1}],
+          "notPod": [],
+          "unknown": []
+        },
+        "perDeck": [{"deck": "id:10", "cards": [{"cardId": 1, "take": 1, "order": 1}]}],
+        "exports": {"search": "1x Ashen Ledger", "pod": "1x Ashen Ledger"}
+      }
+    },
+    {
+      "description": "miroir des extensions vide : statut POD inconnu",
+      "cardSets": [],
+      "decks": [
+        {"key": "id:10", "name": "Alpha", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 1, "languageCode": "EN", "cardSetId": 42, "quantity": 1, "proxyQuantity": 1, "cardName": "Ashen Ledger"},
+          {"cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantity": 1, "proxyQuantity": 1, "cardName": "Brass Lantern"}
+        ]}
+      ],
+      "stock": [],
+      "expected": {
+        "decks": ["id:10"],
+        "toTake": [],
+        "toOrder": {
+          "pod": [],
+          "notPod": [],
+          "unknown": [{"cardId": 1, "label": "Ashen Ledger", "quantity": 1}, {"cardId": 2, "label": "Brass Lantern", "quantity": 1}]
+        },
+        "perDeck": [{"deck": "id:10", "cards": [{"cardId": 1, "take": 0, "order": 1}, {"cardId": 2, "take": 0, "order": 1}]}],
+        "exports": {"search": "1x Ashen Ledger\n1x Brass Lantern", "pod": ""}
+      }
+    },
+    {
+      "description": "carte absente du miroir du catalogue : statut inconnu, nom de la ligne, après les autres",
+      "decks": [
+        {"key": "id:10", "name": "Alpha", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 8, "languageCode": "EN", "cardSetId": 42, "quantity": 2, "proxyQuantity": 2, "cardName": "Ghost Ledger"},
+          {"cardId": 4, "languageCode": "EN", "cardSetId": 42, "quantity": 1, "proxyQuantity": 1, "cardName": "Dusk Warden"}
+        ]}
+      ],
+      "stock": [],
+      "expected": {
+        "decks": ["id:10"],
+        "toTake": [],
+        "toOrder": {
+          "pod": [{"cardId": 4, "label": "Dusk Warden (G2)", "quantity": 1}],
+          "notPod": [],
+          "unknown": [{"cardId": 8, "label": "Ghost Ledger", "quantity": 2}]
+        },
+        "perDeck": [{"deck": "id:10", "cards": [{"cardId": 4, "take": 0, "order": 1}, {"cardId": 8, "take": 0, "order": 2}]}],
+        "exports": {"search": "1x Dusk Warden (G2)\n2x Ghost Ledger", "pod": "1x Dusk Warden (G2)"}
+      }
+    },
+    {
+      "description": "crypte avant bibliothèque, homonymes désignés par leur groupe",
+      "decks": [
+        {"key": "id:10", "name": "Alpha", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 6, "languageCode": "EN", "cardSetId": 12, "quantity": 1, "proxyQuantity": 1, "cardName": "Ember Veil"},
+          {"cardId": 5, "languageCode": "EN", "cardSetId": 12, "quantity": 1, "proxyQuantity": 1, "cardName": "Dusk Warden"},
+          {"cardId": 4, "languageCode": "EN", "cardSetId": 42, "quantity": 2, "proxyQuantity": 2, "cardName": "Dusk Warden"}
+        ]}
+      ],
+      "stock": [],
+      "expected": {
+        "decks": ["id:10"],
+        "toTake": [],
+        "toOrder": {
+          "pod": [{"cardId": 4, "label": "Dusk Warden (G2)", "quantity": 2}, {"cardId": 6, "label": "Ember Veil", "quantity": 1}],
+          "notPod": [{"cardId": 5, "label": "Dusk Warden (G5, Adv)", "quantity": 1, "sets": ["V5"]}],
+          "unknown": []
+        },
+        "perDeck": [{"deck": "id:10", "cards": [{"cardId": 4, "take": 0, "order": 2}, {"cardId": 5, "take": 0, "order": 1}, {"cardId": 6, "take": 0, "order": 1}]}],
+        "exports": {"search": "2x Dusk Warden (G2)\n1x Ember Veil\n1x Dusk Warden (G5, Adv)", "pod": "2x Dusk Warden (G2)\n1x Ember Veil"}
+      }
+    },
+    {
+      "description": "extensions d'une carte pas en POD : par date, sans date à la fin, tampon exclu",
+      "decks": [
+        {"key": "id:10", "name": "Alpha", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 3, "languageCode": "EN", "cardSetId": 12, "quantity": 1, "proxyQuantity": 1, "cardName": "Cinder Oath"},
+          {"cardId": 7, "languageCode": "EN", "cardSetId": 99, "quantity": 1, "proxyQuantity": 1, "cardName": "Fallow Rite"}
+        ]}
+      ],
+      "stock": [],
+      "expected": {
+        "decks": ["id:10"],
+        "toTake": [],
+        "toOrder": {
+          "pod": [],
+          "notPod": [
+            {"cardId": 3, "label": "Cinder Oath", "quantity": 1, "sets": ["KMW", "V5", "Promo"]},
+            {"cardId": 7, "label": "Fallow Rite", "quantity": 1, "sets": []}
+          ],
+          "unknown": []
+        },
+        "perDeck": [{"deck": "id:10", "cards": [{"cardId": 3, "take": 0, "order": 1}, {"cardId": 7, "take": 0, "order": 1}]}],
+        "exports": {"search": "1x Cinder Oath\n1x Fallow Rite", "pod": ""}
+      }
+    },
+    {
+      "description": "une entrée allouée au-delà du possédé (saisie en file) ne retire rien aux autres entrées",
+      "decks": [
+        {"key": "id:10", "name": "Alpha", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantity": 1, "proxyQuantity": 1, "cardName": "Brass Lantern"}
+        ]},
+        {"key": "id:11", "name": "Beta", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantity": 3, "proxyQuantity": 0, "cardName": "Brass Lantern"}
+        ]}
+      ],
+      "stock": [
+        {"inventory": "id:1", "cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantityOwned": 2},
+        {"inventory": "id:1", "cardId": 2, "languageCode": "FR", "cardSetId": 10, "quantityOwned": 1}
+      ],
+      "expected": {
+        "decks": ["id:10"],
+        "toTake": [{"cardId": 2, "label": "Brass Lantern", "quantity": 1, "from": [{"inventory": "id:1", "count": 1}]}],
+        "toOrder": {"pod": [], "notPod": [], "unknown": []},
+        "perDeck": [{"deck": "id:10", "cards": [{"cardId": 2, "take": 1, "order": 0}]}],
+        "exports": {"search": "", "pod": ""}
+      }
+    },
+    {
+      "description": "aucun deck retenu : rien à prendre, rien à commander",
+      "decks": [
+        {"key": "id:10", "name": "Alpha", "status": "active", "archivedAt": null, "lines": [
+          {"cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantity": 1, "proxyQuantity": 0, "cardName": "Brass Lantern"}
+        ]},
+        {"key": "id:19", "name": "Zeta", "status": "active", "archivedAt": "2026-11-01T10:00:00Z", "lines": [
+          {"cardId": 1, "languageCode": "EN", "cardSetId": 42, "quantity": 1, "proxyQuantity": 1, "cardName": "Ashen Ledger"}
+        ]}
+      ],
+      "stock": [
+        {"inventory": "id:1", "cardId": 2, "languageCode": "EN", "cardSetId": 11, "quantityOwned": 1}
+      ],
+      "expected": {
+        "decks": [],
+        "toTake": [],
+        "toOrder": {"pod": [], "notPod": [], "unknown": []},
+        "perDeck": [],
+        "exports": {"search": "", "pod": ""}
+      }
+    }
+  ]
+}

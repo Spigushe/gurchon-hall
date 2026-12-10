@@ -1,0 +1,181 @@
+{
+  "description": "Table de cas du statut d'un deck après « Mettre à jour depuis VDB » (Lot 17, P9, tranché le 2026-12-10 : le serveur tranche la légalité), écrite par l'architecte-contrat à l'étape A1 (docs/lots/17-manques-assemblage/plan.md). Elle porte sur ce que le client range au moment d'« Appliquer », une fois connus les choix du formulaire de service (lot Import VDB). Le client ne calcule pas la légalité : il décide seulement du patch de tête et de la présence du passage final en `active`. Le serveur ne change pas ; les tests /sync sont dans backend/tests/test_lot17_refresh_status_sync.py.\n\nEntrées. `status` : statut du deck avant la mise à jour (active ou draft). `empty` : les deux listes sont identiques (DeckRefreshPlan.empty). `proxiesBefore` : proxies du deck par carte avant la mise à jour, langues et extensions confondues (somme des proxyQuantity des lignes de la carte). `proxiesAfter` : la même somme sur la liste que la transaction laissera si toutes ses écritures passent (baisses et retraits du Lot 9, lignes écrites en proxy d'abord, puis prises et transferts choisis dans le formulaire). Une carte absente d'une table vaut 0.\n\nRègle. Une mise à jour vide n'écrit rien. Sinon, un deck monté reçoit `status: \"draft\"` dans le patch de tête (étape 1), comme avant le lot. L'import est complet quand aucune carte n'a plus de proxies après qu'avant (proxiesAfter[c] <= proxiesBefore[c] pour toute carte c) ; la comparaison se fait carte par carte, et non sur le total du deck. Si le deck était monté et l'import complet, la transaction finit par un `deck.update` `{status: \"active\"}` (étape 7, après le retrait éventuel de l'autorisation de proxy, étape 6, jamais fusionné avec lui) ; le serveur l'accepte si la liste est légale, sinon il le refuse en `conflict` et le deck reste en préparation. Un deck en préparation avant la mise à jour n'est jamais monté par elle. `expected.headStatus` : \"draft\" ou null (champ omis du patch de tête) ; `expected.finalActivation` : vrai si l'étape 7 est rangée. L'autorisation de proxy de l'étape 1 ne dépend pas de cette règle.",
+  "cases": [
+    {
+      "description": "deck en préparation : il le reste, même import complet ; ni draft en tête, ni passage final",
+      "status": "draft",
+      "empty": false,
+      "proxiesBefore": {},
+      "proxiesAfter": {},
+      "expected": {
+        "headStatus": null,
+        "finalActivation": false
+      }
+    },
+    {
+      "description": "mise à jour vide sur un deck monté : rien n'est écrit",
+      "status": "active",
+      "empty": true,
+      "proxiesBefore": {
+        "1": 2
+      },
+      "proxiesAfter": {
+        "1": 2
+      },
+      "expected": {
+        "headStatus": null,
+        "finalActivation": false
+      }
+    },
+    {
+      "description": "carte ajoutée, servie en entier par la collection : passage final en active",
+      "status": "active",
+      "empty": false,
+      "proxiesBefore": {},
+      "proxiesAfter": {},
+      "expected": {
+        "headStatus": "draft",
+        "finalActivation": true
+      }
+    },
+    {
+      "description": "carte ajoutée servie par un transfert depuis un classeur : passage final en active",
+      "status": "active",
+      "empty": false,
+      "proxiesBefore": {},
+      "proxiesAfter": {
+        "7": 0
+      },
+      "expected": {
+        "headStatus": "draft",
+        "finalActivation": true
+      }
+    },
+    {
+      "description": "carte ajoutée servie en partie : un proxy de plus, pas de passage final",
+      "status": "active",
+      "empty": false,
+      "proxiesBefore": {},
+      "proxiesAfter": {
+        "7": 1
+      },
+      "expected": {
+        "headStatus": "draft",
+        "finalActivation": false
+      }
+    },
+    {
+      "description": "formulaire laissé à zéro : tout ce qui entre en proxy, pas de passage final",
+      "status": "active",
+      "empty": false,
+      "proxiesBefore": {},
+      "proxiesAfter": {
+        "7": 2
+      },
+      "expected": {
+        "headStatus": "draft",
+        "finalActivation": false
+      }
+    },
+    {
+      "description": "baisses et retraits seuls : passage final en active",
+      "status": "active",
+      "empty": false,
+      "proxiesBefore": {
+        "3": 1
+      },
+      "proxiesAfter": {},
+      "expected": {
+        "headStatus": "draft",
+        "finalActivation": true
+      }
+    },
+    {
+      "description": "baisses et retraits seuls, bibliothèque tombée sous 60 : passage final rangé, le serveur le refusera",
+      "status": "active",
+      "empty": false,
+      "proxiesBefore": {},
+      "proxiesAfter": {},
+      "expected": {
+        "headStatus": "draft",
+        "finalActivation": true
+      }
+    },
+    {
+      "description": "deck qui jouait déjà des proxies, mise à jour qui n'en ajoute pas : passage final en active",
+      "status": "active",
+      "empty": false,
+      "proxiesBefore": {
+        "1": 2
+      },
+      "proxiesAfter": {
+        "1": 2,
+        "5": 0
+      },
+      "expected": {
+        "headStatus": "draft",
+        "finalActivation": true
+      }
+    },
+    {
+      "description": "carte refaite (plusieurs lignes) sans plus de proxies qu'avant : passage final en active",
+      "status": "active",
+      "empty": false,
+      "proxiesBefore": {
+        "4": 1
+      },
+      "proxiesAfter": {
+        "4": 1
+      },
+      "expected": {
+        "headStatus": "draft",
+        "finalActivation": true
+      }
+    },
+    {
+      "description": "carte refaite avec un proxy de plus : pas de passage final",
+      "status": "active",
+      "empty": false,
+      "proxiesBefore": {
+        "4": 1
+      },
+      "proxiesAfter": {
+        "4": 2
+      },
+      "expected": {
+        "headStatus": "draft",
+        "finalActivation": false
+      }
+    },
+    {
+      "description": "proxies déplacés d'une carte retirée vers une carte qui entre : pas de passage final",
+      "status": "active",
+      "empty": false,
+      "proxiesBefore": {
+        "1": 2
+      },
+      "proxiesAfter": {
+        "6": 2
+      },
+      "expected": {
+        "headStatus": "draft",
+        "finalActivation": false
+      }
+    },
+    {
+      "description": "baisse d'une ligne mixte qui rend d'abord le réel (lowerLine) : proxies inchangés, passage final en active",
+      "status": "active",
+      "empty": false,
+      "proxiesBefore": {
+        "2": 1
+      },
+      "proxiesAfter": {
+        "2": 1
+      },
+      "expected": {
+        "headStatus": "draft",
+        "finalActivation": true
+      }
+    }
+  ]
+}

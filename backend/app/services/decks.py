@@ -122,9 +122,7 @@ def _taken_discriminators(
     (Lot 6, D2) : un deck supprimé garde son identité d'affichage, rien ne la
     réattribue ; les decks des autres comptes n'entrent jamais dans ce calcul.
     """
-    stmt = select(Deck.discriminator).where(
-        Deck.user_id == user_id, Deck.name == name
-    )
+    stmt = select(Deck.discriminator).where(Deck.user_id == user_id, Deck.name == name)
     if excluding_id is not None:
         stmt = stmt.where(Deck.id != excluding_id)
     return set(db.scalars(stmt))
@@ -222,14 +220,12 @@ def _legality_fields(entries: Collection[tuple[Card, int]], on: date) -> dict:
     crypt = sum(n for card, n in entries if card.category is CardCategory.CRYPT)
     library = sum(n for card, n in entries if card.category is CardCategory.LIBRARY)
     cards = {card.id: card for card, _ in entries}.values()
-    numbers = sorted(
-        {
-            number
-            for card in cards
-            if card.category is CardCategory.CRYPT
-            and (number := vtes_rules.crypt_group(card.group_code)) is not None
-        }
-    )
+    numbers = sorted({
+        number
+        for card in cards
+        if card.category is CardCategory.CRYPT
+        and (number := vtes_rules.crypt_group(card.group_code)) is not None
+    })
 
     def label(card: Card) -> str:
         return vtes_rules.card_label(card.name, card.group_code, card.advanced)
@@ -327,7 +323,7 @@ def _ensure_can_activate(db: Session, user_id: int, deck: Deck) -> None:
     legality = get_legality(db, user_id, deck.id)
     if not legality.is_legal:
         raise ConflictError(
-            "Un deck illégal ne peut pas être actif : " + " ".join(legality.issues)
+            "Un deck illégal ne devrait pas être monté : " + " ".join(legality.issues)
         )
 
 
@@ -817,9 +813,7 @@ def update_card(
         acquired,
     )
 
-    _acquire(
-        db, user_id, deck.inventory_id, copy, card_id, code, card_set_id, acquired
-    )
+    _acquire(db, user_id, deck.inventory_id, copy, card_id, code, card_set_id, acquired)
     line.quantity = quantity
     line.proxy_quantity = proxy_quantity
     deck.updated_at = utcnow()

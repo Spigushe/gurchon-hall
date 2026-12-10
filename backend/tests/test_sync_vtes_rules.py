@@ -95,7 +95,7 @@ def test_the_size_boundaries_hold_through_the_queue(
     assert status_of(api, deck.id) == ("active" if legal else "draft")
     if not legal:
         assert result["error"]["code"] == "conflict"
-        assert "Un deck illégal ne peut pas être actif" in result["error"]["message"]
+        assert "Un deck illégal ne devrait pas être monté" in result["error"]["message"]
         assert "trop" in result["error"]["message"]
 
 

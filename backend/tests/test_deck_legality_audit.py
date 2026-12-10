@@ -38,9 +38,7 @@ def frozen_today(monkeypatch):
     return DAY
 
 
-def add_line(
-    api, deck_id, card_id, card_set_id, language="EN", quantity=1, proxy=0
-):
+def add_line(api, deck_id, card_id, card_set_id, language="EN", quantity=1, proxy=0):
     return api.post(
         f"/decks/{deck_id}/cartes",
         json={
@@ -390,7 +388,7 @@ def test_activation_is_refused_for_each_size_rule(
 
     assert response.status_code == 409
     detail = response.json()["detail"]
-    assert detail.startswith("Un deck illégal ne peut pas être actif")
+    assert detail.startswith("Un deck illégal ne devrait pas être monté")
     assert fragment in detail
     assert api.get(f"/decks/{deck.id}").json()["status"] == "draft"
 

@@ -51,6 +51,7 @@ ne touche pas `/sync` n'ajoute rien.
 | v1.2.2 | Retours d'usage | case `include_my_notes` dans `report` | « v1.2.2 » |
 | v2.0.0 | Lot 14 | quatre types de plus (rangements et transfert), vingt-quatre en tout ; rangement facultatif sur `stock.*` et `bundle.deposit` | « Lot 14 » |
 | v2.2.0 | Import VDB | aucune forme changée ; ordre d'écriture en six étapes de l'import, de la mise à jour depuis VDB et de « Prendre au stock » | « Lot Import VDB » |
+| v2.3.0 | Lot 17 | aucune forme changée ; une mise à jour depuis VDB complète d'un deck monté finit par un `deck.update` vers `active` (étape 7) | « Lot 9 », « Lot Import VDB » |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 
@@ -846,7 +847,12 @@ récent.
   les `deck_card.upsert` et `deck_card.delete` du plan de mise à jour, rangées
   d'un bloc, le plan recalculé sur le miroir au moment d'« Appliquer » (A3).
   Depuis le lot Import VDB (v2.2), ce qui entre peut aussi être servi par la
-  collection, dans le même ordre que l'import.
+  collection, dans le même ordre que l'import. Depuis le Lot 17 (P9), quand
+  l'import d'un deck monté est complet, la transaction finit par un passage en
+  `active` (étape 7 de la section « Lot Import VDB ») ; le serveur le refuse si
+  la liste est illégale. La condition est dans `regles-vtes.md` (« Statut après
+  une mise à jour depuis VDB ») ; les tests sont dans
+  `backend/tests/test_lot17_refresh_status_sync.py`.
 - La lecture d'un deck VDB (`GET /vdb/decks/{vdb_deck_id}`) est une route en
   ligne, hors `/sync`, comme toute lecture : elle ne crée rien.
 
@@ -1021,7 +1027,8 @@ après un transfert depuis un autre rangement. Les tests de l'étape A1 sont dan
 transaction de la file (`Outbox.enqueueAll`), dans cet ordre :
 
 1. la `deck.create` de l'import (brouillon, `proxy_allowed: true`), ou une
-   `deck.update` qui donne `proxy_allowed: true` ;
+   `deck.update` qui donne `proxy_allowed: true`, et pour une mise à jour
+   depuis VDB d'un deck monté, `status: "draft"` ;
 2. les `deck_card.delete` de la mise à jour, et ceux des lignes d'origine
    remplacées en entier par une autre impression ;
 3. les lignes écrites avec en proxy tout ce qui entre : une ligne neuve est
@@ -1031,7 +1038,19 @@ transaction de la file (`Outbox.enqueueAll`), dans cet ordre :
 5. les prises : un second `deck_card.upsert` sur la clé de l'étape 3, avec
    `proxy_quantity` baissé du nombre d'exemplaires pris ;
 6. une `deck.update` qui retire `proxy_allowed`, s'il ne reste plus aucun proxy
-   dans le deck.
+   dans le deck ;
+7. depuis le Lot 17, pour une mise à jour depuis VDB d'un deck monté dont
+   l'import est complet (aucune carte n'a plus de proxies qu'avant), une
+   `deck.update` `{status: "active"}`, en toute dernière opération.
+
+Les étapes 6 et 7 sont deux opérations distinctes. Leur ordre ne change aucun
+résultat, puisque le retrait de l'autorisation ne regarde que les proxies et le
+passage en `active` que la légalité ; 7 vient en dernier pour juger la liste
+finale. Fusionnées en un seul `deck.update`, elles seraient refusées ensemble
+dès que l'une l'est : une prise refusée laisserait le deck en préparation alors
+que sa liste est légale. Une liste illégale fait refuser l'étape 7 en
+`conflict` (« Un deck illégal ne devrait pas être monté : » et les motifs), le
+reste de la transaction étant appliqué.
 
 **La garantie.** Une écriture de l'étape 3 ne demande au stock rien de plus que
 ce que la ligne tenait déjà en réel, et la comptabilité ne laisse jamais une
