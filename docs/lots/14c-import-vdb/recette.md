@@ -1,6 +1,6 @@
 # Lot Import VDB : recette courte et mise en service (A5)
 
-> Statut : proposé le 2026-12-10, revu le même jour après P10 et les retouches du détail d'une carte ; à jouer avant la mise en production de la v2.2.0
+> Statut : close le 2026-12-10, v2.2.0 en production (PR #89, tag sur `a71a86e`) ; proposée le même jour, revue après P10, P11 et les retouches du détail d'une carte
 > Lot : Import VDB (v2.2), décidé le 2026-12-09 (V11), décalé en v2.2 (V12)
 > Voir aussi : [plan.md](plan.md) (P9, P10, P11, A5), [decisions.md](decisions.md), [../../reference/deploiement.md](../../reference/deploiement.md)
 
@@ -110,18 +110,21 @@ place de `vtes.db` (mode `0600`), relancer le service.
 
 ## Mise en service
 
-1. [ ] Commits : le lot et ses retouches sont faits (`a8c15cc` à P11 et aux
+1. [X] Commits : le lot et ses retouches sont faits (`a8c15cc` à P11 et aux
    corrections des tests) ; restent `chore(release): v2.2.0` (versions de
    `pyproject.toml`, `uv.lock`, `openapi.json`, `package.json`,
    `package-lock.json`, déjà prêtes dans la copie de travail), la recette et les
    documents de pilotage (feuille de route V13 à V16, plan). Push, PR, CI verte,
    fusion.
-2. [ ] Release `v2.2.0` sur `main` avec les notes ci-dessous, puis
+2. [X] Release `v2.2.0` sur `main` avec les notes ci-dessous, puis
    `ansible-playbook gurchon_hall.yml`.
-3. [ ] Relevés en lecture seule : `/health`, version dans l'écran Compte, popup
+3. [X] Relevés en lecture seule : `/health`, version dans l'écran Compte, popup
    des notes sur le téléphone, `scripts/sync_report.py` les jours suivants
-   (pas de hausse des refus de `deck_card.upsert`).
-4. [ ] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md`, statut du lot
+   (pas de hausse des refus de `deck_card.upsert`). Le 2026-12-10 : `/health`
+   répond `2.2.0`, déploiement validé par l'utilisateur ; `sync_report.py`
+   depuis le 2026-12-01 : 242 opérations, aucun refus, aucune saisie encore
+   faite sous la v2.2.0. À relire les jours suivants.
+4. [X] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md`, statut du lot
    dans `docs/roadmap.md` et `docs/README.md`, plan « Prendre au stock »
    (`docs/lots/a-venir/prendre-au-stock-plan.md`) marqué soldé, `decisions.md`
    du lot complété (mise en service).
@@ -141,7 +144,7 @@ l'application »).
 - **Remplacer un proxy par une carte de la collection.** Dans le détail d'une carte qui joue des proxies, les exemplaires du stock remplacent un proxy au lieu d'ajouter une carte au deck. « Ajouter à ma collection » remplace « Plus un proxy », pour une carte que vous venez d'acquérir.
 - **Possédé et proxy lisibles.** Une ligne qui mêle cartes possédées et proxies s'affiche sur deux rangées, chacune avec son propre « Retirer du deck ».
 
-Tout marche hors ligne. Si un autre appareil a pris les mêmes cartes entre-temps, la ligne reste en proxy : le deck ne perd aucune carte, et « Prendre au stock » permet de recommencer.
+Tout marche hors ligne. Si un autre appareil a pris les mêmes cartes entre-temps, la ligne reste en proxy au lieu de disparaître, que les cartes viennent de l'import, de « Prendre au stock » ou d'un simple ajout au deck : le deck ne perd aucune carte, et l'écran Synchronisation signale la prise refusée, que vous pouvez abandonner. Dans un deck qui n'autorise pas les proxies, un ajout refusé est retiré, comme avant.
 
 Aucune donnée ne change, aucune migration.
 

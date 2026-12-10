@@ -78,7 +78,7 @@ est aujourd'hui dans `reference/`.
 | 13b : Compte-rendu | v1.2.1 | [plan](lots/13b-compte-rendu/plan.md), [handoff](lots/13b-compte-rendu/handoff/COMPTE-RENDU.md), [décisions](lots/13b-compte-rendu/decisions.md) | clos le 2026-11-27 |
 | 13c : Retours d'usage | v1.2.2 | [plan](lots/13c-retours-usage/plan.md), [handoff](lots/13c-retours-usage/handoff/COMPTE-RENDU-ECRAN.md), [décisions](lots/13c-retours-usage/decisions.md) | livré le 2026-11-28 |
 | 14 : Inventaires et classeurs | v2.0.0 | [plan](lots/14-inventaires/plan.md), [recette](lots/14-inventaires/recette.md), [décisions](lots/14-inventaires/decisions.md) | livré le 2026-12-08 |
-| Import VDB | v2.2.0 | [plan](lots/14c-import-vdb/plan.md), [recette](lots/14c-import-vdb/recette.md), [décisions](lots/14c-import-vdb/decisions.md) | ouvert le 2026-12-09 |
+| Import VDB | v2.2.0 | [plan](lots/14c-import-vdb/plan.md), [recette](lots/14c-import-vdb/recette.md), [décisions](lots/14c-import-vdb/decisions.md) | livré le 2026-12-10 |
 
 Les Lots 0 à 2 n'ont pas de plan propre ; leurs décisions sont dans
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Le Lot 10 a été
@@ -92,8 +92,8 @@ corrections hors lot).
 
 | Sujet | Document | Statut |
 | --- | --- | --- |
-| Inventaires (Lots 14 à 17) | [`inventaires-plan.md`](lots/a-venir/inventaires-plan.md) | référence de conception ; Lot 14 livré ([décisions](lots/14-inventaires/decisions.md)), v2.1.0 (suppression groupée), puis lot Import VDB (v2.2) |
-| Prendre au stock (lot Import VDB, v2.2) | [`prendre-au-stock-plan.md`](lots/a-venir/prendre-au-stock-plan.md) | proposition reprise par le lot Import VDB : P5 remplacé par P1 du lot, P6 tranché par P6 du lot |
+| Inventaires (Lots 14 à 17) | [`inventaires-plan.md`](lots/a-venir/inventaires-plan.md) | référence de conception ; Lot 14 livré ([décisions](lots/14-inventaires/decisions.md)), v2.1.0 (suppression groupée), lot Import VDB livré (v2.2.0), puis Lot 17 (v2.3) |
+| Prendre au stock (lot Import VDB, v2.2) | [`prendre-au-stock-plan.md`](lots/a-venir/prendre-au-stock-plan.md) | soldé par le lot Import VDB (v2.2.0) : P5 remplacé par P1 du lot, P6 tranché par P6 du lot |
 | Synchronisation Archon | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposition, non commencé |
 
 ## Incidents

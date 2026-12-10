@@ -1,6 +1,6 @@
 # Décisions : lot Import VDB (v2.2.0)
 
-> Statut : écrit le 2026-12-09 pendant l'étape A4, avant la recette sur le staging et la mise en production
+> Statut : écrit le 2026-12-09 pendant l'étape A4, complété le 2026-12-10 (P10, P11, recette et mise en service) ; lot clos, v2.2.0 en production
 > Lot : Import VDB (v2.2), décidé le 2026-12-09 (V11 de la feuille de route), décalé de la v2.1 à la v2.2 le même jour (V12)
 > Voir aussi : [plan.md](plan.md), [../a-venir/prendre-au-stock-plan.md](../a-venir/prendre-au-stock-plan.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
@@ -104,6 +104,26 @@ régression aux deux couches, aucun `data-testid` disparu. Après lecture des
 captures, le formulaire passe en deux colonnes par une requête de conteneur à
 640 px et non plus par la largeur de l'écran : dans la feuille latérale du
 bureau, il reste empilé comme au téléphone. Les `+` désactivés gardent un cadre.
+
+## Mise en service (2026-12-10)
+
+Recette ([recette.md](recette.md)) : T1 à T4 en local, T5 à T7 sur le staging,
+avec un téléphone en HTTPS. T6 (prise refusée au rejeu) a laissé la ligne en
+proxy. Le premier passage de T7 (ajout depuis le formulaire du deck, refusé au
+rejeu) a fait perdre la ligne au deck : il a donné P11, puis il est passé une
+fois P11 déployé sur le staging. La CI de la PR a d'abord échoué deux fois : sur
+le score CRAP de `PartStepper`, puis sur les comptes d'opérations de trois
+scénarios e2e, que P11 change ; elle est passée verte sur `a8c15cc`.
+
+PR #89 fusionnée le 2026-12-10, tag `v2.2.0` sur `a71a86e`, production déployée le
+même jour par le playbook : `/health` répond `2.2.0`. Aucune révision, aucune
+version Dexie, contrat inchangé (77 opérations sur 48 chemins). Au relevé du
+même jour, le journal `/sync` de la production n'a aucun refus depuis le
+2026-12-01 et aucune saisie faite sous la v2.2.0 ; il est à relire les jours
+suivants (refus de `deck_card.upsert`). Comptes à la clôture : pytest 3488 et
+2 `xfail`, vitest 2475 sur 147 fichiers, Playwright 132, CRAP sans hausse ;
+`data-testid` sans disparition, référence
+`docs/qa-baselines/testids-lot-import-vdb-cloture.txt` (1112 identifiants).
 
 ## Limites connues
 

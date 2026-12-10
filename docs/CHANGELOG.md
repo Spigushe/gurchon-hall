@@ -9,6 +9,34 @@ production ; la release GitHub porte sa propre date de publication, parfois le
 lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
 version est dans les notes de sa release et dans le `decisions.md` du lot.
 
+## v2.2.0, 2026-12-10
+
+Lot Import VDB, PR #89, tag sur `a71a86e`. Aucune révision, contrat inchangé,
+aucun type `/sync` nouveau : seul l'ordre des écritures d'un deck change.
+
+- À l'import d'un deck VDB, un formulaire propose carte par carte les exemplaires
+  libres de la collection, rangement par rangement, dans toute langue et toute
+  extension ; rien n'est choisi d'avance. Ce qui n'est pas pris entre en proxy,
+  comme avant. Une carte prise dans un autre rangement passe dans « Non rangé »
+  (tant que le Lot 15 n'est pas fait).
+- « Mettre à jour depuis VDB » propose les mêmes exemplaires pour les cartes
+  ajoutées et les hausses, et sa liste des changements dit ce qui vient de la
+  collection.
+- « Prendre au stock » remplace les proxies d'un deck par les exemplaires libres,
+  pour le deck entier ou, depuis son détail, pour une carte seule ; l'autorisation
+  de proxy part quand il n'en reste plus.
+- Dans le détail d'une carte, un exemplaire du stock remplace un proxy au lieu
+  d'ajouter une carte, « Ajouter à ma collection » remplace « Plus un proxy », et
+  une ligne qui mêle cartes possédées et proxies s'affiche sur deux rangées.
+- Hors ligne, une carte prise à la collection s'écrit en deux temps : la ligne en
+  proxy, puis la prise. Si un autre appareil a pris les exemplaires entre-temps,
+  seule la prise est refusée et la ligne reste en proxy. Cela vaut aussi pour un
+  simple ajout au deck dans un deck qui autorise les proxies (P11, issu de la
+  recette sur le staging).
+
+Décisions : [lots/14c-import-vdb/decisions.md](lots/14c-import-vdb/decisions.md),
+recette : [lots/14c-import-vdb/recette.md](lots/14c-import-vdb/recette.md).
+
 ## v2.1.0, 2026-12-09
 
 Hors lot, PR #88 et le correctif `bae18e4`, tag sur `bae18e4`. Aucune révision,

@@ -467,8 +467,9 @@ changeant ; les lots suivants donnent des v2.x.
     sous un filtre, une recherche ou un rangement ; hors ligne, sans type
     `/sync` nouveau (`docs/lots/hors-lot/decisions.md`).
 
-18. **Lot Import VDB (v2.2)**, *décidé le 2026-12-09 (V11), décalé en v2.2
-    (V12)*, prochain lot. Nommé
+18. **Lot Import VDB (v2.2.0)**, *décidé le 2026-12-09 (V11), décalé en v2.2
+    (V12), livré, en production depuis le 2026-12-10*. Branche
+    `lot-import-vdb`, fusionnée par la PR #89 ; tag `v2.2.0` sur `a71a86e`. Nommé
     et non numéroté, comme Chercher, pour que le Lot 15 garde l'issue #49. Il
     reprend la partie « import » de l'ancien Lot 15. À l'import d'un deck VDB, un
     formulaire propose, carte par carte, les exemplaires libres de la collection
@@ -489,7 +490,7 @@ changeant ; les lots suivants donnent des v2.x.
     tout ajout de cartes possédées pris au stock dans un deck qui autorise les
     proxies (P11, issu de la recette sur le staging). Plan, recette et
     décisions : `docs/lots/14c-import-vdb/`.
-19. **Lot 17 : Manques et assemblage (v2.3, V12).** Liste des manques (ce que mes decks jouent
+19. **Lot 17 : Manques et assemblage (v2.3, V12)**, prochain lot. Liste des manques (ce que mes decks jouent
     en proxy, moins ce qui dort dans mes inventaires), exportable pour une commande
     en impression à la demande ; checklist d'assemblage imprimable, une case par
     exemplaire, qui dit dans quel inventaire prendre chaque carte. Lectures

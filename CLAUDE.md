@@ -4,12 +4,13 @@
 > modèle de données, le contrat d'API, les agents et les skills. À lire avant
 > toute intervention.
 
-**État actuel** : v2.1.0 en production depuis le 2026-12-09 (hors lot : suppression
-groupée dans la Collection, PR #88, tag sur `bae18e4`), après la v2.0.1 du même jour
-(popup « nouvelle version », nom complet de l'application, « Accueil » ; tag sur
-`1ec0318`) et la v2.0.0 du 2026-12-08 (Lot 14, inventaires et classeurs, PR #82, tag
-sur `fad8743`). Le prochain lot est le lot Import VDB
-(v2.2, [`docs/roadmap.md`](docs/roadmap.md)). Le modèle compte 33 tables et vingt révisions Alembic, toutes
+**État actuel** : v2.2.0 en production depuis le 2026-12-10 (lot Import VDB : la
+collection sert les cartes d'un deck à l'import, à la mise à jour depuis VDB et par
+« Prendre au stock », PR #89, tag sur `a71a86e`), après la v2.1.0 du 2026-12-09
+(hors lot : suppression groupée dans la Collection, PR #88, tag sur `bae18e4`) et la
+v2.0.0 du 2026-12-08 (Lot 14, inventaires et classeurs, PR #82, tag sur `fad8743`).
+Le prochain lot est le Lot 17, manques et assemblage
+(v2.3, [`docs/roadmap.md`](docs/roadmap.md)). Le modèle compte 33 tables et vingt révisions Alembic, toutes
 appliquées en production ; le contrat, 77 opérations sur 48 chemins.
 
 Où lire le reste : [`docs/README.md`](docs/README.md) indexe toute la
@@ -23,7 +24,7 @@ Commandes réelles : un seul script par plateforme, `scripts/run.ps1 <install|te
 (équivalent `scripts/run.sh`) ; `preview` refait le build puis lance le back et
 `vite preview` (port 4173, service worker compris), avec le CORS et le cookie réglés
 pour un téléphone sur le réseau local, comme `dev`. Back (depuis `backend/`, via uv) : `uv sync --extra dev`,
-`uv run pytest` (3470 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
+`uv run pytest` (3488 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
 `uv run ruff check .`, `uv run alembic upgrade head`,
 `uv run python scripts/import_catalog.py` (importe ou met à jour le catalogue krcg et
 les exigences de `vteslibmeta.csv` ;
@@ -41,17 +42,17 @@ le back lit ce dossier au lieu de joindre vdb.im, ce que font les e2e),
 (Lot 12 : refus `/sync` comptés par motif, par type et par jour, base ouverte en
 lecture seule, sur le VPS ou sur une copie).
 Front (depuis `frontend/`) : `npm run lint`, `npm run typecheck:tests` (contrôle de
-types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 2363 tests sur 141 fichiers, à lancer depuis PowerShell en
+types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 2475 tests sur 147 fichiers, à lancer depuis PowerShell en
 `C:\…` et non depuis Git Bash en `/c/…`, où chaque fichier échoue),
-`npm run test:e2e` (Playwright, 122 tests sur quatre projets : à 390 × 844, 9 dans
-`chromium` et 62 contre un vrai back sur base éphémère (projet `real-backend`, cf.
-`frontend/tests/e2e-real/`) ; à 1440 × 900, 4 dans `desktop` et 47 dans
+`npm run test:e2e` (Playwright, 132 tests sur quatre projets : à 390 × 844, 9 dans
+`chromium` et 67 contre un vrai back sur base éphémère (projet `real-backend`, cf.
+`frontend/tests/e2e-real/`) ; à 1440 × 900, 4 dans `desktop` et 52 dans
 `desktop-real-backend` ; si un back de développement tourne et que
 `frontend/.env.local` pointe dessus, comme après `run.ps1 preview`, deux tests du
 projet `desktop` tombent sur « Reconnexion nécessaire » sans que ce soit un défaut ; il reconstruit `dist/` et `dist-real/` avant de lancer
 Playwright, alors qu'un `npx playwright test` seul tourne sur le dernier build, périmé
 si le code a changé depuis),
-`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-lot14-cloture.txt`
+`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-lot-import-vdb-cloture.txt`
 (recensement des `data-testid`, échoue si un identifiant a disparu),
 `npx tsc --noEmit -p tsconfig.app.json` (le `tsconfig.json` racine ne liste aucun
 fichier : un `tsc --noEmit` sans `-p` ne vérifie rien),
@@ -400,22 +401,21 @@ decks, Lot 11 (v1.0.0), Lot 12 (v1.1.0), correction de connexion (v1.1.1), Lot 1
 (v1.2.0), Compte-rendu et issue #71 (v1.2.1), retours d'usage (v1.2.2), Lot 14,
 inventaires et classeurs (v2.0.0, première conversion de données de production),
 popup de mise à jour et nom complet de l'application (v2.0.1), suppression groupée
-dans la Collection (v2.1.0). Le Lot 10 a été retiré le 2026-11-17. À venir, dans cet
-ordre (V12 puis V15 décalent chacun d'une mineure l'ordre de V11) :
+dans la Collection (v2.1.0), lot Import VDB (v2.2.0 : prise de cartes de la
+collection à l'import et à la mise à jour depuis VDB, « Prendre au stock » pour le
+deck ou une carte, la ligne en proxy d'abord pour tout ajout pris au stock). Le
+Lot 10 a été retiré le 2026-11-17. À venir, dans cet ordre (V12 puis V15 décalent
+chacun d'une mineure l'ordre de V11) :
 
-1. lot Import VDB (v2.2) : prise de cartes de la collection à l'import d'un deck,
-   formulaire des changements à la mise à jour depuis VDB, « Prendre au stock »,
-   pour le deck entier ou une seule carte (P10, V13), et la ligne en proxy
-   d'abord pour tout ajout pris au stock (P11) ;
-2. Lot 17, manques et assemblage, et renommage des statuts de deck (v2.3) ;
-3. relecture de la branche de refonte d'apparence (V16), qui touche aussi
+1. Lot 17, manques et assemblage, et renommage des statuts de deck (v2.3) ;
+2. relecture de la branche de refonte d'apparence (V16), qui touche aussi
    l'affichage des lignes en proxy, puis changer l'extension et la langue d'une
    ligne en proxy (v2.4, V15) ;
-4. Lot 15, decks par inventaire (issue #49), et suggestions de decklists (v2.5,
+3. Lot 15, decks par inventaire (issue #49), et suggestions de decklists (v2.5,
    à raffiner) ;
-5. Lot 14b, prêts (v2.6), dernière version de la v2 sauf autres livraisons sur
+4. Lot 14b, prêts (v2.6), dernière version de la v2 sauf autres livraisons sur
    la collection ;
-6. puis : synchronisation Archon (conditionnelle) ; en v3 ou après, les
+5. puis : synchronisation Archon (conditionnelle) ; en v3 ou après, les
    commentaires (V14).
 
 Le Lot 16 (import d'une collection VDB) est reporté sans date : VDB n'exporte une

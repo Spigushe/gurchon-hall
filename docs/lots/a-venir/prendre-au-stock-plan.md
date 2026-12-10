@@ -1,6 +1,6 @@
 # Prendre au stock : remplacer les proxies d'un deck par ses propres cartes
 
-> Statut : proposition, tranchée le 2026-11-23 sauf P6, rattachée au Lot 15, puis au lot Import VDB (v2.1) le 2026-12-09, décalé en v2.2 le même jour (V12)
+> Statut : soldé le 2026-12-10 par le lot Import VDB (v2.2.0) ; proposition tranchée le 2026-11-23 sauf P6, rattachée au Lot 15, puis au lot Import VDB (v2.1) le 2026-12-09, décalé en v2.2 le même jour (V12)
 > Lot : Import VDB (v2.2), d'abord 15, Decks par inventaire
 > Voir aussi : [inventaires-plan.md](inventaires-plan.md)
 
