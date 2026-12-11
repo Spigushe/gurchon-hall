@@ -9,7 +9,7 @@ import { renderApp } from "./harness";
 async function openChecklist(notes: string | null) {
   const app = await renderApp({ online: false, catalog: true, hash: "#/decks" });
   const { key } = await app.runtime.actions.importDeck({
-    deck: { name: "Brujah", status: "active", proxyAllowed: true, ...(notes === null ? {} : { notes }) },
+    deck: { name: "Brujah", proxyAllowed: true, ...(notes === null ? {} : { notes }) },
     lines: [{ cardId: 2, languageCode: "EN", cardSetId: 9, quantity: 2, proxyQuantity: 0 }],
   });
   act(() => {

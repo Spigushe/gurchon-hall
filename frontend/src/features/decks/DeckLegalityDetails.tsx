@@ -1,5 +1,23 @@
-import type { LocalDeck } from "../../offline/vtes";
+import type { LocalDeck, LocalDeckCard } from "../../offline/vtes";
 import type { LegalityOutcome } from "./useDeckLegality";
+
+/**
+ * Pourquoi le deck a le statut que le serveur lui donne (Lot 17, P11) : « Complet »
+ * s'il est légal et sans proxy, « En préparation » sinon. Le statut vient du
+ * serveur (`deck.status`), le verdict et les lignes de l'écran en donnent la raison.
+ */
+function statusExplanation(deck: Pick<LocalDeck, "status">, isLegal: boolean, proxyCount: number): string {
+  if (deck.status === "active") return "Complet : le deck est légal et sans proxy.";
+  const reasons = [
+    ...(isLegal ? [] : ["n'est pas légal"]),
+    ...(proxyCount > 0 ? [`joue ${proxyCount} ${proxyCount > 1 ? "proxies" : "proxy"}`] : []),
+  ];
+  if (reasons.length === 0) return "En préparation : le statut sera mis à jour à la prochaine synchronisation.";
+  return `En préparation : le deck ${reasons.join(" et ")}.`;
+}
+
+const proxyCountOf = (lines: readonly LocalDeckCard[] | undefined): number =>
+  (lines ?? []).reduce((sum, line) => sum + line.proxyQuantity, 0);
 
 /**
  * Détail du verdict de légalité (Lot 5c étape 1), dans l'infobulle (bureau)
@@ -12,19 +30,22 @@ import type { LegalityOutcome } from "./useDeckLegality";
  * serveur, relancée quand le deck change (`deckLegalityVersion`).
  *
  * Il montre, avec des `data-testid` : motifs en clair (`legality-issues`), noms des cartes bannies
- * et pas encore légales, alerte d'un deck actif devenu illégal
- * (`legality-active-illegal`), note brouillon, avertissement de version
+ * et pas encore légales, explication du statut calculé (`deck-status-explain`),
+ * avertissement de version
  * (`legality-stale`), états indisponible (`legality-unavailable`) et erreur
- * (`legality-error`). Les effectifs sont dans le titre de l'infobulle.
+ * (`legality-error`). `lines` : les lignes du deck, d'où se compte le nombre de
+ * proxies. Les effectifs sont dans le titre de l'infobulle.
  */
 export function DeckLegalityDetails({
   deck,
   online,
   outcome,
+  lines,
 }: {
   deck: LocalDeck;
   online: boolean;
   outcome: LegalityOutcome | null;
+  lines?: readonly LocalDeckCard[];
 }) {
   let body = null;
   if (deck.id === null) {
@@ -37,8 +58,7 @@ export function DeckLegalityDetails({
     body = (
       <p className="hint" data-testid="legality-unavailable">
         Légalité indisponible hors ligne : elle sera consultable au retour du réseau.
-        {deck.status === "active" &&
-          " Un deck monté peut devenir illégal (bannissement, sortie de légalité) : vérifiez-le dès que vous êtes en ligne."}
+        {" Le statut affiché est le dernier connu du serveur : il peut changer au retour du réseau."}
       </p>
     );
   } else if (outcome?.kind === "error") {
@@ -51,16 +71,9 @@ export function DeckLegalityDetails({
     const legality = outcome.legality;
     body = (
       <>
-        {deck.status === "active" && !legality.is_legal && (
-          <p className="error-text" role="alert" data-testid="legality-active-illegal">
-            Ce deck est monté mais n'est plus légal. Corrigez-le ou repassez-le en préparation.
-          </p>
-        )}
-        {deck.status === "draft" && !legality.is_legal && (
-          <p className="hint" data-testid="legality-draft-note">
-            Un deck en préparation n'a pas à être légal : seul le passage à « monté » l'exige.
-          </p>
-        )}
+        <p className="hint" data-testid="deck-status-explain">
+          {statusExplanation(deck, legality.is_legal, proxyCountOf(lines))}
+        </p>
         {legality.banned_cards.length > 0 && (
           <p className="hint" data-testid="legality-banned-names">
             Cartes bannies : {legality.banned_cards.map((card) => card.name).join(", ")}

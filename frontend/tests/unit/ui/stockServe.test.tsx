@@ -198,7 +198,7 @@ describe("import : le formulaire de service", () => {
 async function deckWithProxies(options: { lines?: DeckCardInput[]; archived?: boolean; proxyAllowed?: boolean } = {}) {
   const app = await renderApp({ server: serveServer(), catalog: true, online: false });
   const { key } = await app.runtime.actions.importDeck({
-    deck: { name: "Brujah", status: "draft", proxyAllowed: options.proxyAllowed ?? true },
+    deck: { name: "Brujah", proxyAllowed: options.proxyAllowed ?? true },
     lines: options.lines ?? [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 3, proxyQuantity: 3 }],
   });
   if (options.archived) await app.runtime.actions.archiveDeck(key, true);
@@ -291,7 +291,7 @@ describe("mise à jour depuis VDB : le formulaire sert ce qui entre", () => {
     const app = await renderApp({ server: serveServer(), catalog: true, online: false });
     await app.runtime.actions.saveStock({ cardId: 20, languageCode: "EN", cardSetId: 31, quantityOwned: 1 });
     const { key } = await app.runtime.actions.importDeck({
-      deck: { name: "Brujah", status: "draft", proxyAllowed: true, vdbDeckId: VDB_ID },
+      deck: { name: "Brujah", proxyAllowed: true, vdbDeckId: VDB_ID },
       lines: [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 2 }],
     });
     app.ui.vdbDecks.set(VDB_ID, {

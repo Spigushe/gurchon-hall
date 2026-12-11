@@ -45,7 +45,7 @@ describe("libellés du formulaire de service", () => {
     );
     expect(importEffectText(plan, { taken: 0, dropsProxyAllowed: false })).toContain("sans rien prendre");
     expect(importEffectText(plan, { taken: 2, dropsProxyAllowed: false })).toBe(
-      "3 cartes : 2 prises à la collection, 1 en proxy. Le deck autorisera les proxies. Il est créé en préparation.",
+      "3 cartes : 2 prises à la collection, 1 en proxy. Le deck autorisera les proxies. Le deck sera complet si sa liste est légale et sans proxy.",
     );
     expect(importEffectText(plan, { taken: 3, dropsProxyAllowed: true })).toContain("n'autorisera pas les proxies");
     expect(importEffectText({ summary: { ...plan.summary, proxies: 0 } })).toBe("Aucune carte reconnue : rien à importer.");

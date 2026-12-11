@@ -46,13 +46,13 @@ import { DeckImportSheet } from "./vdb/DeckImportSheet";
 
 /**
  * Onglets de la liste : un état d'archivage (comme `GET /decks?state=`), et un
- * statut pour Montés et En préparation (codes `active` et `draft`, Lot 17, P7).
- * « Joués » réunit les decks non archivés, montés comme en préparation :
+ * statut pour Complets et En préparation (codes `active` et `draft`, Lot 17, P7).
+ * « Joués » réunit les decks non archivés, complets comme en préparation :
  * c'était l'onglet « En cours ».
  */
 const FILTERS: Array<{ value: DecksFilter; label: string; state: DeckListState; status?: DeckStatus }> = [
   { value: "played", label: "Joués", state: "active" },
-  { value: "active", label: "Montés", state: "active", status: "active" },
+  { value: "active", label: "Complets", state: "active", status: "active" },
   { value: "draft", label: "En préparation", state: "active", status: "draft" },
   { value: "archived", label: "Archivés", state: "archived" },
   { value: "all", label: "Tous", state: "all" },

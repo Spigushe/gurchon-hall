@@ -99,7 +99,7 @@ describe("Dupliquer une liste partagée", () => {
     const operations = await writtenOperations(runtime, server);
     expect(operations[0]).toMatchObject({
       type: "deck.create",
-      data: { name: "Ma copie", archetype: "bleed", status: "draft", proxy_allowed: true },
+      data: { name: "Ma copie", archetype: "bleed", proxy_allowed: true },
     });
     expect(operations[0]).not.toHaveProperty("data.vdb_deck_id");
     const lines = operations.slice(1);

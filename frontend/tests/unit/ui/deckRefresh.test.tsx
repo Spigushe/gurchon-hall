@@ -89,7 +89,7 @@ async function linkedDeck(
   const app = await renderApp({ server: refreshServer(), catalog: true, online: false, hash: options.hash });
   await app.runtime.actions.saveStock({ cardId: 10, languageCode: "EN", cardSetId: 9, quantityOwned: 1 });
   const { key } = await app.runtime.actions.importDeck({
-    deck: { name: "Brujah", status: "active", proxyAllowed: true, vdbDeckId: VDB_ID, ...options.deck },
+    deck: { name: "Brujah", proxyAllowed: true, vdbDeckId: VDB_ID, ...options.deck },
     lines: options.lines ?? LINES,
   });
   if (options.archived) await app.runtime.actions.archiveDeck(key, true);
@@ -132,7 +132,7 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
       "Retirée Pursuit — 1 exemplaire retiré",
     ]);
     expect(within(sheet).getByTestId("deck-refresh-effect")).toHaveTextContent(
-      "5 cartes changent, 1 inchangée. Le deck repasse en préparation ; il redevient monté si tout ce qui entre est pris à la collection, sans nouveau proxy, et que sa liste est légale. Nom, notes, archétype et versions jouées ne changent pas.",
+      "5 cartes changent, 1 inchangée. Le deck sera complet si sa liste est légale et sans proxy. Nom, notes, archétype et versions jouées ne changent pas.",
     );
     expect(within(sheet).getByTestId("deck-import-report-summary")).toHaveTextContent("1 ligne non reconnue");
 
@@ -154,8 +154,9 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
     ]);
     // Le runtime joint l'autorisation de proxy dès qu'un proxy est écrit (miroir peut-être en retard).
     expect(ops[0]).toEqual(
-      expect.objectContaining({ type: "deck.update", data: { status: "draft", proxy_allowed: true } }),
+      expect.objectContaining({ type: "deck.update", data: { proxy_allowed: true } }),
     );
+    expect(ops.some((op) => "data" in op && "status" in (op.data as object))).toBe(false);
     const upserts = ops.filter((op) => op.type === "deck_card.upsert").map((op) => op.data);
     expect(upserts).toEqual(
       expect.arrayContaining([
@@ -168,9 +169,9 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
     await waitFor(() => expect(screen.getByTestId("deck-status")).toHaveAttribute("data-status", "draft"));
   });
 
-  it("P9 : un deck monté dont l'import est complet finit par un passage en monté, séparé, en dernière opération", async () => {
+  it("P11 : une mise à jour qui n'écrit aucun proxy ne pose aucun statut", async () => {
     const app = await linkedDeck();
-    // Pursuit retiré : rien n'entre, aucune carte n'a plus de proxies qu'avant.
+    // Pursuit retiré : rien n'entre, aucun proxy n'est écrit.
     app.ui.vdbDecks.set(VDB_ID, vdbBody(SAME_CARDS.filter((card) => card.vekn_id !== 100023)));
     await openDeck(app.key);
     fireEvent.click(screen.getByTestId("deck-vdb-refresh"));
@@ -182,15 +183,10 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
     await waitFor(() => expect(screen.queryByTestId("deck-refresh-sheet")).not.toBeInTheDocument());
 
     const ops = await operations(app);
-    expect(ops.map((op) => [op.type, "data" in op ? (op.data as Record<string, unknown>).status : undefined])).toEqual([
-      ["deck.update", "draft"],
-      ["deck_card.delete", undefined],
-      ["deck.update", "active"],
-    ]);
-    await waitFor(() => expect(screen.getByTestId("deck-status")).toHaveAttribute("data-status", "active"));
+    expect(ops.map((op) => op.type)).toEqual(["deck_card.delete"]);
   });
 
-  it("P9 : un deck monté qui reçoit un proxy de plus reste en préparation, sans passage final", async () => {
+  it("P11 : un proxy de plus ne pose aucun statut, le serveur le calcule", async () => {
     const app = await linkedDeck();
     app.ui.vdbDecks.set(VDB_ID, vdbBody([...SAME_CARDS, { vekn_id: 200011, quantity: 1 }]));
     await openDeck(app.key);
@@ -203,8 +199,8 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
     await waitFor(() => expect(screen.queryByTestId("deck-refresh-sheet")).not.toBeInTheDocument());
 
     const ops = await operations(app);
-    expect(ops[0]).toMatchObject({ type: "deck.update", data: { status: "draft" } });
-    expect(ops.filter((op) => op.type === "deck.update" && (op.data as { status?: string }).status === "active")).toEqual([]);
+    expect(ops[0]).toMatchObject({ type: "deck.update", data: { proxy_allowed: true } });
+    expect(ops.some((op) => "data" in op && "status" in (op.data as object))).toBe(false);
     await waitFor(() => expect(screen.getByTestId("deck-status")).toHaveAttribute("data-status", "draft"));
   });
 
@@ -282,7 +278,7 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
     fireEvent.click(screen.getByTestId("deck-refresh-apply"));
     await waitFor(() => expect(screen.queryByTestId("deck-refresh-sheet")).not.toBeInTheDocument());
     const [update] = await operations(app);
-    expect(update).toMatchObject({ type: "deck.update", data: { status: "draft", proxy_allowed: true } });
+    expect(update).toMatchObject({ type: "deck.update", data: { proxy_allowed: true } });
   });
 });
 
@@ -305,7 +301,7 @@ describe("mise à jour depuis la feuille d'import (P8)", () => {
     fireEvent.click(within(sheet).getByTestId("deck-refresh-apply"));
     await waitFor(() => expect(screen.getByTestId("deck-page")).toHaveAttribute("data-deck-key", app.key));
     expect(screen.queryByTestId("deck-import-sheet")).not.toBeInTheDocument();
-    expect((await operations(app))[0]).toMatchObject({ type: "deck.update", data: { status: "draft" } });
+    expect((await operations(app))[0]).toMatchObject({ type: "deck.update", data: { proxy_allowed: true } });
   });
 
   it("le deck VDB déjà lu n'est pas relu", async () => {

@@ -18,7 +18,7 @@ async function setup(withBinder: boolean) {
   await actions.saveStock({ cardId: 1, languageCode: "EN", cardSetId: 9, quantityOwned: 1 });
   if (withBinder) await actions.saveStock({ cardId: 1, languageCode: "EN", cardSetId: 9, quantityOwned: 2, inventory: binder.key });
   const { key } = await actions.importDeck({
-    deck: { name: "Brujah", status: "active", proxyAllowed: true },
+    deck: { name: "Brujah", proxyAllowed: true },
     lines: [
       { cardId: 1, languageCode: "EN", cardSetId: 9, quantity: 4, proxyQuantity: 4 },
       { cardId: 2, languageCode: "EN", cardSetId: 9, quantity: 2, proxyQuantity: 0 },

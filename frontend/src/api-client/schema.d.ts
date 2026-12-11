@@ -451,13 +451,13 @@ export interface paths {
         };
         /**
          * Liste les decks
-         * @description `state` choisit les decks listés : `active` (défaut, les non archivés), `archived` ou `all` (archivés compris). Les decks supprimés n'apparaissent jamais, quel que soit `state` ; `status` (draft, active) et `q` (sous-chaîne du nom, sans tenir compte de la casse ni des accents) filtrent en plus. Tri par nom puis discriminant.
+         * @description `state` choisit les decks listés : `active` (défaut, les non archivés), `archived` ou `all` (archivés compris). Les decks supprimés n'apparaissent jamais, quel que soit `state` ; `status` (draft, active, sur le statut calculé à la lecture, Lot 17) et `q` (sous-chaîne du nom, sans tenir compte de la casse ni des accents) filtrent en plus. Tri par nom puis discriminant.
          */
         get: operations["listDecks"];
         put?: never;
         /**
          * Crée un deck
-         * @description Le serveur tire un discriminant de quatre chiffres (« Malkavien 2022#8561 ») : deux decks peuvent porter le même nom, il n'y a jamais de 409 pour un nom déjà pris. Un deck neuf est vide : le créer directement `active` est refusé (409) ; le créer en `draft`, le composer, puis l'activer. 409 aussi si aucun discriminant libre ne peut être attribué au nom (espace saturé, ou écritures concurrentes répétées).
+         * @description Le serveur tire un discriminant de quatre chiffres (« Malkavien 2022#8561 ») : deux decks peuvent porter le même nom, il n'y a jamais de 409 pour un nom déjà pris. Le statut ne se choisit pas : il se calcule à la lecture (Lot 17), et `status`, déprécié, est sans effet ; un deck neuf, vide, est donc `draft`. 409 si aucun discriminant libre ne peut être attribué au nom (espace saturé, ou écritures concurrentes répétées).
          */
         post: operations["createDeck"];
         delete?: never;
@@ -489,7 +489,7 @@ export interface paths {
         head?: never;
         /**
          * Modifie un deck
-         * @description `archived: true` archive le deck (`archived_at` posé s'il ne l'est pas : rejouer la requête garde la date d'origine) ; `archived: false` le sort de l'archive. Un deck archivé n'est modifiable que pour être désarchivé : tout autre champ est refusé (409) sauf si la requête contient `archived: false` (le désarchivage précède alors les autres modifications) ; `{"archived": true}` seul reste un 200 sans effet. Passer un deck à `active` exige qu'il soit légal (cf. `/decks/{id}/legalite`) ; sinon 409. Renommer conserve le discriminant, sauf si le couple (nom, discriminant) est déjà pris : un autre est alors tiré. Un deck supprimé n'est plus modifiable (409).
+         * @description `archived: true` archive le deck (`archived_at` posé s'il ne l'est pas : rejouer la requête garde la date d'origine) ; `archived: false` le sort de l'archive. Un deck archivé n'est modifiable que pour être désarchivé : tout autre champ est refusé (409) sauf si la requête contient `archived: false` (le désarchivage précède alors les autres modifications) ; `{"archived": true}` seul reste un 200 sans effet. `status`, déprécié, est accepté et sans effet : le statut se calcule à la lecture (Lot 17). Renommer conserve le discriminant, sauf si le couple (nom, discriminant) est déjà pris : un autre est alors tiré. Un deck supprimé n'est plus modifiable (409).
          */
         patch: operations["updateDeck"];
         trace?: never;
@@ -1980,7 +1980,11 @@ export interface components {
             name: string;
             /** Created On */
             created_on?: string | null;
-            /** @default draft */
+            /**
+             * @deprecated
+             * @description Déprécié depuis la v2.3 (Lot 17, P11) : accepté et sans effet, le statut étant calculé par le serveur. Gardé pour que les opérations écrites avant la v2.3 et encore en file se rejouent sans refus ni changement d'empreinte. Ne plus l'envoyer.
+             * @default draft
+             */
             status?: components["schemas"]["DeckStatus"];
             /** @description Un des six archétypes (Lot 8) : `bleed`, `vote`, `wall`, `toolbox`, `rush`, `combo`, ou rien. Les libellés affichés (Bleed, Vote…) vivent côté client. */
             archetype?: components["schemas"]["DeckArchetype"] | null;
@@ -2075,6 +2079,7 @@ export interface components {
             discriminator: string;
             /** Created On */
             created_on: string | null;
+            /** @description Calculé par le serveur à chaque lecture (Lot 17, P11) : `active` (complet) si le deck est légal au jour UTC (cf. `/decks/{id}/legalite`) et qu'aucune ligne ne porte de proxy, `draft` (en préparation) sinon. Un deck archivé ou supprimé suit la même règle, sur sa liste vivante ou figée. */
             status: components["schemas"]["DeckStatus"];
             /** @description Un des six archétypes (Lot 8) : `bleed`, `vote`, `wall`, `toolbox`, `rush`, `combo`, ou rien. Les libellés affichés (Bleed, Vote…) vivent côté client. */
             archetype: components["schemas"]["DeckArchetype"] | null;
@@ -2210,6 +2215,7 @@ export interface components {
             discriminator: string;
             /** Created On */
             created_on: string | null;
+            /** @description Calculé par le serveur à chaque lecture (Lot 17, P11) : `active` (complet) si le deck est légal au jour UTC (cf. `/decks/{id}/legalite`) et qu'aucune ligne ne porte de proxy, `draft` (en préparation) sinon. Un deck archivé ou supprimé suit la même règle, sur sa liste vivante ou figée. */
             status: components["schemas"]["DeckStatus"];
             /** @description Un des six archétypes (Lot 8) : `bleed`, `vote`, `wall`, `toolbox`, `rush`, `combo`, ou rien. Les libellés affichés (Bleed, Vote…) vivent côté client. */
             archetype: components["schemas"]["DeckArchetype"] | null;
@@ -2346,12 +2352,13 @@ export interface components {
         };
         /**
          * DeckStatus
-         * @description Avancement d'un deck côté joueur : brouillon ou jouable.
+         * @description Statut d'un deck, calculé par le serveur à chaque lecture (Lot 17, P11).
          *
-         *     Volontairement réduit à deux valeurs. « Rangé » et « supprimé » ne sont pas
-         *     des statuts mais des dates (`deck.archived_at`, `deck.deleted_at`) : un deck
-         *     archivé garde le statut qu'il avait, et le désarchiver ne demande donc pas
-         *     de deviner lequel.
+         *     `active` (« Complet ») : le deck est légal au jour UTC et ne joue aucun
+         *     proxy ; `draft` (« En préparation ») : tout autre deck. Le statut ne se
+         *     saisit pas : il se déduit de la liste, et un bannissement ou une entrée en
+         *     légalité le change le jour dit, sans écriture. « Rangé » et « supprimé » ne
+         *     sont pas des statuts mais des dates (`deck.archived_at`, `deck.deleted_at`).
          * @enum {string}
          */
         DeckStatus: "draft" | "active";
@@ -2359,18 +2366,22 @@ export interface components {
          * DeckUpdate
          * @description Modification partielle d'un deck.
          *
-         *     `name`, `status`, `proxy_allowed` et `archived` sont facultatifs mais non
-         *     nullables ;
+         *     `name`, `proxy_allowed` et `archived` sont facultatifs mais non nullables ;
          *     `created_on`, `archetype` et `notes` acceptent `null` pour effacer la
-         *     valeur. Le discriminant ne se modifie pas : renommer un deck ne change pas
-         *     son identité (le serveur n'en retire un autre que si le nouveau couple est
-         *     déjà pris).
+         *     valeur. `status` est déprécié depuis la v2.3 : accepté, sans effet, le
+         *     statut étant calculé par le serveur (Lot 17, P11). Le discriminant ne se
+         *     modifie pas : renommer un deck ne change pas son identité (le serveur n'en
+         *     retire un autre que si le nouveau couple est déjà pris).
          */
         DeckUpdate: {
             /** Name */
             name?: string;
             /** Created On */
             created_on?: string | null;
+            /**
+             * @deprecated
+             * @description Déprécié depuis la v2.3 (Lot 17, P11) : accepté et sans effet, le statut étant calculé par le serveur. Gardé pour que les opérations écrites avant la v2.3 et encore en file se rejouent sans refus ni changement d'empreinte. Ne plus l'envoyer.
+             */
             status?: components["schemas"]["DeckStatus"];
             /** @description Un des six archétypes (Lot 8) : `bleed`, `vote`, `wall`, `toolbox`, `rush`, `combo`, ou rien. Les libellés affichés (Bleed, Vote…) vivent côté client. */
             archetype?: components["schemas"]["DeckArchetype"] | null;
@@ -2392,9 +2403,11 @@ export interface components {
          * @description Modifie un deck — y compris pour l'archiver ou le désarchiver.
          *
          *     `data` suit la sémantique de `PATCH /decks/{id}` : seuls les champs fournis
-         *     sont appliqués, et `archived` range ou sort de l'archive. Passer le deck à
-         *     `active` exige qu'il soit légal, comme en ligne ; passer `proxy_allowed` à
-         *     `false` est refusé (`conflict`) tant qu'une ligne du deck joue un proxy.
+         *     sont appliqués, et `archived` range ou sort de l'archive. Passer
+         *     `proxy_allowed` à `false` est refusé (`conflict`) tant qu'une ligne du deck
+         *     joue un proxy. `status` est accepté et sans effet depuis la v2.3 (Lot 17,
+         *     P11) : le statut se calcule à la lecture, et une opération qui ne porte que
+         *     lui est appliquée sans rien écrire, même sur un deck archivé.
          */
         DeckUpdateOperation: {
             /**
@@ -2644,6 +2657,7 @@ export interface components {
             name: string;
             /** Discriminator */
             discriminator: string;
+            /** @description Calculé à l'export comme à toute lecture (Lot 17, P11) : `active` (complet) si le deck est légal ce jour et ne joue aucun proxy, `draft` (en préparation) sinon ; pour un deck supprimé, sur sa liste figée. */
             status: components["schemas"]["DeckStatus"];
             archetype: components["schemas"]["DeckArchetype"] | null;
             /** Notes */

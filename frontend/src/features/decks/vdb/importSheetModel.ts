@@ -75,5 +75,5 @@ export function importEffectText(
   const proxies = serve.dropsProxyAllowed
     ? "Aucun proxy : le deck n'autorisera pas les proxies."
     : "Le deck autorisera les proxies.";
-  return `${plural(total, "carte")} : ${plural(serve.taken, "prise", "prises")} à la collection, ${total - serve.taken} en proxy. ${proxies} Il est créé en préparation.`;
+  return `${plural(total, "carte")} : ${plural(serve.taken, "prise", "prises")} à la collection, ${total - serve.taken} en proxy. ${proxies} Le deck sera complet si sa liste est légale et sans proxy.`;
 }

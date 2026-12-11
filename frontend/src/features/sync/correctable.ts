@@ -15,7 +15,6 @@ export function isCorrectable(operation: VtesOperation): boolean {
     case "deck.update":
       return (
         operation.data.name !== undefined ||
-        operation.data.status !== undefined ||
         operation.data.proxy_allowed !== undefined
       );
     default:

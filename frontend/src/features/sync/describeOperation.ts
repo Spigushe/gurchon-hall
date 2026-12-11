@@ -60,8 +60,7 @@ function deckChanges(data: OperationOf<"deck.update">["data"]): string[] {
   const changes: string[] = [];
   if (data.archived === true) changes.push("archivage");
   if (data.archived === false) changes.push("désarchivage");
-  if (data.status === "active") changes.push("passage à monté");
-  if (data.status === "draft") changes.push("retour en préparation");
+  if (data.status !== undefined) changes.push("statut demandé, ignoré depuis la v2.3");
   if (data.name !== undefined) changes.push(`renommage en ${quote(data.name)}`);
   if (data.proxy_allowed === true) changes.push("autorisation des proxies");
   if (data.proxy_allowed === false) changes.push("interdiction des proxies");

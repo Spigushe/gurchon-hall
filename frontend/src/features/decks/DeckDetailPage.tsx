@@ -251,7 +251,7 @@ function DeckActions({
  *
  * Bureau (≥ 1024px, Lot 5bis étape 11, `docs/lots/05bis-design-bureau/handoff/DESKTOP.md`
  * « d01 ») : même page, même logique, deux différences de présentation
- * seulement — l'en-tête devient un fil (« ← Decks · Deck monté · #0001 »), et
+ * seulement — l'en-tête devient un fil (« ← Decks · Deck complet · #0001 »), et
  * la composition rejoint le picker d'`AddDeckCardForm` (repliable depuis le
  * lot Affichage des decks) au lieu de la pilule flottante + feuille pleine du
  * mobile. La légalité est la même pastille aux deux largeurs

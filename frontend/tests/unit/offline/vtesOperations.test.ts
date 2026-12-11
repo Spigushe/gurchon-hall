@@ -66,12 +66,13 @@ describe("constructeurs d'opérations (charge utile du contrat)", () => {
   });
 
   it("deck.create porte la référence client, sans discriminant, proxy_allowed facultatif", () => {
-    const op = ops.deckCreate(clock, "ref-1", { name: "Malkavien", status: "draft" });
+    const op = ops.deckCreate(clock, "ref-1", { name: "Malkavien" });
     expect(op).toMatchObject({
       type: "deck.create",
       client_ref: "ref-1",
-      data: { name: "Malkavien", status: "draft" },
+      data: { name: "Malkavien" },
     });
+    expect(op.data).not.toHaveProperty("status");
     expect(op.data).not.toHaveProperty("discriminator");
     expect(op.data).not.toHaveProperty("proxy_allowed");
 

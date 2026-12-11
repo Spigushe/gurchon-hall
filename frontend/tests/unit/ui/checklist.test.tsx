@@ -16,7 +16,7 @@ async function deckWithProxies() {
   // Une saisie encore en file : un exemplaire possédé de la carte 1.
   await app.runtime.actions.saveStock({ cardId: 1, languageCode: "EN", cardSetId: 9, quantityOwned: 1 });
   const { key } = await app.runtime.actions.importDeck({
-    deck: { name: "Brujah", status: "active", proxyAllowed: true },
+    deck: { name: "Brujah", proxyAllowed: true },
     lines: [
       { cardId: 1, languageCode: "EN", cardSetId: 9, quantity: 3, proxyQuantity: 3 },
       { cardId: 2, languageCode: "EN", cardSetId: 9, quantity: 2, proxyQuantity: 0 },

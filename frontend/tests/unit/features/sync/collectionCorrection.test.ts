@@ -14,7 +14,6 @@ const fields = (patch: Partial<CollectionFields> = {}): CollectionFields => ({
   proxyQuantity: 0,
   proxyAllowed: false,
   name: "Banu",
-  status: "draft",
   ...patch,
 });
 
@@ -72,16 +71,13 @@ describe("corrections de collection", () => {
 
   it("modification de deck : seuls les champs portés par l'opération changent", () => {
     const rename = ops.deckUpdate(clock, deck, { name: "Ancien" });
-    expect(corrected(rename, { name: " Nouveau ", status: "active", proxyAllowed: true }).data).toEqual({
+    expect(corrected(rename, { name: " Nouveau ", proxyAllowed: true }).data).toEqual({
       name: "Nouveau",
     });
     expect(errorOf(rename, { name: "" })).toBe("Le nom du deck est obligatoire.");
 
-    const statusAndProxy = ops.deckUpdate(clock, deck, { status: "draft", proxyAllowed: false });
-    expect(corrected(statusAndProxy, { name: "", status: "active", proxyAllowed: true }).data).toEqual({
-      status: "active",
-      proxy_allowed: true,
-    });
+    const proxy = ops.deckUpdate(clock, deck, { proxyAllowed: false });
+    expect(corrected(proxy, { name: "", proxyAllowed: true }).data).toEqual({ proxy_allowed: true });
   });
 
   it("la transformation laisse intacte une opération d'un autre type", () => {

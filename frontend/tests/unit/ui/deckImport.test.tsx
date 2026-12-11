@@ -121,7 +121,7 @@ describe("import d'une liste, hors ligne", () => {
     const operations = (await runtime.outbox.list()).map((entry) => entry.operation);
     expect(operations[0]).toMatchObject({
       type: "deck.create",
-      data: { name: "Chasseur", archetype: "rush", status: "draft", proxy_allowed: true, notes: null },
+      data: { name: "Chasseur", archetype: "rush", proxy_allowed: true, notes: null },
     });
     expect(operations[0]).not.toHaveProperty("data.vdb_deck_id");
     expect(operations.slice(1).map((operation) => operation.type)).toEqual(Array(5).fill("deck_card.upsert"));

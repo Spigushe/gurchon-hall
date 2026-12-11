@@ -13,12 +13,9 @@ import {
   type LocalDeckCard,
 } from "../../../offline/vtes";
 import {
-  decideRefreshStatus,
   decklistFromVdbDeck,
   matchDecklist,
   planDeckRefresh,
-  proxiesAfterRefresh,
-  proxiesByCard,
   type CardIndex,
   type DeckRefreshChoices,
   type DecklistMatch,
@@ -45,7 +42,6 @@ const takenByCard = (serve: StockServePlan | null): Map<number, number> =>
   new Map((serve?.cards ?? []).map((card) => [card.cardId, card.taken.reduce((sum, item) => sum + item.count, 0)]));
 
 const choicesOf = (deck: LocalDeck, index: CardIndex): DeckRefreshChoices => ({
-  status: deck.status,
   proxyAllowed: deck.proxyAllowed,
   cardOf: (cardId) => index.byId.get(cardId),
 });
@@ -110,16 +106,7 @@ function RefreshPlanView({
       const fresh = planDeckRefresh(currentLines, match.cards, choicesOf(current, index));
       // La collection est relue ici : le service se recalcule sur le stock de cet instant (P5).
       const servePlan = await serve.planNow({ needs: fresh.needs, otherProxies: fresh.otherProxies });
-      // Le statut se décide ici, une fois connus les choix du formulaire (P9) : le plan
-      // ne sait pas encore ce que la collection servira.
-      const served = withStockServe(fresh, servePlan);
-      const { finalActivation } = decideRefreshStatus({
-        status: current.status,
-        empty: fresh.empty,
-        proxiesBefore: proxiesByCard(currentLines),
-        proxiesAfter: proxiesAfterRefresh(currentLines, served),
-      });
-      await actions.refreshDeck(deck.key, finalActivation ? { ...served, activate: true } : served);
+      await actions.refreshDeck(deck.key, withStockServe(fresh, servePlan));
     });
     if (done) onDone();
   };

@@ -172,7 +172,7 @@ function roundOptions(tournament: LocalTournament, draft: GameDraft, tournamentG
   ];
 }
 
-/** « Monté · archivé · #1234 » : statut, archivage et discriminant d'un deck. */
+/** « Complet · archivé · #1234 » : statut, archivage et discriminant d'un deck. */
 function deckMeta(deck: LocalDeck): string {
   return [
     DECK_STATUS_LABELS[deck.status],

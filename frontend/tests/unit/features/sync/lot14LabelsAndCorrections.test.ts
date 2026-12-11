@@ -31,6 +31,15 @@ const ctx: DescribeContext = {
 
 const line = { cardId: 1, languageCode: "FR", cardSetId: 9 };
 
+describe("ancienne opération portant `status` (Lot 17, P11)", () => {
+  const old = { ...ops.deckUpdate(clock, { deckId: 4 }, { name: "A" }), data: { status: "active" as const } };
+
+  it("se lit comme un statut ignoré et ne propose aucune correction", () => {
+    expect(describeOperation(old, ctx)).toBe("Deck « Banu » : statut demandé, ignoré depuis la v2.3");
+    expect(isCorrectable(old)).toBe(false);
+  });
+});
+
 describe("libellés des rangements", () => {
   it("création, modification, suppression", () => {
     expect(describeOperation(ops.inventoryCreate(clock, "r", { name: "Classeur Échanges", kind: "binder" }), ctx)).toBe(
@@ -80,7 +89,6 @@ const fields = (patch: Partial<CollectionFields> = {}): CollectionFields => ({
   proxyQuantity: 0,
   proxyAllowed: false,
   name: "",
-  status: "draft",
   ...patch,
 });
 

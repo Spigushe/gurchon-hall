@@ -26,7 +26,7 @@ const line = (cardId: number, quantity: number, proxyQuantity = 0, languageCode 
 const vdb = (...entries: Array<[number, number]>): MatchedCard[] =>
   entries.map(([veknId, quantity]) => ({ card: card(veknId), quantity }));
 
-const choices: DeckRefreshChoices = { status: "active", proxyAllowed: true, cardOf: (id) => card(id) };
+const choices: DeckRefreshChoices = { proxyAllowed: true, cardOf: (id) => card(id) };
 
 const BLUR = 100227;
 const PURSUIT = 101523;
@@ -67,7 +67,7 @@ describe("planDeckRefresh, les règles de P7 en même temps", () => {
       { kind: "removed", label: "Torn Signpost", before: 1, after: 0 },
     ]);
     expect(plan.unchanged).toBe(2);
-    expect(plan).toMatchObject({ toDraft: true, empty: false, allowsProxies: false, deck: { status: "draft" } });
+    expect(plan).toMatchObject({ empty: false, allowsProxies: false, deck: {} });
   });
 
   it("n'écrit que ce qui change : retraits d'abord, une ligne refaite, aucune ligne des cartes inchangées", () => {
@@ -111,16 +111,14 @@ describe("planDeckRefresh, les règles de P7 en même temps", () => {
     expect(Object.fromEntries(totals)).toEqual(
       Object.fromEntries(mixedList().map(({ card: matched, quantity }) => [matched.id, quantity])),
     );
-    expect(planDeckRefresh([...after.values()], mixedList(), { ...choices, status: "draft" })).toMatchObject({
+    expect(planDeckRefresh([...after.values()], mixedList(), choices)).toMatchObject({
       empty: true,
-      toDraft: false,
       changes: [],
     });
   });
 
-  it("un deck déjà en brouillon qui n'autorise plus les proxies : pas de passage en brouillon, autorisation rendue", () => {
-    const plan = planDeckRefresh(mixedDeck(), mixedList(), { ...choices, status: "draft", proxyAllowed: false });
-    expect(plan.toDraft).toBe(false);
+  it("un deck qui n'autorise plus les proxies : autorisation rendue, aucun statut", () => {
+    const plan = planDeckRefresh(mixedDeck(), mixedList(), { ...choices, proxyAllowed: false });
     expect(plan.allowsProxies).toBe(true);
     expect(plan.deck).toEqual({ proxyAllowed: true });
   });
