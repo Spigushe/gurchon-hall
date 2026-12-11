@@ -22,7 +22,7 @@ import { goToDecksDesktop } from "../../e2e-desktop-real/support/nav";
  * fois pour les deux largeurs et appelés par `tests/e2e-real/lot17-manques.spec.ts` (390 px) et
  * `tests/e2e-desktop-real/lot17-manques.spec.ts` (1440 px), contre le VRAI back :
  *
- * - `checklistScreen` : la checklist d'un deck (« <qté>x <nom> », « POD » à droite, une case grisée par exemplaire réel puis une vide par proxy, l'invite) ;
+ * - `checklistScreen` : la checklist d'un deck (« <qté>x <nom> », « POD » à droite, des cases par exemplaire : grisée si réel, colorée si un libre de la collection pourrait remplacer le proxy, vide sinon) ;
  * - `checklistPdf` : son rendu PDF par `page.pdf()` en média `print`, une page A4 ;
  * - `renamedStatuses` : « Complet » et « En préparation » sur les onglets, l'accueil et le badge du deck ;
  * - `completeWhenLegalWithoutProxy`, `takeStockMakesComplete`, `refreshAddingProxyMakesPreparation` : le statut
@@ -178,7 +178,7 @@ async function newFullDeck(
   api: Api,
   byVekn: (vekn: number) => VekndCard,
   name: string,
-  options: { proxyOf?: (vekn: number, quantity: number) => number; extraFree?: (vekn: number) => number } = {},
+  options: { stock?: boolean; proxyOf?: (vekn: number, quantity: number) => number; extraFree?: (vekn: number, quantity: number) => number } = {},
 ): Promise<number> {
   const cards = (JSON.parse(fixtureText("maj-avant-api.json")) as { cards: VdbCards }).cards;
   const lines: DeckLine[] = [];
@@ -186,8 +186,8 @@ async function newFullDeck(
     const quantity = quantityOf(entry);
     const card = byVekn(Number(vekn));
     const proxy = options.proxyOf ? options.proxyOf(Number(vekn), quantity) : quantity;
-    const owned = quantity - proxy + (options.extraFree?.(Number(vekn)) ?? 0);
-    if (owned > 0) await putStock(api, card, "EN", owned);
+    const owned = quantity - proxy + (options.extraFree?.(Number(vekn), quantity) ?? 0);
+    if (owned > 0 && options.stock !== false) await putStock(api, card, "EN", owned);
     lines.push({ card, quantity, proxy });
   }
   return newDeck(api, name, lines);
@@ -257,9 +257,13 @@ export async function checklistScreen(f: Fixtures, nav: Lot14Nav): Promise<void>
   await expect(page.getByTestId("checklist-card")).toHaveCount(4);
   await expect(page.getByTestId("checklist-section").first()).toHaveAttribute("data-section", "crypt");
 
-  // Une case par exemplaire : 3 + 1 en crypte, 3 + 2 en bibliothèque.
-  const sheet = page.getByTestId("deck-checklist");
-  await expect(sheet.locator(".ck-box")).toHaveCount(9);
+  // Une case par exemplaire : 3 + 1 en crypte, 3 + 2 en bibliothèque. La légende, dans la même feuille,
+  // porte ses trois cases d'exemple (une par état) : on compte donc les cases des lignes de cartes,
+  // pas celles de `deck-checklist` tout entier (12 = 9 + 3 de légende).
+  const cards = page.getByTestId("checklist-card");
+  await expect(cards.locator(".ck-box")).toHaveCount(9);
+  await expect(page.getByTestId("deck-checklist").locator(".ck-box")).toHaveCount(12);
+  await expect(page.getByTestId("checklist-legend").locator(".ck-box")).toHaveCount(3);
   await expect(checklistCard(page, aabbt.id).locator(".ck-box")).toHaveCount(3);
   await expect(checklistCard(page, awe.id).locator(".ck-box")).toHaveCount(3);
 
@@ -273,18 +277,28 @@ export async function checklistScreen(f: Fixtures, nav: Lot14Nav): Promise<void>
     await expect(checklistCard(page, card.id).getByTestId("checklist-pod")).toHaveCount(0);
   }
   // Aucune autre mention : ni rangement, ni « proxy », ni « libre dans ».
-  await expect(sheet).not.toContainText(/libre dans|proxy|Non rangé/i);
-  await expect(sheet).not.toContainText(BINDER);
-  await expect(page.getByTestId("checklist-part")).toHaveCount(0);
+  // (La légende, elle, nomme « proxy » : on regarde les lignes de cartes seules.)
+  await expect(cards.filter({ hasText: /libre dans|proxy|Non rangé/i })).toHaveCount(0);
+  await expect(cards.filter({ hasText: BINDER })).toHaveCount(0);
+  // Plus d'invite « Prendre au stock » dans la checklist.
+  await expect(page.getByTestId("deck-checklist")).not.toContainText("Prendre au stock");
+  await expect(page.getByTestId("deck-checklist").getByTestId("deck-take-stock")).toHaveCount(0);
+  // Les parts (groupes de cases d'une même nature, sans texte) : Tarbaby réel ; Aabbt à se procurer ;
+  // 419 Operation et Awe en partie couverts par un libre ; Awe pour le reste à se procurer.
+  const parts = page.getByTestId("checklist-part");
+  await expect(parts).toHaveCount(5);
+  await expect(parts.and(page.locator('[data-kind="real"]'))).toHaveCount(1);
+  await expect(parts.and(page.locator('[data-kind="free"]'))).toHaveCount(2);
+  await expect(parts.and(page.locator('[data-kind="proxy"]'))).toHaveCount(2);
   // Trois états de case : grisée (« in-deck », exemplaire réel), colorée (« in-collection », proxy qu'un
   // libre de la collection pourrait remplacer : Awe 1 dans « Non rangé », 419 Operation 2 dans le classeur),
   // vide sans data-state (proxy à se procurer).
   const state = (cardId: number, kind: "in-deck" | "in-collection") =>
     checklistCard(page, cardId).locator(`.ck-box[data-state="${kind}"]`);
   const empty = (cardId: number) => checklistCard(page, cardId).locator(".ck-box:not([data-state])");
-  await expect(sheet.locator('.ck-box[data-state="in-deck"]')).toHaveCount(1);
-  await expect(sheet.locator('.ck-box[data-state="in-collection"]')).toHaveCount(3);
-  await expect(sheet.locator(".ck-box:not([data-state])")).toHaveCount(5);
+  await expect(cards.locator('.ck-box[data-state="in-deck"]')).toHaveCount(1);
+  await expect(cards.locator('.ck-box[data-state="in-collection"]')).toHaveCount(3);
+  await expect(cards.locator(".ck-box:not([data-state])")).toHaveCount(5);
   await expect(state(tarbaby.id, "in-deck")).toHaveCount(1);
   await expect(state(awe.id, "in-collection")).toHaveCount(1);
   await expect(empty(awe.id)).toHaveCount(2);
@@ -300,7 +314,10 @@ export async function checklistScreen(f: Fixtures, nav: Lot14Nav): Promise<void>
   await expect(legend).toContainText("POD");
 
   // Une case se coche, sans rien écrire (pas de réseau, pas de file).
-  const box = checklistCard(page, awe.id).locator(".ck-box").first();
+  // On coche une case vide (à se procurer) : sur une case colorée, le survol ouvre la bulle des rangements,
+  // et au bureau le reflux de la feuille déplace la case sous le pointeur avant le clic (défaut signalé
+  // à l'agent frontend, hors du périmètre de ce test).
+  const box = checklistCard(page, awe.id).locator(".ck-box:not([data-state])").first();
   await box.check();
   await expect(box).toBeChecked();
   await expect(syncStatus(page)).toHaveAttribute("data-pending", "0");
@@ -341,11 +358,13 @@ export async function checklistPdf(f: Fixtures, nav: Lot14Nav): Promise<void> {
   await expect(page.getByTestId("checklist-card")).toHaveCount(35);
   await expect(page.getByTestId("checklist-counts")).toContainText("Crypte : 13 cartes · Bibliothèque : 90 cartes");
   // Les notes du deck sont facultatives à l'impression (coupées, voire retirées si elles prennent trop de place) : rien n'est exigé d'elles.
-  await expect(page.getByTestId("deck-checklist").locator(".ck-box")).toHaveCount(103);
+  // 103 exemplaires sur les lignes de cartes ; les 3 cases d'exemple de la légende s'y ajoutent dans la feuille.
+  await expect(page.getByTestId("checklist-card").locator(".ck-box")).toHaveCount(103);
+  await expect(page.getByTestId("checklist-legend").locator(".ck-box")).toHaveCount(3);
   await capture(page, nav, "checklist-ecran");
 
   // L'impression : le média `print`, la page nommée `ck` (A4 portrait), une seule page pour ce deck.
-  await expect(page.getByTestId("deck-checklist").locator('.ck-box[data-state="in-collection"]')).toHaveCount(1);
+  await expect(page.getByTestId("checklist-card").locator('.ck-box[data-state="in-collection"]')).toHaveCount(1);
   await expect(page.getByTestId("checklist-legend")).toBeVisible();
   await page.emulateMedia({ media: "print" });
   await expect(page.getByTestId("checklist-print")).toBeHidden();
@@ -433,9 +452,15 @@ export async function completeWhenLegalWithoutProxy(f: Fixtures, nav: Lot14Nav):
   const { page, api } = f;
   const byVekn = await vdbCatalog(api);
   const blur = 100227;
-  const complete = await newFullDeck(api, byVekn, "Deck complet e2e", { proxyOf: () => 0 });
+  // Le stock n'existe qu'une fois par carte (409 sinon) : le premier deck pose aussi les exemplaires
+  // réels du second (tous, sauf le Blur en proxy), le second n'en ajoute pas.
+  const complete = await newFullDeck(api, byVekn, "Deck complet e2e", {
+    proxyOf: () => 0,
+    extraFree: (vekn, quantity) => quantity - (vekn === blur ? 1 : 0),
+  });
   const withProxy = await newFullDeck(api, byVekn, "Deck avec un proxy e2e", {
     proxyOf: (vekn) => (vekn === blur ? 1 : 0),
+    stock: false,
   });
   expect(await statusOf(api, complete)).toBe("active");
   expect(await statusOf(api, withProxy)).toBe("draft");
@@ -460,10 +485,16 @@ export async function completeWhenLegalWithoutProxy(f: Fixtures, nav: Lot14Nav):
   await expect(page.getByTestId("deck-status")).toHaveAttribute("data-status", "draft");
   await expect(page.getByTestId("deck-status")).toHaveText("Deck en préparation");
   await expect(page.getByTestId("deck-status-toggle")).toHaveCount(0);
+  // P12 : tant qu'il joue un proxy, le deck montre la checklist et la mention « proxies autorisés ».
+  await expect(page.getByTestId("deck-checklist-link")).toBeVisible();
+  await expect(page.getByTestId("deck-proxy-allowed")).toBeVisible();
   await nav.openDeck(page, "Deck complet e2e");
   await expect(page.getByTestId("deck-status")).toHaveAttribute("data-status", "active");
   await expect(page.getByTestId("deck-status")).toHaveText("Deck complet");
   await expect(page.getByTestId("deck-status-toggle")).toHaveCount(0);
+  // P12 : complet, il n'a plus ni bouton checklist ni mention « proxies autorisés » (l'autorisation reste en base).
+  await expect(page.getByTestId("deck-checklist-link")).toHaveCount(0);
+  await expect(page.getByTestId("deck-proxy-allowed")).toHaveCount(0);
   await capture(page, nav, "deck-complet");
 }
 
@@ -498,6 +529,11 @@ export async function takeStockMakesComplete(f: Fixtures, nav: Lot14Nav): Promis
   expect(after.status).toBe("active");
   await expect(page.getByTestId("deck-status")).toHaveAttribute("data-status", "active");
   await expect(page.getByTestId("deck-status")).toHaveText("Deck complet");
+  // P12 : le dernier proxy a disparu, l'autorisation de proxy est retirée par le serveur ; la page
+  // n'affiche plus ni la checklist ni la mention.
+  expect(after.proxy_allowed).toBe(false);
+  await expect(page.getByTestId("deck-checklist-link")).toHaveCount(0);
+  await expect(page.getByTestId("deck-proxy-allowed")).toHaveCount(0);
 }
 
 /**

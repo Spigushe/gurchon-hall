@@ -12,7 +12,7 @@ import {
 
 /** Lot 17 (A4) à 390 px contre un vrai back : les scénarios sont dans `support/lot17.ts`. */
 
-test("la checklist d'un deck : une case par exemplaire, le rangement, l'invite « Prendre au stock »", async ({ page, context, api }) => {
+test("la checklist d'un deck : une case par exemplaire (grisée, colorée ou vide), la légende, « POD »", async ({ page, context, api }) => {
   await checklistScreen({ page, context, api }, MOBILE_LOT14);
 });
 
@@ -20,7 +20,7 @@ test("la checklist rendue en PDF (média print) tient sur une page A4, notes lon
   await checklistPdf({ page, context, api }, MOBILE_LOT14);
 });
 
-test("les statuts s'appellent « Complet » et « En préparation » : onglets, accueil, page du deck, refus du serveur", async ({ page, context, api }) => {
+test("les statuts s'appellent « Complet » et « En préparation » : onglets, accueil, page du deck", async ({ page, context, api }) => {
   await renamedStatuses({ page, context, api }, MOBILE_LOT14);
 });
 

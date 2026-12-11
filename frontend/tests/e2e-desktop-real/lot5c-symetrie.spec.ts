@@ -26,7 +26,7 @@ async function openDeckbuilder(page: import("@playwright/test").Page, deckName: 
   await expect(page.getByTestId("deck-builder-columns")).toBeVisible();
 }
 
-test("n°14 : la pastille de légalité du Deckbuilder détaille le verdict au survol (motifs, carte bannie, note de brouillon)", async ({
+test("n°14 : la pastille de légalité du Deckbuilder détaille le verdict au survol (motifs, carte bannie, explication du statut)", async ({
   page,
   api,
 }) => {
@@ -57,9 +57,8 @@ test("n°14 : la pastille de légalité du Deckbuilder détaille le verdict au s
   await expect(issues).toContainText("Crypt trop petite");
   await expect(issues).toContainText("bannie");
   await expect(details.getByTestId("legality-banned-names")).toContainText(CARDS.tarbaby);
-  // En préparation : l'illégalité ne bloque rien, la note le dit ; pas d'alerte « monté ».
-  await expect(details.getByTestId("legality-draft-note")).toBeVisible();
-  await expect(details.getByTestId("legality-active-illegal")).toHaveCount(0);
+  // Statut calculé (P11) : un deck illégal reste En préparation, et l'explication dit pourquoi.
+  await expect(details.getByTestId("deck-status-explain")).toContainText("En préparation : le deck n'est pas légal");
   await expect(details.getByTestId("legality-not-yet-legal-names")).toHaveCount(0);
 });
 
