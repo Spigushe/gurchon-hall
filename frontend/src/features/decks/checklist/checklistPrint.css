@@ -164,21 +164,25 @@
   outline-offset: 2px;
 }
 
-/* `position: fixed` (top et right posés par le composant) et non `absolute` : une bulle absolue dans
-   les colonnes CSS déborde de la dernière colonne et fait regrandir la feuille, donc bouger les cases. */
+/* `position: fixed` (top, right et max-width posés par le composant, `bubblePlacement.ts`) et non
+   `absolute` : une bulle absolue dans les colonnes CSS déborde de la dernière colonne et fait regrandir
+   la feuille, donc bouger les cases. Elle se place à gauche du groupe de cases, centrée sur la ligne ;
+   sa hauteur (deux lignes au plus en pratique) reste sous celle de la ligne plus la marge au-dessus
+   et au-dessous des cases, pour ne couvrir aucune case voisine. */
 .ck-free__where {
   position: fixed;
   z-index: 20;
+  transform: translateY(-50%);
   width: max-content;
-  max-width: min(260px, calc(100vw - 32px));
-  padding: 6px 9px;
+  max-width: min(300px, calc(100vw - 16px));
+  padding: 3px 8px;
   border: 1px solid var(--color-divider);
   border-radius: 6px;
   background: var(--color-surface);
   color: var(--color-text);
   font-size: 12px;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.25;
   text-align: left;
   white-space: normal;
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
@@ -216,6 +220,9 @@
   size: A4 portrait;
   margin: 12mm 12mm 12mm 12mm;
 
+  /* Les marges de la page se peignent avec ce fond, et non avec celui du thème sombre. */
+  background: #ffffff;
+
   /* Aucun compteur ni pied de page, même si la feuille du compte-rendu (globale
      une fois chargée) en pose sur les `@page` sans nom. */
   @top-left { content: none; border: none; padding: 0; margin: 0; }
@@ -225,6 +232,14 @@
 }
 
 @media print {
+  /* Page blanche, arrière-plans imprimés ou non : le thème est sombre (`color-scheme: dark` et
+     `--color-bg` sur `:root`), et ce fond sortait presque noir dans les marges de la page. */
+  :root {
+    color-scheme: light;
+    --color-bg: #ffffff;
+    background: #ffffff !important;
+  }
+
   html,
   body {
     background: #ffffff !important;
@@ -257,8 +272,11 @@
     gap: 0 !important;
   }
 
+  /* Un retrait de 2 mm de chaque côté : la feuille touchait le bord de la zone imprimable et
+     Chromium rognait la dernière case et le total de la colonne de droite. */
   .ck-sheet {
     page: ck;
+    padding: 0 2mm;
     gap: 8px;
     font-family: "Inter", system-ui, sans-serif;
     color: #111111;

@@ -17,6 +17,24 @@ describe("checklistPrint.css", () => {
     expect(rule).not.toMatch(/position: absolute/);
   });
 
+  it("centre la bulle sur la ligne (translateY) et la place sans largeur fixe", () => {
+    const rule = css.match(/\.ck-free__where \{([^}]*)\}/)?.[1] ?? "";
+    expect(rule).toMatch(/transform: translateY\(-50%\);/);
+  });
+
+  const print = css.slice(css.indexOf("@media print"));
+
+  it("peint la page imprimée en blanc : thème clair, fond du canevas et fond de @page", () => {
+    expect(print).toMatch(/:root \{[^}]*color-scheme: light;[^}]*--color-bg: #ffffff;[^}]*background: #ffffff !important;/);
+    expect(css).toMatch(/@page ck \{[^@]*background: #ffffff;/);
+    expect(css).toMatch(/html,\s*body \{\s*background: #ffffff !important;/);
+  });
+
+  it("garde un retrait latéral à la feuille imprimée et les cases en couleur exacte", () => {
+    expect(print).toMatch(/\.ck-sheet \{\s*page: ck;\s*padding: 0 2mm;/);
+    expect(print).toMatch(/print-color-adjust: exact;/);
+  });
+
   it("a des accolades équilibrées", () => {
     expect(css.split("{").length).toBe(css.split("}").length);
   });

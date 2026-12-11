@@ -8,6 +8,7 @@ import { plural } from "../../../labels";
 import { useLocalDeck, useLocalDeckCards, type DeckKey, type LocalDeck } from "../../../offline/vtes";
 import { buildDeckTables, type DeckCardFacts } from "../deckTablesModel";
 import { useDeckCardFacts } from "../useDeckCardFacts";
+import { placeBubble } from "./bubblePlacement";
 import { buildChecklist, describeShares, type Checklist, type ChecklistCard, type ChecklistPart, type ChecklistSection } from "./checklistModel";
 import { clampNotes, notesPrintable } from "./checklistNotes";
 import { freeCover, freeCoverByInventory, podSetIds, useChecklistSource, type ChecklistSource } from "./checklistSource";
@@ -73,14 +74,14 @@ function FreeBoxes({ part, label }: { part: ChecklistPart; label: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const bubbleId = useId();
   const open = (hover || focus || pinned) && where !== "";
-  // La bulle est en `position: fixed`, placée sous le groupe de cases : une bulle absolue dans les
+  // La bulle est en `position: fixed`, placée à gauche du groupe de cases (`bubblePlacement.ts`) : une bulle absolue dans les
   // colonnes CSS déborde de la dernière colonne et fait regrandir la feuille (les cases bougent sous le pointeur).
   const [place, setPlace] = useState<CSSProperties>({});
   useLayoutEffect(() => {
     if (!open) return;
     const update = () => {
       const rect = ref.current?.getBoundingClientRect();
-      if (rect) setPlace({ top: rect.bottom + 6, right: Math.max(0, document.documentElement.clientWidth - rect.right) });
+      if (rect) setPlace(placeBubble(rect, document.documentElement.clientWidth));
     };
     update();
     window.addEventListener("scroll", update, true);

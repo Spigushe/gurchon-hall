@@ -322,6 +322,22 @@ export async function checklistScreen(f: Fixtures, nav: Lot14Nav): Promise<void>
   await expect(checklistCard(page, awe.id).getByTestId("checklist-free-where")).toBeVisible();
   const during = await box.boundingBox();
   expect(during).toEqual(before);
+  // La bulle se place à gauche du groupe de cases, centrée sur la ligne : elle ne recouvre aucune case,
+  // ni celle de la ligne ni celles des lignes voisines, et reste dans la fenêtre.
+  const bubble = await checklistCard(page, awe.id).getByTestId("checklist-free-where").boundingBox();
+  const group = await checklistCard(page, awe.id).getByTestId("checklist-free").boundingBox();
+  const viewport = page.viewportSize();
+  expect(bubble && group && viewport).toBeTruthy();
+  expect(bubble!.x + bubble!.width).toBeLessThanOrEqual(group!.x);
+  expect(bubble!.x).toBeGreaterThanOrEqual(0);
+  expect(Math.abs(bubble!.y + bubble!.height / 2 - (group!.y + group!.height / 2))).toBeLessThanOrEqual(2);
+  const overlaps = await page.locator(".ck-box").evaluateAll((boxes, area) => {
+    return boxes.filter((element) => {
+      const rect = element.getBoundingClientRect();
+      return rect.right > area.x && rect.left < area.x + area.width && rect.bottom > area.y && rect.top < area.y + area.height;
+    }).length;
+  }, bubble!);
+  expect(overlaps).toBe(0);
   await box.check();
   await expect(box).toBeChecked();
   await expect(syncStatus(page)).toHaveAttribute("data-pending", "0");
