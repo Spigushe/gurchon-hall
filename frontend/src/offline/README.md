@@ -642,6 +642,17 @@ Le miroir des decks porte `vdbDeckId` depuis ce lot (`DeckRow.vdbDeckId`, rempli
 avant le lot ne l'a pas et se lit « non lié » (`LocalDeck.vdbDeckId === null`) jusqu'au
 rafraîchissement suivant.
 
+### Lot 17 : statut calculé par le serveur
+
+**Statut (P11).** Le statut d'un deck (« Complet » ou « En préparation ») est calculé par le
+serveur à la lecture : légal et sans proxy, il est complet. L'appareil ne le pose jamais et
+ne le déduit pas (la légalité n'a pas de jumelle côté client). La projection ignore le
+`status` d'une opération `deck.create` ou `deck.update` : une file de la v2.2 qui en porte
+se rejoue sans perte ni refus, et le statut affiché reste **le dernier statut connu du
+serveur** jusqu'au prochain rafraîchissement (un deck créé hors ligne s'affiche en
+préparation). Limite connue : juste après une écriture locale qui rend un deck complet,
+l'appareil ne le dit pas complet avant la synchronisation.
+
 ## Entre le verdict et le rafraîchissement
 
 Une opération tranchée sort de la file, mais l'instantané du serveur n'est relu que
