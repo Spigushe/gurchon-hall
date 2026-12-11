@@ -47,10 +47,10 @@ from tests.helpers import (
 # --------------------------------------------------------------------------
 
 
-def test_deck_defaults_to_draft(db):
+def test_deck_legacy_status_defaults_to_draft(db):
     deck = make_deck(db)
     db.commit()
-    assert deck.status is DeckStatus.DRAFT
+    assert deck.legacy_status is DeckStatus.DRAFT
 
 
 def test_deck_is_neither_archived_nor_deleted_by_default(db):

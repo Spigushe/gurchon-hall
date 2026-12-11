@@ -232,7 +232,11 @@ class Deck(Base, TimestampMixin):
     # Tiré par le service, jamais fourni par le client, et stable au renommage.
     discriminator: Mapped[str] = mapped_column(String(4))
     created_on: Mapped[date | None] = mapped_column()
-    status: Mapped[DeckStatus] = mapped_column(
+    # Colonne héritée : depuis le Lot 17 (P11) le statut est calculé à la lecture
+    # (`app.services.decks.attach_status`), cette valeur n'est ni lue ni écrite
+    # par le service. Colonne et CHECK inchangés, aucune révision Alembic.
+    legacy_status: Mapped[DeckStatus] = mapped_column(
+        "status",
         enum_column(DeckStatus, "deck_status"),
         default=DeckStatus.DRAFT,
     )
