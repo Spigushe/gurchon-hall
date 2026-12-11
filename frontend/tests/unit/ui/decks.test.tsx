@@ -428,14 +428,22 @@ describe("decks : maître/détail bureau (Lot 5bis, étape 6)", () => {
 
     await waitFor(async () => expect(await app.runtime.outbox.list()).toHaveLength(2));
 
-    const library = await screen.findByTestId("deck-tables-library");
-    // Une seule ligne, pas une par triplet carte × langue × extension.
-    await waitFor(() => expect(within(library).getAllByTestId("deck-card")).toHaveLength(1), { timeout: 10_000 });
-    const row = within(library).getByTestId("deck-card");
-    await waitFor(() => expect(row).toHaveAttribute("data-quantity", "3"), { timeout: 10_000 });
-    expect(row).toHaveAttribute("data-lines", "2");
-    expect(row).toHaveTextContent("3×");
-    expect(within(library).getAllByText(/Élan vital/)).toHaveLength(1);
+    // Le tableau peut être remonté pendant la lecture asynchrone (composition,
+    // stock, catalogue) : on relit section et ligne dans chaque attente, sans garder
+    // de nœud d'un rendu précédent. Une seule ligne, pas une par triplet carte ×
+    // langue × extension.
+    await waitFor(
+      () => {
+        const library = screen.getByTestId("deck-tables-library");
+        expect(within(library).getAllByTestId("deck-card")).toHaveLength(1);
+        const row = within(library).getByTestId("deck-card");
+        expect(row).toHaveAttribute("data-quantity", "3");
+        expect(row).toHaveAttribute("data-lines", "2");
+        expect(row).toHaveTextContent("3×");
+        expect(within(library).getAllByText(/Élan vital/)).toHaveLength(1);
+      },
+      { timeout: 10_000 },
+    );
   });
 
   it("badge de légalité : « Illégal » sans motif, une fois le deck synchronisé", async () => {
