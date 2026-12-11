@@ -152,6 +152,39 @@
   border: 1.5px dashed #2a5fa5;
 }
 
+/* Un arrêt de tabulation par groupe de cases libres ; la bulle dit où sont les exemplaires. */
+.ck-free {
+  position: relative;
+  display: inline-flex;
+  border-radius: 3px;
+}
+
+.ck-free:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.ck-free__where {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 32px));
+  padding: 6px 9px;
+  border: 1px solid var(--color-divider);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
 .ck-legend {
   display: flex;
   flex-wrap: wrap;
@@ -285,6 +318,10 @@
   .ck-box[data-state="in-collection"] {
     background: #dbe8f8 !important;
     border: 1.2px dashed #111111;
+  }
+
+  .ck-free__where {
+    display: none !important;
   }
 
   .ck-legend {
