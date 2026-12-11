@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { PrinterIcon } from "@phosphor-icons/react";
 import { Link } from "../../../app/Link";
 import { navigate } from "../../../app/routes";
@@ -73,6 +73,23 @@ function FreeBoxes({ part, label }: { part: ChecklistPart; label: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const bubbleId = useId();
   const open = (hover || focus || pinned) && where !== "";
+  // La bulle est en `position: fixed`, placée sous le groupe de cases : une bulle absolue dans les
+  // colonnes CSS déborde de la dernière colonne et fait regrandir la feuille (les cases bougent sous le pointeur).
+  const [place, setPlace] = useState<CSSProperties>({});
+  useLayoutEffect(() => {
+    if (!open) return;
+    const update = () => {
+      const rect = ref.current?.getBoundingClientRect();
+      if (rect) setPlace({ top: rect.bottom + 6, right: Math.max(0, document.documentElement.clientWidth - rect.right) });
+    };
+    update();
+    window.addEventListener("scroll", update, true);
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update, true);
+      window.removeEventListener("resize", update);
+    };
+  }, [open]);
   useEffect(() => {
     if (!pinned) return;
     const close = (event: Event) => {
@@ -117,7 +134,7 @@ function FreeBoxes({ part, label }: { part: ChecklistPart; label: string }) {
     >
       <Boxes count={part.count} label={label} state="in-collection" focusable={false} />
       {open && (
-        <span id={bubbleId} role="tooltip" className="ck-free__where" data-testid="checklist-free-where">
+        <span id={bubbleId} role="tooltip" className="ck-free__where" data-testid="checklist-free-where" style={place}>
           {where}
         </span>
       )}

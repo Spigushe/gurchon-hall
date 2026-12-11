@@ -314,10 +314,14 @@ export async function checklistScreen(f: Fixtures, nav: Lot14Nav): Promise<void>
   await expect(legend).toContainText("POD");
 
   // Une case se coche, sans rien écrire (pas de réseau, pas de file).
-  // On coche une case vide (à se procurer) : sur une case colorée, le survol ouvre la bulle des rangements,
-  // et au bureau le reflux de la feuille déplace la case sous le pointeur avant le clic (défaut signalé
-  // à l'agent frontend, hors du périmètre de ce test).
-  const box = checklistCard(page, awe.id).locator(".ck-box:not([data-state])").first();
+  // Sur une case colorée, le survol ouvre la bulle des rangements sans rien déplacer : la case reste
+  // où elle est et le clic la coche.
+  const box = checklistCard(page, awe.id).locator('.ck-box[data-state="in-collection"]').first();
+  const before = await box.boundingBox();
+  await box.hover();
+  await expect(checklistCard(page, awe.id).getByTestId("checklist-free-where")).toBeVisible();
+  const during = await box.boundingBox();
+  expect(during).toEqual(before);
   await box.check();
   await expect(box).toBeChecked();
   await expect(syncStatus(page)).toHaveAttribute("data-pending", "0");

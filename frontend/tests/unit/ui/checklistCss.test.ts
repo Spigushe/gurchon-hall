@@ -11,6 +11,12 @@ describe("checklistPrint.css", () => {
     expect(css).toMatch(/\.ck-section \{\s*break-inside: avoid;/);
   });
 
+  it("sort la bulle des rangements du flux des colonnes (fixed, jamais absolute)", () => {
+    const rule = css.match(/\.ck-free__where \{([^}]*)\}/)?.[1] ?? "";
+    expect(rule).toMatch(/position: fixed;/);
+    expect(rule).not.toMatch(/position: absolute/);
+  });
+
   it("a des accolades équilibrées", () => {
     expect(css.split("{").length).toBe(css.split("}").length);
   });

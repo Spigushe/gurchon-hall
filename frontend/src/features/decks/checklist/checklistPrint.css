@@ -164,10 +164,10 @@
   outline-offset: 2px;
 }
 
+/* `position: fixed` (top et right posés par le composant) et non `absolute` : une bulle absolue dans
+   les colonnes CSS déborde de la dernière colonne et fait regrandir la feuille, donc bouger les cases. */
 .ck-free__where {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
+  position: fixed;
   z-index: 20;
   width: max-content;
   max-width: min(260px, calc(100vw - 32px));
