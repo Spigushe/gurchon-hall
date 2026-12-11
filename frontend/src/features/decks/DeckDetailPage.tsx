@@ -229,9 +229,12 @@ function DeckActions({
           </button>
         )}
         {/* Lot 17 : la checklist se lit aussi pour un deck archivé. */}
-        <Link to={{ name: "deckChecklist", key: deck.key }} className="btn btn-secondary" data-testid="deck-checklist-link">
-          Checklist d'assemblage
-        </Link>
+        {/* P12 : masqué sur un deck complet, déjà assemblé ; la route reste ouverte. */}
+        {deck.status !== "active" && (
+          <Link to={{ name: "deckChecklist", key: deck.key }} className="btn btn-secondary" data-testid="deck-checklist-link">
+            Checklist d'assemblage
+          </Link>
+        )}
       </div>
       {deck.vdbDeckId && <VdbRefreshHint deck={deck} />}
       <ShareOfflineHint deck={deck} testId="deck-share-offline" />
@@ -518,7 +521,7 @@ function deckMeta(deck: LocalDeck, archived: boolean, withDiscriminator: boolean
   }
   if (archived) parts.push("archivé");
   if (deck.archetype) parts.push(DECK_ARCHETYPE_LABELS[deck.archetype]);
-  if (deck.proxyAllowed) {
+  if (deck.proxyAllowed && deck.status !== "active") {
     parts.push(
       <span key="proxy" data-testid="deck-proxy-allowed">
         proxies autorisés

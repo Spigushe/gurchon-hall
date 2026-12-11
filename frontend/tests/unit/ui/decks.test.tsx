@@ -989,6 +989,35 @@ describe("decks : légalité", () => {
     );
   });
 
+  it("P12 : checklist et mention des proxies présentes en préparation, absentes sur un deck complet (la case reste)", async () => {
+    const app = await renderApp({ online: true, catalog: true });
+    app.ui.legality = { status: 200, body: { ...LEGALITY, is_legal: true, issues: [] } };
+    const { key } = await app.runtime.actions.createDeck({ name: "Malkavien", proxyAllowed: true });
+    await act(async () => {
+      await app.runtime.engine.flush();
+      await app.runtime.refresh();
+    });
+    openDeck(key);
+    await screen.findByTestId("deck-page");
+
+    expect(await screen.findByTestId("deck-checklist-link")).toBeInTheDocument();
+    expect(screen.getByTestId("deck-proxy-allowed")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("deck-edit"));
+    const editForm = await screen.findByTestId("deck-edit-form");
+    expect(within(editForm).getByTestId("deck-edit-proxy-allowed")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByTestId("deck-edit-sheet")).getByRole("button", { name: "Fermer" }));
+    await waitFor(() => expect(screen.queryByTestId("deck-edit-form")).not.toBeInTheDocument());
+
+    await serverRendersComplete(app);
+    await waitFor(() => expect(screen.getByTestId("deck-status")).toHaveAttribute("data-status", "active"));
+    expect(screen.queryByTestId("deck-checklist-link")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("deck-proxy-allowed")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("deck-edit"));
+    const completeForm = await screen.findByTestId("deck-edit-form");
+    // Décision de l'utilisateur : la case reste, pour pouvoir réautoriser les proxies.
+    expect(within(completeForm).getByTestId("deck-edit-proxy-allowed")).toBeInTheDocument();
+  });
+
   it("explique le statut calculé : le nombre de proxies que le deck joue", async () => {
     const app = await renderApp({ online: true, catalog: true });
     app.ui.legality = { status: 200, body: { ...LEGALITY, is_legal: true, issues: [] } };
