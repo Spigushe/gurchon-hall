@@ -226,11 +226,14 @@ describe("actions.importDeck avec prises", () => {
       takes: [line(1, 3, 0), line(2, 2, 0)],
     });
     state.online = true;
-    expect(await runtime.engine.flush()).toMatchObject({ sent: 5 });
+    // P12 : le retrait de l'autorisation part en dernier, et le serveur le refuse
+    // tant que la carte 1 garde son proxy.
+    expect(await runtime.engine.flush()).toMatchObject({ sent: 6 });
     const byCard = (id: number) => server.state.deckCards.find((row) => row.card_id === id);
     expect(byCard(1)).toMatchObject({ quantity: 3, proxy_quantity: 3 });
     expect(byCard(2)).toMatchObject({ quantity: 2, proxy_quantity: 0 });
-    expect(await runtime.outbox.counts()).toMatchObject({ rejected: 1 });
+    expect(server.state.decks[0].proxy_allowed).toBe(true);
+    expect(await runtime.outbox.counts()).toMatchObject({ rejected: 2 });
   });
 });
 
@@ -438,6 +441,7 @@ describe("actions.saveDeckCard : le proxy d'abord (P11)", () => {
 
     expect(seen).toEqual(["enqueued"]);
     const queued = (await runtime.outbox.list()).slice(1).map((item) => item.operation) as Array<Sent>;
+    // P12 : un deck neuf qui n'a jamais joué de proxy garde son autorisation.
     expect(types(queued)).toEqual(["deck_card.upsert", "deck_card.upsert"]);
     expect(queued[0].data).toMatchObject({ quantity: 3, proxy_quantity: 3 });
     expect(queued[1].data).toMatchObject({ quantity: 3, proxy_quantity: 0 });
@@ -453,6 +457,7 @@ describe("actions.saveDeckCard : le proxy d'abord (P11)", () => {
     state.online = true;
     expect(await runtime.engine.flush()).toMatchObject({ sent: 3, applied: 2, rejected: 1 });
     expect(server.state.deckCards).toMatchObject([{ card_id: 1, quantity: 3, proxy_quantity: 3 }]);
+    expect(server.state.decks[0].proxy_allowed).toBe(true);
   });
 
   it("un deck sans proxy écrit la ligne en une fois, refusée en entier au rejeu (limite connue)", async () => {

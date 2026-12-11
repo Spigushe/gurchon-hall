@@ -526,6 +526,24 @@ checklist ; `sync.md`, comme dit au point 3, dans les sections « Lot 9 » et
 leurs exports ont été retirés (commit `adaa570`) ; la checklist garde la lecture
 des libres (`freeCover`) et le statut POD, sans ordre entre decks.
 
+**P12. Un deck complet n'a ni checklist ni autorisation de proxy.** *Décidé par
+l'utilisateur le 2026-12-11, après l'étape frontend de P11 (`ac7ffd0`).*
+
+- Sur la page d'un deck complet, le bouton « Checklist d'assemblage » est
+  masqué : le deck est déjà assemblé.
+- Dès qu'une écriture laisse un deck sans aucun proxy (deckbuilder, « Prendre au
+  stock », mise à jour depuis VDB, import), l'autorisation de proxy est retirée
+  en dernière opération de la même transaction, comme « Prendre au stock » le
+  fait depuis la v2.2 (P4 du plan « Prendre au stock »). Le serveur ne change
+  pas ; une prise refusée au rejeu laisse un proxy, et le retrait est alors
+  refusé lui aussi. *Précisé le même jour* : le retrait n'a lieu que si
+  l'écriture fait disparaître le dernier proxy d'un deck qui en jouait ; un deck
+  neuf qui autorise les proxies et n'en a jamais eu garde son autorisation quand
+  on y ajoute des cartes réelles.
+- Sur un deck complet, la mention « proxies autorisés » du sous-titre est
+  masquée. La case « Proxies autorisés » du formulaire « Modifier » reste, pour
+  pouvoir réautoriser les proxies (précisé par l'utilisateur le même jour).
+
 ## Découpage et délégation
 
 Ordre contract-first, sur la branche `lot-17-manques`. Aucun commit sans le

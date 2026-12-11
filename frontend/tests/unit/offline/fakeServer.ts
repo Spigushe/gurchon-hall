@@ -561,6 +561,12 @@ export function createFakeServer(): FakeServer {
         }
         if (data.name !== undefined) deck.name = data.name as string;
         if (data.notes !== undefined) deck.notes = data.notes as string | null;
+        if (
+          data.proxy_allowed === false &&
+          state.deckCards.some((line) => line.deck_id === deck.id && line.proxy_quantity > 0)
+        ) {
+          return refuse("conflict", "une ligne du deck porte encore un proxy");
+        }
         if (data.proxy_allowed !== undefined) deck.proxy_allowed = data.proxy_allowed as boolean;
         if (data.archived !== undefined) {
           deck.archived_at = data.archived ? (deck.archived_at ?? "2026-09-20T12:00:00Z") : null;

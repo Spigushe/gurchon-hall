@@ -19,6 +19,10 @@ afterEach(() => {
   setViewportWidth(1024);
 });
 
+/** Les lignes de la file, sans le `deck.update` de retrait de l'autorisation de proxy (Lot 17, P12) qui peut les suivre. */
+const upserts = async (runtime: App["runtime"]) =>
+  (await runtime.outbox.list()).filter((entry) => entry.type === "deck_card.upsert");
+
 const openDeck = (key: DeckKey) =>
   act(() => {
     window.location.hash = hrefFor({ name: "deck", key });
@@ -857,7 +861,8 @@ describe("decks : composition", () => {
 
     fireEvent.click(convert().getByTestId("deck-card-convert-submit"));
     await waitFor(() => expect(screen.getByTestId("deck-card")).toHaveAttribute("data-proxy-quantity", "0"));
-    const last = (await runtime.outbox.list()).at(-1)!.operation;
+    // P12 : la dernière ligne en proxy convertie, l'autorisation est retirée après elle.
+    const last = (await upserts(runtime)).at(-1)!.operation;
     expect(last).toMatchObject({
       type: "deck_card.upsert",
       data: { quantity: 4, proxy_quantity: 0, acquired_quantity: 3 },
