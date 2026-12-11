@@ -189,6 +189,7 @@ describe("Atelier : symétrie mobile / bureau (Lot 5c, étape 5)", () => {
     expect(await screen.findByText("Joués")).toHaveClass("kicker");
     await waitFor(() => expect(screen.getByTestId("home-drafts")).toHaveTextContent("1en préparation"));
     expect(screen.getByTestId("home-decks")).toHaveAttribute("href", "#/decks?filtre=actifs");
+    expect(screen.getByTestId("home-decks")).toHaveTextContent("decks complets");
     expect(screen.getByTestId("home-drafts")).toHaveAttribute("href", "#/decks?filtre=brouillons");
 
     fireEvent.click(screen.getByTestId("home-drafts"));

@@ -307,7 +307,7 @@ export function HomePage() {
               </Link>
               <Link to={{ name: "decks", filter: "active" }} className="stat" data-testid="home-decks">
                 <span className="stat__value">{activeCount ?? 0}</span>
-                <span className="stat__label">decks montés</span>
+                <span className="stat__label">decks complets</span>
               </Link>
               <Link to={{ name: "decks", filter: "draft" }} className="stat" data-testid="home-drafts">
                 <span className="stat__value">{draftCount ?? 0}</span>

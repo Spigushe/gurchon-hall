@@ -110,7 +110,7 @@ function recencyOf(games: LocalGame[]): Map<DeckKey, number> {
   return recency;
 }
 
-/** Decks vivants, montés d'abord, en préparation, archivés en dernier ; le dernier joué en premier dans chaque groupe. */
+/** Decks vivants, complets d'abord, en préparation, archivés en dernier ; le dernier joué en premier dans chaque groupe. */
 function sortedDecks(decks: LocalDeck[], recency: Map<DeckKey, number>): LocalDeck[] {
   const rank = (deck: LocalDeck) => (deck.archivedAt !== null ? 2 : deck.status === "active" ? 0 : 1);
   return [...decks].sort(
