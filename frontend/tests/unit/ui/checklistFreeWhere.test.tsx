@@ -77,6 +77,48 @@ describe("checklist : où sont les libres", () => {
   });
 });
 
+describe("checklist : clavier sur le groupe des libres", () => {
+  const boxes = () => Array.from((group() as HTMLElement).querySelectorAll<HTMLInputElement>("input.ck-box"));
+  const checkedStates = () => boxes().map((box) => box.checked);
+
+  async function ready() {
+    await setup(true);
+    await waitFor(() => expect(group()).toHaveAccessibleName(/Classeur bleu : 2/));
+  }
+
+  it.each(["Enter", " "])("la touche %j coche la prochaine case libre non cochée, puis décoche la dernière quand toutes le sont", async (key) => {
+    await ready();
+    // La page se remonte (et vide les cases) tant que la lecture vivante se complète : on attend qu'elle se tienne.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    // Le geste et la lecture partent ensuite dans le même tour.
+    const target = group() as HTMLElement;
+    fireEvent.keyDown(target, { key });
+    expect(checkedStates()).toEqual([true, false, false]);
+    fireEvent.keyDown(target, { key });
+    fireEvent.keyDown(target, { key });
+    expect(checkedStates()).toEqual([true, true, true]);
+    fireEvent.keyDown(target, { key });
+    expect(checkedStates()).toEqual([true, true, false]);
+  });
+
+  it("une autre touche ne coche rien, et Entrée sur une case ne déclenche pas le geste du groupe", async () => {
+    await ready();
+    fireEvent.keyDown(group() as HTMLElement, { key: "a" });
+    expect(checkedStates()).toEqual([false, false, false]);
+    fireEvent.keyDown(boxes()[0] as HTMLElement, { key: "Enter" });
+    expect(checkedStates()).toEqual([false, false, false]);
+  });
+
+  it("Échap ferme la bulle ouverte au clic", async () => {
+    await ready();
+    await until(() => group() && fireEvent.click(group() as HTMLElement), () => expect(bubble()).toBeInTheDocument());
+    fireEvent.keyDown(group() as HTMLElement, { key: "Escape" });
+    await waitFor(() => expect(bubble()).not.toBeInTheDocument());
+  });
+});
+
 describe("freeCoverByInventory", () => {
   const key = (value: string) => value as never;
   const source = (stock: Array<[string, number]>): ChecklistSource => ({
