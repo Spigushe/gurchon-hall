@@ -1,15 +1,16 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { describeOperation, type DescribeContext } from "../../../src/features/sync/describeOperation";
-import { leavesNoProxy, needsProxyDrop } from "../../../src/offline/vtes/deckWrites";
+import { deckUpdate, systemClock } from "../../../src/offline/vtes/operations";
 import type { DeckCardInput } from "../../../src/offline/vtes/operations";
 import { readDeck } from "../../../src/offline/vtes/reads";
 import { createVtesOffline, type VtesOfflineRuntime } from "../../../src/offline/vtes/runtime";
 import { CARD_SET_ID, createFakeServer, type FakeServer } from "./fakeServer";
 import { freshDbName, manualTimers, restoreNavigatorOnLine } from "./helpers";
 
-// Lot 17, P12 : une écriture qui laisse un deck sans aucun proxy range, en dernière
-// opération de la même transaction, le retrait de l'autorisation de proxy (étape 6),
-// si le deck l'autorise encore.
+// Lot 17, P12 (révision du 2026-12-12) : l'appareil n'envoie plus de retrait de
+// l'autorisation de proxy. Le serveur la retire quand une écriture de cartes rend le
+// deck complet, et le rafraîchissement ramène la valeur qu'il rend. Une file de la v2.2
+// ou de la branche, qui contient encore un `deck.update { proxyAllowed: false }`, se
+// projette et se rejoue comme avant.
 
 const runtimes: VtesOfflineRuntime[] = [];
 
@@ -47,10 +48,25 @@ const key = (cardId: number) => ({ cardId, languageCode: "EN", cardSetId: CARD_S
 
 const tail = async (runtime: VtesOfflineRuntime, count: number) =>
   (await runtime.outbox.list()).slice(-count).map((entry) => entry.type);
-const lastIsDrop = async (runtime: VtesOfflineRuntime) => {
-  const last = (await runtime.outbox.list()).at(-1)!;
-  return last.type === "deck.update" && JSON.stringify((last.operation as { data: unknown }).data) === '{"proxy_allowed":false}';
-};
+/** Aucune opération de la file ne retire l'autorisation de proxy. */
+const noDropQueued = async (runtime: VtesOfflineRuntime) =>
+  (await runtime.outbox.list()).every(
+    (entry) =>
+      entry.type !== "deck.update" || (entry.operation as { data: { proxy_allowed?: boolean } }).data.proxy_allowed !== false,
+  );
+
+/** Le serveur possède les exemplaires pris : les lignes réelles ne sont pas refusées. */
+function ownStock(server: FakeServer) {
+  for (const [cardId, quantity] of [[1, 2], [2, 1]]) {
+    server.state.stock.set(`${cardId}|EN|${CARD_SET_ID}`, {
+      card_id: cardId,
+      language_code: "EN",
+      card_set_id: CARD_SET_ID,
+      quantity_owned: quantity,
+      notes: null,
+    });
+  }
+}
 
 /** Un deck qui autorise les proxies et porte deux lignes en proxy. */
 async function proxyDeck(runtime: VtesOfflineRuntime) {
@@ -60,157 +76,75 @@ async function proxyDeck(runtime: VtesOfflineRuntime) {
   return deck;
 }
 
-describe("leavesNoProxy et needsProxyDrop (fonctions pures)", () => {
-  const current = [
-    { ...key(1), proxyQuantity: 2 },
-    { ...key(2), proxyQuantity: 0 },
-  ];
-
-  it("applique retraits, lignes écrites, lignes d'origine retirées puis prises, dans l'ordre", () => {
-    expect(leavesNoProxy(current, {})).toBe(false);
-    expect(leavesNoProxy(current, { removed: [key(1)] })).toBe(true);
-    expect(leavesNoProxy(current, { saved: [line(1, 2, 0)] })).toBe(true);
-    expect(leavesNoProxy(current, { saved: [line(1, 2, 2)], takes: [line(1, 2, 0)] })).toBe(true);
-    expect(leavesNoProxy(current, { saved: [line(1, 2, 2)], takes: [line(1, 2, 1)] })).toBe(false);
-    expect(leavesNoProxy(current, { saved: [line(3, 1, 1)], dropped: [key(3)] })).toBe(false);
-  });
-
-  it("ne demande le retrait que si le deck l'autorise, ou l'autorisera, en fin de transaction", () => {
-    const parts = { removed: [key(1)] };
-    expect(needsProxyDrop(current, true, parts)).toBe(true);
-    expect(needsProxyDrop(current, false, parts)).toBe(false);
-    expect(needsProxyDrop(current, false, { ...parts, patch: { proxyAllowed: true } })).toBe(true);
-    expect(needsProxyDrop(current, true, { ...parts, patch: { proxyAllowed: false } })).toBe(false);
-    expect(needsProxyDrop(current, false, { saved: [line(1, 2, 2)], takes: [line(1, 2, 0)] })).toBe(true);
-    expect(needsProxyDrop([], false, { create: { clientRef: "r", deck: { name: "A" } }, saved: [line(1, 1, 0)] })).toBe(false);
-    // Création sans proxy écrit : rien à retirer ; avec des proxies tous repris : le retrait part.
-    expect(needsProxyDrop([], false, { create: { clientRef: "r", deck: { name: "A", proxyAllowed: true } } })).toBe(false);
-    expect(
-      needsProxyDrop([], false, {
-        create: { clientRef: "r", deck: { name: "A", proxyAllowed: true } },
-        saved: [line(1, 1, 1)],
-        takes: [line(1, 1, 0)],
-      }),
-    ).toBe(true);
-    expect(needsProxyDrop(current, true, { saved: [line(1, 2, 2)] })).toBe(false);
-    // Un deck qui n'a jamais joué de proxy garde son autorisation.
-    const real = [{ ...key(2), proxyQuantity: 0 }];
-    expect(needsProxyDrop(real, true, { saved: [line(3, 1, 0)] })).toBe(false);
-    expect(needsProxyDrop(real, true, { removed: [key(2)] })).toBe(false);
-  });
-});
-
 describe("saveDeckCard, steppers et conversion des proxies", () => {
-  it("une ligne qui laisse un proxy ailleurs ne range pas le retrait", async () => {
-    const { runtime } = await boot();
-    const deck = await proxyDeck(runtime);
-    expect(await tail(runtime, 2)).toEqual(["deck_card.upsert", "deck_card.upsert"]);
-    await runtime.actions.saveDeckCard(deck, line(3, 1, 0)); // prise au stock, mais deux lignes en proxy restent
-    expect(await lastIsDrop(runtime)).toBe(false);
-    expect(await readDeck(runtime.db, deck)).toMatchObject({ proxyAllowed: true });
-  });
-
-  it("la prise qui rend le deck sans proxy range le retrait en dernier", async () => {
+  it("la prise qui rend le deck sans proxy ne range aucun retrait", async () => {
     const { runtime } = await boot();
     const deck = await proxyDeck(runtime);
     await runtime.actions.saveDeckCard(deck, line(1, 2, 0));
     await runtime.actions.saveDeckCard(deck, line(2, 1, 0));
-    expect(await tail(runtime, 3)).toEqual(["deck_card.upsert", "deck_card.upsert", "deck.update"]);
-    expect(await lastIsDrop(runtime)).toBe(true);
-    expect(await readDeck(runtime.db, deck)).toMatchObject({ proxyAllowed: false });
+    expect(await tail(runtime, 2)).toEqual(["deck_card.upsert", "deck_card.upsert"]);
+    expect(await noDropQueued(runtime)).toBe(true);
+    // Hors ligne, la case reste cochée jusqu'à la synchronisation.
+    expect(await readDeck(runtime.db, deck)).toMatchObject({ proxyAllowed: true });
   });
 
-  it("la conversion du dernier proxy (acquisition) retire l'autorisation après la ligne", async () => {
+  it("la conversion du dernier proxy (acquisition) ne range que la ligne", async () => {
     const { runtime } = await boot();
     const { key: deck } = await runtime.actions.createDeck({ name: "Proxy", proxyAllowed: true });
     await runtime.actions.saveDeckCard(deck, line(1, 2, 2));
     await runtime.actions.convertProxies(deck, key(1), 2);
-    expect(await tail(runtime, 2)).toEqual(["deck_card.upsert", "deck.update"]);
-    expect(await lastIsDrop(runtime)).toBe(true);
+    expect(await tail(runtime, 2)).toEqual(["deck_card.upsert", "deck_card.upsert"]);
+    expect(await noDropQueued(runtime)).toBe(true);
   });
 
-  it("un deck neuf qui autorise les proxies sans en avoir joué garde son autorisation", async () => {
-    const { runtime } = await boot();
-    const { key: deck } = await runtime.actions.createDeck({ name: "Neuf", proxyAllowed: true });
-    await runtime.actions.saveDeckCard(deck, line(1, 2, 0));
-    await runtime.actions.saveDeckCard(deck, line(2, 1, 0));
-    expect(await tail(runtime, 4)).toEqual(["deck_card.upsert", "deck_card.upsert", "deck_card.upsert", "deck_card.upsert"]);
-    await runtime.actions.removeDeckCard(deck, 1, "EN", CARD_SET_ID);
-    expect(await tail(runtime, 2)).toEqual(["deck_card.upsert", "deck_card.delete"]);
-    const refreshed = await runtime.actions.refreshDeck(deck, { saved: [line(3, 1, 0)] });
-    expect(refreshed.map((entry) => entry.type)).toEqual(["deck_card.upsert"]);
-    expect(await readDeck(runtime.db, deck)).toMatchObject({ proxyAllowed: true });
-  });
-
-  it("un deck sans autorisation ne reçoit jamais de retrait", async () => {
+  it("l'écriture d'un proxy pose toujours l'autorisation en tête (étape 1)", async () => {
     const { runtime } = await boot();
     const { key: deck } = await runtime.actions.createDeck({ name: "Strict", proxyAllowed: false });
-    await runtime.actions.saveDeckCard(deck, line(1, 2, 0));
-    expect(await tail(runtime, 2)).toEqual(["deck.create", "deck_card.upsert"]);
+    const entries = await runtime.actions.refreshDeck(deck, { saved: [line(1, 1, 1)] });
+    expect(entries.map((entry) => entry.type)).toEqual(["deck.update", "deck_card.upsert"]);
+    expect(await readDeck(runtime.db, deck)).toMatchObject({ proxyAllowed: true });
   });
 });
 
 describe("removeDeckCard", () => {
-  it("retirer le dernier proxy range le retrait de l'autorisation après la suppression", async () => {
+  it("retirer le dernier proxy ne range que la suppression", async () => {
     const { runtime } = await boot();
     const deck = await proxyDeck(runtime);
     await runtime.actions.removeDeckCard(deck, 1, "EN", CARD_SET_ID);
-    expect(await lastIsDrop(runtime)).toBe(false); // la ligne 2 garde un proxy
     const entry = await runtime.actions.removeDeckCard(deck, 2, "EN", CARD_SET_ID);
     expect(entry.type).toBe("deck_card.delete");
-    expect(await tail(runtime, 2)).toEqual(["deck_card.delete", "deck.update"]);
-    expect(await lastIsDrop(runtime)).toBe(true);
-  });
-
-  it("retirer une ligne d'un deck sans autorisation ne range que la suppression", async () => {
-    const { runtime } = await boot();
-    const { key: deck } = await runtime.actions.createDeck({ name: "Strict", proxyAllowed: false });
-    await runtime.actions.saveDeckCard(deck, line(1, 1, 0));
-    await runtime.actions.removeDeckCard(deck, 1, "EN", CARD_SET_ID);
-    expect(await tail(runtime, 2)).toEqual(["deck_card.upsert", "deck_card.delete"]);
+    expect(await tail(runtime, 2)).toEqual(["deck_card.delete", "deck_card.delete"]);
+    expect(await noDropQueued(runtime)).toBe(true);
   });
 });
 
-describe("importDeck, refreshDeck et serveDeckFromStock sans dropProxyAllowed explicite", () => {
+describe("importDeck, refreshDeck et serveDeckFromStock", () => {
   const proxies = { name: "Importé", proxyAllowed: true };
 
-  it("import : tout pris au stock range le retrait en dernier ; un proxy gardé non", async () => {
+  it("import : tout pris au stock ne range aucun retrait", async () => {
     const { runtime } = await boot();
     const all = await runtime.actions.importDeck({
       deck: proxies,
       lines: [line(1, 2, 2)],
       takes: [line(1, 2, 0)],
     });
-    expect(all.entries.map((entry) => entry.type)).toEqual([
-      "deck.create",
-      "deck_card.upsert",
-      "deck_card.upsert",
-      "deck.update",
-    ]);
-    const kept = await runtime.actions.importDeck({
-      deck: proxies,
-      lines: [line(1, 2, 2), line(2, 1, 1)],
-      takes: [line(1, 2, 0)],
-    });
-    expect(kept.entries.at(-1)?.type).toBe("deck_card.upsert");
+    expect(all.entries.map((entry) => entry.type)).toEqual(["deck.create", "deck_card.upsert", "deck_card.upsert"]);
     const strict = await runtime.actions.importDeck({ deck: { name: "Réel" }, lines: [line(1, 1, 0)] });
     expect(strict.entries.map((entry) => entry.type)).toEqual(["deck.create", "deck_card.upsert"]);
+    expect(await noDropQueued(runtime)).toBe(true);
   });
 
-  it("mise à jour depuis VDB et prise au stock : le retrait suit le dernier proxy", async () => {
+  it("mise à jour depuis VDB et prise au stock : aucun retrait, même au dernier proxy", async () => {
     const { runtime } = await boot();
     const deck = await proxyDeck(runtime);
     const partial = await runtime.actions.serveDeckFromStock(deck, { takes: [line(1, 2, 0)] });
     expect(partial.map((entry) => entry.type)).toEqual(["deck_card.upsert"]);
     const refreshed = await runtime.actions.refreshDeck(deck, { removed: [key(2)], saved: [line(1, 2, 0)] });
-    expect(refreshed.map((entry) => entry.type)).toEqual(["deck_card.delete", "deck_card.upsert", "deck.update"]);
-    expect(await lastIsDrop(runtime)).toBe(true);
-    // Le deck n'autorise plus rien : une seconde mise à jour sans proxy n'y revient pas.
-    const again = await runtime.actions.refreshDeck(deck, { saved: [line(1, 3, 0)] });
-    expect(again.map((entry) => entry.type)).toEqual(["deck_card.upsert"]);
+    expect(refreshed.map((entry) => entry.type)).toEqual(["deck_card.delete", "deck_card.upsert"]);
+    expect(await noDropQueued(runtime)).toBe(true);
   });
 
-  it("un patch qui retire déjà l'autorisation n'en ajoute pas un second à la fin", async () => {
+  it("un patch du lot garde sa place en tête, sans retrait ajouté", async () => {
     const { runtime } = await boot();
     const deck = await proxyDeck(runtime);
     const entries = await runtime.actions.refreshDeck(deck, {
@@ -221,35 +155,59 @@ describe("importDeck, refreshDeck et serveDeckFromStock sans dropProxyAllowed ex
   });
 });
 
-describe("rejeu d'une prise refusée", () => {
-  const ctx: DescribeContext = {
-    card: (id) => `carte ${id}`,
-    set: (id) => `ext ${id}`,
-    deck: () => "deck « Proxy »",
-    player: () => "joueur",
-    venue: () => "lieu",
-    tournament: () => "tournoi",
-    game: () => "partie",
-    inventory: () => "rangement",
-  };
+describe("file de la v2.2 ou de la branche : retrait déjà écrit", () => {
+  it("se projette hors ligne et se rejoue sans refus", async () => {
+    const { server, runtime, state } = await boot();
+    ownStock(server);
+    const deck = await proxyDeck(runtime);
+    await runtime.actions.saveDeckCard(deck, line(1, 2, 0));
+    await runtime.actions.saveDeckCard(deck, line(2, 1, 0));
+    await runtime.outbox.enqueue(deckUpdate(systemClock, deck, { proxyAllowed: false }));
+    expect(await readDeck(runtime.db, deck)).toMatchObject({ proxyAllowed: false });
 
+    state.online = true;
+    expect(await runtime.engine.flush()).toMatchObject({ result: "drained", rejected: 0 });
+    expect(server.state.decks[0].proxy_allowed).toBe(false);
+    await runtime.refresh();
+    expect(await readDeck(runtime.db, deck)).toMatchObject({ proxyAllowed: false });
+  });
+});
+
+describe("rafraîchissement du miroir après des opérations de cartes", () => {
+  it("le proxy_allowed rendu par le serveur remplace la valeur locale", async () => {
+    const { server, runtime, state } = await boot();
+    ownStock(server);
+    const deck = await proxyDeck(runtime);
+    await runtime.actions.saveDeckCard(deck, line(1, 2, 0));
+    await runtime.actions.saveDeckCard(deck, line(2, 1, 0));
+    state.online = true;
+    expect(await runtime.engine.flush()).toMatchObject({ result: "drained", rejected: 0 });
+    // Le serveur applique la règle (deck rendu complet) : il retire l'autorisation lui-même.
+    server.state.decks[0].proxy_allowed = false;
+    await runtime.refresh();
+    expect(await readDeck(runtime.db, deck)).toMatchObject({ proxyAllowed: false });
+    // Et à l'inverse : un deck qui la garde (illégal) la garde à la lecture.
+    server.state.decks[0].proxy_allowed = true;
+    await runtime.refresh();
+    expect(await readDeck(runtime.db, deck)).toMatchObject({ proxyAllowed: true });
+  });
+});
+
+describe("rejeu d'une prise refusée", () => {
   const imported = { deck: { name: "Proxy", proxyAllowed: true }, lines: [line(1, 3, 3)], takes: [line(1, 3, 0)] };
 
-  it("laisse un proxy, le retrait est refusé à son tour et se lit dans Synchronisation", async () => {
+  it("laisse un proxy et l'autorisation, sans second refus", async () => {
     const { server, runtime, state } = await boot();
     await runtime.actions.importDeck(imported); // aucun exemplaire possédé côté serveur
     state.online = true;
-    expect(await runtime.engine.flush()).toMatchObject({ sent: 4, applied: 2, rejected: 2 });
+    expect(await runtime.engine.flush()).toMatchObject({ sent: 3, applied: 2, rejected: 1 });
     expect(server.state.deckCards).toMatchObject([{ card_id: 1, quantity: 3, proxy_quantity: 3 }]);
     expect(server.state.decks[0].proxy_allowed).toBe(true);
-
     const rejected = (await runtime.outbox.list()).filter((entry) => entry.state === "rejected");
-    expect(rejected.map((entry) => entry.type)).toEqual(["deck_card.upsert", "deck.update"]);
-    expect(describeOperation(rejected[1].operation, ctx)).toBe("Deck « Proxy » : interdiction des proxies");
-    expect(rejected[1].rejection).toBeDefined();
+    expect(rejected.map((entry) => entry.type)).toEqual(["deck_card.upsert"]);
   });
 
-  it("un deck dont la prise passe perd son autorisation sur le serveur", async () => {
+  it("une prise qui passe est appliquée sans opération de retrait", async () => {
     const { server, runtime, state } = await boot();
     server.state.stock.set(`1|EN|${CARD_SET_ID}`, {
       card_id: 1,
@@ -260,7 +218,6 @@ describe("rejeu d'une prise refusée", () => {
     });
     await runtime.actions.importDeck(imported);
     state.online = true;
-    expect(await runtime.engine.flush()).toMatchObject({ sent: 4, applied: 4, rejected: 0 });
-    expect(server.state.decks[0].proxy_allowed).toBe(false);
+    expect(await runtime.engine.flush()).toMatchObject({ sent: 3, applied: 3, rejected: 0 });
   });
 });

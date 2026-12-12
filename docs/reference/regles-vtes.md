@@ -175,7 +175,8 @@ déduit du deck :
   en préparation.
 
 L'autorisation de proxy du deck (`proxy_allowed`) n'entre pas dans la règle :
-seules les lignes comptent. La fonction est `deck_status`
+seules les lignes comptent (elle a sa propre règle de retrait, plus bas). La
+fonction est `deck_status`
 (`backend/app/services/vtes_rules.py`), sans jumelle TypeScript.
 
 Le serveur calcule le statut à chaque lecture d'un deck (liste, détail, réponse
@@ -196,6 +197,46 @@ monté » avec lui.
 changements de la collection (lot Import VDB), et le statut découle de la liste
 qui en sort. Une prise refusée au rejeu laisse un proxy : le deck est alors en
 préparation, jusqu'à ce que « Prendre au stock » reprenne l'exemplaire.
+
+### Autorisation de proxy et statut (Lot 17, P12)
+
+Décidée par l'utilisateur le 2026-12-12. L'autorisation de proxy tombe quand une
+écriture de cartes fait passer un deck de « En préparation » à « Complet ».
+Précisément, après une écriture qui change la composition (ligne créée,
+modifiée ou retirée), le serveur met `proxy_allowed` à faux, dans la même
+transaction, si les trois conditions tiennent. Par une route de cartes, la
+décision se prend à chaque appel ; par `/sync`, une fois par deck, sur le
+résultat du lot (un deck rendu complet un instant par un retrait de proxy que
+suit l'ajout d'un autre proxy garde son autorisation, [sync.md](sync.md)) :
+
+- le deck autorisait les proxies ;
+- il était « En préparation » avant l'écriture ;
+- il est « Complet » après, c'est-à-dire légal le jour même et sans aucun proxy
+  (`deck_status`, même date que la lecture).
+
+Ce qui en découle :
+
+- un deck illégal qui perd son dernier proxy garde son autorisation : on le
+  construit encore ;
+- un deck neuf monté avec des cartes réelles seulement la perd aussi, à
+  l'écriture qui le rend complet, qu'il ait déjà joué des proxies ou non. Pour
+  l'import d'une liste complète créé avec `proxy_allowed: true`, le deck est vide
+  donc en préparation, et c'est la dernière ligne écrite qui la retire ;
+- un deck déjà complet dont l'utilisateur a recoché la case la garde, même sur
+  une écriture de cartes qui le laisse complet : seul le passage de « En
+  préparation » à « Complet » la retire ;
+- une `deck.update` qui retire `proxy_allowed` reste acceptée, comme avant
+  (refusée seulement tant qu'une ligne joue un proxy). La file d'un appareil en
+  v2.2 en envoie une en dernière opération : la règle serveur ayant déjà
+  retiré l'autorisation, elle passe sans effet.
+
+Le client n'envoie plus de retrait de lui-même, la légalité n'étant calculée que
+par le serveur. Hors ligne, la case reste cochée jusqu'à la synchronisation,
+comme le statut (limite de P11). Le code est `_drop_proxy_on_completion`
+(`backend/app/services/decks.py`) pour les routes de cartes, `settle_proxy_watch`
+pour `/sync`, tous deux sur les écritures de `add_card`, `update_card` et
+`remove_card`. Tests :
+`backend/tests/test_lot17_proxy_drop.py`.
 
 Hors ligne, l'appareil affiche le dernier statut rendu par le serveur, jusqu'au
 rafraîchissement qui suit la synchronisation ; la marque « en attente » du deck

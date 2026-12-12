@@ -19,7 +19,7 @@ afterEach(() => {
   setViewportWidth(1024);
 });
 
-/** Les lignes de la file, sans le `deck.update` de retrait de l'autorisation de proxy (Lot 17, P12) qui peut les suivre. */
+/** Les lignes de deck de la file, sans les `deck.update`. */
 const upserts = async (runtime: App["runtime"]) =>
   (await runtime.outbox.list()).filter((entry) => entry.type === "deck_card.upsert");
 
@@ -408,7 +408,7 @@ describe("decks : maître/détail bureau (Lot 5bis, étape 6)", () => {
       proxyQuantity: 1,
     });
 
-    await waitFor(async () => expect(await app.runtime.outbox.list()).toHaveLength(2));
+    await waitFor(async () => expect(await app.runtime.outbox.list()).toHaveLength(4)); // deux lignes en proxy, chacune précédée de l'autorisation (P12)
 
     await waitFor(() => expect(screen.getByTestId("deck-legality-tag")).toHaveTextContent("Légalité hors ligne"));
     // Composition et miroir du catalogue se lisent par des lectures IndexedDB
@@ -446,7 +446,7 @@ describe("decks : maître/détail bureau (Lot 5bis, étape 6)", () => {
       proxyQuantity: 2,
     });
 
-    await waitFor(async () => expect(await app.runtime.outbox.list()).toHaveLength(2));
+    await waitFor(async () => expect(await app.runtime.outbox.list()).toHaveLength(4)); // idem
 
     // Le tableau peut être remonté pendant la lecture asynchrone (composition,
     // stock, catalogue) : on relit section et ligne dans chaque attente, sans garder
@@ -889,7 +889,7 @@ describe("decks : composition", () => {
 
     fireEvent.click(convert().getByTestId("deck-card-convert-submit"));
     await waitFor(() => expect(screen.getByTestId("deck-card")).toHaveAttribute("data-proxy-quantity", "0"));
-    // P12 : la dernière ligne en proxy convertie, l'autorisation est retirée après elle.
+    // P12 : la conversion du dernier proxy n'envoie aucun retrait de l'autorisation, le serveur s'en charge.
     const last = (await upserts(runtime)).at(-1)!.operation;
     expect(last).toMatchObject({
       type: "deck_card.upsert",

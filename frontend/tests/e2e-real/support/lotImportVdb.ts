@@ -300,7 +300,7 @@ export async function takeFromStockDropsProxyPermission(f: Fixtures, nav: Lot14N
   await form.getByTestId("stock-serve-take-all").click();
   await expect(form.getByTestId("stock-serve-summary")).toContainText("3 exemplaires pris à la collection");
   await expect(form.getByTestId("stock-serve-summary")).toContainText("Plus aucun proxy à remplacer");
-  await expect(form.getByTestId("stock-serve-summary")).toContainText("l'autorisation sera retirée");
+  await expect(form.getByTestId("stock-serve-summary")).not.toContainText("l'autorisation sera retirée");
   await showForm(form);
   await capture(page, nav, "prendre-au-stock");
   await sheet.getByTestId("deck-take-stock-apply").click();
@@ -309,7 +309,8 @@ export async function takeFromStockDropsProxyPermission(f: Fixtures, nav: Lot14N
   // Écrit sur place : l'autorisation et les lignes de proxy disparaissent de l'écran, avant tout réseau.
   await expect(page.getByTestId("deck-take-stock")).toHaveCount(0);
   const upsert = "deck_card.upsert";
-  const expectedTypes = ["deck.update", upsert, "deck_card.delete", upsert, upsert, "deck.update"];
+  // P12 (revu le 2026-12-12) : plus de retrait envoyé par le client (le serveur s'en charge) ; la pose de l'autorisation précède la première ligne en proxy.
+  const expectedTypes = ["deck.update", upsert, "deck_card.delete", upsert, upsert];
   await expectPending(page, expectedTypes.length);
   expect((await readOutbox(page)).map((row) => row.type)).toEqual(expectedTypes);
   expect(syncCalls).toHaveLength(0);
@@ -321,7 +322,8 @@ export async function takeFromStockDropsProxyPermission(f: Fixtures, nav: Lot14N
   expect(syncCalls[0].operations.map((entry) => entry.type)).toEqual(expectedTypes);
 
   const after = await api.get<DeckRead>(`/decks/${deck.id}`);
-  expect(after.proxy_allowed).toBe(false);
+  // Le deck de trois cartes est illégal : le serveur ne le fait pas passer Complet, l'autorisation reste.
+  expect(after.proxy_allowed).toBe(true);
   expect(after.cards).toHaveLength(2); // la ligne EN d'Aura, vidée, est retirée
   expect(lineOf(after, awe.id, "EN", awe.latest_card_set_id)).toMatchObject({ quantity: 2, proxy_quantity: 0 });
   expect(lineOf(after, aura.id, "FR", aura.latest_card_set_id)).toMatchObject({ quantity: 1, proxy_quantity: 0 });
@@ -359,8 +361,8 @@ export async function refusedTakeKeepsTheProxyLine(f: Fixtures, nav: Lot14Nav): 
   await sheet.getByTestId("deck-take-stock-apply").click();
   await expect(sheet).toHaveCount(0);
   await expect(page.getByTestId("deck-take-stock")).toHaveCount(0); // le miroir croit les proxies remplacés
-  await expectPending(page, 2);
-  expect((await readOutbox(page)).map((row) => row.type)).toEqual(["deck_card.upsert", "deck.update"]);
+  await expectPending(page, 1);
+  expect((await readOutbox(page)).map((row) => row.type)).toEqual(["deck_card.upsert"]);
 
   // Pendant ce temps, une autre saisie (l'API, comme un autre appareil) joue les deux exemplaires dans un autre deck.
   const other = await api.post<{ id: number }>("/decks", { name: "Concurrent" }, 201);
@@ -371,11 +373,11 @@ export async function refusedTakeKeepsTheProxyLine(f: Fixtures, nav: Lot14Nav): 
   );
 
   await context.setOffline(false);
-  await expect(syncStatus(page)).toHaveAttribute("data-rejected", "2");
+  await expect(syncStatus(page)).toHaveAttribute("data-rejected", "1");
   await expect(syncStatus(page)).toHaveAttribute("data-pending", "0");
   expect(syncCalls).toHaveLength(1);
 
-  // Le deck garde son effectif : la ligne reste en proxy, l'autorisation aussi (son retrait est refusé à son tour).
+  // Le deck garde son effectif : la ligne reste en proxy, l'autorisation aussi (le client n'envoie plus de retrait).
   const after = await api.get<DeckRead>(`/decks/${deck.id}`);
   expect(after.proxy_allowed).toBe(true);
   expect(after.cards).toHaveLength(1);
@@ -386,9 +388,9 @@ export async function refusedTakeKeepsTheProxyLine(f: Fixtures, nav: Lot14Nav): 
   expect(rows).toHaveLength(1);
   expect(quantityIn(rows, awe.id, "EN", awe.latest_card_set_id, unsorted.id)).toBe(2);
 
-  // L'écran suit le serveur : deux opérations refusées, la ligne de deck à son effectif, de nouveau en proxy.
+  // L'écran suit le serveur : une opération refusée, la ligne de deck à son effectif, de nouveau en proxy.
   await nav.goToSync(page);
-  await expect(page.getByTestId("rejected-operation")).toHaveCount(2);
+  await expect(page.getByTestId("rejected-operation")).toHaveCount(1);
   await nav.openDeck(page, "Prise refusée");
   await expect(page.locator(`[data-testid="deck-card"][data-card-id="${awe.id}"]`)).toHaveAttribute("data-quantity", "2");
   await expect(page.getByTestId("deck-take-stock")).toBeVisible();

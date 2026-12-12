@@ -110,7 +110,6 @@ describe("planDeckRefresh : les besoins de la mise à jour", () => {
     expect(byKey(merged.saved ?? [])).toEqual(byKey(refreshed.saved));
     expect(merged.removed).toEqual(refreshed.removed);
     expect(merged.takes).toEqual([]);
-    expect(merged.dropProxyAllowed).toBe(false);
   });
 
   it("la hausse d'une carte servie sous une autre impression remplace la ligne du plan et garde les autres", () => {
@@ -129,8 +128,6 @@ describe("planDeckRefresh : les besoins de la mise à jour", () => {
       { cardId: 20, languageCode: "FR", cardSetId: 9, quantity: 1, proxyQuantity: 1 },
     ]);
     expect(merged.takes).toEqual([{ cardId: 20, languageCode: "FR", cardSetId: 9, quantity: 1, proxyQuantity: 0 }]);
-    // Vessel garde 2 proxies : l'autorisation reste.
-    expect(merged.dropProxyAllowed).toBe(false);
   });
 });
 
@@ -157,7 +154,6 @@ describe("needsFromImport et importWithStockServe", () => {
       { cardId: 21, languageCode: "EN", cardSetId: 31, quantity: 1, proxyQuantity: 1 },
     ]);
     expect(written.takes).toEqual([]);
-    expect(written.dropProxyAllowed).toBe(false);
   });
 });
 

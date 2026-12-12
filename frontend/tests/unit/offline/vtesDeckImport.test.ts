@@ -164,9 +164,10 @@ describe("actions.refreshDeck", () => {
       saved: [proxyLine(2, 3), proxyLine(3, 1)],
     });
 
+    // Le patch de tête ne porte plus l'autorisation : elle passe avant la première ligne en proxy.
     expect(entries.map((entry) => entry.type)).toEqual([
-      "deck.update",
       "deck_card.delete",
+      "deck.update",
       "deck_card.upsert",
       "deck_card.upsert",
     ]);
@@ -196,8 +197,8 @@ describe("actions.refreshDeck", () => {
       removed: [{ cardId: 2, languageCode: "EN", cardSetId: CARD_SET_ID }],
       saved: [proxyLine(2, 5)],
     });
-    // Un proxy est écrit : l'autorisation part en tête (miroir peut-être en retard).
-    expect(entries.map((entry) => entry.type)).toEqual(["deck.update", "deck_card.delete", "deck_card.upsert"]);
+    // Un proxy est écrit : l'autorisation part juste avant lui, après les retraits (miroir peut-être en retard).
+    expect(entries.map((entry) => entry.type)).toEqual(["deck_card.delete", "deck.update", "deck_card.upsert"]);
     await runtime.engine.flush();
     expect(server.state.deckCards.find((line) => line.card_id === 2)).toMatchObject({
       quantity: 5,

@@ -329,6 +329,7 @@ export async function parcoursHorsLigne(
     "stock.transfer",
     "stock.transfer",
     "stock.transfer",
+    "deck.update",
     "deck_card.upsert",
     "deck_card.upsert",
   ]);
@@ -348,6 +349,7 @@ export async function parcoursHorsLigne(
     "stock.transfer",
     "stock.transfer",
     "stock.transfer",
+    "deck.update",
     "deck_card.upsert",
     "deck_card.upsert",
   ]);

@@ -540,6 +540,19 @@ l'utilisateur le 2026-12-11, après l'étape frontend de P11 (`ac7ffd0`).*
   l'écriture fait disparaître le dernier proxy d'un deck qui en jouait ; un deck
   neuf qui autorise les proxies et n'en a jamais eu garde son autorisation quand
   on y ajoute des cartes réelles.
+- *Revu par l'utilisateur le 2026-12-12, pendant la recette (T9).* Un deck qui
+  n'est pas légal garde son autorisation, même s'il perd son dernier proxy : on
+  le construit encore. L'autorisation tombe quand une écriture de cartes rend le
+  deck **complet** : il était « En préparation » avant l'écriture, et après il
+  est légal le jour même et ne joue aucun proxy. Peu importe qu'il ait joué des
+  proxies ou non : un deck neuf monté avec des cartes réelles perd aussi son
+  autorisation le jour où il devient complet, ce qui remplace la précision
+  ci-dessus. Recocher la case sur un deck déjà complet la garde : seul le
+  passage de « En préparation » à « Complet » par une écriture de cartes la
+  retire. Le retrait passe au **serveur**, seul à calculer la légalité : il
+  l'applique à la même écriture, par `/sync` comme par les routes de cartes ;
+  l'appareil n'envoie plus de retrait de lui-même. Hors ligne, la case reste
+  cochée jusqu'à la synchronisation, comme le statut (limite de P11).
 - Sur un deck complet, la mention « proxies autorisés » du sous-titre est
   masquée. La case « Proxies autorisés » du formulaire « Modifier » reste, pour
   pouvoir réautoriser les proxies (précisé par l'utilisateur le même jour).

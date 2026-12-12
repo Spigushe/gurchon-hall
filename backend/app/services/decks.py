@@ -32,6 +32,13 @@ lue ni écrite (attribut ORM `legacy_status`). Le statut calculé est posé sur
 l'objet `Deck` sous le nom transitoire `status` (`attach_status`), que lisent les
 schémas de réponse et l'export de compte.
 
+Autorisation de proxy (Lot 17, P12) : une écriture de ligne qui fait passer un
+deck autorisant les proxies de « En préparation » à « Complet » retire
+`proxy_allowed` dans la même transaction (`_drop_proxy_on_completion` pour une
+route de cartes ; pour `/sync`, une décision par deck à la fin du lot,
+`settle_proxy_watch`). Un deck
+déjà complet, ou illégal, garde son autorisation.
+
 Identité : deux decks peuvent porter le même nom, un **discriminant** de quatre
 chiffres tiré par le serveur les distingue (« Malkavien 2022#8561 »). Il est
 conservé au renommage, sauf si le nouveau couple (nom, discriminant) est déjà
@@ -334,6 +341,106 @@ def _compute_status(lines: Collection[DeckCard | DeletedDeckCard], on: date):
         is_legal=_legality_fields(entries, on)["is_legal"], proxy_count=proxies
     )
 
+
+def _proxy_total(db: Session, deck_id: int) -> int:
+    """Somme des proxies des lignes vivantes du deck : une requête, sans carte."""
+    return db.scalar(
+        select(func.coalesce(func.sum(DeckCard.proxy_quantity), 0)).where(
+            DeckCard.deck_id == deck_id
+        )
+    )
+
+
+def _current_status(db: Session, deck_id: int) -> DeckStatus:
+    """Statut calculé du deck sur ses lignes vivantes, au jour UTC courant."""
+    lines = db.scalars(
+        select(DeckCard)
+        .where(DeckCard.deck_id == deck_id)
+        .options(joinedload(DeckCard.card).joinedload(Card.clan))
+    ).all()
+    return _compute_status(lines, _today())
+
+
+_PROXY_WATCH = "proxy_watch"
+
+
+def begin_proxy_watch(db: Session) -> None:
+    """Passe la session en mode « fin de lot » (`/sync`, Lot 17, P12).
+
+    Tant que la veille est ouverte, les écritures de ligne ne décident plus du
+    retrait de l'autorisation de proxy : elles notent seulement le statut de
+    chaque deck qu'elles touchent, à la première écriture du lot. `settle_proxy_watch`
+    décide ensuite, une fois par deck, sur le résultat du lot entier.
+    """
+    db.info[_PROXY_WATCH] = {}
+
+
+def settle_proxy_watch(db: Session) -> None:
+    """Ferme la veille et retire l'autorisation des decks devenus complets.
+
+    Un deck est retiré s'il était « En préparation » à sa première écriture du lot,
+    s'il est « Complet » maintenant et s'il autorise encore les proxies. Une
+    opération intermédiaire qui l'a rendu complet un instant (retrait d'un
+    proxy avant qu'un autre n'arrive) n'y change rien : seul le résultat compte.
+    """
+    watch: dict[int, DeckStatus] = db.info.pop(_PROXY_WATCH, {})
+    for deck_id, before in watch.items():
+        deck = db.get(Deck, deck_id)
+        if deck is not None and deck.deleted_at is None and deck.proxy_allowed:
+            _drop_if_completed(db, deck, before)
+    db.commit()
+
+
+def _status_before_write(db: Session, deck: Deck) -> DeckStatus | None:
+    """Statut du deck avant une écriture de cartes, si le retrait peut avoir lieu.
+
+    Lot 17, P12, route de cartes en ligne : `None` quand le deck n'autorise pas
+    les proxies (rien à retirer, aucun calcul). Un deck qui joue au moins un proxy
+    est « En préparation » sans autre calcul ; seul un deck autorisé et sans
+    proxy demande la légalité. Dans un lot `/sync` (veille ouverte), le statut est
+    noté une fois par deck, quelle que soit l'autorisation du moment (une
+    `deck.update` du lot peut la poser), et rien n'est rendu : la décision est celle
+    de `settle_proxy_watch`.
+    """
+    watch = db.info.get(_PROXY_WATCH)
+    if watch is not None:
+        if deck.id not in watch:
+            watch[deck.id] = (
+                DeckStatus.DRAFT
+                if _proxy_total(db, deck.id)
+                else _current_status(db, deck.id)
+            )
+        return None
+    if not deck.proxy_allowed:
+        return None
+    if _proxy_total(db, deck.id):
+        return DeckStatus.DRAFT
+    return _current_status(db, deck.id)
+
+
+def _drop_if_completed(db: Session, deck: Deck, before: DeckStatus | None) -> None:
+    """Retire `proxy_allowed` si le deck était en préparation et est complet."""
+    if before is not DeckStatus.DRAFT:
+        return
+    db.flush()
+    if _proxy_total(db, deck.id):
+        return
+    if _current_status(db, deck.id) is DeckStatus.ACTIVE:
+        deck.proxy_allowed = False
+
+
+def _drop_proxy_on_completion(
+    db: Session, deck: Deck, before: DeckStatus | None
+) -> None:
+    """Retire `proxy_allowed` si l'écriture rend « Complet » un deck « En préparation ».
+
+    Lot 17, P12, appelée par chaque écriture de ligne en ligne, avant son commit,
+    dans la même transaction. Contrôle bon marché d'abord (aucun proxy après), la
+    légalité ensuite, au même jour UTC que la lecture (`deck_status`). Un deck
+    déjà complet avant l'écriture, ou illégal après, garde son autorisation. Dans
+    un lot `/sync`, `before` est toujours `None` : la décision est de fin de lot.
+    """
+    _drop_if_completed(db, deck, before)
 
 _STATUS_CHUNK = 500  # decks par requête : sous la limite de variables de SQLite
 
@@ -762,6 +869,7 @@ def add_card(
         acquired,
     )
 
+    before = _status_before_write(db, deck)
     _acquire(
         db,
         user_id,
@@ -784,6 +892,7 @@ def add_card(
         )
     )
     deck.updated_at = utcnow()
+    _drop_proxy_on_completion(db, deck, before)
     _commit(db)
     return _load_line(db, user_id, deck_id, payload.card_id, code, payload.card_set_id)
 
@@ -843,10 +952,12 @@ def update_card(
         acquired,
     )
 
+    before = _status_before_write(db, deck)
     _acquire(db, user_id, deck.inventory_id, copy, card_id, code, card_set_id, acquired)
     line.quantity = quantity
     line.proxy_quantity = proxy_quantity
     deck.updated_at = utcnow()
+    _drop_proxy_on_completion(db, deck, before)
     _commit(db)
     return line
 
@@ -868,6 +979,8 @@ def remove_card(
         catalog.normalize_language_code(language_code),
         card_set_id,
     )
+    before = _status_before_write(db, deck)
     db.delete(line)
     deck.updated_at = utcnow()
+    _drop_proxy_on_completion(db, deck, before)
     db.commit()

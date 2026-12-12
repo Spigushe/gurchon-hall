@@ -57,7 +57,7 @@ async function seedDeck(
   return deck;
 }
 
-test("proxy non autorisé : refus motivé, les opérations suivantes passent, « Corriger et renvoyer » sous une nouvelle clé", async ({
+test("proxy sur un deck dont un autre appareil a retiré l'autorisation : le client la repose avant la ligne, rien n'est refusé (P12)", async ({
   page,
   context,
   api,
@@ -72,9 +72,9 @@ test("proxy non autorisé : refus motivé, les opérations suivantes passent, «
   await openApp(page);
   await expectCatalogDownloaded(page);
   await context.setOffline(true);
-  // La file fait foi, les invariants font loi : le tournoi visé change ailleurs
-  // (un autre appareil retire l'autorisation) pendant que celui-ci est hors
-  // ligne et continue de croire, à raison sur sa dernière lecture, qu'il joue.
+  // Un autre appareil retire l'autorisation pendant la coupure. Depuis la révision de P12
+  // (2026-12-12), toute écriture qui ajoute un proxy envoie `deck.update { proxy_allowed: true }`
+  // juste avant la ligne : le serveur n'a donc plus de motif de la refuser.
   await api.patch(`/decks/${deck.id}`, { proxy_allowed: false });
 
   await goToStock(page);
@@ -83,64 +83,28 @@ test("proxy non autorisé : refus motivé, les opérations suivantes passent, «
   await page.getByTestId("deck-link").click();
   await expect(page.getByTestId("deck-proxy-allowed")).toBeVisible(); // encore autorisé, localement
   await addDeckCard(page, { search: "awe", card: CARDS.awe, language: "EN", quantity: 1, proxyQuantity: 1 });
-  // Aura n'est pas en collection : le formulaire l'acquiert avec la ligne, en une
-  // écriture. Prise au stock, elle partirait en deux temps (P11 du lot Import
-  // VDB), et sa ligne en proxy serait refusée elle aussi sur ce deck devenu strict.
+  // Aura n'est pas en collection : le formulaire l'acquiert avec la ligne, en une écriture.
   await addDeckCard(page, { search: "aura", card: CARDS.aura, language: "EN", quantity: 1 });
   await page.keyboard.press("Escape"); // ferme la feuille « Ajouter », restée ouverte après l'envoi
-  await expectPending(page, 3); // le deck existe déjà côté serveur : une entrée de stock, deux lignes
+  await expectPending(page, 4); // une entrée de stock, l'autorisation, deux lignes
 
   await context.setOffline(false);
-  await expect(syncStatus(page)).toHaveAttribute("data-rejected", "1");
-  await expectPending(page, 0);
-  expect(syncCalls).toHaveLength(1); // un seul lot de trois opérations
-
-  // Le refus est visible, avec son type, son code et son motif (page Synchronisation, Lot 5).
-  await goToRejectedOperations(page);
-  await expect(rejected(page)).toHaveCount(1);
-  await expect(rejected(page)).toHaveAttribute("data-operation-type", "deck_card.upsert");
-  await expect(rejected(page)).toHaveAttribute("data-rejection-code", "conflict");
-  await expect(page.getByTestId("rejection-reason")).toContainText("Règle de gestion non respectée");
-  await expect(page.getByTestId("rejection-reason")).toContainText(/proxy/i);
-
-  // Les autres opérations du lot ont passé : la carte de bibliothèque est au deck.
-  const deckRead = await api.get<DeckRead>(`/decks/${deck.id}`);
-  expect(deckRead.cards).toEqual([expect.objectContaining({ card_id: aura, quantity: 1 })]);
-  expect(await api.get<StockLine[]>("/stock")).toHaveLength(2);
-  // Un refus n'a aucun effet local : la ligne refusée n'est pas affichée dans le deck.
-  await goToDecksList(page);
-  await page.getByTestId("deck-link").click();
-  await expect(deckCardLine(page, aura, "EN")).toBeVisible();
-  await expect(deckCardLine(page, awe, "EN")).toHaveCount(0);
-
-  // Corriger : zéro proxy. L'opération corrigée est NOUVELLE (autre clé), à la même place.
-  await goToRejectedOperations(page);
-  const refusedId = (await rejected(page).getAttribute("data-operation-id")) as string;
-  await page.getByTestId("correct-button").click();
-  await expect(page.getByTestId("correction-form")).toBeVisible();
-  await page
-    .getByTestId("correction-form")
-    .getByRole("spinbutton", { name: "Dont proxies" })
-    .fill("0");
-  await page.getByTestId("correction-submit").click();
-
-  await expect(page.getByTestId("rejected-operation")).toHaveCount(0);
   await expectSynced(page);
   await expect(syncStatus(page)).toHaveAttribute("data-rejected", "0");
-  expect(syncCalls).toHaveLength(2);
-  expect(syncCalls[1].operations).toHaveLength(1);
-  expect(syncCalls[1].operations[0].operation_id).not.toBe(refusedId);
-  expect(syncCalls[0].operations.map((operation) => operation.operation_id)).toContain(refusedId);
+  expect(syncCalls).toHaveLength(1); // un seul lot de quatre opérations
+  const types = syncCalls[0].operations.map((operation) => operation.type);
+  expect(types.filter((type) => type === "deck.update")).toHaveLength(1);
+  expect(types.indexOf("deck.update")).toBeLessThan(types.indexOf("deck_card.upsert"));
 
-  const corrected = await api.get<DeckRead>(`/decks/${deck.id}`);
-  expect(corrected.cards).toHaveLength(2);
-  expect(corrected.cards.find((line) => line.card_id === awe)).toMatchObject({
-    quantity: 1,
-    proxy_quantity: 0,
-  });
+  // Le serveur a rendu l'autorisation : le deck, illégal, la garde, et les deux lignes sont posées.
+  const deckRead = await api.get<DeckRead>(`/decks/${deck.id}`);
+  expect(deckRead.proxy_allowed).toBe(true);
+  expect(deckRead.cards.find((line) => line.card_id === awe)).toMatchObject({ quantity: 1, proxy_quantity: 1 });
+  expect(deckRead.cards.find((line) => line.card_id === aura)).toMatchObject({ quantity: 1, proxy_quantity: 0 });
+  expect(await api.get<StockLine[]>("/stock")).toHaveLength(2);
   await goToDecksList(page);
   await page.getByTestId("deck-link").click();
-  await expect(deckCardLine(page, awe, "EN")).toHaveAttribute("data-proxy-quantity", "0");
+  await expect(deckCardLine(page, awe, "EN")).toHaveAttribute("data-proxy-quantity", "1");
   expect(await readOutbox(page)).toEqual([]);
 });
 

@@ -89,14 +89,14 @@ test("champ global et `/` vers Chercher, ajout au clavier hors ligne, rejoué au
   await expect(sheet.getByTestId("search-add-effect")).toContainText("1 exemplaire remplace 1 proxy");
   await page.keyboard.press("Control+Enter");
   await expect(sheet).toHaveCount(0);
-  await expectPending(page, 2);
+  await expectPending(page, 3); // l'autorisation de proxy (P12), puis les deux lignes
 
   await page.reload();
-  await expectPending(page, 2);
+  await expectPending(page, 3);
   expect(syncCalls).toHaveLength(0);
   await context.setOffline(false);
   await expectSynced(page);
-  expect(syncCalls.flatMap((call) => call.operations.map((operation) => operation.type))).toEqual(["deck_card.upsert", "deck_card.upsert"]);
+  expect(syncCalls.flatMap((call) => call.operations.map((operation) => operation.type))).toEqual(["deck.update", "deck_card.upsert", "deck_card.upsert"]);
 
   const served = await api.get<DeckRead>(`/decks/${deck.id}`);
   expect(served.cards).toEqual([

@@ -560,8 +560,8 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
       const snapshot = await readStockSnapshot(db, [row.cardId]);
       const plan = planReplaceOne(await readDeckCards(db, deck.key), row.cardId, entry, deck.inventoryKey, snapshot);
       if (!plan) throw new Error("Cet exemplaire n'est plus libre, ou la carte ne joue plus de proxy.");
-      const { saved, dropped, transfers, takes, dropProxyAllowed } = plan;
-      await offline.serveDeckFromStock(deck.key, { saved, dropped, transfers, takes, dropProxyAllowed });
+      const { saved, dropped, transfers, takes } = plan;
+      await offline.serveDeckFromStock(deck.key, { saved, dropped, transfers, takes });
     });
 
   const addProxy = () => {

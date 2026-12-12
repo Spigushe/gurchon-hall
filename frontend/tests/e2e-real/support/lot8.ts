@@ -78,7 +78,7 @@ export async function frozenListSurvivesAnOfflineEdit(width: Lot8Width, { page, 
   await expect(plus).toHaveAttribute("data-plus", "proxy");
   await plus.click();
   await expect(row).toHaveAttribute("data-quantity", "3");
-  await expectPending(page, 2);
+  await expectPending(page, 3); // la partie, l'autorisation de proxy (P12), la ligne
 
   // 3. Le rejeu : la partie passe avant la retouche, donc fige la liste à deux exemplaires.
   await context.setOffline(false);

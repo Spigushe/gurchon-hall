@@ -5,12 +5,12 @@ import { idleCardsLabel, summaryLines, takeCardHint } from "../../../../../src/f
 
 describe("libellés du formulaire de service", () => {
   it("le résumé dit ce qui est pris, déplacé et laissé en proxy, puis le retrait de l'autorisation", () => {
-    expect(summaryLines({ taken: 0, moved: [], remaining: 4, dropsProxyAllowed: false }, "Non rangé")).toEqual([
+    expect(summaryLines({ taken: 0, moved: [], remaining: 4 }, "Non rangé")).toEqual([
       "Rien n'est choisi : aucune carte n'est prise à la collection.",
     ]);
     expect(
       summaryLines(
-        { taken: 5, moved: [{ inventoryName: "Classeur Toreador", count: 2 }, { inventoryName: "Boîte", count: 1 }], remaining: 1, dropsProxyAllowed: false },
+        { taken: 5, moved: [{ inventoryName: "Classeur Toreador", count: 2 }, { inventoryName: "Boîte", count: 1 }], remaining: 1 },
         "Non rangé",
       ),
     ).toEqual([
@@ -18,10 +18,9 @@ describe("libellés du formulaire de service", () => {
       "2 exemplaires déplacés de Classeur Toreador vers Non rangé, 1 exemplaire déplacé de Boîte vers Non rangé.",
       "1 exemplaire reste en proxy.",
     ]);
-    expect(summaryLines({ taken: 1, moved: [], remaining: 0, dropsProxyAllowed: true }, "Non rangé")).toEqual([
+    expect(summaryLines({ taken: 1, moved: [], remaining: 0 }, "Non rangé")).toEqual([
       "1 exemplaire pris à la collection.",
       "Plus aucun proxy à remplacer.",
-      "Ce deck ne jouera plus de proxy : l'autorisation sera retirée.",
     ]);
   });
 
@@ -43,11 +42,11 @@ describe("libellés du formulaire de service", () => {
     expect(importEffectText(plan)).toBe(
       "3 cartes en proxy : le deck autorisera les proxies. Il est créé en préparation, sans rien prendre à la collection.",
     );
-    expect(importEffectText(plan, { taken: 0, dropsProxyAllowed: false })).toContain("sans rien prendre");
-    expect(importEffectText(plan, { taken: 2, dropsProxyAllowed: false })).toBe(
+    expect(importEffectText(plan, { taken: 0 })).toContain("sans rien prendre");
+    expect(importEffectText(plan, { taken: 2 })).toBe(
       "3 cartes : 2 prises à la collection, 1 en proxy. Le deck autorisera les proxies. Le deck sera complet si sa liste est légale et sans proxy.",
     );
-    expect(importEffectText(plan, { taken: 3, dropsProxyAllowed: true })).toContain("n'autorisera pas les proxies");
+    expect(importEffectText(plan, { taken: 3 })).toContain("l'autorisation de proxy tombera si le deck est complet");
     expect(importEffectText({ summary: { ...plan.summary, proxies: 0 } })).toBe("Aucune carte reconnue : rien à importer.");
   });
 });

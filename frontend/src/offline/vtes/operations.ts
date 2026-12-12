@@ -425,12 +425,6 @@ export interface DeckStockServe {
    * écrite du deck). Rangées après les transferts.
    */
   takes?: readonly DeckCardInput[];
-  /**
-   * Retire l'autorisation de proxy en dernière opération (`deck.update`
-   * `proxy_allowed: false`), quand plus aucune ligne ne porte de proxy. Le serveur
-   * la refuse si une prise l'a été : le deck garde alors son autorisation.
-   */
-  dropProxyAllowed?: boolean;
 }
 
 /**
@@ -438,13 +432,13 @@ export interface DeckStockServe {
  * transaction de la file. Les lignes (`lines`) sont des états complets voulus,
  * comme `saveDeckCard` ; l'appelant (le plan d'import) les veut toutes en proxy
  * et pose `proxyAllowed` sur le deck, sans quoi le serveur les refuse. Avec
- * `transfers`, `takes` et `dropProxyAllowed` (lot Import VDB), les lignes servies
+ * `transfers` et `takes` (lot Import VDB), les lignes servies
  * par la collection s'écrivent d'abord en proxy puis se prennent, voir
  * `DeckStockServe`.
  *
  * Exemple : `{ deck, lines: [{ cardId: 7, languageCode: "EN", cardSetId: 3,
  * quantity: 3, proxyQuantity: 3 }], takes: [{ cardId: 7, languageCode: "EN",
- * cardSetId: 3, quantity: 3, proxyQuantity: 1 }], dropProxyAllowed: false }`.
+ * cardSetId: 3, quantity: 3, proxyQuantity: 1 }] }`.
  */
 export interface DeckImportInput extends DeckStockServe {
   deck: DeckInput;

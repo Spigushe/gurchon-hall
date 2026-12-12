@@ -512,9 +512,10 @@ export async function completeWhenLegalWithoutProxy(f: Fixtures, nav: Lot14Nav):
   await expect(page.getByTestId("deck-status")).toHaveAttribute("data-status", "active");
   await expect(page.getByTestId("deck-status")).toHaveText("Deck complet");
   await expect(page.getByTestId("deck-status-toggle")).toHaveCount(0);
-  // P12 : complet, il n'a plus ni bouton checklist ni mention « proxies autorisés » (l'autorisation reste en base).
+  // P12 : complet, il n'a plus ni bouton checklist ni mention « proxies autorisés » (le serveur a retiré l'autorisation au passage à Complet).
   await expect(page.getByTestId("deck-checklist-link")).toHaveCount(0);
   await expect(page.getByTestId("deck-proxy-allowed")).toHaveCount(0);
+  expect((await api.get<DeckRead>(`/decks/${complete}`)).proxy_allowed).toBe(false);
   await capture(page, nav, "deck-complet");
 }
 
@@ -554,6 +555,39 @@ export async function takeStockMakesComplete(f: Fixtures, nav: Lot14Nav): Promis
   expect(after.proxy_allowed).toBe(false);
   await expect(page.getByTestId("deck-checklist-link")).toHaveCount(0);
   await expect(page.getByTestId("deck-proxy-allowed")).toHaveCount(0);
+}
+
+/**
+ * P12 (revu le 2026-12-12) : un deck illégal qui joue un seul proxy garde son autorisation quand on retire
+ * la ligne en proxy, car le serveur ne la retire que si le deck passe En préparation -> Complet (légal et
+ * sans proxy). Après synchronisation : toujours En préparation, case « Proxies autorisés » cochée, mention visible.
+ */
+export async function illegalDeckKeepsProxyPermission(f: Fixtures, nav: Lot14Nav): Promise<void> {
+  const { page, context, api } = f;
+  const awe = await cardInfo(api, CARDS.awe);
+  const id = await newDeck(api, "Illégal à un proxy e2e", [{ card: awe, quantity: 1, proxy: 1 }]);
+  expect(await statusOf(api, id)).toBe("draft");
+  await openReady(nav, f);
+
+  await nav.openDeck(page, "Illégal à un proxy e2e");
+  await expect(page.getByTestId("deck-proxy-allowed")).toBeVisible();
+  await context.setOffline(true);
+  const line = page.locator(`[data-testid="deck-card"][data-card-id="${awe.id}"]`);
+  await line.getByRole("button", { name: /^Retirer .* du deck$/ }).click();
+  await expect(line).toHaveCount(0);
+  await context.setOffline(false);
+  await expectSynced(page);
+  await expect(syncStatus(page)).toHaveAttribute("data-rejected", "0");
+
+  const after = await api.get<DeckRead>(`/decks/${id}`);
+  expect(after.cards).toHaveLength(0);
+  expect(after.status).toBe("draft");
+  expect(after.proxy_allowed).toBe(true);
+  await expect(page.getByTestId("deck-status")).toHaveAttribute("data-status", "draft");
+  await expect(page.getByTestId("deck-proxy-allowed")).toBeVisible();
+  await page.getByTestId("deck-edit").click();
+  await expect(page.getByTestId("deck-edit-proxy-allowed")).toBeChecked();
+  await page.keyboard.press("Escape");
 }
 
 /**

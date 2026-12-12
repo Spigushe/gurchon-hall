@@ -91,7 +91,6 @@ describe("planStockServe : table de cas", () => {
     expect(result.takes).toEqual([L(1, "EN", 31, 3, 1)]);
     expect(result.transfers).toEqual([]);
     expect(result.dropped).toEqual([]);
-    expect(result.dropProxyAllowed).toBe(false);
     expect(result.summary).toMatchObject({ taken: 2, remaining: 1, moved: [] });
   });
 
@@ -109,8 +108,7 @@ describe("planStockServe : table de cas", () => {
     expect(result.saved).toEqual([L(1, "FR", 9, 2, 2)]);
     expect(result.takes).toEqual([L(1, "FR", 9, 2, 0)]);
     expect(result.dropped).toEqual([]);
-    expect(result.dropProxyAllowed).toBe(true);
-    expect(result.summary).toMatchObject({ taken: 2, remaining: 0, dropsProxyAllowed: true });
+    expect(result.summary).toMatchObject({ taken: 2, remaining: 0 });
   });
 
   it("autre rangement : un transfert vers « Non rangé » précède la prise, et le résumé dit d'où", () => {
@@ -135,7 +133,6 @@ describe("planStockServe : table de cas", () => {
     const result = plan([need(1, [line("EN", 31, 3, 1, 1, { quantity: 2, proxyQuantity: 0 })])], [free], choose([free, 1]));
     expect(result.saved).toEqual([L(1, "EN", 31, 3, 1)]);
     expect(result.takes).toEqual([L(1, "EN", 31, 3, 0)]);
-    expect(result.dropProxyAllowed).toBe(true);
   });
 
   it("ligne qui tient des réels, copie entrante prise sous une autre impression : la ligne d'origine ne bouge pas", () => {
@@ -184,7 +181,7 @@ describe("planStockServe : table de cas", () => {
       "FR/31:2",
       "ES/31:1",
     ]);
-    expect(result.summary).toMatchObject({ taken: 4, remaining: 0, dropsProxyAllowed: true });
+    expect(result.summary).toMatchObject({ taken: 4, remaining: 0 });
     expect(result.dropped).toEqual([]);
     expect(result.transfers).toHaveLength(1);
   });
@@ -195,7 +192,6 @@ describe("planStockServe : table de cas", () => {
       expect(result.saved).toEqual([L(1, "EN", 31, 3, 3)]);
       expect(result.takes).toEqual([]);
       expect(result.transfers).toEqual([]);
-      expect(result.dropProxyAllowed).toBe(false);
       expect(result.summary.taken).toBe(0);
     }
   });
@@ -214,15 +210,6 @@ describe("planStockServe : table de cas", () => {
       { languageCode: "EN", cardSetId: 31, count: 2 },
       { languageCode: "FR", cardSetId: 9, count: 1 },
     ]);
-  });
-
-  it("l'autorisation de proxy ne tombe que s'il ne reste aucun proxy dans tout le deck", () => {
-    const free = src(1, "EN", 31, UNSORTED, 2);
-    const needs = [need(1, [line("EN", 31, 2, 2, 2)])];
-    expect(plan(needs, [free], choose([free, 2]), 0).dropProxyAllowed).toBe(true);
-    expect(plan(needs, [free], choose([free, 2]), 1).dropProxyAllowed).toBe(false);
-    expect(plan(needs, [free], choose([free, 1]), 0).dropProxyAllowed).toBe(false);
-    expect(plan(needs, [free], {}, 0).dropProxyAllowed).toBe(false);
   });
 
   it("une carte refaite : ses réels rendus par le retrait sont proposés dans « Non rangé »", () => {

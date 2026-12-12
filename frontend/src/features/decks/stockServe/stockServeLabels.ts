@@ -24,7 +24,7 @@ function movedText(summary: StockServeSummary, unsortedName: string): string {
 
 /**
  * Le résumé avant d'écrire : ce qui est pris, ce qui est transféré et d'où, ce
- * qui reste en proxy, et le retrait de l'autorisation (P4). Une phrase par
+ * qui reste en proxy. Une phrase par
  * entrée du tableau rendu.
  */
 export function summaryLines(summary: StockServeSummary, unsortedName: string): string[] {
@@ -36,7 +36,6 @@ export function summaryLines(summary: StockServeSummary, unsortedName: string): 
       ? `${plural(summary.remaining, "exemplaire reste", "exemplaires restent")} en proxy.`
       : "Plus aucun proxy à remplacer.",
   );
-  if (summary.dropsProxyAllowed) lines.push("Ce deck ne jouera plus de proxy : l'autorisation sera retirée.");
   return lines;
 }
 

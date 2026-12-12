@@ -5,6 +5,7 @@ import {
   checklistPdf,
   checklistScreen,
   completeWhenLegalWithoutProxy,
+  illegalDeckKeepsProxyPermission,
   refreshAddingProxyMakesPreparation,
   renamedStatuses,
   takeStockMakesComplete,
@@ -38,4 +39,8 @@ test("une mise à jour VDB qui ajoute des proxies repasse le deck En préparatio
 
 test("une ligne de crypte advanced porte l'icône ADV dans un deck", async ({ page, context, api }) => {
   await advancedIconInDeck({ page, context, api }, MOBILE_LOT14);
+});
+
+test("un deck illégal qui retire son seul proxy garde l'autorisation de proxy, le serveur ne la retire qu'au passage Complet", async ({ page, context, api }) => {
+  await illegalDeckKeepsProxyPermission({ page, context, api }, MOBILE_LOT14);
 });
