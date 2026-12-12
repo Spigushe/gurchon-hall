@@ -2,7 +2,7 @@
 
 > Statut : référence, index, à tenir à jour à chaque document ajouté ou clos
 > Lot : aucun
-> Voir aussi : [proposition-structure-documentation.md](proposition-structure-documentation.md)
+> Voir aussi : [roadmap.md](roadmap.md), [CHANGELOG.md](CHANGELOG.md)
 
 Point d'entrée de `docs/`. Le brief du projet reste [`CLAUDE.md`](../CLAUDE.md) ;
 ce fichier dit quel document lire selon ce qu'on cherche. Chaque document commence
@@ -16,8 +16,9 @@ par trois lignes, `Statut`, `Lot` et `Voir aussi` :
 - **proposition** : rien n'est décidé, ou seulement en partie ;
 - **pilotage** : feuille de route et réserve d'idées.
 
-La réorganisation en cours (référence, historique, pilotage) est décrite dans
-[`proposition-structure-documentation.md`](proposition-structure-documentation.md).
+Cette organisation (référence, historique, pilotage) date de la réorganisation du
+2026-11-28 ; le document qui la proposait, périmé, a été retiré le 2026-12-12 (il
+se lit au commit `931ffa9`).
 Chaque lot a son dossier dans `lots/` : `plan.md`, `brief.md` s'il y en a un,
 `decisions.md` et `handoff/` (spécification de Claude Design et son brief). Les
 prototypes `.dc.html`, les captures et le design system Nocturne restent ensemble
