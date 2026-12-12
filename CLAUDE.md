@@ -219,7 +219,8 @@ sans perte après une mise à jour.
 ├─ ops/                       ← playbook Ansible de mise en ligne (Lot 11), autonome :
 │                               rôles, inventaire, jeton GitHub (ignoré par git),
 │                               fetch_backups.sh et sauvegardes/ (ignoré, Lot 12)
-├─ .github/                   ← workflows (CI, ordre des types de VDB) + Dependabot
+├─ .github/                   ← workflows (CI, ordre des types de VDB, CI temporaire de
+│                               card-scan sur feat/card-scan) + Dependabot
 └─ .claude/
    ├─ agents/                 ← 1 fichier .md par agent (voir §8)
    └─ skills/                 ← 1 dossier SKILL.md par skill (voir §9)

@@ -13,6 +13,11 @@ on:
   push:
     branches: [main]
   pull_request:
+    # Temporaire : les PR d'itération du projet annexe card-scan visent
+    # feat/card-scan et ne touchent que card-scan/ ; elles passent par
+    # card-scan.yml. Exclusion à retirer quand card-scan.yml sera fusionné ici, à
+    # la mise en production (docs/lots/a-venir/card-scan-etude.md).
+    branches-ignore: [feat/card-scan]
   workflow_dispatch:
 
 concurrency:

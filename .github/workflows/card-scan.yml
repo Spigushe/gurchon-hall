@@ -1,0 +1,79 @@
+name: card-scan (temporaire)
+
+# Workflow temporaire du projet annexe gurchon-card-scan (card-scan/), qui ne
+# tourne que pour la branche feat/card-scan : à chaque push sur elle, et sur
+# chaque PR qui la vise. Les itérations passent de préférence par une PR d'une
+# branche card-scan/<sujet> vers feat/card-scan. À la mise en production, ses
+# deux jobs entrent dans ci.yml et ce fichier est supprimé
+# (docs/lots/a-venir/card-scan-etude.md, décisions de cadrage).
+#
+# Sur cette branche, ci.yml ne tourne pas au push (il ne suit que main au push,
+# et toutes les PR) : le job docs reprend donc ici le contrôle des liens, que les
+# documents du projet annexe touchent.
+#
+# Node 24 et non 22 comme ci.yml : la librairie exécute son TypeScript sans
+# compilation (bench/, scripts npm), ce que Node fait par défaut depuis la 23.6.
+# Le banc de mesure ne tourne pas ici : il lit des photos gardées hors du dépôt.
+
+on:
+  push:
+    branches: [feat/card-scan]
+  # `branches` filtre ici la branche visée par la PR, pas celle d'où elle part.
+  pull_request:
+    branches: [feat/card-scan]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: card-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: Documentation (liens et chemins docs/…)
+    # Push et PR sont déjà filtrés par `on` ; un lancement manuel depuis une
+    # autre branche ne fait rien.
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/feat/card-scan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Liens relatifs et chemins docs/… présents
+        run: node scripts/check-docs-links.mjs
+
+  card-scan:
+    name: card-scan (types et tests)
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/feat/card-scan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: card-scan
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: card-scan/package-lock.json
+
+      - name: Install (npm ci)
+        run: npm ci
+
+      - name: Types (tsc)
+        run: npm run typecheck
+
+      - name: Tests (vitest)
+        run: npm test
