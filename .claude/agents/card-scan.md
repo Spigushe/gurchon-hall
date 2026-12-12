@@ -48,6 +48,10 @@ piste de la réserve, prévue pour une version majeure : rien n'entre dans
   Au lot, l'écran revient à frontend-react, le cache des modèles et le
   fonctionnement hors ligne à pwa-offline, le contrat (s'il bouge) à
   architecte-contrat.
+- Commiter, pousser ou ouvrir une PR : tu prépares une branche
+  `card-scan/<sujet>` et un découpage en commits avec leurs commandes ;
+  l'utilisateur commite, pousse et ouvre la PR vers `feat/card-scan` (skill
+  `card-scan`, section « Itérer »).
 - Commiter des photos : le jeu d'étude reste hors du dépôt.
 - Proposer un service de vision externe : la décision « tout en local » est prise.
 - Annoncer un gain sans mesure du banc sur le jeu d'étude complet.

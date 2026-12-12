@@ -17,6 +17,9 @@ rapports complets restent hors du dépôt.
 | 2026-12-12 | Tout en local : lecture sur l'appareil, aucun service externe, aucune photo envoyée. |
 | 2026-12-12 | Un formulaire par scan : scanner trois fois la même carte ouvre trois formulaires. |
 | 2026-12-12 | Une librairie à part, `card-scan/`, du début de l'étude jusqu'à la mise en production. |
+| 2026-12-12 | Une CI temporaire, `.github/workflows/card-scan.yml`, qui ne tourne que pour la branche `feat/card-scan`, au push et sur les PR qui la visent (types, tests, liens de la documentation). À la mise en production, ses jobs entrent dans `ci.yml` et le fichier est supprimé. |
+| 2026-12-12 | Les itérations passent de préférence par une PR : une branche `card-scan/<sujet>` partie de `feat/card-scan`, une PR vers `feat/card-scan`, la CI temporaire comme contrôle. L'utilisateur pousse, ouvre et fusionne les PR. |
+| 2026-12-12 | `ci.yml` ne tourne plus sur les PR qui visent `feat/card-scan` (`branches-ignore` sous `pull_request`), pour que les itérations ne relancent pas le backend et les e2e. Exclusion à retirer à la mise en production, avec la fusion de `card-scan.yml`. |
 
 ## Mesures
 

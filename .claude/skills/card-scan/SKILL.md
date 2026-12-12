@@ -30,6 +30,25 @@ front, ni à la CI, ni à `run.ps1` : on lance ses commandes depuis `card-scan/`
   depuis krcg.
 - `npm run bench -- --corpus <dossier> [--baseline <rapport>]` : skill `etude-ocr`.
 
+## Itérer
+
+Méthode à privilégier (décision de l'utilisateur du 2026-12-12) : une itération,
+une PR vers la branche du projet.
+
+1. Partir de `feat/card-scan` à jour : `git switch -c card-scan/<sujet>`
+   (par exemple `card-scan/prefiltre`).
+2. Faire le changement, garder `npm run typecheck` et `npm test` verts, relancer
+   le banc si la lecture ou le rapprochement change (skill `etude-ocr`), et
+   noter la mesure dans le journal dans la même branche.
+3. Proposer à l'utilisateur un découpage en commits, chacun avec sa commande
+   `git add` et son message (style de l'historique : une ligne en français,
+   `feat(card-scan): …`, `docs(card-scan): …`). L'utilisateur commite, pousse
+   et ouvre la PR vers `feat/card-scan` ; l'agent ne commite pas, ne pousse
+   pas et n'ouvre pas de PR.
+4. La CI temporaire (`.github/workflows/card-scan.yml`) tourne sur la PR : liens
+   de la documentation, types et tests. La description de la PR reprend les
+   taux du banc avant et après.
+
 ## Conventions
 
 - Le scan **propose**, il ne décide pas : cartes classées, impressions classées
@@ -73,5 +92,9 @@ front, ni à la CI, ni à `run.ps1` : on lance ses commandes depuis `card-scan/`
 - La validation du formulaire passe par les opérations `/sync` existantes
   (`stock.upsert` avec rangement facultatif) : ni type d'opération, ni
   migration, ni route.
+- Fusionner la CI temporaire `.github/workflows/card-scan.yml` (branche
+  `feat/card-scan` seulement) dans `ci.yml`, puis supprimer le fichier et
+  retirer de `ci.yml` l'exclusion `branches-ignore: [feat/card-scan]`. Garder
+  Node 24 pour le job card-scan tant que la librairie s'exécute sans compilation.
 - Revérifier les quatre acquis de la v1 (CLAUDE.md §3) : le scan ajoute un
   chemin de saisie, il ne doit rien casser au hors-ligne.
