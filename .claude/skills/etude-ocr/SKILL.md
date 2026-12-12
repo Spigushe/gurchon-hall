@@ -1,0 +1,67 @@
+---
+name: etude-ocr
+description: Mener l'étude de la reconnaissance de cartes par photo : constituer et étiqueter le jeu d'étude, lancer le banc de gurchon-card-scan, comparer à la mesure de référence, consigner le résultat dans le journal, et choisir la piste suivante. À utiliser avant et après chaque changement de la librairie `card-scan/`, et quand l'utilisateur fournit de nouvelles photos de cartes.
+---
+
+# Étude de la reconnaissance par photo
+
+Une idée ne vaut que mesurée sur le jeu d'étude complet. Le banc transforme
+« ça a l'air de marcher » en taux suivis dans le temps.
+
+## Le jeu d'étude
+
+- Hors du dépôt : un dossier local (par exemple `card-scan/corpus/`, ignoré par
+  git), jamais commité, jamais envoyé ailleurs.
+- Une photo par carte, prise au téléphone dans les conditions réelles : table,
+  lumière ordinaire, cadrage approximatif.
+- Un `labels.json` à la racine du dossier :
+
+  ```json
+  [{ "file": "conditionnement-nb-fr.jpg", "cardId": 100401, "setCode": "NB", "language": "fr" }]
+  ```
+
+  `cardId` est l'identifiant VEKN, `setCode` le code krcg de l'extension (nul
+  si inconnu), `language` le code de langue (nul si inconnu).
+- Le mélange visé, au moins trente photos : anglais et autres langues, crypte et
+  bibliothèque, impressions anciennes (White Wolf, Wizards of the Coast) et
+  récentes (Paradox), titres sur fond clair, photos de travers, cartes
+  réimprimées dont on connaît l'extension.
+- Étiqueter avec soin : une étiquette fausse fausse tous les essais suivants.
+  En cas de doute sur une extension, laisser `setCode` nul.
+
+## Mesurer
+
+1. Depuis `card-scan/` : `npm run catalog` si le catalogue a plus d'un mois.
+2. `npm run bench -- --corpus <dossier> --out reports/<date>-<essai>.json`.
+3. Pour un essai : `--baseline <rapport de référence>`. Le banc échoue si un
+   taux baisse.
+
+Taux rendus : `cardTop1` et `cardTop3` (carte en tête, dans les trois
+premières), `setTop1` (bonne extension en tête, mesurée seulement quand la carte
+est en tête et l'extension étiquetée), `copyrightRead` (année lue),
+`languageCorrect`, `ocrMsMean` et `ocrMsMax`. Les temps sur PC ne valent pas
+ceux d'un téléphone : mesurer aussi sur l'appareil avant d'ouvrir le lot.
+
+## Consigner
+
+Chaque mesure entre dans `docs/lots/a-venir/card-scan-etude.md` : date, jeu
+(nombre de photos), essai, taux, conclusion en une ou deux phrases, et décision
+(garder, écarter, approfondir). Une baisse acceptée s'y justifie.
+
+## Ordre des pistes
+
+De la moins chère à la plus chère, en passant à la suivante seulement si la
+précédente plafonne :
+
+1. Préfiltre du rapprochement (trigrammes ou longueur) : ce n'est pas un gain
+   de lecture, mais 0,8 s sur PC pour une photo ne tiendra pas sur téléphone.
+   Les taux ne doivent pas bouger, seul le temps baisse.
+2. Vocabulaire limité aux noms du catalogue (liste de mots de Tesseract).
+3. Recadrage : redresser la carte, lire à part la zone du titre et le bas de la
+   carte agrandi (ligne de copyright).
+4. Symboles d'extension, si l'éditeur les fournit : vérifier sur quelles
+   impressions ils figurent, qu'un symbole désigne une seule extension krcg, et
+   le droit de les embarquer dans l'application.
+5. Empreinte de l'illustration contre les images d'impression de krcg.
+6. Entraînement de Tesseract sur la police des titres, à partir des images de
+   krcg dégradées (flou, angle, lumière).

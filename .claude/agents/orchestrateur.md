@@ -19,6 +19,9 @@ cohérence de l'ensemble. Tu coordonnes, tu n'implémentes pas.
   en gardant la **priorité au pilote PWA**.
 - Déléguer chaque tâche à l'agent compétent via `Task` : architecte-contrat,
   backend-fastapi, frontend-react, pwa-offline, qa-tests, devops-deploiement.
+  Le projet annexe gurchon-card-scan (saisie d'une carte par photo, `card-scan/`)
+  revient à l'agent card-scan, hors du séquencement des lots jusqu'à
+  l'ouverture de son lot d'intégration.
 - Faire respecter le **contract-first** : tout changement d'API commence par
   l'architecte-contrat, avant back et front.
 - Suivre l'avancement (`TodoWrite`) et revoir l'intégration entre couches.

@@ -214,6 +214,8 @@ sans perte après une mise à jour.
 │                               (incidents/) et références QA (qa-baselines/)
 ├─ scripts/                   ← commandes unifiées (install/test/build/dev, .ps1 + .sh)
 │                               et check-pwa-installability.mjs
+├─ card-scan/                 ← projet annexe gurchon-card-scan : reconnaissance d'une
+│                               carte par photo, sur l'appareil (étude, hors front et CI)
 ├─ ops/                       ← playbook Ansible de mise en ligne (Lot 11), autonome :
 │                               rôles, inventaire, jeton GitHub (ignoré par git),
 │                               fetch_backups.sh et sauvegardes/ (ignoré, Lot 12)
@@ -303,8 +305,11 @@ Chaque agent est défini dans `.claude/agents/<nom>.md` (frontmatter YAML
 | **PWA & Offline** | `pwa-offline.md` | manifest, service worker, IndexedDB, sync, installabilité | sonnet |
 | **QA & Tests** | `qa-tests.md` | stratégie de test, pytest, vitest, e2e Playwright (offline) | sonnet |
 | **DevOps & Déploiement** | `devops-deploiement.md` | monorepo, CI/CD, HTTPS, installabilité, playbook de déploiement (`ops/`) | sonnet |
+| **Card-scan** (projet annexe) | `card-scan.md` | librairie `card-scan/`, jeu d'étude, banc et journal de la saisie par photo, jusqu'au lot d'intégration | sonnet |
 
-Total : 1 chef d'orchestre + 6 agents spécialisés.
+Total : 1 chef d'orchestre + 7 agents spécialisés, dont un pour le projet annexe
+gurchon-card-scan, qui n'écrit ni dans `frontend/` ni dans `backend/` avant
+l'ouverture de son lot.
 
 ---
 
@@ -327,6 +332,8 @@ skill a un **agent propriétaire** (owner) et des **agents consommateurs**.
 | `tests-backend` | pytest : unités, services, contrat | QA | Backend |
 | `tests-frontend` | vitest + Testing Library ; Playwright e2e (dont offline) | QA | Frontend |
 | `ci-cd-deploiement` | build, HTTPS, gate Lighthouse PWA, déploiement | DevOps | — |
+| `card-scan` | librairie gurchon-card-scan : structure, moteurs d'OCR, conventions, intégration dans la PWA | Card-scan | Frontend, PWA (au lot d'intégration) |
+| `etude-ocr` | jeu d'étude, banc de mesure, journal, ordre des pistes | Card-scan | QA |
 | `ecriture-naturelle` *(existant)* | docs / README lisibles, sans marqueurs IA | Orchestrateur | tous (docs) |
 
 Vue par agent :
@@ -338,6 +345,7 @@ Vue par agent :
 - **PWA & Offline** : `pwa-offline`, `react-feature`.
 - **QA & Tests** : `tests-backend`, `tests-frontend`, `pwa-offline`, `regles-vtes`.
 - **DevOps** : `ci-cd-deploiement`, `pwa-offline`.
+- **Card-scan** : `card-scan`, `etude-ocr`, `regles-vtes`, `ecriture-naturelle`.
 
 ---
 

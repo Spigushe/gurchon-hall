@@ -1,0 +1,77 @@
+---
+name: card-scan
+description: Développer la librairie gurchon-card-scan (`card-scan/`), qui reconnaît une carte VtES sur une photo, entièrement sur l'appareil : structure, contrat des moteurs d'OCR, format du catalogue, conventions, pièges, puis intégration dans la PWA. À utiliser pour toute modification de `card-scan/` et pour préparer le lot qui branchera le scan.
+---
+
+# Librairie gurchon-card-scan
+
+Projet annexe, développé à côté de l'application jusqu'à son intégration (fiche
+« Saisir une carte par photo (OCR) », `docs/roadmap.md`). Il n'est relié ni au
+front, ni à la CI, ni à `run.ps1` : on lance ses commandes depuis `card-scan/`.
+
+## Structure
+
+- `src/` : le code qui ira dans la PWA. Cœur pur (`text/`, `match/`,
+  `printing/`, `language/`, `scan.ts`), sans réseau, sans Dexie, sans fichier.
+- `src/engines/` : un adaptateur par moteur d'OCR, derrière `OcrEngine`
+  (`recognize`, `terminate`). Tesseract.js aujourd'hui ; un autre moteur ou un
+  modèle entraîné s'ajoute ici sans toucher au cœur.
+- `src/symbols/` : contrat de la reconnaissance du symbole d'extension, non
+  implémenté (il attend les symboles de l'éditeur).
+- `bench/` : ce qui ne sert qu'à l'étude (conversion du catalogue krcg, banc,
+  métriques). N'ira pas dans la PWA.
+- `tests/` : vitest, sur un échantillon réel de krcg
+  (`tests/fixtures/krcg-sample.json`) et des lectures réelles de Tesseract.
+
+## Commandes (depuis `card-scan/`)
+
+- `npm test`, `npm run typecheck` : à garder verts à chaque changement.
+- `npm run catalog` (ou `-- --from-dir <dossier>`) : écrit `scan-catalog.json`
+  depuis krcg.
+- `npm run bench -- --corpus <dossier> [--baseline <rapport>]` : skill `etude-ocr`.
+
+## Conventions
+
+- Le scan **propose**, il ne décide pas : cartes classées, impressions classées
+  avec leur raison (`only-printing`, `copyright-year`, `copyright-holder`,
+  `fallback`), langue devinée ou nulle. Toutes les impressions restent dans la
+  liste.
+- Une lecture douteuse rend nul plutôt qu'une valeur fausse (année hors bornes,
+  langue sur une égalité).
+- Toute règle nouvelle a un test, sur une lecture réelle quand c'est possible :
+  ajouter la lecture brute du moteur aux fixtures plutôt qu'un texte inventé.
+- Impressions, dates et titulaires viennent de krcg : `prints[].set.code`,
+  `expansions.json` (`company`, `release_date`) et les dates d'occurrence
+  (promos, POD). Vérifier dans les données ou par Primogen, jamais de mémoire.
+- Code et identifiants en anglais, commentaires et docs en français.
+
+## Pièges
+
+- Node ≥ 24 exécute le TypeScript directement : syntaxe effaçable seulement
+  (`erasableSyntaxOnly` : ni `enum`, ni `namespace`, ni propriétés de paramètre),
+  imports avec l'extension `.ts`, `import type` pour les types.
+- Lancer vitest depuis PowerShell en `C:\…`, comme pour le front.
+- En Node, Tesseract.js télécharge `eng.traineddata` et `fra.traineddata` au
+  premier lancement et les garde dans le dossier courant (ignorés par git) : le
+  premier banc demande du réseau.
+- Les avertissements « Image too small to scale » de Tesseract viennent de zones
+  minuscules de l'image et sont sans effet sur le résultat.
+- Le rapprochement compare chaque ligne lue aux 5 955 noms de l'index (noms
+  anglais et traductions distinctes) : 0,8 s sur PC pour une photo, mesuré le
+  2026-12-12. Sur téléphone, ce sera plusieurs secondes : un préfiltre (par
+  trigrammes, ou par longueur) est à faire avant l'intégration.
+
+## Intégration (au lot qui branchera le scan)
+
+- Dépendance locale du front (`"gurchon-card-scan": "file:../card-scan"`), ou
+  déplacement du dossier dans le dépôt du front : à trancher au plan du lot.
+- Un adaptateur côté front construit les `ScanCard` depuis le miroir Dexie
+  (carte, traductions, impressions et leurs dates) ; la librairie ne lit pas Dexie.
+- Les modèles de langue se servent depuis l'application (`langPath`), dans un
+  cache rempli à la première utilisation, **hors du precache** (pwa-offline).
+- Le moteur tourne dans un worker, créé une fois par séance de scan.
+- La validation du formulaire passe par les opérations `/sync` existantes
+  (`stock.upsert` avec rangement facultatif) : ni type d'opération, ni
+  migration, ni route.
+- Revérifier les quatre acquis de la v1 (CLAUDE.md §3) : le scan ajoute un
+  chemin de saisie, il ne doit rien casser au hors-ligne.

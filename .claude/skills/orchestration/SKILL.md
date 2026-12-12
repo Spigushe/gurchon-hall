@@ -15,6 +15,9 @@ Toute demande qui touche plusieurs couches (contrat, back, front, PWA, tests, d�
    **priorité au pilote PWA**.
 3. Ordonner selon les dépendances **contract-first** :
    `architecte-contrat` → `backend-fastapi` / `frontend-react` → `pwa-offline` → `qa-tests` → `devops-deploiement`.
+   Le projet annexe `card-scan/` suit son propre rythme avec l'agent `card-scan`
+   (skills `card-scan`, `etude-ocr`) ; il n'entre dans cette chaîne qu'au lot
+   qui branchera le scan dans la PWA.
 4. Déléguer chaque tâche via `Task` à l'agent compétent, avec un objectif clair
    et les artefacts d'entrée (contrat, schémas, couche offline).
 5. Suivre l'avancement avec `TodoWrite`.
