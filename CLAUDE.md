@@ -49,8 +49,11 @@ types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (v
 `chromium` et 75 contre un vrai back sur base éphémère (projet `real-backend`, cf.
 `frontend/tests/e2e-real/`) ; à 1440 × 900, 4 dans `desktop` et 60 dans
 `desktop-real-backend` ; si un back de développement tourne et que
-`frontend/.env.local` pointe dessus, comme après `run.ps1 preview`, deux tests du
-projet `desktop` tombent sur « Reconnexion nécessaire » sans que ce soit un défaut ; il reconstruit `dist/` et `dist-real/` avant de lancer
+`frontend/.env.local` pointe dessus, comme après `run.ps1 preview`, trois tests du
+projet `desktop` (les deux de `navigation.spec.ts` et celui de `side-panel.spec.ts`)
+tombent sur « Reconnexion nécessaire » sans que ce soit un défaut, et passent sur un
+`dist/` reconstruit avec `VITE_API_BASE_URL=http://127.0.0.1:9`, une adresse où rien
+ne répond (même `localhost:8000`, la valeur par défaut, joint ce back) ; il reconstruit `dist/` et `dist-real/` avant de lancer
 Playwright, alors qu'un `npx playwright test` seul tourne sur le dernier build, périmé
 si le code a changé depuis),
 `node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-lot-17-cloture.txt`
