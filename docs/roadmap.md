@@ -596,6 +596,18 @@ changeant ; les lots suivants donnent des v2.x.
     langue font partie de la clé de `deck_card` : le changement s'écrit comme
     une nouvelle ligne et le retrait de l'ancienne, dans une même transaction de
     la file.
+    Précisé le 2026-12-12 par l'utilisateur, à la relecture V16 :
+    - les proxies changent librement d'extension et de langue, en totalité ou en
+      partie (un stepper de 1 au nombre de proxies de la ligne, comme pour la
+      conversion) ; les exemplaires possédés de la ligne aussi, mais seulement
+      vers une autre impression présente dans la collection ;
+    - si l'impression choisie a déjà une ligne dans le deck, on fusionne en
+      gardant la séparation entre possédés et proxies ;
+    - le choix propose en tête les impressions présentes en collection ;
+    - la checklist d'assemblage ne montre pas l'impression choisie.
+    Les exemplaires possédés libérés par un changement retournent dans « Non
+    rangé », comme toute carte retirée d'un deck : pas de bloc à part dans le
+    détail d'une carte, le changement d'impression reste un seul contrôle.
 
 Hors feuille de route, une réserve d'idées non décidées (filtres de VDB restants,
 inventaire partagé, historique des versions, statistiques de deck,
