@@ -20,6 +20,8 @@ rapports complets restent hors du dépôt.
 | 2026-12-12 | Une CI temporaire, `.github/workflows/card-scan.yml`, qui ne tourne que pour la branche `feat/card-scan`, au push et sur les PR qui la visent (types, tests, liens de la documentation). À la mise en production, ses jobs entrent dans `ci.yml` et le fichier est supprimé. |
 | 2026-12-12 | Les itérations passent de préférence par une PR : une branche `card-scan/<sujet>` partie de `feat/card-scan`, une PR vers `feat/card-scan`, la CI temporaire comme contrôle. L'utilisateur pousse, ouvre et fusionne les PR. |
 | 2026-12-12 | `ci.yml` ne tourne plus sur les PR qui visent `feat/card-scan` (`branches-ignore` sous `pull_request`), pour que les itérations ne relancent pas le backend et les e2e. Exclusion à retirer à la mise en production, avec la fusion de `card-scan.yml`. |
+| 2026-12-12 | Symboles d'extension : les modèles se tirent des scans de krcg, faute de meilleure source, et se rangent en PNG (pas de SVG, qui ne serait qu'un tracé redessiné). |
+| 2026-12-12 | Droits sur les images : une mention unique, sur la page d'accueil et en pied de page du compte, ajoutée par l'utilisateur sur une autre branche. |
 
 ## Mesures
 
@@ -50,18 +52,77 @@ Décision : deux photos ne mesurent rien, elles servent à vérifier que la cha�
 fonctionne de bout en bout. Prochaines étapes : constituer le jeu d'étude d'au
 moins trente photos (skill `etude-ocr`), puis préfiltrer le rapprochement.
 
+## Relevés
+
+### 2026-12-12 : symboles d'extension sur les scans de krcg
+
+Méthode : pour chacune des 51 extensions du catalogue krcg
+(`data/v5/expansions.json`), une carte de crypte et une carte de bibliothèque
+tirées au hasard parmi ses impressions, trois de chaque pour Promo et POD, soit
+104 scans pris dans `card/set/<extension>/`. Lecture à l'œil du coin supérieur
+droit, agrandi. Shadows of Berlin et Echoes of Gehenna n'ont aucune image
+(adresse vide dans le catalogue). Une seule paire par extension ne suffit pas
+à généraliser : ce relevé dit ce qui a été vu, pas ce qui est garanti.
+
+Le symbole est en haut à droite quand il existe. Sur les cartes de crypte des
+extensions de 2002 à 2008 (Camarilla Edition, Anarchs, Legacies of Blood,
+Sword of Caine, Blood Shadowed Court…), il est bien plus grand que sur les
+cartes de bibliothèque et descend le long du cadre ; la zone à découper dépend
+donc du type de carte et de l'époque, pas seulement de l'extension.
+
+| Extensions | Ce qu'on voit |
+| --- | --- |
+| Jyhad, VTES | aucun symbole |
+| Promo (6 images, 2005 à 2021), PP1, PP3 | aucun symbole ; l'utilisateur confirme que des promos n'en ont pas |
+| DS, AH, Sabbat, SW, FN, BL, BH, Gehenna, KMW, LoB, NoR, Third, SoC, LotN, TR, KoT, EK, HttB, DM, TU, AU, Anthology, LK, FoL | un symbole propre à l'extension, sans confusion possible avec un autre dans l'échantillon |
+| Tenth, 25th, 30th, Ant1 | un nombre ou un chiffre romain (« 10 », « 25 », « 30 », « I ») |
+| CE, BSC | ankh, plein et foncé (CE) ou bleu clair (BSC) |
+| V5, V5A, V5C | même ankh au contour blanc, indiscernable entre ces trois extensions à cette résolution |
+| SV5 | ankh renversé sur un engrenage, distinct des précédents |
+| FB | pion gris |
+| NB, NB2, NB3 | même pion rouge, indiscernable entre les trois |
+| SP, HttBR, KoTR, POD | même arche gothique à barreaux, indiscernable entre les quatre |
+| PP2 | l'image de Murmur of the False Will porte le « 25 » du 25th ; celle de Benedito n'a aucun symbole |
+
+Ce que cela donne pour la reconnaissance :
+
+- un symbole désigne souvent un groupe d'extensions, pas une seule : il
+  restreint la liste des impressions possibles, il ne la tranche pas toujours.
+  Le copyright et la date restent nécessaires pour V5 contre V5A ou V5C, NB
+  contre NB2 ou NB3, et entre SP, HttBR, KoTR et POD ;
+- sans symbole (Jyhad, VTES, beaucoup de promos), l'absence même est un indice,
+  à combiner avec le reste ;
+- les scans font au plus 393 × 538 px (358 × 500 pour les récents) ; le symbole
+  d'une carte de bibliothèque y occupe environ 15 × 30 px. Assez pour
+  séparer un pion d'un ankh, juste pour deux ankhs proches ;
+- les images POD de krcg sont bien des scans d'impressions POD, pas des copies
+  d'une autre extension : sur huit cartes réimprimées, aucun fichier n'est
+  identique octet pour octet à celui d'une autre extension, et les textes
+  diffèrent quand la carte a été révisée. L'image PP2 de Murmur of the False
+  Will reste une exception à expliquer (impression réelle ou image reprise).
+
+Autres sources de krcg, vérifiées le même jour sur .44 Magnum : `card/<nom>.jpg`
+(image par défaut, 358 × 500, moins compressée), `card/fr/` et `card/es/`
+(358 × 500), `card/<nom>.webp` (358 × 500) et l'archive `card/_all_cards.zip`
+(267 898 042 octets, 4 218 fichiers `card/*.webp`, une image par carte, sans
+extension). Aucune ne dépasse la résolution de `card/set/`. Il n'y a donc pas
+de meilleure source chez krcg.
+
+Les filigranes « vtes.pl » et « ccgamez.com » sur une partie des scans
+montrent qu'ils viennent de plusieurs sites.
+
 ## Questions ouvertes
 
-- Symboles d'extension : l'utilisateur peut les demander à l'éditeur. À savoir
-  avant de s'en servir : sur quelles impressions ils figurent (aucun n'est
-  visible sur les deux cartes de la première photo), si un symbole désigne une
-  seule extension krcg, et si on a le droit de les embarquer dans l'application.
+- Symboles d'extension : le relevé du 2026-12-12 dit où ils figurent et quels
+  groupes d'extensions les partagent. Restent à mesurer : la reconnaissance
+  sur de vraies photos, où le symbole est plus petit et plus flou que sur un
+  scan, et le cas de PP2.
 - Cartes anciennes : leur ligne de droits (White Wolf, Wizards of the Coast) et
   la présence du titre anglais sous un titre traduit restent à observer.
 - Temps de lecture sur un vrai téléphone, et poids des modèles à télécharger.
 - Images de krcg (relevé du 2026-12-12) : image anglaise par impression
   (`card/set/<extension>/`), images par langue sans extension (`card/fr/`,
-  `card/es/`, `card/pt/`), archive `_all_cards.zip` de 255 Mo, aucune image par
-  extension et par langue. Matière possible pour l'empreinte de l'illustration,
+  `card/es/`, `card/pt/`), archive `_all_cards.zip` de 255 Mo (une image
+  `.webp` par carte, 358 × 500), aucune image par extension et par langue. Matière possible pour l'empreinte de l'illustration,
   pour l'entraînement et pour un jeu de cartes traduites ; droits à vérifier
   avant tout usage dans l'application.
