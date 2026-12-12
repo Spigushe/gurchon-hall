@@ -363,7 +363,7 @@ describe("détail d'une carte : « Ajouter à ma collection » (P6)", () => {
   it("des exemplaires libres : la garde le dit, et « Remplacer un proxy par un exemplaire du stock » passe au-dessus de la conversion", async () => {
     const convert = await openCardDetail(2);
     expect(await within(convert).findByTestId("deck-card-convert-guard")).toHaveTextContent(
-      "Vous en avez déjà 2 libres en collection : Remplacer un proxy par un exemplaire du stock les utilise sans rien ajouter",
+      "Vous avez 2 exemplaires disponibles en collection, prenez-en au stock directement",
     );
     const detail = screen.getByTestId("deck-card-detail");
     const option = await within(detail).findByTestId("deck-card-stock-option");
@@ -394,7 +394,7 @@ describe("détail d'une carte : possédés et proxies sur deux rangées", () => 
     return { app, line };
   }
 
-  it("une rangée pour le possédé, une pour le proxy, la conversion sur la seconde", async () => {
+  it("une rangée pour le possédé, une pour le proxy, la conversion dans la section des proxies", async () => {
     const { line } = await openSplitLine();
     expect(line).toHaveAttribute("data-quantity", "2");
     expect(line).toHaveAttribute("data-proxy-quantity", "1");
@@ -404,7 +404,12 @@ describe("détail d'une carte : possédés et proxies sur deux rangées", () => 
     expect(within(owned).queryByTestId("deck-card-convert")).not.toBeInTheDocument();
     expect(proxy).toHaveAttribute("data-part", "proxy");
     expect(proxy).toHaveTextContent(/^1 × EN · .+ · proxy/);
-    expect(within(proxy).getByTestId("deck-card-convert")).toBeInTheDocument();
+    // Relecture V16 : la conversion quitte la rangée pour la section « 1 proxy à remplacer », sous les lignes.
+    expect(within(line).queryByTestId("deck-card-convert")).not.toBeInTheDocument();
+    const proxies = screen.getByTestId("deck-card-proxies");
+    expect(proxies).toHaveTextContent(/^1 proxy à remplacer/);
+    expect(within(proxies).getByTestId("deck-card-convert")).toBeInTheDocument();
+    expect(within(proxies).queryByTestId("deck-card-add-proxy")).not.toBeInTheDocument();
   });
 
   it("« Retirer du deck » sur la rangée des proxies garde le possédé", async () => {

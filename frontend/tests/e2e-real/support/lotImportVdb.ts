@@ -507,7 +507,7 @@ export async function convertWording(f: Fixtures, nav: Lot14Nav): Promise<void> 
   await openDeckCardDetail(page, awe.id);
   await expect(page.getByTestId("deck-card-convert-submit")).toHaveText("Ajouter à ma collection");
   await expect(page.getByTestId("deck-card-convert-guard")).toHaveText(
-    "Vous en avez déjà 1 libre en collection : Remplacer un proxy par un exemplaire du stock l'utilise sans rien ajouter",
+    "Vous avez 1 exemplaire disponible en collection, prenez-en au stock directement",
   );
   await expect(page.getByTestId("deck-card-convert-help")).toHaveText(
     "1 proxy devient une carte possédée, ajoutée à votre collection",

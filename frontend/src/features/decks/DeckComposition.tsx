@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { PlusIcon, StackIcon, TrashIcon } from "@phosphor-icons/react";
 import { LoadingState } from "../../components/Loading";
 import { useGuardedAction } from "../../components/useGuardedAction";
@@ -135,12 +135,15 @@ function ConvertProxiesControl({
   line,
   who,
   free,
+  label,
 }: {
   deckKey: DeckKey;
   line: LocalDeckCard;
   who: string;
   /** Exemplaires libres de la carte en collection, toutes impressions confondues. */
   free: number;
+  /** Langue et extension de la ligne, affichées quand la carte a plusieurs lignes en proxy. */
+  label?: ReactNode;
 }) {
   const { actions } = useVtesOffline();
   const action = useGuardedAction();
@@ -158,6 +161,7 @@ function ConvertProxiesControl({
 
   return (
     <div className="deck-card-convert" data-testid="deck-card-convert">
+      {label && <p className="deck-card-convert__line">{label}</p>}
       {free > 0 && (
         <p className="hint" data-testid="deck-card-convert-guard">
           {convertGuard(free)}
@@ -424,9 +428,9 @@ function PartStepper({ row, line, part, context }: { row: DeckTableRow; line: Lo
  * avec son nombre, son retrait et, pour les proxies, la conversion : « 2 × EN ·
  * KMW · 1 proxy » se lisait comme une ligne toute en proxy.
  */
-function DetailLine({ row, line, context, free }: { row: DeckTableRow; line: LocalDeckCard; context: EditContext; free: number }) {
+function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeckCard; context: EditContext }) {
   const write = useLineWriter(row, line, context);
-  const { deck, locked, actions, setLabel } = context;
+  const { locked, actions, setLabel } = context;
   const busy = actions.pending.has(row.cardId);
   const parts = lineParts(line);
   const many = row.lines.length > 1;
@@ -436,9 +440,6 @@ function DetailLine({ row, line, context, free }: { row: DeckTableRow; line: Loc
     </>
   );
   const pending = line.pending && " · en attente de synchronisation";
-  const convert = !locked && line.proxyQuantity > 0 && (
-    <ConvertProxiesControl deckKey={deck.key} line={line} who={who(row, line)} free={free} />
-  );
   const remove = (aria: string, next: ReturnType<typeof partWrite>, part?: LinePart) =>
     !locked && (
       <button
@@ -476,7 +477,6 @@ function DetailLine({ row, line, context, free }: { row: DeckTableRow; line: Loc
           </span>
           {many && <LineStepper row={row} line={line} context={context} />}
           {remove(`Retirer toute la ligne ${who(row, line)} du deck`, null)}
-          {convert}
         </>
       ) : (
         parts.map(({ part, count }) => (
@@ -489,7 +489,6 @@ function DetailLine({ row, line, context, free }: { row: DeckTableRow; line: Loc
             </span>
             {many && <PartStepper row={row} line={line} part={part} context={context} />}
             {remove(`Retirer du deck les ${PART_WORDS[part][1]} de ${who(row, line)}`, partWrite(line, part, "remove"), part)}
-            {part === "proxy" && convert}
           </div>
         ))
       )}
@@ -578,56 +577,70 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
   };
 
   const free = options.reduce((sum, entry) => sum + entry.available, 0);
-  const addBlock =
-    !locked && (options.length > 0 || deck.proxyAllowed) ? (
-      <div className="deck-card-detail__add">
-        {options.length > 0 && (
-          <p className="deck-card-detail__kicker" data-testid="deck-card-stock-kicker">
-            {replacing ? STOCK_REPLACE_KICKER : STOCK_ADD_KICKER}
-          </p>
-        )}
-        {options.map((entry) => (
-          <button
-            key={`${entry.languageCode}|${entry.cardSetId}`}
-            type="button"
-            className="chip-action"
-            disabled={busy}
-            data-testid="deck-card-stock-option"
-            data-language={entry.languageCode}
-            data-card-set-id={entry.cardSetId}
-            data-replaces={replacing}
-            onClick={() => void (replacing ? replaceFrom(entry) : addFrom(entry))}
-          >
-            <PlusIcon size={14} />
-            {entry.languageCode} · {setLabel(entry.cardSetId)} · {plural(entry.available, "disponible")}
-          </button>
-        ))}
-        {deck.proxyAllowed && (
-          <button
-            type="button"
-            className="chip-action"
-            disabled={busy}
-            data-testid="deck-card-add-proxy"
-            onClick={() => void addProxy()}
-          >
-            <PlusIcon size={14} />
-            Un proxy
-          </button>
-        )}
-      </div>
-    ) : null;
+  const stockChips = !locked && options.length > 0 && (
+    <div className="deck-card-detail__add">
+      <p className="deck-card-detail__kicker" data-testid="deck-card-stock-kicker">
+        {replacing ? STOCK_REPLACE_KICKER : STOCK_ADD_KICKER}
+      </p>
+      {options.map((entry) => (
+        <button
+          key={`${entry.languageCode}|${entry.cardSetId}`}
+          type="button"
+          className="chip-action"
+          disabled={busy}
+          data-testid="deck-card-stock-option"
+          data-language={entry.languageCode}
+          data-card-set-id={entry.cardSetId}
+          data-replaces={replacing}
+          onClick={() => void (replacing ? replaceFrom(entry) : addFrom(entry))}
+        >
+          <PlusIcon size={14} />
+          {entry.languageCode} · {setLabel(entry.cardSetId)} · {plural(entry.available, "disponible")}
+        </button>
+      ))}
+    </div>
+  );
+  const proxyChip = !locked && deck.proxyAllowed && (
+    <button type="button" className="chip-action" disabled={busy} data-testid="deck-card-add-proxy" onClick={() => void addProxy()}>
+      <PlusIcon size={14} />
+      Un proxy
+    </button>
+  );
+  const proxyLines = locked ? [] : row.lines.filter((line) => line.proxyQuantity > 0);
+  const proxies = proxyLines.reduce((sum, line) => sum + line.proxyQuantity, 0);
 
-  // Des exemplaires libres : leur ajout passe au-dessus de la conversion (lot Import VDB, P6).
+  // Relecture V16 (2026-12-12) : les lignes d'abord, puis tout ce qui remplace un proxy dans une section,
+  // la prise au stock au-dessus de la conversion (lot Import VDB, P6) ; « + Un proxy » n'en fait pas partie.
   return (
     <div className="deck-card-detail" id={id} data-testid="deck-card-detail">
-      <TakeCardControl row={row} context={context} />
-      {options.length > 0 && addBlock}
       <ul className="deck-card-detail__lines">
         {row.lines.map((line) => (
-          <DetailLine key={`${line.languageCode}|${line.cardSetId}`} row={row} line={line} context={context} free={free} />
+          <DetailLine key={`${line.languageCode}|${line.cardSetId}`} row={row} line={line} context={context} />
         ))}
       </ul>
-      {options.length === 0 && addBlock}
+      {proxies > 0 && (
+        <section className="deck-card-detail__proxies" aria-label="Remplacer les proxies" data-testid="deck-card-proxies">
+          <p className="deck-card-detail__heading">{plural(proxies, "proxy", "proxies")} à remplacer</p>
+          <div className="deck-card-detail__way">
+            <TakeCardControl row={row} context={context} />
+            {stockChips}
+          </div>
+          <div className="deck-card-detail__way">
+            {proxyLines.map((line) => (
+              <ConvertProxiesControl
+                key={`${line.languageCode}|${line.cardSetId}`}
+                deckKey={deck.key}
+                line={line}
+                who={who(row, line)}
+                free={free}
+                label={proxyLines.length > 1 && `${line.languageCode} · ${setLabel(line.cardSetId)}`}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+      {proxies === 0 && stockChips}
+      {proxyChip && <div className="deck-card-detail__add">{proxyChip}</div>}
     </div>
   );
 }

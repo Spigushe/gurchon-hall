@@ -1229,6 +1229,10 @@ textarea.underline-field:focus-visible {
 .tabs--scroll {
   min-width: 0;
   overflow-x: auto;
+  scrollbar-width: none;
+  /* Fondu au bord droit : l'onglet coupé (« Tous ») se lit comme une suite, pas comme un défaut. */
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  padding-right: 24px;
 }
 
 .tabs--scroll .tab-option__label {
@@ -1499,6 +1503,10 @@ fieldset:disabled .chip {
   cursor: pointer;
   background: transparent;
   transition: background-color 140ms ease-out;
+  gap: 6px;
+  /* Sans variante, la bordure par défaut du navigateur (2px, blanche) s'affichait : contour neutre. */
+  border: 1px solid var(--color-divider);
+  color: var(--color-text);
 }
 
 .chip-action--accent {
@@ -2326,6 +2334,51 @@ fieldset:disabled .chip {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+}
+
+/*
+ * Relecture V16 (2026-12-12) : tout ce qui remplace un proxy, sous les lignes, en une
+ * section. Chaque manière (prise au stock, ajout à la collection, puis en v2.4 le
+ * changement d'impression) est un bloc séparé par un trait.
+ */
+.deck-card-detail__proxies {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-divider);
+}
+
+.deck-card-detail__heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-accent-300);
+}
+
+.deck-card-detail__way {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.deck-card-detail__way:empty {
+  display: none;
+}
+
+.deck-card-detail__way + .deck-card-detail__way {
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--color-neutral-700);
+}
+
+.deck-card-detail__proxies + .deck-card-detail__add {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-divider);
+}
+
+.deck-card-convert__line {
+  margin: 0 0 var(--space-2);
+  color: var(--color-neutral-300);
 }
 
 .deck-card-detail__kicker {
@@ -7085,11 +7138,24 @@ select option {
   font-size: 14px;
 }
 
+/* Libellé à gauche, carte et détail dans leur colonne : une ligne qui passe à la ligne reste
+   alignée sur la carte au lieu de repartir sous « Ajoutée ». */
+.deck-refresh__change {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
 .deck-refresh__kind {
-  display: inline-block;
-  min-width: 9.5em;
+  flex: none;
+  width: 7.5em;
   color: var(--color-neutral-400);
   font-size: 13px;
+}
+
+.deck-refresh__what {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .deck-refresh__detail {
@@ -7185,14 +7251,17 @@ select option {
 
 .stock-serve__source {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
+/* Un rangement au nom long passe à la ligne dans sa colonne : le compteur reste à droite, aligné
+   sur ceux des autres impressions, au lieu de tomber seul à gauche sous le nom. */
 .stock-serve__where {
-  white-space: nowrap;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 14px;
   color: var(--color-text);
 }

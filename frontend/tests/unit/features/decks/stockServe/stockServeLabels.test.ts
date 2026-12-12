@@ -32,9 +32,8 @@ describe("libellés du formulaire de service", () => {
   it("l'aide et la garde du bouton « Ajouter à ma collection » s'accordent", () => {
     expect(convertHelp(1)).toBe("1 proxy devient une carte possédée, ajoutée à votre collection");
     expect(convertHelp(3)).toBe("3 proxies deviennent des cartes possédées, ajoutées à votre collection");
-    expect(convertGuard(1)).toContain("1 libre en collection");
-    expect(convertGuard(1)).toContain("l'utilise sans rien ajouter");
-    expect(convertGuard(2)).toContain("2 libres en collection");
+    expect(convertGuard(1)).toBe("Vous avez 1 exemplaire disponible en collection, prenez-en au stock directement");
+    expect(convertGuard(2)).toBe("Vous avez 2 exemplaires disponibles en collection, prenez-en au stock directement");
   });
 
   it("le texte d'effet de l'import garde l'ancien libellé sans prise, et dit la prise sinon", () => {
