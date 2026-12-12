@@ -51,6 +51,7 @@ ne touche pas `/sync` n'ajoute rien.
 | v1.2.2 | Retours d'usage | case `include_my_notes` dans `report` | « v1.2.2 » |
 | v2.0.0 | Lot 14 | quatre types de plus (rangements et transfert), vingt-quatre en tout ; rangement facultatif sur `stock.*` et `bundle.deposit` | « Lot 14 » |
 | v2.2.0 | Import VDB | aucune forme changée ; ordre d'écriture en six étapes de l'import, de la mise à jour depuis VDB et de « Prendre au stock » | « Lot Import VDB » |
+| v2.3.0 | Lot 17 | aucune forme changée ; `status` de `deck.create` et `deck.update` déprécié, accepté et sans effet (statut calculé à la lecture) ; plus aucun refus pour illégalité | « Lot 17 » |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 
@@ -192,8 +193,9 @@ retarder. Aucune comparaison de version, aucune comparaison d'horloge.
 Les invariants font loi. Une opération n'est refusée que si le serveur l'aurait
 refusée en ligne, et pour les mêmes raisons : exemplaires insuffisants, proxy
 non autorisé par le deck, interdiction du proxy sur un deck qui en joue, deck
-archivé ou supprimé, activation d'un deck illégal, entrée de stock encore
-allouée, extension où la carte n'a pas été imprimée. `/sync` n'assouplit ni ne durcit les règles des services ;
+archivé ou supprimé, entrée de stock encore allouée, extension où la carte n'a
+pas été imprimée (jusqu'à la v2.2, aussi l'activation d'un deck illégal ; voir
+le journal v2.3.0). `/sync` n'assouplit ni ne durcit les règles des services ;
 il les traverse.
 
 Un refus n'arrête rien. Le lot continue, chaque opération reçoit son verdict, et
@@ -831,8 +833,9 @@ récent.
 
 **Ce que le client doit faire.**
 
-- Créer un deck importé par une `deck.create` (avec `proxy_allowed: true`,
-  statut brouillon, P5 et P7) puis une `deck_card.upsert` par carte, reliées
+- Créer un deck importé par une `deck.create` (avec `proxy_allowed: true`, P5
+  et P7 ; jusqu'à la v2.2 aussi `status: "draft"`, sans effet depuis le Lot 17)
+  puis une `deck_card.upsert` par carte, reliées
   par la `client_ref` du deck, et ranger le tout d'un bloc. Jusqu'à la v2.0.1,
   toutes les lignes étaient entièrement en proxy : une ligne tout en proxy ne
   demande rien à la collection, et un import ne pouvait pas être refusé au
@@ -842,11 +845,14 @@ récent.
   du deck.
 - Ne mettre `vdb_deck_id` que sur un deck importé par l'adresse d'un deck VDB ;
   jamais pour une liste collée, un fichier ou une URL qui porte la liste.
-- Mettre à jour un deck lié par une `deck.update` (retour en brouillon), puis
-  les `deck_card.upsert` et `deck_card.delete` du plan de mise à jour, rangées
-  d'un bloc, le plan recalculé sur le miroir au moment d'« Appliquer » (A3).
-  Depuis le lot Import VDB (v2.2), ce qui entre peut aussi être servi par la
-  collection, dans le même ordre que l'import.
+- Mettre à jour un deck lié par les `deck_card.upsert` et `deck_card.delete`
+  du plan de mise à jour, rangées d'un bloc, le plan recalculé sur le miroir au
+  moment d'« Appliquer » (A3), précédées d'une `deck.update` quand il faut
+  rendre l'autorisation de proxy. Jusqu'à la v2.2, cette `deck.update` portait
+  aussi `status: "draft"` (retour en brouillon), sans effet depuis le Lot 17 :
+  le statut se calcule à la lecture (section « Lot 17 »). Depuis le lot Import
+  VDB (v2.2), ce qui entre peut aussi être servi par la collection, dans le même
+  ordre que l'import.
 - La lecture d'un deck VDB (`GET /vdb/decks/{vdb_deck_id}`) est une route en
   ligne, hors `/sync`, comme toute lecture : elle ne crée rien.
 
@@ -1020,8 +1026,14 @@ après un transfert depuis un autre rangement. Les tests de l'étape A1 sont dan
 **L'ordre d'une transaction.** Le client range les écritures dans une seule
 transaction de la file (`Outbox.enqueueAll`), dans cet ordre :
 
-1. la `deck.create` de l'import (brouillon, `proxy_allowed: true`), ou une
-   `deck.update` qui donne `proxy_allowed: true` ;
+1. la `deck.create` de l'import (`proxy_allowed: true`), ou le patch de tête
+   d'une mise à jour. Jusqu'à la v2.2, ce patch donnait aussi `proxy_allowed:
+   true` (et `status: "draft"` pour une mise à jour depuis VDB d'un deck actif,
+   sans effet depuis le Lot 17). Depuis le Lot 17 (P12), l'autorisation d'une
+   mise à jour part au début de l'étape 3, par une `deck.update`
+   `proxy_allowed: true` juste avant la première ligne en proxy : un retrait de
+   l'étape 2 peut rendre le deck complet un instant, et si la file est coupée
+   là, le serveur retire l'autorisation à la fin du premier lot ;
 2. les `deck_card.delete` de la mise à jour, et ceux des lignes d'origine
    remplacées en entier par une autre impression ;
 3. les lignes écrites avec en proxy tout ce qui entre : une ligne neuve est
@@ -1030,8 +1042,17 @@ transaction de la file (`Outbox.enqueueAll`), dans cet ordre :
 4. les `stock.transfer` d'un autre rangement vers « Non rangé » ;
 5. les prises : un second `deck_card.upsert` sur la clé de l'étape 3, avec
    `proxy_quantity` baissé du nombre d'exemplaires pris ;
-6. une `deck.update` qui retire `proxy_allowed`, s'il ne reste plus aucun proxy
-   dans le deck.
+6. jusqu'à la v2.2, une `deck.update` qui retirait `proxy_allowed`, s'il ne
+   restait plus aucun proxy dans le deck. Depuis le Lot 17 (P12), le client ne
+   l'envoie plus : le serveur retire l'autorisation à la fin du lot qui rend le
+   deck complet (section « Lot 17 », « Le retrait de l'autorisation de proxy »).
+   Une file écrite par la v2.2 la porte encore, et elle passe.
+
+Aucune étape n'écrit le statut : depuis le Lot 17, il se calcule à la lecture,
+sur la liste qui sort de la transaction (section « Lot 17 »). Une septième
+étape, `deck.update` `{status: "active"}`, a existé sur la branche du Lot 17
+avant d'être retirée le même jour ; elle n'est jamais sortie en production, et
+le serveur l'appliquerait sans effet.
 
 **La garantie.** Une écriture de l'étape 3 ne demande au stock rien de plus que
 ce que la ligne tenait déjà en réel, et la comptabilité ne laisse jamais une
@@ -1042,22 +1063,25 @@ dans l'état de l'étape 3. Le deck garde le bon nombre de cartes, seule la pris
 est perdue, et elle se refait par « Prendre au stock ». Un transfert refusé fait
 refuser la prise qui en dépendait, faute d'exemplaires libres dans « Non
 rangé » ; un transfert appliqué suivi d'une prise refusée n'a fait que changer
-des cartes de rangement. Le retrait de l'autorisation, en dernier, est refusé
-en `conflict` tant qu'une ligne du deck joue un proxy, donc dès qu'une prise l'a
-été. Un deck archivé ou supprimé entre-temps refuse chacune de ses écritures et
+des cartes de rangement. Le retrait explicite de l'autorisation d'une file v2.2, en dernier, est
+refusé en `conflict` tant qu'une ligne du deck joue un proxy, donc dès qu'une
+prise l'a été ; depuis le Lot 17, le serveur n'a plus besoin de cette opération
+(le deck garde alors son autorisation, puisqu'il reste un proxy). Un deck archivé ou supprimé entre-temps refuse chacune de ses écritures et
 garde sa liste ; le transfert, qui ne vise pas le deck, passe.
 
-La légalité ne se vérifie qu'au passage à `active` (`_ensure_can_activate`,
-`backend/app/services/decks.py`), jamais à l'écriture d'une ligne. Un deck,
-même actif, peut donc compter un temps plus de cartes que sa liste finale (la
-nouvelle ligne de l'étape 3 avant la baisse de la ligne d'origine) : le serveur
-l'accepte et le statut ne change pas.
+La légalité ne se vérifie jamais à l'écriture d'une ligne. Un deck peut donc
+compter un temps plus de cartes que sa liste finale (la nouvelle ligne de
+l'étape 3 avant la baisse de la ligne d'origine) : le serveur l'accepte. Depuis
+le Lot 17, le statut lu entre deux opérations suit cette liste intermédiaire ;
+seul compte celui qu'on lit une fois la transaction appliquée.
 
 **Ce que le client doit faire.**
 
-- Envoyer l'étape 1 dès que la transaction écrit un proxy, même si le miroir dit
-  le deck déjà autorisé : un autre appareil a pu retirer l'autorisation, et les
-  lignes de l'étape 3 seraient alors refusées, après les retraits de l'étape 2.
+- Envoyer l'autorisation dès que la transaction écrit un proxy, même si le
+  miroir dit le deck déjà autorisé : un autre appareil, ou le serveur à la fin
+  d'un lot (Lot 17, P12), a pu la retirer, et les lignes de l'étape 3 seraient
+  alors refusées. Depuis le Lot 17, elle passe juste avant la première ligne en
+  proxy, après les retraits de l'étape 2 (dans la `deck.create` pour un import).
 - Ne pas écrire toute en proxy une ligne qui tient déjà des exemplaires réels :
   seule la part qui entre passe en proxy (`quantity + n`, `proxy_quantity + n`).
   Écrite toute en proxy, la ligne rendrait ses exemplaires réels à la
@@ -1069,11 +1093,106 @@ l'accepte et le statut ne change pas.
   de moins et un proxy de trop.
 - Retirer par `deck_card.delete` une ligne d'origine remplacée en entier :
   `quantity` vaut au moins 1, et une ligne à zéro fait refuser tout le lot en 422.
-- N'envoyer l'étape 6 que si le plan ne laisse aucun proxy dans le deck, lignes
-  non touchées comprises.
+- Jusqu'à la v2.2 : n'envoyer l'étape 6 que si le plan ne laisse aucun proxy
+  dans le deck, lignes non touchées comprises. Depuis le Lot 17, ne plus
+  l'envoyer.
 
 **Limite connue.** Une transaction de la file n'est pas un lot de `/sync` : le
 moteur coupe la file à 200 opérations sans regarder les transactions
 (`Outbox.nextPending`). Un gros import, une ligne et une prise par carte, peut
 partir en deux lots, entre lesquels un autre appareil peut écrire. La garantie
 tient : une prise devancée est refusée et la ligne reste en proxy.
+
+## Lot 17 (v2.3) : le statut d'un deck ne s'écrit plus
+
+Le Lot 17 (`docs/lots/17-manques-assemblage/plan.md`, P11) ne change ni type,
+ni forme d'opération, ni code de refus : une file écrite par la v2.2 se rejoue
+telle quelle. Le statut d'un deck se calcule désormais à la lecture (légal au
+jour du serveur et sans proxy : `active`, sinon `draft` ; `regles-vtes.md`,
+« Statut d'un deck »).
+
+**`status` accepté, sans effet.** `DeckCreate.status` et `DeckUpdate.status`
+restent dans les schémas, marqués `deprecated` dans le contrat. Le service les
+retire des changements avant tout autre contrôle. Le champ n'est ni retiré
+(un 422, avec `extra="forbid"`) ni refusé (`conflict`), pour deux raisons :
+
+- des appareils peuvent avoir en file une `deck.update` qui le porte à côté
+  d'autres champs, la plus exposée étant le patch de tête d'une mise à jour
+  depuis VDB de la v2.2, `{proxy_allowed: true, status: "draft"}`. Refusée, elle
+  emporterait l'autorisation de proxy, et les lignes en proxy qui suivent
+  seraient refusées après les retraits : un deck amputé ;
+- l'empreinte d'une opération suit `exclude_unset` : le champ restant dans le
+  schéma, une opération appliquée avant la mise en service et rejouée après
+  (réponse perdue) revient en `replayed`, jamais en `mismatched_replay`.
+
+Le client cesse de l'envoyer dans les opérations neuves.
+
+**Ce qui change dans les verdicts.**
+
+| Opération | Jusqu'à la v2.2 | Depuis la v2.3 |
+| --- | --- | --- |
+| `deck.create` avec `status: "active"` (deck vide, donc illégal) | `conflict` | `applied` ; le deck est `draft` |
+| `deck.update` `{status: "active"}` sur un deck illégal | `conflict`, avec les motifs | `applied`, sans effet |
+| `deck.update` qui ne porte que `status`, sur un deck archivé | `conflict` (deck archivé) | `applied`, sans rien écrire |
+| `deck.update` qui porte `status` et un autre champ, sur un deck archivé, sans `archived: false` | `conflict` | `conflict`, inchangé |
+| `deck.update` `{status: "draft"}` sur un deck légal sans proxy | `applied`, le deck passe en brouillon | `applied`, le deck reste `active` |
+
+Le message « Un deck illégal ne devrait pas être monté » n'existe plus.
+L'écran Synchronisation n'a donc plus de refus d'activation à montrer ; un refus
+de ce genre reçu avant la mise à jour reste dans l'historique de l'appareil
+jusqu'à ce que l'utilisateur le traite.
+
+**Ce que le client lit.** Le statut arrive dans `DeckRead.status` (liste et
+détail), au rafraîchissement du miroir qui suit chaque synchronisation. La
+projection hors ligne ne le recalcule pas et n'applique plus `data.status` d'une
+opération en attente : entre une saisie hors ligne et ce rafraîchissement,
+l'appareil affiche le dernier statut rendu par le serveur (limite connue).
+
+**Le retrait de l'autorisation de proxy (P12, 2026-12-12).** Le client ne décide
+plus du retrait : il demande la légalité, que seul le serveur calcule. Le serveur
+retire `deck.proxy_allowed` si le deck autorisait encore les proxies à la fin du
+lot, était « En préparation » avant et est « Complet » après (légal au jour du
+serveur, aucun proxy ; `regles-vtes.md`, « Autorisation de proxy et statut »).
+
+- *Grain : une fois par deck, à la fin du lot.* `apply_batch` ouvre une veille
+  (`decks.begin_proxy_watch`) ; la première écriture de ligne qui touche un deck
+  (`add_card`, `update_card`, `remove_card`) y note son statut, lu avant
+  l'écriture ; après la dernière opération, `decks.settle_proxy_watch` compare ce
+  « avant » au statut du résultat. Une décision par opération serait fausse : la
+  mise à jour VDB d'un deck légal qui remplace un proxy A par un proxy B retire A
+  (étape 2, le deck est légal et sans proxy, donc complet un instant) avant
+  d'écrire B (étape 3). Le retrait de l'autorisation entre les deux ferait refuser
+  B, et la file, v2.2 comprise, perdrait la ligne. Seul le résultat du lot compte.
+  Les routes de cartes en ligne gardent la décision par appel : chaque requête est
+  un lot d'une opération.
+- *Le « avant ».* Pris une fois par deck, à la première écriture de ligne qui le
+  touche dans le lot, même si le deck n'autorise pas encore les proxies (une
+  `deck.update` du même lot peut les autoriser ensuite). Une opération refusée annule
+  ses écritures sans changer cet état : le « avant » reste juste. Un deck supprimé
+  dans le lot n'est pas retiré.
+- *Lot coupé.* Si la file est coupée à 200 opérations entre le retrait de A et la
+  ligne B, le premier lot rend le deck complet et retire l'autorisation. Le client
+  envoie donc une `deck.update` `proxy_allowed: true` juste avant la première
+  ligne en proxy d'une transaction (après ses retraits de lignes), et avant
+  toute ligne du deckbuilder qui ajoute des proxies : elle est acceptée, et le
+  lot suivant la trouve avant sa ligne B.
+- *Refus.* Une prise refusée laisse un proxy : le deck reste en préparation et
+  garde son autorisation.
+- *Pas de conflit parasite.* Le serveur ne garde ni version ni base de
+  comparaison sur un deck : une `deck.update` ultérieure, du même lot ou d'un
+  autre appareil, s'applique champ à champ sans contrôle de concurrence. Le
+  retrait n'en crée donc aucun ; le miroir le lit au rafraîchissement suivant.
+- *Compatibilité.* Une `deck.update` `proxy_allowed: false` d'un client v2.2 reste
+  acceptée : sans proxy restant elle ne change rien, avec un proxy restant elle est
+  refusée (`conflict`) comme avant, et aucune ligne n'est perdue.
+- *Coût.* Un calcul de statut par deck touché avant (une somme de proxies, et la
+  légalité seulement si aucun proxy ne joue), puis, à la fin du lot, une somme et,
+  si le deck autorisait encore les proxies, était en préparation et n'a plus de
+  proxy, une légalité. En ligne, un deck qui n'autorise pas les proxies ne coûte
+  aucun calcul.
+
+Tests : `backend/tests/test_lot17_refresh_status_sync.py` (mise à jour depuis
+VDB, formes anciennes de la file, colonne ignorée, export),
+`backend/tests/test_sync_vtes_rules.py` (les cinq règles par la file) et
+`backend/tests/test_lot17_proxy_drop.py` (le retrait, par la file et par les
+routes de cartes).

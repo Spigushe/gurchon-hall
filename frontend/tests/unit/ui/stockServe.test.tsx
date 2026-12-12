@@ -124,7 +124,7 @@ describe("import : le formulaire de service", () => {
     expect(lines[2]).toMatchObject({ card_id: 20, language_code: "EN", card_set_id: 31, quantity: 2, proxy_quantity: 1 });
   });
 
-  it("une autre impression d'un classeur : le transfert est rangé avant la prise, et tout servi retire l'autorisation", async () => {
+  it("une autre impression d'un classeur : le transfert est rangé avant la prise, et tout servi ne retire plus l'autorisation côté appareil", async () => {
     let binderKey = "";
     const { preview, runtime } = await openImportPreview("1x Blur", async (app) => {
       const binder = await app.runtime.actions.createInventory({ name: "Classeur Toreador", kind: "binder" });
@@ -143,7 +143,7 @@ describe("import : le formulaire de service", () => {
     fireEvent.click(plusOf(card));
     const summary = within(preview).getByTestId("stock-serve-summary");
     expect(summary).toHaveTextContent("1 exemplaire déplacé de Classeur Toreador vers Non rangé.");
-    expect(summary).toHaveTextContent("Ce deck ne jouera plus de proxy : l'autorisation sera retirée.");
+    expect(summary).not.toHaveTextContent("l'autorisation sera retirée");
     expect(within(preview).getByTestId("deck-import-effect")).toHaveTextContent("Aucun proxy");
 
     fireEvent.click(within(preview).getByTestId("deck-import-create"));
@@ -154,13 +154,13 @@ describe("import : le formulaire de service", () => {
       "deck_card.upsert",
       "stock.transfer",
       "deck_card.upsert",
-      "deck.update",
     ]);
     expect(dataOf(ops[1])).toMatchObject({ card_id: 20, language_code: "FR", card_set_id: 9, quantity: 1, proxy_quantity: 1 });
     expect(dataOf(ops[2])).toMatchObject({ card_id: 20, language_code: "FR", card_set_id: 9, quantity: 1 });
     expect(binderKey).not.toBe("");
     expect(dataOf(ops[3])).toMatchObject({ card_id: 20, language_code: "FR", quantity: 1, proxy_quantity: 0 });
-    expect(dataOf(ops[4])).toEqual({ proxy_allowed: false });
+    // Le serveur retire l'autorisation s'il rend le deck complet : l'appareil n'envoie rien.
+    expect(ops.some((op) => op.type === "deck.update" && dataOf(op).proxy_allowed === false)).toBe(false);
   });
 
   it("le raccourci remplit « Non rangé » jusqu'au besoin, « Tout remettre à zéro » le vide", async () => {
@@ -198,7 +198,7 @@ describe("import : le formulaire de service", () => {
 async function deckWithProxies(options: { lines?: DeckCardInput[]; archived?: boolean; proxyAllowed?: boolean } = {}) {
   const app = await renderApp({ server: serveServer(), catalog: true, online: false });
   const { key } = await app.runtime.actions.importDeck({
-    deck: { name: "Brujah", status: "draft", proxyAllowed: options.proxyAllowed ?? true },
+    deck: { name: "Brujah", proxyAllowed: options.proxyAllowed ?? true },
     lines: options.lines ?? [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 3, proxyQuantity: 3 }],
   });
   if (options.archived) await app.runtime.actions.archiveDeck(key, true);
@@ -266,18 +266,18 @@ describe("« Prendre au stock »", () => {
     });
   }
 
-  it("tout servir retire l'autorisation en dernier, et le bouton disparaît du deck", async () => {
+  it("tout servir n'envoie aucun retrait de l'autorisation, et le bouton disparaît du deck", async () => {
     const app = await deckWithProxies({ lines: [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 2 }] });
     await app.runtime.actions.saveStock({ cardId: 20, languageCode: "EN", cardSetId: 31, quantityOwned: 2 });
     await openDeck(app.key);
     fireEvent.click(await screen.findByTestId("deck-take-stock"));
     const sheet = await screen.findByTestId("deck-take-stock-sheet");
     fireEvent.click(await within(sheet).findByTestId("stock-serve-take-all"));
-    expect(within(sheet).getByTestId("stock-serve-summary")).toHaveTextContent("l'autorisation sera retirée");
+    expect(within(sheet).getByTestId("stock-serve-summary")).not.toHaveTextContent("l'autorisation sera retirée");
     fireEvent.click(within(sheet).getByTestId("deck-take-stock-apply"));
     await waitFor(() => expect(screen.queryByTestId("deck-take-stock-sheet")).not.toBeInTheDocument());
     const ops = await operations(app);
-    expect(ops.at(-1)).toMatchObject({ type: "deck.update", data: { proxy_allowed: false } });
+    expect(ops.some((op) => op.type === "deck.update" && dataOf(op).proxy_allowed === false)).toBe(false);
     await waitFor(() => expect(screen.queryByTestId("deck-take-stock")).not.toBeInTheDocument());
   });
 });
@@ -291,7 +291,7 @@ describe("mise à jour depuis VDB : le formulaire sert ce qui entre", () => {
     const app = await renderApp({ server: serveServer(), catalog: true, online: false });
     await app.runtime.actions.saveStock({ cardId: 20, languageCode: "EN", cardSetId: 31, quantityOwned: 1 });
     const { key } = await app.runtime.actions.importDeck({
-      deck: { name: "Brujah", status: "draft", proxyAllowed: true, vdbDeckId: VDB_ID },
+      deck: { name: "Brujah", proxyAllowed: true, vdbDeckId: VDB_ID },
       lines: [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 2 }],
     });
     app.ui.vdbDecks.set(VDB_ID, {
@@ -550,17 +550,18 @@ describe("détail d'une carte : « Prendre au stock » pour elle seule (P10)", (
     expect(dataOf(ops[0])).toMatchObject({ card_id: 20, language_code: "EN", card_set_id: 31, quantity: 2, proxy_quantity: 0 });
   });
 
-  it("la seule carte en proxy toute servie retire l'autorisation, comme le deck entier", async () => {
+  it("la seule carte en proxy toute servie n'envoie aucun retrait, comme le deck entier", async () => {
     const app = await deckWithProxies({ lines: [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 2 }] });
     await app.runtime.actions.saveStock({ cardId: 20, languageCode: "EN", cardSetId: 31, quantityOwned: 2 });
     const detail = await openDetail(app);
     fireEvent.click(await within(detail).findByTestId("deck-card-take-stock"));
     const sheet = await screen.findByTestId("deck-take-stock-sheet");
     fireEvent.click(await within(sheet).findByTestId("stock-serve-take-all"));
-    expect(within(sheet).getByTestId("stock-serve-summary")).toHaveTextContent("l'autorisation sera retirée");
+    expect(within(sheet).getByTestId("stock-serve-summary")).not.toHaveTextContent("l'autorisation sera retirée");
     fireEvent.click(within(sheet).getByTestId("deck-take-stock-apply"));
     await waitFor(() => expect(screen.queryByTestId("deck-take-stock-sheet")).not.toBeInTheDocument());
-    expect((await operations(app)).at(-1)).toMatchObject({ type: "deck.update", data: { proxy_allowed: false } });
+    const sent = await operations(app);
+    expect(sent.some((op) => op.type === "deck.update" && dataOf(op).proxy_allowed === false)).toBe(false);
   });
 });
 

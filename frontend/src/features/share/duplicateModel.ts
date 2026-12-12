@@ -73,7 +73,6 @@ export function planDuplicate(
       name: importedDeckName(headerOf(choices.name)),
       notes: choices.notes.trim() || null,
       archetype: choices.archetype,
-      status: "draft",
       proxyAllowed: true,
     },
     lines,

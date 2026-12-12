@@ -50,10 +50,11 @@ describe("saisie hors ligne", () => {
     expect(queued.map((entry) => entry.type)).toEqual([
       "stock.upsert",
       "deck.create",
+      "deck.update",
       "deck_card.upsert",
       "deck_card.upsert",
     ]);
-    expect(queued.slice(2).map((entry) => (entry.operation as { data?: unknown }).data)).toMatchObject([
+    expect(queued.slice(3).map((entry) => (entry.operation as { data?: unknown }).data)).toMatchObject([
       { quantity: 2, proxy_quantity: 2 },
       { quantity: 2, proxy_quantity: 0 },
     ]);

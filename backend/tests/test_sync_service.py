@@ -24,8 +24,8 @@ from sqlalchemy import func, select
 from app.models import Card, CardCategory, CardCopy, Deck, DeckCard, SyncOperation
 from app.models.enums import SyncOperationStatus
 from app.schemas.sync import SyncRequest
-from app.services import stock, sync
-from app.services.errors import InvalidRequestError
+from app.services import decks, stock, sync
+from app.services.errors import ConflictError, InvalidRequestError
 from tests.helpers import (
     login_default_account,
     make_card,
@@ -604,8 +604,20 @@ def test_the_reference_still_resolves_in_a_later_batch(api, world, spare):
     assert body["results"][0]["client_ref"] is None  # seule la création la porte
 
 
+def refuse_deck_commit(monkeypatch):
+    """Fait refuser l'écriture d'un deck par la base (409), comme le ferait une
+    course sur le discriminant : le statut étant calculé (Lot 17, P11), aucune
+    donnée de création ne suffit plus à provoquer un refus."""
+
+    def refuse(db, message):
+        db.rollback()
+        raise ConflictError(message)
+
+    monkeypatch.setattr(decks, "commit_or_conflict", refuse)
+
+
 def test_a_refused_creation_makes_its_followers_unresolved_and_frees_the_reference(
-    api, db, world, spare
+    api, db, world, spare, monkeypatch
 ):
     """Une référence n'est réservée que par une création **appliquée**."""
     add = {
@@ -617,17 +629,18 @@ def test_a_refused_creation_makes_its_followers_unresolved_and_frees_the_referen
             "quantity": 1,
         },
     }
-    body = sync_batch(
-        api,
-        # Un deck actif sans cartes est illégal : refusé.
-        op(
-            "deck.create",
-            client_ref="ref-C",
-            data={"name": "Trop tôt", "status": "active"},
-        ),
-        op("deck_card.upsert", **add),
-        op("deck.update", deck={"client_ref": "ref-C"}, data={"notes": "x"}),
-    )
+    with monkeypatch.context() as refusing:
+        refuse_deck_commit(refusing)
+        body = sync_batch(
+            api,
+            op(
+                "deck.create",
+                client_ref="ref-C",
+                data={"name": "Trop tôt"},
+            ),
+            op("deck_card.upsert", **add),
+            op("deck.update", deck={"client_ref": "ref-C"}, data={"notes": "x"}),
+        )
     creation, follower, other = body["results"]
     assert creation["outcome"] == "rejected"
     assert creation["error"]["code"] == "conflict"
@@ -934,28 +947,28 @@ def test_disabling_proxy_on_a_deck_that_plays_one_is_refused(api, world):
     assert api.get(f"/decks/{world.deck.id}").json()["proxy_allowed"] is True
 
 
-def test_activating_an_illegal_deck_is_refused(api, world):
+def test_a_status_in_a_deck_update_is_applied_without_effect(api, world):
+    """Le statut est calculé (Lot 17, P11) : une file d'avant la v2.3 qui porte
+    `status` se rejoue sans refus, et le deck illégal reste « En préparation »."""
     result = sync_batch(
         api,
         op("deck.update", deck={"deck_id": world.deck.id}, data={"status": "draft"}),
         op("deck.update", deck={"deck_id": world.deck.id}, data={"status": "active"}),
     )
-    draft, activate = result["results"]
-    assert draft["outcome"] == "applied"
-    assert activate["error"]["code"] == "conflict"
-    assert "illégal" in activate["error"]["message"]
+    assert [r["outcome"] for r in result["results"]] == ["applied", "applied"]
     assert api.get(f"/decks/{world.deck.id}").json()["status"] == "draft"
 
 
-def test_a_refused_creation_leaves_no_deck_behind(api, db, world):
-    """Le deck est inséré puis la légalité refuse : tout doit être défait."""
+def test_a_refused_creation_leaves_no_deck_behind(api, db, world, monkeypatch):
+    """Le deck est inséré puis l'écriture est refusée : tout doit être défait."""
     before = db.scalar(select(func.count()).select_from(Deck))
+    refuse_deck_commit(monkeypatch)
     sync_batch(
         api,
         op(
             "deck.create",
             client_ref="r",
-            data={"name": "Fantôme", "status": "active"},
+            data={"name": "Fantôme"},
         ),
     )
     assert db.scalar(select(func.count()).select_from(Deck)) == before

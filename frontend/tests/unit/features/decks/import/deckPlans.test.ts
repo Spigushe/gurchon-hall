@@ -33,9 +33,9 @@ describe("planDeckImport", () => {
     expect(plan.deck).toMatchObject({
       name: "Guns and shit (mostly guns)",
       archetype: "rush",
-      status: "draft",
       proxyAllowed: true,
     });
+    expect(plan.deck).not.toHaveProperty("status");
     expect("vdbDeckId" in plan.deck).toBe(false);
     expect(plan.lines.every((line) => line.quantity === line.proxyQuantity && line.languageCode === "FR")).toBe(true);
     expect(plan.lines.every((line) => line.cardSetId === card(line.cardId).latestCardSetId)).toBe(true);
@@ -132,7 +132,7 @@ const deckLine = (cardId: number, quantity: number, proxyQuantity = 0, languageC
 const vdb = (...entries: Array<[number, number]>): MatchedCard[] =>
   entries.map(([veknId, quantity]) => ({ card: card(veknId), quantity }));
 
-const choices: DeckRefreshChoices = { status: "active", proxyAllowed: true, cardOf: (id) => card(id) };
+const choices: DeckRefreshChoices = { proxyAllowed: true, cardOf: (id) => card(id) };
 
 const THEO_G2 = 201362;
 const BLUR = 100227;
@@ -202,7 +202,7 @@ describe("planDeckRefresh, un cas par règle de P7", () => {
     expect(plan.saved).toEqual(saved);
     expect(plan.removed).toEqual(removed);
     expect(plan.changes.map((change) => change.kind)).toEqual([kind]);
-    expect(plan).toMatchObject({ toDraft: true, empty: false, deck: { status: "draft" } });
+    expect(plan).toMatchObject({ empty: false, deck: {} });
   });
 
   it("carte inchangée : rien, quelle que soit sa répartition", () => {
@@ -211,7 +211,7 @@ describe("planDeckRefresh, un cas par règle de P7", () => {
       vdb([BLUR, 2], [PURSUIT, 6]),
       choices,
     );
-    expect(plan).toMatchObject({ saved: [], removed: [], changes: [], unchanged: 2, empty: true, toDraft: false });
+    expect(plan).toMatchObject({ saved: [], removed: [], changes: [], unchanged: 2, empty: true });
     expect(plan.deck).toEqual({});
   });
 
@@ -224,25 +224,25 @@ describe("planDeckRefresh, un cas par règle de P7", () => {
     expect(proxies.changes[0].message).toBe("Blur : 2 lignes remplacées par 1 proxy.");
   });
 
-  it("un deck déjà en brouillon ne reçoit pas de patch de statut", () => {
-    const plan = planDeckRefresh([], vdb([BLUR, 1]), { ...choices, status: "draft" });
-    expect(plan).toMatchObject({ toDraft: false, deck: {} });
+  it("le patch de tête ne porte jamais de statut (Lot 17, P11)", () => {
+    const plan = planDeckRefresh([], vdb([BLUR, 1]), choices);
+    expect(plan.deck).toEqual({});
   });
 
   it("rend l'autorisation de proxy à un deck qui l'a perdue, seulement s'il écrit des proxies", () => {
     const withProxies = planDeckRefresh([], vdb([BLUR, 1]), { ...choices, proxyAllowed: false });
-    expect(withProxies).toMatchObject({ allowsProxies: true, deck: { status: "draft", proxyAllowed: true } });
+    expect(withProxies).toMatchObject({ allowsProxies: true, deck: { proxyAllowed: true } });
     const realOnly = planDeckRefresh([deckLine(BLUR, 3, 0)], vdb([BLUR, 2]), { ...choices, proxyAllowed: false });
-    expect(realOnly).toMatchObject({ allowsProxies: false, deck: { status: "draft" } });
+    expect(realOnly).toMatchObject({ allowsProxies: false, deck: {} });
     expect("proxyAllowed" in realOnly.deck).toBe(false);
   });
 
   it("libelle une carte retirée par le catalogue, à défaut par la ligne", () => {
     const named = planDeckRefresh([{ ...deckLine(THEO_G6, 1), cardName: "Theo Bell" }], [], choices);
     expect(named.changes[0].label).toBe("Theo Bell (G6)");
-    const bare = planDeckRefresh([{ ...deckLine(999, 1), cardName: "Carte locale" }], [], { status: "active", proxyAllowed: true });
+    const bare = planDeckRefresh([{ ...deckLine(999, 1), cardName: "Carte locale" }], [], { proxyAllowed: true });
     expect(bare.changes[0].label).toBe("Carte locale");
-    expect(planDeckRefresh([deckLine(998, 1)], [], { status: "active", proxyAllowed: true }).changes[0].label).toBe("Carte 998");
+    expect(planDeckRefresh([deckLine(998, 1)], [], { proxyAllowed: true }).changes[0].label).toBe("Carte 998");
   });
 
   it("additionne deux entrées VDB d'une même carte", () => {

@@ -22,8 +22,22 @@ si `deck.proxy_allowed` l'autorise (Lot 4 : propriété du deck, pas de l'entré
 de collection).
 
 Légalité (cf. `app.services.vtes_rules`) : calculée à la demande, jamais
-bloquante pendant la construction — un brouillon est incomplet par nature. Elle
-ne gate qu'une chose : passer un deck au statut `active`.
+bloquante pendant la construction — un brouillon est incomplet par nature.
+
+Statut (Lot 17, P11) : calculé à chaque lecture, jamais saisi ni stocké. Un deck
+est `active` (« Complet ») s'il est légal le jour UTC courant et ne joue aucun
+proxy, `draft` (« En préparation ») sinon (`vtes_rules.deck_status`). Le champ
+`status` des écritures est accepté et ignoré ; la colonne `deck.status` n'est plus
+lue ni écrite (attribut ORM `legacy_status`). Le statut calculé est posé sur
+l'objet `Deck` sous le nom transitoire `status` (`attach_status`), que lisent les
+schémas de réponse et l'export de compte.
+
+Autorisation de proxy (Lot 17, P12) : une écriture de ligne qui fait passer un
+deck autorisant les proxies de « En préparation » à « Complet » retire
+`proxy_allowed` dans la même transaction (`_drop_proxy_on_completion` pour une
+route de cartes ; pour `/sync`, une décision par deck à la fin du lot,
+`settle_proxy_watch`). Un deck
+déjà complet, ou illégal, garde son autorisation.
 
 Identité : deux decks peuvent porter le même nom, un **discriminant** de quatre
 chiffres tiré par le serveur les distingue (« Malkavien 2022#8561 »). Il est
@@ -122,9 +136,7 @@ def _taken_discriminators(
     (Lot 6, D2) : un deck supprimé garde son identité d'affichage, rien ne la
     réattribue ; les decks des autres comptes n'entrent jamais dans ce calcul.
     """
-    stmt = select(Deck.discriminator).where(
-        Deck.user_id == user_id, Deck.name == name
-    )
+    stmt = select(Deck.discriminator).where(Deck.user_id == user_id, Deck.name == name)
     if excluding_id is not None:
         stmt = stmt.where(Deck.id != excluding_id)
     return set(db.scalars(stmt))
@@ -222,14 +234,12 @@ def _legality_fields(entries: Collection[tuple[Card, int]], on: date) -> dict:
     crypt = sum(n for card, n in entries if card.category is CardCategory.CRYPT)
     library = sum(n for card, n in entries if card.category is CardCategory.LIBRARY)
     cards = {card.id: card for card, _ in entries}.values()
-    numbers = sorted(
-        {
-            number
-            for card in cards
-            if card.category is CardCategory.CRYPT
-            and (number := vtes_rules.crypt_group(card.group_code)) is not None
-        }
-    )
+    numbers = sorted({
+        number
+        for card in cards
+        if card.category is CardCategory.CRYPT
+        and (number := vtes_rules.crypt_group(card.group_code)) is not None
+    })
 
     def label(card: Card) -> str:
         return vtes_rules.card_label(card.name, card.group_code, card.advanced)
@@ -323,12 +333,139 @@ def get_version_legality(
     )
 
 
-def _ensure_can_activate(db: Session, user_id: int, deck: Deck) -> None:
-    legality = get_legality(db, user_id, deck.id)
-    if not legality.is_legal:
-        raise ConflictError(
-            "Un deck illégal ne peut pas être actif : " + " ".join(legality.issues)
+def _compute_status(lines: Collection[DeckCard | DeletedDeckCard], on: date):
+    """Statut d'un deck d'après ses lignes (vivantes ou figées), au jour `on`."""
+    entries = [(line.card, line.quantity) for line in lines]
+    proxies = sum(line.proxy_quantity for line in lines)
+    return vtes_rules.deck_status(
+        is_legal=_legality_fields(entries, on)["is_legal"], proxy_count=proxies
+    )
+
+
+def _proxy_total(db: Session, deck_id: int) -> int:
+    """Somme des proxies des lignes vivantes du deck : une requête, sans carte."""
+    return db.scalar(
+        select(func.coalesce(func.sum(DeckCard.proxy_quantity), 0)).where(
+            DeckCard.deck_id == deck_id
         )
+    )
+
+
+def _current_status(db: Session, deck_id: int) -> DeckStatus:
+    """Statut calculé du deck sur ses lignes vivantes, au jour UTC courant."""
+    lines = db.scalars(
+        select(DeckCard)
+        .where(DeckCard.deck_id == deck_id)
+        .options(joinedload(DeckCard.card).joinedload(Card.clan))
+    ).all()
+    return _compute_status(lines, _today())
+
+
+_PROXY_WATCH = "proxy_watch"
+
+
+def begin_proxy_watch(db: Session) -> None:
+    """Passe la session en mode « fin de lot » (`/sync`, Lot 17, P12).
+
+    Tant que la veille est ouverte, les écritures de ligne ne décident plus du
+    retrait de l'autorisation de proxy : elles notent seulement le statut de
+    chaque deck qu'elles touchent, à la première écriture du lot. `settle_proxy_watch`
+    décide ensuite, une fois par deck, sur le résultat du lot entier.
+    """
+    db.info[_PROXY_WATCH] = {}
+
+
+def settle_proxy_watch(db: Session) -> None:
+    """Ferme la veille et retire l'autorisation des decks devenus complets.
+
+    Un deck est retiré s'il était « En préparation » à sa première écriture du lot,
+    s'il est « Complet » maintenant et s'il autorise encore les proxies. Une
+    opération intermédiaire qui l'a rendu complet un instant (retrait d'un
+    proxy avant qu'un autre n'arrive) n'y change rien : seul le résultat compte.
+    """
+    watch: dict[int, DeckStatus] = db.info.pop(_PROXY_WATCH, {})
+    for deck_id, before in watch.items():
+        deck = db.get(Deck, deck_id)
+        if deck is not None and deck.deleted_at is None and deck.proxy_allowed:
+            _drop_if_completed(db, deck, before)
+    db.commit()
+
+
+def _status_before_write(db: Session, deck: Deck) -> DeckStatus | None:
+    """Statut du deck avant une écriture de cartes, si le retrait peut avoir lieu.
+
+    Lot 17, P12, route de cartes en ligne : `None` quand le deck n'autorise pas
+    les proxies (rien à retirer, aucun calcul). Un deck qui joue au moins un proxy
+    est « En préparation » sans autre calcul ; seul un deck autorisé et sans
+    proxy demande la légalité. Dans un lot `/sync` (veille ouverte), le statut est
+    noté une fois par deck, quelle que soit l'autorisation du moment (une
+    `deck.update` du lot peut la poser), et rien n'est rendu : la décision est celle
+    de `settle_proxy_watch`.
+    """
+    watch = db.info.get(_PROXY_WATCH)
+    if watch is not None:
+        if deck.id not in watch:
+            watch[deck.id] = (
+                DeckStatus.DRAFT
+                if _proxy_total(db, deck.id)
+                else _current_status(db, deck.id)
+            )
+        return None
+    if not deck.proxy_allowed:
+        return None
+    if _proxy_total(db, deck.id):
+        return DeckStatus.DRAFT
+    return _current_status(db, deck.id)
+
+
+def _drop_if_completed(db: Session, deck: Deck, before: DeckStatus | None) -> None:
+    """Retire `proxy_allowed` si le deck était en préparation et est complet."""
+    if before is not DeckStatus.DRAFT:
+        return
+    db.flush()
+    if _proxy_total(db, deck.id):
+        return
+    if _current_status(db, deck.id) is DeckStatus.ACTIVE:
+        deck.proxy_allowed = False
+
+
+def _drop_proxy_on_completion(
+    db: Session, deck: Deck, before: DeckStatus | None
+) -> None:
+    """Retire `proxy_allowed` si l'écriture rend « Complet » un deck « En préparation ».
+
+    Lot 17, P12, appelée par chaque écriture de ligne en ligne, avant son commit,
+    dans la même transaction. Contrôle bon marché d'abord (aucun proxy après), la
+    légalité ensuite, au même jour UTC que la lecture (`deck_status`). Un deck
+    déjà complet avant l'écriture, ou illégal après, garde son autorisation. Dans
+    un lot `/sync`, `before` est toujours `None` : la décision est de fin de lot.
+    """
+    _drop_if_completed(db, deck, before)
+
+_STATUS_CHUNK = 500  # decks par requête : sous la limite de variables de SQLite
+
+
+def attach_status(db: Session, decks: Collection[Deck], on: date | None = None) -> None:
+    """Pose sur chaque deck son statut calculé, attribut transitoire `status`.
+
+    Une requête de lignes (avec carte et clan) par groupe de decks, vivants d'un
+    côté (`deck_card`), supprimés de l'autre (`deleted_deck_card`) : pas de N+1.
+    """
+    day = on or _today()
+    by_deck: dict[int, list[DeckCard | DeletedDeckCard]] = {d.id: [] for d in decks}
+    for line_type, deleted in ((DeckCard, False), (DeletedDeckCard, True)):
+        ids = [d.id for d in decks if (d.deleted_at is not None) is deleted]
+        for start in range(0, len(ids), _STATUS_CHUNK):
+            chunk = ids[start : start + _STATUS_CHUNK]
+            rows = db.scalars(
+                select(line_type)
+                .where(line_type.deck_id.in_(chunk))
+                .options(joinedload(line_type.card).joinedload(Card.clan))
+            )
+            for line in rows:
+                by_deck[line.deck_id].append(line)
+    for deck in decks:
+        deck.status = _compute_status(by_deck[deck.id], day)
 
 
 def list_decks(
@@ -339,18 +476,22 @@ def list_decks(
     q: str | None = None,
     state: DeckListState = DeckListState.ACTIVE,
 ) -> list[Deck]:
-    """Decks non supprimés du compte, selon `state` : non archivés, archivés ou tous."""
+    """Decks non supprimés du compte, selon `state` : non archivés, archivés ou tous.
+
+    Le statut est calculé (Lot 17, P11) : `status` filtre après le calcul."""
     stmt = select(Deck).where(Deck.user_id == user_id, Deck.deleted_at.is_(None))
     if state is DeckListState.ACTIVE:
         stmt = stmt.where(Deck.archived_at.is_(None))
     elif state is DeckListState.ARCHIVED:
         stmt = stmt.where(Deck.archived_at.is_not(None))
-    if status is not None:
-        stmt = stmt.where(Deck.status == status)
     if q:
         stmt = stmt.where(contains_folded(Deck.name, q))
     stmt = stmt.order_by(*folded_order(Deck.name), Deck.discriminator, Deck.id)
-    return list(db.scalars(stmt))
+    found = list(db.scalars(stmt))
+    attach_status(db, found)
+    if status is not None:
+        found = [deck for deck in found if deck.status is status]
+    return found
 
 
 def list_deck_versions(
@@ -371,6 +512,7 @@ def get_deck_detail(db: Session, user_id: int, deck_id: int) -> DeckDetailRead:
         .where(line_type.deck_id == deck_id)
         .options(joinedload(line_type.card).joinedload(Card.clan))
     ).all()
+    deck.status = _compute_status(lines, _today())
     cards = [DeckCardRead.model_validate(line) for line in lines]
     cards.sort(
         key=lambda line: (
@@ -385,7 +527,7 @@ def get_deck_detail(db: Session, user_id: int, deck_id: int) -> DeckDetailRead:
 def create_deck(
     db: Session, user_id: int, payload: DeckCreate, *, pick: Picker | None = None
 ) -> Deck:
-    data = payload.model_dump()
+    data = payload.model_dump(exclude={"status"})  # le statut se calcule (P11)
 
     def write(discriminator: str) -> Deck:
         # Lot 14 (A3) : tout deck puise dans « Non rangé » ; résolu ici, après
@@ -401,13 +543,8 @@ def create_deck(
         return deck
 
     deck = _write_with_discriminator(db, user_id, payload.name, write, pick=pick)
-    if deck.status is DeckStatus.ACTIVE:
-        try:
-            _ensure_can_activate(db, user_id, deck)
-        except ConflictError:
-            db.rollback()  # rien ne doit rester du deck refusé
-            raise
     commit_or_conflict(db, _WRITE_CONFLICT)
+    attach_status(db, [deck])
     return deck
 
 
@@ -427,18 +564,12 @@ def update_deck(
     archivé reste un 200 sans effet, la date d'origine étant conservée.
     """
     deck = _get_live_deck(db, user_id, deck_id)
-    changes = payload.model_dump(exclude_unset=True)
+    # `status` est accepté et ignoré (P11) : retiré avant tout contrôle.
+    changes = payload.model_dump(exclude_unset=True, exclude={"status"})
     archived: bool | None = changes.pop("archived", None)
 
     if deck.archived_at is not None and archived is not False and changes:
         _get_editable_deck(db, user_id, deck_id)  # lève le 409 « archivé »
-
-    activating = (
-        changes.get("status") is DeckStatus.ACTIVE
-        and deck.status is not DeckStatus.ACTIVE
-    )
-    if activating:
-        _ensure_can_activate(db, user_id, deck)
 
     if changes.get("proxy_allowed") is False and deck.proxy_allowed:
         proxies = db.scalar(
@@ -483,6 +614,7 @@ def update_deck(
     # Relu depuis la base, comme le fera un GET : sans cela `updated_at` (posé
     # côté Python, avec fuseau) et `archived_at` sortiraient autrement que lus.
     db.refresh(deck)
+    attach_status(db, [deck])
     return deck
 
 
@@ -737,6 +869,7 @@ def add_card(
         acquired,
     )
 
+    before = _status_before_write(db, deck)
     _acquire(
         db,
         user_id,
@@ -759,6 +892,7 @@ def add_card(
         )
     )
     deck.updated_at = utcnow()
+    _drop_proxy_on_completion(db, deck, before)
     _commit(db)
     return _load_line(db, user_id, deck_id, payload.card_id, code, payload.card_set_id)
 
@@ -786,7 +920,8 @@ def update_card(
     deck = _get_editable_deck(db, user_id, deck_id)
     code = catalog.normalize_language_code(language_code)
     line = _load_line(db, user_id, deck_id, card_id, code, card_set_id)
-    changes = payload.model_dump(exclude_unset=True)
+    # `status` est accepté et ignoré (P11) : retiré avant tout contrôle.
+    changes = payload.model_dump(exclude_unset=True, exclude={"status"})
     acquired = changes.pop("acquired_quantity", 0)
     quantity = changes.get("quantity", line.quantity)
     proxy_quantity = changes.get("proxy_quantity", line.proxy_quantity)
@@ -817,12 +952,12 @@ def update_card(
         acquired,
     )
 
-    _acquire(
-        db, user_id, deck.inventory_id, copy, card_id, code, card_set_id, acquired
-    )
+    before = _status_before_write(db, deck)
+    _acquire(db, user_id, deck.inventory_id, copy, card_id, code, card_set_id, acquired)
     line.quantity = quantity
     line.proxy_quantity = proxy_quantity
     deck.updated_at = utcnow()
+    _drop_proxy_on_completion(db, deck, before)
     _commit(db)
     return line
 
@@ -844,6 +979,8 @@ def remove_card(
         catalog.normalize_language_code(language_code),
         card_set_id,
     )
+    before = _status_before_write(db, deck)
     db.delete(line)
     deck.updated_at = utcnow()
+    _drop_proxy_on_completion(db, deck, before)
     db.commit()

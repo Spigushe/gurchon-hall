@@ -37,16 +37,6 @@ describe("planReplaceOne", () => {
     );
     expect(plan?.saved).toEqual([]);
     expect(plan?.takes).toEqual([{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 1 }]);
-    expect(plan?.dropProxyAllowed).toBe(false);
-  });
-
-  it("le dernier proxy du deck remplacé retire l'autorisation ; un proxy d'une autre carte la garde", () => {
-    const source = snapshot([{ cardId: 20, languageCode: "EN", cardSetId: 31, available: 1 }]);
-    const impression = { languageCode: "EN", cardSetId: 31 };
-    expect(planReplaceOne([deckLine(20, "EN", 31, 1, 1)], 20, impression, UNSORTED, source)?.dropProxyAllowed).toBe(true);
-    expect(
-      planReplaceOne([deckLine(20, "EN", 31, 1, 1), deckLine(21, "EN", 9, 1, 1)], 20, impression, UNSORTED, source)?.dropProxyAllowed,
-    ).toBe(false);
   });
 
   it("rien à prendre : plus de proxy, ou l'exemplaire n'est plus libre", () => {

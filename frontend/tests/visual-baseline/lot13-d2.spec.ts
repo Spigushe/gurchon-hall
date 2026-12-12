@@ -154,7 +154,10 @@ for (const width of [
 
       // 3. Un figé attend la file du deck : une modification coincée hors réseau.
       await page.route("**/sync", (route) => route.abort());
-      await page.getByTestId("deck-status-toggle").click();
+      // Une modification du deck coincée hors réseau : un renommage par le formulaire de la page.
+      await page.getByTestId("deck-edit").click();
+      await page.getByLabel("Nom du deck").fill("Deck renommé hors réseau");
+      await page.getByTestId("deck-edit-submit").click();
       await expect(page.getByTestId("pending-badge")).toBeVisible();
       await page.getByTestId("deck-share").click();
       await page.getByTestId("share-kind-frozen").click();

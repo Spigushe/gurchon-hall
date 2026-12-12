@@ -313,6 +313,7 @@ export {
 export type {
   ApiClient,
   DeckArchetype,
+  DeckStatus,
   DeckKey,
   DeckSelector,
   CreationOperationType,

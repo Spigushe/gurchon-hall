@@ -80,12 +80,13 @@ class PrintOccurrence(StrEnum):
 
 
 class DeckStatus(StrEnum):
-    """Avancement d'un deck côté joueur : brouillon ou jouable.
+    """Statut d'un deck, calculé par le serveur à chaque lecture (Lot 17, P11).
 
-    Volontairement réduit à deux valeurs. « Rangé » et « supprimé » ne sont pas
-    des statuts mais des dates (`deck.archived_at`, `deck.deleted_at`) : un deck
-    archivé garde le statut qu'il avait, et le désarchiver ne demande donc pas
-    de deviner lequel.
+    `active` (« Complet ») : le deck est légal au jour UTC et ne joue aucun
+    proxy ; `draft` (« En préparation ») : tout autre deck. Le statut ne se
+    saisit pas : il se déduit de la liste, et un bannissement ou une entrée en
+    légalité le change le jour dit, sans écriture. « Rangé » et « supprimé » ne
+    sont pas des statuts mais des dates (`deck.archived_at`, `deck.deleted_at`).
     """
 
     DRAFT = "draft"

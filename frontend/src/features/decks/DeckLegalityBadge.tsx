@@ -55,7 +55,7 @@ export function DeckLegalityBadge({
         data-testid="deck-legality-tooltip"
       >
         <p className="legality-badge__title">{verdictTitle(outcome)}</p>
-        <DeckLegalityDetails deck={deck} online={online} outcome={outcome} />
+        <DeckLegalityDetails deck={deck} online={online} outcome={outcome} lines={lines} />
       </div>
     </div>
   );

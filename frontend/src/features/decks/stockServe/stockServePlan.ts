@@ -15,7 +15,7 @@ import type {
 /**
  * Plan pur du service des cartes par la collection (lot Import VDB, A3). Il
  * rend les champs de `DeckStockServe` (lignes écrites en proxy d'abord,
- * transferts, prises, lignes retirées, retrait de l'autorisation) et le résumé
+ * transferts, prises, lignes retirées) et le résumé
  * à montrer avant d'écrire. Aucune règle de statut ni de légalité ici.
  *
  * Les garanties de l'ordre « le proxy d'abord, la prise ensuite »
@@ -169,8 +169,6 @@ function movedOf(picks: readonly Taking[], unsortedKey: string): ServedCard["mov
 interface NeedResult extends CardWrites {
   card: ServedCard;
   transfers: StockTransferLine[];
-  /** Proxies de la carte une fois écrite et prise. */
-  proxiesAfter: number;
 }
 
 function serveNeed(need: StockNeed, input: StockServeInput, index: ReturnType<typeof indexSources>): NeedResult {
@@ -182,11 +180,9 @@ function serveNeed(need: StockNeed, input: StockServeInput, index: ReturnType<ty
   const writes = writesOf(need.cardId, lines, takes);
   const taken = [...wanted.values()];
   const unsortedKey = input.snapshot.unsorted.key;
-  const takenTotal = taken.reduce((sum, item) => sum + item.count, 0);
   return {
     ...writes,
     transfers: transfersOf(need.cardId, picks, unsortedKey),
-    proxiesAfter: [...lines.values()].reduce((sum, line) => sum + line.proxyQuantity, 0) - takenTotal,
     card: {
       cardId: need.cardId,
       label: need.label,
@@ -197,22 +193,19 @@ function serveNeed(need: StockNeed, input: StockServeInput, index: ReturnType<ty
   };
 }
 
-function summaryOf(results: readonly NeedResult[], otherProxies: number): StockServeSummary {
+function summaryOf(results: readonly NeedResult[]): StockServeSummary {
   const moved = new Map<string, number>();
   let taken = 0;
   let remaining = 0;
-  let proxies = otherProxies;
   for (const result of results) {
     taken += result.card.taken.reduce((sum, item) => sum + item.count, 0);
     remaining += result.card.remaining;
-    proxies += result.proxiesAfter;
     for (const { inventoryName, count } of result.card.moved) moved.set(inventoryName, (moved.get(inventoryName) ?? 0) + count);
   }
   return {
     taken,
     moved: [...moved].map(([inventoryName, count]) => ({ inventoryName, count })),
     remaining,
-    dropsProxyAllowed: taken > 0 && proxies === 0,
   };
 }
 
@@ -224,13 +217,12 @@ function summaryOf(results: readonly NeedResult[], otherProxies: number): StockS
 export function planStockServe(input: StockServeInput): StockServePlan {
   const index = indexSources(input.snapshot);
   const results = input.needs.map((need) => serveNeed(need, input, index));
-  const summary = summaryOf(results, input.otherProxies);
+  const summary = summaryOf(results);
   return {
     saved: results.flatMap((result) => result.saved),
     dropped: results.flatMap((result) => result.dropped),
     transfers: results.flatMap((result) => result.transfers),
     takes: results.flatMap((result) => result.takes),
-    dropProxyAllowed: summary.dropsProxyAllowed,
     cards: results.map((result) => result.card),
     summary,
   };

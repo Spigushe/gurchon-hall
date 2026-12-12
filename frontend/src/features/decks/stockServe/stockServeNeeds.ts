@@ -97,7 +97,6 @@ export function withStockServe(plan: RefreshWithNeeds, serve: StockServePlan): D
     dropped: serve.dropped,
     transfers: serve.transfers,
     takes: serve.takes,
-    dropProxyAllowed: serve.dropProxyAllowed,
   };
 }
 
@@ -106,12 +105,11 @@ export function withStockServe(plan: RefreshWithNeeds, serve: StockServePlan): D
  * les lignes du planificateur remplacent toutes celles du plan.
  */
 export function importWithStockServe(serve: StockServePlan): Required<
-  Pick<DeckImportInput, "lines" | "transfers" | "takes" | "dropProxyAllowed">
+  Pick<DeckImportInput, "lines" | "transfers" | "takes">
 > {
   return {
     lines: serve.saved,
     transfers: serve.transfers,
     takes: serve.takes,
-    dropProxyAllowed: serve.dropProxyAllowed,
   };
 }

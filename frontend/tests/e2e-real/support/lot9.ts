@@ -74,7 +74,7 @@ const deckByName = async (api: Api, name: string): Promise<DeckWithLink> => {
 
 /**
  * Une liste `TEXT` réelle collée hors ligne : le deck naît tout en proxy dans la file, survit à un
- * rechargement hors ligne, puis part au retour du réseau. Le serveur l'a en brouillon, non lié,
+ * rechargement hors ligne, puis part au retour du réseau. Le serveur l'a en préparation, non lié,
  * sans une seule entrée de stock, et sa légalité se lit (douze vampires, quatre-vingts cartes).
  */
 export async function pastedTextBecomesAProxyDeck(width: Lot9Width, f: Fixtures): Promise<void> {
@@ -154,7 +154,7 @@ export async function vdbLinkOfflineIsRefused(width: Lot9Width, f: Fixtures): Pr
  * P7 : un deck importé par son lien se met à jour depuis VDB. Le deck est importé dans l'état
  * « avant » du stub, une seconde ligne de Pursuit (FR) est posée en ligne, le stub passe à
  * « apres ». La mise à jour ajoute deux cartes en proxy, retire une carte, hausse Blur, et
- * refait Pursuit en une ligne de proxies avec son message, puis remet le deck en brouillon.
+ * refait Pursuit en une ligne de proxies avec son message ; l'import n'est pas complet (nouveaux proxies), le deck reste en préparation.
  */
 export async function linkedDeckIsUpdatedFromVdb(width: Lot9Width, f: Fixtures): Promise<void> {
   const { page, api } = f;
@@ -246,7 +246,7 @@ export async function linkedDeckIsUpdatedFromVdb(width: Lot9Width, f: Fixtures):
 
 /**
  * P9 : la liste d'une version jouée s'exporte en `.txt`. Le deck est celui de la référence
- * (`4fc0ee5e9`, monté par l'API), joué une fois : le fichier téléchargé porte le nom de la
+ * (`4fc0ee5e9`, créé tout en proxy par l'API), joué une fois : le fichier téléchargé porte le nom de la
  * version et, de la ligne `Crypt (` à la fin, le même texte que l'export réel de VDB.
  */
 export async function playedVersionIsExportedAsAFile(width: Lot9Width, f: Fixtures): Promise<void> {

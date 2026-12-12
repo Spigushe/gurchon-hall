@@ -106,14 +106,16 @@ def test_create_deck_validates_input(api):
 def test_list_decks_with_filters(api, db):
     make_deck(db, "Beta")
     make_deck(db, "Alpha")
-    make_deck(db, "Gamma", status="active")
-    db.commit()
+    complete = make_legal_deck(api, db)  # légal et sans proxy : « Complet »
+    complete_name = complete.name
 
     def listed(**params):
         return [d["name"] for d in api.get("/decks", params=params).json()]
 
-    assert listed() == ["Alpha", "Beta", "Gamma"]
-    assert listed(status="active") == ["Gamma"]
+    # Le statut est calculé (Lot 17, P11) : seul le deck légal est actif.
+    assert listed() == ["Alpha", "Beta", complete_name]
+    assert listed(status="active") == [complete_name]
+    assert listed(status="draft") == ["Alpha", "Beta"]
     assert listed(q="et") == ["Beta"]
 
 
@@ -167,7 +169,7 @@ def test_patch_deck(api, world):
         None,
         "À revoir",
     )
-    assert body["status"] == "active"  # inchangé
+    assert body["status"] == "draft"  # calculé : le deck est vide
 
 
 def test_patch_deck_rejects_a_null_name_and_an_unknown_field(api, world):
@@ -485,41 +487,52 @@ def test_legality_upper_bound_of_the_library(api, db):
     assert too_many.status_code == 409
 
 
-def test_legal_deck_can_become_active(api, db):
+def test_a_legal_deck_without_proxy_reads_as_active(api, db):
     deck = make_legal_deck(api, db)
 
-    response = api.patch(f"/decks/{deck.id}", json={"status": "active"})
-
+    assert api.get(f"/decks/{deck.id}").json()["status"] == "active"
+    # `status` est accepté et sans effet (Lot 17, P11).
+    response = api.patch(f"/decks/{deck.id}", json={"status": "draft"})
     assert response.status_code == 200
     assert response.json()["status"] == "active"
 
 
-def test_illegal_deck_cannot_become_active(api, db):
+def test_an_illegal_deck_reads_as_draft_whatever_the_patch_asks(api, db):
     deck = make_deck(db)
     db.commit()
 
     response = api.patch(f"/decks/{deck.id}", json={"status": "active"})
 
-    assert response.status_code == 409
-    assert "illégal" in response.json()["detail"]
+    assert response.status_code == 200
+    assert response.json()["status"] == "draft"
     assert api.get(f"/decks/{deck.id}").json()["status"] == "draft"
 
 
-def test_creating_an_active_deck_requires_legality(api):
+def test_creating_a_deck_with_a_status_ignores_it(api):
     response = api.post("/decks", json={"name": "Vide", "status": "active"})
 
-    assert response.status_code == 409
-    assert api.get("/decks").json() == []  # rien n'a été créé
+    assert response.status_code == 201
+    assert response.json()["status"] == "draft"  # vide, donc illégal
+    assert len(api.get("/decks").json()) == 1
 
 
-def test_active_deck_can_be_edited_even_if_now_incomplete(api, world):
-    # `world.deck` est actif sans être légal (fixture Lot 1) : seul le passage
-    # à « actif » est contrôlé, pas la vie d'un deck déjà actif.
-    url = f"/decks/{world.deck.id}"
-    for status in ("active", "draft"):
-        assert api.patch(url, json={"status": status}).status_code == 200
-    # Revenu en brouillon, il redevient soumis au contrôle de légalité.
-    assert api.patch(url, json={"status": "active"}).status_code == 409
+def test_a_deck_with_a_proxy_is_draft_even_when_legal(api, db):
+    deck = make_legal_deck(api, db)
+    api.patch(f"/decks/{deck.id}", json={"proxy_allowed": True})
+    lines = api.get(f"/decks/{deck.id}").json()["cards"]
+    library_line = next(c for c in lines if c["card"]["category"] == "library")
+    line_path = (
+        f"/decks/{deck.id}/cartes/{library_line['card_id']}"
+        f"/EN/{library_line['card_set_id']}"
+    )
+    assert api.patch(line_path, json={"proxy_quantity": 1}).status_code == 200
+
+    assert api.get(f"/decks/{deck.id}/legalite").json()["is_legal"] is True
+    assert api.get(f"/decks/{deck.id}").json()["status"] == "draft"
+    assert api.get("/decks").json()[0]["status"] == "draft"
+
+    assert api.patch(line_path, json={"proxy_quantity": 0}).status_code == 200
+    assert api.get(f"/decks/{deck.id}").json()["status"] == "active"
 
 
 # --- Légalité : groupes de la crypt et cartes bannies -----------------------
@@ -717,52 +730,30 @@ def test_group_and_ban_problems_are_reported_together(api, db):
     assert "bannie" in body["issues"][1]
 
 
-def test_non_adjacent_groups_block_the_activation(api, db):
+def test_non_adjacent_groups_keep_the_deck_in_draft(api, db):
     deck = build_deck(api, db, crypt=[("G2", None), ("G4", None)])
 
-    response = api.patch(f"/decks/{deck.id}", json={"status": "active"})
-
-    assert response.status_code == 409
-    assert "illégal" in response.json()["detail"]
-    assert "G2, G4" in response.json()["detail"]
     assert api.get(f"/decks/{deck.id}").json()["status"] == "draft"
+    assert "G2, G4" in legality(api, deck)["issues"][0]
 
 
-def test_a_banned_card_blocks_the_activation(api, db):
+def test_a_banned_card_keeps_the_deck_in_draft(api, db):
     deck = build_deck(api, db, crypt=[("G1", date.today() - timedelta(days=2))])
 
-    response = api.patch(f"/decks/{deck.id}", json={"status": "active"})
-
-    assert response.status_code == 409
-    assert "illégal" in response.json()["detail"]
-    assert "Vampire 0" in response.json()["detail"]
     assert api.get(f"/decks/{deck.id}").json()["status"] == "draft"
+    assert "Vampire 0" in legality(api, deck)["issues"][0]
 
 
-def test_a_future_ban_does_not_block_the_activation(api, db):
+def test_a_future_ban_does_not_keep_the_deck_in_draft(api, db):
     deck = build_deck(api, db, crypt=[("G1", date.today() + timedelta(days=2))])
 
-    response = api.patch(f"/decks/{deck.id}", json={"status": "active"})
-
-    assert response.status_code == 200
+    assert api.get(f"/decks/{deck.id}").json()["status"] == "active"
 
 
-def test_deck_without_group_code_can_become_active(api, db):
+def test_deck_without_group_code_reads_as_active(api, db):
     deck = build_deck(api, db, crypt=[(None, None)])
 
-    response = api.patch(f"/decks/{deck.id}", json={"status": "active"})
-
-    assert response.status_code == 200
-    assert response.json()["status"] == "active"
-
-
-def test_creating_an_active_deck_is_refused_when_illegal_for_groups(api):
-    # Un deck neuf est vide, donc illégal : le refus vaut pour toutes les règles,
-    # la création avec `active` passe par le même contrôle que le PATCH.
-    response = api.post("/decks", json={"name": "Neuf", "status": "active"})
-
-    assert response.status_code == 409
-    assert api.get("/decks").json() == []
+    assert api.get(f"/decks/{deck.id}").json()["status"] == "active"
 
 
 # --- Légalité : cartes fautives, variantes, cartes pas encore légales --------
@@ -901,15 +892,12 @@ def test_a_card_can_be_banned_and_not_yet_legal_reported_separately(api, db):
     assert len(body["issues"]) == 2
 
 
-def test_a_not_yet_legal_card_blocks_the_activation(api, db):
+def test_a_not_yet_legal_card_keeps_the_deck_in_draft(api, db):
     future = date.today() + timedelta(days=2)
     deck = build_deck(api, db, crypt=[("G1", None, {"legal_from": future})])
 
-    response = api.patch(f"/decks/{deck.id}", json={"status": "active"})
-
-    assert response.status_code == 409
-    assert "pas encore légale" in response.json()["detail"]
     assert api.get(f"/decks/{deck.id}").json()["status"] == "draft"
+    assert "pas encore légale" in legality(api, deck)["issues"][0]
 
 
 def test_legality_is_dated(api, db, monkeypatch):

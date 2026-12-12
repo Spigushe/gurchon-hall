@@ -545,7 +545,8 @@ export function createFakeServer(): FakeServer {
           proxy_allowed: (data.proxy_allowed as boolean | undefined) ?? false,
           archetype: (data.archetype as string | null | undefined) ?? null,
           archived_at: null,
-          status: (data.status as "draft" | "active" | undefined) ?? "draft",
+          // Lot 17 (P11) : le serveur ignore le `status` d'une opération, il le calcule.
+          status: "draft" as "draft" | "active",
           notes: (data.notes as string | null | undefined) ?? null,
           vdb_deck_id: (data.vdb_deck_id as string | null | undefined) ?? null,
         };
@@ -558,9 +559,14 @@ export function createFakeServer(): FakeServer {
         if (deck.archived_at !== null && data.archived !== false) {
           return refuse("conflict", "deck archivé");
         }
-        if (data.status !== undefined) deck.status = data.status as "draft" | "active";
         if (data.name !== undefined) deck.name = data.name as string;
         if (data.notes !== undefined) deck.notes = data.notes as string | null;
+        if (
+          data.proxy_allowed === false &&
+          state.deckCards.some((line) => line.deck_id === deck.id && line.proxy_quantity > 0)
+        ) {
+          return refuse("conflict", "une ligne du deck porte encore un proxy");
+        }
         if (data.proxy_allowed !== undefined) deck.proxy_allowed = data.proxy_allowed as boolean;
         if (data.archived !== undefined) {
           deck.archived_at = data.archived ? (deck.archived_at ?? "2026-09-20T12:00:00Z") : null;

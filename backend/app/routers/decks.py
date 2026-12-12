@@ -51,9 +51,10 @@ router = APIRouter(
     description=(
         "`state` choisit les decks listés : `active` (défaut, les non archivés), "
         "`archived` ou `all` (archivés compris). Les decks supprimés n'apparaissent "
-        "jamais, quel que soit `state` ; `status` (draft, active) et `q` (sous-chaîne "
-        "du nom, sans tenir compte de la casse ni des accents) filtrent en plus. "
-        "Tri par nom puis discriminant."
+        "jamais, quel que soit `state` ; `status` (draft, active, sur le statut "
+        "calculé à la lecture, Lot 17) et `q` (sous-chaîne du nom, sans tenir "
+        "compte de la casse ni des accents) filtrent en plus. Tri par nom puis "
+        "discriminant."
     ),
 )
 def list_decks(
@@ -75,10 +76,11 @@ def list_decks(
     description=(
         "Le serveur tire un discriminant de quatre chiffres (« Malkavien "
         "2022#8561 ») : deux decks peuvent porter le même nom, il n'y a jamais de "
-        "409 pour un nom déjà pris. Un deck neuf est vide : le créer directement "
-        "`active` est refusé (409) ; le créer en `draft`, le composer, puis "
-        "l'activer. 409 aussi si aucun discriminant libre ne peut être attribué "
-        "au nom (espace saturé, ou écritures concurrentes répétées)."
+        "409 pour un nom déjà pris. Le statut ne se choisit pas : il se calcule "
+        "à la lecture (Lot 17), et `status`, déprécié, est sans effet ; un deck "
+        "neuf, vide, est donc `draft`. 409 si aucun discriminant libre ne peut "
+        "être attribué au nom (espace saturé, ou écritures concurrentes "
+        "répétées)."
     ),
     responses={**CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -115,8 +117,8 @@ def get_deck(deck_id: PathId, db: DbSession, user: CurrentUser):
         "tout autre champ est refusé (409) sauf si la requête contient "
         "`archived: false` (le désarchivage précède alors les autres "
         "modifications) ; `{\"archived\": true}` seul reste un 200 sans effet. "
-        "Passer un deck à `active` exige qu'il soit légal (cf. "
-        "`/decks/{id}/legalite`) ; sinon 409. Renommer conserve le discriminant, "
+        "`status`, déprécié, est accepté et sans effet : le statut se calcule à "
+        "la lecture (Lot 17). Renommer conserve le discriminant, "
         "sauf si le couple (nom, discriminant) est déjà pris : un autre est alors "
         "tiré. Un deck supprimé n'est plus modifiable (409)."
     ),

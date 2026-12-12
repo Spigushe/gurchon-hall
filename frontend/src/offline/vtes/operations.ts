@@ -236,7 +236,6 @@ export function inventoryDelete(
 export interface DeckInput {
   name: string;
   createdOn?: string | null;
-  status?: Schemas["DeckStatus"];
   /** Un des six archétypes (Lot 8, P5) : le serveur refuse tout autre texte, et le lot entier avec (422). */
   archetype?: DeckArchetype | null;
   notes?: string | null;
@@ -266,7 +265,6 @@ export function deckCreate(
     data: defined({
       name: input.name,
       created_on: input.createdOn,
-      status: input.status,
       archetype: input.archetype,
       notes: input.notes,
       proxy_allowed: input.proxyAllowed,
@@ -278,7 +276,6 @@ export function deckCreate(
 export interface DeckPatch {
   name?: string;
   createdOn?: string | null;
-  status?: Schemas["DeckStatus"];
   archetype?: DeckArchetype | null;
   notes?: string | null;
   /** Autorise (`true`) ou interdit (`false`) les proxies dans ce deck (Lot 4). */
@@ -300,7 +297,6 @@ export function deckUpdate(
     data: defined({
       name: patch.name,
       created_on: patch.createdOn,
-      status: patch.status,
       archetype: patch.archetype,
       notes: patch.notes,
       proxy_allowed: patch.proxyAllowed,
@@ -429,12 +425,6 @@ export interface DeckStockServe {
    * écrite du deck). Rangées après les transferts.
    */
   takes?: readonly DeckCardInput[];
-  /**
-   * Retire l'autorisation de proxy en dernière opération (`deck.update`
-   * `proxy_allowed: false`), quand plus aucune ligne ne porte de proxy. Le serveur
-   * la refuse si une prise l'a été : le deck garde alors son autorisation.
-   */
-  dropProxyAllowed?: boolean;
 }
 
 /**
@@ -442,13 +432,13 @@ export interface DeckStockServe {
  * transaction de la file. Les lignes (`lines`) sont des états complets voulus,
  * comme `saveDeckCard` ; l'appelant (le plan d'import) les veut toutes en proxy
  * et pose `proxyAllowed` sur le deck, sans quoi le serveur les refuse. Avec
- * `transfers`, `takes` et `dropProxyAllowed` (lot Import VDB), les lignes servies
+ * `transfers` et `takes` (lot Import VDB), les lignes servies
  * par la collection s'écrivent d'abord en proxy puis se prennent, voir
  * `DeckStockServe`.
  *
  * Exemple : `{ deck, lines: [{ cardId: 7, languageCode: "EN", cardSetId: 3,
  * quantity: 3, proxyQuantity: 3 }], takes: [{ cardId: 7, languageCode: "EN",
- * cardSetId: 3, quantity: 3, proxyQuantity: 1 }], dropProxyAllowed: false }`.
+ * cardSetId: 3, quantity: 3, proxyQuantity: 1 }] }`.
  */
 export interface DeckImportInput extends DeckStockServe {
   deck: DeckInput;

@@ -50,11 +50,11 @@ function TakeBody({
     const done = await action.run(async () => {
       const current = scopeToCard(await readDeckCards(db, deck.key), cardId);
       const fresh = needsFromDeck(current.lines, (id) => labels.get(id));
-      const { saved, dropped, transfers, takes, dropProxyAllowed } = await serve.planNow({
+      const { saved, dropped, transfers, takes } = await serve.planNow({
         needs: fresh,
         otherProxies: current.otherProxies,
       });
-      await actions.serveDeckFromStock(deck.key, { saved, dropped, transfers, takes, dropProxyAllowed });
+      await actions.serveDeckFromStock(deck.key, { saved, dropped, transfers, takes });
     });
     if (done) onClose();
   };

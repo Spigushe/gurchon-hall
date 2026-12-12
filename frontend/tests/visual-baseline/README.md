@@ -43,7 +43,7 @@ la barre d'onglets fixe en capture pleine page) :
 
 1. `01-atelier.png` : Atelier, catalogue téléchargé, avant toute saisie.
 2. `02-collection.png` : Collection, une entrée possédée (Aura Absorption × 4, EN).
-3. `03-deck-detail.png` : Détail d'un deck brouillon avec une ligne de composition.
+3. `03-deck-detail.png` : Détail d'un deck en préparation (statut « brouillon » avant le Lot 17) avec une ligne de composition.
 4. `04-decks.png` : Liste des decks.
 5. `05-synchronisation.png` : Écran Synchronisation, file vide, en ligne.
 

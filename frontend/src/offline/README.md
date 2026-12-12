@@ -622,25 +622,69 @@ Côté VtES, deux actions s'en servent :
   deck existant. Même entrée, même transaction et mêmes refus que `refreshDeck`.
 
 **Puiser dans la collection (lot Import VDB).** `importDeck`, `refreshDeck` et
-`serveDeckFromStock` acceptent trois champs facultatifs (`DeckStockServe`) : `transfers`
+`serveDeckFromStock` acceptent deux champs facultatifs (`DeckStockServe`) : `transfers`
 (transferts d'un autre rangement vers « Non rangé », la destination est lue dans le miroir
-des rangements), `takes` (état final des lignes servies, `proxyQuantity` baissé) et
-`dropProxyAllowed` (retire l'autorisation de proxy). Sans eux, rien ne change. Les
+des rangements) et `takes` (état final des lignes servies, `proxyQuantity` baissé). Sans
+eux, rien ne change. Le champ `dropProxyAllowed` de la v2.2 n'existe plus (voir P12). Les
 opérations sont rangées dans l'ordre fixe de `orderDeckWrites` (`deckWrites.ts`, fonction
-pure) : `deck.create` ou patch, retraits, lignes toutes en proxy, transferts, prises,
-retrait de l'autorisation. Un refus au rejeu d'un transfert ou d'une prise laisse la ligne
+pure) : `deck.create` ou patch, retraits, lignes toutes en proxy, transferts, prises.
+Un refus au rejeu d'un transfert ou d'une prise laisse la ligne
 en proxy, jamais un deck amputé. La projection applique chaque opération dans l'ordre : le
 deck, le stock transféré et `availableStock` se lisent à jour pendant l'attente.
 
 Les trois reçoivent des écritures déjà calculées (les plans d'import et de mise à jour
 vivent dans `features/decks/import/`, en fonctions pures) : la couche offline ne
-décide ni des proxies ni des quantités, elle garantit seulement que le lot est rangé
-d'un bloc.
+décide ni des proxies ni des quantités, elle garantit que le lot est rangé d'un bloc
+et, pour l'autorisation de proxy, qu'elle est posée juste avant les proxies quand le lot en écrit
+(voir P12, plus bas).
 
 Le miroir des decks porte `vdbDeckId` depuis ce lot (`DeckRow.vdbDeckId`, rempli par
 `refreshDecks`). Le champ n'est pas indexé, donc **sans version Dexie** : une ligne lue
 avant le lot ne l'a pas et se lit « non lié » (`LocalDeck.vdbDeckId === null`) jusqu'au
 rafraîchissement suivant.
+
+### Lot 17 : statut et autorisation de proxy calculés par le serveur
+
+**Statut (P11).** Le statut d'un deck (« Complet » ou « En préparation ») est calculé par le
+serveur à la lecture : légal et sans proxy, il est complet. L'appareil ne le pose jamais et
+ne le déduit pas (la légalité n'a pas de jumelle côté client). La projection ignore le
+`status` d'une opération `deck.create` ou `deck.update` : une file de la v2.2 qui en porte
+se rejoue sans perte ni refus, et le statut affiché reste **le dernier statut connu du
+serveur** jusqu'au prochain rafraîchissement (un deck créé hors ligne s'affiche en
+préparation). Limite connue : juste après une écriture locale qui rend un deck complet,
+l'appareil ne le dit pas complet avant la synchronisation.
+
+**Autorisation de proxy (P12, révision du 2026-12-12).** L'appareil n'envoie plus jamais de
+retrait de l'autorisation de proxy : il n'y a plus d'étape 6 dans `orderDeckWrites`, ni
+`needsProxyDrop`, ni `dropProxyAllowed` dans les plans de « Prendre au stock », d'import et de
+mise à jour depuis VDB. Le serveur, seul à calculer la légalité, la retire lui-même quand une
+écriture de cartes fait passer un deck d'« En préparation » à « Complet » (légal le jour même,
+sans proxy) ; un deck illégal qui perd son dernier proxy la garde.
+
+Le serveur décide ce retrait à la fin de chaque lot `/sync`, par deck, et les lots (200
+opérations) sont coupés sans égard aux transactions. L'autorisation doit donc passer juste
+avant les proxies, pas en tête de transaction : si le lot s'arrêtait après les retraits, le
+deck pourrait être rendu complet, l'autorisation retirée, et les lignes en proxy du lot suivant
+refusées. Quand une transaction écrit un proxy, `orderDeckWrites` range un
+`deck.update { proxyAllowed: true }` au début de l'étape 3, avant la première ligne écrite ;
+l'import la met dans le `deck.create` (un deck neuf n'a pas de retrait). Un patch de tête
+(mise à jour VDB) reste en tête, sans `proxyAllowed`. `saveDeckCard` fait de même : une
+`deck.update { proxyAllowed: true }` précède l'upsert quand la ligne ajoute des proxies, même
+si le miroir dit le deck déjà autorisé.
+
+Exemple, mise à jour VDB d'un deck qui retire la carte 9 et ajoute un proxy de la carte 1 :
+avant, `deck.update {proxyAllowed:true}`, `deck_card.delete 9`, `deck_card.upsert 1` ;
+maintenant, `deck_card.delete 9`, `deck.update {proxyAllowed:true}`, `deck_card.upsert 1`.
+
+Hors ligne, la case « Proxies autorisés » reste cochée jusqu'à la synchronisation, comme le
+statut : c'est la limite admise. Après la synchronisation, `refreshDecks` remplace la valeur
+locale par le `proxy_allowed` que le serveur rend, au même rafraîchissement que le statut
+(`tests/unit/offline/vtesLot17ProxyDrop.test.ts`).
+
+Une file déjà écrite par la v2.2 ou par la branche, qui contient un
+`deck.update { proxy_allowed: false }` de fin de transaction, se projette et se rejoue
+comme avant (`overlay.ts` applique l'opération) : le serveur l'accepte, ou la refuse en
+`conflict` si une prise a été refusée, et le refus se lit dans Synchronisation.
 
 ## Entre le verdict et le rafraîchissement
 

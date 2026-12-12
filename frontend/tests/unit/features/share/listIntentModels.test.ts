@@ -57,7 +57,7 @@ describe("planDuplicate", () => {
 
   it("met tout en proxy, en anglais, sous la dernière extension, en brouillon", () => {
     const plan = planDuplicate(cards, facts, choices);
-    expect(plan.deck).toEqual({ name: "Copie", notes: "une note", archetype: "bleed", status: "draft", proxyAllowed: true });
+    expect(plan.deck).toEqual({ name: "Copie", notes: "une note", archetype: "bleed", proxyAllowed: true });
     expect(plan.deck).not.toHaveProperty("vdbDeckId");
     expect(plan.lines).toEqual([
       { cardId: 1, languageCode: "EN", cardSetId: 9, quantity: 4, proxyQuantity: 4 },

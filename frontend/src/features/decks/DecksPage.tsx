@@ -37,6 +37,7 @@ import { CatalogLoadingComposition, CatalogLoadingNote } from "../catalog/Catalo
 import { useCatalogLoading } from "../catalog/catalogContext";
 import { ArchetypeChips } from "./ArchetypeChips";
 import { DeckLegalityBadge } from "./DeckLegalityBadge";
+import { showsProxyAllowed } from "./showsProxyAllowed";
 import { DeckResults } from "./DeckResults";
 import { DeckTables } from "./DeckTables";
 import { buildDeckTables, deckListSummary, type DeckListSummary } from "./deckTablesModel";
@@ -46,13 +47,14 @@ import { DeckImportSheet } from "./vdb/DeckImportSheet";
 
 /**
  * Onglets de la liste : un état d'archivage (comme `GET /decks?state=`), et un
- * statut pour Actifs et Brouillons. « Joués » réunit les decks non archivés,
- * actifs comme brouillons : c'était l'onglet « En cours ».
+ * statut pour Complets et En préparation (codes `active` et `draft`, Lot 17, P7).
+ * « Joués » réunit les decks non archivés, complets comme en préparation :
+ * c'était l'onglet « En cours ».
  */
 const FILTERS: Array<{ value: DecksFilter; label: string; state: DeckListState; status?: DeckStatus }> = [
   { value: "played", label: "Joués", state: "active" },
-  { value: "active", label: "Actifs", state: "active", status: "active" },
-  { value: "draft", label: "Brouillons", state: "active", status: "draft" },
+  { value: "active", label: "Complets", state: "active", status: "active" },
+  { value: "draft", label: "En préparation", state: "active", status: "draft" },
   { value: "archived", label: "Archivés", state: "archived" },
   { value: "all", label: "Tous", state: "all" },
 ];
@@ -167,7 +169,7 @@ function DeckCreateForm({ onClose, onImport }: { onClose: () => void; onImport: 
           </button>
         </p>
         <p className="quote-block">
-          Le deck est créé en brouillon.
+          Le deck est créé en préparation.
         </p>
         {action.error && (
           <p className="error-text" role="alert" data-testid="deck-form-error">
@@ -244,7 +246,7 @@ function DeckItem({
           )}
         </span>
         {/* Sur sa propre ligne : la première ligne garde la même forme, avec ou sans proxies. */}
-        {deck.proxyAllowed && (
+        {showsProxyAllowed(deck) && (
           <span className="row__meta" data-testid="deck-proxy-allowed-badge">
             proxies autorisés
           </span>
@@ -353,7 +355,7 @@ function DeckDetailPanel({ deck }: { deck: LocalDeck }) {
               {DECK_STATUS_LABELS[deck.status].toLowerCase()}
               {deck.archivedAt && " · archivé"}
               {deck.archetype && ` · ${DECK_ARCHETYPE_LABELS[deck.archetype]}`}
-              {deck.proxyAllowed && " · proxies autorisés"}
+              {showsProxyAllowed(deck) && " · proxies autorisés"}
             </span>
             <DeckLegalityBadge deck={deck} lines={lines} />
           </div>

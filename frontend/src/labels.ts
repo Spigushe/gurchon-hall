@@ -1,15 +1,14 @@
-import type { CardRow, CardSetRow, DeckPatch, LocalStockEntry } from "./offline/vtes";
+import type { CardRow, CardSetRow, DeckStatus, LocalStockEntry } from "./offline/vtes";
+export type { DeckStatus };
 import type { RejectionCode } from "./offline/core";
 
 /** Libellés d'interface (français) des valeurs du contrat. */
 
-export type DeckStatus = NonNullable<DeckPatch["status"]>;
-
 export const CATEGORY_LABELS = { crypt: "Crypte", library: "Bibliothèque" } as const;
 
 export const DECK_STATUS_LABELS: Record<DeckStatus, string> = {
-  draft: "Brouillon",
-  active: "Actif",
+  draft: "En préparation",
+  active: "Complet",
 };
 
 /** Motif d'un refus, en clair ; le texte du service (`message`) le précise. */

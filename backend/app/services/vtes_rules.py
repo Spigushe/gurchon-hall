@@ -1,7 +1,8 @@
 """Règles métier VtES — fonctions pures, sans base ni HTTP (skill `regles-vtes`).
 
-Périmètre : la légalité d'un deck (CLAUDE.md §5, Lot 2) et celle d'une carte
-seule à une date (lot Chercher, A5), puis le score d'une partie et les
+Périmètre : la légalité d'un deck (CLAUDE.md §5, Lot 2), le statut qui s'en
+déduit (Lot 17, P11) et la légalité d'une carte seule à une date (lot Chercher,
+A5), puis le score d'une partie et les
 contrôles de tournoi (Lot 7, plus bas), enfin la secte d'une carte de crypte et
 l'exigence d'une carte de bibliothèque (lot Chercher, P13 et P15, en fin de
 module). Ces derniers suivent les
@@ -39,7 +40,13 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import NamedTuple
 
-from app.models.enums import DeckPolicy, EventTier, FinalDeckRule, RoundType
+from app.models.enums import (
+    DeckPolicy,
+    DeckStatus,
+    EventTier,
+    FinalDeckRule,
+    RoundType,
+)
 
 CRYPT_MINIMUM = 12
 LIBRARY_MINIMUM = 60
@@ -215,6 +222,23 @@ def deck_is_legal(
         banned=banned,
         not_yet_legal=not_yet_legal,
     )
+
+
+def deck_status(*, is_legal: bool, proxy_count: int) -> DeckStatus:
+    """Statut d'un deck, déduit de sa liste (Lot 17, P11) : jamais saisi.
+
+    `active` (« Complet ») si le deck est légal à la date d'évaluation et ne
+    joue aucun proxy, `draft` (« En préparation ») sinon. `proxy_count` est la
+    somme des `proxy_quantity` des lignes du deck ; l'autorisation de proxy du
+    deck (`proxy_allowed`) n'y entre pas. Le serveur l'applique à chaque lecture
+    d'un deck, au jour UTC : un bannissement ou une entrée en légalité change le
+    statut le jour dit, sans aucune écriture.
+    """
+    if proxy_count < 0:
+        raise ValueError(f"Nombre de proxies négatif : {proxy_count}.")
+    if is_legal and proxy_count == 0:
+        return DeckStatus.ACTIVE
+    return DeckStatus.DRAFT
 
 
 # --------------------------------------------------------------------------

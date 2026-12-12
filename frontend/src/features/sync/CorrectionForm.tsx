@@ -5,7 +5,7 @@ import { Stepper } from "../../components/Stepper";
 import { Switch } from "../../components/Switch";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
-import { DECK_STATUS_LABELS, REJECTION_LABELS, type DeckStatus } from "../../labels";
+import { REJECTION_LABELS } from "../../labels";
 import type { OutboxEntry } from "../../offline/core";
 import { useLocalInventories, useVtesOffline, type VtesOperation } from "../../offline/vtes";
 import { collectionCorrection, type CorrectionResult } from "./collectionCorrection";
@@ -104,9 +104,6 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
     if (operation.type === "deck.update") return operation.data.name ?? "";
     return "";
   });
-  const [status, setStatus] = useState<DeckStatus>(() =>
-    operation.type === "deck.update" ? (operation.data.status ?? "draft") : "draft",
-  );
   const [invalid, setInvalid] = useState<string | null>(null);
   // Pratique de jeu (Lot 7) : un brouillon par opération, champs limités à ce qu'elle porte.
   const playCorrectable = isPlayCorrectable(operation);
@@ -119,7 +116,6 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
       proxyQuantity,
       proxyAllowed,
       name,
-      status,
       ...inventoryFields(operation, origin, destination),
     }) ??
       (playCorrectable ? playCorrection(operation, playDraft) : null);
@@ -180,20 +176,6 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
             onOrigin={setOrigin}
             onDestination={setDestination}
           />
-        )}
-        {operation.type === "deck.update" && operation.data.status !== undefined && (
-          <div className="field">
-            <label htmlFor={`${formId}-status`}>Statut</label>
-            <select
-              id={`${formId}-status`}
-              className="underline-field"
-              value={status}
-              onChange={(event) => setStatus(event.target.value as DeckStatus)}
-            >
-              <option value="draft">{DECK_STATUS_LABELS.draft}</option>
-              <option value="active">{DECK_STATUS_LABELS.active}</option>
-            </select>
-          </div>
         )}
 
         {playCorrectable && (

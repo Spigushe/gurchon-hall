@@ -42,7 +42,6 @@ const takenByCard = (serve: StockServePlan | null): Map<number, number> =>
   new Map((serve?.cards ?? []).map((card) => [card.cardId, card.taken.reduce((sum, item) => sum + item.count, 0)]));
 
 const choicesOf = (deck: LocalDeck, index: CardIndex): DeckRefreshChoices => ({
-  status: deck.status,
   proxyAllowed: deck.proxyAllowed,
   cardOf: (cardId) => index.byId.get(cardId),
 });
@@ -103,7 +102,8 @@ function RefreshPlanView({
     const done = await action.run(async () => {
       const current = await readDeck(db, deck.key);
       if (!current) throw new Error("Ce deck n'est plus sur cet appareil.");
-      const fresh = planDeckRefresh(await readDeckCards(db, deck.key), match.cards, choicesOf(current, index));
+      const currentLines = await readDeckCards(db, deck.key);
+      const fresh = planDeckRefresh(currentLines, match.cards, choicesOf(current, index));
       // La collection est relue ici : le service se recalcule sur le stock de cet instant (P5).
       const servePlan = await serve.planNow({ needs: fresh.needs, otherProxies: fresh.otherProxies });
       await actions.refreshDeck(deck.key, withStockServe(fresh, servePlan));
@@ -171,7 +171,7 @@ function RefreshBlocked({ message, testId }: { message: string; testId: string }
 /**
  * Mise à jour d'un deck lié depuis VDB (Lot 9, D3, écran 4) : lit le deck chez
  * VDB par le serveur (en ligne seulement), montre les changements par carte et
- * le passage en brouillon selon les règles de P7, puis « Appliquer » range
+ * le passage en préparation selon les règles de P7, puis « Appliquer » range
  * toutes les écritures en une transaction de la file (A4).
  *
  * `preloaded` évite une seconde lecture quand l'écran d'import vient de lire

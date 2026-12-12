@@ -1,7 +1,9 @@
-"""Légalité et activation d'un deck : frontières de dates, variantes, combinaisons.
+"""Légalité et statut d'un deck : frontières de dates, variantes, combinaisons.
 
-Complète `test_api_decks.py`. Toutes les dates d'évaluation sont explicites
-(`get_legality(..., on=...)`) ou figées (`_today` remplacée) : aucun test ne
+Complète `test_api_decks.py`. Depuis le Lot 17 (P11), le statut se calcule à la
+lecture (légal et sans proxy : complet) ; plus aucun passage n'est refusé.
+Toutes les dates d'évaluation sont explicites (`get_legality(..., on=...)`) ou
+figées (`_today` remplacée) : aucun test ne
 dépend de l'horloge, donc aucun ne bascule au passage de minuit UTC.
 """
 
@@ -38,9 +40,7 @@ def frozen_today(monkeypatch):
     return DAY
 
 
-def add_line(
-    api, deck_id, card_id, card_set_id, language="EN", quantity=1, proxy=0
-):
+def add_line(api, deck_id, card_id, card_set_id, language="EN", quantity=1, proxy=0):
     return api.post(
         f"/decks/{deck_id}/cartes",
         json={
@@ -89,7 +89,17 @@ def legal_deck(api, db, **extra_crypt):
 
 
 def activate(api, deck_id, **fields):
+    """La demande de passage en `active` d'avant le Lot 17 : `status` reste
+    accepté par `PATCH /decks/{id}`, sans effet (P11)."""
     return api.patch(f"/decks/{deck_id}", json={"status": "active", **fields})
+
+
+def status_of(api, deck_id) -> str:
+    return api.get(f"/decks/{deck_id}").json()["status"]
+
+
+# Le message de refus d'avant le Lot 17, qui ne doit plus jamais paraître.
+REFUSAL = "Un deck illégal ne devrait pas être monté"
 
 
 def issue_starting_with(body, prefix):
@@ -339,10 +349,13 @@ def test_same_name_cards_count_separately_in_the_deck_sizes(api, db):
     assert body.is_legal is True
 
 
+
 # --- Effectifs : proxies et deux langues ------------------------------------
 
 
 def test_proxies_count_in_the_deck_sizes(api, db):
+    """Un deck tout en proxy est légal (les proxies comptent dans les
+    effectifs), mais il joue des proxies : il est en préparation (Lot 17, P11)."""
     add_languages(db, "EN")
     vampire = make_card(db, "Vampire", group_code="G1")
     book = make_card(db, "Livre", category=LIBRARY)
@@ -363,59 +376,57 @@ def test_proxies_count_in_the_deck_sizes(api, db):
 
     assert (result.crypt_count, result.library_count) == (12, 60)
     assert result.is_legal is True
-    assert activate(api, deck.id).status_code == 200
+    assert status_of(api, deck.id) == "draft"
 
 
-# --- Activation : chaque règle, avec son message ----------------------------
+# --- Statut calculé (Lot 17, P11) : chaque règle, aucun refus ---------------
+#
+# Le statut se déduit de la liste à chaque lecture : `active` (complet) si le
+# deck est légal au jour du serveur et ne joue aucun proxy, `draft` sinon.
+# `status` reste accepté par `PATCH /decks/{id}`, sans effet : le passage à
+# `active` n'est plus jamais refusé, et le message « Un deck illégal ne devrait
+# pas être monté » n'existe plus.
 
 
 @pytest.mark.parametrize(
-    ("crypt_quantity", "library_quantity", "fragment"),
-    [
-        (11, 60, "Crypt trop petite : 11 carte(s), 12 minimum."),
-        (0, 60, "Crypt trop petite : 0 carte(s), 12 minimum."),
-        (12, 59, "Library trop petite : 59 carte(s), 60 minimum."),
-        (12, 91, "Library trop grande : 91 carte(s), 90 maximum."),
-    ],
+    ("crypt_quantity", "library_quantity"),
+    [(11, 60), (0, 60), (12, 59), (12, 91)],
 )
-def test_activation_is_refused_for_each_size_rule(
-    api, db, frozen_today, crypt_quantity, library_quantity, fragment
+def test_each_size_rule_keeps_the_deck_in_preparation(
+    api, db, frozen_today, crypt_quantity, library_quantity
 ):
     specs = [library(quantity=library_quantity)]
     if crypt_quantity:
         specs.insert(0, crypt(quantity=crypt_quantity))
     deck = build(api, db, *specs)
 
+    assert status_of(api, deck.id) == "draft"
     response = activate(api, deck.id)
-
-    assert response.status_code == 409
-    detail = response.json()["detail"]
-    assert detail.startswith("Un deck illégal ne peut pas être actif")
-    assert fragment in detail
-    assert api.get(f"/decks/{deck.id}").json()["status"] == "draft"
+    assert response.status_code == 200
+    assert response.json()["status"] == "draft"
+    assert REFUSAL not in response.text
 
 
 @pytest.mark.parametrize(("crypt_quantity", "library_quantity"), [(12, 60), (12, 90)])
-def test_activation_is_accepted_on_the_size_boundaries(
+def test_a_legal_deck_without_proxy_is_complete_on_the_size_boundaries(
     api, db, frozen_today, crypt_quantity, library_quantity
 ):
     deck = build(
         api, db, crypt(quantity=crypt_quantity), library(quantity=library_quantity)
     )
 
-    assert activate(api, deck.id).status_code == 200
+    assert status_of(api, deck.id) == "active"
 
 
-def test_activation_is_refused_for_non_adjacent_groups(api, db, frozen_today):
+def test_non_adjacent_groups_keep_the_deck_in_preparation(api, db, frozen_today):
     deck = build(api, db, crypt("A", 6, "G1"), crypt("B", 6, "G3"), library())
 
-    response = activate(api, deck.id)
+    assert status_of(api, deck.id) == "draft"
+    assert activate(api, deck.id).status_code == 200
+    assert status_of(api, deck.id) == "draft"
 
-    assert response.status_code == 409
-    assert "Groupes de crypt incompatibles : G1, G3" in response.json()["detail"]
 
-
-def test_activation_is_accepted_for_adjacent_groups_and_any(api, db, frozen_today):
+def test_adjacent_groups_and_any_make_a_complete_deck(api, db, frozen_today):
     deck = build(
         api,
         db,
@@ -425,86 +436,78 @@ def test_activation_is_accepted_for_adjacent_groups_and_any(api, db, frozen_toda
         library(),
     )
 
-    assert activate(api, deck.id).status_code == 200
+    assert status_of(api, deck.id) == "active"
 
 
 @pytest.mark.parametrize(
     ("banned_on", "status"),
     [
-        (DAY - timedelta(days=1), 409),
-        (DAY, 409),
-        (DAY + timedelta(days=1), 200),
+        (DAY - timedelta(days=1), "draft"),
+        (DAY, "draft"),
+        (DAY + timedelta(days=1), "active"),
     ],
 )
-def test_activation_follows_the_ban_boundary(api, db, frozen_today, banned_on, status):
+def test_the_status_follows_the_ban_boundary(api, db, frozen_today, banned_on, status):
     deck = build(api, db, crypt(banned_on=banned_on), library())
 
-    response = activate(api, deck.id)
-
-    assert response.status_code == status
-    if status == 409:
-        assert "Carte(s) bannie(s) : Vampire (G1)." in response.json()["detail"]
+    assert status_of(api, deck.id) == status
 
 
 @pytest.mark.parametrize(
     ("legal_from", "status"),
     [
-        (DAY - timedelta(days=1), 200),
-        (DAY, 200),
-        (DAY + timedelta(days=1), 409),
+        (DAY - timedelta(days=1), "active"),
+        (DAY, "active"),
+        (DAY + timedelta(days=1), "draft"),
     ],
 )
-def test_activation_follows_the_legal_date_boundary(
+def test_the_status_follows_the_legal_date_boundary(
     api, db, frozen_today, legal_from, status
 ):
     deck = build(api, db, crypt(), library(legal_from=legal_from))
 
-    response = activate(api, deck.id)
-
-    assert response.status_code == status
-    if status == 409:
-        assert "Carte(s) pas encore légale(s) : Livre." in response.json()["detail"]
+    assert status_of(api, deck.id) == status
 
 
-def test_activation_lists_every_broken_rule_at_once(api, db, frozen_today):
-    deck = build(
-        api,
-        db,
-        crypt("A", 5, "G1", banned_on=DAY),
-        crypt("B", 5, "G4"),
-        library(quantity=59, legal_from=DAY + timedelta(days=1)),
-    )
-
-    detail = activate(api, deck.id).json()["detail"]
-
-    for fragment in (
-        "Crypt trop petite : 10",
-        "Groupes de crypt incompatibles : G1, G4",
-        "Library trop petite : 59",
-        "Carte(s) bannie(s) : A (G1)",
-        "Carte(s) pas encore légale(s) : Livre",
-    ):
-        assert fragment in detail
-
-
-def test_a_refused_activation_changes_nothing_about_the_deck(api, db, frozen_today):
+def test_a_status_patch_is_ignored_and_the_other_fields_apply(api, db, frozen_today):
+    """Avant le Lot 17, un passage refusé n'appliquait rien de la requête. Le
+    champ est désormais sans effet, et les autres champs passent."""
     deck = build(api, db, crypt(quantity=11), library())
-    before = api.get(f"/decks/{deck.id}").json()
 
-    response = activate(api, deck.id, notes="ne doit pas passer")
+    response = activate(api, deck.id, notes="passe désormais")
 
-    assert response.status_code == 409
-    assert api.get(f"/decks/{deck.id}").json() == before
-
-
-# --- Un deck actif reste actif -----------------------------------------------
+    assert response.status_code == 200
+    body = api.get(f"/decks/{deck.id}").json()
+    assert (body["status"], body["notes"]) == ("draft", "passe désormais")
 
 
-def test_an_active_deck_stays_active_when_a_removal_makes_it_illegal(
+def test_a_draft_patch_never_takes_a_complete_deck_out_of_complete(
     api, db, frozen_today
 ):
     deck = legal_deck(api, db)
-    assert activate(api, deck.id).status_code == 200
+
+    response = api.patch(f"/decks/{deck.id}", json={"status": "draft"})
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "active"
+
+
+def test_creating_a_deck_as_active_is_accepted_and_gives_a_draft(api, db):
+    """Un deck neuf est vide, donc illégal : avant le Lot 17, 409."""
+    response = api.post("/decks", json={"name": "Neuf", "status": "active"})
+
+    assert response.status_code == 201
+    assert response.json()["status"] == "draft"
+
+
+# --- Le statut change sans écriture ------------------------------------------
+
+
+def test_a_removal_that_makes_the_deck_illegal_puts_it_in_preparation(
+    api, db, frozen_today
+):
+    deck = legal_deck(api, db)
+    assert status_of(api, deck.id) == "active"
     library_line = api.get(f"/decks/{deck.id}").json()["cards"][1]
     library_id = library_line["card_id"]
     library_set_id = library_line["card_set_id"]
@@ -512,109 +515,88 @@ def test_an_active_deck_stays_active_when_a_removal_makes_it_illegal(
     delete_url = f"/decks/{deck.id}/cartes/{library_id}/EN/{library_set_id}"
     assert api.delete(delete_url).status_code == 204
 
-    body = api.get(f"/decks/{deck.id}").json()
-    assert body["status"] == "active"
+    assert status_of(api, deck.id) == "draft"
     verdict = api.get(f"/decks/{deck.id}/legalite").json()
-    assert verdict["is_legal"] is False
-    assert verdict["library_count"] == 0
-    # Rester actif reste possible ; on peut même le renommer, l'annoter, l'archiver.
-    assert activate(api, deck.id).status_code == 200
+    assert (verdict["is_legal"], verdict["library_count"]) == (False, 0)
+    # Le deck reste modifiable et archivable : la légalité ne gate rien.
     assert api.patch(f"/decks/{deck.id}", json={"notes": "cassé"}).status_code == 200
     assert api.patch(f"/decks/{deck.id}", json={"archived": True}).status_code == 200
 
 
-def test_an_illegal_active_deck_that_goes_back_to_draft_cannot_return(
-    api, db, frozen_today
+def test_the_ban_day_puts_a_complete_deck_in_preparation_without_any_write(
+    api, db, monkeypatch
 ):
-    deck = legal_deck(api, db)
-    activate(api, deck.id)
-    library_line = api.get(f"/decks/{deck.id}").json()["cards"][1]
-    library_id = library_line["card_id"]
-    library_set_id = library_line["card_set_id"]
-    api.delete(f"/decks/{deck.id}/cartes/{library_id}/EN/{library_set_id}")
-
-    assert api.patch(f"/decks/{deck.id}", json={"status": "draft"}).status_code == 200
-    assert activate(api, deck.id).status_code == 409
-
-
-def test_a_ban_date_reached_later_does_not_deactivate_a_deck(api, db, monkeypatch):
     deck = build(api, db, crypt(banned_on=DAY + timedelta(days=1)), library())
     monkeypatch.setattr(decks, "_today", lambda: DAY)
-    assert activate(api, deck.id).status_code == 200
+    assert status_of(api, deck.id) == "active"
 
     monkeypatch.setattr(decks, "_today", lambda: DAY + timedelta(days=1))
 
-    assert api.get(f"/decks/{deck.id}").json()["status"] == "active"
+    assert status_of(api, deck.id) == "draft"
     assert api.get(f"/decks/{deck.id}/legalite").json()["is_legal"] is False
 
 
-# --- PATCH combinant statut et archivage ------------------------------------
+def test_the_legal_day_makes_a_deck_complete_without_any_write(api, db, monkeypatch):
+    """Une extension importée avant sa sortie : le deck qui joue ses cartes
+    devient complet le jour de leur entrée en légalité."""
+    deck = build(api, db, crypt(), library(legal_from=DAY + timedelta(days=1)))
+    monkeypatch.setattr(decks, "_today", lambda: DAY)
+    assert status_of(api, deck.id) == "draft"
+
+    monkeypatch.setattr(decks, "_today", lambda: DAY + timedelta(days=1))
+
+    assert status_of(api, deck.id) == "active"
 
 
-def test_activating_and_archiving_in_one_patch_on_a_legal_deck(api, db, frozen_today):
-    deck = legal_deck(api, db)
-
-    response = activate(api, deck.id, archived=True)
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["status"] == "active" and body["archived_at"] is not None
+# --- Statut et archivage -----------------------------------------------------
 
 
-def test_activating_and_archiving_an_illegal_deck_applies_neither(api, db):
-    deck = build(api, db, crypt(quantity=11), library())
+@pytest.mark.parametrize(("crypt_quantity", "status"), [(12, "active"), (11, "draft")])
+def test_an_archived_deck_follows_the_same_rule(
+    api, db, frozen_today, crypt_quantity, status
+):
+    deck = build(api, db, crypt(quantity=crypt_quantity), library())
+    assert api.patch(f"/decks/{deck.id}", json={"archived": True}).status_code == 200
 
-    response = activate(api, deck.id, archived=True)
-
-    assert response.status_code == 409
-    body = api.get(f"/decks/{deck.id}").json()
-    assert body["status"] == "draft" and body["archived_at"] is None
-
-
-def test_unarchiving_and_activating_a_legal_archived_deck(api, db, frozen_today):
-    deck = legal_deck(api, db)
-    api.patch(f"/decks/{deck.id}", json={"archived": True})
-
-    response = activate(api, deck.id, archived=False)
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["status"] == "active" and body["archived_at"] is None
+    assert status_of(api, deck.id) == status
 
 
-def test_activating_while_staying_archived_is_refused_even_when_legal(
+def test_a_status_with_archiving_in_one_patch_archives_and_ignores_the_status(
     api, db, frozen_today
 ):
-    deck = legal_deck(api, db)
-    api.patch(f"/decks/{deck.id}", json={"archived": True})
-
-    for archived in (True, None):
-        fields = {} if archived is None else {"archived": archived}
-        response = activate(api, deck.id, **fields)
-        assert response.status_code == 409, fields
-        assert "archivé" in response.json()["detail"]
-    assert api.get(f"/decks/{deck.id}").json()["status"] == "draft"
-
-
-def test_unarchiving_and_activating_an_illegal_deck_leaves_it_archived(api, db):
     deck = build(api, db, crypt(quantity=11), library())
-    api.patch(f"/decks/{deck.id}", json={"archived": True})
 
-    response = activate(api, deck.id, archived=False)
-
-    assert response.status_code == 409
-    body = api.get(f"/decks/{deck.id}").json()
-    assert body["archived_at"] is not None and body["status"] == "draft"
-
-
-def test_demoting_and_archiving_an_active_deck_in_one_patch(api, db, frozen_today):
-    deck = legal_deck(api, db)
-    activate(api, deck.id)
-
-    response = api.patch(
-        f"/decks/{deck.id}", json={"status": "draft", "archived": True}
-    )
+    response = activate(api, deck.id, archived=True)
 
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "draft" and body["archived_at"] is not None
+
+
+def test_unarchiving_with_a_status_unarchives_and_ignores_the_status(api, db):
+    deck = build(api, db, crypt(quantity=11), library())
+    api.patch(f"/decks/{deck.id}", json={"archived": True})
+
+    response = activate(api, deck.id, archived=False)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["archived_at"] is None and body["status"] == "draft"
+
+
+def test_a_status_alone_on_an_archived_deck_is_a_no_op(api, db, frozen_today):
+    """`status` est retiré avant tout contrôle : seul, il ne laisse rien à
+    appliquer, d'où un 200 sans effet, comme `{"archived": true}` seul."""
+    deck = legal_deck(api, db)
+    archived_at = api.patch(f"/decks/{deck.id}", json={"archived": True}).json()[
+        "archived_at"
+    ]
+
+    for fields in ({}, {"archived": True}):
+        response = activate(api, deck.id, **fields)
+        assert response.status_code == 200, fields
+        assert response.json()["archived_at"] == archived_at
+    # Un autre champ reste refusé sur un deck archivé.
+    refused = activate(api, deck.id, notes="non")
+    assert refused.status_code == 409
+    assert "archivé" in refused.json()["detail"]

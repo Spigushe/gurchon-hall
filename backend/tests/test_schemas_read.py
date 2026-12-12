@@ -411,6 +411,7 @@ def test_empty_deck_detail_has_no_cards(db):
     add_languages(db)
     deck = make_deck(db, "Vide")
     db.commit()
+    deck.status = DeckStatus.DRAFT  # calculé par le service (Lot 17, P11)
     assert DeckDetailRead.model_validate(deck).cards == []
 
 
@@ -729,7 +730,8 @@ READ_PAIRS = [
     pytest.param(CardCopy, CardCopyRead, {"user_id"}, set(), id="CardCopy"),
     # `deleted_at` compris : un deck supprimé reste lisible par identifiant, et
     # c'est ce champ qui dit au front qu'il est en lecture seule.
-    pytest.param(Deck, DeckRead, {"user_id"}, set(), id="Deck"),
+    # `status` est calculé à la lecture par le service (Lot 17, P11), pas lu en base.
+    pytest.param(Deck, DeckRead, {"user_id"}, {"status"}, id="Deck"),
     # `deck_id` est porté par le deck parent dans `DeckDetailRead.cards`.
     pytest.param(
         DeckCard, DeckCardRead, {"deck_id", "user_id"}, set(), id="DeckCard"

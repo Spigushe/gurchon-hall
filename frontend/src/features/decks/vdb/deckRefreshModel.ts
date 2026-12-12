@@ -56,7 +56,7 @@ export function changeDetail(change: CardChange, taken = 0): string {
 
 /**
  * Ce que la mise à jour fera, en clair, avant d'écrire : le nombre de cartes
- * qui changent, le passage en brouillon, l'autorisation de proxy rendue, et ce
+ * qui changent, l'autorisation de proxy rendue, et ce
  * qui ne bouge pas (P7).
  */
 export function refreshEffectText(plan: DeckRefreshPlan): string {
@@ -64,8 +64,8 @@ export function refreshEffectText(plan: DeckRefreshPlan): string {
   const parts = [
     `${plural(plan.changes.length, "carte change", "cartes changent")}, ${plural(plan.unchanged, "inchangée", "inchangées")}.`,
   ];
-  if (plan.toDraft) parts.push("Le deck repasse en brouillon.");
   if (plan.allowsProxies) parts.push("Il autorisera de nouveau les proxies, que la mise à jour ajoute.");
+  parts.push("Le deck sera complet si sa liste est légale et sans proxy.");
   parts.push("Nom, notes, archétype et versions jouées ne changent pas.");
   return parts.join(" ");
 }

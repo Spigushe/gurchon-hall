@@ -22,6 +22,7 @@ from tests.helpers import (
     make_card,
     make_copy,
     make_deck,
+    make_legal_deck,
     make_printing,
 )
 
@@ -91,7 +92,8 @@ CASES = [
     ("get", "/decks/{d}/legalite", None, (200, 200, 409, 404)),
     ("patch", "/decks/{d}", {"notes": "x"}, (200, 409, 409, 404)),
     ("patch", "/decks/{d}", {"name": "Renommé"}, (200, 409, 409, 404)),
-    ("patch", "/decks/{d}", {"status": "draft"}, (200, 409, 409, 404)),
+    # `status` seul est ignoré (Lot 17, P11) : 200 même archivé.
+    ("patch", "/decks/{d}", {"status": "draft"}, (200, 200, 409, 404)),
     ("patch", "/decks/{d}", {"archived": True}, (200, 200, 409, 404)),
     ("patch", "/decks/{d}", {"archived": False}, (200, 200, 409, 404)),
     ("patch", "/decks/{d}", {}, (200, 200, 409, 404)),
@@ -219,10 +221,11 @@ def test_the_list_order_does_not_depend_on_creation_order(api, db):
 
 
 def test_status_and_state_filters_combine_over_every_state(api, db):
-    make_deck(db, "A", status="active")
-    make_deck(db, "B", status="active", archived_at=datetime.now(UTC))
-    make_deck(db, "C", status="draft")
-    make_deck(db, "D", status="draft", archived_at=datetime.now(UTC))
+    # Le statut est calculé (Lot 17, P11) : A et B sont légaux, C et D vides.
+    make_legal_deck(db, "A")
+    make_legal_deck(db, "B", archived_at=datetime.now(UTC))
+    make_deck(db, "C")
+    make_deck(db, "D", archived_at=datetime.now(UTC))
     db.commit()
 
     assert names(api, state="all", status="active") == ["A", "B"]

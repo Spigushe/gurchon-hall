@@ -70,6 +70,7 @@ from app.schemas.account_export import (
     ExportedVenue,
 )
 from app.schemas.report import ReportSnapshot
+from app.services import decks as decks_service
 from app.services.text_search import folded_order
 
 UNKNOWN_REVISION = "inconnue"
@@ -241,7 +242,10 @@ def export_decks(db: Session, *, user_id: int) -> list[ExportedDeck]:
     live = _live_lines(db, user_id=user_id)
     frozen = _frozen_lines(db, user_id=user_id)
     versions = _versions_by_deck(db, user_id=user_id)
-    decks = db.scalars(select(Deck).where(Deck.user_id == user_id).order_by(Deck.id))
+    decks = list(
+        db.scalars(select(Deck).where(Deck.user_id == user_id).order_by(Deck.id))
+    )
+    decks_service.attach_status(db, decks)  # statut calculé (Lot 17, P11)
     exported = []
     for deck in decks:
         lines = frozen if deck.deleted_at is not None else live

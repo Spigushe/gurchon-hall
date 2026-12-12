@@ -1,4 +1,3 @@
-import type { DeckStatus } from "../../labels";
 import {
   sameInventoryName,
   toInventoryRef,
@@ -24,7 +23,6 @@ export interface CollectionFields {
   proxyQuantity: number;
   proxyAllowed: boolean;
   name: string;
-  status: DeckStatus;
   /**
    * Lot 14 : rangement visé par une opération de collection (`stock.upsert`,
    * `stock.delete`, `bundle.deposit`), ou **rangement d'origine** d'un
@@ -157,7 +155,6 @@ function deckUpdateCorrection(
             data: {
               ...op.data,
               ...(op.data.name !== undefined ? { name: trimmed } : {}),
-              ...(op.data.status !== undefined ? { status: fields.status } : {}),
               ...(op.data.proxy_allowed !== undefined ? { proxy_allowed: fields.proxyAllowed } : {}),
             },
           }

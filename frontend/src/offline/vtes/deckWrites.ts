@@ -24,10 +24,13 @@ type DeckTarget = DeckSelector | DeckKey;
  * Ordre fixe, et c'est lui qui rend la prise sûre (le serveur applique le lot
  * dans l'ordre et un refus n'arrête pas la suite) :
  *
- * 1. `deck.create` (import) ou `deck.update` (patch non vide, par exemple
- *    l'autorisation de proxy rendue) ;
+ * 1. `deck.create` (import, avec `proxyAllowed: true` s'il écrit un proxy) ou
+ *    `deck.update` (patch non vide, sans autorisation ajoutée) ;
  * 2. les `deck_card.delete` ;
- * 3. les lignes écrites (`saved`) puis les lignes d'origine supprimées (`dropped`) ;
+ * 3. d'abord, si la transaction écrit un proxy, un `deck.update { proxyAllowed: true }`
+ *    (sauf à l'import) : juste avant la première ligne en proxy, pas en tête, car le
+ *    serveur retire l'autorisation à la fin d'un lot `/sync` et les lots ignorent les
+ *    transactions ; puis les lignes écrites (`saved`) puis les lignes d'origine supprimées (`dropped`) ;
  *    ce sont des lignes **calculées par l'appelant** : une ligne qui tient déjà
  *    des exemplaires réels s'écrit en ajoutant seulement la part en proxy
  *    (q+n, proxies p+n), jamais toute en proxy, ce qui rendrait ses réels au
@@ -37,7 +40,13 @@ type DeckTarget = DeckSelector | DeckKey;
  * 4. les `stock.transfer` vers « Non rangé » ;
  * 5. les prises : un second `deck_card.upsert` sur la même clé qu'à l'étape 3,
  *    `proxyQuantity` baissé ;
- * 6. un `deck.update` qui retire `proxyAllowed`, s'il est demandé.
+ *
+ * Depuis le Lot 17 (P11), aucune étape ne pose de statut : le serveur le calcule à
+ * la lecture (complet si légal et sans proxy, sinon en préparation). Depuis la
+ * révision de P12 (2026-12-12), aucune étape ne retire non plus l'autorisation de
+ * proxy : le serveur la retire quand une écriture de cartes fait passer le deck
+ * d'« En préparation » à « Complet ». Seule l'étape 3 la pose, quand la transaction
+ * écrit un proxy.
  *
  * Un refus à l'étape 4 ou 5 laisse donc la ligne en proxy, jamais un deck amputé.
  */
@@ -52,7 +61,6 @@ export interface DeckWriteParts {
   saved?: readonly DeckCardInput[];
   transfers?: readonly StockTransferLine[];
   takes?: readonly DeckCardInput[];
-  dropProxyAllowed?: boolean;
 }
 
 const hasFields = (patch: DeckPatch | undefined): patch is DeckPatch =>
@@ -69,22 +77,30 @@ function headItems(
   target: DeckTarget,
   parts: DeckWriteParts,
 ): EnqueueItem<VtesOperation>[] {
-  const allow = writesProxy(parts);
   if (parts.create) {
+    // Un deck neuf n'a pas de retrait à craindre : l'autorisation part avec lui.
     const { clientRef, deck } = parts.create;
-    const data = allow ? { ...deck, proxyAllowed: true } : deck;
+    const data = writesProxy(parts) ? { ...deck, proxyAllowed: true } : deck;
     return [{ operation: deckCreate(clock, clientRef, data), createsRef: clientRef }];
   }
-  const patch = allow ? { ...parts.patch, proxyAllowed: true } : parts.patch;
+  // L'autorisation demandée par le patch part à l'étape 3 si la transaction écrit un proxy.
+  const patch =
+    writesProxy(parts) && parts.patch?.proxyAllowed === true ? { ...parts.patch, proxyAllowed: undefined } : parts.patch;
   return hasFields(patch) ? [item(deckUpdate(clock, target, patch))] : [];
 }
 
-const tailItems = (
+/**
+ * Étape 3, en tête : l'autorisation de proxy juste avant la première ligne en proxy.
+ * Le serveur peut retirer l'autorisation à la fin d'un lot `/sync`, et les lots sont
+ * coupés sans égard aux transactions : posée en tête de transaction, elle pourrait
+ * tomber avant les proxies. Pour une création, elle est déjà dans `deck.create`.
+ */
+const allowItems = (
   clock: OperationClock,
   target: DeckTarget,
   parts: DeckWriteParts,
 ): EnqueueItem<VtesOperation>[] =>
-  parts.dropProxyAllowed ? [item(deckUpdate(clock, target, { proxyAllowed: false }))] : [];
+  !parts.create && writesProxy(parts) ? [item(deckUpdate(clock, target, { proxyAllowed: true }))] : [];
 
 /** Une ligne de deck telle que le miroir la connaît, avant l'écriture. */
 export interface DeckLineState {
@@ -148,6 +164,7 @@ export function orderDeckWrites(
     ...(parts.removed ?? []).map((line) =>
       item(deckCardDelete(clock, deck, line.cardId, line.languageCode, line.cardSetId)),
     ),
+    ...allowItems(clock, deck, parts),
     ...(parts.saved ?? []).map((line) => item(deckCardUpsert(clock, deck, line))),
     ...(parts.dropped ?? []).map((line) =>
       item(deckCardDelete(clock, deck, line.cardId, line.languageCode, line.cardSetId)),
@@ -156,6 +173,5 @@ export function orderDeckWrites(
       item(stockTransfer(clock, { ...line, destination: unsorted })),
     ),
     ...(parts.takes ?? []).map((line) => item(deckCardUpsert(clock, deck, line))),
-    ...tailItems(clock, deck, parts),
   ];
 }

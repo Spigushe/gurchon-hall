@@ -29,7 +29,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select
 
-from app.models import CardCategory, CardCopy, Deck, DeckCard, DeckStatus
+from app.models import CardCategory, CardCopy, Deck, DeckCard
 from app.services import stock
 from tests.helpers import (
     add_languages,
@@ -385,19 +385,21 @@ def test_a_transfer_applied_before_a_refused_take_only_moves_the_cards(
 # --------------------------------------------------------------------------
 
 
-def test_an_active_deck_may_count_more_cards_than_its_final_list_for_a_while(
+def test_a_deck_may_count_more_cards_than_its_final_list_for_a_while(
     api, db, govern
 ):
-    """Un deck actif et légal à 90 cartes de bibliothèque passe un temps à 92
-    (la nouvelle ligne de l'étape 3 avant la baisse de la ligne d'origine) : le
-    serveur l'accepte et le deck reste actif. Le lot est coupé en deux, comme
-    une file de plus de 200 opérations, pour lire l'état intermédiaire."""
+    """Un deck légal à 90 cartes de bibliothèque passe un temps à 92 (la nouvelle
+    ligne de l'étape 3 avant la baisse de la ligne d'origine) : le serveur
+    l'accepte. Le lot est coupé en deux, comme une file de plus de 200
+    opérations, pour lire l'état intermédiaire. Le statut est calculé (Lot 17,
+    P11) : « En préparation » à 92 cartes, et encore après, la ligne en proxy
+    restant."""
     vampire = make_printing(db, make_card(db, "Vampire", group_code="G1"))
     livre = make_printing(db, make_card(db, "Livre", CardCategory.LIBRARY))
     own(db, vampire, 12)
     own(db, livre, 87)
     own(db, govern.old, 2, "FR")
-    deck = make_deck(db, "Actif", proxy_allowed=True, status=DeckStatus.ACTIVE)
+    deck = make_deck(db, "Actif", proxy_allowed=True)
     put(db, deck, vampire, 12, 0)
     put(db, deck, livre, 87, 0)
     put(db, deck, govern.new, 3, 3)
@@ -409,7 +411,7 @@ def test_an_active_deck_may_count_more_cards_than_its_final_list_for_a_while(
     assert outcomes(first) == ["applied"]
     legality = api.get(f"/decks/{deck.id}/legalite").json()
     assert (legality["library_count"], legality["is_legal"]) == (92, False)
-    assert api.get(f"/decks/{deck.id}").json()["status"] == "active"
+    assert api.get(f"/decks/{deck.id}").json()["status"] == "draft"
 
     rest = send(
         api,
@@ -420,7 +422,8 @@ def test_an_active_deck_may_count_more_cards_than_its_final_list_for_a_while(
     assert outcomes(rest) == ["applied", "applied"]
     legality = api.get(f"/decks/{deck.id}/legalite").json()
     assert (legality["library_count"], legality["is_legal"]) == (90, True)
-    assert api.get(f"/decks/{deck.id}").json()["status"] == "active"
+    # Légal, mais la ligne de « Govern » joue encore des proxies.
+    assert api.get(f"/decks/{deck.id}").json()["status"] == "draft"
 
 
 # --------------------------------------------------------------------------
@@ -527,7 +530,8 @@ def test_a_whole_import_fits_in_one_batch_and_replays_without_doubling(
     }
     assert composition(db, deck_id) == expected
     deck_row = db.get(Deck, deck_id)
-    assert (deck_row.status, deck_row.proxy_allowed) == (DeckStatus.DRAFT, True)
+    assert deck_row.proxy_allowed is True
+    assert api.get(f"/decks/{deck_id}").json()["status"] == "draft"
     assert free(db, govern.old, "FR") == 0
 
     # Le même lot renvoyé (réponse perdue) : tout est rendu tel quel, le

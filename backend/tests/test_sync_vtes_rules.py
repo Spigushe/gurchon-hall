@@ -10,8 +10,10 @@ Règles couvertes, cf. `docs/reference/regles-vtes.md` :
 
 * légalité de deck, cinq règles : crypt ≥ 12, groupes adjacents, library 60 à 90,
   carte bannie, carte pas encore légale, avec leurs frontières ;
-* la légalité ne gate que le **passage à actif** (jamais la construction, jamais
-  un deck déjà actif), et les proxies comptent dans les effectifs ;
+* depuis le Lot 17 (P11), la légalité ne gate plus rien : elle fait le statut,
+  calculé à la lecture (légal et sans proxy : `active`, sinon `draft`). Une
+  ancienne demande de passage en `active` encore en file est appliquée sans
+  effet, jamais refusée ; les proxies comptent dans les effectifs ;
 * comptabilité du stock : exemplaires réels seulement (les proxies n'en
   consomment pas), suppression et interdiction du proxy refusées tant qu'un deck
   en dépend, deck archivé qui retient, deck supprimé qui rend ;
@@ -49,6 +51,8 @@ def frozen_today(monkeypatch):
 
 
 def activate(api, deck_id: int) -> dict:
+    """Une demande de passage en `active` écrite avant le Lot 17 et encore en
+    file : appliquée, sans effet (P11)."""
     return sync_batch(
         api, op("deck.update", deck={"deck_id": deck_id}, data={"status": "active"})
     )["results"][0]
@@ -59,11 +63,11 @@ def status_of(api, deck_id: int) -> str:
 
 
 # --------------------------------------------------------------------------
-# Légalité : le passage à actif traverse les cinq règles
+# Légalité : le statut calculé traverse les cinq règles
 # --------------------------------------------------------------------------
 
 
-def test_a_legal_deck_activates_through_the_queue(api, db, frozen_today):
+def test_a_legal_deck_is_complete_after_the_queue(api, db, frozen_today):
     deck = build(api, db, crypt(quantity=12), library(quantity=60))
 
     result = activate(api, deck.id)
@@ -91,12 +95,9 @@ def test_the_size_boundaries_hold_through_the_queue(
 
     result = activate(api, deck.id)
 
-    assert (result["outcome"] == "applied") is legal
+    assert result["outcome"] == "applied"
+    assert result["error"] is None
     assert status_of(api, deck.id) == ("active" if legal else "draft")
-    if not legal:
-        assert result["error"]["code"] == "conflict"
-        assert "Un deck illégal ne peut pas être actif" in result["error"]["message"]
-        assert "trop" in result["error"]["message"]
 
 
 @pytest.mark.parametrize(
@@ -127,18 +128,17 @@ def test_the_adjacent_groups_rule_holds_through_the_queue(
 
     result = activate(api, deck.id)
 
-    assert (result["outcome"] == "applied") is legal
-    if not legal:
-        assert "Groupes de crypt incompatibles" in result["error"]["message"]
+    assert result["outcome"] == "applied"
+    assert status_of(api, deck.id) == ("active" if legal else "draft")
 
 
 @pytest.mark.parametrize(
-    ("offset", "refused"),
+    ("offset", "banned"),
     # `banned_on` = aujourd'hui + offset : banni à partir de sa date, jour inclus.
     [(-1, True), (0, True), (1, False)],
 )
-def test_a_banned_card_blocks_activation_from_its_ban_day(
-    api, db, frozen_today, offset, refused
+def test_a_banned_card_keeps_the_deck_in_preparation_from_its_ban_day(
+    api, db, frozen_today, offset, banned
 ):
     deck = build(
         api,
@@ -149,20 +149,17 @@ def test_a_banned_card_blocks_activation_from_its_ban_day(
 
     result = activate(api, deck.id)
 
-    assert (result["outcome"] == "rejected") is refused
-    if refused:
-        assert result["error"]["code"] == "conflict"
-        assert "bannie" in result["error"]["message"]
-        assert "Bannie" in result["error"]["message"]
+    assert result["outcome"] == "applied"
+    assert status_of(api, deck.id) == ("draft" if banned else "active")
 
 
 @pytest.mark.parametrize(
-    ("offset", "refused"),
+    ("offset", "early"),
     # `legal_from` = aujourd'hui + offset : jouable à partir de sa date, jour inclus.
     [(-1, False), (0, False), (1, True)],
 )
-def test_a_card_not_yet_legal_blocks_activation_until_its_legal_day(
-    api, db, frozen_today, offset, refused
+def test_a_card_not_yet_legal_keeps_the_deck_in_preparation_until_its_legal_day(
+    api, db, frozen_today, offset, early
 ):
     deck = build(
         api,
@@ -173,9 +170,8 @@ def test_a_card_not_yet_legal_blocks_activation_until_its_legal_day(
 
     result = activate(api, deck.id)
 
-    assert (result["outcome"] == "rejected") is refused
-    if refused:
-        assert "pas encore légale" in result["error"]["message"]
+    assert result["outcome"] == "applied"
+    assert status_of(api, deck.id) == ("draft" if early else "active")
 
 
 def test_a_card_without_dates_is_playable(api, db, frozen_today):
@@ -187,6 +183,7 @@ def test_a_card_without_dates_is_playable(api, db, frozen_today):
     )
 
     assert activate(api, deck.id)["outcome"] == "applied"
+    assert status_of(api, deck.id) == "active"
 
 
 def test_a_ban_that_starts_after_the_evaluation_day_is_not_a_ban_yet(
@@ -201,10 +198,11 @@ def test_a_ban_that_starts_after_the_evaluation_day_is_not_a_ban_yet(
     )
 
     assert activate(api, deck.id)["outcome"] == "applied"
+    assert status_of(api, deck.id) == "active"
 
 
 # --------------------------------------------------------------------------
-# La légalité ne gate que le passage à actif
+# La légalité ne gate aucune écriture
 # --------------------------------------------------------------------------
 
 
@@ -236,12 +234,12 @@ def test_building_an_illegal_deck_is_never_blocked_through_the_queue(api, db, wo
     assert legality["is_legal"] is False
 
 
-def test_an_active_deck_that_turns_illegal_stays_editable_through_the_queue(
+def test_a_complete_deck_that_turns_illegal_stays_editable_through_the_queue(
     api, db, frozen_today
 ):
-    """Déjà actif, le deck n'est plus re-jugé : c'est à l'UI de l'afficher."""
+    """Le deck reste modifiable ; son statut suit la liste (Lot 17, P11)."""
     deck = build(api, db, crypt(quantity=12), library(quantity=60))
-    assert activate(api, deck.id)["outcome"] == "applied"
+    assert status_of(api, deck.id) == "active"
     line = api.get(f"/decks/{deck.id}").json()["cards"][0]
     card_id, card_set_id = line["card_id"], line["card_set_id"]
 
@@ -262,7 +260,7 @@ def test_an_active_deck_that_turns_illegal_stays_editable_through_the_queue(
     )
 
     assert [r["outcome"] for r in result["results"]] == ["applied", "applied"]
-    assert status_of(api, deck.id) == "active"
+    assert status_of(api, deck.id) == "draft"
     assert api.get(f"/decks/{deck.id}/legalite").json()["is_legal"] is False
 
 
@@ -312,7 +310,9 @@ def test_proxies_count_in_the_deck_sizes_through_the_queue(api, db, frozen_today
     assert [r["outcome"] for r in body["results"]] == ["applied"] * 4
     assert activate(api, deck.id)["outcome"] == "applied"
     legality = api.get(f"/decks/{deck.id}/legalite").json()
-    assert legality["crypt_count"] == 12
+    assert (legality["crypt_count"], legality["is_legal"]) == (12, True)
+    # Légal, mais six proxies : en préparation.
+    assert status_of(api, deck.id) == "draft"
 
 
 # --------------------------------------------------------------------------

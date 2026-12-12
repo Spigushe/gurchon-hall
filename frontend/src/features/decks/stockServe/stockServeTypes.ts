@@ -70,7 +70,7 @@ export interface StockServeInput {
   needs: readonly StockNeed[];
   snapshot: StockSnapshot;
   choices: StockChoices;
-  /** Proxies que le deck garde hors des cartes servies, une fois écrit (lignes non touchées). */
+  /** Proxies que le deck garde hors des cartes servies (lignes non touchées). Le plan ne s'en sert plus depuis la révision de P12 : le serveur retire l'autorisation. */
   otherProxies: number;
 }
 
@@ -95,8 +95,6 @@ export interface StockServeSummary {
   moved: Array<{ inventoryName: string; count: number }>;
   /** Proxies servables qui restent en proxy. */
   remaining: number;
-  /** Le deck ne joue plus aucun proxy : l'autorisation est retirée. */
-  dropsProxyAllowed: boolean;
 }
 
 export interface StockServePlan extends DeckStockServe {
@@ -105,7 +103,6 @@ export interface StockServePlan extends DeckStockServe {
   dropped: DeckCardKey[];
   transfers: StockTransferLine[];
   takes: DeckCardInput[];
-  dropProxyAllowed: boolean;
   cards: ServedCard[];
   summary: StockServeSummary;
 }

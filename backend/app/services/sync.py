@@ -19,7 +19,9 @@ Déroulé d'un lot, dans `apply_batch` :
      (la clé appartient déjà à l'autre requête) ;
    * clé neuve : le service est appelé. Une erreur métier (404 / 409 / 422 du
      service en ligne) annule ce qu'il avait écrit et se journalise en refus ;
-4. tout, effets et journal, est validé d'un seul `COMMIT` à la fin. Un refus ne
+4. une fois par deck touché par une ligne, le retrait de `proxy_allowed` est décidé
+   sur le résultat du lot (Lot 17, P12, `decks.settle_proxy_watch`) ;
+5. tout, effets et journal, est validé d'un seul `COMMIT` à la fin. Un refus ne
    bascule donc jamais le lot, et une opération n'est jamais appliquée sans être
    journalisée (sinon son rejeu, un versement de produit par exemple, la
    réappliquerait).
@@ -618,6 +620,10 @@ def apply_batch(engine: Engine, request: SyncRequest, user_id: int) -> SyncResul
     keys = [str(operation.operation_id) for operation in request.operations]
 
     with serialized_writes(engine) as db:
+        # P12 : le retrait de `proxy_allowed` se décide une fois par deck, sur le
+        # résultat du lot (une file remplace un proxy par un autre en deux
+        # opérations : le deck n'est complet qu'entre les deux).
+        decks.begin_proxy_watch(db)
         journal = {
             entry.operation_id: entry
             for entry in db.scalars(
@@ -633,6 +639,7 @@ def apply_batch(engine: Engine, request: SyncRequest, user_id: int) -> SyncResul
                 request.operations, keys, hashes, strict=True
             )
         ]
+        decks.settle_proxy_watch(db)
 
     def count(outcome: SyncOutcome) -> int:
         return sum(1 for result in results if result.outcome is outcome)

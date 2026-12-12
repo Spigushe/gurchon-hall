@@ -103,7 +103,6 @@ export function planDeckImport(source: DeckImportSource, choices: DeckImportChoi
       name: importedDeckName(source.header, choices.name),
       notes: importNotes(source.header, vdbDeckId !== null, choices.importedOn),
       archetype: choices.archetype ?? null,
-      status: "draft",
       proxyAllowed: true,
       ...(vdbDeckId !== null ? { vdbDeckId } : {}),
     },

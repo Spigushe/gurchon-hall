@@ -69,7 +69,7 @@ test("ajout hors ligne à un deck, puis aux deux : rechargé hors ligne, rejoué
   await expect(sheet).toHaveCount(0);
   await expect(page.getByTestId("search-row-confirmed")).toContainText("+2 à l'instant");
   await expect(page.getByTestId("search-add-feedback")).toContainText("+2 au deck Ventrue de table");
-  await expectPending(page, 1);
+  await expectPending(page, 2); // l'autorisation de proxy (P12), puis la ligne
 
   // 2. Aux deux : un exemplaire acheté remplace un des deux proxies.
   sheet = await openAddSheet(page, SEARCH_CARDS.aaradhya);
@@ -77,12 +77,12 @@ test("ajout hors ligne à un deck, puis aux deux : rechargé hors ligne, rejoué
   await expect(sheet.getByTestId("search-add-effect")).toContainText("1 exemplaire remplace 1 proxy");
   await sheet.getByTestId("search-add-submit").click();
   await expect(sheet).toHaveCount(0);
-  await expectPending(page, 2);
-  expect((await readOutbox(page)).map((entry) => entry.type)).toEqual(["deck_card.upsert", "deck_card.upsert"]);
+  await expectPending(page, 3);
+  expect((await readOutbox(page)).map((entry) => entry.type)).toEqual(["deck.update", "deck_card.upsert", "deck_card.upsert"]);
 
   // Rechargé hors ligne : la file et la projection survivent.
   await page.reload();
-  await expectPending(page, 2);
+  await expectPending(page, 3);
   await page.getByTestId("nav-search").click();
   await page.getByTestId("search-input").fill("aaradhya");
   await expect(searchRows(page).first().getByTestId("search-row-owned")).toHaveText("1 en collection");
@@ -90,7 +90,7 @@ test("ajout hors ligne à un deck, puis aux deux : rechargé hors ligne, rejoué
 
   await context.setOffline(false);
   await expectSynced(page);
-  expect(syncCalls.flatMap((call) => call.operations.map((operation) => operation.type))).toEqual(["deck_card.upsert", "deck_card.upsert"]);
+  expect(syncCalls.flatMap((call) => call.operations.map((operation) => operation.type))).toEqual(["deck.update", "deck_card.upsert", "deck_card.upsert"]);
 
   const served = await api.get<DeckRead>(`/decks/${deck.id}`);
   expect(served.cards).toEqual([

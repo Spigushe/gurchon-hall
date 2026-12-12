@@ -310,6 +310,21 @@ ARCHETYPE_DESCRIPTION = (
 )
 
 
+STATUS_READ_DESCRIPTION = (
+    "Calculé par le serveur à chaque lecture (Lot 17, P11) : `active` (complet) "
+    "si le deck est légal au jour UTC (cf. `/decks/{id}/legalite`) et qu'aucune "
+    "ligne ne porte de proxy, `draft` (en préparation) sinon. Un deck archivé ou "
+    "supprimé suit la même règle, sur sa liste vivante ou figée."
+)
+
+STATUS_WRITE_DESCRIPTION = (
+    "Déprécié depuis la v2.3 (Lot 17, P11) : accepté et sans effet, le statut "
+    "étant calculé par le serveur. Gardé pour que les opérations écrites avant "
+    "la v2.3 et encore en file se rejouent sans refus ni changement d'empreinte. "
+    "Ne plus l'envoyer."
+)
+
+
 class DeckRead(ReadModel):
     """Un deck, sans sa composition."""
 
@@ -322,7 +337,7 @@ class DeckRead(ReadModel):
         )
     )
     created_on: date | None = None
-    status: DeckStatus
+    status: DeckStatus = Field(description=STATUS_READ_DESCRIPTION)
     archetype: DeckArchetype | None = Field(
         default=None, description=ARCHETYPE_DESCRIPTION
     )
@@ -385,7 +400,11 @@ class DeckCreate(WriteModel):
 
     name: RequiredText = Field(max_length=120)
     created_on: date | None = None
-    status: DeckStatus = DeckStatus.DRAFT
+    status: DeckStatus = Field(
+        default=DeckStatus.DRAFT,
+        deprecated=True,
+        description=STATUS_WRITE_DESCRIPTION,
+    )
     archetype: DeckArchetype | None = Field(
         default=None, description=ARCHETYPE_DESCRIPTION
     )
@@ -413,17 +432,19 @@ class DeckCreate(WriteModel):
 class DeckUpdate(WriteModel):
     """Modification partielle d'un deck.
 
-    `name`, `status`, `proxy_allowed` et `archived` sont facultatifs mais non
-    nullables ;
+    `name`, `proxy_allowed` et `archived` sont facultatifs mais non nullables ;
     `created_on`, `archetype` et `notes` acceptent `null` pour effacer la
-    valeur. Le discriminant ne se modifie pas : renommer un deck ne change pas
-    son identité (le serveur n'en retire un autre que si le nouveau couple est
-    déjà pris).
+    valeur. `status` est déprécié depuis la v2.3 : accepté, sans effet, le
+    statut étant calculé par le serveur (Lot 17, P11). Le discriminant ne se
+    modifie pas : renommer un deck ne change pas son identité (le serveur n'en
+    retire un autre que si le nouveau couple est déjà pris).
     """
 
     name: RequiredText = Field(default=UNSET, max_length=120)
     created_on: date | None = None
-    status: DeckStatus = UNSET
+    status: DeckStatus = Field(
+        default=UNSET, deprecated=True, description=STATUS_WRITE_DESCRIPTION
+    )
     archetype: DeckArchetype | None = Field(
         default=None, description=ARCHETYPE_DESCRIPTION
     )

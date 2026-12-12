@@ -1,7 +1,9 @@
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { ClockCountdownIcon } from "@phosphor-icons/react";
+import "./deckTablesAdvanced.css";
 import { GlyphIcon } from "../../components/glyphs/Glyph";
 import {
+  ADVANCED_GLYPH,
   clanGlyph,
   costGlyph,
   costLabel,
@@ -140,6 +142,11 @@ function NameCell({ row, renderName }: { row: DeckTableRow; renderName?: DeckTab
   return (
     <span className="deck-table__cell deck-table__name" role="cell">
       {renderName ? renderName(row) : <span className="deck-table__name-text">{row.name}</span>}
+      {row.facts?.card.advanced && (
+        <span className="deck-table__advanced" data-testid="deck-card-advanced">
+          <GlyphIcon glyph={ADVANCED_GLYPH} label="Advanced" />
+        </span>
+      )}
       {row.pending && (
         <ClockCountdownIcon
           size={14}

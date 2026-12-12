@@ -93,6 +93,15 @@ describe("routes clientes", () => {
     expect(parseHash("#/collection?filtre=actifs")).toEqual({ name: "stock" });
   });
 
+  it("Lot 17 : checklist et intention « prendre au stock » d'un deck", () => {
+    expect(parseHash("#/manques")).toEqual({ name: "not-found" });
+    expect(hrefFor({ name: "deckChecklist", key: "id:4" })).toBe("#/decks/id:4/checklist");
+    expect(parseHash("#/decks/id:4/checklist")).toEqual({ name: "deckChecklist", key: "id:4" });
+    expect(parseHash("#/decks/ref:ab-12/checklist")).toEqual({ name: "deckChecklist", key: "ref:ab-12" });
+    expect(parseHash("#/decks/oups/checklist")).toEqual({ name: "not-found" });
+    expect(parseHash("#/decks/id:4?action=prendre")).toEqual({ name: "deck", key: "id:4" });
+  });
+
   it("refuse une clé de partie mal formée, et nomme les parties et tournois en français", () => {
     expect(hrefFor({ name: "games" })).toBe("#/parties");
     expect(hrefFor({ name: "tournaments" })).toBe("#/tournois");

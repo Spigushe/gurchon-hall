@@ -179,7 +179,7 @@ describe("Atelier : symétrie mobile / bureau (Lot 5c, étape 5)", () => {
     await withComposedDeck();
     const row = await screen.findByTestId("home-deck-row");
     expect(within(row).getByTestId("home-deck-row-discriminator")).toHaveTextContent("numéro à l'attribution");
-    expect(within(row).getByTestId("home-deck-row-status")).toHaveTextContent("brouillon");
+    expect(within(row).getByTestId("home-deck-row-status")).toHaveTextContent("en préparation");
     expect(within(row).getByTestId("home-deck-row-status")).toHaveAttribute("data-status", "draft");
   });
 
@@ -187,12 +187,13 @@ describe("Atelier : symétrie mobile / bureau (Lot 5c, étape 5)", () => {
     setViewportWidth(390);
     await withComposedDeck();
     expect(await screen.findByText("Joués")).toHaveClass("kicker");
-    await waitFor(() => expect(screen.getByTestId("home-drafts")).toHaveTextContent("1brouillon"));
+    await waitFor(() => expect(screen.getByTestId("home-drafts")).toHaveTextContent("1en préparation"));
     expect(screen.getByTestId("home-decks")).toHaveAttribute("href", "#/decks?filtre=actifs");
+    expect(screen.getByTestId("home-decks")).toHaveTextContent("decks complets");
     expect(screen.getByTestId("home-drafts")).toHaveAttribute("href", "#/decks?filtre=brouillons");
 
     fireEvent.click(screen.getByTestId("home-drafts"));
-    expect(await screen.findByLabelText("Brouillons")).toBeChecked();
+    expect(await screen.findByLabelText("En préparation")).toBeChecked();
   });
 
   it("raccourci « Ajouter une carte » : ouvre la feuille de saisie, une seule fois", async () => {
