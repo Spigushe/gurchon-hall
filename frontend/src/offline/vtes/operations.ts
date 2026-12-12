@@ -236,7 +236,6 @@ export function inventoryDelete(
 export interface DeckInput {
   name: string;
   createdOn?: string | null;
-  status?: Schemas["DeckStatus"];
   /** Un des six archétypes (Lot 8, P5) : le serveur refuse tout autre texte, et le lot entier avec (422). */
   archetype?: DeckArchetype | null;
   notes?: string | null;
@@ -266,7 +265,6 @@ export function deckCreate(
     data: defined({
       name: input.name,
       created_on: input.createdOn,
-      status: input.status,
       archetype: input.archetype,
       notes: input.notes,
       proxy_allowed: input.proxyAllowed,
@@ -278,7 +276,6 @@ export function deckCreate(
 export interface DeckPatch {
   name?: string;
   createdOn?: string | null;
-  status?: Schemas["DeckStatus"];
   archetype?: DeckArchetype | null;
   notes?: string | null;
   /** Autorise (`true`) ou interdit (`false`) les proxies dans ce deck (Lot 4). */
@@ -300,7 +297,6 @@ export function deckUpdate(
     data: defined({
       name: patch.name,
       created_on: patch.createdOn,
-      status: patch.status,
       archetype: patch.archetype,
       notes: patch.notes,
       proxy_allowed: patch.proxyAllowed,

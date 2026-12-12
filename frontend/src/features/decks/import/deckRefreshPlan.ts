@@ -3,7 +3,6 @@ import type {
   DeckCardKey,
   DeckPatch,
   DeckRefreshInput,
-  LocalDeck,
   LocalDeckCard,
 } from "../../../offline/vtes";
 import { cardLabel, plural } from "../../../labels";
@@ -28,9 +27,9 @@ import type { MatchedCard } from "./matchDecklist";
  * - **retirée** chez VDB : ses lignes sont retirées ;
  * - **inchangée** : rien, quelle que soit la répartition.
  *
- * Nom, notes et archétype ne bougent pas. Le deck repasse en brouillon s'il y a
- * quelque chose à écrire. Le plan se recalcule à « Appliquer », sur la liste du
- * deck à cet instant.
+ * Nom, notes et archétype ne bougent pas. Le statut n'est plus l'affaire du client
+ * (Lot 17, P11) : le serveur le calcule à la lecture. Le plan se recalcule à
+ * « Appliquer », sur la liste du deck à cet instant.
  *
  * Lot Import VDB (P5) : ce qui entre (ajoutée, augmentée, refaite) peut être
  * servi par la collection. Le plan rend ces cartes en `needs`, que le
@@ -59,8 +58,6 @@ export interface DeckRefreshPlan extends DeckRefreshInput {
   changes: CardChange[];
   /** Cartes que les deux listes ont en même quantité. */
   unchanged: number;
-  /** Le deck repasse en brouillon. */
-  toDraft: boolean;
   /** Le deck n'autorisait plus les proxies et les autorise de nouveau (des lignes écrites en portent). */
   allowsProxies: boolean;
   /** Rien à mettre à jour : les listes sont identiques. */
@@ -72,8 +69,6 @@ export interface DeckRefreshPlan extends DeckRefreshInput {
 }
 
 export interface DeckRefreshChoices {
-  /** Statut actuel du deck. */
-  status: LocalDeck["status"];
   /**
    * Autorisation de proxy actuelle du deck. Un deck importé l'a, mais elle a pu
    * être retirée depuis (tous les proxies convertis) : si la mise à jour écrit
@@ -295,12 +290,8 @@ export function planDeckRefresh(
     (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0),
   );
   const empty = changes.length === 0;
-  const toDraft = !empty && choices.status !== "draft";
   const allowsProxies = !choices.proxyAllowed && saved.some((line) => (line.proxyQuantity ?? 0) > 0);
-  const deck: DeckPatch = {
-    ...(toDraft ? { status: "draft" as const } : {}),
-    ...(allowsProxies ? { proxyAllowed: true } : {}),
-  };
+  const deck: DeckPatch = allowsProxies ? { proxyAllowed: true } : {};
   const otherProxies = otherProxiesOf(deckLines, removed, saved, needs);
-  return { deck, removed, saved, changes, unchanged, toDraft, allowsProxies, empty, needs, otherProxies };
+  return { deck, removed, saved, changes, unchanged, allowsProxies, empty, needs, otherProxies };
 }

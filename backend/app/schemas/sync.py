@@ -59,7 +59,7 @@ touche) :
 3. **Un invariant refuse, et lui seul.** Une opération n'est rejetée que si le
    serveur l'aurait refusée en ligne : ressource introuvable (`not_found`),
    règle métier contredite (`conflict` — exemplaires insuffisants, proxy
-   non autorisé par le deck, deck archivé ou supprimé, activation d'un deck illégal), ou
+   non autorisé par le deck, deck archivé ou supprimé), ou
    charge utile invalide après fusion (`invalid`). Les règles restent celles
    des services : `/sync` ne les assouplit ni ne les durcit.
 4. **Un refus n'arrête rien.** Le lot continue, et le client garde la main :
@@ -263,9 +263,11 @@ class DeckUpdateOperation(SyncOperationBase):
     """Modifie un deck — y compris pour l'archiver ou le désarchiver.
 
     `data` suit la sémantique de `PATCH /decks/{id}` : seuls les champs fournis
-    sont appliqués, et `archived` range ou sort de l'archive. Passer le deck à
-    `active` exige qu'il soit légal, comme en ligne ; passer `proxy_allowed` à
-    `false` est refusé (`conflict`) tant qu'une ligne du deck joue un proxy.
+    sont appliqués, et `archived` range ou sort de l'archive. Passer
+    `proxy_allowed` à `false` est refusé (`conflict`) tant qu'une ligne du deck
+    joue un proxy. `status` est accepté et sans effet depuis la v2.3 (Lot 17,
+    P11) : le statut se calcule à la lecture, et une opération qui ne porte que
+    lui est appliquée sans rien écrire, même sur un deck archivé.
     """
 
     type: Literal["deck.update"]

@@ -634,13 +634,40 @@ deck, le stock transféré et `availableStock` se lisent à jour pendant l'atten
 
 Les trois reçoivent des écritures déjà calculées (les plans d'import et de mise à jour
 vivent dans `features/decks/import/`, en fonctions pures) : la couche offline ne
-décide ni des proxies ni des quantités, elle garantit seulement que le lot est rangé
-d'un bloc.
+décide ni des proxies ni des quantités, elle garantit que le lot est rangé d'un bloc
+et, depuis le Lot 17 (P12), qu'il se termine par le retrait de l'autorisation de proxy
+quand il laisse le deck sans proxy (voir plus bas).
 
 Le miroir des decks porte `vdbDeckId` depuis ce lot (`DeckRow.vdbDeckId`, rempli par
 `refreshDecks`). Le champ n'est pas indexé, donc **sans version Dexie** : une ligne lue
 avant le lot ne l'a pas et se lit « non lié » (`LocalDeck.vdbDeckId === null`) jusqu'au
 rafraîchissement suivant.
+
+### Lot 17 : statut calculé par le serveur, autorisation de proxy retirée d'office
+
+**Statut (P11).** Le statut d'un deck (« Complet » ou « En préparation ») est calculé par le
+serveur à la lecture : légal et sans proxy, il est complet. L'appareil ne le pose jamais et
+ne le déduit pas (la légalité n'a pas de jumelle côté client). La projection ignore le
+`status` d'une opération `deck.create` ou `deck.update` : une file de la v2.2 qui en porte
+se rejoue sans perte ni refus, et le statut affiché reste **le dernier statut connu du
+serveur** jusqu'au prochain rafraîchissement (un deck créé hors ligne s'affiche en
+préparation). Limite connue : juste après une écriture locale qui rend un deck complet,
+l'appareil ne le dit pas complet avant la synchronisation.
+
+**Retrait automatique de l'autorisation de proxy (P12).** Quand une écriture fait
+disparaître le dernier proxy d'un deck qui en jouait (projection d'avant, file comprise), ou
+écrit des proxies puis les reprend tous (import, mise à jour en deux temps), et que le deck
+l'autorise encore, la transaction se
+termine par un `deck.update { proxy_allowed: false }` (étape 6 de `orderDeckWrites`) :
+`saveDeckCard` (donc les steppers et `convertProxies`), `removeDeckCard`, `importDeck`,
+`refreshDeck` et `serveDeckFromStock`. Le calcul est `needsProxyDrop` (`deckWrites.ts`) : il
+rejoue retraits, lignes écrites et prises sur les lignes de la projection, file comprise ;
+le `dropProxyAllowed` demandé par l'appelant reste servi, sans doublon. Rien n'est ajouté
+pour un deck qui n'autorise pas les proxies, ni pour un deck neuf qui les autorise sans en
+avoir jamais joué (il garde son autorisation quand on y ajoute des cartes réelles), ni quand un patch du même lot les retire déjà,
+ni pour `updateDeck` (case « Proxies autorisés » cochée à la main). Une prise refusée au
+rejeu laisse un proxy : le serveur refuse alors le retrait (`conflict`), qui apparaît dans
+Synchronisation comme « interdiction des proxies » ; le deck garde son autorisation.
 
 ## Entre le verdict et le rafraîchissement
 

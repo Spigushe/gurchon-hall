@@ -459,10 +459,14 @@ describe("feuille d'ajout (D2), mobile", () => {
     expect(within(sheet).getByTestId("search-add-effect")).toHaveTextContent("Collection : 3 → 4 · deck : 2 → 2, aucun proxy");
     fireEvent.click(within(sheet).getByTestId("search-add-submit"));
     await waitFor(() => expect(screen.queryByTestId("search-add-sheet")).not.toBeInTheDocument());
-    expect(await lastOperation(app)).toMatchObject({
+    // Lot 17 (P12) : l'achat fait disparaître le dernier proxy d'un deck qui en jouait,
+    // le retrait de l'autorisation de proxy part en dernier.
+    const ops = (await app.runtime.outbox.list()).map((entry) => entry.operation);
+    expect(ops.at(-2)).toMatchObject({
       type: "deck_card.upsert",
       data: { card_id: 1, quantity: 2, proxy_quantity: 0, acquired_quantity: 1 },
     });
+    expect(ops.at(-1)).toMatchObject({ type: "deck.update", data: { proxy_allowed: false } });
   });
 
   it("deck sans proxies : le refus local s'affiche et bloque l'envoi", async () => {

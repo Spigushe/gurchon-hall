@@ -28,7 +28,6 @@ const plan = (overrides: Partial<DeckRefreshPlan>): DeckRefreshPlan => ({
   saved: [],
   changes: [change({})],
   unchanged: 3,
-  toDraft: false,
   allowsProxies: false,
   empty: false,
   needs: [],
@@ -92,17 +91,17 @@ describe("refreshEffectText", () => {
     );
   });
 
-  it("changements seuls, deck déjà brouillon", () => {
+  it("changements seuls : la règle du statut est rappelée", () => {
     expect(refreshEffectText(plan({ unchanged: 1 }))).toBe(
-      "1 carte change, 1 inchangée. Nom, notes, archétype et versions jouées ne changent pas.",
+      "1 carte change, 1 inchangée. Le deck sera complet si sa liste est légale et sans proxy. Nom, notes, archétype et versions jouées ne changent pas.",
     );
   });
 
-  it("passage en brouillon et proxies de nouveau autorisés", () => {
+  it("proxies de nouveau autorisés", () => {
     expect(
-      refreshEffectText(plan({ changes: [change({}), change({ cardId: 2 })], toDraft: true, allowsProxies: true })),
+      refreshEffectText(plan({ changes: [change({}), change({ cardId: 2 })], allowsProxies: true })),
     ).toBe(
-      "2 cartes changent, 3 inchangées. Le deck repasse en brouillon. Il autorisera de nouveau les proxies, que la mise à jour ajoute. Nom, notes, archétype et versions jouées ne changent pas.",
+      "2 cartes changent, 3 inchangées. Il autorisera de nouveau les proxies, que la mise à jour ajoute. Le deck sera complet si sa liste est légale et sans proxy. Nom, notes, archétype et versions jouées ne changent pas.",
     );
   });
 });

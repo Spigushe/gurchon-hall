@@ -130,7 +130,7 @@ test("recherche de decks : le filtre local et GET /decks?q= rendent les mêmes d
       .map((deck) => deck.name)
       .sort();
     await filter.fill(query);
-    // `deck-link` porte aussi la méta (« #0001 · brouillon ») : ne comparer que le nom.
+    // `deck-link` porte aussi la méta (« #0001 · en préparation ») : ne comparer que le nom.
     const seen = async () =>
       (await page.getByTestId("deck-link").locator(".row__name").allTextContents()).sort();
     try {

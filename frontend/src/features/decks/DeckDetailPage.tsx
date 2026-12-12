@@ -25,6 +25,7 @@ import { DeckComposition } from "./DeckComposition";
 import { SearchForDeckLink } from "./SearchForDeckLink";
 import { DeckResults } from "./DeckResults";
 import { DeckLegalityBadge } from "./DeckLegalityBadge";
+import { showsProxyAllowed } from "./showsProxyAllowed";
 import { LiveDeckExport } from "./export/DeckExport";
 import { vdbDeckUrl } from "./import/vdbLinks";
 import { hasProxies } from "./stockServe/stockServeNeeds";
@@ -188,19 +189,6 @@ function DeckActions({
         >
           Modifier
         </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={archived || action.pending}
-          data-testid="deck-status-toggle"
-          onClick={() =>
-            void action.run(() =>
-              actions.updateDeck(deck.key, { status: deck.status === "draft" ? "active" : "draft" }),
-            )
-          }
-        >
-          {deck.status === "draft" ? "Passer en actif" : "Repasser en brouillon"}
-        </button>
         {archived ? (
           <button
             type="button"
@@ -241,12 +229,16 @@ function DeckActions({
             Prendre au stock
           </button>
         )}
+        {/* Lot 17 : la checklist se lit aussi pour un deck archivé. */}
+        {/* P12 : masqué sur un deck complet, déjà assemblé ; la route reste ouverte. */}
+        {deck.status !== "active" && (
+          <Link to={{ name: "deckChecklist", key: deck.key }} className="btn btn-secondary" data-testid="deck-checklist-link">
+            Checklist d'assemblage
+          </Link>
+        )}
       </div>
       {deck.vdbDeckId && <VdbRefreshHint deck={deck} />}
       <ShareOfflineHint deck={deck} testId="deck-share-offline" />
-      {!archived && deck.status === "draft" && (
-        <p className="hint">Seul un deck légal peut être activé.</p>
-      )}
     </div>
   );
 }
@@ -263,7 +255,7 @@ function DeckActions({
  *
  * Bureau (≥ 1024px, Lot 5bis étape 11, `docs/lots/05bis-design-bureau/handoff/DESKTOP.md`
  * « d01 ») : même page, même logique, deux différences de présentation
- * seulement — l'en-tête devient un fil (« ← Decks · Deck actif · #0001 »), et
+ * seulement — l'en-tête devient un fil (« ← Decks · Deck complet · #0001 »), et
  * la composition rejoint le picker d'`AddDeckCardForm` (repliable depuis le
  * lot Affichage des decks) au lieu de la pilule flottante + feuille pleine du
  * mobile. La légalité est la même pastille aux deux largeurs
@@ -530,7 +522,7 @@ function deckMeta(deck: LocalDeck, archived: boolean, withDiscriminator: boolean
   }
   if (archived) parts.push("archivé");
   if (deck.archetype) parts.push(DECK_ARCHETYPE_LABELS[deck.archetype]);
-  if (deck.proxyAllowed) {
+  if (showsProxyAllowed(deck)) {
     parts.push(
       <span key="proxy" data-testid="deck-proxy-allowed">
         proxies autorisés

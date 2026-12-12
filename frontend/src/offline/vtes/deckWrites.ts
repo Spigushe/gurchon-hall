@@ -37,7 +37,12 @@ type DeckTarget = DeckSelector | DeckKey;
  * 4. les `stock.transfer` vers « Non rangé » ;
  * 5. les prises : un second `deck_card.upsert` sur la même clé qu'à l'étape 3,
  *    `proxyQuantity` baissé ;
- * 6. un `deck.update` qui retire `proxyAllowed`, s'il est demandé.
+ * 6. un `deck.update` qui retire `proxyAllowed`, s'il est demandé ; depuis le
+ *    Lot 17 (P12), le runtime le demande de lui-même (`needsProxyDrop`) dès que la
+ *    transaction laisse le deck sans aucun proxy et qu'il l'autorise encore ;
+ *
+ * Depuis le Lot 17 (P11), aucune étape ne pose de statut : le serveur le calcule à
+ * la lecture (complet si légal et sans proxy, sinon en préparation).
  *
  * Un refus à l'étape 4 ou 5 laisse donc la ligne en proxy, jamais un deck amputé.
  */
@@ -79,12 +84,67 @@ function headItems(
   return hasFields(patch) ? [item(deckUpdate(clock, target, patch))] : [];
 }
 
+/** Ce que le retrait automatique lit d'une ligne : sa clé et ses proxies. */
+export interface ProxyLine extends DeckCardKey {
+  proxyQuantity: number;
+}
+
+const lineKey = (line: DeckCardKey) => `${line.cardId}|${line.languageCode}|${line.cardSetId}`;
+
+/**
+ * Lot 17 (P12) : le deck n'a plus aucun proxy une fois la transaction appliquée, les
+ * lignes de `current` (la projection d'avant, file comprise) passées à travers les
+ * étapes 2, 3 et 5 dans l'ordre. Les langues de `parts` sont celles du miroir
+ * (déjà résolues).
+ */
+export function leavesNoProxy(
+  current: readonly ProxyLine[],
+  parts: Pick<DeckWriteParts, "removed" | "saved" | "dropped" | "takes">,
+): boolean {
+  const lines = new Map(current.map((line) => [lineKey(line), line.proxyQuantity]));
+  for (const line of parts.removed ?? []) lines.delete(lineKey(line));
+  for (const line of parts.saved ?? []) lines.set(lineKey(line), line.proxyQuantity ?? 0);
+  for (const line of parts.dropped ?? []) lines.delete(lineKey(line));
+  for (const line of parts.takes ?? []) lines.set(lineKey(line), line.proxyQuantity ?? 0);
+  return [...lines.values()].every((proxies) => proxies <= 0);
+}
+
+/** Une ligne au moins porte un proxy (projection d'avant, file comprise). */
+export const playsProxy = (current: readonly ProxyLine[]) => current.some((line) => line.proxyQuantity > 0);
+
+/**
+ * Lot 17 (P12) : faut-il ranger en dernier le retrait de l'autorisation de proxy
+ * (étape 6) ? Oui quand la transaction fait disparaître le dernier proxy d'un deck
+ * qui en jouait (ou écrit des proxies puis les reprend tous, import et mise à jour
+ * en deux temps) et que le deck l'autorise encore à ce moment-là : par le miroir (`allowed`), par un patch
+ * ou une création qui la pose, ou par l'écriture d'un proxy (l'autorisation part
+ * alors en tête). Jamais si le patch la retire déjà, ni si le deck ne l'autorise pas.
+ * Le `dropProxyAllowed` demandé par l'appelant (prise au stock, import) reste servi.
+ */
+export function needsProxyDrop(
+  current: readonly ProxyLine[],
+  allowed: boolean,
+  parts: DeckWriteParts,
+): boolean {
+  if (parts.dropProxyAllowed) return true;
+  if (!leavesNoProxy(current, parts)) return false;
+  // Seulement au dernier proxy : un deck qui n'en a jamais joué garde son autorisation.
+  if (!playsProxy(current) && !writesProxy(parts)) return false;
+  const afterHead = parts.create ? (parts.create.deck.proxyAllowed ?? false) : (parts.patch?.proxyAllowed ?? allowed);
+  return afterHead || writesProxy(parts);
+}
+
+/** L'étape 6 pour une écriture hors `orderDeckWrites` (ligne seule, retrait de ligne). */
+export const proxyDropItem = (clock: OperationClock, target: DeckTarget): EnqueueItem<VtesOperation> =>
+  item(deckUpdate(clock, target, { proxyAllowed: false }));
+
 const tailItems = (
   clock: OperationClock,
   target: DeckTarget,
   parts: DeckWriteParts,
-): EnqueueItem<VtesOperation>[] =>
-  parts.dropProxyAllowed ? [item(deckUpdate(clock, target, { proxyAllowed: false }))] : [];
+): EnqueueItem<VtesOperation>[] => [
+  ...(parts.dropProxyAllowed ? [proxyDropItem(clock, target)] : []),
+];
 
 /** Une ligne de deck telle que le miroir la connaît, avant l'écriture. */
 export interface DeckLineState {

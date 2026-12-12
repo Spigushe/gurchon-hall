@@ -680,7 +680,7 @@ def test_create_defaults_match_the_model_defaults(db):
         user_id=user_id,
         discriminator="0001",
         inventory_id=unsorted_inventory_id(db, user_id),
-        **DeckCreate(name="D").model_dump(),
+        **DeckCreate(name="D").model_dump(exclude={"status"}),
     )
     db.add(deck)
     tournament = Tournament(
@@ -691,7 +691,8 @@ def test_create_defaults_match_the_model_defaults(db):
     )
     db.add(tournament)
     db.flush()
-    assert deck.status is DeckCreate(name="D").status
+    # `status` est calculé (Lot 17, P11) : la colonne héritée garde son défaut.
+    assert deck.legacy_status is DeckStatus.DRAFT
     assert (
         tournament.deck_policy
         is TournamentCreate(name="T", start_date=date(2026, 1, 1)).deck_policy
@@ -1105,9 +1106,10 @@ SCHEMA_TO_MODEL = [
     # Lot 14 : `inventory` désigne le rangement, que le service résout.
     (CardCopyCreate, CardCopy, {"inventory"}),
     (CardCopyUpdate, CardCopy, set()),
-    (DeckCreate, Deck, set()),
+    # `status` est calculé à la lecture (Lot 17, P11) : accepté, sans colonne.
+    (DeckCreate, Deck, {"status"}),
     # `archived` n'est pas une colonne : le service le traduit en `archived_at`.
-    (DeckUpdate, Deck, {"archived"}),
+    (DeckUpdate, Deck, {"archived", "status"}),
     # `acquired_quantity` n'est pas une colonne de la ligne : c'est un effet de
     # bord sur l'entrée de collection (Lot 4b).
     (DeckCardCreate, DeckCard, {"acquired_quantity"}),

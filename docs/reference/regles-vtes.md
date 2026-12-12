@@ -1,7 +1,7 @@
 # Règles VtES du produit
 
-> Statut : référence, état en v2.0.0 (le Lot 14 ne change aucune règle), à tenir à jour quand une règle change
-> Lot : règles VEKN relues au Lot 7, conventions décidées du Lot 2 à la v1.2.2
+> Statut : référence, état en v2.2.0, plus les conventions du Lot 17 (v2.3) posées le 2026-12-10 (A1, puis A1 bis pour le statut automatique) ; à tenir à jour quand une règle change
+> Lot : règles VEKN relues au Lot 7, conventions décidées du Lot 2 au Lot 17
 > Voir aussi : [modele-donnees.md](modele-donnees.md), CLAUDE.md §5, `backend/app/services/vtes_rules.py`
 
 Ce fichier dit ce que l'outil applique aujourd'hui. Il sépare deux sources :
@@ -48,6 +48,10 @@ paramètre :
 Une carte sans date est tenue pour jouable. Les proxies comptent dans les
 effectifs. La légalité d'une version jouée (partie 2) se lit par les mêmes cinq
 règles, à la date du tournoi.
+
+La légalité d'un deck n'a pas de jumelle TypeScript : le client lit le verdict
+du serveur (`GET /decks/{id}/legalite`), et le statut qui s'en déduit
+(partie 2, « Statut d'un deck », décision du 2026-12-10).
 
 ### Partie
 
@@ -150,13 +154,64 @@ foi. Le GW est refusé sous 2 VP ou sans VP (`game_win_issues`).
 - Le nombre de proxies est porté par chaque ligne (`proxy_quantity`) ; une ligne
   consomme `quantity - proxy_quantity` exemplaires réels de la collection.
 - Une ligne entièrement en proxy ne demande rien à la collection. Un deck
-  intégralement joué en proxy est donc légal et activable sans posséder une
-  carte : conséquence assumée.
+  intégralement joué en proxy peut donc être légal sans posséder une carte ;
+  depuis le Lot 17, il reste en préparation tant qu'il joue un proxy (section
+  suivante).
 
-### Statut d'un deck (Lot 2)
+### Statut d'un deck (Lot 2, automatique depuis le Lot 17)
 
-La légalité ne bloque jamais la construction : elle ne gate que le passage à
-`active` (409). Un deck actif peut devenir illégal ensuite ; l'UI l'affiche.
+Deux codes, inchangés depuis le Lot 2 : `active` s'affiche « Complet »
+(« Complets » pour l'onglet), `draft` « En préparation » (même mot pour
+l'onglet). Les codes, les `data-testid` et la valeur `filtre=actifs|brouillons`
+de l'adresse ne changent pas.
+
+Depuis le Lot 17 (P11, décidé le 2026-12-10), le statut ne se saisit plus, il se
+déduit du deck :
+
+- **Complet** (`active`) : le deck est légal (les cinq règles de la partie 1, au
+  jour UTC du serveur, proxies comptés dans les effectifs) et aucune de ses
+  lignes ne porte de proxy ;
+- **En préparation** (`draft`) : tout autre deck. Un deck vide est illégal, donc
+  en préparation.
+
+L'autorisation de proxy du deck (`proxy_allowed`) n'entre pas dans la règle :
+seules les lignes comptent. La fonction est `deck_status`
+(`backend/app/services/vtes_rules.py`), sans jumelle TypeScript.
+
+Le serveur calcule le statut à chaque lecture d'un deck (liste, détail, réponse
+d'une écriture, export du compte), jamais à l'écriture. Un bannissement ou une
+entrée en légalité (`banned_on`, `legal_from`) change donc le statut le jour
+dit, sans que rien ne soit écrit. Un deck archivé suit la même règle ; un deck
+supprimé aussi, sur sa liste figée.
+
+La légalité ne bloque aucune écriture : construire, modifier, archiver un deck
+illégal est toujours permis, et rien n'est plus refusé pour illégalité, ni en
+ligne ni par `/sync`. Le champ `status` des écritures de deck est accepté et sans
+effet, pour que les opérations écrites avant la v2.3 se rejouent sans refus
+([sync.md](sync.md), journal v2.3.0). Le bouton qui changeait le statut à la
+main est retiré, et le message de refus « Un deck illégal ne devrait pas être
+monté » avec lui.
+
+« Mettre à jour depuis VDB » ne touche plus au statut : elle rapproche les
+changements de la collection (lot Import VDB), et le statut découle de la liste
+qui en sort. Une prise refusée au rejeu laisse un proxy : le deck est alors en
+préparation, jusqu'à ce que « Prendre au stock » reprenne l'exemplaire.
+
+Hors ligne, l'appareil affiche le dernier statut rendu par le serveur, jusqu'au
+rafraîchissement qui suit la synchronisation ; la marque « en attente » du deck
+signale qu'il peut changer. Limite connue, acceptée le 2026-12-10 : après une
+saisie hors ligne, le statut affiché peut être faux dans les deux sens jusqu'à
+la synchronisation. Pas de jumelle de légalité côté client.
+
+Un deck en préparation réserve ses exemplaires réels comme un deck complet (P10
+du Lot 17) : c'est en préparation qu'on rassemble les cartes, et deux decks ne
+comptent jamais sur le même exemplaire.
+
+Tests : `backend/tests/test_vtes_rules_deck_status.py` (la fonction),
+`backend/tests/test_deck_legality_audit.py` (en ligne, jours de bannissement et
+de légalité), `backend/tests/test_lot17_refresh_status_sync.py` et
+`backend/tests/test_sync_vtes_rules.py` (par la file, formes anciennes
+comprises).
 
 ### Légalité d'une carte seule (lot Chercher, A5)
 
@@ -247,8 +302,9 @@ crypte rend légale, à défaut la version d'origine, comme VDB ; le rapport
 d'import le dit. Jumelle TypeScript de la règle des groupes adjacents
 (`cryptGroupsLegal`).
 
-Le deck importé naît en brouillon, avec l'autorisation de proxy. Jusqu'à la
-v2.0.1, toutes ses lignes étaient en proxy, dans la langue choisie (anglais par
+Le deck importé naît avec l'autorisation de proxy ; son statut suit la règle de
+la section « Statut d'un deck » (en préparation tant qu'il joue un proxy ou que
+sa liste est illégale). Jusqu'à la v2.0.1, toutes ses lignes étaient en proxy, dans la langue choisie (anglais par
 défaut) et sous la dernière extension de la carte.
 
 Depuis le lot Import VDB (v2.2), l'import ne met plus tout en proxy. Un
@@ -263,7 +319,58 @@ des proxies s'il en reste. Si tout est servi par la collection, l'import retire
 l'autorisation de proxy. La mise à jour depuis VDB sert de la même façon ce qui
 entre dans le deck ; les baisses et les retraits ne changent pas. L'ordre des
 écritures, qui garantit qu'un refus au rejeu ne fait perdre aucune carte au
-deck, est décrit dans [sync.md](sync.md), section « Lot Import VDB ».
+deck, est décrit dans [sync.md](sync.md), section « Lot Import VDB ». Ni
+l'import ni la mise à jour n'écrivent le statut : il découle de la liste qui en
+sort (section « Statut d'un deck »).
+
+### Checklist d'assemblage (Lot 17, P1 à P6)
+
+La page des manques et ses deux exports, posés à l'étape A2, ont été retirés le
+2026-12-10, avant toute mise en service : la checklist d'un deck en garde la
+lecture des exemplaires libres et le statut POD. Ce qui manque à un deck se lit
+sur ses cases vides, et la mention « POD » dit ce qui se commande.
+
+La checklist se calcule dans le front, en fonctions pures sur la projection hors
+ligne (instantané du serveur plus file en attente) et sur le miroir du
+catalogue, sans route ni champ de contrat (`features/decks/checklist/`). Elle
+s'ouvre sans réseau, et une saisie encore en file y compte.
+
+Chaque ligne d'une carte porte une case par exemplaire du deck, en trois parts,
+dans cet ordre :
+
+- les exemplaires réels de la carte dans le deck (`quantity - proxy_quantity`) :
+  cases grisées, déjà dans le deck ;
+- les proxies qu'un exemplaire libre de la collection pourrait remplacer : cases
+  d'une couleur à part ;
+- les autres proxies, à se procurer : cases vides.
+
+Les libres se comptent par carte, impressions et langues confondues, comme
+« Prendre au stock » (`freeCover`) : dans chaque rangement, les possédés moins
+les exemplaires réels que tous les decks vivants y jouent (archivés compris),
+entrée par entrée, jamais sous zéro, puis additionnés et plafonnés au nombre de
+proxies de la carte dans ce deck. Le calcul ne regarde qu'un deck à la fois : un
+même libre peut être annoncé dans la checklist de deux decks. Un deck archivé
+n'a pas de part « libre ». L'invite « Prendre au stock » n'est pas dans la
+checklist : l'action est sur la page du deck.
+
+Une légende en bas de page explique les trois sortes de cases et « POD ».
+
+### Impression à la demande, POD (Lot 17, P4)
+
+Une carte est disponible en POD si une de ses impressions est rangée sous
+l'extension d'abréviation `POD` (« Print on Demand » chez krcg). L'extension se
+reconnaît à son abréviation, jamais à son identifiant, qui dépend de la base
+(2 dans la base de développement, qui compte 1 059 cartes en POD sur 4 212 le
+2026-12-10). Le miroir hors ligne porte ce qu'il faut : les impressions de chaque
+carte (`cardSetIds` du magasin `cards`, lu par `GET /cartes`) et l'abréviation de
+chaque extension (magasin `cardSets`, lu par `GET /extensions`).
+
+La checklist écrit « POD » à droite de la ligne d'une carte disponible en POD,
+et rien sinon. Sans extension `POD` dans le miroir des extensions, ou pour une
+carte absente du miroir, le statut est inconnu et la ligne ne porte aucune
+mention, comme une carte qui n'est pas en POD. Le statut ne vaut que pour le
+dernier import du catalogue. Chaque groupe et chaque version avancée d'un
+vampire est une carte distincte du catalogue, avec son propre statut.
 
 ### Ordre des types de bibliothèque (2026-11-23)
 

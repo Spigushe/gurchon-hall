@@ -214,12 +214,58 @@ def make_deck(
     supprimé puise dans le « Non rangé » du compte (Lot 14), sauf
     `inventory_id` explicite ; un deck supprimé dans aucun."""
     fields.setdefault("discriminator", next(_discriminators))
+    if "status" in fields:
+        # Lot 17, P11 : le statut est calculé ; l'ancienne colonne ne sert plus
+        # qu'à ces tests de modèle, sous le nom `legacy_status`.
+        fields["legacy_status"] = fields.pop("status")
     if user_id is None:
         user_id = default_user_id(session)
     if "inventory_id" not in fields and fields.get("deleted_at") is None:
         fields["inventory_id"] = unsorted_inventory_id(session, user_id)
     deck = Deck(user_id=user_id, name=name, proxy_allowed=proxy_allowed, **fields)
     session.add(deck)
+    session.flush()
+    return deck
+
+
+def make_legal_deck(
+    session: Session,
+    name: str = "Deck légal",
+    *,
+    proxy_quantity: int = 0,
+    user_id: int | None = None,
+    **fields,
+) -> Deck:
+    """Un deck légal (12 vampires du groupe 1, 60 cartes de bibliothèque), donc
+    « Complet » (`active`) tant que `proxy_quantity` reste à 0 : le statut est
+    calculé à la lecture (Lot 17, P11). Écrit par l'ORM, hors règles du stock.
+    `proxy_quantity` s'applique à la ligne de bibliothèque."""
+    if session.get(Language, "EN") is None:
+        add_languages(session, "EN")
+    if user_id is None:
+        user_id = default_user_id(session)
+    deck = make_deck(session, name, user_id=user_id, **fields)
+    for category, quantity, proxies in (
+        (CardCategory.CRYPT, 12, 0),
+        (CardCategory.LIBRARY, 60, proxy_quantity),
+    ):
+        card = make_card(
+            session,
+            f"{name} {category.value}",
+            category,
+            **({"group_code": "G1"} if category is CardCategory.CRYPT else {}),
+        )
+        session.add(
+            DeckCard(
+                deck_id=deck.id,
+                user_id=user_id,
+                card_id=card.id,
+                language_code="EN",
+                card_set_id=make_printing(session, card).card_set_id,
+                quantity=quantity,
+                proxy_quantity=proxies,
+            )
+        )
     session.flush()
     return deck
 
@@ -384,6 +430,9 @@ def populate_world(session: Session) -> SimpleNamespace:
         archetype=DeckArchetype.VOTE,
         user_id=user_id,
     )
+    # Statut calculé à la lecture (Lot 17, P11) : posé ici comme le fait
+    # `app.services.decks.attach_status`, pour les schémas lus sur l'ORM.
+    deck.status = DeckStatus.ACTIVE
     deck_card = DeckCard(
         deck_id=deck.id,
         user_id=user_id,

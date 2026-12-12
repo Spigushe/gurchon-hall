@@ -238,7 +238,10 @@ export function project(
       name: data.name,
       discriminator: null,
       createdOn: data.created_on ?? null,
-      status: data.status ?? "draft",
+      // Lot 17 (P11) : le statut est calculé par le serveur. Un deck créé hors
+      // ligne est en préparation jusqu'au rafraîchissement ; un `status` porté par
+      // une opération d'avant la v2.3 est ignoré.
+      status: "draft",
       archetype: data.archetype ?? null,
       notes: data.notes ?? null,
       proxyAllowed: data.proxy_allowed ?? false,
@@ -274,7 +277,9 @@ export function project(
       ...deck,
       name: data.name ?? deck.name,
       createdOn: data.created_on !== undefined ? data.created_on : deck.createdOn,
-      status: data.status ?? deck.status,
+      // Lot 17 (P11) : `data.status` d'une ancienne opération en file est ignoré,
+      // l'appareil garde le dernier statut connu du serveur.
+      status: deck.status,
       archetype: data.archetype !== undefined ? data.archetype : deck.archetype,
       notes: data.notes !== undefined ? data.notes : deck.notes,
       proxyAllowed: data.proxy_allowed ?? deck.proxyAllowed,

@@ -27,6 +27,7 @@ from tests.helpers import (
     make_card,
     make_copy,
     make_deck,
+    make_legal_deck,
     unsorted_inventory_id,
 )
 
@@ -439,7 +440,7 @@ def test_unarchiving_clears_the_date_and_restores_the_deck(api, world):
     assert response.status_code == 200
     body = response.json()
     assert body["archived_at"] is None
-    assert body["status"] == "active"  # le statut n'a jamais bougé
+    assert body["status"] == "draft"  # calculé : le deck est incomplet
     assert [d["name"] for d in api.get("/decks").json()] == ["Ventrue Grinder"]
     assert len(api.get(f"/decks/{world.deck.id}").json()["cards"]) == 1
 
@@ -474,7 +475,7 @@ def test_an_archived_deck_refuses_any_other_change(api, world):
     for payload in (
         {"name": "Autre"},
         {"notes": "x"},
-        {"status": "draft"},
+        {"status": "draft", "notes": "x"},
         {"archetype": None},
         {"archived": True, "notes": "x"},
     ):
@@ -504,17 +505,23 @@ def test_unarchiving_then_applying_other_fields_in_one_request(api, world):
     assert (body["notes"], body["name"]) == ("réveillé", "Renommé")
 
 
-def test_a_refused_activation_leaves_the_deck_archived(api, db):
-    deck = make_deck(db)  # vide, donc illégal
+def test_status_is_ignored_when_unarchiving_or_archiving(api, db):
+    deck = make_deck(db)  # vide, donc illégal : « En préparation »
     db.commit()
     archive(api, deck.id)
 
-    response = unarchive(api, deck.id, status="active")
+    # `status` seul, ou avec `archived: true`, sur un deck archivé : 200 sans effet.
+    for payload in ({"status": "active"}, {"status": "active", "archived": True}):
+        response = api.patch(f"/decks/{deck.id}", json=payload)
+        assert response.status_code == 200, payload
+        assert response.json()["status"] == "draft"
+        assert response.json()["archived_at"] is not None
 
-    assert response.status_code == 409
-    assert "illégal" in response.json()["detail"]
-    body = api.get(f"/decks/{deck.id}").json()
-    assert (body["status"], body["archived_at"] is not None) == ("draft", True)
+    # Avec `archived: false`, le désarchivage a lieu et le statut reste calculé.
+    response = unarchive(api, deck.id, status="active")
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["status"], body["archived_at"]) == ("draft", None)
 
 
 def test_composition_of_an_archived_deck_is_refused(api, db, world):
@@ -737,7 +744,7 @@ def test_a_deleted_deck_lists_crypt_first_then_by_name_then_by_language(api, db)
 
 
 def test_a_deleted_deck_is_in_no_list(api, world, db):
-    make_deck(db, "Vivant", status="active")
+    make_legal_deck(db, "Vivant")
     archived = make_deck(db, "Rangé")
     db.commit()
     archive(api, archived.id)
@@ -822,7 +829,7 @@ def test_a_deleted_deck_keeps_its_name_and_discriminator_reserved(
 @pytest.fixture
 def three_decks(api, db):
     """Un deck actif, un archivé, un supprimé — dans cet ordre de noms."""
-    live = make_deck(db, "A vivant", status="active")
+    live = make_legal_deck(db, "A vivant")
     archived = make_deck(db, "B rangé")
     deleted = make_deck(db, "C supprimé")
     db.commit()

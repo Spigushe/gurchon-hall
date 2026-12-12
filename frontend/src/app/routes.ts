@@ -53,6 +53,7 @@ export type Route =
   | { name: "stock"; intent?: StockIntent; inventory?: StockInventoryParam }
   | { name: "decks"; intent?: DecksIntent; filter?: DecksFilter; list?: SharedListRef }
   | { name: "deck"; key: DeckKey }
+  | { name: "deckChecklist"; key: DeckKey }
   | ({ name: "compare"; key: DeckKey } & SharedListRef)
   | { name: "deckVersion"; key: DeckKey; number: number }
   | { name: "games"; intent?: GamesIntent }
@@ -225,6 +226,14 @@ function bilanRoute(hash: string): Route {
   return deck !== null && DECK_KEY.test(deck) ? { name: "bilan", deck: deck as DeckKey } : { name: "bilan" };
 }
 
+/** Checklist d'assemblage d'un deck (Lot 17, P6) : `#/decks/<clé>/checklist`. */
+function checklistRoute(path: string): Route | null {
+  const match = /^\/decks\/(.+)\/checklist$/.exec(path);
+  if (!match) return null;
+  const key = decodeKey(match[1]);
+  return key !== null && DECK_KEY.test(key) ? { name: "deckChecklist", key: key as DeckKey } : null;
+}
+
 /** Liste d'une version jouée (Lot 8) : `#/decks/<clé>/versions/<n>`. */
 function deckVersionRoute(path: string): Route | null {
   const match = /^\/decks\/(.+)\/versions\/(\d+)$/.exec(path);
@@ -259,6 +268,8 @@ export function parseHash(hash: string): Route {
   if (path === "/compte") return { name: "account" };
   if (path === "/chercher") return searchRoute(hash);
   if (path === "/bilan") return bilanRoute(hash);
+  const checklist = checklistRoute(path);
+  if (checklist) return checklist;
   const version = deckVersionRoute(path);
   if (version) return version;
   const compare = compareRoute(path, hash);
@@ -296,6 +307,8 @@ export function hrefFor(route: Route): string {
       return decksHref(route);
     case "deck":
       return `#/decks/${keySegment(route.key)}`;
+    case "deckChecklist":
+      return `#/decks/${keySegment(route.key)}/checklist`;
     case "deckVersion":
       return `#/decks/${keySegment(route.key)}/versions/${route.number}`;
     case "compare":

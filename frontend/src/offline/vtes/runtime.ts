@@ -7,7 +7,16 @@ import type { OutboxEntry } from "../core/types";
 import type { OfflineRuntime } from "../react/context";
 import { CatalogMemory } from "./catalogMemory";
 import { DEFAULT_DB_NAME, VtesOfflineDb } from "./db";
-import { orderDeckWrites, stockTakeWrites, type DeckLineState, type DeckWriteParts } from "./deckWrites";
+import {
+  leavesNoProxy,
+  needsProxyDrop,
+  orderDeckWrites,
+  playsProxy,
+  proxyDropItem,
+  stockTakeWrites,
+  type DeckLineState,
+  type DeckWriteParts,
+} from "./deckWrites";
 import { findByKey } from "./overlay";
 import { PROVISIONAL_UNSORTED_KEY } from "./overlayInventory";
 import { readProjection } from "./reads";
@@ -623,15 +632,20 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     return lines.map((line) => ({ ...line, languageCode: resolveLanguageCode(line.languageCode, known) }));
   };
 
-  /** Le deck à mettre à jour depuis VDB : connu de l'appareil (file comprise) et pas archivé. */
+  /**
+   * Le deck à mettre à jour depuis VDB : connu de l'appareil (file comprise) et pas
+   * archivé. Rend aussi ses lignes et son autorisation de proxy, pour le retrait
+   * automatique (P12).
+   */
   const refreshableDeck = async (deck: DeckTarget) => {
     const key = typeof deck === "string" ? deck : deckKeyOf(deck);
-    const { decks } = await readProjection(db);
+    const { decks, deckCards } = await readProjection(db);
     const known = decks.find((item) => item.key === key);
     if (!known) throw new DeckNotRefreshableError("Ce deck n'est pas sur cet appareil.");
     if (known.archivedAt !== null) {
       throw new DeckNotRefreshableError("Désarchivez le deck pour le mettre à jour.");
     }
+    return { lines: deckCards.get(key) ?? [], allowed: known.proxyAllowed };
   };
 
   /** Les lignes et transferts d'un lot avec leur langue résolue, comme `saveDeckCard`. */
@@ -650,8 +664,10 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
 
   /** Une transaction pour un deck existant : refus d'un deck inconnu ou archivé, rien en file si rien à écrire. */
   const rewriteDeck = async (deck: DeckTarget, input: DeckRefreshInput): Promise<Entry[]> => {
-    await refreshableDeck(deck);
-    const parts = await resolvedParts({ ...input, patch: input.deck });
+    const { lines, allowed } = await refreshableDeck(deck);
+    const resolved = await resolvedParts({ ...input, patch: input.deck });
+    // P12 : le deck qui ne joue plus aucun proxy perd son autorisation, en dernier.
+    const parts = { ...resolved, dropProxyAllowed: needsProxyDrop(lines, allowed, resolved) };
     const items = orderDeckWrites(clock, deck, parts, await unsortedTarget(parts));
     return items.length === 0 ? [] : enqueueAll(items);
   };
@@ -714,13 +730,18 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
       );
       checkAcquiredBound(before, line);
       const proxyAllowed = decks.find((item) => item.key === key)?.proxyAllowed ?? false;
-      const steps = stockTakeWrites(before, line, proxyAllowed);
-      if (!steps) return enqueue(deckCardUpsert(clock, deck, line));
+      const steps = stockTakeWrites(before, line, proxyAllowed) ?? [line];
       // Proxy d'abord, prise ensuite, en une transaction ; l'entrée rendue est la prise.
-      const entries = await enqueueAll(
-        steps.map((step) => ({ operation: deckCardUpsert(clock, deck, step) })),
-      );
-      return entries[entries.length - 1];
+      const items: EnqueueItem<VtesOperation>[] = steps.map((step) => ({
+        operation: deckCardUpsert(clock, deck, step),
+      }));
+      // P12 : la ligne laisse le deck sans proxy, l'autorisation part en dernier.
+      const playedBefore = deckCards.get(key) ?? [];
+      if (proxyAllowed && playsProxy(playedBefore) && leavesNoProxy(playedBefore, { saved: [line] })) {
+        items.push(proxyDropItem(clock, deck));
+      }
+      const entries = await enqueueAll(items);
+      return entries[steps.length - 1];
     },
     async convertProxies(deck, line, count) {
       const languageCode = await language(line.languageCode);
@@ -748,7 +769,17 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
       });
     },
     async removeDeckCard(deck, cardId, languageCode, cardSetId) {
-      return enqueue(deckCardDelete(clock, deck, cardId, await language(languageCode), cardSetId));
+      const resolved = await language(languageCode);
+      const removal = deckCardDelete(clock, deck, cardId, resolved, cardSetId);
+      const key = typeof deck === "string" ? deck : deckKeyOf(deck);
+      const { deckCards, decks } = await readProjection(db);
+      const allowed = decks.find((item) => item.key === key)?.proxyAllowed ?? false;
+      // P12 : le retrait de la dernière ligne en proxy rend l'autorisation, en dernier.
+      const played = deckCards.get(key) ?? [];
+      const drops =
+        allowed && playsProxy(played) && leavesNoProxy(played, { removed: [{ cardId, languageCode: resolved, cardSetId }] });
+      if (!drops) return enqueue(removal);
+      return (await enqueueAll([{ operation: removal }, proxyDropItem(clock, deck)]))[0];
     },
     async depositBundle(bundleId, languageCode, count, inventory) {
       return enqueue(bundleDeposit(clock, bundleId, await language(languageCode), count, inventory));
@@ -770,7 +801,7 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
 
     async importDeck(input) {
       const clientRef = newUuid();
-      const parts = await resolvedParts({
+      const resolved = await resolvedParts({
         create: { clientRef, deck: input.deck },
         saved: input.lines,
         dropped: input.dropped,
@@ -778,6 +809,7 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
         takes: input.takes,
         dropProxyAllowed: input.dropProxyAllowed,
       });
+      const parts = { ...resolved, dropProxyAllowed: needsProxyDrop([], false, resolved) };
       const entries = await enqueueAll(
         orderDeckWrites(clock, { clientRef }, parts, await unsortedTarget(parts)),
       );

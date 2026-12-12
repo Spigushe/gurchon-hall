@@ -62,7 +62,6 @@ const importInput = {
     name: "Banu Princes",
     notes: "Auteur : Martin",
     archetype: "vote" as const,
-    status: "draft" as const,
     proxyAllowed: true,
     vdbDeckId: "4fc0ee5e9",
   },
@@ -104,7 +103,8 @@ describe("actions.importDeck", () => {
     const sent = sentOperations(server);
     expect(sent.map((op) => op.type)).toEqual(["deck.create", "deck_card.upsert", "deck_card.upsert"]);
     expect(sent[0].client_ref).toBe(clientRef);
-    expect(sent[0].data).toMatchObject({ vdb_deck_id: "4fc0ee5e9", proxy_allowed: true, status: "draft" });
+    expect(sent[0].data).toMatchObject({ vdb_deck_id: "4fc0ee5e9", proxy_allowed: true });
+    expect(sent[0].data).not.toHaveProperty("status");
     expect(sent.slice(1).every((op) => op.deck?.client_ref === clientRef)).toBe(true);
     expect(server.state.decks[0].vdb_deck_id).toBe("4fc0ee5e9");
     expect(server.state.deckCards).toHaveLength(2);
@@ -150,7 +150,7 @@ describe("actions.refreshDeck", () => {
     return { ...booted, key };
   }
 
-  it("range le passage en brouillon, les retraits puis les écritures, en une fois", async () => {
+  it("range le patch de tête, les retraits puis les écritures, en une fois", async () => {
     const { server, runtime, state, key } = await imported();
     server.state.decks[0].status = "active";
     await runtime.refresh();
@@ -159,7 +159,7 @@ describe("actions.refreshDeck", () => {
     runtime.outbox.onChange((change) => seen.push(change));
 
     const entries = await runtime.actions.refreshDeck(key, {
-      deck: { status: "draft" },
+      deck: { proxyAllowed: true },
       removed: [{ cardId: 1, languageCode: "EN", cardSetId: CARD_SET_ID }],
       saved: [proxyLine(2, 3), proxyLine(3, 1)],
     });
@@ -171,7 +171,8 @@ describe("actions.refreshDeck", () => {
       "deck_card.upsert",
     ]);
     expect(seen).toEqual(["enqueued"]);
-    expect(await readDeck(runtime.db, key)).toMatchObject({ status: "draft" });
+    // Aucun statut n'est posé par le client : le miroir garde celui du serveur (P11).
+    expect(await readDeck(runtime.db, key)).toMatchObject({ status: "active", proxyAllowed: true });
     const lines = await readDeckCards(runtime.db, key);
     expect(lines.map((line) => [line.cardId, line.quantity, line.pending]).sort()).toEqual([
       [2, 3, true],
@@ -180,7 +181,7 @@ describe("actions.refreshDeck", () => {
 
     state.online = true;
     expect(await runtime.engine.flush()).toMatchObject({ result: "drained", sent: 4, applied: 4 });
-    expect(server.state.decks[0].status).toBe("draft");
+    expect(server.state.decks[0].status).toBe("active");
     expect(
       server.state.deckCards.map((line) => [line.card_id, line.quantity, line.proxy_quantity]).sort(),
     ).toEqual([
@@ -207,7 +208,7 @@ describe("actions.refreshDeck", () => {
   it("n'envoie pas de deck.update pour un patch vide, et rien du tout sans écriture", async () => {
     const { runtime, key } = await imported();
     expect(await runtime.actions.refreshDeck(key, { deck: {} })).toEqual([]);
-    expect(await runtime.actions.refreshDeck(key, { deck: { status: undefined }, removed: [], saved: [] })).toEqual(
+    expect(await runtime.actions.refreshDeck(key, { deck: { proxyAllowed: undefined }, removed: [], saved: [] })).toEqual(
       [],
     );
     expect(await runtime.outbox.counts()).toEqual({ pending: 0, sending: 0, rejected: 0 });
@@ -219,7 +220,7 @@ describe("actions.refreshDeck", () => {
   it("vise un deck créé hors ligne par sa référence, avant sa synchronisation", async () => {
     const { server, runtime, state } = await boot();
     const { key, clientRef } = await runtime.actions.importDeck(importInput);
-    await runtime.actions.refreshDeck(key, { deck: { status: "draft" }, saved: [proxyLine(1, 3)] });
+    await runtime.actions.refreshDeck(key, { deck: { proxyAllowed: true }, saved: [proxyLine(1, 3)] });
 
     state.online = true;
     await runtime.engine.flush();

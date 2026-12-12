@@ -19,6 +19,10 @@ afterEach(() => {
   setViewportWidth(1024);
 });
 
+/** Les lignes de la file, sans le `deck.update` de retrait de l'autorisation de proxy (Lot 17, P12) qui peut les suivre. */
+const upserts = async (runtime: App["runtime"]) =>
+  (await runtime.outbox.list()).filter((entry) => entry.type === "deck_card.upsert");
+
 const openDeck = (key: DeckKey) =>
   act(() => {
     window.location.hash = hrefFor({ name: "deck", key });
@@ -61,6 +65,16 @@ async function withSyncedDeck(app: App, name = "Malkavien") {
   openDeck(key);
   await screen.findByTestId("deck-page");
   return key;
+}
+
+/** Le serveur rend ce deck « Complet » (statut calculé, Lot 17, P11) : le miroir le relit. */
+async function serverRendersComplete(app: App) {
+  const row = app.server.state.decks[app.server.state.decks.length - 1];
+  if (!row) throw new Error("aucun deck sur le faux serveur");
+  row.status = "active";
+  await act(async () => {
+    await app.runtime.refresh();
+  });
 }
 
 const LEGALITY = {
@@ -181,8 +195,19 @@ describe("decks : liste et création", () => {
 
   it("sépare actifs et brouillons parmi les decks joués, et garde l'onglet dans l'adresse", async () => {
     const { runtime } = await renderApp({ online: false, hash: "#/decks" });
-    const active = await runtime.actions.createDeck({ name: "Ventrue" });
-    await runtime.actions.updateDeck(active.key, { status: "active" });
+    await runtime.db.decks.put({
+      id: 900,
+      name: "Ventrue",
+      foldedName: "ventrue",
+      discriminator: "0900",
+      createdOn: null,
+      status: "active",
+      archetype: null,
+      notes: null,
+      proxyAllowed: false,
+      archivedAt: null,
+      vdbDeckId: null,
+    });
     await runtime.actions.createDeck({ name: "Toreador" });
     const archived = await runtime.actions.createDeck({ name: "Brujah" });
     await runtime.actions.archiveDeck(archived.key);
@@ -191,19 +216,19 @@ describe("decks : liste et création", () => {
     const filter = screen.getByTestId("decks-filter");
     expect(within(filter).getAllByRole("radio").map((radio) => radio.closest("label")?.textContent)).toEqual([
       "Joués",
-      "Actifs",
-      "Brouillons",
+      "Complets",
+      "En préparation",
       "Archivés",
       "Tous",
     ]);
     // « Joués » par défaut : actifs et brouillons, pas l'archivé.
     await waitFor(() => expect(names()).toEqual(["Toreador", "Ventrue"]));
 
-    fireEvent.click(screen.getByLabelText("Actifs"));
+    fireEvent.click(screen.getByLabelText("Complets"));
     await waitFor(() => expect(names()).toEqual(["Ventrue"]));
     expect(window.location.hash).toBe("#/decks?filtre=actifs");
 
-    fireEvent.click(screen.getByLabelText("Brouillons"));
+    fireEvent.click(screen.getByLabelText("En préparation"));
     await waitFor(() => expect(names()).toEqual(["Toreador"]));
     expect(window.location.hash).toBe("#/decks?filtre=brouillons");
 
@@ -216,7 +241,7 @@ describe("decks : liste et création", () => {
     const { runtime } = await renderApp({ online: false, hash: "#/decks?filtre=actifs" });
     await runtime.actions.createDeck({ name: "Toreador" });
 
-    expect(await screen.findByLabelText("Actifs")).toBeChecked();
+    expect(await screen.findByLabelText("Complets")).toBeChecked();
     await waitFor(() => expect(screen.getByTestId("decks-empty")).toHaveTextContent("Aucun deck ne correspond."));
   });
 
@@ -303,6 +328,26 @@ describe("decks : maître/détail bureau (Lot 5bis, étape 6)", () => {
     expect(window.location.hash).toBe("#/decks");
     expect(screen.getAllByTestId("deck-item")[1]).toHaveAttribute("data-selected", "true");
     expect(screen.getAllByTestId("deck-item")[0]).toHaveAttribute("data-selected", "false");
+  });
+
+  it("P12 : la mention « proxies autorisés » (ligne de liste et aperçu) disparaît sur un deck complet", async () => {
+    const app = await renderApp({ online: true, catalog: true, hash: "#/decks?filtre=tous" });
+    await app.runtime.actions.createDeck({ name: "Assamite", proxyAllowed: true });
+    await act(async () => {
+      await app.runtime.engine.flush();
+      await app.runtime.refresh();
+    });
+
+    // En préparation : mention sur la ligne de liste et dans l'aperçu.
+    expect(await screen.findByTestId("deck-proxy-allowed-badge")).toHaveTextContent("proxies autorisés");
+    expect(await screen.findByTestId("decks-detail-title")).toHaveTextContent("Assamite");
+    expect(document.querySelector(".deck-preview__meta")).toHaveTextContent("proxies autorisés");
+
+    // Complet : la mention n'apparaît plus nulle part dans la liste.
+    await serverRendersComplete(app);
+    await waitFor(() => expect(screen.queryByTestId("deck-proxy-allowed-badge")).not.toBeInTheDocument());
+    expect(document.querySelector(".deck-preview__meta")).toHaveTextContent("complet");
+    expect(document.querySelector(".deck-preview__meta")).not.toHaveTextContent("proxies autorisés");
   });
 
   it("ouvre le deckbuilder depuis le panneau de droite, au clic puis au raccourci Entrée", async () => {
@@ -403,14 +448,22 @@ describe("decks : maître/détail bureau (Lot 5bis, étape 6)", () => {
 
     await waitFor(async () => expect(await app.runtime.outbox.list()).toHaveLength(2));
 
-    const library = await screen.findByTestId("deck-tables-library");
-    // Une seule ligne, pas une par triplet carte × langue × extension.
-    await waitFor(() => expect(within(library).getAllByTestId("deck-card")).toHaveLength(1), { timeout: 10_000 });
-    const row = within(library).getByTestId("deck-card");
-    await waitFor(() => expect(row).toHaveAttribute("data-quantity", "3"), { timeout: 10_000 });
-    expect(row).toHaveAttribute("data-lines", "2");
-    expect(row).toHaveTextContent("3×");
-    expect(within(library).getAllByText(/Élan vital/)).toHaveLength(1);
+    // Le tableau peut être remonté pendant la lecture asynchrone (composition,
+    // stock, catalogue) : on relit section et ligne dans chaque attente, sans garder
+    // de nœud d'un rendu précédent. Une seule ligne, pas une par triplet carte ×
+    // langue × extension.
+    await waitFor(
+      () => {
+        const library = screen.getByTestId("deck-tables-library");
+        expect(within(library).getAllByTestId("deck-card")).toHaveLength(1);
+        const row = within(library).getByTestId("deck-card");
+        expect(row).toHaveAttribute("data-quantity", "3");
+        expect(row).toHaveAttribute("data-lines", "2");
+        expect(row).toHaveTextContent("3×");
+        expect(within(library).getAllByText(/Élan vital/)).toHaveLength(1);
+      },
+      { timeout: 10_000 },
+    );
   });
 
   it("badge de légalité : « Illégal » sans motif, une fois le deck synchronisé", async () => {
@@ -836,7 +889,8 @@ describe("decks : composition", () => {
 
     fireEvent.click(convert().getByTestId("deck-card-convert-submit"));
     await waitFor(() => expect(screen.getByTestId("deck-card")).toHaveAttribute("data-proxy-quantity", "0"));
-    const last = (await runtime.outbox.list()).at(-1)!.operation;
+    // P12 : la dernière ligne en proxy convertie, l'autorisation est retirée après elle.
+    const last = (await upserts(runtime)).at(-1)!.operation;
     expect(last).toMatchObject({
       type: "deck_card.upsert",
       data: { quantity: 4, proxy_quantity: 0, acquired_quantity: 3 },
@@ -857,7 +911,6 @@ describe("decks : cycle de vie", () => {
     // Deck archivé : plus de stepper, la quantité se lit seulement.
     expect(screen.queryByRole("button", { name: /Ajouter un exemplaire de Élan vital/ })).not.toBeInTheDocument();
     expect(screen.getByTestId("deck-card")).toHaveTextContent("1×");
-    expect(screen.getByTestId("deck-status-toggle")).toBeDisabled();
     expect(screen.getByTestId("deck-edit")).toBeDisabled();
     expect(screen.queryByTestId("deck-card-form")).not.toBeInTheDocument();
     expect(screen.getByTestId("deck-unarchive")).toBeInTheDocument();
@@ -878,7 +931,7 @@ describe("decks : cycle de vie", () => {
     expect(types[types.length - 1]).toBe("deck.delete");
   });
 
-  it("renomme et change le statut par la file, en n'envoyant que les champs modifiés", async () => {
+  it("renomme par la file, en n'envoyant que les champs modifiés", async () => {
     const { runtime } = await withDeck();
     fireEvent.click(screen.getByTestId("deck-edit"));
     const form = await screen.findByTestId("deck-edit-form");
@@ -886,13 +939,9 @@ describe("decks : cycle de vie", () => {
     fireEvent.click(within(form).getByTestId("deck-edit-submit"));
     await waitFor(() => expect(screen.getByTestId("deck-title")).toHaveTextContent("Malkavien 2023"));
 
-    fireEvent.click(screen.getByTestId("deck-status-toggle"));
-    await waitFor(() => expect(screen.getByTestId("deck-status")).toHaveAttribute("data-status", "active"));
-
     const ops = (await runtime.outbox.list()).map((entry) => entry.operation);
     expect(ops[1]).toMatchObject({ type: "deck.update", data: { name: "Malkavien 2023" } });
     expect(ops[1]).not.toHaveProperty("data.archetype");
-    expect(ops[2]).toMatchObject({ type: "deck.update", data: { status: "active" } });
   });
 });
 
@@ -922,8 +971,8 @@ describe("decks : légalité", () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByTestId("legality-panel")).not.toBeInTheDocument();
-    // Un brouillon n'a pas à être légal : pas d'alerte.
-    expect(screen.queryByTestId("legality-active-illegal")).not.toBeInTheDocument();
+    // Un deck illégal est en préparation : le statut calculé l'explique.
+    expect(screen.getByTestId("deck-status-explain")).toHaveTextContent("n'est pas légal");
   });
 
   it("dit clairement que le verdict est indisponible hors ligne", async () => {
@@ -947,23 +996,67 @@ describe("decks : légalité", () => {
     );
   });
 
-  it("signale un deck actif devenu illégal", async () => {
+  it("explique le statut calculé : en préparation parce que le deck n'est pas légal", async () => {
     const app = await renderApp({ online: true, catalog: true });
-    const key = await withSyncedDeck(app);
     app.ui.legality = { status: 200, body: LEGALITY };
-    // Le serveur est momentanément indisponible : le passage en actif reste en file
-    // (et la page l'affiche déjà « actif » : elle lit l'instantané plus la file).
-    app.server.next.status = 503;
+    await withSyncedDeck(app);
+
+    expect(await screen.findByTestId("deck-status-explain")).toHaveTextContent(
+      "En préparation : le deck n'est pas légal.",
+    );
+  });
+
+  it("explique le statut calculé : complet quand le serveur le rend complet", async () => {
+    const app = await renderApp({ online: true, catalog: true });
+    app.ui.legality = { status: 200, body: { ...LEGALITY, is_legal: true, issues: [] } };
+    await withSyncedDeck(app);
+    await serverRendersComplete(app);
+
+    expect(await screen.findByTestId("deck-status-explain")).toHaveTextContent(
+      "Complet : le deck est légal et sans proxy.",
+    );
+  });
+
+  it("P12 : checklist et mention des proxies présentes en préparation, absentes sur un deck complet (la case reste)", async () => {
+    const app = await renderApp({ online: true, catalog: true });
+    app.ui.legality = { status: 200, body: { ...LEGALITY, is_legal: true, issues: [] } };
+    const { key } = await app.runtime.actions.createDeck({ name: "Malkavien", proxyAllowed: true });
     await act(async () => {
-      await app.runtime.actions.updateDeck(key, { status: "active" });
-      await app.runtime.engine.whenIdle();
+      await app.runtime.engine.flush();
+      await app.runtime.refresh();
+    });
+    openDeck(key);
+    await screen.findByTestId("deck-page");
+
+    expect(await screen.findByTestId("deck-checklist-link")).toBeInTheDocument();
+    expect(screen.getByTestId("deck-proxy-allowed")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("deck-edit"));
+    const editForm = await screen.findByTestId("deck-edit-form");
+    expect(within(editForm).getByTestId("deck-edit-proxy-allowed")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByTestId("deck-edit-sheet")).getByRole("button", { name: "Fermer" }));
+    await waitFor(() => expect(screen.queryByTestId("deck-edit-form")).not.toBeInTheDocument());
+
+    await serverRendersComplete(app);
+    await waitFor(() => expect(screen.getByTestId("deck-status")).toHaveAttribute("data-status", "active"));
+    expect(screen.queryByTestId("deck-checklist-link")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("deck-proxy-allowed")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("deck-edit"));
+    const completeForm = await screen.findByTestId("deck-edit-form");
+    // Décision de l'utilisateur : la case reste, pour pouvoir réautoriser les proxies.
+    expect(within(completeForm).getByTestId("deck-edit-proxy-allowed")).toBeInTheDocument();
+  });
+
+  it("explique le statut calculé : le nombre de proxies que le deck joue", async () => {
+    const app = await renderApp({ online: true, catalog: true });
+    app.ui.legality = { status: 200, body: { ...LEGALITY, is_legal: true, issues: [] } };
+    const key = await withSyncedDeck(app);
+    await act(async () => {
+      await app.runtime.actions.saveDeckCard(key, { cardId: 1, languageCode: "EN", cardSetId: 1, quantity: 2, proxyQuantity: 2 });
     });
 
-    expect(await screen.findByTestId("legality-active-illegal")).toHaveTextContent(
-      "actif mais n'est plus légal",
+    await waitFor(() =>
+      expect(screen.getByTestId("deck-status-explain")).toHaveTextContent("En préparation : le deck joue 2 proxies."),
     );
-    // Et la page prévient que le verdict porte sur la version du serveur.
-    expect(screen.getByTestId("legality-stale")).toBeInTheDocument();
   });
 
   it("affiche l'échec du calcul (serveur en erreur ou injoignable) au lieu de se taire", async () => {
@@ -1020,9 +1113,8 @@ describe("decks : légalité détaillée au bureau (Lot 5c, étape 1 ; pastille 
     expect(issues).toHaveTextContent("minimum 12");
     expect(screen.getByTestId("legality-banned-names")).toHaveTextContent("Théo Bannie");
     expect(screen.getByTestId("legality-not-yet-legal-names")).toHaveTextContent("Future Carte");
-    // Brouillon illégal : note, mais pas d'alerte.
-    expect(screen.getByTestId("legality-draft-note")).toBeInTheDocument();
-    expect(screen.queryByTestId("legality-active-illegal")).not.toBeInTheDocument();
+    // Deck illégal : en préparation, avec l'explication du statut calculé.
+    expect(screen.getByTestId("deck-status-explain")).toHaveTextContent("En préparation : le deck n'est pas légal.");
     // La pastille ne porte plus de motif, l'infobulle le verdict chiffré et le
     // détail ; le mobile n'est pas rendu en double.
     expect(screen.getByTestId("deck-legality-tag")).toHaveTextContent(/^Illégal$/);
@@ -1043,19 +1135,17 @@ describe("decks : légalité détaillée au bureau (Lot 5c, étape 1 ; pastille 
     expect(requestsForLegality(app)).toHaveLength(before);
   });
 
-  it("signale un deck actif devenu illégal et le verdict d'une version non synchronisée", async () => {
+  it("prévient que le verdict d'une version non synchronisée porte sur celle du serveur", async () => {
     const app = await renderApp({ online: true, catalog: true });
     const key = await withSyncedDeck(app);
     app.ui.legality = { status: 200, body: LEGALITY };
     app.server.next.status = 503;
     await act(async () => {
-      await app.runtime.actions.updateDeck(key, { status: "active" });
+      await app.runtime.actions.updateDeck(key, { name: "Malkavien bis" });
       await app.runtime.engine.whenIdle();
     });
 
-    expect(await screen.findByTestId("legality-active-illegal")).toHaveTextContent(
-      "actif mais n'est plus légal",
-    );
+    expect(await screen.findByTestId("deck-status-explain")).toBeInTheDocument();
     expect(screen.getByTestId("legality-stale")).toBeInTheDocument();
   });
 

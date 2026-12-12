@@ -59,7 +59,7 @@ export function previewLines(plan: { lines: readonly DeckImportPlan["lines"][num
 
 /**
  * « 102 cartes en proxy : le deck autorisera les proxies. Il est créé en
- * brouillon. » Avec des exemplaires pris à la collection (lot Import VDB), le
+ * préparation. » Avec des exemplaires pris à la collection (lot Import VDB), le
  * texte dit combien sont pris, combien restent en proxy, et si l'autorisation
  * de proxy est retirée.
  */
@@ -70,10 +70,10 @@ export function importEffectText(
   const total = plan.summary.proxies;
   if (total === 0) return "Aucune carte reconnue : rien à importer.";
   if (!serve || serve.taken === 0) {
-    return `${plural(total, "carte")} en proxy : le deck autorisera les proxies. Il est créé en brouillon, sans rien prendre à la collection.`;
+    return `${plural(total, "carte")} en proxy : le deck autorisera les proxies. Il est créé en préparation, sans rien prendre à la collection.`;
   }
   const proxies = serve.dropsProxyAllowed
     ? "Aucun proxy : le deck n'autorisera pas les proxies."
     : "Le deck autorisera les proxies.";
-  return `${plural(total, "carte")} : ${plural(serve.taken, "prise", "prises")} à la collection, ${total - serve.taken} en proxy. ${proxies} Il est créé en brouillon.`;
+  return `${plural(total, "carte")} : ${plural(serve.taken, "prise", "prises")} à la collection, ${total - serve.taken} en proxy. ${proxies} Le deck sera complet si sa liste est légale et sans proxy.`;
 }

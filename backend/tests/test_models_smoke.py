@@ -212,7 +212,7 @@ def seeded(session):
         name="Ventrue Grinder",
         discriminator="8561",
         created_on=date(2026, 1, 15),
-        status=DeckStatus.ACTIVE,
+        legacy_status=DeckStatus.ACTIVE,
         archetype=DeckArchetype.VOTE,
         inventory_id=unsorted.id,
     )
@@ -222,7 +222,7 @@ def seeded(session):
         user_id=user_id,
         name="Ventrue Grinder",
         discriminator="0042",
-        status=DeckStatus.DRAFT,
+        legacy_status=DeckStatus.DRAFT,
         archived_at=datetime(2026, 1, 20, tzinfo=UTC),
         deleted_at=datetime(2026, 1, 21, tzinfo=UTC),
     )

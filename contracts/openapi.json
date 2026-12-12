@@ -2268,7 +2268,7 @@
           "decks"
         ],
         "summary": "Liste les decks",
-        "description": "`state` choisit les decks listés : `active` (défaut, les non archivés), `archived` ou `all` (archivés compris). Les decks supprimés n'apparaissent jamais, quel que soit `state` ; `status` (draft, active) et `q` (sous-chaîne du nom, sans tenir compte de la casse ni des accents) filtrent en plus. Tri par nom puis discriminant.",
+        "description": "`state` choisit les decks listés : `active` (défaut, les non archivés), `archived` ou `all` (archivés compris). Les decks supprimés n'apparaissent jamais, quel que soit `state` ; `status` (draft, active, sur le statut calculé à la lecture, Lot 17) et `q` (sous-chaîne du nom, sans tenir compte de la casse ni des accents) filtrent en plus. Tri par nom puis discriminant.",
         "operationId": "listDecks",
         "security": [
           {
@@ -2360,7 +2360,7 @@
           "decks"
         ],
         "summary": "Crée un deck",
-        "description": "Le serveur tire un discriminant de quatre chiffres (« Malkavien 2022#8561 ») : deux decks peuvent porter le même nom, il n'y a jamais de 409 pour un nom déjà pris. Un deck neuf est vide : le créer directement `active` est refusé (409) ; le créer en `draft`, le composer, puis l'activer. 409 aussi si aucun discriminant libre ne peut être attribué au nom (espace saturé, ou écritures concurrentes répétées).",
+        "description": "Le serveur tire un discriminant de quatre chiffres (« Malkavien 2022#8561 ») : deux decks peuvent porter le même nom, il n'y a jamais de 409 pour un nom déjà pris. Le statut ne se choisit pas : il se calcule à la lecture (Lot 17), et `status`, déprécié, est sans effet ; un deck neuf, vide, est donc `draft`. 409 si aucun discriminant libre ne peut être attribué au nom (espace saturé, ou écritures concurrentes répétées).",
         "operationId": "createDeck",
         "security": [
           {
@@ -2505,7 +2505,7 @@
           "decks"
         ],
         "summary": "Modifie un deck",
-        "description": "`archived: true` archive le deck (`archived_at` posé s'il ne l'est pas : rejouer la requête garde la date d'origine) ; `archived: false` le sort de l'archive. Un deck archivé n'est modifiable que pour être désarchivé : tout autre champ est refusé (409) sauf si la requête contient `archived: false` (le désarchivage précède alors les autres modifications) ; `{\"archived\": true}` seul reste un 200 sans effet. Passer un deck à `active` exige qu'il soit légal (cf. `/decks/{id}/legalite`) ; sinon 409. Renommer conserve le discriminant, sauf si le couple (nom, discriminant) est déjà pris : un autre est alors tiré. Un deck supprimé n'est plus modifiable (409).",
+        "description": "`archived: true` archive le deck (`archived_at` posé s'il ne l'est pas : rejouer la requête garde la date d'origine) ; `archived: false` le sort de l'archive. Un deck archivé n'est modifiable que pour être désarchivé : tout autre champ est refusé (409) sauf si la requête contient `archived: false` (le désarchivage précède alors les autres modifications) ; `{\"archived\": true}` seul reste un 200 sans effet. `status`, déprécié, est accepté et sans effet : le statut se calcule à la lecture (Lot 17). Renommer conserve le discriminant, sauf si le couple (nom, discriminant) est déjà pris : un autre est alors tiré. Un deck supprimé n'est plus modifiable (409).",
         "operationId": "updateDeck",
         "security": [
           {
@@ -8229,7 +8229,9 @@
           },
           "status": {
             "$ref": "#/components/schemas/DeckStatus",
-            "default": "draft"
+            "description": "Déprécié depuis la v2.3 (Lot 17, P11) : accepté et sans effet, le statut étant calculé par le serveur. Gardé pour que les opérations écrites avant la v2.3 et encore en file se rejouent sans refus ni changement d'empreinte. Ne plus l'envoyer.",
+            "default": "draft",
+            "deprecated": true
           },
           "archetype": {
             "anyOf": [
@@ -8387,7 +8389,8 @@
             "title": "Created On"
           },
           "status": {
-            "$ref": "#/components/schemas/DeckStatus"
+            "$ref": "#/components/schemas/DeckStatus",
+            "description": "Calculé par le serveur à chaque lecture (Lot 17, P11) : `active` (complet) si le deck est légal au jour UTC (cf. `/decks/{id}/legalite`) et qu'aucune ligne ne porte de proxy, `draft` (en préparation) sinon. Un deck archivé ou supprimé suit la même règle, sur sa liste vivante ou figée."
           },
           "archetype": {
             "anyOf": [
@@ -8643,7 +8646,8 @@
             "title": "Created On"
           },
           "status": {
-            "$ref": "#/components/schemas/DeckStatus"
+            "$ref": "#/components/schemas/DeckStatus",
+            "description": "Calculé par le serveur à chaque lecture (Lot 17, P11) : `active` (complet) si le deck est légal au jour UTC (cf. `/decks/{id}/legalite`) et qu'aucune ligne ne porte de proxy, `draft` (en préparation) sinon. Un deck archivé ou supprimé suit la même règle, sur sa liste vivante ou figée."
           },
           "archetype": {
             "anyOf": [
@@ -8907,7 +8911,7 @@
           "active"
         ],
         "title": "DeckStatus",
-        "description": "Avancement d'un deck côté joueur : brouillon ou jouable.\n\nVolontairement réduit à deux valeurs. « Rangé » et « supprimé » ne sont pas\ndes statuts mais des dates (`deck.archived_at`, `deck.deleted_at`) : un deck\narchivé garde le statut qu'il avait, et le désarchiver ne demande donc pas\nde deviner lequel."
+        "description": "Statut d'un deck, calculé par le serveur à chaque lecture (Lot 17, P11).\n\n`active` (« Complet ») : le deck est légal au jour UTC et ne joue aucun\nproxy ; `draft` (« En préparation ») : tout autre deck. Le statut ne se\nsaisit pas : il se déduit de la liste, et un bannissement ou une entrée en\nlégalité le change le jour dit, sans écriture. « Rangé » et « supprimé » ne\nsont pas des statuts mais des dates (`deck.archived_at`, `deck.deleted_at`)."
       },
       "DeckUpdate": {
         "properties": {
@@ -8930,7 +8934,9 @@
             "title": "Created On"
           },
           "status": {
-            "$ref": "#/components/schemas/DeckStatus"
+            "$ref": "#/components/schemas/DeckStatus",
+            "description": "Déprécié depuis la v2.3 (Lot 17, P11) : accepté et sans effet, le statut étant calculé par le serveur. Gardé pour que les opérations écrites avant la v2.3 et encore en file se rejouent sans refus ni changement d'empreinte. Ne plus l'envoyer.",
+            "deprecated": true
           },
           "archetype": {
             "anyOf": [
@@ -8968,7 +8974,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "DeckUpdate",
-        "description": "Modification partielle d'un deck.\n\n`name`, `status`, `proxy_allowed` et `archived` sont facultatifs mais non\nnullables ;\n`created_on`, `archetype` et `notes` acceptent `null` pour effacer la\nvaleur. Le discriminant ne se modifie pas : renommer un deck ne change pas\nson identité (le serveur n'en retire un autre que si le nouveau couple est\ndéjà pris)."
+        "description": "Modification partielle d'un deck.\n\n`name`, `proxy_allowed` et `archived` sont facultatifs mais non nullables ;\n`created_on`, `archetype` et `notes` acceptent `null` pour effacer la\nvaleur. `status` est déprécié depuis la v2.3 : accepté, sans effet, le\nstatut étant calculé par le serveur (Lot 17, P11). Le discriminant ne se\nmodifie pas : renommer un deck ne change pas son identité (le serveur n'en\nretire un autre que si le nouveau couple est déjà pris)."
       },
       "DeckUpdateOperation": {
         "properties": {
@@ -9006,7 +9012,7 @@
           "data"
         ],
         "title": "DeckUpdateOperation",
-        "description": "Modifie un deck — y compris pour l'archiver ou le désarchiver.\n\n`data` suit la sémantique de `PATCH /decks/{id}` : seuls les champs fournis\nsont appliqués, et `archived` range ou sort de l'archive. Passer le deck à\n`active` exige qu'il soit légal, comme en ligne ; passer `proxy_allowed` à\n`false` est refusé (`conflict`) tant qu'une ligne du deck joue un proxy."
+        "description": "Modifie un deck — y compris pour l'archiver ou le désarchiver.\n\n`data` suit la sémantique de `PATCH /decks/{id}` : seuls les champs fournis\nsont appliqués, et `archived` range ou sort de l'archive. Passer\n`proxy_allowed` à `false` est refusé (`conflict`) tant qu'une ligne du deck\njoue un proxy. `status` est accepté et sans effet depuis la v2.3 (Lot 17,\nP11) : le statut se calcule à la lecture, et une opération qui ne porte que\nlui est appliquée sans rien écrire, même sur un deck archivé."
       },
       "DeckVersionCardRead": {
         "properties": {
@@ -9362,7 +9368,8 @@
             "title": "Discriminator"
           },
           "status": {
-            "$ref": "#/components/schemas/DeckStatus"
+            "$ref": "#/components/schemas/DeckStatus",
+            "description": "Calculé à l'export comme à toute lecture (Lot 17, P11) : `active` (complet) si le deck est légal ce jour et ne joue aucun proxy, `draft` (en préparation) sinon ; pour un deck supprimé, sur sa liste figée."
           },
           "archetype": {
             "anyOf": [

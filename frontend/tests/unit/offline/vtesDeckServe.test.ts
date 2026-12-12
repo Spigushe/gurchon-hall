@@ -101,7 +101,7 @@ describe("orderDeckWrites", () => {
     );
     expect(create.map((item) => item.operation.type)).toEqual(["deck.create", "deck_card.upsert"]);
     expect(create[0].createsRef).toBe("r1");
-    expect(orderDeckWrites(systemClock, deck, { patch: { status: undefined } }, unsorted)).toEqual([]);
+    expect(orderDeckWrites(systemClock, deck, { patch: { proxyAllowed: undefined } }, unsorted)).toEqual([]);
     expect(orderDeckWrites(systemClock, deck, {}, unsorted)).toEqual([]);
   });
 });
@@ -144,8 +144,31 @@ describe("orderDeckWrites : suppressions et autorisation", () => {
   });
 });
 
+describe("orderDeckWrites : plus aucun statut posé par le client (Lot 17, P11)", () => {
+  const unsorted = "id:1" as const;
+  const parts = {
+    saved: [line(1, 2, 2)],
+    takes: [line(1, 2, 0)],
+    dropProxyAllowed: true,
+  };
+
+  it("s'arrête au retrait de l'autorisation de proxy (étape 6), sans étape 7", () => {
+    const items = orderDeckWrites(systemClock, { deckId: 4 }, parts, unsorted);
+    expect(items.map((item) => item.operation.type)).toEqual([
+      "deck.update",
+      "deck_card.upsert",
+      "deck_card.upsert",
+      "deck.update",
+    ]);
+    const data = items.map((item) => (item.operation as unknown as Wire).data);
+    expect(data[0]).toEqual({ proxy_allowed: true });
+    expect(data[3]).toEqual({ proxy_allowed: false });
+    expect(data.some((entry) => "status" in entry)).toBe(false);
+  });
+});
+
 describe("actions.importDeck avec prises", () => {
-  const deck = { name: "Servi", proxyAllowed: true, status: "draft" as const };
+  const deck = { name: "Servi", proxyAllowed: true };
 
   it("sans champ de service, les opérations rangées sont celles d'avant", async () => {
     const { runtime } = await boot();
@@ -203,11 +226,14 @@ describe("actions.importDeck avec prises", () => {
       takes: [line(1, 3, 0), line(2, 2, 0)],
     });
     state.online = true;
-    expect(await runtime.engine.flush()).toMatchObject({ sent: 5 });
+    // P12 : le retrait de l'autorisation part en dernier, et le serveur le refuse
+    // tant que la carte 1 garde son proxy.
+    expect(await runtime.engine.flush()).toMatchObject({ sent: 6 });
     const byCard = (id: number) => server.state.deckCards.find((row) => row.card_id === id);
     expect(byCard(1)).toMatchObject({ quantity: 3, proxy_quantity: 3 });
     expect(byCard(2)).toMatchObject({ quantity: 2, proxy_quantity: 0 });
-    expect(await runtime.outbox.counts()).toMatchObject({ rejected: 1 });
+    expect(server.state.decks[0].proxy_allowed).toBe(true);
+    expect(await runtime.outbox.counts()).toMatchObject({ rejected: 2 });
   });
 });
 
@@ -240,7 +266,7 @@ describe("actions.refreshDeck et serveDeckFromStock", () => {
     runtime.outbox.onChange((change) => seen.push(change));
 
     const entries = await runtime.actions.refreshDeck(key, {
-      deck: { status: "draft", proxyAllowed: true },
+      deck: { proxyAllowed: true },
       removed: [{ cardId: 2, languageCode: "EN", cardSetId: CARD_SET_ID }],
       saved: [line(1, 2, 2)],
       transfers: [{ source: binder.key, cardId: 1, languageCode: "fr", cardSetId: CARD_SET_ID, quantity: 2 }],
@@ -261,6 +287,35 @@ describe("actions.refreshDeck et serveDeckFromStock", () => {
     expect(transfer.data.destination).toEqual({ inventory_id: 1 });
     expect(transfer.data.source).toEqual({ client_ref: binder.clientRef });
     expect(transfer.data.language_code).toBe("FR");
+  });
+
+  it("refreshDeck : prise, retrait de l'autorisation, aucun statut posé, en une transaction", async () => {
+    const { runtime, binder, key } = await withBinder();
+    const seen: string[] = [];
+    runtime.outbox.onChange((change) => seen.push(change));
+
+    const entries = await runtime.actions.refreshDeck(key, {
+      deck: { proxyAllowed: true },
+      saved: [line(1, 2, 2)],
+      transfers: [{ source: binder.key, cardId: 1, languageCode: "EN", cardSetId: CARD_SET_ID, quantity: 2 }],
+      takes: [line(1, 2, 0)],
+      dropProxyAllowed: true,
+    });
+
+    expect(types(entries)).toEqual([
+      "deck.update",
+      "deck_card.upsert",
+      "stock.transfer",
+      "deck_card.upsert",
+      "deck.update",
+    ]);
+    expect(seen).toEqual(["enqueued"]);
+    const data = entries.map((entry) => (entry.operation as unknown as Wire).data);
+    expect(data[0]).toEqual({ proxy_allowed: true });
+    expect(data[4]).toEqual({ proxy_allowed: false });
+    expect(data.some((entry) => "status" in entry)).toBe(false);
+    // La projection lit l'état final, en attente ; le statut reste celui du miroir.
+    expect(await readDeck(runtime.db, key)).toMatchObject({ proxyAllowed: false, pending: true });
   });
 
   it("serveDeckFromStock : transfert puis prise, rangés d'un bloc", async () => {
@@ -386,6 +441,7 @@ describe("actions.saveDeckCard : le proxy d'abord (P11)", () => {
 
     expect(seen).toEqual(["enqueued"]);
     const queued = (await runtime.outbox.list()).slice(1).map((item) => item.operation) as Array<Sent>;
+    // P12 : un deck neuf qui n'a jamais joué de proxy garde son autorisation.
     expect(types(queued)).toEqual(["deck_card.upsert", "deck_card.upsert"]);
     expect(queued[0].data).toMatchObject({ quantity: 3, proxy_quantity: 3 });
     expect(queued[1].data).toMatchObject({ quantity: 3, proxy_quantity: 0 });
@@ -401,6 +457,7 @@ describe("actions.saveDeckCard : le proxy d'abord (P11)", () => {
     state.online = true;
     expect(await runtime.engine.flush()).toMatchObject({ sent: 3, applied: 2, rejected: 1 });
     expect(server.state.deckCards).toMatchObject([{ card_id: 1, quantity: 3, proxy_quantity: 3 }]);
+    expect(server.state.decks[0].proxy_allowed).toBe(true);
   });
 
   it("un deck sans proxy écrit la ligne en une fois, refusée en entier au rejeu (limite connue)", async () => {
