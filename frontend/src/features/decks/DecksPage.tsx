@@ -37,6 +37,7 @@ import { CatalogLoadingComposition, CatalogLoadingNote } from "../catalog/Catalo
 import { useCatalogLoading } from "../catalog/catalogContext";
 import { ArchetypeChips } from "./ArchetypeChips";
 import { DeckLegalityBadge } from "./DeckLegalityBadge";
+import { showsProxyAllowed } from "./showsProxyAllowed";
 import { DeckResults } from "./DeckResults";
 import { DeckTables } from "./DeckTables";
 import { buildDeckTables, deckListSummary, type DeckListSummary } from "./deckTablesModel";
@@ -245,7 +246,7 @@ function DeckItem({
           )}
         </span>
         {/* Sur sa propre ligne : la première ligne garde la même forme, avec ou sans proxies. */}
-        {deck.proxyAllowed && (
+        {showsProxyAllowed(deck) && (
           <span className="row__meta" data-testid="deck-proxy-allowed-badge">
             proxies autorisés
           </span>
@@ -354,7 +355,7 @@ function DeckDetailPanel({ deck }: { deck: LocalDeck }) {
               {DECK_STATUS_LABELS[deck.status].toLowerCase()}
               {deck.archivedAt && " · archivé"}
               {deck.archetype && ` · ${DECK_ARCHETYPE_LABELS[deck.archetype]}`}
-              {deck.proxyAllowed && " · proxies autorisés"}
+              {showsProxyAllowed(deck) && " · proxies autorisés"}
             </span>
             <DeckLegalityBadge deck={deck} lines={lines} />
           </div>

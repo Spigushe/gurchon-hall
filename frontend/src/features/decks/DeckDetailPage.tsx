@@ -25,6 +25,7 @@ import { DeckComposition } from "./DeckComposition";
 import { SearchForDeckLink } from "./SearchForDeckLink";
 import { DeckResults } from "./DeckResults";
 import { DeckLegalityBadge } from "./DeckLegalityBadge";
+import { showsProxyAllowed } from "./showsProxyAllowed";
 import { LiveDeckExport } from "./export/DeckExport";
 import { vdbDeckUrl } from "./import/vdbLinks";
 import { hasProxies } from "./stockServe/stockServeNeeds";
@@ -521,7 +522,7 @@ function deckMeta(deck: LocalDeck, archived: boolean, withDiscriminator: boolean
   }
   if (archived) parts.push("archivé");
   if (deck.archetype) parts.push(DECK_ARCHETYPE_LABELS[deck.archetype]);
-  if (deck.proxyAllowed && deck.status !== "active") {
+  if (showsProxyAllowed(deck)) {
     parts.push(
       <span key="proxy" data-testid="deck-proxy-allowed">
         proxies autorisés

@@ -330,6 +330,26 @@ describe("decks : maître/détail bureau (Lot 5bis, étape 6)", () => {
     expect(screen.getAllByTestId("deck-item")[0]).toHaveAttribute("data-selected", "false");
   });
 
+  it("P12 : la mention « proxies autorisés » (ligne de liste et aperçu) disparaît sur un deck complet", async () => {
+    const app = await renderApp({ online: true, catalog: true, hash: "#/decks?filtre=tous" });
+    await app.runtime.actions.createDeck({ name: "Assamite", proxyAllowed: true });
+    await act(async () => {
+      await app.runtime.engine.flush();
+      await app.runtime.refresh();
+    });
+
+    // En préparation : mention sur la ligne de liste et dans l'aperçu.
+    expect(await screen.findByTestId("deck-proxy-allowed-badge")).toHaveTextContent("proxies autorisés");
+    expect(await screen.findByTestId("decks-detail-title")).toHaveTextContent("Assamite");
+    expect(document.querySelector(".deck-preview__meta")).toHaveTextContent("proxies autorisés");
+
+    // Complet : la mention n'apparaît plus nulle part dans la liste.
+    await serverRendersComplete(app);
+    await waitFor(() => expect(screen.queryByTestId("deck-proxy-allowed-badge")).not.toBeInTheDocument());
+    expect(document.querySelector(".deck-preview__meta")).toHaveTextContent("complet");
+    expect(document.querySelector(".deck-preview__meta")).not.toHaveTextContent("proxies autorisés");
+  });
+
   it("ouvre le deckbuilder depuis le panneau de droite, au clic puis au raccourci Entrée", async () => {
     const { runtime } = await renderApp({ online: false, hash: "#/decks" });
     const { key } = await runtime.actions.createDeck({ name: "Gangrel" });
