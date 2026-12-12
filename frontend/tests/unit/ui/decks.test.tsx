@@ -1017,7 +1017,26 @@ describe("decks : légalité", () => {
     );
   });
 
-  it("P12 : checklist et mention des proxies présentes en préparation, absentes sur un deck complet (la case reste)", async () => {
+  it("P12 : la checklist n'est proposée que si le deck joue un proxy (en préparation avec un proxy : oui)", async () => {
+    const app = await renderApp({ online: true, catalog: true });
+    app.ui.legality = { status: 200, body: { ...LEGALITY, is_legal: true, issues: [] } };
+    const key = await withSyncedDeck(app);
+    expect(screen.queryByTestId("deck-checklist-link")).not.toBeInTheDocument();
+    await act(async () => {
+      await app.runtime.actions.saveDeckCard(key, { cardId: 1, languageCode: "EN", cardSetId: 9, quantity: 1, proxyQuantity: 1 });
+    });
+    expect(await screen.findByTestId("deck-checklist-link")).toBeInTheDocument();
+  });
+
+  it("P12 : un deck illégal sans proxy n'a pas de bouton checklist", async () => {
+    const app = await renderApp({ online: true, catalog: true });
+    app.ui.legality = { status: 200, body: LEGALITY };
+    await withSyncedDeck(app);
+    await screen.findByTestId("deck-status-explain");
+    expect(screen.queryByTestId("deck-checklist-link")).not.toBeInTheDocument();
+  });
+
+  it("P12 : mention des proxies présente en préparation, absente sur un deck complet (sans checklist ; la case reste)", async () => {
     const app = await renderApp({ online: true, catalog: true });
     app.ui.legality = { status: 200, body: { ...LEGALITY, is_legal: true, issues: [] } };
     const { key } = await app.runtime.actions.createDeck({ name: "Malkavien", proxyAllowed: true });
@@ -1028,8 +1047,7 @@ describe("decks : légalité", () => {
     openDeck(key);
     await screen.findByTestId("deck-page");
 
-    expect(await screen.findByTestId("deck-checklist-link")).toBeInTheDocument();
-    expect(screen.getByTestId("deck-proxy-allowed")).toBeInTheDocument();
+    expect(await screen.findByTestId("deck-proxy-allowed")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("deck-edit"));
     const editForm = await screen.findByTestId("deck-edit-form");
     expect(within(editForm).getByTestId("deck-edit-proxy-allowed")).toBeInTheDocument();

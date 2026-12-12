@@ -230,8 +230,8 @@ function DeckActions({
           </button>
         )}
         {/* Lot 17 : la checklist se lit aussi pour un deck archivé. */}
-        {/* P12 : masqué sur un deck complet, déjà assemblé ; la route reste ouverte. */}
-        {deck.status !== "active" && (
+        {/* P12 (étendu) : masqué sans proxy, il n'y a rien à assembler ; la route reste ouverte. */}
+        {proxies && (
           <Link to={{ name: "deckChecklist", key: deck.key }} className="btn btn-secondary" data-testid="deck-checklist-link">
             Checklist d'assemblage
           </Link>

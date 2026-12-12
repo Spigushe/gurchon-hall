@@ -530,7 +530,10 @@ des libres (`freeCover`) et le statut POD, sans ordre entre decks.
 l'utilisateur le 2026-12-11, après l'étape frontend de P11 (`ac7ffd0`).*
 
 - Sur la page d'un deck complet, le bouton « Checklist d'assemblage » est
-  masqué : le deck est déjà assemblé.
+  masqué : le deck est déjà assemblé. *Étendu par l'utilisateur le 2026-12-12,
+  pendant la recette (T11)* : le bouton est masqué dès que le deck ne joue
+  aucun proxy, légal ou non, puisqu'il n'y a alors rien à assembler (un deck
+  illégal sans proxy n'aurait que des cases grises).
 - Dès qu'une écriture laisse un deck sans aucun proxy (deckbuilder, « Prendre au
   stock », mise à jour depuis VDB, import), l'autorisation de proxy est retirée
   en dernière opération de la même transaction, comme « Prendre au stock » le
