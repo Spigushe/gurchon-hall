@@ -1501,7 +1501,9 @@ locale filtrant déjà par statut (`DeckQuery.status`).
   retour en brouillon de « Mettre à jour depuis VDB » (P7 du Lot 9), et un
   brouillon qui réserve ses exemplaires réels. Le libellé « Brouillon » ne
   promet pas le contraire et ne change pas. Noté au Lot 17 de `docs/roadmap.md` de
-  CLAUDE.md.
+  CLAUDE.md. *Note du 2026-12-12 : le Lot 17 a retenu « Complet » et non
+  « Monté », pour un statut désormais calculé (P11,
+  `docs/lots/17-manques-assemblage/decisions.md`).*
 - **Tests** : aller-retour des adresses à onglet (`routes.test.ts`), cinq
   onglets, adresse réécrite et onglet ouvert depuis l'adresse
   (`ui/decks.test.tsx`), liens des compteurs de l'Atelier

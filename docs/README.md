@@ -54,7 +54,7 @@ est aujourd'hui dans `reference/`.
 | Document | Contenu |
 | --- | --- |
 | [`roadmap.md`](roadmap.md) | feuille de route, fait foi ; décisions de la v2 et réserve d'idées non décidées |
-| [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v2.1.0 |
+| [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v2.3.0 |
 
 ## Lots, dans l'ordre de livraison
 
@@ -79,6 +79,7 @@ est aujourd'hui dans `reference/`.
 | 13c : Retours d'usage | v1.2.2 | [plan](lots/13c-retours-usage/plan.md), [handoff](lots/13c-retours-usage/handoff/COMPTE-RENDU-ECRAN.md), [décisions](lots/13c-retours-usage/decisions.md) | livré le 2026-11-28 |
 | 14 : Inventaires et classeurs | v2.0.0 | [plan](lots/14-inventaires/plan.md), [recette](lots/14-inventaires/recette.md), [décisions](lots/14-inventaires/decisions.md) | livré le 2026-12-08 |
 | Import VDB | v2.2.0 | [plan](lots/14c-import-vdb/plan.md), [recette](lots/14c-import-vdb/recette.md), [décisions](lots/14c-import-vdb/decisions.md) | livré le 2026-12-10 |
+| 17 : Manques et assemblage | v2.3.0 | [plan](lots/17-manques-assemblage/plan.md), [recette](lots/17-manques-assemblage/recette.md), [décisions](lots/17-manques-assemblage/decisions.md) | livré le 2026-12-12 (en production, PR #93) |
 
 Les Lots 0 à 2 n'ont pas de plan propre ; leurs décisions sont dans
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Le Lot 10 a été
@@ -92,7 +93,7 @@ corrections hors lot).
 
 | Sujet | Document | Statut |
 | --- | --- | --- |
-| Inventaires (Lots 14 à 17) | [`inventaires-plan.md`](lots/a-venir/inventaires-plan.md) | référence de conception ; Lot 14 livré ([décisions](lots/14-inventaires/decisions.md)), v2.1.0 (suppression groupée), lot Import VDB livré (v2.2.0), puis Lot 17 (v2.3) |
+| Inventaires (Lots 14 à 17) | [`inventaires-plan.md`](lots/a-venir/inventaires-plan.md) | référence de conception ; Lot 14 livré ([décisions](lots/14-inventaires/decisions.md)), v2.1.0 (suppression groupée), lot Import VDB livré (v2.2.0), Lot 17 livré (v2.3.0, [décisions](lots/17-manques-assemblage/decisions.md)), puis Lot 15 (v2.5) |
 | Prendre au stock (lot Import VDB, v2.2) | [`prendre-au-stock-plan.md`](lots/a-venir/prendre-au-stock-plan.md) | soldé par le lot Import VDB (v2.2.0) : P5 remplacé par P1 du lot, P6 tranché par P6 du lot |
 | Synchronisation Archon | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposition, non commencé |
 

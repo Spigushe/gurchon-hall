@@ -261,31 +261,35 @@ libres intactes.
 
 ### Suites
 
-- [X] **T12. Suites complètes** (CI verte sur `6f15767`, le 2026-12-12 :
-  pytest 3530 et 2 `xfail`, vitest 2527 sur 156 fichiers, CRAP des deux couches,
-  Playwright 148 sur 148). À refaire sur la tête de la branche si elle bouge :
+- [X] **T12. Suites complètes** (CI verte sur `6f15767`, puis sur `7902982`,
+  le 2026-12-12 : pytest 3530 et 2 `xfail`, vitest 2529 sur 156 fichiers, CRAP
+  des deux couches, Playwright 148 sur 148). À refaire sur la tête de la branche si elle bouge :
   `scripts\run.ps1 test`, `npm run test:e2e`, recensement des `data-testid`
   (`docs/qa-baselines/testids-lot-17-cloture.txt`, vert le 2026-12-12).
 
 ## Mise en service
 
-1. [ ] Commits restants (cette recette, les documents de clôture), CI verte,
+1. [X] Commits restants (cette recette, les documents de clôture), CI verte,
    `chore(release): v2.3.0` (versions de `pyproject.toml`, `uv.lock`,
    `openapi.json`, `package.json`, `package-lock.json`), PR sortie du
    brouillon, fusion. Le staging répond aujourd'hui `2.2.0` sur `/health` : c'est
    la version de `pyproject.toml` de la branche, pas un défaut.
-2. [ ] Avant la release : refaire `ops/fetch_backups.sh` pour avoir la copie de la
+2. [X] Avant la release : refaire `ops/fetch_backups.sh` pour avoir la copie de la
    veille, et relancer le relevé du statut (huit « Montés » annoncés
-   « En préparation »).
-3. [ ] Release `v2.3.0` sur `main`, notes pour l'utilisateur (le statut devient
+   « En préparation »). *Fait le 2026-12-12* sur la copie de 03:30 UTC
+   (`vtes-20261212T033001Z.db`), en lecture seule, empreinte identique avant et
+   après : rien n'a bougé depuis le 2026-12-11, huit decks « Montés » passent
+   « En préparation », aucun ne devient « Complet », quatre brouillons restent
+   en l'état.
+3. [X] Release `v2.3.0` sur `main`, notes pour l'utilisateur (le statut devient
    automatique, huit decks changent d'affichage, la checklist), puis
    `ansible-playbook gurchon_hall.yml`. Le déploiement ne fait ni migration ni
    écriture de données.
-4. [ ] Relevés en lecture seule : `/health` rend `2.3.0` ; l'écran Compte dit
+4. [X] Relevés en lecture seule : `/health` rend `2.3.0` ; l'écran Compte dit
    « Application 2.3.0 · Serveur 2.3.0 » ; la liste des decks affiche « En
    préparation » sur les huit decks relevés ; `scripts/sync_report.py` les
    jours suivants (pas de hausse des refus de `deck.update`).
-5. [ ] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md`, statut du lot
+5. [X] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md`, statut du lot
    dans `docs/roadmap.md` et `docs/README.md`, `decisions.md` du lot,
    `docs/reference/deploiement.md` (retour arrière : `-e gurchon_release_tag=v2.2.0`
    suffit, aucune révision ; une file v2.3 qui porte un deck qui n'a plus

@@ -490,7 +490,25 @@ changeant ; les lots suivants donnent des v2.x.
     tout ajout de cartes possédées pris au stock dans un deck qui autorise les
     proxies (P11, issu de la recette sur le staging). Plan, recette et
     décisions : `docs/lots/14c-import-vdb/`.
-19. **Lot 17 : Manques et assemblage (v2.3, V12)**, prochain lot. Liste des manques (ce que mes decks jouent
+19. **Lot 17 : Manques et assemblage (v2.3.0, V12)**, *livré le 2026-12-12,
+    recette passée sur le staging et mise en production le même jour (PR #93,
+    tag `v2.3.0` sur `a362a1a`).* Branche `lot-17-manques`.
+    Livré : la checklist d'assemblage d'un deck qui joue des proxies
+    (`#/decks/<clé>/checklist`), une case par exemplaire, grise pour un
+    exemplaire réel, colorée pour un proxy qu'un exemplaire libre pourrait
+    remplacer (bulle des rangements au survol), vide pour un proxy à obtenir,
+    avec « POD », légende, notes du deck et impression sur une page A4 ; l'icône
+    ADV dans les tableaux de deck ; un statut de deck calculé par le serveur à
+    la lecture, « Complet » (légal ce jour et sans proxy) ou « En préparation »,
+    qui remplace le passage manuel (P11) ; l'autorisation de proxy retirée par le
+    serveur quand une écriture de cartes rend un deck complet (P12). La liste
+    des manques et ses exports, écrits puis retirés en cours de lot, ne sont pas
+    livrés : les cases vides de la checklist en tiennent lieu. Plan, recette et
+    décisions : `docs/lots/17-manques-assemblage/`. Le texte qui suit est celui
+    d'avant le lot ; le libellé « Monté » qu'il annonce est devenu « Complet »
+    pendant le lot (P11).
+
+    Liste des manques (ce que mes decks jouent
     en proxy, moins ce qui dort dans mes inventaires), exportable pour une commande
     en impression à la demande ; checklist d'assemblage imprimable, une case par
     exemplaire, qui dit dans quel inventaire prendre chaque carte. Lectures
@@ -570,7 +588,8 @@ changeant ; les lots suivants donnent des v2.x.
 27. **Changer l'impression d'une ligne en proxy (v2.4)**, *ajouté le 2026-12-09
     (V13) en v3, avancé en v2.4 le 2026-12-10 (V15), numéro attribué à l'ouverture.*
     Précédé de la relecture de la branche de refonte d'apparence (V16), qui
-    touche aussi l'affichage des lignes en proxy d'un deck. Dans un deck, changer l'extension et
+    touche aussi l'affichage des lignes en proxy d'un deck ; cette relecture est
+    le prochain chantier depuis la livraison du Lot 17. Dans un deck, changer l'extension et
     la langue d'une carte jouée en proxy, sans retirer la ligne. L'idée est liée
     au point 24 : on passe la ligne sous une impression que l'on
     possède, puis ses proxies deviennent des cartes physiques. L'extension et la
@@ -1038,7 +1057,10 @@ Lectures dérivées, sans table nouvelle prévue. Dépend du Lot 15 pour savoir
 dans quel inventaire puise chaque deck.
 
 *Amendé le 2026-12-09 (V11)* : v2.2, avant le Lot 15 ; chaque deck puise alors
-dans « Non rangé ». *Décalé en v2.3 le même jour (V12).*
+dans « Non rangé ». *Décalé en v2.3 le même jour (V12).* *Livré le 2026-12-12
+(v2.3.0)* : la checklist seule, sans la liste des manques ni la mention du
+rangement à côté des cases (une bulle le dit au survol des cases colorées), avec
+le statut de deck calculé (`docs/lots/17-manques-assemblage/decisions.md`).
 
 #### Fin de v2 ou v3 : suggestions de decklists
 
@@ -1070,7 +1092,7 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 | 14 | inventaires et classeurs, transfert, migration de production | Lot 12, retours | #48 |
 | v2.1.0 | suppression groupée dans la Collection, hors lot (V12) | Lot 14 | |
 | Import VDB | v2.2 : prise au stock à l'import, changements à la mise à jour, « Prendre au stock » ; proxy d'abord pour tout ajout pris au stock (V11, V12, P11 du lot) | Lot 14 | |
-| 17 | v2.3 : manques et checklist d'assemblage (V12) | Lot Import VDB | |
+| 17 | v2.3 : checklist d'assemblage, statut de deck calculé (« Complet », « En préparation »), autorisation de proxy retirée au passage à « Complet » (V12, P11 et P12 du lot) ; liste des manques abandonnée en cours de lot | Lot Import VDB | |
 | 15 | v2.5 : decks par inventaire (V11, V12, V15) | Lot 14 | #49 |
 | … | v2.5 : suggestions de decklists (TWDA) (V11, V12, V15) | Lot 17 | |
 | 14b | v2.6 : prêts, ajouté le 2026-11-29 ; fin de v2 possible (V11, V12, V15) | Lot 14 | |
@@ -1179,7 +1201,7 @@ plus bas, marquée du lot qui la reprend ; les autres ont quitté ce fichier.
 | Import VDB : prendre au stock avant de mettre en proxy | lot Import VDB, v2.2 (V11, V12) |
 | Prendre au stock dans un deck (remplacer ses proxies par les exemplaires libres, décidé le 2026-11-23) | lot Import VDB, v2.2 (V11, V12 ; plan dans `docs/lots/a-venir/prendre-au-stock-plan.md`) |
 | Export de la collection | Lot 16, avec l'import d'une collection VDB, reporté (V11) |
-| La liste des manques, la checklist d'assemblage | Lot 17, v2.3 (V11, V12) |
+| La liste des manques, la checklist d'assemblage | Lot 17, v2.3 (V11, V12) : checklist livrée ; la liste des manques, retirée en cours de lot, se lit sur les cases vides de la checklist |
 | Not in TWD (filtre de Chercher), suggestions à partir des decks des adversaires | avec les suggestions de decklists, v2.5 (V11, V12, V15) |
 
 ### Collection et decks

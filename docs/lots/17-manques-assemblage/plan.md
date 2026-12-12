@@ -1,6 +1,6 @@
 # Lot 17 : manques et assemblage (v2.3) : plan d'implémentation
 
-> Statut : proposé le 2026-12-10, P2, P5, P6 et P8 à P10 tranchés le même jour (P5 et P9 contre la proposition) ; P1, P3, P4 et P7 suivent la proposition ; portée revue le même jour (pages des manques retirées, POD dans la checklist, statut automatique P11)
+> Statut : proposé le 2026-12-10, P2, P5, P6 et P8 à P10 tranchés le même jour (P5 et P9 contre la proposition) ; P1, P3, P4 et P7 suivent la proposition ; portée revue le même jour (pages des manques retirées, POD dans la checklist, statut automatique P11) ; P12 revue et étendue pendant la recette ; **livré et mis en production le 2026-12-12** (v2.3.0, PR #93, tag sur `a362a1a`, recette du staging passée : [recette.md](recette.md), décisions : [decisions.md](decisions.md))
 > Lot : 17 (v2.3), placé avant le Lot 15 le 2026-12-09 (V11), en v2.3 depuis V12
 > Voir aussi : [../../roadmap.md](../../roadmap.md), [../14c-import-vdb/plan.md](../14c-import-vdb/plan.md), [../14-inventaires/decisions.md](../14-inventaires/decisions.md), [../a-venir/inventaires-plan.md](../a-venir/inventaires-plan.md)
 

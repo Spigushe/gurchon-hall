@@ -497,3 +497,15 @@ Retour arrière depuis la v2.1.0 : aucune révision, aucun type `/sync` ni versi
 Dexie nouveaux (la suppression groupée écrit des `stock.delete` et des
 `stock.upsert`). `-e gurchon_release_tag=v2.0.1` suffit ; une file en attente sur
 un appareil se rejoue telle quelle sur la v2.0.1.
+
+Retour arrière depuis la v2.3.0 : aucune révision Alembic, aucune donnée à
+restaurer. `-e gurchon_release_tag=v2.2.0` suffit. La colonne `deck.status` est
+restée en base sans être lue ni écrite par la v2.3 : la v2.2 la relit avec les
+valeurs d'avant la v2.3 (« En préparation » pour un deck créé depuis, la valeur
+par défaut). Les statuts « Monté » d'avant reparaissent donc tels quels, même
+pour un deck que la v2.3 affichait « En préparation ». Une file écrite en v2.3 se
+rejoue sur la v2.2 : la `deck.update` `proxy_allowed: true` que la v2.3 envoie avant
+une ligne en proxy est acceptée, et une `deck.update` sans `status` laisse le
+statut stocké où il est. En v2.2, le serveur ne retire pas l'autorisation de
+proxy, et la v2.3 ne l'envoie plus : après un retour arrière, elle reste cochée
+sur un deck devenu complet en v2.3, sans dommage.

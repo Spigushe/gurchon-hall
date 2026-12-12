@@ -9,6 +9,41 @@ production ; la release GitHub porte sa propre date de publication, parfois le
 lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
 version est dans les notes de sa release et dans le `decisions.md` du lot.
 
+## v2.3.0, 2026-12-12
+
+Lot 17, manques et assemblage, PR #93, tag sur `a362a1a`. Aucune révision,
+contrat inchangé dans sa forme,
+aucun type `/sync` nouveau.
+
+- Le statut d'un deck ne se règle plus à la main, il se calcule. Un deck est
+  « Complet » quand sa liste est légale ce jour-là et qu'il ne joue aucun proxy :
+  il est prêt à jouer avec vos propres cartes. Tout autre deck est « En
+  préparation ». Le bouton « Marquer monté » disparaît, l'onglet « Montés »
+  s'appelle « Complets », et l'accueil compte les « decks complets ». Un deck
+  peut aussi changer de statut le jour où une carte est bannie ou une extension
+  devient légale.
+- À la mise à jour, les decks jusqu'ici « Montés » qui jouent des proxies passent
+  « En préparation ». Sur la production, huit decks sont dans ce cas. Ils
+  redeviennent « Complets » une fois leurs proxies remplacés par de vraies
+  cartes, par exemple avec « Prendre au stock ».
+- La checklist d'assemblage, depuis la page d'un deck qui joue des proxies : une
+  ligne par carte et une case par exemplaire, grise pour une carte déjà dans le
+  deck, colorée pour un proxy qu'une carte libre de votre collection peut
+  remplacer, vide pour une carte à vous procurer. Une case colorée dit, au survol
+  ou au toucher, dans quels rangements sont les cartes libres. « POD » signale
+  les cartes disponibles en impression à la demande. Les notes du deck sont en
+  tête, une légende en bas. Elle s'imprime sur une page A4 et s'ouvre hors ligne.
+- Quand une modification rend un deck complet, l'autorisation de proxy est
+  retirée d'elle-même, et la mention « proxies autorisés » disparaît d'un deck
+  complet. Un deck encore illégal garde la sienne. La case reste dans
+  « Modifier » pour la remettre.
+- Un vampire advanced porte l'icône ADV dans les tableaux de deck.
+- Hors ligne, le statut et l'autorisation de proxy restent ceux que le serveur a
+  donnés en dernier, jusqu'à la synchronisation.
+
+Décisions : [lots/17-manques-assemblage/decisions.md](lots/17-manques-assemblage/decisions.md),
+recette : [lots/17-manques-assemblage/recette.md](lots/17-manques-assemblage/recette.md).
+
 ## v2.2.0, 2026-12-10
 
 Lot Import VDB, PR #89, tag sur `a71a86e`. Aucune révision, contrat inchangé,
