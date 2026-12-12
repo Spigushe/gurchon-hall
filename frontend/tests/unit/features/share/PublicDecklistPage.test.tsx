@@ -51,6 +51,7 @@ describe("page publique d'une liste partagée", () => {
       credentials: "omit",
     });
     expect(screen.getByTestId("public-list-footer")).toBeTruthy();
+    expect(screen.getByTestId("dark-pack-notice").textContent).toContain("under the Dark Pack agreement");
   });
 
   it("dit « Liste introuvable. » sur un 404", async () => {

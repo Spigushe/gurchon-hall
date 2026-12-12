@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { DarkPackNotice } from "../../components/DarkPackNotice";
 import { LoadingState } from "../../components/Loading";
 import { PublicListBody } from "./PublicListBody";
 import { parsePublicListHash } from "./publicListRoute";
@@ -45,6 +46,7 @@ function PageFrame({ title, children }: { title: string | null; children: ReactN
           Ouvrir l'application
         </a>
       </footer>
+      <DarkPackNotice />
     </main>
   );
 }

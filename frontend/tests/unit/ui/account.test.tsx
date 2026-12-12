@@ -169,6 +169,14 @@ describe("écran Compte : en-tête, sessions, versions", () => {
     ]);
     expect(screen.getByTestId("account-sessions-close-others")).toHaveTextContent("Fermer toutes les autres sessions (2)");
   });
+
+  it.each([390, 1440])("pied de page à %ipx : la mention du Dark Pack, sous les colonnes", async (width) => {
+    setViewportWidth(width);
+    await openAccount();
+    const notice = screen.getByTestId("dark-pack-notice");
+    expect(notice).toHaveTextContent("You can use this content under the Dark Pack agreement.");
+    expect(notice.parentElement).toBe(screen.getByTestId("account-page"));
+  });
 });
 
 describe("écran Compte : mot de passe", () => {

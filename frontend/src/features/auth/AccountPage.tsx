@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { CaretRightIcon, CheckCircleIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
 import { useApiClient } from "../../app/apiClientContext";
+import { DarkPackNotice } from "../../components/DarkPackNotice";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { useLiveQuery, useSyncStatus } from "../../offline/react";
@@ -149,6 +150,8 @@ export function AccountPage() {
           </div>
         )}
       </div>
+
+      <DarkPackNotice />
 
       {passwordOpen && <ChangePasswordSheet onClose={() => setPasswordOpen(false)} onChanged={onPasswordChanged} />}
     </div>

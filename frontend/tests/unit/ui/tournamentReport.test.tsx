@@ -343,6 +343,7 @@ describe("page publique d'un compte-rendu", () => {
     expect(screen.queryByTestId("report-version-badge")).toBeNull();
     expect(screen.queryByTestId("report-panel")).toBeNull();
     expect(screen.getByTestId("report-seat-me-badge")).toHaveTextContent("Moi");
+    expect(screen.getByTestId("dark-pack-notice")).toHaveTextContent("under the Dark Pack agreement");
   });
 
   it("choisit une version antérieure dans la page, jamais dans l'adresse (P9)", async () => {

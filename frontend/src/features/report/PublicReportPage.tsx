@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { PrinterIcon } from "@phosphor-icons/react";
+import { DarkPackNotice } from "../../components/DarkPackNotice";
 import { LoadingState } from "../../components/Loading";
 import { cardDetailRowOf, cardRowOf } from "../../offline/vtes/refresh";
 import type { DeckCardFacts } from "../decks/deckTablesModel";
@@ -48,6 +49,7 @@ function Frame({ title, children, print }: { title: string | null; children: Rea
         <footer className="public-list__footer page-meta">
           Compte-rendu partagé depuis Gurchon Hall. <a href="/">Ouvrir l'application</a>
         </footer>
+        <DarkPackNotice />
       </div>
       {print}
     </main>

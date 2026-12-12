@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ArrowUpRightIcon, CardsIcon, DatabaseIcon, PlusIcon, TrophyIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
+import { DarkPackNotice } from "../../components/DarkPackNotice";
 import { LoadingState } from "../../components/Loading";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { Kbd } from "../../components/Kbd";
@@ -393,6 +394,8 @@ export function HomePage() {
           <CatalogPanel compact />
         </div>
       </div>
+
+      <DarkPackNotice />
     </div>
   );
 }
