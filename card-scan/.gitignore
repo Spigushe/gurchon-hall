@@ -1,0 +1,7 @@
+# Photos du jeu d'étude et rapports de mesure : hors du dépôt (voir README).
+corpus/
+reports/
+# Catalogue converti depuis krcg, régénéré par `npm run catalog`.
+scan-catalog.json
+# Modèles de langue téléchargés par Tesseract.js en Node.
+*.traineddata

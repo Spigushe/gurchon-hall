@@ -1,0 +1,682 @@
+{
+ "source": "static.krcg.org/data/v5, extrait le 2026-12-12",
+ "cards": [
+  {
+   "id": 200001,
+   "printed_name": "Aabbt Kindred",
+   "kind": "Crypt",
+   "group": "G2",
+   "advanced": false,
+   "i18n": {
+    "es": {
+     "name": "Aabt"
+    },
+    "fr": {
+     "name": "Aabbt Kindred"
+    }
+   },
+   "prints": [
+    {
+     "set": {
+      "code": "FN"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "POD"
+     },
+     "occurrences": [
+      {
+       "date": "2021-03-07"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 201616,
+   "printed_name": "Fiorenza Savona",
+   "kind": "Crypt",
+   "group": "G6",
+   "advanced": false,
+   "i18n": {
+    "es": {
+     "name": "Fiorenza Savona"
+    },
+    "fr": {
+     "name": "Fiorenza Savona"
+    }
+   },
+   "prints": [
+    {
+     "set": {
+      "code": "Promo"
+     },
+     "occurrences": [
+      {
+       "date": "2021-10-15"
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "PP3"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 200858,
+   "printed_name": "Lorenzo Detuono",
+   "kind": "Crypt",
+   "group": "G5",
+   "advanced": false,
+   "i18n": {
+    "es": {
+     "name": "Lorenzo Detuono"
+    },
+    "fr": {
+     "name": "Lorenzo Detuono"
+    }
+   },
+   "prints": [
+    {
+     "set": {
+      "code": "LotN"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "POD"
+     },
+     "occurrences": [
+      {
+       "date": "2021-03-07"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 200993,
+   "printed_name": "Miranda Sanova",
+   "kind": "Crypt",
+   "group": "G1",
+   "advanced": false,
+   "i18n": {},
+   "prints": [
+    {
+     "set": {
+      "code": "Jyhad"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "VTES"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "Tenth"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 100236,
+   "printed_name": "Bonding",
+   "kind": "Library",
+   "group": null,
+   "advanced": null,
+   "i18n": {
+    "es": {
+     "name": "Vínculo afectivo"
+    },
+    "fr": {
+     "name": "Sociabilisation"
+    }
+   },
+   "prints": [
+    {
+     "set": {
+      "code": "Jyhad"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "VTES"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "Sabbat"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "SW"
+     },
+     "occurrences": [
+      {
+       "date": null
+      },
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "CE"
+     },
+     "occurrences": [
+      {
+       "date": null
+      },
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "BH"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "Third"
+     },
+     "occurrences": [
+      {
+       "date": null
+      },
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "HttB"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "FB"
+     },
+     "occurrences": [
+      {
+       "date": null
+      },
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "V5"
+     },
+     "occurrences": [
+      {
+       "date": null
+      },
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "NB"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "V5C"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 100401,
+   "printed_name": "Conditioning",
+   "kind": "Library",
+   "group": null,
+   "advanced": null,
+   "i18n": {
+    "es": {
+     "name": "Condicionamiento"
+    },
+    "fr": {
+     "name": "Conditionnement"
+    }
+   },
+   "prints": [
+    {
+     "set": {
+      "code": "Jyhad"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "VTES"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "SW"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "FN"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "CE"
+     },
+     "occurrences": [
+      {
+       "date": null
+      },
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "LotN"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "KoT"
+     },
+     "occurrences": [
+      {
+       "date": null
+      },
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "HttB"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "SP"
+     },
+     "occurrences": [
+      {
+       "date": null
+      },
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "FB"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "V5"
+     },
+     "occurrences": [
+      {
+       "date": null
+      },
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "NB"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 102271,
+   "printed_name": "Confiscation",
+   "kind": "Library",
+   "group": null,
+   "advanced": null,
+   "i18n": {
+    "es": {
+     "name": "Confiscación"
+    },
+    "fr": {
+     "name": "Confiscation"
+    }
+   },
+   "prints": [
+    {
+     "set": {
+      "code": "30th"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 100418,
+   "printed_name": "Contagion",
+   "kind": "Library",
+   "group": null,
+   "advanced": null,
+   "i18n": {
+    "es": {
+     "name": "Contagio"
+    }
+   },
+   "prints": [
+    {
+     "set": {
+      "code": "BL"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "POD"
+     },
+     "occurrences": [
+      {
+       "date": "2023-03-06"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 100733,
+   "printed_name": "Fire Dance",
+   "kind": "Library",
+   "group": null,
+   "advanced": null,
+   "i18n": {},
+   "prints": [
+    {
+     "set": {
+      "code": "Sabbat"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    },
+    {
+     "set": {
+      "code": "Tenth"
+     },
+     "occurrences": [
+      {
+       "date": null
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "expansions": [
+  {
+   "code": "Promo",
+   "name": "Promo",
+   "company": "",
+   "release_date": null
+  },
+  {
+   "code": "POD",
+   "name": "Print on Demand",
+   "company": "",
+   "release_date": null
+  },
+  {
+   "code": "Jyhad",
+   "name": "Jyhad",
+   "company": "Wizards of the Coast",
+   "release_date": "1994-08-16"
+  },
+  {
+   "code": "VTES",
+   "name": "Vampire: The Eternal Struggle",
+   "company": "Wizards of the Coast",
+   "release_date": "1995-09-15"
+  },
+  {
+   "code": "Sabbat",
+   "name": "Sabbat",
+   "company": "Wizards of the Coast",
+   "release_date": "1996-10-28"
+  },
+  {
+   "code": "SW",
+   "name": "Sabbat War",
+   "company": "White Wolf",
+   "release_date": "2000-10-31"
+  },
+  {
+   "code": "FN",
+   "name": "Final Nights",
+   "company": "White Wolf",
+   "release_date": "2001-06-11"
+  },
+  {
+   "code": "BL",
+   "name": "Bloodlines",
+   "company": "White Wolf",
+   "release_date": "2001-12-03"
+  },
+  {
+   "code": "CE",
+   "name": "Camarilla Edition",
+   "company": "White Wolf",
+   "release_date": "2002-08-19"
+  },
+  {
+   "code": "BH",
+   "name": "Black Hand",
+   "company": "White Wolf",
+   "release_date": "2003-11-17"
+  },
+  {
+   "code": "Tenth",
+   "name": "Tenth Anniversary",
+   "company": "White Wolf",
+   "release_date": "2004-12-13"
+  },
+  {
+   "code": "Third",
+   "name": "Third Edition",
+   "company": "White Wolf",
+   "release_date": "2006-09-04"
+  },
+  {
+   "code": "LotN",
+   "name": "Lords of the Night",
+   "company": "White Wolf",
+   "release_date": "2007-09-26"
+  },
+  {
+   "code": "KoT",
+   "name": "Keepers of Tradition",
+   "company": "White Wolf",
+   "release_date": "2008-11-19"
+  },
+  {
+   "code": "HttB",
+   "name": "Heirs to the Blood",
+   "company": "White Wolf",
+   "release_date": "2010-02-03"
+  },
+  {
+   "code": "SP",
+   "name": "Sabbat Preconstructed",
+   "company": "White Wolf Entertainment AB",
+   "release_date": "2019-02-16"
+  },
+  {
+   "code": "FB",
+   "name": "First Blood",
+   "company": "White Wolf Entertainment AB",
+   "release_date": "2019-10-01"
+  },
+  {
+   "code": "V5",
+   "name": "Fifth Edition",
+   "company": "Paradox Interactive AB",
+   "release_date": "2020-11-30"
+  },
+  {
+   "code": "NB",
+   "name": "New Blood",
+   "company": "Paradox Interactive AB",
+   "release_date": "2022-04-17"
+  },
+  {
+   "code": "V5C",
+   "name": "Fifth Edition (Companion)",
+   "company": "Paradox Interactive AB",
+   "release_date": "2024-01-01"
+  },
+  {
+   "code": "30th",
+   "name": "Thirtieth Anniversary",
+   "company": "Paradox Interactive AB",
+   "release_date": "2024-07-20"
+  },
+  {
+   "code": "PP3",
+   "name": "Promo Pack 3 — Icons",
+   "company": "Paradox Interactive AB",
+   "release_date": "2025-09-20"
+  }
+ ]
+}

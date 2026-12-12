@@ -1,0 +1,14 @@
+// Point d'entrée de gurchon-card-scan. Le moteur Tesseract.js s'importe à part
+// (`gurchon-card-scan/tesseract`), pour que le cœur reste testable sans lui.
+export type * from "./types.ts";
+export { foldText } from "./text/fold.ts";
+export { levenshtein, similarity } from "./text/similarity.ts";
+export { buildCardIndex, findCardCandidates, lineScore } from "./match/cardMatcher.ts";
+export type { CardIndex, MatchOptions } from "./match/cardMatcher.ts";
+export { parseCopyright } from "./printing/copyright.ts";
+export { proposePrintings } from "./printing/proposePrintings.ts";
+export type { ProposeOptions } from "./printing/proposePrintings.ts";
+export { guessLanguage } from "./language/guessLanguage.ts";
+export { createScanner, interpretLines, scanCard } from "./scan.ts";
+export type { ScanOptions } from "./scan.ts";
+export type { SetSymbolMatch, SetSymbolMatcher } from "./symbols/setSymbol.ts";
