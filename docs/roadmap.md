@@ -598,8 +598,8 @@ changeant ; les lots suivants donnent des v2.x.
     la file.
 
 Hors feuille de route, une réserve d'idées non décidées (filtres de VDB restants,
-inventaire partagé, historique des versions, statistiques de deck,
-garde optimiste et verrou par compte de `/sync`, cache des images) est tenue dans
+inventaire partagé, historique des versions, statistiques de deck, saisie
+d'une carte par photo, garde optimiste et verrou par compte de `/sync`, cache des images) est tenue dans
 la section « Réserve d'idées », plus bas. Une piste n'entre dans la liste des lots
 que par décision de l'utilisateur.
 
@@ -1216,6 +1216,7 @@ plus bas, marquée du lot qui la reprend ; les autres ont quitté ce fichier.
 | Statistiques de deck | répartition des disciplines de la bibliothèque et courbe des coûts ; le compte par type, les totaux de sang et de pool, les groupes et la capacité moyenne de la crypte sont livrés par le lot Affichage des decks | quand le besoin apparaît, le miroir a déjà tout |
 | Historique des versions d'un deck | comparer deux versions quelconques, revenir à une version passée ; le Lot 8 livre les versions figées au jeu et les changements depuis la version précédente | quand le besoin apparaît, les versions sont au miroir |
 | Légalité d'un deck vivant à une date choisie | `GET /decks/{id}/legalite` reste évalué au jour ; le Lot 8 n'a ouvert la date que pour une version jouée | si un verdict rétrospectif sur un deck non joué se demande |
+| Saisir une carte par photo (OCR) | photographier une carte pour l'ajouter au stock : l'application reconnaît la carte sur le téléphone, sans service externe, propose son extension si elle le peut, puis on précise langue, quantité et rangement (conception plus bas) | une version majeure (décision de l'utilisateur du 2026-12-12), après l'étude menée dans `card-scan/` ([journal](lots/a-venir/card-scan-etude.md)) |
 
 #### Lien public vers une decklist, vivant ou figé (livré au Lot 13)
 
@@ -1274,6 +1275,110 @@ Points à trancher, relevés en écrivant la piste :
 
 Le lien ne servait qu'une fois l'application joignable depuis Internet, ce qui
 est le cas depuis le Lot 11 (HTTPS, 2026-11-17).
+
+#### Saisir une carte par photo (OCR)
+
+Proposée par l'utilisateur le 2026-12-12. Rien n'est décidé, sauf la place :
+ce sera une version majeure, puisque la piste ajoute une façon nouvelle de
+remplir la collection et donne une raison de plus d'utiliser l'application.
+
+**Le scénario.** On photographie une carte. L'application reconnaît la carte et,
+si elle le peut, son extension. On précise la langue et la quantité à enregistrer.
+Pendant la séance de scan comme après, on indique le rangement de la carte.
+
+**Ce qui existe déjà.** Les étapes 3 et 4 passent par des opérations `/sync`
+existantes : `stock.upsert` porte la langue, l'extension (`card_set_id`,
+obligatoire) et un rangement facultatif depuis le Lot 14, `inventory.create` et
+`stock.transfer` couvrent le rangement après coup (`docs/reference/sync.md`). La
+piste ne demande donc ni type d'opération, ni migration. Une séance de scan
+garderait un rangement courant, appliqué à chaque carte validée. Chaque scan
+ouvre le formulaire de saisie, comme une saisie à la main : scanner trois fois la
+même carte donne trois formulaires (décision de l'utilisateur du 2026-12-12). Le
+scan ne regroupe rien et n'invente aucune règle d'addition ; ce que le formulaire
+fait d'une entrée qui existe déjà reste sa règle actuelle.
+
+**Reconnaître la carte.** L'OCR lit tout le texte de la photo, chaque ligne est
+rapprochée des noms du catalogue, et l'utilisateur choisit parmi les trois
+meilleurs. On n'a pas besoin de repérer la zone du titre. Le champ `i18n` de
+krcg porte aujourd'hui des traductions pour 1 873 cartes en français et 1 769 en
+espagnol (relevé du 2026-12-12 ; le commentaire de `CardTranslation` parle de
+428, chiffre de l'import d'origine), et il n'en a dans aucune autre langue. Une
+carte imprimée dans une autre langue porte, sous son titre, le titre anglais
+quand il diffère : c'est lui qui se rapproche du catalogue. Un titre anglais
+distinct du titre principal dit aussi que la carte n'est pas en anglais, ce qui
+oriente le choix de la langue. Pour un vampire, le groupe imprimé départage les
+versions (index nom + groupe + advanced).
+
+**Proposer l'extension.** Une carte qui n'a qu'une impression n'a pas d'extension
+à choisir. Sinon, la ligne de copyright des impressions récentes
+(« © 2022 Paradox Interactive AB ») donne une année, à croiser avec les dates
+d'impression du catalogue (`card_printing_occurrence`). Sur la photo d'essai,
+l'année désignait une seule impression pour les deux cartes : Conditioning,
+imprimée 12 fois de 1994 à 2022, n'a que New Blood en 2022 ; Fiorenza Savona,
+Promo en 2021 et Promo Pack 3 — Icons en 2025. Il faut prévoir une tolérance,
+l'année du copyright pouvant précéder la sortie de l'extension, et les cartes
+anciennes portent d'autres mentions, à étudier à part. Quand l'année ne tranche
+pas, l'utilisateur choisit parmi les seules impressions de la carte.
+
+**Tout en local.** La lecture se fait sur le téléphone, sans serveur ni service
+de vision externe (décision de l'utilisateur du 2026-12-12) : aucune photo ne
+quitte l'appareil, aucune route ne s'ajoute au contrat, et le scan marche de la
+même façon en ligne et hors ligne. Seuls les modèles de langue de l'OCR se
+téléchargent, à la première utilisation, dans un cache à part, hors du precache.
+
+**L'essai du 2026-12-12.** Tesseract.js (anglais et français), sur une photo de
+deux cartes françaises récentes : les trois titres sont lus exactement
+(« Conditionnement », « Conditioning », « Fiorenza Savona »), en 0,5 à 1,5 s par
+carte sur un PC ; les lignes de copyright sont illisibles, même recadrées et
+agrandies. La reconnaissance de la carte tient donc en local. La proposition
+d'extension par l'année reste à obtenir : l'étude dira si une photo plus nette,
+un recadrage du bas de la carte ou un autre modèle local la rend lisible. Sinon,
+l'utilisateur choisit l'extension parmi les impressions de la carte, ce que le
+scénario permet déjà (« si possible »).
+
+**Une étude sur le moyen terme.** La piste se mûrit dans une librairie à part,
+[`card-scan/`](../card-scan/README.md) (paquet `gurchon-card-scan`), qui servira
+de l'étude jusqu'à la mise en production : un cœur pur et testé (rapprochement,
+copyright, impressions, langue), des moteurs d'OCR derrière un même contrat, et
+un banc de mesure. Le banc passe un jeu de photos étiquetées (carte, extension,
+langue), gardé hors du dépôt, et rend des taux suivis d'un essai à l'autre : carte
+en tête, carte parmi les trois premières, extension en tête, copyright lu, langue
+juste, temps de lecture. Les mesures et décisions sont tenues dans
+[`lots/a-venir/card-scan-etude.md`](lots/a-venir/card-scan-etude.md) ; l'agent
+`card-scan` en a la charge, avec les skills `card-scan` et `etude-ocr`. Rien
+n'entre dans `frontend/` avant l'ouverture du lot.
+
+Le jeu d'étude vise au moins trente photos des cartes de l'utilisateur : anglais
+et autres langues, crypte et bibliothèque, impressions anciennes, titres sur fond
+clair, photos de travers. Les pistes s'essaient de la moins chère à la plus
+chère, en passant à la suivante quand la précédente plafonne : préfiltrer le
+rapprochement (0,8 s sur PC contre 5 955 noms, trop lent pour un téléphone),
+limiter le vocabulaire de l'OCR aux noms du catalogue, recadrer la carte (titre
+et bas de carte agrandi), reconnaître le symbole d'extension, comparer
+l'illustration, puis entraîner l'OCR sur la police des titres. La prise de vue se
+guide par un cadre de visée en portrait : l'essai a demandé de tourner la photo
+à la main.
+
+**Les symboles d'extension.** L'utilisateur peut les demander à l'éditeur. Ce
+n'est pas de l'OCR : on compare une petite zone de la photo à un jeu fermé de
+modèles, ce qui reste faisable en local. À savoir avant de s'en servir : sur
+quelles impressions ils figurent (aucun n'est visible sur les deux cartes de la
+première photo), si un symbole désigne une seule extension de krcg (Promo et
+Promo Pack 3, par exemple), et si on a le droit de les embarquer dans
+l'application.
+
+**Les images de krcg.** `static.krcg.org/card/` publie l'image générique de
+chaque carte, l'image anglaise de chaque impression (`card/set/<extension>/`,
+58 extensions), des images par langue sans extension (`card/fr/`, `card/es/`,
+`card/pt/` : 1 302, 1 335 et 320 images au 2026-12-12) et l'archive complète
+`_all_cards.zip` (255 Mo). Aucune image ne croise extension et langue
+(`card/set/new-blood/fr/conditioning.jpg` répond 404). Ces images servent
+l'étude de trois façons : l'empreinte de l'illustration par impression,
+départager une réimpression dont l'art change ; la matière d'un entraînement de
+l'OCR, titres découpés puis dégradés (flou, angle, lumière) ; et des cartes
+traduites pour mesurer le rapprochement sans tout photographier. Elles restent
+des ressources d'étude : la PWA n'en embarque aucune, et les droits d'un
+éventuel usage dans l'application sont à vérifier.
 
 ### Recherche dans le catalogue (après le lot Chercher)
 

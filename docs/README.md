@@ -96,6 +96,7 @@ corrections hors lot).
 | Inventaires (Lots 14 à 17) | [`inventaires-plan.md`](lots/a-venir/inventaires-plan.md) | référence de conception ; Lot 14 livré ([décisions](lots/14-inventaires/decisions.md)), v2.1.0 (suppression groupée), lot Import VDB livré (v2.2.0), Lot 17 livré (v2.3.0, [décisions](lots/17-manques-assemblage/decisions.md)), puis Lot 15 (v2.5) |
 | Prendre au stock (lot Import VDB, v2.2) | [`prendre-au-stock-plan.md`](lots/a-venir/prendre-au-stock-plan.md) | soldé par le lot Import VDB (v2.2.0) : P5 remplacé par P1 du lot, P6 tranché par P6 du lot |
 | Synchronisation Archon | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposition, non commencé |
+| Saisir une carte par photo (OCR) | [`card-scan-etude.md`](lots/a-venir/card-scan-etude.md) | étude en cours dans la librairie [`card-scan/`](../card-scan/README.md), hors lot ; version majeure |
 
 ## Incidents
 
