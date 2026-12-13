@@ -2382,11 +2382,6 @@ fieldset:disabled .chip {
   padding: 0 12px;
 }
 
-.deck-card-detail__part--reprint {
-  padding-top: 0;
-  border-top: 0;
-}
-
 .deck-card-reprint {
   flex-basis: 100%;
   min-width: 0;

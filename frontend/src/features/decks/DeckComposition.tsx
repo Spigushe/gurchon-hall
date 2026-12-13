@@ -486,7 +486,7 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
           {reprintButton}
         </>
       ) : (
-        parts.map(({ part, count }) => (
+        parts.map(({ part, count }, index) => (
           <div key={part} className="deck-card-detail__part" data-testid="deck-card-line-part" data-part={part} data-count={count}>
             <span className="deck-card-detail__label">
               {!many && `${count} × `}
@@ -496,10 +496,11 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
             </span>
             {many && <PartStepper row={row} line={line} part={part} context={context} />}
             {remove(`Retirer du deck les ${PART_WORDS[part][1]} de ${who(row, line)}`, partWrite(line, part, "remove"), part)}
+            {/* Le bouton vaut pour toute la ligne : au bout de sa première rangée, sans rangée à lui (maquettes du 2026-12-13). */}
+            {index === 0 && reprintButton}
           </div>
         ))
       )}
-      {parts.length > 0 && reprintButton && <div className="deck-card-detail__part deck-card-detail__part--reprint">{reprintButton}</div>}
       {reprinting && !locked && (
         <ReprintPanel
           id={reprintId}
