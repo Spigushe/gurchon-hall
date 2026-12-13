@@ -38,8 +38,7 @@ function PageFrame({ title, children }: { title: string | null; children: ReactN
   useDocumentMeta(title);
   return (
     <PublicPageFrame
-      testId="public-list"
-      footerTestId="public-list-footer"
+      kind="list"
       footer={
         <>
           Liste partagée depuis Gurchon Hall.{" "}

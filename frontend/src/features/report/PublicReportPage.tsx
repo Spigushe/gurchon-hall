@@ -43,8 +43,7 @@ function Frame({ title, children, print }: { title: string | null; children: Rea
   useNoIndex(title);
   return (
     <PublicPageFrame
-      className="public-report"
-      testId="public-report"
+      kind="report"
       footer={
         <>
           Compte-rendu partagé depuis Gurchon Hall. <a href="/">Ouvrir l'application</a>
