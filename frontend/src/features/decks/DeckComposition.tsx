@@ -19,6 +19,7 @@ import { planReplaceOne, replacesProxy } from "./stockServe/replaceOne";
 import { takeCardHint } from "./stockServe/stockServeLabels";
 import { TakeFromStockSheet } from "./stockServe/TakeFromStockSheet";
 import { readStockSnapshot, useFreeCopies } from "./stockServe/useStockServe";
+import { ReprintPanel, ReprintToggle } from "./reprint/ReprintControl";
 import { DeckTables } from "./DeckTables";
 import {
   buildDeckTables,
@@ -434,6 +435,11 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
   const busy = actions.pending.has(row.cardId);
   const parts = lineParts(line);
   const many = row.lines.length > 1;
+  const [reprinting, setReprinting] = useState(false);
+  const reprintId = useId();
+  const reprintButton = !locked && (
+    <ReprintToggle who={who(row, line)} open={reprinting} panelId={reprintId} onToggle={() => setReprinting((open) => !open)} />
+  );
   const where = (
     <>
       {line.languageCode} · <span data-testid="deck-card-set">{setLabel(line.cardSetId)}</span>
@@ -477,6 +483,7 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
           </span>
           {many && <LineStepper row={row} line={line} context={context} />}
           {remove(`Retirer toute la ligne ${who(row, line)} du deck`, null)}
+          {reprintButton}
         </>
       ) : (
         parts.map(({ part, count }) => (
@@ -491,6 +498,18 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
             {remove(`Retirer du deck les ${PART_WORDS[part][1]} de ${who(row, line)}`, partWrite(line, part, "remove"), part)}
           </div>
         ))
+      )}
+      {parts.length > 0 && reprintButton && <div className="deck-card-detail__part deck-card-detail__part--reprint">{reprintButton}</div>}
+      {reprinting && !locked && (
+        <ReprintPanel
+          id={reprintId}
+          deckKey={context.deck.key}
+          line={line}
+          who={who(row, line)}
+          setLabel={setLabel}
+          busy={busy}
+          onClose={() => setReprinting(false)}
+        />
       )}
     </li>
   );

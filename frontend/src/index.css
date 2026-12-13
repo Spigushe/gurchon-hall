@@ -2376,6 +2376,97 @@ fieldset:disabled .chip {
   border-top: 1px solid var(--color-divider);
 }
 
+/* Lot 18 : changer l'impression d'une ligne, un bouton dans la ligne et un contrôle déplié dessous. */
+.deck-card-reprint__toggle {
+  min-height: 36px;
+  padding: 0 12px;
+}
+
+.deck-card-detail__part--reprint {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.deck-card-reprint {
+  flex-basis: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-divider);
+  border-radius: 8px;
+}
+
+.deck-card-reprint .hint {
+  margin: 0;
+}
+
+.deck-card-reprint__group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.deck-card-reprint__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.deck-card-reprint__option {
+  min-height: 36px;
+  padding: 4px 12px;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  text-align: center;
+}
+
+.deck-card-reprint__option[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-900);
+  color: var(--color-accent-200);
+}
+
+.deck-card-reprint__selects {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.deck-card-reprint__count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.deck-card-reprint__count .deck-card-detail__kicker {
+  flex-basis: auto;
+}
+
+.deck-card-reprint__sources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.deck-card-reprint__source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
 .deck-card-convert__line {
   margin: 0 0 var(--space-2);
   color: var(--color-neutral-300);
