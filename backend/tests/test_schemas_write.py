@@ -105,6 +105,12 @@ MINIMAL_CREATE = {
         "card_set_id": 1,
         "quantity": 1,
     },
+    # Lot 18 (A1) : changer l'impression d'une part d'une ligne de deck.
+    collection.DeckCardReprint: {
+        "language_code": "FR",
+        "card_set_id": 1,
+        "proxy_quantity": 1,
+    },
 }
 
 UPDATE_SCHEMAS = [
@@ -387,6 +393,7 @@ LANGUAGE_CODE_FIELDS = [
     (DeckCardCreate, "language_code"),
     (BundleDeposit, "language_code"),
     (collection.StockTransfer, "language_code"),
+    (collection.DeckCardReprint, "language_code"),
 ]
 
 

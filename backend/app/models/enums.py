@@ -370,6 +370,10 @@ class SyncOperationType(StrEnum):
     INVENTORY_UPDATE = "inventory.update"
     INVENTORY_DELETE = "inventory.delete"
     STOCK_TRANSFER = "stock.transfer"
+    # Lot 18 (v2.4, A1) : changer l'impression d'une ligne de deck, d'un bloc.
+    # Entré dans la contrainte par R21 (`c18e5a7d3f20`) ; aucun genre nouveau,
+    # l'opération touche une ligne de deck (`deck_card`).
+    DECK_CARD_REPRINT = "deck_card.reprint"
 
 
 class SyncOperationStatus(StrEnum):

@@ -119,6 +119,11 @@ EXPECTED_OPERATIONS = {
         "delete",
         "/decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}",
     ): "removeDeckCard",
+    # Lot 18 (A1) : changer l'impression d'une part d'une ligne.
+    (
+        "post",
+        "/decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}/impression",
+    ): "reprintDeckCard",
     ("post", "/sync"): "syncOperations",
     # Lot 7, étape B1 : le Carnet.
     ("get", "/joueurs"): "listPlayers",

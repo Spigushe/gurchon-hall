@@ -23,7 +23,8 @@ toutes :
 
 Le reste est la charge utile de la route correspondante, **réutilisée telle
 quelle** : `data: CardCopyCreate`, `data: DeckCreate`, `data: DeckUpdate`,
-`data: DeckCardCreate`, `data: BundleDeposit`. Ce n'est pas un détail
+`data: DeckCardCreate`, `data: BundleDeposit` (et depuis, celles des lots
+suivants, `data: DeckCardReprint` au Lot 18). Ce n'est pas un détail
 d'implémentation : le client construit la même charge utile qu'il aurait
 envoyée en ligne, et n'a donc qu'une forme à écrire, à stocker et à tester.
 
@@ -127,6 +128,7 @@ from app.schemas.collection import (
     CardCopyCreate,
     CardSetId,
     DeckCardCreate,
+    DeckCardReprint,
     DeckCreate,
     DeckUpdate,
     StockTransfer,
@@ -536,6 +538,46 @@ class StockTransferOperation(SyncOperationBase):
     data: StockTransfer
 
 
+# --------------------------------------------------------------------------
+# Lot 18 : changer l'impression d'une ligne de deck
+# --------------------------------------------------------------------------
+#
+# Un type (A1, D4 du lot) : le changement d'impression appliqué d'un bloc, pour
+# les proxies comme pour les exemplaires réels. Joint à `AnySyncOperation` dès
+# l'étape A1, pour que le contrat et le client typé l'exposent ; appliqué par
+# `app.services.sync` depuis l'étape B1 (`decks.reprint_card`).
+
+
+class DeckCardReprintOperation(SyncOperationBase):
+    """Change l'impression (langue × extension) d'une part d'une ligne de deck.
+
+    La ligne d'origine se désigne à plat, comme pour `deck_card.delete` et comme
+    dans le chemin de la route en ligne (`reprintDeckCard`,
+    `POST /decks/{id}/cartes/{card_id}/{language_code}/{card_set_id}/impression`) ;
+    `data` porte la nouvelle impression et les parts qui y passent
+    (`DeckCardReprint`, le corps de la route).
+
+    Tout ou rien, sous le point de sauvegarde de l'opération : la ligne
+    d'origine perd ses parts, disparaît si elle tombe à zéro, et la ligne de la
+    nouvelle impression les reçoit (créée, ou fusionnée en gardant possédés et
+    proxies séparés). Refusée sans rien écrire si la ligne d'origine n'existe
+    plus (`not_found`) ou ne tient plus ces parts (`conflict`), si la nouvelle
+    impression n'existe pas (`not_found`) ou n'a pas assez d'exemplaires libres
+    pour la part réelle (`conflict`), si elle est l'impression d'origine
+    (`invalid`), ou si le deck est archivé ou supprimé (`conflict`). Un delta :
+    la clé d'idempotence empêche de l'appliquer deux fois.
+    """
+
+    type: Literal["deck_card.reprint"]
+    deck: DeckRef
+    card_id: int = Field(ge=1, le=MAX_DB_INT)
+    language_code: RequiredText = Field(
+        max_length=8, description="Langue de la ligne d'origine."
+    )
+    card_set_id: CardSetId
+    data: DeckCardReprint
+
+
 LOT14_SYNC_OPERATIONS = (
     InventoryCreateOperation,
     InventoryUpdateOperation,
@@ -586,7 +628,8 @@ AnySyncOperation = Annotated[
     | InventoryCreateOperation
     | InventoryUpdateOperation
     | InventoryDeleteOperation
-    | StockTransferOperation,
+    | StockTransferOperation
+    | DeckCardReprintOperation,
     Field(discriminator="type"),
 ]
 """Union discriminée par `type`.

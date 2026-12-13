@@ -86,6 +86,7 @@ from app.schemas.catalog import CardSummary
 from app.schemas.collection import (
     DeckCardCreate,
     DeckCardRead,
+    DeckCardReprint,
     DeckCardUpdate,
     DeckCreate,
     DeckDetailRead,
@@ -984,3 +985,141 @@ def remove_card(
     deck.updated_at = utcnow()
     _drop_proxy_on_completion(db, deck, before)
     db.commit()
+
+
+def reprint_card(
+    db: Session,
+    user_id: int,
+    deck_id: int,
+    card_id: int,
+    language_code: str,
+    card_set_id: int,
+    payload: DeckCardReprint,
+) -> tuple[DeckCard | None, DeckCard]:
+    """Change l'impression d'une part d'une ligne, d'un bloc (Lot 18, v2.4).
+
+    Signature fixée à l'étape A1 ; l'implémentation est celle de l'étape B1
+    (backend-fastapi), sur la table de cas de `docs/lots/18-impression-proxy/plan.md`
+    et les tests de `tests/test_lot18_reprint.py`.
+
+    Rend (ligne d'origine après le changement, nulle si elle a été retirée ;
+    ligne de la nouvelle impression). Contrôles, dans cet ordre, avant toute
+    écriture :
+
+    1. deck éditable du compte (`_get_editable_deck` : 404 autre compte ou
+       inconnu, 409 archivé ou supprimé) ;
+    2. langues normalisées ; nouvelle impression identique à l'origine : 422
+       (`InvalidRequestError`, `invalid` par `/sync`) ;
+    3. ligne d'origine (`_load_line`, 404) ;
+    4. nouvelle impression (`catalog.get_printing`, 404) et sa langue
+       (`catalog.get_language`, 404) ;
+    5. parts de la ligne d'origine : `proxy_quantity <= line.proxy_quantity` et
+       `real_quantity <= line.quantity - line.proxy_quantity`, sinon 409 ;
+    6. ligne cible fusionnée : quantité au plus `MAX_DB_INT` (422), puis
+       `_check_allocation` sur son état final (proxy autorisé, exemplaires
+       réels libres dans `deck.inventory_id`), 409 sinon.
+
+    Puis, sous la même transaction : `_status_before_write`, baisse ou retrait
+    de la ligne d'origine, création ou fusion de la ligne cible,
+    `deck.updated_at`, `_drop_proxy_on_completion`, `_commit`.
+    """
+    deck = _get_editable_deck(db, user_id, deck_id)
+    code = catalog.normalize_language_code(language_code)
+    target_code = catalog.normalize_language_code(payload.language_code)
+    target_set = payload.card_set_id
+    if (target_code, target_set) == (code, card_set_id):
+        raise InvalidRequestError(
+            "La nouvelle impression est celle de la ligne d'origine : rien à changer.",
+            loc=("body", "card_set_id"),
+        )
+    line = _load_line(db, user_id, deck_id, card_id, code, card_set_id)
+    catalog.get_printing(db, card_id, target_set)
+    catalog.get_language(db, target_code)
+    _check_reprint_parts(line, payload)
+
+    existing = db.get(DeckCard, (deck_id, card_id, target_code, target_set))
+    quantity = (existing.quantity if existing else 0) + (
+        payload.proxy_quantity + payload.real_quantity
+    )
+    proxy_quantity = (existing.proxy_quantity if existing else 0) + (
+        payload.proxy_quantity
+    )
+    if quantity > MAX_DB_INT:
+        raise InvalidRequestError(
+            f"La ligne de la nouvelle impression compterait {quantity} "
+            f"exemplaire(s), au-delà du plafond de {MAX_DB_INT}.",
+            loc=("body", "proxy_quantity"),
+        )
+    _check_allocation(
+        db,
+        user_id,
+        deck_id,
+        deck,
+        _deck_copy(db, deck, card_id, target_code, target_set),
+        card_id,
+        target_code,
+        target_set,
+        quantity,
+        proxy_quantity,
+    )
+
+    before = _status_before_write(db, deck)
+    _write_reprint(db, user_id, deck_id, line, existing, target_code, payload)
+    deck.updated_at = utcnow()
+    _drop_proxy_on_completion(db, deck, before)
+    _commit(db)
+    source = (
+        _load_line(db, user_id, deck_id, card_id, code, card_set_id)
+        if db.get(DeckCard, (deck_id, card_id, code, card_set_id))
+        else None
+    )
+    return source, _load_line(db, user_id, deck_id, card_id, target_code, target_set)
+
+
+def _check_reprint_parts(line: DeckCard, payload: DeckCardReprint) -> None:
+    """La ligne d'origine tient-elle les parts demandées ? Sinon 409 (C6)."""
+    if payload.proxy_quantity > line.proxy_quantity:
+        raise ConflictError(
+            f"La ligne compte {line.proxy_quantity} proxy(s) : "
+            f"{payload.proxy_quantity} demandé(s)."
+        )
+    real = line.quantity - line.proxy_quantity
+    if payload.real_quantity > real:
+        raise ConflictError(
+            f"La ligne compte {real} exemplaire(s) réel(s) : "
+            f"{payload.real_quantity} demandé(s)."
+        )
+
+
+def _write_reprint(
+    db: Session,
+    user_id: int,
+    deck_id: int,
+    line: DeckCard,
+    existing: DeckCard | None,
+    target_code: str,
+    payload: DeckCardReprint,
+) -> None:
+    """Baisse ou retire la ligne d'origine, crée ou fusionne la cible."""
+    moved = payload.proxy_quantity + payload.real_quantity
+    if line.quantity - moved == 0:
+        db.delete(line)
+        db.flush()
+    else:
+        line.quantity -= moved
+        line.proxy_quantity -= payload.proxy_quantity
+    if existing is None:
+        db.add(
+            DeckCard(
+                deck_id=deck_id,
+                user_id=user_id,
+                card_id=line.card_id,
+                language_code=target_code,
+                card_set_id=payload.card_set_id,
+                quantity=moved,
+                proxy_quantity=payload.proxy_quantity,
+            )
+        )
+    else:
+        existing.quantity += moved
+        existing.proxy_quantity += payload.proxy_quantity

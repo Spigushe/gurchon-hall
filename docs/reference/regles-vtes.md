@@ -1,6 +1,6 @@
 # Règles VtES du produit
 
-> Statut : référence, état en v2.2.0, plus les conventions du Lot 17 (v2.3) posées le 2026-12-10 (A1, puis A1 bis pour le statut automatique) ; à tenir à jour quand une règle change
+> Statut : référence, état en v2.2.0, plus les conventions du Lot 17 (v2.3) posées le 2026-12-10 (A1, puis A1 bis pour le statut automatique) et celle du Lot 18 (v2.4, changer l'impression d'une ligne) posée le 2026-12-12 ; à tenir à jour quand une règle change
 > Lot : règles VEKN relues au Lot 7, conventions décidées du Lot 2 au Lot 17
 > Voir aussi : [modele-donnees.md](modele-donnees.md), CLAUDE.md §5, `backend/app/services/vtes_rules.py`
 
@@ -363,6 +363,26 @@ entre dans le deck ; les baisses et les retraits ne changent pas. L'ordre des
 deck, est décrit dans [sync.md](sync.md), section « Lot Import VDB ». Ni
 l'import ni la mise à jour n'écrivent le statut : il découle de la liste qui en
 sort (section « Statut d'un deck »).
+
+### Changer l'impression d'une ligne (Lot 18, D2 à D7)
+
+Dans un deck, une part d'une ligne passe sous une autre impression (langue ×
+extension) sans que la carte quitte le deck. Les proxies vont sous n'importe
+quelle impression de la carte, dans n'importe quelle langue de la table
+`language`. Les exemplaires possédés ne vont que sous une impression qui a assez
+d'exemplaires libres dans la collection, tous rangements confondus : ce qui
+manque dans « Non rangé » y est d'abord transféré, comme pour « Prendre au
+stock ». Les possédés laissés par l'ancienne impression redeviennent libres dans
+« Non rangé », comme toute carte retirée d'un deck. Si le deck joue déjà la
+nouvelle impression, les deux lignes fusionnent, possédés et proxies comptés à
+part ; une ligne vidée disparaît.
+
+Ce n'est pas une règle VEKN et rien n'entre dans `vtes_rules.py` : la légalité
+se compte par carte, impressions et langues confondues, et le nombre de proxies
+du deck ne change pas, si bien que ni la légalité, ni le statut, ni
+l'autorisation de proxy ne bougent. Le changement est tout ou rien : refusé, il
+laisse la ligne d'origine telle qu'elle était ([sync.md](sync.md), « Lot 18 »).
+La checklist d'assemblage ne montre pas l'impression.
 
 ### Checklist d'assemblage (Lot 17, P1 à P6)
 

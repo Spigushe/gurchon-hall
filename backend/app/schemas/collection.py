@@ -304,6 +304,73 @@ class DeckCardUpdate(WriteModel):
         return self
 
 
+class DeckCardReprint(WriteModel):
+    """Changement d'impression d'une part d'une ligne de deck (Lot 18, v2.4).
+
+    La ligne d'origine est désignée à part (chemin de la route, champs à plat de
+    `deck_card.reprint`) ; ce corps porte la **nouvelle impression** (langue ×
+    extension) et ce qui y passe : `proxy_quantity` proxies et `real_quantity`
+    exemplaires réels, pris sur la part correspondante de la ligne d'origine.
+
+    Un **delta**, comme `StockTransfer`, et non l'état des deux lignes : le
+    serveur vérifie que la ligne d'origine tient encore ces parts, sinon il
+    refuse tout (409) et ne touche à rien. La clé d'idempotence de `/sync`
+    empêche de compter deux fois le même changement.
+
+    Effet, appliqué d'un bloc : la ligne d'origine perd `proxy_quantity +
+    real_quantity` exemplaires, dont `proxy_quantity` proxies, et disparaît si
+    elle tombe à zéro ; la ligne de la nouvelle impression est créée ou reçoit
+    ces exemplaires, possédés et proxies gardés séparés (fusion). Les
+    exemplaires réels se prennent dans le rangement d'où le deck puise, comme
+    toute ligne ; ceux que la ligne d'origine libère y redeviennent libres.
+    """
+
+    language_code: RequiredText = Field(
+        max_length=8, description="Langue de la nouvelle impression."
+    )
+    card_set_id: CardSetId
+    proxy_quantity: int = Field(
+        default=0,
+        ge=0,
+        le=MAX_DB_INT,
+        description=(
+            "Proxies de la ligne d'origine qui passent sous la nouvelle "
+            "impression. Ils ne demandent rien à la collection."
+        ),
+    )
+    real_quantity: int = Field(
+        default=0,
+        ge=0,
+        le=MAX_DB_INT,
+        description=(
+            "Exemplaires réels de la ligne d'origine qui passent sous la nouvelle "
+            "impression. Ceux de la nouvelle impression doivent être libres dans "
+            "le rangement d'où le deck puise (409 sinon) ; ceux de l'ancienne y "
+            "redeviennent libres."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _moves_something(self) -> DeckCardReprint:
+        if self.proxy_quantity + self.real_quantity < 1:
+            raise ValueError(
+                "proxy_quantity et real_quantity valent 0 : rien ne change "
+                "d'impression."
+            )
+        return self
+
+
+class DeckCardReprintResult(ReadModel):
+    """Les deux lignes après un changement d'impression."""
+
+    source: DeckCardRead | None = Field(
+        description="La ligne d'origine, nulle si le changement l'a vidée (retirée)."
+    )
+    target: DeckCardRead = Field(
+        description="La ligne de la nouvelle impression, créée ou fusionnée."
+    )
+
+
 ARCHETYPE_DESCRIPTION = (
     "Un des six archétypes (Lot 8) : `bleed`, `vote`, `wall`, `toolbox`, `rush`, "
     "`combo`, ou rien. Les libellés affichés (Bleed, Vote…) vivent côté client."

@@ -24,6 +24,8 @@ from app.routers.common import (
 from app.schemas.collection import (
     DeckCardCreate,
     DeckCardRead,
+    DeckCardReprint,
+    DeckCardReprintResult,
     DeckCardUpdate,
     DeckCreate,
     DeckDetailRead,
@@ -287,3 +289,41 @@ def remove_deck_card(
 ):
     decks.remove_card(db, user.id, deck_id, card_id, language_code, card_set_id)
     return no_content(response)
+
+
+@router.post(
+    "/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}/impression",
+    response_model=DeckCardReprintResult,
+    operation_id="reprintDeckCard",
+    summary="Change l'impression d'une part de la ligne",
+    description=(
+        "Lot 18. Fait passer `proxy_quantity` proxies et `real_quantity` "
+        "exemplaires réels de la ligne désignée par le chemin sous la nouvelle "
+        "impression du corps (langue × extension), d'un bloc : la ligne "
+        "d'origine baisse d'autant et disparaît si elle tombe à zéro (`source` "
+        "nul), la ligne de la nouvelle impression est créée ou fusionnée, "
+        "possédés et proxies gardés séparés. Les exemplaires réels de la "
+        "nouvelle impression doivent être libres dans le rangement d'où le deck "
+        "puise ; ceux de l'ancienne y redeviennent libres. 404 si la ligne "
+        "d'origine, la nouvelle impression ou sa langue n'existe pas ; 409 si la "
+        "ligne d'origine ne tient plus ces parts, si les exemplaires libres ne "
+        "suffisent pas, si le deck n'autorise pas les proxies ou s'il est archivé "
+        "ou supprimé ; 422 si la nouvelle impression est celle d'origine ou si "
+        "rien ne change. Rien n'est écrit en cas de refus. Équivalent hors ligne : "
+        "`deck_card.reprint` (`POST /sync`)."
+    ),
+    responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
+)
+def reprint_deck_card(
+    deck_id: PathId,
+    card_id: PathId,
+    language_code: str,
+    card_set_id: PathId,
+    payload: DeckCardReprint,
+    db: DbSession,
+    user: CurrentUser,
+):
+    source, target = decks.reprint_card(
+        db, user.id, deck_id, card_id, language_code, card_set_id, payload
+    )
+    return DeckCardReprintResult(source=source, target=target)
