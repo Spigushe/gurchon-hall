@@ -597,7 +597,10 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
   };
 
   const free = options.reduce((sum, entry) => sum + entry.available, 0);
-  const stockChips = !locked && options.length > 0 && (
+  // `extra` : « + Un proxy » à la suite des boutons d'ajout, sur la même rangée (2026-12-13).
+  const stockChips = (extra?: ReactNode) =>
+    !locked &&
+    options.length > 0 && (
     <div className="deck-card-detail__add">
       <p className="deck-card-detail__kicker" data-testid="deck-card-stock-kicker">
         {replacing ? STOCK_REPLACE_KICKER : STOCK_ADD_KICKER}
@@ -618,6 +621,7 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
           {entry.languageCode} · {setLabel(entry.cardSetId)} · {plural(entry.available, "disponible")}
         </button>
       ))}
+      {extra}
     </div>
   );
   const proxyChip = !locked && deck.proxyAllowed && (
@@ -643,7 +647,7 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
           <p className="deck-card-detail__heading">{plural(proxies, "proxy", "proxies")} à remplacer</p>
           <div className="deck-card-detail__way">
             <TakeCardControl row={row} context={context} />
-            {stockChips}
+            {stockChips()}
           </div>
           <div className="deck-card-detail__way">
             {proxyLines.map((line) => (
@@ -659,8 +663,9 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
           </div>
         </section>
       )}
-      {proxies === 0 && stockChips}
-      {proxyChip && <div className="deck-card-detail__add">{proxyChip}</div>}
+      {/* Sans proxy, les boutons du stock ajoutent une carte : « + Un proxy » les suit sur la même rangée. */}
+      {proxies === 0 && stockChips(proxyChip)}
+      {proxyChip && (proxies > 0 || options.length === 0) && <div className="deck-card-detail__add">{proxyChip}</div>}
     </div>
   );
 }

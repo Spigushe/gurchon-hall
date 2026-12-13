@@ -104,6 +104,26 @@ describe("changer l'impression : part en proxy", () => {
     expect(lines.length).toBeGreaterThan(0);
   });
 
+  it("ne changer que la langue : l'extension part de celle de la ligne, la langue se choisit aussitôt", async () => {
+    const app = await withDeck();
+    await app.runtime.actions.saveDeckCard(app.key, { cardId: 1, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 2 });
+    await openDeck(app.key);
+    await openControl();
+
+    expect(panel().getByTestId("deck-card-reprint-extension")).toHaveValue("31");
+    const language = panel().getByTestId("deck-card-reprint-language");
+    expect(language).toBeEnabled();
+    expect(language).toHaveValue("");
+    // La langue de la ligne n'est pas proposée pour sa propre extension.
+    expect(within(language).getAllByRole("option").map((option) => option.textContent)).not.toContain("EN");
+    fireEvent.change(language, { target: { value: "FR" } });
+    expect(panel().getByTestId("deck-card-reprint-status")).toHaveTextContent("1 proxy passe en FR · KMW.");
+
+    fireEvent.click(panel().getByTestId("deck-card-reprint-submit"));
+    await waitFor(() => expect(screen.queryByTestId("deck-card-reprint-panel")).toBeNull());
+    expect(await reprints(app)).toMatchObject([{ data: { language_code: "FR", card_set_id: 31, proxy_quantity: 1, real_quantity: 0 } }]);
+  });
+
   it("une impression de la collection est en tête, avec ses libres, et se choisit pour des proxies", async () => {
     const app = await withDeck();
     await app.runtime.actions.saveStock({ cardId: 1, languageCode: "EN", cardSetId: 31, quantityOwned: 2 });

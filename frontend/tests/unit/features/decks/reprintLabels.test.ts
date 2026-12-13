@@ -28,7 +28,7 @@ describe("libellés du changement d'impression", () => {
     expect(boundedNotice(1, "EN · KMW")).toBe("Ramené à 1 : EN · KMW n'a que 1 exemplaire libre.");
     expect(boundedNotice(2, "EN · KMW")).toBe("Ramené à 2 : EN · KMW n'a que 2 exemplaires libres.");
     expect(missingSourcesLabel(2)).toContain("Il manque 2 exemplaires");
-    expect(transferHint(1, 2)).toBe("Le rangement du deck couvre 1 exemplaire : 2 à prendre dans d'autres rangements.");
+    expect(transferHint(1, 2)).toBe("« Non rangé » couvre 1 exemplaire : 2 à prendre dans d'autres rangements.");
     expect(emptyChoicesLabel("real")).toContain("exemplaire libre");
     expect(emptyChoicesLabel("proxy")).toContain("aucune autre impression");
   });
@@ -37,7 +37,7 @@ describe("libellés du changement d'impression", () => {
     expect(recapLabel("proxy", 1, "FR · TEST", [])).toBe("1 proxy passe en FR · TEST.");
     expect(recapLabel("proxy", 3, "FR · TEST", [])).toBe("3 proxies passent en FR · TEST.");
     expect(recapLabel("real", 2, "EN · KMW", [{ name: "Classeur", quantity: 1 }])).toBe(
-      "2 exemplaires possédés passent en EN · KMW (1 de Classeur transférés dans le rangement du deck).",
+      "2 exemplaires possédés passent en EN · KMW (1 de Classeur transférés dans « Non rangé »).",
     );
   });
 });

@@ -19,6 +19,7 @@ import {
   REPRINT_COUNT_LABEL,
   REPRINT_EXTENSION_LABEL,
   REPRINT_EXTENSION_PLACEHOLDER,
+  REPRINT_LANGUAGE_PLACEHOLDER,
   REPRINT_LANGUAGE_LABEL,
   REPRINT_LOADING,
   REPRINT_OTHERS_LEGEND,
@@ -126,14 +127,20 @@ function OwnedOptions({
   );
 }
 
-/** Toutes les autres impressions : une extension, puis une langue de cette extension (une dizaine de chaque au plus). */
+/**
+ * Toutes les autres impressions : une extension, puis une langue de cette extension (une dizaine de chaque au plus).
+ * L'extension part de celle de la ligne (2026-12-13) : pour ne changer que la langue, on choisit la langue, sans
+ * rechercher l'extension dans la liste.
+ */
 function OtherOptions({
   others,
+  line,
   target,
   setLabel,
   onChoose,
 }: {
   others: Printing[];
+  line: Printing;
   target: Printing | null;
   setLabel: SetLabel;
   onChoose: (printing: Printing) => void;
@@ -142,7 +149,7 @@ function OtherOptions({
   if (others.length === 0) return null;
   const groups = groupByExtension(others);
   const chosen = target && others.some((item) => samePrinting(item, target)) ? target : null;
-  const group = groups.find((item) => item.cardSetId === chosen?.cardSetId);
+  const group = groups.find((item) => item.cardSetId === (chosen ? chosen.cardSetId : line.cardSetId));
   const pickExtension = (value: string) => {
     const next = groups.find((item) => String(item.cardSetId) === value);
     if (next) onChoose({ cardSetId: next.cardSetId, languageCode: next.languages[0] });
@@ -180,7 +187,11 @@ function OtherOptions({
             data-testid="deck-card-reprint-language"
             onChange={(event) => group && onChoose({ cardSetId: group.cardSetId, languageCode: event.target.value })}
           >
-            {!group && <option value="" />}
+            {!chosen && (
+              <option value="" disabled>
+                {group ? REPRINT_LANGUAGE_PLACEHOLDER : ""}
+              </option>
+            )}
             {group?.languages.map((code) => (
               <option key={code} value={code}>
                 {code}
@@ -338,7 +349,7 @@ function ReprintForm({
       {view.part && (
         <>
           <OwnedOptions owned={choices.owned} target={view.target} setLabel={setLabel} onChoose={choose} />
-          {view.part === "proxy" && <OtherOptions others={choices.others} target={view.target} setLabel={setLabel} onChoose={choose} />}
+          {view.part === "proxy" && <OtherOptions others={choices.others} line={line} target={view.target} setLabel={setLabel} onChoose={choose} />}
           {!hasChoices && (
             <p className="hint" data-testid="deck-card-reprint-empty">
               {emptyChoicesLabel(view.part)}

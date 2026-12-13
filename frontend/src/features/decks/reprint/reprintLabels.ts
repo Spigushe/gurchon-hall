@@ -21,6 +21,9 @@ export const REPRINT_LANGUAGE_LABEL = "Langue";
 
 export const REPRINT_EXTENSION_PLACEHOLDER = "Choisir une extension";
 
+/** La langue à choisir, quand l'extension est celle de la ligne et qu'aucune impression n'est encore choisie. */
+export const REPRINT_LANGUAGE_PLACEHOLDER = "Choisir une langue";
+
 export const REPRINT_LOADING = "Lecture des impressions…";
 
 export const REPRINT_COUNT_LABEL = "Nombre à changer";
@@ -57,9 +60,12 @@ export const REPRINT_CHOOSE_PART = "Choisissez ce qui change : les proxies ou le
 
 export const REPRINT_CHOOSE_PRINTING = "Choisissez l'impression vers laquelle changer.";
 
-/** Le rangement du deck n'en a pas assez : combien il en couvre, combien viennent d'ailleurs. */
+/**
+ * « Non rangé », d'où puise le deck (jusqu'au Lot 15, le rangement de tous les decks), n'en a pas assez :
+ * combien il en couvre, combien viennent d'ailleurs. Nommé à l'écran depuis le 2026-12-13.
+ */
 export function transferHint(freeInDeck: number, need: number): string {
-  return `Le rangement du deck couvre ${plural(freeInDeck, "exemplaire", "exemplaires")} : ${need} à prendre dans d'autres rangements.`;
+  return `« Non rangé » couvre ${plural(freeInDeck, "exemplaire", "exemplaires")} : ${need} à prendre dans d'autres rangements.`;
 }
 
 /** La phrase qui précède la validation : ce qui va se passer. */
@@ -71,6 +77,6 @@ export function recapLabel(
 ): string {
   const what = part === "proxy" ? plural(count, "proxy", "proxies") : plural(count, "exemplaire possédé", "exemplaires possédés");
   const verb = count > 1 ? "passent" : "passe";
-  const from = taken.length > 0 ? ` (${taken.map(({ name, quantity }) => `${quantity} de ${name}`).join(", ")} transférés dans le rangement du deck)` : "";
+  const from = taken.length > 0 ? ` (${taken.map(({ name, quantity }) => `${quantity} de ${name}`).join(", ")} transférés dans « Non rangé »)` : "";
   return `${what} ${verb} en ${target}${from}.`;
 }

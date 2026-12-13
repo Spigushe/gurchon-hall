@@ -123,3 +123,8 @@ Justifiées dans [plan.md](plan.md), « Décisions de conception ».
   montre que les impressions qui ont au moins un exemplaire libre (tous
   rangements), puis viennent toutes les extensions de la carte croisées avec
   toutes les langues (D7).
+- **D14 (2026-12-13).** Le contrôle nomme « Non rangé » là où il disait « le
+  rangement du deck » : c'est de là que viennent les exemplaires de la nouvelle
+  impression, et c'est là qu'arrivent ceux transférés d'un autre rangement
+  (jusqu'au Lot 15, tous les decks puisent dans « Non rangé »). Les exemplaires
+  libérés y retournent aussi, sans rien de plus à l'écran (D6).
