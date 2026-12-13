@@ -74,6 +74,13 @@ const fromCreate = async (app: Parameters<typeof operations>[0]) => {
   return ops.slice(ops.map((op) => op.type).indexOf("deck.create"));
 };
 
+/** D15 : « Remplacer des proxies » est replié par défaut ; déplie la pilule du détail et rend la section. */
+async function unfold(detail: HTMLElement): Promise<HTMLElement> {
+  const toggle = await within(detail).findByTestId("deck-card-proxies-toggle", {}, LOADED);
+  if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
+  return within(detail).findByTestId("deck-card-proxies", {}, LOADED);
+}
+
 /** Les opérations rangées après la saisie du stock de départ. */
 const afterStock = async (app: Parameters<typeof operations>[0]) => {
   const ops = await operations(app);
@@ -329,7 +336,7 @@ describe("mise à jour depuis VDB : le formulaire sert ce qui entre", () => {
 
 // --- P6 : « Ajouter à ma collection » -------------------------------------------
 
-describe("détail d'une carte : « Ajouter à ma collection » (P6)", () => {
+describe("détail d'une carte : « Remplacer des proxies » (P6, D15)", () => {
   async function openCardDetail(freeCopies: number) {
     const app = await deckWithProxies({ lines: [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 3, proxyQuantity: 3 }] });
     if (freeCopies > 0) {
@@ -344,12 +351,43 @@ describe("détail d'une carte : « Ajouter à ma collection » (P6)", () => {
       ),
     );
     fireEvent.click(within(screen.getByTestId("deck-card")).getByTestId("deck-card-open"));
-    return screen.findByTestId("deck-card-convert");
+    const detail = await screen.findByTestId("deck-card-detail");
+    return { app, detail };
   }
 
-  it("le bouton, l'aide et le stepper parlent de la collection, sans garde si rien n'est libre", async () => {
-    const convert = await openCardDetail(0);
-    expect(within(convert).getByTestId("deck-card-convert-submit")).toHaveTextContent("Ajouter à ma collection");
+  it("la pilule est repliée par défaut, avec le nombre de proxies, et se déplie", async () => {
+    const { detail } = await openCardDetail(0);
+    const toggle = await within(detail).findByTestId("deck-card-proxies-toggle", {}, LOADED);
+    expect(toggle).toHaveTextContent("Remplacer des proxies · 3");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(within(detail).queryByTestId("deck-card-proxies")).not.toBeInTheDocument();
+    expect(within(detail).queryByTestId("deck-card-convert")).not.toBeInTheDocument();
+    // Plus de titre « N proxies à remplacer » ; « + Un proxy » est sur la même rangée que la pilule.
+    expect(detail).not.toHaveTextContent("à remplacer");
+    expect(toggle.parentElement).toContainElement(within(detail).getByTestId("deck-card-add-proxy"));
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(await within(detail).findByTestId("deck-card-proxies")).toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(within(detail).queryByTestId("deck-card-proxies")).not.toBeInTheDocument();
+  });
+
+  it("sans exemplaire libre : pas de bloc « Depuis votre collection », des steppers à 0 et « Confirmer » grisé", async () => {
+    const { detail } = await openCardDetail(0);
+    const section = await unfold(detail);
+    expect(within(section).queryByTestId("deck-card-proxies-stock")).not.toBeInTheDocument();
+    expect(within(section).queryByTestId("deck-card-take-stock")).not.toBeInTheDocument();
+    const convert = within(section).getByTestId("deck-card-convert");
+    expect(convert).toHaveTextContent("Cartes nouvellement acquises");
+    expect(within(convert).getByTestId("deck-card-proxies-line")).toHaveAttribute("data-language", "EN");
+    expect(within(convert).getByTestId("deck-card-convert-count")).toHaveTextContent("0");
+    expect(within(convert).getByTestId("deck-card-convert-submit")).toHaveTextContent("Confirmer · 0");
+    expect(within(convert).getByTestId("deck-card-convert-submit")).toBeDisabled();
+    expect(within(convert).getByRole("button", { name: /Retirer un proxy à acquérir/ })).toBeDisabled();
+    expect(within(convert).queryByTestId("deck-card-convert-guard")).not.toBeInTheDocument();
+
+    fireEvent.click(within(convert).getByRole("button", { name: /Ajouter un proxy à acquérir/ }));
     expect(within(convert).getByTestId("deck-card-convert-help")).toHaveTextContent(
       "1 proxy devient une carte possédée, ajoutée à votre collection",
     );
@@ -357,17 +395,97 @@ describe("détail d'une carte : « Ajouter à ma collection » (P6)", () => {
     expect(within(convert).getByTestId("deck-card-convert-help")).toHaveTextContent(
       "2 proxies deviennent des cartes possédées, ajoutées à votre collection",
     );
-    expect(within(convert).queryByTestId("deck-card-convert-guard")).not.toBeInTheDocument();
+    expect(within(convert).getByTestId("deck-card-convert-submit")).toHaveTextContent("Confirmer · 2");
+    expect(within(convert).getByTestId("deck-card-convert-submit")).toBeEnabled();
   });
 
-  it("des exemplaires libres : la garde le dit, et « Remplacer un proxy par un exemplaire du stock » passe au-dessus de la conversion", async () => {
-    const convert = await openCardDetail(2);
+  it("des exemplaires libres : le bloc « Depuis votre collection » précède la garde et la conversion", async () => {
+    const { detail } = await openCardDetail(2);
+    const section = await unfold(detail);
+    const stock = await within(section).findByTestId("deck-card-proxies-stock", {}, LOADED);
+    expect(stock).toHaveTextContent("Depuis votre collection");
+    expect(await within(stock).findByTestId("deck-card-take-stock", {}, LOADED)).toBeInTheDocument();
+    const option = within(stock).getByTestId("deck-card-stock-option");
+    expect(option).toHaveAttribute("data-replaces", "true");
+    const convert = within(section).getByTestId("deck-card-convert");
     expect(await within(convert).findByTestId("deck-card-convert-guard")).toHaveTextContent(
       "Vous avez 2 exemplaires disponibles en collection, prenez-en au stock directement",
     );
-    const detail = screen.getByTestId("deck-card-detail");
-    const option = await within(detail).findByTestId("deck-card-stock-option");
     expect(option.compareDocumentPosition(convert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("Confirmer convertit deux lignes en une seule transaction ; Annuler remet à 0 et replie", async () => {
+    const app = await deckWithProxies({
+      lines: [
+        { cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 3, proxyQuantity: 3 },
+        { cardId: 20, languageCode: "FR", cardSetId: 9, quantity: 2, proxyQuantity: 2 },
+      ],
+    });
+    await openDeck(app.key);
+    await screen.findByTestId("deck-card");
+    await waitFor(() =>
+      expect(screen.getByTestId("deck-card").closest('[data-testid="deck-tables-library-group"]')).not.toHaveAttribute(
+        "data-group",
+        "Hors catalogue local",
+      ),
+    );
+    fireEvent.click(within(screen.getByTestId("deck-card")).getByTestId("deck-card-open"));
+    const detail = await screen.findByTestId("deck-card-detail");
+    const section = await unfold(detail);
+    const lines = await within(section).findAllByTestId("deck-card-proxies-line");
+    expect(lines).toHaveLength(2);
+    const plus = (line: HTMLElement) => within(line).getByTestId("deck-card-proxies-plus");
+
+    // Annuler remet à 0 et replie.
+    fireEvent.click(plus(lines[0]));
+    expect(within(lines[0]).getByTestId("deck-card-convert-count")).toHaveTextContent("1");
+    fireEvent.click(within(section).getByTestId("deck-card-proxies-cancel"));
+    expect(within(detail).queryByTestId("deck-card-proxies")).not.toBeInTheDocument();
+    const reopened = await unfold(detail);
+    for (const line of within(reopened).getAllByTestId("deck-card-proxies-line")) {
+      expect(within(line).getByTestId("deck-card-convert-count")).toHaveTextContent("0");
+    }
+
+    const before = (await operations(app)).length;
+    const again = within(reopened).getAllByTestId("deck-card-proxies-line");
+    const en = again.find((line) => line.getAttribute("data-language") === "EN") as HTMLElement;
+    const fr = again.find((line) => line.getAttribute("data-language") === "FR") as HTMLElement;
+    fireEvent.click(plus(en));
+    fireEvent.click(plus(en));
+    fireEvent.click(plus(fr));
+    expect(within(reopened).getByTestId("deck-card-convert-help")).toHaveTextContent("3 proxies deviennent");
+    fireEvent.click(within(reopened).getByTestId("deck-card-convert-submit"));
+
+    await waitFor(async () => expect((await operations(app)).length).toBe(before + 2));
+    const sent = (await operations(app)).slice(before);
+    expect(sent.map((op) => op.type)).toEqual(["deck_card.upsert", "deck_card.upsert"]);
+    expect(sent.map((op) => dataOf(op))).toMatchObject([
+      { card_id: 20, language_code: "EN", card_set_id: 31, quantity: 3, proxy_quantity: 1, acquired_quantity: 2 },
+      { card_id: 20, language_code: "FR", card_set_id: 9, quantity: 2, proxy_quantity: 1, acquired_quantity: 1 },
+    ]);
+    // Rangées ensemble, à la queue de la file (la transaction unique est vérifiée sur l'action, vtesAcquisition).
+    const [first, second] = (await app.runtime.outbox.list()).slice(-2);
+    expect(second.rank).toBe(first.rank + 1);
+    await waitFor(() => expect(within(detail).queryByTestId("deck-card-proxies")).not.toBeInTheDocument());
+  });
+
+  it("un deck verrouillé n'a pas de pilule", async () => {
+    const app = await deckWithProxies({
+      lines: [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 3, proxyQuantity: 3 }],
+      archived: true,
+    });
+    await openDeck(app.key);
+    await screen.findByTestId("deck-card");
+    await waitFor(() =>
+      expect(screen.getByTestId("deck-card").closest('[data-testid="deck-tables-library-group"]')).not.toHaveAttribute(
+        "data-group",
+        "Hors catalogue local",
+      ),
+    );
+    fireEvent.click(within(screen.getByTestId("deck-card")).getByTestId("deck-card-open"));
+    const detail = await screen.findByTestId("deck-card-detail");
+    expect(within(detail).queryByTestId("deck-card-proxies-toggle")).not.toBeInTheDocument();
+    expect(within(detail).queryByTestId("deck-card-add-proxy")).not.toBeInTheDocument();
   });
 });
 
@@ -404,10 +522,10 @@ describe("détail d'une carte : possédés et proxies sur deux rangées", () => 
     expect(within(owned).queryByTestId("deck-card-convert")).not.toBeInTheDocument();
     expect(proxy).toHaveAttribute("data-part", "proxy");
     expect(proxy).toHaveTextContent(/^1 × EN · .+ · proxy/);
-    // Relecture V16 : la conversion quitte la rangée pour la section « 1 proxy à remplacer », sous les lignes.
+    // Relecture V16 puis D15 : la conversion quitte la rangée pour la section « Remplacer des proxies », repliée, sous les lignes.
     expect(within(line).queryByTestId("deck-card-convert")).not.toBeInTheDocument();
-    const proxies = screen.getByTestId("deck-card-proxies");
-    expect(proxies).toHaveTextContent(/^1 proxy à remplacer/);
+    expect(screen.getByTestId("deck-card-proxies-toggle")).toHaveTextContent("Remplacer des proxies · 1");
+    const proxies = await unfold(screen.getByTestId("deck-card-detail"));
     expect(within(proxies).getByTestId("deck-card-convert")).toBeInTheDocument();
     expect(within(proxies).queryByTestId("deck-card-add-proxy")).not.toBeInTheDocument();
   });
@@ -515,6 +633,7 @@ describe("détail d'une carte : « Prendre au stock » pour elle seule (P10)", (
   it("absent sans exemplaire libre", async () => {
     const noFree = await deckWithProxies();
     const detail = await openDetail(noFree);
+    await unfold(detail);
     expect(within(detail).queryByTestId("deck-card-take-stock")).not.toBeInTheDocument();
   });
 
@@ -535,6 +654,7 @@ describe("détail d'une carte : « Prendre au stock » pour elle seule (P10)", (
     await app.runtime.actions.saveStock({ cardId: 20, languageCode: "EN", cardSetId: 31, quantityOwned: 2 });
     await app.runtime.actions.saveStock({ cardId: 21, languageCode: "EN", cardSetId: 9, quantityOwned: 1 });
     const detail = await openDetail(app, 20);
+    await unfold(detail);
     const take = await within(detail).findByTestId("deck-card-take-stock");
     expect(within(detail).getByTestId("deck-card-take-hint")).toHaveTextContent("2 exemplaires libres en collection");
     fireEvent.click(take);
@@ -559,6 +679,7 @@ describe("détail d'une carte : « Prendre au stock » pour elle seule (P10)", (
     const app = await deckWithProxies({ lines: [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 2 }] });
     await app.runtime.actions.saveStock({ cardId: 20, languageCode: "EN", cardSetId: 31, quantityOwned: 2 });
     const detail = await openDetail(app);
+    await unfold(detail);
     fireEvent.click(await within(detail).findByTestId("deck-card-take-stock"));
     const sheet = await screen.findByTestId("deck-take-stock-sheet");
     fireEvent.click(await within(sheet).findByTestId("stock-serve-take-all"));
@@ -590,6 +711,7 @@ describe("détail d'une carte : un exemplaire du stock remplace un proxy", () =>
     const app = await deckWithProxies({ lines: [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 2 }] });
     await app.runtime.actions.saveStock({ cardId: 20, languageCode: "EN", cardSetId: 31, quantityOwned: 4 });
     const detail = await openDetail(app);
+    await unfold(detail);
     expect(await within(detail).findByTestId("deck-card-stock-kicker")).toHaveTextContent("Remplacer un proxy par un exemplaire du stock");
     const option = await within(detail).findByTestId("deck-card-stock-option");
     expect(option).toHaveAttribute("data-replaces", "true");
@@ -605,6 +727,7 @@ describe("détail d'une carte : un exemplaire du stock remplace un proxy", () =>
     const app = await deckWithProxies({ lines: [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 2 }] });
     await app.runtime.actions.saveStock({ cardId: 20, languageCode: "FR", cardSetId: 9, quantityOwned: 1 });
     const detail = await openDetail(app);
+    await unfold(detail);
     fireEvent.click(await within(detail).findByTestId("deck-card-stock-option"));
     await waitFor(async () => expect((await afterStock(app)).length).toBeGreaterThan(0));
     const ops = await afterStock(app);

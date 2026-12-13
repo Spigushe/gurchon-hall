@@ -328,6 +328,8 @@ function ReprintForm({
   const choose = (printing: Printing) => draft.chooseTarget(printing, label(printing));
   const status = statusText(view, setLabel, view.owned);
   const hasChoices = choices.owned.length > 0 || (view.part === "proxy" && choices.others.length > 0);
+  // D16 : rien à proposer, le panneau n'a que l'explication et « Annuler ».
+  const nothingToOffer = view.part !== null && !hasChoices;
 
   const submit = async () => {
     if (!view.part || !view.target) return;
@@ -352,7 +354,7 @@ function ReprintForm({
           {view.part === "proxy" && <OtherOptions others={choices.others} line={line} target={view.target} setLabel={setLabel} onChoose={choose} />}
           {!hasChoices && (
             <p className="hint" data-testid="deck-card-reprint-empty">
-              {emptyChoicesLabel(view.part)}
+              {emptyChoicesLabel(view.part, line.proxyQuantity > 0)}
             </p>
           )}
           {view.target && <CountStepper who={who} view={view} onChange={draft.setCount} />}
@@ -364,19 +366,23 @@ function ReprintForm({
           {view.target && view.owned && view.need > 0 && <SourcePicker owned={view.owned} view={view} onAdjust={draft.adjust} />}
         </>
       )}
-      <p className="hint" data-testid="deck-card-reprint-status" data-ready={status.ready}>
-        {status.text}
-      </p>
+      {!nothingToOffer && (
+        <p className="hint" data-testid="deck-card-reprint-status" data-ready={status.ready}>
+          {status.text}
+        </p>
+      )}
       <div className="confirm-row">
-        <button
-          type="button"
-          className="chip-action chip-action--accent"
-          disabled={!status.ready || busy || action.pending}
-          data-testid="deck-card-reprint-submit"
-          onClick={() => void submit()}
-        >
-          {REPRINT_SUBMIT}
-        </button>
+        {!nothingToOffer && (
+          <button
+            type="button"
+            className="chip-action chip-action--accent"
+            disabled={!status.ready || busy || action.pending}
+            data-testid="deck-card-reprint-submit"
+            onClick={() => void submit()}
+          >
+            {REPRINT_SUBMIT}
+          </button>
+        )}
         <button type="button" className="chip-action chip-action--neutral" data-testid="deck-card-reprint-cancel" onClick={onClose}>
           {REPRINT_CANCEL}
         </button>

@@ -34,11 +34,15 @@ export const REPRINT_CANCEL = "Annuler";
 
 export const REPRINT_SOURCES_LEGEND = "D'où viennent les exemplaires qui manquent";
 
-/** Rien à proposer : ni exemplaire libre ailleurs, ni autre impression. */
-export function emptyChoicesLabel(part: "proxy" | "real"): string {
-  return part === "real"
-    ? "Aucune autre impression de cette carte n'a d'exemplaire libre dans votre collection : les possédés ne changent que vers une impression que vous avez."
-    : "Cette carte n'a aucune autre impression à proposer.";
+/**
+ * Rien à proposer : ni exemplaire libre ailleurs, ni autre impression (D16, 2026-12-13). Sur une ligne sans proxy,
+ * l'explication ajoute que les proxies, eux, changent librement d'impression.
+ */
+export function emptyChoicesLabel(part: "proxy" | "real", lineHasProxies = true): string {
+  if (part === "proxy") return "Cette carte n'a aucune autre impression à proposer.";
+  const base =
+    "Aucune autre impression de cette carte n'a d'exemplaire libre dans votre collection : les possédés ne changent que vers une impression que vous avez.";
+  return lineHasProxies ? base : `${base} Les proxies, eux, changent librement d'impression.`;
 }
 
 /** « EN · KMW · 2 libres » : une impression de la collection (D13). */

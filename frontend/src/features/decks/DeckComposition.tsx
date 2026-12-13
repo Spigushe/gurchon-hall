@@ -1,24 +1,21 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { PlusIcon, StackIcon, TrashIcon } from "@phosphor-icons/react";
 import { LoadingState } from "../../components/Loading";
-import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { cardSetLabelById, plural } from "../../labels";
 import {
   readDeckCards,
   useVtesOffline,
-  type DeckKey,
   type LocalDeck,
   type LocalDeckCard,
 } from "../../offline/vtes";
 import { CatalogLoadingComposition } from "../catalog/CatalogLoadingState";
 import { useCatalogLoading } from "../catalog/catalogContext";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
-import { STOCK_ADD_KICKER, STOCK_REPLACE_KICKER, convertGuard, convertHelp } from "./deckConvertLabels";
+import { STOCK_ADD_KICKER, STOCK_REPLACE_KICKER } from "./deckConvertLabels";
+import { ReplaceProxiesPanel, ReplaceProxiesToggle } from "./ReplaceProxies";
 import { planReplaceOne, replacesProxy } from "./stockServe/replaceOne";
-import { takeCardHint } from "./stockServe/stockServeLabels";
-import { TakeFromStockSheet } from "./stockServe/TakeFromStockSheet";
-import { readStockSnapshot, useFreeCopies } from "./stockServe/useStockServe";
+import { readStockSnapshot } from "./stockServe/useStockServe";
 import { ReprintPanel, ReprintToggle } from "./reprint/ReprintControl";
 import { DeckTables } from "./DeckTables";
 import {
@@ -119,99 +116,6 @@ function useRecentIncreases(lines: LocalDeckCard[] | undefined): Map<string, num
   }, []);
 
   return recent;
-}
-
-/**
- * Ajoute à la collection des exemplaires pour des proxies de la ligne
- * (`actions.convertProxies`, Lot 4b) : contrairement à un simple pas − sur le
- * compteur de proxies (qui exigerait des exemplaires réels sans jamais les
- * acquérir), cette action fait réellement entrer `count` exemplaires en
- * collection. Visible seulement sur une ligne qui a des proxies, deck non
- * verrouillé. Libellé « Ajouter à ma collection » et garde `free` depuis le lot
- * Import VDB (P6) : à côté d'une carte déjà possédée, l'ancien « Plus un proxy »
- * invitait à la compter deux fois.
- */
-function ConvertProxiesControl({
-  deckKey,
-  line,
-  who,
-  free,
-  label,
-}: {
-  deckKey: DeckKey;
-  line: LocalDeckCard;
-  who: string;
-  /** Exemplaires libres de la carte en collection, toutes impressions confondues. */
-  free: number;
-  /** Langue et extension de la ligne, affichées quand la carte a plusieurs lignes en proxy. */
-  label?: ReactNode;
-}) {
-  const { actions } = useVtesOffline();
-  const action = useGuardedAction();
-  const [count, setCount] = useState(1);
-  const bounded = Math.min(Math.max(count, 1), line.proxyQuantity);
-
-  const convert = () =>
-    action.run(() =>
-      actions.convertProxies(
-        deckKey,
-        { cardId: line.cardId, languageCode: line.languageCode, cardSetId: line.cardSetId },
-        bounded,
-      ),
-    );
-
-  return (
-    <div className="deck-card-convert" data-testid="deck-card-convert">
-      {label && <p className="deck-card-convert__line">{label}</p>}
-      {free > 0 && (
-        <p className="hint" data-testid="deck-card-convert-guard">
-          {convertGuard(free)}
-        </p>
-      )}
-      <div className="confirm-row">
-        <div className="stepper stepper--row" role="group" aria-label={`Proxies à acquérir pour ${who}`}>
-          <button
-            type="button"
-            className="stepper__btn"
-            aria-label={`Retirer un proxy à acquérir pour ${who}`}
-            disabled={action.pending || bounded <= 1}
-            onClick={() => setCount((current) => Math.max(1, current - 1))}
-          >
-            −
-          </button>
-          <span className="stepper__value" data-testid="deck-card-convert-count">
-            {bounded}
-          </span>
-          <button
-            type="button"
-            className="stepper__btn stepper__btn--accent"
-            aria-label={`Ajouter un proxy à acquérir pour ${who}`}
-            disabled={action.pending || bounded >= line.proxyQuantity}
-            onClick={() => setCount((current) => Math.min(line.proxyQuantity, current + 1))}
-          >
-            +
-          </button>
-        </div>
-        <button
-          type="button"
-          className="chip-action chip-action--accent"
-          disabled={action.pending}
-          data-testid="deck-card-convert-submit"
-          onClick={() => void convert()}
-        >
-          Ajouter à ma collection
-        </button>
-      </div>
-      <p className="hint" data-testid="deck-card-convert-help">
-        {convertHelp(bounded)}
-      </p>
-      {action.error && (
-        <p className="error-text" role="alert">
-          {action.error}
-        </p>
-      )}
-    </div>
-  );
 }
 
 /** Une action sur les lignes d'une carte : erreur gardée par carte, un envoi à la fois. */
@@ -517,35 +421,6 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
 }
 
 /**
- * « Prendre au stock » pour cette carte seule (lot Import VDB, P10) : présent
- * quand la carte joue des proxies et qu'un rangement en a des exemplaires
- * libres ; ouvre la feuille de « Prendre au stock » limitée à la carte.
- */
-function TakeCardControl({ row, context }: { row: DeckTableRow; context: EditContext }) {
-  const free = useFreeCopies(row.cardId) ?? 0;
-  const [taking, setTaking] = useState(false);
-  const proxies = row.lines.reduce((sum, line) => sum + line.proxyQuantity, 0);
-  if (context.locked || proxies === 0 || (free === 0 && !taking)) return null;
-  return (
-    <div className="deck-card-detail__take" data-testid="deck-card-take">
-      <button
-        type="button"
-        className="chip-action chip-action--accent"
-        disabled={context.actions.pending.has(row.cardId)}
-        data-testid="deck-card-take-stock"
-        onClick={() => setTaking(true)}
-      >
-        Prendre au stock
-      </button>
-      <p className="hint" data-testid="deck-card-take-hint">
-        {takeCardHint(free)}
-      </p>
-      {taking && <TakeFromStockSheet deck={context.deck} cardId={row.cardId} onClose={() => setTaking(false)} />}
-    </div>
-  );
-}
-
-/**
  * Détail d'une carte, sous sa ligne (P2) : chaque ligne langue × extension,
  * son stepper quand la carte en a plusieurs, la conversion de proxies, le
  * retrait ; puis les exemplaires libres d'autres langues ou extensions (P3)
@@ -555,6 +430,8 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
   const { db, actions: offline } = useVtesOffline();
   const { deck, locked, actions, stock, setLabel } = context;
   const busy = actions.pending.has(row.cardId);
+  const [replaceOpen, setReplaceOpen] = useState(false);
+  const replaceId = useId();
   const options = (stock.get(row.cardId) ?? []).filter((entry) => entry.available > 0);
 
   const addFrom = (entry: StockAvailability) => {
@@ -633,8 +510,8 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
   const proxyLines = locked ? [] : row.lines.filter((line) => line.proxyQuantity > 0);
   const proxies = proxyLines.reduce((sum, line) => sum + line.proxyQuantity, 0);
 
-  // Relecture V16 (2026-12-12) : les lignes d'abord, puis tout ce qui remplace un proxy dans une section,
-  // la prise au stock au-dessus de la conversion (lot Import VDB, P6) ; « + Un proxy » n'en fait pas partie.
+  // D15 (2026-12-13) : les lignes d'abord ; la rangée des ajouts (boutons du stock quand la carte ne joue pas
+  // de proxy, puis la pilule « Remplacer des proxies » et « + Un proxy ») ; la section dépliée dessous.
   return (
     <div className="deck-card-detail" id={id} data-testid="deck-card-detail">
       <ul className="deck-card-detail__lines">
@@ -642,30 +519,35 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
           <DetailLine key={`${line.languageCode}|${line.cardSetId}`} row={row} line={line} context={context} />
         ))}
       </ul>
-      {proxies > 0 && (
-        <section className="deck-card-detail__proxies" aria-label="Remplacer les proxies" data-testid="deck-card-proxies">
-          <p className="deck-card-detail__heading">{plural(proxies, "proxy", "proxies")} à remplacer</p>
-          <div className="deck-card-detail__way">
-            <TakeCardControl row={row} context={context} />
-            {stockChips()}
-          </div>
-          <div className="deck-card-detail__way">
-            {proxyLines.map((line) => (
-              <ConvertProxiesControl
-                key={`${line.languageCode}|${line.cardSetId}`}
-                deckKey={deck.key}
-                line={line}
-                who={who(row, line)}
-                free={free}
-                label={proxyLines.length > 1 && `${line.languageCode} · ${setLabel(line.cardSetId)}`}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-      {/* Sans proxy, les boutons du stock ajoutent une carte : « + Un proxy » les suit sur la même rangée. */}
       {proxies === 0 && stockChips(proxyChip)}
-      {proxyChip && (proxies > 0 || options.length === 0) && <div className="deck-card-detail__add">{proxyChip}</div>}
+      {proxies === 0 && proxyChip && options.length === 0 && <div className="deck-card-detail__add">{proxyChip}</div>}
+      {proxies > 0 && (
+        <>
+          <div className="deck-card-detail__add">
+            <ReplaceProxiesToggle
+              proxies={proxies}
+              open={replaceOpen}
+              panelId={replaceId}
+              onToggle={() => setReplaceOpen((open) => !open)}
+            />
+            {proxyChip}
+          </div>
+          {replaceOpen && (
+            <ReplaceProxiesPanel
+              id={replaceId}
+              deck={deck}
+              cardId={row.cardId}
+              name={row.name}
+              proxyLines={proxyLines}
+              free={free}
+              busy={busy}
+              chips={stockChips()}
+              setLabel={setLabel}
+              onClose={() => setReplaceOpen(false)}
+            />
+          )}
+        </>
+      )}
     </div>
   );
 }

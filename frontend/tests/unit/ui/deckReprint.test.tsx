@@ -44,7 +44,7 @@ const openDeck = async (key: DeckKey) => {
 };
 
 /** Ouvre le détail de la carte, puis le contrôle de la ligne. */
-async function openControl() {
+async function openControl(ready = "deck-card-reprint-submit") {
   await screen.findByTestId("deck-card", {}, LOADED);
   // La ligne naît « Hors catalogue local » puis change de groupe quand le catalogue arrive : ce changement remonte
   // le détail et referme le contrôle. On attend le groupe définitif avant d'agir (comme decks.test.tsx).
@@ -54,7 +54,7 @@ async function openControl() {
   fireEvent.click(within(await screen.findByTestId("deck-card", {}, LOADED)).getByTestId("deck-card-open"));
   fireEvent.click(await screen.findByTestId("deck-card-reprint-toggle", {}, LOADED));
   const found = await screen.findByTestId("deck-card-reprint-panel", {}, LOADED);
-  await within(found).findByTestId("deck-card-reprint-submit", {}, LOADED);
+  await within(found).findByTestId(ready, {}, LOADED);
   return found;
 }
 
@@ -166,6 +166,25 @@ describe("changer l'impression : part en proxy", () => {
     expect(screen.queryByTestId("deck-card-reprint-panel")).toBeNull();
     fireEvent.click(toggle);
     fireEvent.click(await screen.findByTestId("deck-card-reprint-cancel"));
+    expect(screen.queryByTestId("deck-card-reprint-panel")).toBeNull();
+    expect(await reprints(app)).toEqual([]);
+  });
+});
+
+describe("changer l'impression : rien à proposer (D16)", () => {
+  it("sur une ligne possédée, le panneau n'a que l'explication, qui ajoute que les proxies changent librement, et « Annuler »", async () => {
+    const app = await withDeck();
+    await app.runtime.actions.saveStock({ cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: 2 });
+    await app.runtime.actions.saveDeckCard(app.key, { cardId: 1, languageCode: "FR", cardSetId: 9, quantity: 2 });
+    await openDeck(app.key);
+    await openControl("deck-card-reprint-empty");
+    const empty = panel().getByTestId("deck-card-reprint-empty");
+    expect(empty).toHaveTextContent("Aucune autre impression de cette carte n'a d'exemplaire libre");
+    expect(empty).toHaveTextContent("Les proxies, eux, changent librement d'impression.");
+    expect(panel().queryByTestId("deck-card-reprint-status")).toBeNull();
+    expect(panel().queryByTestId("deck-card-reprint-submit")).toBeNull();
+    expect(panel().queryByText(/Choisissez l'impression/)).toBeNull();
+    fireEvent.click(panel().getByTestId("deck-card-reprint-cancel"));
     expect(screen.queryByTestId("deck-card-reprint-panel")).toBeNull();
     expect(await reprints(app)).toEqual([]);
   });

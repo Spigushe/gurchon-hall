@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convertGuard, convertHelp } from "../../../../../src/features/decks/deckConvertLabels";
+import { confirmConvertLabel, convertGuard, convertHelp, replaceToggleLabel } from "../../../../../src/features/decks/deckConvertLabels";
 import { importEffectText } from "../../../../../src/features/decks/vdb/importSheetModel";
 import { idleCardsLabel, summaryLines, takeCardHint } from "../../../../../src/features/decks/stockServe/stockServeLabels";
 
@@ -32,6 +32,9 @@ describe("libellés du formulaire de service", () => {
   it("l'aide et la garde du bouton « Ajouter à ma collection » s'accordent", () => {
     expect(convertHelp(1)).toBe("1 proxy devient une carte possédée, ajoutée à votre collection");
     expect(convertHelp(3)).toBe("3 proxies deviennent des cartes possédées, ajoutées à votre collection");
+    expect(convertHelp(0)).toContain("Réglez le nombre de proxies");
+    expect(replaceToggleLabel(3)).toBe("Remplacer des proxies · 3");
+    expect(confirmConvertLabel(2)).toBe("Confirmer · 2");
     expect(convertGuard(1)).toBe("Vous avez 1 exemplaire disponible en collection, prenez-en au stock directement");
     expect(convertGuard(2)).toBe("Vous avez 2 exemplaires disponibles en collection, prenez-en au stock directement");
   });

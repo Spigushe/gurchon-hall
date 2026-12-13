@@ -128,3 +128,15 @@ Justifiées dans [plan.md](plan.md), « Décisions de conception ».
   impression, et c'est là qu'arrivent ceux transférés d'un autre rangement
   (jusqu'au Lot 15, tous les decks puisent dans « Non rangé »). Les exemplaires
   libérés y retournent aussi, sans rien de plus à l'écran (D6).
+- **D15 (2026-12-13).** La section « Remplacer les proxies » du détail d'une carte
+  se replie derrière une pilule « Remplacer des proxies · N », placée après les
+  ajouts de cartes possédées et avant « + Un proxy ». Dépliée, elle montre deux
+  blocs : « Depuis votre collection » (seulement s'il y a des exemplaires libres :
+  « Prendre au stock » et les boutons d'impressions qui remplacent un proxy), puis
+  « Cartes nouvellement acquises » (un stepper par ligne en proxy, à 0 par défaut,
+  une seule phrase de récapitulatif, un seul « Confirmer · N » en pilule, grisé à 0).
+  Les conversions de toutes les lignes partent dans une seule transaction de la
+  file, sans type `/sync` nouveau. Le changement d'impression reste sur la ligne.
+- **D16 (2026-12-13).** Quand le contrôle d'impression n'a rien à proposer, il ne
+  montre que l'explication et « Annuler » ; sur une ligne sans proxy, l'explication
+  ajoute que les proxies, eux, changent librement d'impression.

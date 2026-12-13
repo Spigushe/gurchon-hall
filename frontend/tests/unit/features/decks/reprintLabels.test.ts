@@ -31,6 +31,10 @@ describe("libellés du changement d'impression", () => {
     expect(transferHint(1, 2)).toBe("« Non rangé » couvre 1 exemplaire : 2 à prendre dans d'autres rangements.");
     expect(emptyChoicesLabel("real")).toContain("exemplaire libre");
     expect(emptyChoicesLabel("proxy")).toContain("aucune autre impression");
+    // D16 : sur une ligne sans proxy, l'explication dit que les proxies changent librement d'impression.
+    expect(emptyChoicesLabel("real", false)).toContain("Les proxies, eux, changent librement d'impression.");
+    expect(emptyChoicesLabel("real", true)).not.toContain("proxies, eux");
+    expect(emptyChoicesLabel("real")).not.toContain("proxies, eux");
   });
 
   it("résume ce qui va se passer", () => {

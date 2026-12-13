@@ -2371,9 +2371,13 @@ fieldset:disabled .chip {
   border-top: 1px dashed var(--color-neutral-700);
 }
 
-.deck-card-detail__proxies + .deck-card-detail__add {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-divider);
+/* D15 (Lot 18) : la pilule « Remplacer des proxies » et « + Un proxy » forment une rangée ; la section se déplie dessous. */
+.deck-card-convert__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
 }
 
 /* Lot 18 : changer l'impression d'une ligne, un bouton dans la ligne et un contrôle déplié dessous. */

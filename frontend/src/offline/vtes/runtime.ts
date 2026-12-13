@@ -168,6 +168,20 @@ export interface VtesActions {
     line: { cardId: number; languageCode: string; cardSetId: number },
     count: number,
   ): Promise<Entry>;
+  /**
+   * Convertit les proxies de plusieurs lignes d'un deck (D15 du Lot 18) : un
+   * `deck_card.upsert` avec `acquired_quantity` par ligne, **en une seule
+   * transaction** de la file (`Outbox.enqueueAll`), sans type `/sync` nouveau.
+   * Lève `AcquisitionBoundError`, sans rien mettre en file, si une ligne est
+   * absente ou n'a pas `count` proxies. Rien n'est en file si la liste est vide.
+   */
+  convertProxiesMany(
+    deck: DeckTarget,
+    conversions: ReadonlyArray<{
+      line: { cardId: number; languageCode: string; cardSetId: number };
+      count: number;
+    }>,
+  ): Promise<Entry[]>;
   removeDeckCard(
     deck: DeckTarget,
     cardId: number,
@@ -680,6 +694,35 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     return items.length === 0 ? [] : enqueueAll(items);
   };
 
+  /** L'écriture qui convertit `count` proxies d'une ligne, bornée par la ligne telle que la file la projette. */
+  const conversionWrite = async (
+    deck: DeckTarget,
+    line: { cardId: number; languageCode: string; cardSetId: number },
+    count: number,
+  ): Promise<DeckCardInput> => {
+    const languageCode = await language(line.languageCode);
+    const key = typeof deck === "string" ? deck : deckKeyOf(deck);
+    const { deckCards } = await readProjection(db);
+    const current = (deckCards.get(key) ?? []).find(
+      (item) =>
+        item.cardId === line.cardId && item.languageCode === languageCode && item.cardSetId === line.cardSetId,
+    );
+    if (!current) throw new AcquisitionBoundError("Cette carte n'est pas dans le deck.");
+    if (!Number.isInteger(count) || count < 1 || count > current.proxyQuantity) {
+      throw new AcquisitionBoundError(
+        `Impossible de convertir ${count} proxy(s) : la ligne en compte ${current.proxyQuantity}.`,
+      );
+    }
+    return {
+      cardId: line.cardId,
+      languageCode,
+      cardSetId: line.cardSetId,
+      quantity: current.quantity,
+      proxyQuantity: current.proxyQuantity - count,
+      acquiredQuantity: count,
+    };
+  };
+
   const actions: VtesActions = {
     async saveStock(input) {
       return enqueue(
@@ -752,29 +795,14 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
       return entries[entries.length - 1];
     },
     async convertProxies(deck, line, count) {
-      const languageCode = await language(line.languageCode);
-      const key = typeof deck === "string" ? deck : deckKeyOf(deck);
-      const { deckCards } = await readProjection(db);
-      const current = (deckCards.get(key) ?? []).find(
-        (item) =>
-          item.cardId === line.cardId &&
-          item.languageCode === languageCode &&
-          item.cardSetId === line.cardSetId,
-      );
-      if (!current) throw new AcquisitionBoundError("Cette carte n'est pas dans le deck.");
-      if (!Number.isInteger(count) || count < 1 || count > current.proxyQuantity) {
-        throw new AcquisitionBoundError(
-          `Impossible de convertir ${count} proxy(s) : la ligne en compte ${current.proxyQuantity}.`,
-        );
-      }
-      return actions.saveDeckCard(deck, {
-        cardId: line.cardId,
-        languageCode,
-        cardSetId: line.cardSetId,
-        quantity: current.quantity,
-        proxyQuantity: current.proxyQuantity - count,
-        acquiredQuantity: count,
-      });
+      return actions.saveDeckCard(deck, await conversionWrite(deck, line, count));
+    },
+    async convertProxiesMany(deck, conversions) {
+      if (conversions.length === 0) return [];
+      // Toutes les lignes sont vérifiées avant d'en ranger une : rien n'est en file si l'une est refusée.
+      const writes: DeckCardInput[] = [];
+      for (const { line, count } of conversions) writes.push(await conversionWrite(deck, line, count));
+      return enqueueAll(writes.map((write) => ({ operation: deckCardUpsert(clock, deck, write) })));
     },
     async removeDeckCard(deck, cardId, languageCode, cardSetId) {
       const resolved = await language(languageCode);

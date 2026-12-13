@@ -847,7 +847,7 @@ describe("decks : composition", () => {
     expect(owned).toHaveValue(1);
   });
 
-  it("borne le nombre de proxies à convertir entre 1 et le total de proxies de la ligne", async () => {
+  it("borne le nombre de proxies à convertir entre 0 et le total de proxies de la ligne", async () => {
     const { runtime, key } = await withDeck({}, "Malkavien", true);
     await runtime.actions.saveStock({ cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: 5 });
     await runtime.actions.saveDeckCard(key, {
@@ -868,6 +868,7 @@ describe("decks : composition", () => {
       ),
     );
     fireEvent.click(within(screen.getByTestId("deck-card")).getByTestId("deck-card-open"));
+    fireEvent.click(await screen.findByTestId("deck-card-proxies-toggle"));
     await screen.findByTestId("deck-card-convert");
     // Le panneau et ses boutons sont relus à chaque usage et assertions attendues : sous charge, le rendu suit les clics avec retard.
     const convert = () => within(screen.getByTestId("deck-card-convert"));
@@ -875,11 +876,11 @@ describe("decks : composition", () => {
     const plus = () => convert().getByRole("button", { name: /Ajouter un proxy à acquérir/ });
     const count = () => convert().getByTestId("deck-card-convert-count");
 
-    // Départ à 1, bouton − déjà désactivé (borne basse).
-    await waitFor(() => expect(count()).toHaveTextContent("1"));
+    // Départ à 0 (D15), bouton − déjà désactivé (borne basse).
+    await waitFor(() => expect(count()).toHaveTextContent("0"));
     await waitFor(() => expect(minus()).toBeDisabled());
 
-    for (const expected of ["2", "3"]) {
+    for (const expected of ["1", "2", "3"]) {
       fireEvent.click(plus());
       await waitFor(() => expect(count()).toHaveTextContent(expected));
     }

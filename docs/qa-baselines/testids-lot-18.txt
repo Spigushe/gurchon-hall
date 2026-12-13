@@ -227,6 +227,12 @@ static	deck-card-open
 static	deck-card-part-stepper
 static	deck-card-preview
 static	deck-card-proxies
+static	deck-card-proxies-cancel
+static	deck-card-proxies-line
+static	deck-card-proxies-minus
+static	deck-card-proxies-plus
+static	deck-card-proxies-stock
+static	deck-card-proxies-toggle
 static	deck-card-quantity
 static	deck-card-reprint-cancel
 static	deck-card-reprint-count
