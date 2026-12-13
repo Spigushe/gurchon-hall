@@ -47,7 +47,11 @@ export function useOperationDescriber(entries: readonly Entry[]) {
         operation.type === "deck_card.upsert"
       ) {
         ids.add(operation.data.card_id);
-      } else if (operation.type === "stock.delete" || operation.type === "deck_card.delete") {
+      } else if (
+        operation.type === "stock.delete" ||
+        operation.type === "deck_card.delete" ||
+        operation.type === "deck_card.reprint"
+      ) {
         ids.add(operation.card_id);
       }
     }

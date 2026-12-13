@@ -55,6 +55,7 @@ export function pendingOperationsOnDeck(entries: readonly Entry[], deck: Pick<Lo
       case "deck.delete":
       case "deck_card.upsert":
       case "deck_card.delete":
+      case "deck_card.reprint":
         if (matches(operation.deck)) count += 1;
         break;
       default:

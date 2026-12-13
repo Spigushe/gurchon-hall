@@ -16,10 +16,12 @@ import {
 import { findByKey } from "./overlay";
 import { PROVISIONAL_UNSORTED_KEY } from "./overlayInventory";
 import { readProjection } from "./reads";
+import { canonicalInventory, checkReprint, type DeckReprintInput } from "./reprint";
 import { knownLanguageCodes, resolveLanguageCode } from "./languages";
 import {
   bundleDeposit,
   deckCardDelete,
+  deckCardReprint,
   deckCardUpsert,
   deckCreate,
   deckDelete,
@@ -228,6 +230,18 @@ export interface VtesActions {
    * deck qui remplace des proxies par des exemplaires de la collection.
    */
   serveDeckFromStock(deck: DeckTarget, input: DeckServeInput): Promise<Entry[]>;
+  /**
+   * Change l'impression d'une part d'une ligne de deck (Lot 18) : un
+   * `stock.transfer` par rangement de `input.transfers` vers « Non rangé » (le
+   * rangement d'où le deck puise), puis un `deck_card.reprint`, **en une seule
+   * transaction** de la file, sans `deck.update`. Les transferts suivent le choix
+   * de l'utilisateur (D10) : l'action n'en choisit jamais. Lève `DeckReprintError`,
+   * sans rien mettre en file, si le deck est inconnu ou archivé, si la ligne ne tient
+   * pas la part dans la projection, si l'impression est celle de la ligne, ou si les
+   * libres du rangement du deck plus les transferts ne couvrent pas une part possédée.
+   * Rend les entrées dans l'ordre de la file, le changement en dernier.
+   */
+  reprintDeckCard(deck: DeckTarget, input: DeckReprintInput): Promise<Entry[]>;
 
   // --- Pratique de jeu (Lot 7) ---------------------------------------------
   //
@@ -804,6 +818,31 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     },
     async serveDeckFromStock(deck, input) {
       return rewriteDeck(deck, input);
+    },
+    async reprintDeckCard(deck, input) {
+      const line = { ...input.line, languageCode: await language(input.line.languageCode) };
+      const target = { ...input.target, languageCode: await language(input.target.languageCode) };
+      const key = typeof deck === "string" ? deck : deckKeyOf(deck);
+      const projection = await readProjection(db);
+      checkReprint(projection, key, { ...input, line, target });
+      const unsorted = projection.decks.find((item) => item.key === key)?.inventoryKey ?? projection.unsortedKey;
+      const transfers = (input.transfers ?? []).map((transfer) =>
+        stockTransfer(clock, {
+          source: canonicalInventory(projection.inventories, transfer.source) ?? transfer.source,
+          destination: unsorted,
+          cardId: line.cardId,
+          languageCode: target.languageCode,
+          cardSetId: target.cardSetId,
+          quantity: transfer.quantity,
+        }),
+      );
+      const change = deckCardReprint(clock, deck, {
+        from: line,
+        to: target,
+        proxyQuantity: input.part === "proxy" ? input.count : 0,
+        realQuantity: input.part === "real" ? input.count : 0,
+      });
+      return enqueueAll([...transfers, change].map((operation) => ({ operation })));
     },
 
     async createPlayer(input) {

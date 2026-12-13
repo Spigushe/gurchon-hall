@@ -598,6 +598,26 @@ export interface paths {
         patch: operations["updateDeckCard"];
         trace?: never;
     };
+    "/decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}/impression": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change l'impression d'une part de la ligne
+         * @description Lot 18. Fait passer `proxy_quantity` proxies et `real_quantity` exemplaires réels de la ligne désignée par le chemin sous la nouvelle impression du corps (langue × extension), d'un bloc : la ligne d'origine baisse d'autant et disparaît si elle tombe à zéro (`source` nul), la ligne de la nouvelle impression est créée ou fusionnée, possédés et proxies gardés séparés. Les exemplaires réels de la nouvelle impression doivent être libres dans le rangement d'où le deck puise ; ceux de l'ancienne y redeviennent libres. 404 si la ligne d'origine, la nouvelle impression ou sa langue n'existe pas ; 409 si la ligne d'origine ne tient plus ces parts, si les exemplaires libres ne suffisent pas, si le deck n'autorise pas les proxies ou s'il est archivé ou supprimé ; 422 si la nouvelle impression est celle d'origine ou si rien ne change. Rien n'est écrit en cas de refus. Équivalent hors ligne : `deck_card.reprint` (`POST /sync`).
+         */
+        post: operations["reprintDeckCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/joueurs": {
         parameters: {
             query?: never;
@@ -1897,6 +1917,114 @@ export interface components {
              */
             proxy_quantity: number;
             card: components["schemas"]["CardSummary"] | null;
+        };
+        /**
+         * DeckCardReprint
+         * @description Changement d'impression d'une part d'une ligne de deck (Lot 18, v2.4).
+         *
+         *     La ligne d'origine est désignée à part (chemin de la route, champs à plat de
+         *     `deck_card.reprint`) ; ce corps porte la **nouvelle impression** (langue ×
+         *     extension) et ce qui y passe : `proxy_quantity` proxies et `real_quantity`
+         *     exemplaires réels, pris sur la part correspondante de la ligne d'origine.
+         *
+         *     Un **delta**, comme `StockTransfer`, et non l'état des deux lignes : le
+         *     serveur vérifie que la ligne d'origine tient encore ces parts, sinon il
+         *     refuse tout (409) et ne touche à rien. La clé d'idempotence de `/sync`
+         *     empêche de compter deux fois le même changement.
+         *
+         *     Effet, appliqué d'un bloc : la ligne d'origine perd `proxy_quantity +
+         *     real_quantity` exemplaires, dont `proxy_quantity` proxies, et disparaît si
+         *     elle tombe à zéro ; la ligne de la nouvelle impression est créée ou reçoit
+         *     ces exemplaires, possédés et proxies gardés séparés (fusion). Les
+         *     exemplaires réels se prennent dans le rangement d'où le deck puise, comme
+         *     toute ligne ; ceux que la ligne d'origine libère y redeviennent libres.
+         */
+        DeckCardReprint: {
+            /**
+             * Language Code
+             * @description Langue de la nouvelle impression.
+             */
+            language_code: string;
+            /**
+             * Card Set Id
+             * @description Extension de l'impression (`GET /extensions`). Le couple carte × extension doit être une impression du catalogue (`CardRead.card_set_ids`), sinon 404.
+             */
+            card_set_id: number;
+            /**
+             * Proxy Quantity
+             * @description Proxies de la ligne d'origine qui passent sous la nouvelle impression. Ils ne demandent rien à la collection.
+             * @default 0
+             */
+            proxy_quantity?: number;
+            /**
+             * Real Quantity
+             * @description Exemplaires réels de la ligne d'origine qui passent sous la nouvelle impression. Ceux de la nouvelle impression doivent être libres dans le rangement d'où le deck puise (409 sinon) ; ceux de l'ancienne y redeviennent libres.
+             * @default 0
+             */
+            real_quantity?: number;
+        };
+        /**
+         * DeckCardReprintOperation
+         * @description Change l'impression (langue × extension) d'une part d'une ligne de deck.
+         *
+         *     La ligne d'origine se désigne à plat, comme pour `deck_card.delete` et comme
+         *     dans le chemin de la route en ligne (`reprintDeckCard`,
+         *     `POST /decks/{id}/cartes/{card_id}/{language_code}/{card_set_id}/impression`) ;
+         *     `data` porte la nouvelle impression et les parts qui y passent
+         *     (`DeckCardReprint`, le corps de la route).
+         *
+         *     Tout ou rien, sous le point de sauvegarde de l'opération : la ligne
+         *     d'origine perd ses parts, disparaît si elle tombe à zéro, et la ligne de la
+         *     nouvelle impression les reçoit (créée, ou fusionnée en gardant possédés et
+         *     proxies séparés). Refusée sans rien écrire si la ligne d'origine n'existe
+         *     plus (`not_found`) ou ne tient plus ces parts (`conflict`), si la nouvelle
+         *     impression n'existe pas (`not_found`) ou n'a pas assez d'exemplaires libres
+         *     pour la part réelle (`conflict`), si elle est l'impression d'origine
+         *     (`invalid`), ou si le deck est archivé ou supprimé (`conflict`). Un delta :
+         *     la clé d'idempotence empêche de l'appliquer deux fois.
+         */
+        DeckCardReprintOperation: {
+            /**
+             * Operation Id
+             * Format: uuid
+             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             */
+            operation_id: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             */
+            recorded_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "deck_card.reprint";
+            deck: components["schemas"]["DeckRef"];
+            /** Card Id */
+            card_id: number;
+            /**
+             * Language Code
+             * @description Langue de la ligne d'origine.
+             */
+            language_code: string;
+            /**
+             * Card Set Id
+             * @description Extension de l'impression (`GET /extensions`). Le couple carte × extension doit être une impression du catalogue (`CardRead.card_set_ids`), sinon 404.
+             */
+            card_set_id: number;
+            data: components["schemas"]["DeckCardReprint"];
+        };
+        /**
+         * DeckCardReprintResult
+         * @description Les deux lignes après un changement d'impression.
+         */
+        DeckCardReprintResult: {
+            /** @description La ligne d'origine, nulle si le changement l'a vidée (retirée). */
+            source: components["schemas"]["DeckCardRead"] | null;
+            /** @description La ligne de la nouvelle impression, créée ou fusionnée. */
+            target: components["schemas"]["DeckCardRead"];
         };
         /**
          * DeckCardUpdate
@@ -4616,7 +4744,7 @@ export interface components {
          *       `archived`, exactement comme `PATCH /decks/{id}`.
          * @enum {string}
          */
-        SyncOperationType: "stock.upsert" | "stock.delete" | "deck.create" | "deck.update" | "deck.delete" | "deck_card.upsert" | "deck_card.delete" | "bundle.deposit" | "player.create" | "player.update" | "player.delete" | "venue.create" | "venue.update" | "venue.delete" | "tournament.create" | "tournament.update" | "tournament.delete" | "game.create" | "game.update" | "game.delete" | "inventory.create" | "inventory.update" | "inventory.delete" | "stock.transfer";
+        SyncOperationType: "stock.upsert" | "stock.delete" | "deck.create" | "deck.update" | "deck.delete" | "deck_card.upsert" | "deck_card.delete" | "bundle.deposit" | "player.create" | "player.update" | "player.delete" | "venue.create" | "venue.update" | "venue.delete" | "tournament.create" | "tournament.update" | "tournament.delete" | "game.create" | "game.update" | "game.delete" | "inventory.create" | "inventory.update" | "inventory.delete" | "stock.transfer" | "deck_card.reprint";
         /**
          * SyncOutcome
          * @description Issue d'une opération, du point de vue du client.
@@ -4637,7 +4765,7 @@ export interface components {
              * Operations
              * @description Opérations à appliquer dans l'ordre donné. L'ordre compte : une carte ne s'ajoute qu'à un deck déjà créé.
              */
-            operations: (components["schemas"]["StockUpsertOperation"] | components["schemas"]["StockDeleteOperation"] | components["schemas"]["DeckCreateOperation"] | components["schemas"]["DeckUpdateOperation"] | components["schemas"]["DeckDeleteOperation"] | components["schemas"]["DeckCardUpsertOperation"] | components["schemas"]["DeckCardDeleteOperation"] | components["schemas"]["BundleDepositOperation"] | components["schemas"]["PlayerCreateOperation"] | components["schemas"]["PlayerUpdateOperation"] | components["schemas"]["PlayerDeleteOperation"] | components["schemas"]["VenueCreateOperation"] | components["schemas"]["VenueUpdateOperation"] | components["schemas"]["VenueDeleteOperation"] | components["schemas"]["TournamentCreateOperation"] | components["schemas"]["TournamentUpdateOperation"] | components["schemas"]["TournamentDeleteOperation"] | components["schemas"]["GameCreateOperation"] | components["schemas"]["GameUpdateOperation"] | components["schemas"]["GameDeleteOperation"] | components["schemas"]["InventoryCreateOperation"] | components["schemas"]["InventoryUpdateOperation"] | components["schemas"]["InventoryDeleteOperation"] | components["schemas"]["StockTransferOperation"])[];
+            operations: (components["schemas"]["StockUpsertOperation"] | components["schemas"]["StockDeleteOperation"] | components["schemas"]["DeckCreateOperation"] | components["schemas"]["DeckUpdateOperation"] | components["schemas"]["DeckDeleteOperation"] | components["schemas"]["DeckCardUpsertOperation"] | components["schemas"]["DeckCardDeleteOperation"] | components["schemas"]["BundleDepositOperation"] | components["schemas"]["PlayerCreateOperation"] | components["schemas"]["PlayerUpdateOperation"] | components["schemas"]["PlayerDeleteOperation"] | components["schemas"]["VenueCreateOperation"] | components["schemas"]["VenueUpdateOperation"] | components["schemas"]["VenueDeleteOperation"] | components["schemas"]["TournamentCreateOperation"] | components["schemas"]["TournamentUpdateOperation"] | components["schemas"]["TournamentDeleteOperation"] | components["schemas"]["GameCreateOperation"] | components["schemas"]["GameUpdateOperation"] | components["schemas"]["GameDeleteOperation"] | components["schemas"]["InventoryCreateOperation"] | components["schemas"]["InventoryUpdateOperation"] | components["schemas"]["InventoryDeleteOperation"] | components["schemas"]["StockTransferOperation"] | components["schemas"]["DeckCardReprintOperation"])[];
         };
         /**
          * SyncResourceKind
@@ -7595,6 +7723,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeckCardRead"];
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reprintDeckCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deck_id: number;
+                card_id: number;
+                language_code: string;
+                card_set_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeckCardReprint"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeckCardReprintResult"];
                 };
             };
             /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */

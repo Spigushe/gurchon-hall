@@ -54,6 +54,14 @@ type Describers = { [T in VtesOperation["type"]]: (operation: OperationOf<T>, ct
 const changeSummary = (subject: string, changes: string[]) =>
   `${sentence(subject)} : ${changes.join(", ") || "modification"}`;
 
+/** « 2 proxies », « 1 exemplaire », « 1 exemplaire et 2 proxies » : les parts d'un changement d'impression. */
+function reprintParts(data: OperationOf<"deck_card.reprint">["data"]): string {
+  const parts: string[] = [];
+  if ((data.real_quantity ?? 0) > 0) parts.push(plural(data.real_quantity ?? 0, "exemplaire"));
+  if ((data.proxy_quantity ?? 0) > 0) parts.push(plural(data.proxy_quantity ?? 0, "proxy", "proxies"));
+  return parts.join(" et ");
+}
+
 const proxyNote = (proxyQuantity: number) => (proxyQuantity > 0 ? `, dont ${proxyQuantity} en proxy` : "");
 
 function deckChanges(data: OperationOf<"deck.update">["data"]): string[] {
@@ -146,6 +154,8 @@ const DESCRIBERS: Describers = {
   },
   "deck_card.delete": (op, ctx) =>
     `${sentence(ctx.deck(op.deck))} : retrait de ${ctx.card(op.card_id)} (${op.language_code}, ${ctx.set(op.card_set_id)})`,
+  "deck_card.reprint": (op, ctx) =>
+    `${sentence(ctx.deck(op.deck))} : ${ctx.card(op.card_id)}, changement d'impression de ${reprintParts(op.data)} (${op.language_code}, ${ctx.set(op.card_set_id)}) vers (${op.data.language_code}, ${ctx.set(op.data.card_set_id)})`,
   "bundle.deposit": (op, ctx) =>
     `Versement du produit n° ${op.bundle_id} (${op.data.language_code}, ${plural(op.data.count ?? 1, "exemplaire")})${inRange(op.data.inventory, ctx)}`,
 
