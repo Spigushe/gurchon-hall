@@ -7740,10 +7740,7 @@ main:has(.dark-pack) {
   margin-top: auto;
 }
 
-/* Pages publiques (`.public-list`, déjà en colonne sur 100vh) : le pied « Ouvrir l'application » descend avec la mention. */
-.public-list > .public-list__footer:has(+ .dark-pack) {
-  margin-top: auto;
-}
+/* Les pages publiques n'en ont pas besoin : leur squelette (PublicPageFrame) pose le pied en bas par `.public-list__footer`. */
 
 /* Sessions. */
 .account-sessions {

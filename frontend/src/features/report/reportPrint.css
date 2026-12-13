@@ -37,7 +37,11 @@
   .skip-link,
   .sync-alert,
   .app-update-dialog,
-  .cr-screen {
+  .cr-screen,
+  /* Le squelette des pages publiques (PublicPageFrame) : marque, pied et mention, hors de `.cr-screen` depuis le 2026-12-13. */
+  .public-list__brand,
+  .public-list__footer,
+  .dark-pack {
     display: none !important;
   }
 
