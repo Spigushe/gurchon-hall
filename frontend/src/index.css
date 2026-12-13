@@ -7724,6 +7724,32 @@ select option {
   border-top: none;
 }
 
+/*
+ * La mention se tient en bas de la page (2026-12-13) : sur une page plus courte
+ * que la vue, elle descend au bas de l'écran ; sur une page plus longue, elle
+ * reste après le contenu. `main` s'étire déjà jusqu'au bas de `.app-shell`
+ * (100vh) : il devient une colonne pour que la page s'y étire à son tour, puis
+ * la marge automatique pousse la mention en bas. Sur mobile, le padding bas de
+ * `.page` la garde au-dessus de la barre d'onglets.
+ */
+main:has(.dark-pack) {
+  display: flex;
+  flex-direction: column;
+}
+
+.page:has(> .dark-pack) {
+  flex: 1 0 auto;
+}
+
+.page > .dark-pack {
+  margin-top: auto;
+}
+
+/* Pages publiques (`.public-list`, déjà en colonne sur 100vh) : le pied « Ouvrir l'application » descend avec la mention. */
+.public-list > .public-list__footer:has(+ .dark-pack) {
+  margin-top: auto;
+}
+
 /* Sessions. */
 .account-sessions {
   display: flex;
