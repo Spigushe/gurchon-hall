@@ -140,3 +140,7 @@ Justifiées dans [plan.md](plan.md), « Décisions de conception ».
 - **D16 (2026-12-13).** Quand le contrôle d'impression n'a rien à proposer, il ne
   montre que l'explication et « Annuler » ; sur une ligne sans proxy, l'explication
   ajoute que les proxies, eux, changent librement d'impression.
+- **D17 (2026-12-14, recette T10).** Un deck archivé n'a plus le bouton
+  « Checklist d'assemblage » : il ne s'assemble plus. Le Lot 17 le laissait
+  exprès, sans décision écrite. Comme sur un deck sans proxy (Lot 17, P12),
+  l'adresse `#/decks/<clé>/checklist` reste ouverte.

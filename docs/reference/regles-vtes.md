@@ -416,6 +416,10 @@ checklist : l'action est sur la page du deck.
 
 Une légende en bas de page explique les trois sortes de cases et « POD ».
 
+Le bouton « Checklist d'assemblage » de la page du deck n'apparaît que sur un
+deck qui joue au moins un proxy et n'est pas archivé (Lot 17, P12 ; Lot 18,
+D17). L'adresse de la checklist reste ouverte dans les deux cas.
+
 ### Impression à la demande, POD (Lot 17, P4)
 
 Une carte est disponible en POD si une de ses impressions est rangée sous

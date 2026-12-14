@@ -229,9 +229,9 @@ function DeckActions({
             Prendre au stock
           </button>
         )}
-        {/* Lot 17 : la checklist se lit aussi pour un deck archivé. */}
-        {/* P12 (étendu) : masqué sans proxy, il n'y a rien à assembler ; la route reste ouverte. */}
-        {proxies && (
+        {/* P12 (étendu) : masqué sans proxy, il n'y a rien à assembler ; Lot 18, D17 : masqué
+            aussi sur un deck archivé, qui ne s'assemble plus. La route reste ouverte. */}
+        {proxies && !archived && (
           <Link to={{ name: "deckChecklist", key: deck.key }} className="btn btn-secondary" data-testid="deck-checklist-link">
             Checklist d'assemblage
           </Link>

@@ -1118,6 +1118,19 @@ describe("decks : légalité", () => {
     expect(await screen.findByTestId("deck-checklist-link")).toBeInTheDocument();
   });
 
+  it("Lot 18, D17 : un deck archivé qui joue un proxy n'a pas de bouton checklist", async () => {
+    const app = await renderApp({ online: true, catalog: true });
+    app.ui.legality = { status: 200, body: { ...LEGALITY, is_legal: true, issues: [] } };
+    const key = await withSyncedDeck(app);
+    await act(async () => {
+      await app.runtime.actions.saveDeckCard(key, { cardId: 1, languageCode: "EN", cardSetId: 9, quantity: 1, proxyQuantity: 1 });
+    });
+    expect(await screen.findByTestId("deck-checklist-link")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("deck-archive"));
+    await screen.findByTestId("deck-archived-note");
+    expect(screen.queryByTestId("deck-checklist-link")).not.toBeInTheDocument();
+  });
+
   it("P12 : un deck illégal sans proxy n'a pas de bouton checklist", async () => {
     const app = await renderApp({ online: true, catalog: true });
     app.ui.legality = { status: 200, body: LEGALITY };

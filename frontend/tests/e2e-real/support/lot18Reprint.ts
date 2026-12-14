@@ -596,6 +596,7 @@ export async function lockedDeckHasNoButton(f: Fixtures, nav: Lot14Nav): Promise
   await openReady(nav, f);
   // Témoin : le deck vivant a bien le bouton (sinon l'absence ne prouve rien).
   await nav.openDeck(page, "Deck vivant");
+  await expect(page.getByTestId("deck-checklist-link")).toBeVisible();
   await openDeckCardDetail(page, awe.id);
   await expect(detailLine(page, awe.id, "EN", awe.latest_card_set_id).getByTestId("deck-card-reprint-toggle")).toBeVisible();
 
@@ -604,6 +605,8 @@ export async function lockedDeckHasNoButton(f: Fixtures, nav: Lot14Nav): Promise
   }, `#/decks/id:${deck.id}`);
   await expect(page.getByTestId("deck-page")).toBeVisible();
   await expect(cardRow(page, awe.id)).toHaveAttribute("data-quantity", "2");
+  // D17 : un deck archivé ne s'assemble plus, pas de bouton « Checklist d'assemblage ».
+  await expect(page.getByTestId("deck-checklist-link")).toHaveCount(0);
   await openDeckCardDetail(page, awe.id);
   await expect(detailLine(page, awe.id, "EN", awe.latest_card_set_id)).toBeVisible();
   await expect(page.getByTestId("deck-card-reprint-toggle")).toHaveCount(0);
