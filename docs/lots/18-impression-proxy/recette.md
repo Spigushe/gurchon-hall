@@ -78,7 +78,7 @@ sur le staging lors d'une recette antérieure.
 
 ### Changer l'impression des proxies
 
-- [ ] **T1. Une partie des proxies change d'extension et de langue**, au
+- [x] **T1. Une partie des proxies change d'extension et de langue**, au
   téléphone (auto : e2e `lot18-reprint` « des proxies changent d'extension et de
   langue en partie… », aux deux largeurs ; vitest `deckReprint`).
   *Gestes* : page du deck T1 Proxies, ligne de 3 proxies, « Impression » ;
@@ -90,26 +90,31 @@ sur le staging lors d'une recette antérieure.
   d'origine porte 2 proxies et une nouvelle ligne 1 proxy dans l'impression
   choisie ; après la synchronisation et un rechargement, même état.
   Recommencer avec les 2 proxies restants : la ligne d'origine disparaît.
+  *Validé le 2026-12-14 par l'e2e (CI verte sur `c7d0dfe`), sans geste sur le
+  staging.*
 
-- [ ] **T2. Ne changer que la langue** (auto : vitest « ne changer que la
+- [x] **T2. Ne changer que la langue** (auto : vitest « ne changer que la
   langue… » ; pas d'e2e).
   *Gestes* : sur une ligne en proxy, « Impression », sans toucher à l'extension,
   choisir une autre langue.
   *Attendu* : le choix de la langue est offert d'emblée, avec « Choisir une
   langue » tant que rien n'est choisi ; l'extension reste celle de la ligne. La
   nouvelle ligne garde l'extension, change de langue.
+  *Validé le 2026-12-14 sur le staging.*
 
-- [ ] **T3. Fusion avec une ligne existante** (auto : e2e « des proxies
+- [x] **T3. Fusion avec une ligne existante** (auto : e2e « des proxies
   fusionnent dans une ligne qui a des possédés… »).
   *Gestes* : deck T3 Fusion, ligne EN de 2 proxies, vers l'impression FR qui a
   déjà 1 possédé.
   *Attendu* : une seule ligne FR, 3 exemplaires dont 2 proxies ; le possédé
   reste un possédé ; la ligne EN disparaît. Le statut et l'autorisation de proxy
   du deck ne bougent pas.
+  *Validé le 2026-12-14 par l'e2e (CI verte sur `c7d0dfe`), sans geste sur le
+  staging.*
 
 ### Changer l'impression des possédés
 
-- [ ] **T4. Des possédés vers une impression de « Non rangé »** (auto : e2e
+- [x] **T4. Des possédés vers une impression de « Non rangé »** (auto : e2e
   « tous les possédés passent à une impression de « Non rangé »… »).
   *Gestes* : deck T4 Possédés, « Impression », « Les possédés », choisir
   l'impression qui a 2 libres dans « Non rangé », 2.
@@ -118,8 +123,10 @@ sur le staging lors d'une recette antérieure.
   Aucun choix de rangement n'est demandé. Après l'envoi, la ligne d'origine
   disparaît ; dans la Collection, ses 2 exemplaires sont redevenus libres et
   les 2 de la nouvelle impression sont dans le deck.
+  *Validé le 2026-12-14 par l'e2e (CI verte sur `c7d0dfe`), sans geste sur le
+  staging.*
 
-- [ ] **T5. Des possédés avec transfert depuis un classeur** (auto : e2e « des
+- [x] **T5. Des possédés avec transfert depuis un classeur** (auto : e2e « des
   possédés avec transfert depuis un classeur choisi… »).
   *Gestes* : même deck, vers l'impression qui n'a de libres que dans « Classeur
   bleu ».
@@ -129,14 +136,17 @@ sur le staging lors d'une recette antérieure.
   ne couvrent pas le besoin (D10). Le récapitulatif dit « (2 de Classeur bleu
   transférés dans « Non rangé ») ». Après la synchronisation, le classeur a 2
   exemplaires de moins, le deck les joue.
+  *Validé le 2026-12-14 par l'e2e (CI verte sur `c7d0dfe`), sans geste sur le
+  staging.*
 
-- [ ] **T6. Le stepper suit les libres** (auto : vitest « ramène le nombre réglé
+- [x] **T6. Le stepper suit les libres** (auto : vitest « ramène le nombre réglé
   quand l'impression choisie a moins de libres… » ; pas d'e2e).
   *Gestes* : régler 2, puis choisir une impression qui n'a qu'un libre.
   *Attendu* : « Ramené à 1 : … n'a que 1 exemplaire libre. » ; le stepper
   s'arrête à 1.
+  *Validé le 2026-12-14 sur le staging.*
 
-- [ ] **T7. Rien à proposer** (auto : vitest « sur une ligne possédée, le
+- [x] **T7. Rien à proposer** (auto : vitest « sur une ligne possédée, le
   panneau n'a que l'explication… » ; D16).
   *Gestes* : deck T4 Possédés, « Impression » sur Forced Awakening (possédé
   seul), puis sur Conditioning (un possédé et un proxy), « Les possédés ».
@@ -148,10 +158,11 @@ sur le staging lors d'une recette antérieure.
   pour des proxies, ne se produit que pour une carte sans extension réelle
   (toute langue de la table est proposée pour chaque extension) : couvert par
   vitest seulement.
+  *Validé le 2026-12-14 sur le staging.*
 
 ### Remplacer des proxies (D15)
 
-- [ ] **T8. La pilule et sa confirmation unique** (auto : e2e `lot-import-vdb`
+- [x] **T8. La pilule et sa confirmation unique** (auto : e2e `lot-import-vdb`
   « le détail d'une carte replie « Remplacer des proxies »… » ; vitest
   `stockServe` ; reste le rendu et le toucher).
   *Gestes* : deck T8 Remplacer, détail de Bum's Rush, puis de Blood Doll.
@@ -163,16 +174,20 @@ sur le staging lors d'une recette antérieure.
   seule écriture : l'écran Synchronisation montre les deux lignes dans le même
   envoi. Une carte sans proxy n'a pas la pilule, et « + Un proxy » reste sur la
   rangée des ajouts.
+  *Validé le 2026-12-14 par l'e2e (CI verte sur `c7d0dfe`), sans geste sur le
+  staging.*
 
 ### Écrans
 
-- [ ] **T9. Au bureau** (auto : projet `desktop-real-backend`, mêmes scénarios
+- [x] **T9. Au bureau** (auto : projet `desktop-real-backend`, mêmes scénarios
   que T1 à T5).
   *Gestes* : refaire T1 et T5 sur un écran de 1440 px.
   *Attendu* : le contrôle se déplie dans la ligne du tableau sans le décaler
   ailleurs ; les listes d'impressions restent lisibles ; rien ne déborde.
+  *Validé le 2026-12-14 par l'e2e (CI verte sur `c7d0dfe`), sans geste sur le
+  staging.*
 
-- [ ] **T10. Deck archivé et pages publiques** (auto : e2e « un deck archivé n'a
+- [x] **T10. Deck archivé et pages publiques** (auto : e2e « un deck archivé n'a
   pas le bouton « Impression » » ; captures à 390 et 1440 px pour le pied de
   page).
   *Gestes* : ouvrir T10 Archivé ; puis une page courte (Accueil d'un compte
@@ -184,10 +199,18 @@ sur le staging lors d'une recette antérieure.
   contenu quand elle est longue ; les deux pages publiques ont la marque
   « Gurchon Hall » en tête et le même pied. Le compte-rendu imprimé n'a ni la
   marque, ni le pied, ni la mention Dark Pack.
+  *Validé le 2026-12-14 sur le staging.* Constat hors de cet attendu : le deck
+  archivé offre encore « Checklist d'assemblage », et la checklist s'imprime.
+  C'était voulu par le code du Lot 17, sans décision écrite. Corrigé le jour
+  même (D17) : le bouton disparaît d'un deck archivé ; vitest et l'e2e
+  « un deck archivé n'a pas le bouton « Impression » », aux deux largeurs, le
+  vérifient. Revu sur le staging le 2026-12-14 (`c8c3cf0`) : le deck archivé
+  « T1 Légal avec proxies » du compte `recette-lot17`, qui joue 7 proxies, n'a
+  plus le bouton.
 
 ### Hors ligne et rejeu (critère offline-first, CLAUDE.md §3)
 
-- [ ] **T11. Saisie hors ligne, puis rejeu** (auto : e2e « un changement saisi
+- [x] **T11. Saisie hors ligne, puis rejeu** (auto : e2e « un changement saisi
   hors ligne se voit dans la projection… » et « un rejeu refusé (libres pris
   ailleurs)… » ; pas de vrai appareil).
   *Gestes* : sur le téléphone, mode avion ; changer l'impression de proxies,
@@ -200,8 +223,12 @@ sur le staging lors d'une recette antérieure.
   variante, le changement est refusé et se lit dans Synchronisation ; la ligne
   d'origine réapparaît intacte, le transfert passé n'a fait que déplacer les
   cartes de rangement (D3).
+  *Validé le 2026-12-14*. Journal du staging, compte 3 : un envoi `sync.batch`
+  à 11:06:06 (14 opérations, 14 appliquées), aucun rejeu, aucun refus. La
+  variante à deux appareils n'a pas été jouée : le refus reste couvert par l'e2e
+  « un rejeu refusé (libres pris ailleurs)… ».
 
-- [ ] **T12. Une file écrite par la v2.3 se rejoue sans perte** (auto : pytest
+- [x] **T12. Une file écrite par la v2.3 se rejoue sans perte** (auto : pytest
   et vitest sur les formes de la v2.3 ; pas d'e2e d'appareil réel).
   *Préparation, staging encore en v2.3.0* : sur le téléphone, ouvrir le staging,
   vérifier que la coquille est la v2.3 (pas de bouton « Impression » dans une
@@ -223,15 +250,19 @@ sur le staging lors d'une recette antérieure.
   redescendre, se rabattre sur un onglet resté ouvert sur l'ancienne coquille
   s'il en reste un (DevTools, Network, Offline), sinon sur les tests
   automatiques et sur `scripts/sync_report.py` après la mise en production.
+  *Validé le 2026-12-14*, variante principale (préparation sur la v2.3.0, puis
+  déploiement de `lot-v24`). Journal du staging, compte 3 : deux envois
+  `sync.batch`, à 10:54:12 (8 opérations, 8 appliquées) et à 11:03:22
+  (13 opérations, 13 appliquées), aucun rejeu, aucun refus.
 
 ### Suites
 
-- [ ] **T13. Suites complètes** (CI verte sur `c7d0dfe` le 2026-12-14 : pytest
-  3594 et 2 `xfail`, couverture du back au-dessus de son plancher de 98 % ;
-  vitest 2817 sur 180 fichiers, au-dessus des planchers 97/98/97/90 ; CRAP des
-  deux couches ; Playwright 162 sur 162). À refaire sur la tête de la branche si
-  elle bouge, avec le recensement des `data-testid`
-  (`docs/qa-baselines/testids-lot-18.txt`, vert le 2026-12-14).
+- [x] **T13. Suites complètes** (CI verte sur `c8c3cf0` le 2026-12-14, après
+  D17 : pytest 3594 et 2 `xfail`, couverture du back au-dessus de son plancher
+  de 98 % ; vitest 2818 sur 180 fichiers, au-dessus des planchers 97/98/97/90 ;
+  CRAP des deux couches ; Playwright 162 sur 162 ; recensement des
+  `data-testid` contre `docs/qa-baselines/testids-lot-18.txt`). À refaire sur
+  la tête de la branche si elle bouge encore.
 
 ## Mise en service
 
