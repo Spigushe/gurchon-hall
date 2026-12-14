@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { PrinterIcon } from "@phosphor-icons/react";
+import { PublicPageFrame } from "../../components/PublicPageFrame";
 import { LoadingState } from "../../components/Loading";
 import { cardDetailRowOf, cardRowOf } from "../../offline/vtes/refresh";
 import type { DeckCardFacts } from "../decks/deckTablesModel";
@@ -41,16 +42,17 @@ function useNoIndex(title: string | null) {
 function Frame({ title, children, print }: { title: string | null; children: React.ReactNode; print?: React.ReactNode }) {
   useNoIndex(title);
   return (
-    <main className="public-list public-report" data-testid="public-report">
-      <div className="cr-screen">
-        <p className="kicker public-list__brand">Gurchon Hall</p>
-        {children}
-        <footer className="public-list__footer page-meta">
+    <PublicPageFrame
+      kind="report"
+      footer={
+        <>
           Compte-rendu partagé depuis Gurchon Hall. <a href="/">Ouvrir l'application</a>
-        </footer>
-      </div>
+        </>
+      }
+    >
+      <div className="cr-screen">{children}</div>
       {print}
-    </main>
+    </PublicPageFrame>
   );
 }
 

@@ -5,16 +5,17 @@
 > Voir aussi : [contrat-api.md](contrat-api.md), [sync.md](sync.md), `contracts/openapi.json`
 
 Suivi global des routes, tiré de `contracts/openapi.json` (contrat 1.2.2)
-le 2026-11-28, puis complété au Lot 14 (contrat 2.0.0). Le contrat fait foi ; ce fichier sert à voir d'un coup d'œil ce qui
+le 2026-11-28, puis complété au Lot 14 (contrat 2.0.0) et au Lot 18 (v2.4.0). Le contrat fait foi ; ce fichier sert à voir d'un coup d'œil ce qui
 existe, qui y accède et depuis quand. Le comportement de chaque route (règles,
 messages, en-têtes) est décrit dans [contrat-api.md](contrat-api.md) et, pour
 `POST /sync`, dans [sync.md](sync.md).
 
-**77 opérations sur 48 chemins** en v2.0.0 : 12 publiques, 1 à session
+**78 opérations sur 49 chemins** en v2.4.0 : 12 publiques, 1 à session
 facultative (`POST /deconnexion`, qui répond 204 même sans session valide) et
-64 sous session, dont `POST /langues`, réservée au rôle `admin`. Le Lot 14 a
+65 sous session, dont `POST /langues`, réservée au rôle `admin`. Le Lot 14 a
 ajouté les six opérations de `/inventaires`, `/inventaires/{inventory_id}` et
-`POST /stock/transferts` (71 opérations sur 45 chemins en v1.2.2).
+`POST /stock/transferts` (71 opérations sur 45 chemins en v1.2.2, 77 sur 48 en
+v2.0.0) ; le Lot 18, `reprintDeckCard` sur un chemin neuf.
 
 Colonnes :
 
@@ -109,6 +110,7 @@ rend 200 avec ce qu'il a versé dans « Non rangé », pas 204.
 | POST | `/decks/{deck_id}/cartes` | `addDeckCard` | session | 201, 401, 403, 404, 409, 422 | Lot 2 |
 | PATCH | `/decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}` | `updateDeckCard` | session | 200, 401, 403, 404, 409, 422 | Lot 2 |
 | DELETE | `/decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}` | `removeDeckCard` | session | 204, 401, 403, 404, 409, 422 | Lot 2 |
+| POST | `/decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}/impression` | `reprintDeckCard` | session | 200, 401, 403, 404, 409, 422 | Lot 18 |
 
 ## Pratique
 
@@ -148,6 +150,7 @@ rend 200 avec ce qu'il a versé dans « Non rangé », pas 204.
 Évolutions (Lot 14) : quatre types de plus au contrat
 (`inventory.create`, `inventory.update`, `inventory.delete`, `stock.transfer`),
 24 en tout, appliqués depuis l'étape B2 ([sync.md](sync.md), « Lot 14 »).
+Lot 18 : `deck_card.reprint`, 25 en tout ([sync.md](sync.md), « Lot 18 »).
 
 ## VDB
 

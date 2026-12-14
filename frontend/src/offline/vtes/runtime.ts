@@ -16,10 +16,12 @@ import {
 import { findByKey } from "./overlay";
 import { PROVISIONAL_UNSORTED_KEY } from "./overlayInventory";
 import { readProjection } from "./reads";
+import { canonicalInventory, checkReprint, type DeckReprintInput } from "./reprint";
 import { knownLanguageCodes, resolveLanguageCode } from "./languages";
 import {
   bundleDeposit,
   deckCardDelete,
+  deckCardReprint,
   deckCardUpsert,
   deckCreate,
   deckDelete,
@@ -166,6 +168,20 @@ export interface VtesActions {
     line: { cardId: number; languageCode: string; cardSetId: number },
     count: number,
   ): Promise<Entry>;
+  /**
+   * Convertit les proxies de plusieurs lignes d'un deck (D15 du Lot 18) : un
+   * `deck_card.upsert` avec `acquired_quantity` par ligne, **en une seule
+   * transaction** de la file (`Outbox.enqueueAll`), sans type `/sync` nouveau.
+   * Lève `AcquisitionBoundError`, sans rien mettre en file, si une ligne est
+   * absente ou n'a pas `count` proxies. Rien n'est en file si la liste est vide.
+   */
+  convertProxiesMany(
+    deck: DeckTarget,
+    conversions: ReadonlyArray<{
+      line: { cardId: number; languageCode: string; cardSetId: number };
+      count: number;
+    }>,
+  ): Promise<Entry[]>;
   removeDeckCard(
     deck: DeckTarget,
     cardId: number,
@@ -228,6 +244,18 @@ export interface VtesActions {
    * deck qui remplace des proxies par des exemplaires de la collection.
    */
   serveDeckFromStock(deck: DeckTarget, input: DeckServeInput): Promise<Entry[]>;
+  /**
+   * Change l'impression d'une part d'une ligne de deck (Lot 18) : un
+   * `stock.transfer` par rangement de `input.transfers` vers « Non rangé » (le
+   * rangement d'où le deck puise), puis un `deck_card.reprint`, **en une seule
+   * transaction** de la file, sans `deck.update`. Les transferts suivent le choix
+   * de l'utilisateur (D10) : l'action n'en choisit jamais. Lève `DeckReprintError`,
+   * sans rien mettre en file, si le deck est inconnu ou archivé, si la ligne ne tient
+   * pas la part dans la projection, si l'impression est celle de la ligne, ou si les
+   * libres du rangement du deck plus les transferts ne couvrent pas une part possédée.
+   * Rend les entrées dans l'ordre de la file, le changement en dernier.
+   */
+  reprintDeckCard(deck: DeckTarget, input: DeckReprintInput): Promise<Entry[]>;
 
   // --- Pratique de jeu (Lot 7) ---------------------------------------------
   //
@@ -666,6 +694,35 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     return items.length === 0 ? [] : enqueueAll(items);
   };
 
+  /** L'écriture qui convertit `count` proxies d'une ligne, bornée par la ligne telle que la file la projette. */
+  const conversionWrite = async (
+    deck: DeckTarget,
+    line: { cardId: number; languageCode: string; cardSetId: number },
+    count: number,
+  ): Promise<DeckCardInput> => {
+    const languageCode = await language(line.languageCode);
+    const key = typeof deck === "string" ? deck : deckKeyOf(deck);
+    const { deckCards } = await readProjection(db);
+    const current = (deckCards.get(key) ?? []).find(
+      (item) =>
+        item.cardId === line.cardId && item.languageCode === languageCode && item.cardSetId === line.cardSetId,
+    );
+    if (!current) throw new AcquisitionBoundError("Cette carte n'est pas dans le deck.");
+    if (!Number.isInteger(count) || count < 1 || count > current.proxyQuantity) {
+      throw new AcquisitionBoundError(
+        `Impossible de convertir ${count} proxy(s) : la ligne en compte ${current.proxyQuantity}.`,
+      );
+    }
+    return {
+      cardId: line.cardId,
+      languageCode,
+      cardSetId: line.cardSetId,
+      quantity: current.quantity,
+      proxyQuantity: current.proxyQuantity - count,
+      acquiredQuantity: count,
+    };
+  };
+
   const actions: VtesActions = {
     async saveStock(input) {
       return enqueue(
@@ -738,29 +795,14 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
       return entries[entries.length - 1];
     },
     async convertProxies(deck, line, count) {
-      const languageCode = await language(line.languageCode);
-      const key = typeof deck === "string" ? deck : deckKeyOf(deck);
-      const { deckCards } = await readProjection(db);
-      const current = (deckCards.get(key) ?? []).find(
-        (item) =>
-          item.cardId === line.cardId &&
-          item.languageCode === languageCode &&
-          item.cardSetId === line.cardSetId,
-      );
-      if (!current) throw new AcquisitionBoundError("Cette carte n'est pas dans le deck.");
-      if (!Number.isInteger(count) || count < 1 || count > current.proxyQuantity) {
-        throw new AcquisitionBoundError(
-          `Impossible de convertir ${count} proxy(s) : la ligne en compte ${current.proxyQuantity}.`,
-        );
-      }
-      return actions.saveDeckCard(deck, {
-        cardId: line.cardId,
-        languageCode,
-        cardSetId: line.cardSetId,
-        quantity: current.quantity,
-        proxyQuantity: current.proxyQuantity - count,
-        acquiredQuantity: count,
-      });
+      return actions.saveDeckCard(deck, await conversionWrite(deck, line, count));
+    },
+    async convertProxiesMany(deck, conversions) {
+      if (conversions.length === 0) return [];
+      // Toutes les lignes sont vérifiées avant d'en ranger une : rien n'est en file si l'une est refusée.
+      const writes: DeckCardInput[] = [];
+      for (const { line, count } of conversions) writes.push(await conversionWrite(deck, line, count));
+      return enqueueAll(writes.map((write) => ({ operation: deckCardUpsert(clock, deck, write) })));
     },
     async removeDeckCard(deck, cardId, languageCode, cardSetId) {
       const resolved = await language(languageCode);
@@ -804,6 +846,31 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     },
     async serveDeckFromStock(deck, input) {
       return rewriteDeck(deck, input);
+    },
+    async reprintDeckCard(deck, input) {
+      const line = { ...input.line, languageCode: await language(input.line.languageCode) };
+      const target = { ...input.target, languageCode: await language(input.target.languageCode) };
+      const key = typeof deck === "string" ? deck : deckKeyOf(deck);
+      const projection = await readProjection(db);
+      checkReprint(projection, key, { ...input, line, target });
+      const unsorted = projection.decks.find((item) => item.key === key)?.inventoryKey ?? projection.unsortedKey;
+      const transfers = (input.transfers ?? []).map((transfer) =>
+        stockTransfer(clock, {
+          source: canonicalInventory(projection.inventories, transfer.source) ?? transfer.source,
+          destination: unsorted,
+          cardId: line.cardId,
+          languageCode: target.languageCode,
+          cardSetId: target.cardSetId,
+          quantity: transfer.quantity,
+        }),
+      );
+      const change = deckCardReprint(clock, deck, {
+        from: line,
+        to: target,
+        proxyQuantity: input.part === "proxy" ? input.count : 0,
+        realQuantity: input.part === "real" ? input.count : 0,
+      });
+      return enqueueAll([...transfers, change].map((operation) => ({ operation })));
     },
 
     async createPlayer(input) {

@@ -765,13 +765,14 @@ def test_the_my_notes_setting_is_optional_and_nullable_in_the_request():
     assert component["required"] == ["action"]
 
 
-def test_the_contract_has_seventy_seven_operations_on_48_paths():
+def test_the_contract_has_seventy_eight_operations_on_49_paths():
     """70 au lot Compte-rendu, plus `PATCH /moi` (v1.2.2, A10), plus six
-    opérations sur trois chemins au Lot 14 (A1)."""
+    opérations sur trois chemins au Lot 14 (A1), plus `reprintDeckCard` sur un
+    chemin neuf au Lot 18 (A1)."""
     paths = app.openapi()["paths"]
     methods = {"get", "post", "put", "patch", "delete"}
     count = sum(1 for item in paths.values() for method in item if method in methods)
-    assert (count, len(paths)) == (77, 48)
+    assert (count, len(paths)) == (78, 49)
 # --------------------------------------------------------------------------
 # Nom à afficher dans l'instantané (v1.2.2, A11)
 # --------------------------------------------------------------------------

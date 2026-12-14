@@ -417,8 +417,10 @@ def test_the_batch_is_a_discriminated_union_usable_from_typescript():
         "inventory.update",
         "inventory.delete",
         "stock.transfer",
+        # Lot 18 (étape A1, appliqué à B1)
+        "deck_card.reprint",
     }
-    assert len(items["oneOf"]) == len(items["discriminator"]["mapping"]) == 24
+    assert len(items["oneOf"]) == len(items["discriminator"]["mapping"]) == 25
 
 
 def test_the_batch_reuses_the_payloads_of_the_online_routes():
@@ -429,6 +431,7 @@ def test_the_batch_reuses_the_payloads_of_the_online_routes():
         "DeckUpdateOperation": "DeckUpdate",
         "DeckCardUpsertOperation": "DeckCardCreate",
         "BundleDepositOperation": "BundleDeposit",
+        "DeckCardReprintOperation": "DeckCardReprint",
     }
     for wrapper, payload in reused.items():
         assert SCHEMAS[wrapper]["properties"]["data"] == {

@@ -2,7 +2,7 @@
 
 > Statut : référence, index, à tenir à jour à chaque document ajouté ou clos
 > Lot : aucun
-> Voir aussi : [proposition-structure-documentation.md](proposition-structure-documentation.md)
+> Voir aussi : [roadmap.md](roadmap.md), [CHANGELOG.md](CHANGELOG.md)
 
 Point d'entrée de `docs/`. Le brief du projet reste [`CLAUDE.md`](../CLAUDE.md) ;
 ce fichier dit quel document lire selon ce qu'on cherche. Chaque document commence
@@ -16,8 +16,9 @@ par trois lignes, `Statut`, `Lot` et `Voir aussi` :
 - **proposition** : rien n'est décidé, ou seulement en partie ;
 - **pilotage** : feuille de route et réserve d'idées.
 
-La réorganisation en cours (référence, historique, pilotage) est décrite dans
-[`proposition-structure-documentation.md`](proposition-structure-documentation.md).
+Cette organisation (référence, historique, pilotage) date de la réorganisation du
+2026-11-28 ; le document qui la proposait, périmé, a été retiré le 2026-12-12 (il
+se lit au commit `931ffa9`).
 Chaque lot a son dossier dans `lots/` : `plan.md`, `brief.md` s'il y en a un,
 `decisions.md` et `handoff/` (spécification de Claude Design et son brief). Les
 prototypes `.dc.html`, les captures et le design system Nocturne restent ensemble
@@ -80,6 +81,7 @@ est aujourd'hui dans `reference/`.
 | 14 : Inventaires et classeurs | v2.0.0 | [plan](lots/14-inventaires/plan.md), [recette](lots/14-inventaires/recette.md), [décisions](lots/14-inventaires/decisions.md) | livré le 2026-12-08 |
 | Import VDB | v2.2.0 | [plan](lots/14c-import-vdb/plan.md), [recette](lots/14c-import-vdb/recette.md), [décisions](lots/14c-import-vdb/decisions.md) | livré le 2026-12-10 |
 | 17 : Manques et assemblage | v2.3.0 | [plan](lots/17-manques-assemblage/plan.md), [recette](lots/17-manques-assemblage/recette.md), [décisions](lots/17-manques-assemblage/decisions.md) | livré le 2026-12-12 (en production, PR #93) |
+| 18 : Changer l'impression d'une ligne de deck | v2.4.0 | [plan](lots/18-impression-proxy/plan.md), [recette](lots/18-impression-proxy/recette.md), [décisions](lots/18-impression-proxy/decisions.md) | en recette sur le staging |
 
 Les Lots 0 à 2 n'ont pas de plan propre ; leurs décisions sont dans
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Le Lot 10 a été

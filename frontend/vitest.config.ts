@@ -52,6 +52,9 @@ export default defineConfig({
       exclude: ["src/**/*.d.ts"],
       reporter: ["json", "text-summary"],
       reportsDirectory: "./coverage",
+      // Planchers (2026-12-14, docs/reference/qa-crap.md) : `npm run test:coverage`
+      // échoue en dessous. Atteint ce jour-là : 98,1 / 98,8 / 97,8 / 91,8.
+      thresholds: { statements: 97, lines: 98, functions: 97, branches: 90 },
     },
   },
 });

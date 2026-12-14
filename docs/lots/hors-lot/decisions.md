@@ -210,3 +210,17 @@ dans la mauvaise langue ne se retirait que ligne par ligne.
   sortir une v2.1.1 ; la correction a été reproduite puis vérifiée sur la base
   de développement avant.
 - **En production depuis le 2026-12-09**, release v2.1.0 sur `bae18e4`.
+
+Tranchée hors lot (2026-12-12) : **mention du Dark Pack**.
+
+- En pied de l'Accueil et du Compte, aux deux largeurs, sous les colonnes du
+  bureau, ainsi que des deux pages publiques (liste partagée, compte-rendu), sous
+  leur lien « Ouvrir l'application » : le logo du Dark Pack et le texte de
+  l'accord, laissé en anglais et tel quel. La version imprimée du compte-rendu ne
+  le porte pas. C'est la seconde exception aux libellés en français, après le nom de
+  l'application. Le lien ouvre www.worldofdarkness.com dans un nouvel onglet.
+- Le logo est une copie de `https://static.krcg.org/dark-pack.png` (182 × 118,
+  affiché en 91 × 59), rangée dans `frontend/src/assets/images/`. Le precache le
+  garde hors ligne, et la page ne demande rien à un autre domaine.
+- Rouge sombre sur fond transparent, il se perdait sur le fond de l'application :
+  il est posé sur une pastille claire et garde ses couleurs d'origine.

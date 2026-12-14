@@ -96,6 +96,7 @@ export const REFERENCE_FIELDS: Readonly<Partial<Record<VtesOperationType, readon
   "deck.delete": [DECK],
   "deck_card.upsert": [DECK],
   "deck_card.delete": [DECK],
+  "deck_card.reprint": [DECK],
   "player.update": [{ path: "player", kind: "player" }],
   "player.delete": [{ path: "player", kind: "player" }],
   "venue.update": [{ path: "venue", kind: "venue" }],

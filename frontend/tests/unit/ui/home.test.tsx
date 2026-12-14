@@ -245,3 +245,21 @@ describe("Atelier : symétrie mobile / bureau (Lot 5c, étape 5)", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/decks"));
   });
 });
+
+describe("Accueil : mention du Dark Pack", () => {
+  it.each([390, 1440])("pied de page à %ipx : logo, texte de l'accord et lien vers worldofdarkness.com", async (width) => {
+    setViewportWidth(width);
+    await renderApp({ online: false });
+    const notice = await screen.findByTestId("dark-pack-notice");
+    expect(within(notice).getByRole("img", { name: "Dark Pack" })).toBeInTheDocument();
+    expect(notice).toHaveTextContent(
+      "Portions of the materials are the copyrights and trademarks of Paradox Interactive AB, and are used with permission. All rights reserved. You can use this content under the Dark Pack agreement. For more information please visit www.worldofdarkness.com.",
+    );
+    expect(within(notice).getByRole("link", { name: "www.worldofdarkness.com" })).toHaveAttribute(
+      "href",
+      "https://www.worldofdarkness.com",
+    );
+    // Pied de la page entière, hors des deux colonnes du bureau.
+    expect(notice.parentElement).toBe(screen.getByTestId("home-page"));
+  });
+});

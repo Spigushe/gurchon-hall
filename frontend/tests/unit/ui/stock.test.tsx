@@ -438,6 +438,26 @@ describe("stock : entrée, pied bureau/mobile (Lot 5bis)", () => {
   );
 });
 
+describe("bundle : validation au clavier", () => {
+  it("⌘↵ sans produit, puis avec un nombre hors bornes : deux refus, rien en file", async () => {
+    const { runtime, ui } = await renderApp({ online: true, hash: "#/collection", catalog: true });
+    ui.bundles = [{ id: 7, card_set_id: 1, code: "PB", name: "Précon Brujah", size: 90, release_date: null }];
+    fireEvent.click(await screen.findByTestId("bundle-open"));
+    const panel = await screen.findByTestId("bundle-deposit");
+    await within(panel).findByRole("option", { name: "Précon Brujah (PB) · 90 cartes" });
+    const before = (await runtime.outbox.list()).length;
+    fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
+    expect(await within(panel).findByRole("alert")).toHaveTextContent("Choisissez un produit.");
+    fireEvent.change(within(panel).getByLabelText("Produit"), { target: { value: "7" } });
+    fireEvent.change(within(panel).getByLabelText("Nombre de produits"), { target: { value: "0" } });
+    fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
+    await waitFor(() =>
+      expect(within(panel).getByRole("alert")).toHaveTextContent("Le nombre de produits est un entier entre 1 et 1000."),
+    );
+    expect((await runtime.outbox.list()).length).toBe(before);
+  });
+});
+
 describe("bundle : verser un produit, pied bureau/mobile (Lot 5bis)", () => {
   it("bureau (jsdom ≥ 1024px par défaut) : pied à deux actions, Annuler ferme sans verser", async () => {
     const { runtime, ui } = await renderApp({ online: true, hash: "#/collection", catalog: true });
@@ -680,6 +700,18 @@ describe("collection : vue tableau bureau (Lot 5bis, étape 8)", () => {
     expect(within(entry).queryByTestId("stock-table-preview")).not.toBeInTheDocument();
   });
 
+  it("un survol réarmé, ou interrompu par la fermeture de l'écran, n'ouvre jamais l'aperçu", async () => {
+    const app = await renderApp({ online: false, hash: "#/collection", catalog: true });
+    await app.runtime.actions.saveStock({ cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: 1 });
+    const entry = await screen.findByTestId("stock-entry");
+    const nameCell = within(entry).getByTestId("stock-entry-name").closest('[role="cell"]') as HTMLElement;
+    fireEvent.mouseEnter(nameCell);
+    fireEvent.mouseEnter(nameCell);
+    app.unmount();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(screen.queryByTestId("stock-table-preview")).not.toBeInTheDocument();
+  });
+
   it("↵ sur le nom d'une ligne (focus clavier) ouvre « Modifier une entrée » (d03)", async () => {
     const { runtime } = await renderApp({ online: false, hash: "#/collection", catalog: true });
     await runtime.actions.saveStock({ cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: 1 });
@@ -896,6 +928,21 @@ describe("collection mobile : méta, compteurs et tri (Lot 5c, étape 3)", () =>
 
     fireEvent.click(within(within(sheet).getByTestId("stock-sort-dir")).getByLabelText("Décroissant"));
     await waitFor(() => expect(names()).toEqual(["Theo Bell", "Élan vital"]));
+  });
+
+  it("langue, extension et stock : une puce chacune, que sa croix retire", async () => {
+    await mobileWithCards();
+    fireEvent.click(screen.getByTestId("stock-filters-open"));
+    const sheet = await screen.findByTestId("stock-filters-sheet");
+    fireEvent.change(within(sheet).getByTestId("stock-language-filter"), { target: { value: "EN" } });
+    fireEvent.change(within(sheet).getByTestId("stock-cardset-filter"), { target: { value: "9" } });
+    fireEvent.click(within(within(sheet).getByTestId("stock-owned-filter")).getAllByRole("radio")[1]);
+    fireEvent.click(within(sheet).getByTestId("stock-filters-done"));
+    await waitFor(() => expect(screen.getAllByTestId("stock-filter-chip")).toHaveLength(3));
+    for (let left = 3; left > 0; left -= 1) {
+      fireEvent.click(screen.getAllByTestId("stock-filter-chip-remove")[0]);
+      await waitFor(() => expect(screen.queryAllByTestId("stock-filter-chip")).toHaveLength(left - 1));
+    }
   });
 
   it("le tri choisi dans la feuille s'applique aussi au tableau bureau (état partagé)", async () => {

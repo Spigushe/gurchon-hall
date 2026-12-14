@@ -42,6 +42,7 @@ import {
   readInventory,
   readPlayer,
   readPlayers,
+  readProjection,
   readStock,
   readStockLines,
   readTournament,
@@ -60,6 +61,8 @@ import {
   type StockQuery,
   type TournamentQuery,
 } from "./reads";
+import type { DeckCardKey } from "./operations";
+import { readReprintChoices, type ReprintChoices } from "./reprint";
 import type { LocalStockLine } from "./stockLines";
 import type { DeckKey, InventoryKey, ResourceKey } from "./types";
 
@@ -369,5 +372,22 @@ export function useLocalAllDeckVersions(): DeckVersionRow[] | undefined {
 export function useLocalClans(): ClanOption[] | undefined {
   const { db } = useVtesOffline();
   const querier = useCallback(() => readClans(db), [db]);
+  return useLiveQuery(querier);
+}
+
+/**
+ * Les impressions que l'écran propose pour changer une part d'une ligne de deck
+ * (Lot 18, D7, D11, D13) : celles de la collection avec leurs libres, rangement
+ * par rangement, puis, pour une part en proxy, les autres extensions de la carte
+ * × toutes les langues. Sur la projection, file comprise ; `undefined` tant que
+ * rien n'est lu.
+ */
+export function useReprintChoices(deckKey: DeckKey, line: DeckCardKey): ReprintChoices | undefined {
+  const { db } = useVtesOffline();
+  const { cardId, languageCode, cardSetId } = line;
+  const querier = useCallback(
+    async () => readReprintChoices(db, await readProjection(db), deckKey, { cardId, languageCode, cardSetId }),
+    [db, deckKey, cardId, languageCode, cardSetId],
+  );
   return useLiveQuery(querier);
 }

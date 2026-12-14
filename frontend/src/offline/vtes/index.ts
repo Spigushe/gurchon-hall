@@ -102,10 +102,21 @@ export {
 } from "./languages";
 export * as operations from "./operations";
 export { orderDeckWrites } from "./deckWrites";
+export { DeckReprintError, checkReprint, freeCopies, readReprintChoices } from "./reprint";
+export type {
+  DeckReprintInput,
+  Printing,
+  ReprintChoices,
+  ReprintOwned,
+  ReprintPart,
+  ReprintSource,
+  ReprintTransfer,
+} from "./reprint";
 export type { DeckWriteParts } from "./deckWrites";
 export type {
   DeckCardInput,
   DeckCardKey,
+  DeckCardReprintInput,
   DeckImportInput,
   DeckInput,
   DeckPatch,
@@ -373,4 +384,5 @@ export {
   useLocalTournaments,
   useLocalVenue,
   useLocalVenues,
+  useReprintChoices,
 } from "./hooks";

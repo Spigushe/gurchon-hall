@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   averageVp,
   bilanSummary,
+  dayLabel,
   deckAxis,
   DEFAULT_BILAN_FILTERS,
   filterFacts,
@@ -318,5 +319,27 @@ describe("libellés : jamais de pourcentage (P8)", () => {
       pointsLine(statsOf(sample)),
     ];
     for (const output of outputs) expect(output).not.toContain("%");
+  });
+});
+
+describe("tri des groupes par colonne", () => {
+  const group = (label: string, games: number, gameWins: number, victoryPoints: number, unknown = false) =>
+    ({ key: label, label, unknown, stats: { games, gameWins, victoryPoints } }) as unknown as Parameters<typeof sortGroups>[0][number];
+  const groups = [group("B", 2, 0, 5), group("A", 4, 2, 1), group("Inconnu", 9, 9, 99, true), group("C", 3, 1, 3)];
+  const labels = (sorted: ReadonlyArray<{ label: string }>) => sorted.map((item) => item.label);
+
+  it("trie par parties, GW et VP, « inconnu » toujours en dernier", () => {
+    expect(labels(sortGroups(groups, { column: "games", descending: true }))).toEqual(["A", "C", "B", "Inconnu"]);
+    expect(labels(sortGroups(groups, { column: "gameWins", descending: false }))).toEqual(["B", "C", "A", "Inconnu"]);
+    expect(labels(sortGroups(groups, { column: "victoryPoints", descending: true }))).toEqual(["B", "C", "A", "Inconnu"]);
+  });
+
+  it("trie par libellé, ou garde l'ordre d'origine sans tri", () => {
+    expect(labels(sortGroups(groups, { column: "label", descending: false }))).toEqual(["A", "B", "C", "Inconnu"]);
+    expect(labels(sortGroups(groups, null))).toEqual(["B", "A", "Inconnu", "C"]);
+  });
+
+  it("un jour illisible reste tel quel", () => {
+    expect(dayLabel("bientôt", new Date(2026, 10, 1))).toBe("bientôt");
   });
 });

@@ -16,12 +16,13 @@ un code d'erreur ou un effet de bord d'une opération ajoute une ligne au
 journal ci-dessous et, si besoin, une section en fin de fichier. Une release qui
 ne touche pas `/sync` n'ajoute rien.
 
-## État en v2.0.0
+## État en v2.4.0
 
-- 24 types d'opérations en v2.0.0 (20 en v1.2.2), un par écriture de la
-  collection, des rangements, des decks et de la pratique : tableau du Lot 3
-  ci-dessous pour les huit premiers, tableau de la section « Lot 7 » pour les
-  douze suivants, section « Lot 14 » pour les quatre derniers.
+- 25 types d'opérations depuis la v2.4.0 (24 en v2.0.0, 20 en v1.2.2), un par
+  écriture de la collection, des rangements, des decks et de la pratique :
+  tableau du Lot 3 ci-dessous pour les huit premiers, tableau de la section
+  « Lot 7 » pour les douze suivants, section « Lot 14 » pour les quatre
+  suivants, section « Lot 18 » pour `deck_card.reprint`.
 - 3 issues (`applied`, `replayed`, `rejected`) et **5 codes de refus**
   (`not_found`, `conflict`, `invalid`, `unresolved_client_ref`,
   `mismatched_replay`), un verdict par opération dans une réponse 200.
@@ -52,6 +53,7 @@ ne touche pas `/sync` n'ajoute rien.
 | v2.0.0 | Lot 14 | quatre types de plus (rangements et transfert), vingt-quatre en tout ; rangement facultatif sur `stock.*` et `bundle.deposit` | « Lot 14 » |
 | v2.2.0 | Import VDB | aucune forme changée ; ordre d'écriture en six étapes de l'import, de la mise à jour depuis VDB et de « Prendre au stock » | « Lot Import VDB » |
 | v2.3.0 | Lot 17 | aucune forme changée ; `status` de `deck.create` et `deck.update` déprécié, accepté et sans effet (statut calculé à la lecture) ; plus aucun refus pour illégalité | « Lot 17 » |
+| v2.4.0 | Lot 18 | un type de plus, `deck_card.reprint` (changer l'impression d'une part d'une ligne, d'un bloc), vingt-cinq en tout ; aucune forme existante changée ; CHECK du journal élargi par R21 | « Lot 18 » |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 
@@ -1196,3 +1198,72 @@ VDB, formes anciennes de la file, colonne ignorée, export),
 `backend/tests/test_sync_vtes_rules.py` (les cinq règles par la file) et
 `backend/tests/test_lot17_proxy_drop.py` (le retrait, par la file et par les
 routes de cartes).
+
+## Lot 18 (v2.4) : changer l'impression d'une ligne, d'un bloc
+
+Le Lot 18 (`docs/lots/18-impression-proxy/plan.md`) ajoute un type, le
+vingt-cinquième, entré dans le CHECK du journal par R21 (`c18e5a7d3f20`). Aucune
+forme existante ne change : une file écrite par la v2.3 se rejoue telle quelle,
+empreintes comprises. Une file v2.4 qui porte ce type, envoyée à un serveur
+v2.3, reçoit un 422 du lot (type inconnu), que la bissection du client isole ;
+back et front se déploient ensemble (D4).
+
+| Type | Charge utile | Équivalent en ligne |
+| --- | --- | --- |
+| `deck_card.reprint` | `deck: DeckRef`, `card_id`, `language_code`, `card_set_id` (la ligne d'origine, à plat comme `deck_card.delete`), `data: DeckCardReprint` | `POST /decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}/impression` (`reprintDeckCard`) |
+
+`DeckCardReprint` porte la nouvelle impression (`language_code`, `card_set_id`)
+et ce qui y passe : `proxy_quantity` proxies et `real_quantity` exemplaires réels
+de la ligne d'origine, de 0 à 2³¹ − 1 chacun, au moins un des deux non nul (sinon
+422 du lot, avant toute écriture).
+
+**Un delta, appliqué d'un bloc.** Sous le point de sauvegarde de l'opération, la
+ligne d'origine passe de (`q`, `p`) à (`q − proxy − réel`, `p − proxy`) et
+disparaît si elle tombe à zéro ; la ligne de la nouvelle impression est créée ou
+fusionnée (`q' + proxy + réel`, `p' + proxy`), possédés et proxies gardés
+séparés. Les réels de la nouvelle impression sont alloués dans le rangement d'où
+le deck puise, ceux de l'ancienne y redeviennent libres, sans écriture dans la
+collection. Le statut et `proxy_allowed` ne changent pas : la légalité se compte
+par carte et le total des proxies ne bouge pas (la veille du Lot 17 note le deck,
+sans jamais retirer l'autorisation). Comme `stock.transfer`, c'est la clé
+d'idempotence qui empêche de l'appliquer deux fois.
+
+**Ce que le verdict rend.** `resource.kind = "deck_card"`, avec `deck_id`,
+`card_id`, et la langue et l'extension de la **nouvelle** impression : la ligne
+qui existe après le changement. Aucune colonne nouvelle au journal.
+
+**Les refus.** Rien n'est écrit, la ligne d'origine reste intacte.
+
+| Cas | Verdict |
+| --- | --- |
+| deck d'un autre compte, ou identifiant inconnu (même message) | `not_found` |
+| référence client du deck jamais créée | `unresolved_client_ref` |
+| deck archivé ou supprimé | `conflict` |
+| nouvelle impression identique à l'origine, après normalisation de la langue | `invalid` |
+| ligne d'origine absente | `not_found` |
+| carte jamais imprimée dans l'extension cible, ou langue cible inconnue | `not_found` |
+| plus de proxies, ou de réels, que la ligne d'origine n'en tient | `conflict` |
+| quantité de la ligne fusionnée au-delà de 2³¹ − 1 | `invalid` |
+| réels de la nouvelle impression insuffisants dans le rangement du deck | `conflict` |
+| proxies vers un deck qui ne les autorise pas (impossible tant que les invariants tiennent : une ligne qui joue un proxy implique l'autorisation) | `conflict` |
+
+**L'ordre d'une transaction.** Le client range dans une seule transaction de la
+file (`Outbox.enqueueAll`), pour une part possédée, d'abord un `stock.transfer`
+par autre rangement vers « Non rangé » pour ce qui manque à « Non rangé », puis
+le `deck_card.reprint` ; pour une part en proxy, le changement seul. Aucune
+`deck.update` : une ligne qui joue un proxy implique l'autorisation, et déplacer
+des proxies n'en ajoute aucun. Un transfert refusé fait refuser le changement,
+faute de libres ; un transfert appliqué suivi d'un changement refusé n'a fait que
+changer des cartes de rangement (accepté, comme au lot Import VDB). La coupe de la
+file à 200 opérations peut séparer un transfert du changement, sans autre effet
+qu'un délai.
+
+**Pourquoi un type, cette fois.** Le lot Import VDB avait évité un type nouveau en
+écrivant en deux temps (la ligne en proxy, puis la prise), au prix d'une ligne
+qui peut rester en proxy si la prise est refusée. Ici, l'utilisateur veut que les
+possédés changent d'impression aussi, et qu'un refus laisse la ligne d'origine
+telle qu'elle était : seule une opération unique, appliquée sous son point de
+sauvegarde, le garantit (D4).
+
+Tests : `backend/tests/test_lot18_reprint.py` (contrat et table de cas, numérotée
+comme le plan), `backend/tests/test_migrations.py` (R21).

@@ -334,6 +334,41 @@ export function project(
     decks.set(key, { ...deck, pending: deck.pending || pending });
   };
 
+  /**
+   * Lot 18 : le delta du serveur, d'un bloc. La ligne d'origine baisse (retirée
+   * si elle tombe à zéro), celle de la nouvelle impression est créée ou fusionnée,
+   * possédés et proxies gardés séparés. Rien n'est écrit sur la collection : les
+   * libres (`availableStock`) se recalculent sur les lignes. Une ligne qui ne tient
+   * pas la part est laissée telle quelle, le serveur refuserait tout.
+   */
+  const applyDeckCardReprint = (operation: Op<"deck_card.reprint">, pending: boolean) => {
+    const target = targetDeck(operation.deck);
+    const cards = target && deckCards.get(target.key);
+    if (!target || !cards) return;
+    const { language_code: toLanguage, card_set_id: toSet } = operation.data;
+    const proxies = operation.data.proxy_quantity ?? 0;
+    const real = operation.data.real_quantity ?? 0;
+    const fromKey = pairKey(operation.card_id, operation.language_code, operation.card_set_id);
+    const toKey = pairKey(operation.card_id, toLanguage, toSet);
+    const source = cards.get(fromKey);
+    if (!source || fromKey === toKey || proxies + real === 0) return;
+    if (proxies > source.proxyQuantity || real > source.quantity - source.proxyQuantity) return;
+    const quantity = source.quantity - proxies - real;
+    if (quantity > 0) cards.set(fromKey, { ...source, quantity, proxyQuantity: source.proxyQuantity - proxies, pending });
+    else cards.delete(fromKey);
+    const merged = cards.get(toKey);
+    cards.set(toKey, {
+      cardId: operation.card_id,
+      languageCode: toLanguage,
+      cardSetId: toSet,
+      quantity: (merged?.quantity ?? 0) + proxies + real,
+      proxyQuantity: (merged?.proxyQuantity ?? 0) + proxies,
+      cardName: merged?.cardName ?? source.cardName,
+      pending,
+    });
+    decks.set(target.key, { ...target.deck, pending: target.deck.pending || pending });
+  };
+
   const apply = (operation: VtesOperation, pending: boolean) => {
     if (isInventoryOp(operation)) return inventories.apply(operation, pending, stock);
     switch (operation.type) {
@@ -353,6 +388,8 @@ export function project(
         return applyDeckCardUpsert(operation, pending);
       case "deck_card.delete":
         return applyDeckCardDelete(operation, pending);
+      case "deck_card.reprint":
+        return applyDeckCardReprint(operation, pending);
       case "bundle.deposit":
         return; // non projeté, cf. la documentation de la fonction
       case "player.create":

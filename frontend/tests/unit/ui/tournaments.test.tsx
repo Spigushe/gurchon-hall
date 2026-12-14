@@ -910,6 +910,17 @@ describe("classement final", () => {
     expect(update.data).toEqual({ my_ranking: 1, player_count: 27 });
   });
 
+  it("une place effacée grise l'envoi, et un envoi forcé n'écrit rien", async () => {
+    const app = await openWithFinal(true);
+    const before = (await queuedOps(app)).length;
+    fireEvent.change(screen.getByTestId("tournament-ranking-place"), { target: { value: "" } });
+    const submit = screen.getByTestId("tournament-ranking-submit");
+    expect(submit).toBeDisabled();
+    fireEvent.click(submit);
+    expect((await queuedOps(app)).length).toBe(before);
+    expect(screen.queryByTestId("tournament-ranking-saved")).not.toBeInTheDocument();
+  });
+
   it("refuse l'envoi tant qu'une erreur vérifiable s'affiche, et met le focus sur l'alerte", async () => {
     const app = await openWithFinal(true);
     const before = (await queuedOps(app)).length;
@@ -1260,5 +1271,62 @@ describe("Atelier : tournoi en cours et raccourci « Nouvelle partie »", () => 
     fireEvent.keyDown(document.body, { key: "Enter" });
     await screen.findByTestId("game-form");
     expect(screen.getByTestId("game-form-round")).toHaveTextContent("Ronde 3");
+  });
+});
+
+describe("modifier un tournoi : chaque champ part dans la mise à jour", () => {
+  it("dates, lieu, niveau, format, joueurs et notes ne partent que s'ils changent", async () => {
+    const app = await openSeeded({ hash: "#/tournois/id:1" });
+    fireEvent.click(await screen.findByTestId("tournament-edit"));
+    await screen.findByTestId("tournament-form");
+
+    fireEvent.change(screen.getByTestId("tournament-form-start"), { target: { value: "2026-10-23" } });
+    fireEvent.change(screen.getByTestId("tournament-form-end"), { target: { value: "2026-10-25" } });
+    fireEvent.click(screen.getByTestId("tournament-form-tier-continental_championship"));
+    fireEvent.click(screen.getByTestId("tournament-form-format-draft"));
+    fireEvent.change(screen.getByTestId("tournament-form-notes"), { target: { value: "Belle journée." } });
+    fireEvent.click(within(screen.getByTestId("tournament-form-player-count")).getByLabelText("Ajouter : Nombre de joueurs"));
+
+    // Un autre lieu, par le sélecteur, puis aucun.
+    fireEvent.click(screen.getByTestId("tournament-form-venue-change"));
+    const picker = await screen.findByTestId("tournament-venue-picker");
+    fireEvent.click(within(picker).getByText("Aucun lieu"));
+    expect(screen.getByTestId("tournament-form-venue")).toHaveTextContent("Aucun lieu");
+
+    fireEvent.click(screen.getByTestId("tournament-form-submit"));
+    await waitFor(() => expect(screen.queryByTestId("tournament-form")).not.toBeInTheDocument());
+    const [operation] = await queuedOps(app);
+    if (operation.type !== "tournament.update") throw new Error("tournament.update attendu");
+    expect(operation.data).toMatchObject({
+      start_date: "2026-10-23",
+      end_date: "2026-10-25",
+      event_tier: "continental_championship",
+      format: "draft",
+      notes: "Belle journée.",
+      venue: null,
+    });
+    expect(operation.data).toHaveProperty("player_count");
+  });
+
+  it("un nom vidé garde la feuille ouverte et dit pourquoi, sans rien mettre en file", async () => {
+    const app = await openSeeded({ hash: "#/tournois/id:1" });
+    fireEvent.click(await screen.findByTestId("tournament-edit"));
+    await screen.findByTestId("tournament-form");
+    fireEvent.change(screen.getByTestId("tournament-form-name"), { target: { value: "  " } });
+    fireEvent.click(screen.getByTestId("tournament-form-submit"));
+    expect(await screen.findByTestId("tournament-form-name-error")).toHaveTextContent("Le nom du tournoi est obligatoire.");
+    expect(await queuedOps(app)).toEqual([]);
+  });
+
+  it("le sélecteur de lieu cherche, et crée un lieu inconnu avec le nom tapé", async () => {
+    const app = await openSeeded({ hash: "#/tournois/id:1" });
+    fireEvent.click(await screen.findByTestId("tournament-edit"));
+    await screen.findByTestId("tournament-form");
+    fireEvent.click(screen.getByTestId("tournament-form-venue-change"));
+    const picker = await screen.findByTestId("tournament-venue-picker");
+    fireEvent.change(within(picker).getByPlaceholderText("Rechercher ou créer un lieu"), { target: { value: "Caveau" } });
+    fireEvent.click(await within(picker).findByText("Créer le lieu « Caveau »"));
+    await waitFor(() => expect(screen.getByTestId("tournament-form-venue")).toHaveTextContent("Caveau"));
+    expect((await queuedOps(app)).map((operation) => operation.type)).toContain("venue.create");
   });
 });

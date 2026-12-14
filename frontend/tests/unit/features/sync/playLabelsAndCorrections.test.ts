@@ -6,6 +6,7 @@ import {
   fieldsOf,
   initialDraft,
   missesFinalRuleReset,
+  participationsOf,
   type PlayDraft,
 } from "../../../../src/features/sync/playCorrection";
 import * as ops from "../../../../src/offline/vtes/operations";
@@ -251,5 +252,60 @@ describe("corrections : quels champs, pour quel refus", () => {
     expect(isCorrectable(ops.tournamentDelete(clock, "id:1"))).toBe(false);
     expect(isCorrectable(ops.deckCreate(clock, "d", { name: "x" }))).toBe(true);
     expect(isCorrectable(ops.deckDelete(clock, "id:1"))).toBe(false);
+  });
+});
+
+describe("corrections : cas limites des brouillons", () => {
+  it("une correction de lieu renomme et change la ville, la ville vidée devient null", () => {
+    const op = ops.venueUpdate(clock, "id:1", { name: "Club", city: "Lyon" });
+    expect(initialDraft(op)).toMatchObject({ name: "Club", city: "Lyon" });
+    const renamed = applyDraft(op, { ...initialDraft(op), name: " Tripot ", city: "  " });
+    expect(renamed).toMatchObject({ operation: { data: { name: "Tripot", city: null } } });
+    const empty = applyDraft(op, { ...initialDraft(op), name: "  " });
+    expect(empty).toEqual({ error: "Le nom est obligatoire." });
+  });
+
+  it("une correction de joueur qui ne renomme pas garde l'opération telle quelle", () => {
+    const op = ops.playerUpdate(clock, "id:1", {});
+    expect(fieldsOf(op).name).toBe(false);
+    expect(applyDraft(op, initialDraft(op))).toEqual({ operation: op });
+  });
+
+  it("une correction de lieu qui ne touche qu'un champ ne propose que ce champ", () => {
+    expect(fieldsOf(ops.venueUpdate(clock, "id:1", { city: "Lyon" }))).toMatchObject({ name: false, city: true });
+    expect(fieldsOf(ops.venueUpdate(clock, "id:1", { name: "Club" }))).toMatchObject({ name: true, city: false });
+  });
+
+  it("une partie corrigée écrit le nombre de joueurs et la ronde, table comprise", () => {
+    const op = ops.gameUpdate(clock, "id:1", {
+      fields: { roundNumber: 2, playerCount: 4 },
+      table: [{ player: "me", seat: 1 }],
+    });
+    const result = applyDraft(op, { ...initialDraft(op), playerCount: 5, roundNumber: "3", seat: "2" });
+    expect(result).toMatchObject({
+      operation: { data: { player_count: 5, round_number: 3 }, table: { participations: [{ seat: 2 }] } },
+    });
+  });
+
+  it("une partie sans données ne reçoit rien qu'elle n'avait pas", () => {
+    const op = ops.gameUpdate(clock, "id:1", { table: [{ player: "me" }] });
+    const result = applyDraft(op, { ...initialDraft(op), playerCount: 5 });
+    expect("operation" in result && result.operation.type === "game.update" && result.operation.data).toBeFalsy();
+  });
+
+  it("un nombre de rondes vidé n'écrit null que si l'opération portait déjà le champ", () => {
+    const carried = ops.tournamentUpdate(clock, "id:1", { roundCount: 3 });
+    const cleared = applyDraft(carried, { ...initialDraft(carried), roundCount: "" });
+    expect(cleared).toMatchObject({ operation: { data: { round_count: null } } });
+    const absent = ops.tournamentUpdate(clock, "id:1", { name: "Locaux" });
+    const kept = applyDraft(absent, { ...initialDraft(absent), roundCount: "" });
+    expect(kept).toMatchObject({ operation: { data: {} } });
+    expect("operation" in kept && kept.operation.type === "tournament.update" && "round_count" in kept.operation.data).toBe(false);
+  });
+
+  it("une opération d'un autre type ne se corrige pas ici", () => {
+    const op = ops.stockDelete(clock, 1, "fr", 1);
+    expect(applyDraft(op, initialDraft(op))).toEqual({ error: "Cette opération ne se corrige pas ici." });
+    expect(participationsOf(op)).toBeNull();
   });
 });

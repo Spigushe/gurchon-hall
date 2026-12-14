@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearCardOnlineCache } from "../../../src/features/catalog/useCardOnline";
 import { parseHash, hrefFor } from "../../../src/app/routes";
 import { createFakeServer, type FakeServer } from "../offline/fakeServer";
@@ -321,6 +321,35 @@ describe("page Chercher, mobile", () => {
     expect(screen.queryByTestId("search-more")).not.toBeInTheDocument();
   });
 
+  it("charge la tranche suivante quand le bas de la liste devient visible", async () => {
+    const observers: Array<{ trigger: (visible: boolean) => void; disconnected: boolean }> = [];
+    class FakeObserver {
+      private entry: { disconnected: boolean; trigger: (visible: boolean) => void } = { disconnected: false, trigger: () => undefined };
+      constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
+        this.entry.trigger = (visible) => callback([{ isIntersecting: visible }]);
+        observers.push(this.entry);
+      }
+      observe() {}
+      disconnect() {
+        this.entry.disconnected = true;
+      }
+    }
+    vi.stubGlobal("IntersectionObserver", FakeObserver);
+    try {
+      const server = seededServer();
+      server.state.catalog = Array.from({ length: 120 }, (_, i) => ({ ...SEARCH_CATALOG[12], id: 500 + i, name: `Carte ${String(i).padStart(3, "0")}` }));
+      await renderSeeded("#/chercher", server);
+      await screen.findAllByTestId("search-row");
+      const live = () => observers.filter((observer) => !observer.disconnected).at(-1)!;
+      act(() => live().trigger(false));
+      expect(screen.getAllByTestId("search-row")).toHaveLength(50);
+      act(() => live().trigger(true));
+      await waitFor(() => expect(screen.getAllByTestId("search-row")).toHaveLength(100));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("catalogue sans détails (ancien serveur) : recherche par le nom seulement, filtres désactivés", async () => {
     const server = seededServer();
     server.state.legacyCatalog = true;
@@ -336,6 +365,21 @@ describe("page Chercher, mobile", () => {
 
 describe("page Chercher, bureau", () => {
   beforeEach(() => setViewportWidth(1440));
+
+  it("sans résultat : « Effacer le champ » et « Toutes catégories » reviennent à la liste", async () => {
+    await renderSeeded("#/chercher");
+    await screen.findAllByTestId("search-row");
+    fireEvent.click(screen.getByTestId("search-category-crypt"));
+    fireEvent.change(screen.getByTestId("search-input"), { target: { value: "zzzz" } });
+    const empty = await screen.findByTestId("search-no-result");
+    expect(empty).toHaveTextContent("« zzzz », en");
+
+    fireEvent.click(within(empty).getByTestId("search-no-result-all"));
+    expect(screen.getByTestId("search-no-result")).not.toHaveTextContent(", en ");
+    fireEvent.click(screen.getByTestId("search-no-result-clear"));
+    expect(screen.getByTestId("search-input")).toHaveValue("");
+    expect((await screen.findAllByTestId("search-row")).length).toBeGreaterThan(0);
+  });
 
   it("tableau, tri au clic d'en-tête, ↑↓ et fiche toujours visible, F vers les filtres", async () => {
     await renderSeeded("#/chercher");
@@ -358,6 +402,14 @@ describe("page Chercher, bureau", () => {
     expect(screen.getByTestId("search-detail")).toHaveAttribute("data-card-id", first.getAttribute("data-card-id"));
     fireEvent.keyDown(document.body, { key: "ArrowDown" });
     await waitFor(() => expect(screen.getAllByTestId("search-row")[1]).toHaveAttribute("aria-selected", "true"));
+    fireEvent.keyDown(document.body, { key: "ArrowUp" });
+    await waitFor(() => expect(screen.getAllByTestId("search-row")[0]).toHaveAttribute("aria-selected", "true"));
+    fireEvent.keyDown(document.body, { key: "ArrowDown" });
+    await waitFor(() => expect(screen.getAllByTestId("search-row")[1]).toHaveAttribute("aria-selected", "true"));
+    fireEvent.click(screen.getByTestId("search-detail-add"));
+    expect(await screen.findByTestId("search-add-sheet")).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("search-add-sheet")).not.toBeInTheDocument());
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(document.activeElement).toHaveTextContent(screen.getByTestId("search-detail").querySelector("h2")!.textContent!);
 

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiClientContext } from "../../../src/app/apiClientContext";
 import { PublicReportPage } from "../../../src/features/report/PublicReportPage";
@@ -343,6 +343,7 @@ describe("page publique d'un compte-rendu", () => {
     expect(screen.queryByTestId("report-version-badge")).toBeNull();
     expect(screen.queryByTestId("report-panel")).toBeNull();
     expect(screen.getByTestId("report-seat-me-badge")).toHaveTextContent("Moi");
+    expect(screen.getByTestId("dark-pack-notice")).toHaveTextContent("under the Dark Pack agreement");
   });
 
   it("choisit une version antérieure dans la page, jamais dans l'adresse (P9)", async () => {
@@ -369,5 +370,36 @@ describe("page publique d'un compte-rendu", () => {
   it("dit qu'il demande le réseau quand la requête échoue", async () => {
     renderPublic(() => Promise.reject(new TypeError("Failed to fetch")));
     expect(await screen.findByTestId("public-report-offline")).toBeInTheDocument();
+  });
+
+  it("dit combien d'attendre sur un 429, ou d'attendre un moment sans durée", async () => {
+    renderPublic(() => Promise.resolve({ error: {}, response: { status: 429, headers: new Headers({ "Retry-After": "30" }) } }));
+    expect(await screen.findByTestId("public-report-rate-limited")).toHaveTextContent("Trop de demandes, réessayez dans 30 s");
+    cleanup();
+    renderPublic(() => Promise.resolve({ error: {}, response: { status: 429, headers: new Headers() } }));
+    expect(await screen.findByTestId("public-report-rate-limited")).toHaveTextContent("Trop de demandes, réessayez dans un moment.");
+  });
+
+  it("dit que la lecture a échoué sur une erreur du serveur", async () => {
+    renderPublic(() => Promise.resolve({ error: {}, response: { status: 500, headers: new Headers() } }));
+    expect(await screen.findByTestId("public-report-error")).toHaveTextContent("Le compte-rendu n'a pas pu être lu.");
+  });
+
+  it("une adresse sans jeton valable est dite invalide, sans rien demander", () => {
+    const GET = vi.fn();
+    render(
+      <ApiClientContext.Provider value={{ GET } as unknown as ApiClient}>
+        <PublicReportPage hash="#/compte-rendu/" />
+      </ApiClientContext.Provider>,
+    );
+    expect(screen.getByTestId("public-report-invalid")).toHaveTextContent("Lien invalide.");
+    expect(GET).not.toHaveBeenCalled();
+  });
+
+  it("« Imprimer » ouvre la boîte d'impression du navigateur", async () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    renderPublic(() => ok(publicReport(1, [1])));
+    fireEvent.click(await screen.findByTestId("public-report-print"));
+    expect(print).toHaveBeenCalledTimes(1);
   });
 });

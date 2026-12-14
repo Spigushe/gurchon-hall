@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AcquisitionBoundError, createVtesOffline, type VtesOfflineRuntime } from "../../../src/offline/vtes/runtime";
 import { deckCardUpsert, systemClock } from "../../../src/offline/vtes/operations";
 import { readDeckCards, readStock } from "../../../src/offline/vtes/reads";
@@ -140,6 +140,56 @@ describe("conversion d'un proxy", () => {
     await expect(runtime.actions.convertProxies(key, { ...line, cardId: 2 }, 1)).rejects.toBeInstanceOf(
       AcquisitionBoundError,
     );
+    expect(await runtime.outbox.list()).toEqual([]);
+  });
+});
+
+describe("conversion des proxies de plusieurs lignes (D15, Lot 18)", () => {
+  const french = { cardId: 1, languageCode: "FR", cardSetId: CARD_SET_ID };
+
+  async function withTwoProxyLines() {
+    const ctx = await boot();
+    await ctx.runtime.actions.saveStock({ ...line, quantityOwned: 0 });
+    const { key } = await ctx.runtime.actions.createDeck({ name: "Deux lignes", proxyAllowed: true });
+    await ctx.runtime.actions.saveDeckCard(key, { ...line, quantity: 3, proxyQuantity: 3 });
+    await ctx.runtime.actions.saveDeckCard(key, { ...french, quantity: 2, proxyQuantity: 2 });
+    ctx.state.online = true;
+    await ctx.runtime.engine.flush();
+    await ctx.runtime.refresh();
+    return { ...ctx, key };
+  }
+
+  it("range un deck_card.upsert avec acquired_quantity par ligne, en une seule transaction", async () => {
+    const { runtime, key } = await withTwoProxyLines();
+    const spy = vi.spyOn(runtime.outbox, "enqueueAll");
+    const entries = await runtime.actions.convertProxiesMany(key, [
+      { line, count: 2 },
+      { line: french, count: 1 },
+    ]);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0][0]).toHaveLength(2);
+    expect(entries).toHaveLength(2);
+
+    const queued = await runtime.outbox.list();
+    expect(queued.map((entry) => entry.operation)).toMatchObject([
+      { type: "deck_card.upsert", data: { language_code: "EN", quantity: 3, proxy_quantity: 1, acquired_quantity: 2 } },
+      { type: "deck_card.upsert", data: { language_code: "FR", quantity: 2, proxy_quantity: 1, acquired_quantity: 1 } },
+    ]);
+    expect(queued[1].rank).toBe(queued[0].rank + 1);
+  });
+
+  it("refuse tout, sans rien mettre en file, si une ligne dépasse ses proxies ; une liste vide ne fait rien", async () => {
+    const { runtime, key } = await withTwoProxyLines();
+    await expect(
+      runtime.actions.convertProxiesMany(key, [
+        { line, count: 1 },
+        { line: french, count: 3 },
+      ]),
+    ).rejects.toBeInstanceOf(AcquisitionBoundError);
+    await expect(runtime.actions.convertProxiesMany(key, [{ line: { ...line, cardId: 2 }, count: 1 }])).rejects.toBeInstanceOf(
+      AcquisitionBoundError,
+    );
+    expect(await runtime.actions.convertProxiesMany(key, [])).toEqual([]);
     expect(await runtime.outbox.list()).toEqual([]);
   });
 });

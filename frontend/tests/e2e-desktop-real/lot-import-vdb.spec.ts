@@ -26,6 +26,6 @@ test("la mise à jour depuis VDB sert une carte ajoutée par la collection, dont
   await refreshServedByCollection({ page, context, api }, DESKTOP_LOT14);
 });
 
-test("le détail d'une carte propose « Ajouter à ma collection » et la phrase de garde quand la carte a des exemplaires libres", async ({ page, context, api }) => {
+test("le détail d'une carte replie « Remplacer des proxies », puis propose la conversion et la phrase de garde quand la carte a des exemplaires libres", async ({ page, context, api }) => {
   await convertWording({ page, context, api }, DESKTOP_LOT14);
 });

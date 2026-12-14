@@ -1,5 +1,5 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hrefFor } from "../../../src/app/routes";
 import type { DeckKey } from "../../../src/offline/vtes";
 import { flushEffects, renderApp, setOnline, type AppOptions } from "./harness";
@@ -751,6 +751,32 @@ describe("decks : composition", () => {
     expect(after[after.length - 1].operation.type).toBe("deck_card.delete");
   });
 
+  it("bureau : « +1 à l'instant » marque la ligne qui vient de gagner un exemplaire, puis s'efface", async () => {
+    setViewportWidth(1440);
+    const { runtime, key } = await withDeck({}, "Malkavien", true);
+    await runtime.actions.saveStock({ cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: 4 });
+    await runtime.actions.saveDeckCard(key, { cardId: 1, languageCode: "FR", cardSetId: 9, quantity: 1, proxyQuantity: 0 });
+    await screen.findByTestId("deck-card");
+    await waitFor(() => expect(plusOf(/Ajouter un exemplaire de Élan vital/)).toHaveAttribute("data-plus", "real"));
+    fireEvent.click(plusOf(/Ajouter un exemplaire de Élan vital/));
+    expect(await screen.findByText(/à l'instant/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/à l'instant/)).not.toBeInTheDocument(), { timeout: 5000 });
+  });
+
+  it("une écriture refusée se dit sous la ligne, et la suivante efface le message", async () => {
+    const { runtime, key } = await withDeck({}, "Malkavien", true);
+    await runtime.actions.saveStock({ cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: 4 });
+    await runtime.actions.saveDeckCard(key, { cardId: 1, languageCode: "FR", cardSetId: 9, quantity: 1, proxyQuantity: 0 });
+    await screen.findByTestId("deck-card");
+    await waitFor(() => expect(plusOf(/Ajouter un exemplaire de Élan vital/)).toHaveAttribute("data-plus", "real"));
+    vi.spyOn(runtime.actions, "saveDeckCard").mockRejectedValueOnce(new Error("Écriture impossible"));
+    fireEvent.click(plusOf(/Ajouter un exemplaire de Élan vital/));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Écriture impossible");
+    fireEvent.click(plusOf(/Ajouter un exemplaire de Élan vital/));
+    await waitFor(() => expect(screen.queryByText("Écriture impossible")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId("deck-card-quantity")).toHaveTextContent("2"));
+  });
+
   it("le + prend au stock identique, sinon fait choisir une autre impression dans le détail (P3)", async () => {
     const { runtime, key } = await withDeck({}, "Malkavien", false);
     await runtime.actions.saveStock({ cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: 1 });
@@ -847,7 +873,7 @@ describe("decks : composition", () => {
     expect(owned).toHaveValue(1);
   });
 
-  it("borne le nombre de proxies à convertir entre 1 et le total de proxies de la ligne", async () => {
+  it("borne le nombre de proxies à convertir entre 0 et le total de proxies de la ligne", async () => {
     const { runtime, key } = await withDeck({}, "Malkavien", true);
     await runtime.actions.saveStock({ cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: 5 });
     await runtime.actions.saveDeckCard(key, {
@@ -868,6 +894,7 @@ describe("decks : composition", () => {
       ),
     );
     fireEvent.click(within(screen.getByTestId("deck-card")).getByTestId("deck-card-open"));
+    fireEvent.click(await screen.findByTestId("deck-card-proxies-toggle"));
     await screen.findByTestId("deck-card-convert");
     // Le panneau et ses boutons sont relus à chaque usage et assertions attendues : sous charge, le rendu suit les clics avec retard.
     const convert = () => within(screen.getByTestId("deck-card-convert"));
@@ -875,11 +902,11 @@ describe("decks : composition", () => {
     const plus = () => convert().getByRole("button", { name: /Ajouter un proxy à acquérir/ });
     const count = () => convert().getByTestId("deck-card-convert-count");
 
-    // Départ à 1, bouton − déjà désactivé (borne basse).
-    await waitFor(() => expect(count()).toHaveTextContent("1"));
+    // Départ à 0 (D15), bouton − déjà désactivé (borne basse).
+    await waitFor(() => expect(count()).toHaveTextContent("0"));
     await waitFor(() => expect(minus()).toBeDisabled());
 
-    for (const expected of ["2", "3"]) {
+    for (const expected of ["1", "2", "3"]) {
       fireEvent.click(plus());
       await waitFor(() => expect(count()).toHaveTextContent(expected));
     }
@@ -942,6 +969,69 @@ describe("decks : cycle de vie", () => {
     const ops = (await runtime.outbox.list()).map((entry) => entry.operation);
     expect(ops[1]).toMatchObject({ type: "deck.update", data: { name: "Malkavien 2023" } });
     expect(ops[1]).not.toHaveProperty("data.archetype");
+  });
+});
+
+describe("decks : cycle de vie, modifier et supprimer", () => {
+  it("modifier : un nom vide est refusé, un formulaire inchangé se referme sans rien écrire", async () => {
+    const { runtime } = await withDeck();
+    const before = (await runtime.outbox.list()).length;
+    fireEvent.click(screen.getByTestId("deck-edit"));
+    const form = await screen.findByTestId("deck-edit-form");
+    fireEvent.change(within(form).getByLabelText("Nom du deck"), { target: { value: "   " } });
+    fireEvent.click(within(form).getByTestId("deck-edit-submit"));
+    expect(await within(form).findByRole("alert")).toHaveTextContent("Le nom du deck est obligatoire.");
+    fireEvent.change(within(form).getByLabelText("Nom du deck"), { target: { value: "Malkavien" } });
+    fireEvent.click(within(form).getByTestId("deck-edit-submit"));
+    await waitFor(() => expect(screen.queryByTestId("deck-edit-form")).not.toBeInTheDocument());
+    expect((await runtime.outbox.list()).length).toBe(before);
+  });
+
+  it("modifier : l'archétype et les notes partent, et les notes vidées s'effacent", async () => {
+    const { runtime } = await withDeck();
+    fireEvent.click(screen.getByTestId("deck-edit"));
+    let form = await screen.findByTestId("deck-edit-form");
+    fireEvent.click(within(form).getByTestId("deck-edit-archetype-bleed"));
+    fireEvent.change(within(form).getByLabelText("Notes"), { target: { value: "Plan B" } });
+    fireEvent.click(within(form).getByTestId("deck-edit-submit"));
+    await waitFor(() => expect(screen.queryByTestId("deck-edit-form")).not.toBeInTheDocument());
+    let ops = (await runtime.outbox.list()).map((entry) => entry.operation);
+    expect(ops.at(-1)).toMatchObject({ type: "deck.update", data: { archetype: "bleed", notes: "Plan B" } });
+    expect(await screen.findByText("Plan B")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("deck-edit"));
+    form = await screen.findByTestId("deck-edit-form");
+    fireEvent.change(within(form).getByLabelText("Notes"), { target: { value: "  " } });
+    fireEvent.click(within(form).getByTestId("deck-edit-submit"));
+    await waitFor(() => expect(screen.queryByTestId("deck-edit-form")).not.toBeInTheDocument());
+    ops = (await runtime.outbox.list()).map((entry) => entry.operation);
+    expect(ops.at(-1)).toMatchObject({ type: "deck.update", data: { notes: null } });
+  });
+
+  it("le retour à la liste : « ← Decks » au bureau, la ligne « Decks » au mobile", async () => {
+    await withDeck();
+    fireEvent.click(screen.getByRole("button", { name: /← Decks/ }));
+    await waitFor(() => expect(window.location.hash).toMatch(/^#\/decks(\?|$)/));
+    cleanup();
+    setViewportWidth(390);
+    await withDeck();
+    fireEvent.click(screen.getByRole("button", { name: /Decks/ }));
+    await waitFor(() => expect(window.location.hash).toMatch(/^#\/decks(\?|$)/));
+  });
+
+  it("« Exporter » ouvre la feuille d'export du deck vivant", async () => {
+    await withDeck();
+    fireEvent.click(screen.getByTestId("deck-export"));
+    expect(await screen.findByTestId("deck-export-sheet")).toBeInTheDocument();
+  });
+
+  it("« Garder » renonce à la suppression d'un deck archivé", async () => {
+    const { runtime } = await withDeck();
+    fireEvent.click(screen.getByTestId("deck-archive"));
+    await screen.findByTestId("deck-archived-note");
+    fireEvent.click(screen.getByTestId("deck-delete"));
+    fireEvent.click(await screen.findByRole("button", { name: "Garder" }));
+    expect(screen.queryByTestId("deck-delete-confirm")).not.toBeInTheDocument();
+    expect((await runtime.outbox.list()).some((entry) => entry.operation.type === "deck.delete")).toBe(false);
   });
 });
 
@@ -1026,6 +1116,19 @@ describe("decks : légalité", () => {
       await app.runtime.actions.saveDeckCard(key, { cardId: 1, languageCode: "EN", cardSetId: 9, quantity: 1, proxyQuantity: 1 });
     });
     expect(await screen.findByTestId("deck-checklist-link")).toBeInTheDocument();
+  });
+
+  it("Lot 18, D17 : un deck archivé qui joue un proxy n'a pas de bouton checklist", async () => {
+    const app = await renderApp({ online: true, catalog: true });
+    app.ui.legality = { status: 200, body: { ...LEGALITY, is_legal: true, issues: [] } };
+    const key = await withSyncedDeck(app);
+    await act(async () => {
+      await app.runtime.actions.saveDeckCard(key, { cardId: 1, languageCode: "EN", cardSetId: 9, quantity: 1, proxyQuantity: 1 });
+    });
+    expect(await screen.findByTestId("deck-checklist-link")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("deck-archive"));
+    await screen.findByTestId("deck-archived-note");
+    expect(screen.queryByTestId("deck-checklist-link")).not.toBeInTheDocument();
   });
 
   it("P12 : un deck illégal sans proxy n'a pas de bouton checklist", async () => {
@@ -1287,6 +1390,38 @@ describe("decks : picker, symétrie mobile / bureau (Lot 5c, étape 4)", () => {
     await screen.findByTestId("deck-card-form-selected");
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(screen.queryByTestId("deck-card-form-selected")).not.toBeInTheDocument());
+  });
+});
+
+describe("decks : clavier et refus du formulaire d'ajout (bureau)", () => {
+  it("↑ et ↓ déplacent le focus parmi les résultats, + et − changent le nombre de copies", async () => {
+    await withDeck({}, "Malkavien", true);
+    const form = await screen.findByTestId("deck-card-form");
+    fireEvent.change(within(form).getByLabelText("Rechercher une carte"), { target: { value: "elan" } });
+    const option = await within(form).findByTestId("card-picker-option");
+
+    // Aucun élément actif parmi les résultats : ↓ va au premier, ↑ au dernier.
+    fireEvent.keyDown(document, { key: "ArrowDown" });
+    expect(option).toHaveFocus();
+    fireEvent.keyDown(document, { key: "ArrowUp" });
+    expect(option).toHaveFocus();
+
+    fireEvent.click(option);
+    await screen.findByTestId("deck-card-form-selected");
+    const copies = () => within(form).getByLabelText("Copies dans le deck");
+    const before = Number((copies() as HTMLInputElement).value);
+    fireEvent.keyDown(document, { key: "+" });
+    expect(Number((copies() as HTMLInputElement).value)).toBe(before + 1);
+    fireEvent.keyDown(document, { key: "-" });
+    expect(Number((copies() as HTMLInputElement).value)).toBe(before);
+  });
+
+  it("« Ajouter » sans carte choisie le dit au lieu d'écrire", async () => {
+    const { runtime } = await withDeck({}, "Malkavien", true);
+    const form = await screen.findByTestId("deck-card-form");
+    fireEvent.submit(form.querySelector("form") ?? form);
+    expect(await within(form).findByText("Choisissez une carte dans le catalogue.")).toBeInTheDocument();
+    expect((await runtime.outbox.list()).map((entry) => entry.operation.type)).not.toContain("deck_card.upsert");
   });
 });
 

@@ -58,7 +58,8 @@ REPORTS_REVISION = "b3f1c7a9e2d4"  # comptes-rendus de tournoi (lot Compte-rendu
 MY_NOTES_REVISION = "e6d2a4b8c1f5"  # mes notes de table au compte-rendu (v1.2.2, R18)
 DISPLAY_NAME_REVISION = "f7a3c9e1b5d2"  # nom à afficher du compte (v1.2.2, R19)
 INVENTORIES_REVISION = "af86e280b054"  # rangements de la collection (Lot 14, R20)
-HEAD_REVISION = INVENTORIES_REVISION
+REPRINT_REVISION = "c18e5a7d3f20"  # changer l'impression d'une ligne (Lot 18, R21)
+HEAD_REVISION = REPRINT_REVISION
 REVISIONS = [
     INITIAL_REVISION,
     ARCHIVE_REVISION,
@@ -80,6 +81,7 @@ REVISIONS = [
     MY_NOTES_REVISION,
     DISPLAY_NAME_REVISION,
     INVENTORIES_REVISION,
+    REPRINT_REVISION,
 ]
 
 # Compte historique créé par `ACCOUNTS_REVISION` (Lot 6, D6) : propriétaire de
@@ -281,7 +283,7 @@ def empty_db(tmp_path) -> Path:
 
 
 def test_history_has_a_single_head_and_a_single_root():
-    """Dix-huit révisions à la suite, sans branche : une racine, une tête."""
+    """Vingt et une révisions à la suite, sans branche : une racine, une tête."""
     script = ScriptDirectory.from_config(Config(str(ALEMBIC_INI)))
     assert script.get_heads() == [HEAD_REVISION]
     assert script.get_bases() == [INITIAL_REVISION]
@@ -5284,6 +5286,118 @@ def test_the_inventories_revision_downgrade_does_not_render_offline(empty_db):
         empty_db,
         "downgrade",
         f"{INVENTORIES_REVISION}:{DISPLAY_NAME_REVISION}",
+        "--sql",
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert not empty_db.exists()
+
+
+# --------------------------------------------------------------------------
+# R21 : changer l'impression d'une ligne de deck (Lot 18, A1)
+# --------------------------------------------------------------------------
+
+
+def _journal_a_reprint(db_path: Path) -> None:
+    insert_sync_row(
+        db_path,
+        **applied_row(
+            operation_id="op-impression",
+            operation_type="deck_card.reprint",
+            resource_kind="deck_card",
+            deck_id=1,
+            card_id=1,
+            language_code="FR",
+            card_set_id=1,
+        ),
+    )
+
+
+def test_head_journal_accepts_the_reprint_type(migrated):
+    _journal_a_reprint(migrated)
+    assert (
+        scalar(migrated, "SELECT operation_type FROM sync_operation")
+        == "deck_card.reprint"
+    )
+    assert "ck_sync_operation_sync_operation_type" in refusal(
+        migrated,
+        "INSERT INTO sync_operation (user_id, operation_id, batch_id, operation_type,"
+        " request_hash, status, resource_kind, recorded_at, processed_at) VALUES"
+        " (1, 'x', 'b', 'deck_card.move', 'h', 'applied', 'deck_card',"
+        " '2026-12-12', '2026-12-12')",
+    )
+
+
+def test_the_reprint_revision_copies_the_journal_and_restores_r20_exactly(empty_db):
+    """Montée puis descente sans changement d'impression journalisé : le journal
+    de R20 revient au caractère près, ses lignes à l'identique, et la montée
+    suivante redonne le DDL de la tête."""
+    alembic(empty_db, "upgrade", INVENTORIES_REVISION)
+    insert_sync_row(
+        empty_db,
+        **applied_row(
+            operation_id="op-transfert",
+            operation_type="stock.transfer",
+            resource_kind="card_copy",
+            deck_id=None,
+            inventory_id=7,
+        ),
+    )
+    ddl_r20 = schema_text(empty_db)
+    rows_r20 = every_row(empty_db)
+
+    alembic(empty_db, "upgrade", REPRINT_REVISION)
+    ddl_head = schema_text(empty_db)
+    assert every_row(empty_db) == rows_r20
+    assert ddl_head != ddl_r20
+
+    alembic(empty_db, "downgrade", INVENTORIES_REVISION)
+    assert schema_text(empty_db) == ddl_r20
+    assert every_row(empty_db) == rows_r20
+
+    alembic(empty_db, "upgrade", REPRINT_REVISION)
+    assert schema_text(empty_db) == ddl_head
+    assert rows(empty_db, "PRAGMA integrity_check") == [("ok",)]
+
+
+def test_the_reprint_revision_downgrade_refuses_a_journaled_reprint(empty_db):
+    alembic(empty_db, "upgrade", REPRINT_REVISION)
+    _journal_a_reprint(empty_db)
+    ddl_before = schema_text(empty_db)
+    data_before = every_row(empty_db)
+
+    result = alembic(empty_db, "downgrade", INVENTORIES_REVISION, check=False)
+
+    output = result.stdout + result.stderr
+    assert result.returncode != 0
+    assert "avant toute modification" in output
+    assert "changement(s) d'impression au journal : 1" in output
+    assert (
+        scalar(empty_db, "SELECT version_num FROM alembic_version")
+        == REPRINT_REVISION
+    )
+    assert schema_text(empty_db) == ddl_before
+    assert every_row(empty_db) == data_before
+
+
+def test_the_reprint_revision_upgrade_renders_offline(empty_db):
+    up = alembic(
+        empty_db,
+        "upgrade",
+        f"{INVENTORIES_REVISION}:{REPRINT_REVISION}",
+        "--sql",
+    )
+    assert "sync_operation_avant_c18e5a7d3f20" in up.stdout
+    assert "'deck_card.reprint'" in up.stdout
+    assert not empty_db.exists()
+
+
+def test_the_reprint_revision_downgrade_does_not_render_offline(empty_db):
+    result = alembic(
+        empty_db,
+        "downgrade",
+        f"{REPRINT_REVISION}:{INVENTORIES_REVISION}",
         "--sql",
         check=False,
     )

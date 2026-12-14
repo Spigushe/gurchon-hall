@@ -64,8 +64,10 @@ function ChangeList({ plan, taken }: { plan: ReturnType<typeof planDeckRefresh>;
           data-card-id={change.cardId}
         >
           <span className="deck-refresh__kind">{CHANGE_KIND_LABELS[change.kind]}</span>{" "}
-          <span className="deck-refresh__card">{change.label}</span>
-          <span className="deck-refresh__detail"> — {changeDetail(change, taken.get(change.cardId) ?? 0)}</span>
+          <span className="deck-refresh__what">
+            <span className="deck-refresh__card">{change.label}</span>
+            <span className="deck-refresh__detail"> — {changeDetail(change, taken.get(change.cardId) ?? 0)}</span>
+          </span>
         </li>
       ))}
     </ul>

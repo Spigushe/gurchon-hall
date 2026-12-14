@@ -224,6 +224,8 @@ describe("collection : sélectionner des lignes à supprimer", () => {
     expect(count).toHaveTextContent("1/3+à supprimer");
     expect(within(count).getByRole("button", { name: "Retirer un exemplaire de moins de Élan vital (FR)" })).toBeDisabled();
 
+    fireEvent.click(within(count).getByRole("button", { name: "Retirer un exemplaire de plus de Élan vital (FR)" }));
+    expect(within(count).getByTestId("stock-entry-remove-value")).toHaveTextContent("2");
     fireEvent.click(within(entry).getByTestId("stock-entry-select"));
     expect(within(entry).queryByTestId("stock-entry-remove-count")).not.toBeInTheDocument();
     fireEvent.click(within(entry).getByTestId("stock-entry-select"));

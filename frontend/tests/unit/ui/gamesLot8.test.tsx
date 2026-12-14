@@ -104,6 +104,39 @@ describe("saisie : deck des adversaires et ligne sans nom", () => {
     });
   });
 
+  it("le clan d'une partie précédente revient dans « Récents », et « Pas de clan principal » le retire", async () => {
+    setViewportWidth(390);
+    const app = await renderApp({ online: false, hash: "#/parties" });
+    await seedClans(app);
+    await app.runtime.actions.createGame({
+      playedAt: "2026-10-24T12:00:00Z",
+      playerCount: 3,
+      participations: [
+        { player: "me", seat: 1 },
+        { seat: 2, opponentClanId: clanId("Brujah") },
+      ],
+    });
+    await waitFor(() => expect(screen.queryByTestId("games-empty")).not.toBeInTheDocument());
+    fireEvent.click(screen.getByTestId("game-add"));
+    await screen.findByTestId("game-form");
+    fireEvent.click(screen.getByTestId("game-form-opponents-toggle"));
+    fireEvent.change(screen.getByTestId("game-form-opponent-input"), { target: { value: "Zoé" } });
+    fireEvent.click(await screen.findByTestId("game-form-opponent-create"));
+    const row = await screen.findByTestId("game-form-opponent");
+    fireEvent.click(within(row).getByTestId("game-form-opponent-deck-toggle"));
+    fireEvent.click(within(row).getByTestId("game-form-opponent-clan"));
+    const picker = await screen.findByTestId("game-clan-picker");
+    const recent = await within(picker).findByTestId("game-clan-picker-recent");
+    expect(recent).toHaveTextContent("Brujah");
+    fireEvent.click(within(recent).getByText("Brujah"));
+    await screen.findByTestId("game-form");
+    expect(within(screen.getByTestId("game-form-opponent")).getByTestId("game-form-opponent-clan")).toHaveTextContent("Brujah");
+    fireEvent.click(within(screen.getByTestId("game-form-opponent")).getByTestId("game-form-opponent-clan"));
+    fireEvent.click(within(await screen.findByTestId("game-clan-picker")).getByTestId("game-clan-picker-none"));
+    await screen.findByTestId("game-form");
+    expect(within(screen.getByTestId("game-form-opponent")).getByTestId("game-form-opponent-clan")).not.toHaveTextContent("Brujah");
+  });
+
   it("la note de ma ligne et celle de l'adversaire partent rognées, une note vide ne part pas", async () => {
     const app = await renderApp({ online: false, hash: "#/parties" });
     await screen.findByTestId("games-empty");

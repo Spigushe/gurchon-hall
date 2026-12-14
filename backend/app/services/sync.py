@@ -63,6 +63,7 @@ from app.schemas.sync import (
     AnySyncOperation,
     BundleDepositOperation,
     DeckCardDeleteOperation,
+    DeckCardReprintOperation,
     DeckCardUpsertOperation,
     DeckCreateOperation,
     DeckDeleteOperation,
@@ -241,6 +242,34 @@ def _execute(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
                 card_id=card_id,
                 language_code=code,
                 card_set_id=card_set_id,
+            )
+
+        case DeckCardReprintOperation(
+            deck=ref,
+            card_id=card_id,
+            language_code=language_code,
+            card_set_id=card_set_id,
+            data=data,
+        ):
+            # Lot 18 : tout ou rien, sous le point de sauvegarde de l'opération.
+            # La ressource rendue est la ligne de la nouvelle impression, celle
+            # qui existe après le changement (l'origine a pu être retirée).
+            deck_id = _resolve_deck(db, user_id, ref)
+            _, target = decks.reprint_card(
+                db,
+                user_id,
+                deck_id,
+                card_id,
+                catalog.normalize_language_code(language_code),
+                card_set_id,
+                data,
+            )
+            return Touched(
+                SyncResourceKind.DECK_CARD,
+                deck_id=deck_id,
+                card_id=card_id,
+                language_code=target.language_code,
+                card_set_id=target.card_set_id,
             )
 
         case BundleDepositOperation(bundle_id=bundle_id, data=data):

@@ -714,3 +714,67 @@ describe("SyncEngine : whenDrained et whenIdle", () => {
     expect(seen).toEqual([0]);
   });
 });
+
+describe("SyncEngine : démarrage, arrêt, rappel qui échoue", () => {
+  it("un rappel onFlushed qui échoue ne perd ni le rejeu ni le résultat, et se signale en console", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { outbox, engine } = setup((ops) => allApplied(ops), {
+      onFlushed: () => {
+        throw new Error("rafraîchissement impossible");
+      },
+    });
+    await enqueueMany(outbox, 1);
+    const summary = await engine.flush();
+    expect(summary).toMatchObject({ result: "drained", applied: 1 });
+    expect(warn).toHaveBeenCalledWith("[offline] onFlushed a échoué", expect.any(Error));
+  });
+
+  it("démarrer deux fois n'installe qu'un jeu d'écouteurs ; arrêter deux fois ne casse rien", async () => {
+    const { outbox, transport, engine } = setup((ops) => allApplied(ops));
+    engine.start();
+    engine.start();
+    await enqueueMany(outbox, 1);
+    await engine.whenIdle();
+    await until(async () => (await outbox.list()).length === 0);
+    expect(transport.calls).toHaveLength(1);
+    engine.stop();
+    engine.stop();
+  });
+
+  it("un arrêt annule le nouvel essai programmé ; arrêté, une saisie ne déclenche aucun rejeu", async () => {
+    const { outbox, transport, engine, clock } = setup(() => ({ status: "unavailable", message: "coupure" }));
+    engine.start();
+    await enqueueMany(outbox, 1);
+    await until(() => clock.active().length > 0);
+    engine.stop();
+    expect(clock.active()).toHaveLength(0);
+    const before = transport.calls.length;
+    await enqueueMany(outbox, 1);
+    await engine.whenIdle();
+    expect(transport.calls.length).toBe(before);
+  });
+
+  it("sans horloge fournie, utilise les minuteries du navigateur", async () => {
+    const db = new TestDb(freshDbName("engine-default-timers"));
+    const outbox = new Outbox<TestOp>(db);
+    const engine = new SyncEngine<TestOp>({
+      outbox,
+      transport: new FakeTransport<TestOp>(() => ({ status: "unavailable", message: "coupure" })),
+      isOnline: () => true,
+      lockName: null,
+      backoff: { jitter: 0 },
+    });
+    cleanups.push(async () => {
+      engine.stop();
+      await engine.whenIdle();
+      outbox.close();
+      db.close();
+    });
+    engine.start();
+    await outbox.enqueue(makeOp());
+    await engine.whenIdle();
+    expect(engine.getStatus().nextRetryAt).not.toBeNull();
+    engine.stop();
+    expect(engine.getStatus().nextRetryAt).toBeNull();
+  });
+});

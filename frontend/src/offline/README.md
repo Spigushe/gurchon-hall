@@ -686,6 +686,32 @@ Une file déjà écrite par la v2.2 ou par la branche, qui contient un
 comme avant (`overlay.ts` applique l'opération) : le serveur l'accepte, ou la refuse en
 `conflict` si une prise a été refusée, et le refus se lit dans Synchronisation.
 
+### Lot 18 : changer l'impression d'une part d'une ligne
+
+`actions.reprintDeckCard(deck, input)` (`vtes/reprint.ts`, `vtes/runtime.ts`) range en une
+transaction de la file (`Outbox.enqueueAll`) un `stock.transfer` par rangement de
+`input.transfers`, puis un `deck_card.reprint`, sans `deck.update`. `input` :
+`{ line, target, part: "proxy" | "real", count, transfers? }` (`DeckReprintInput`) ; chaque
+transfert est `{ source, quantity }` et va vers le rangement d'où le deck puise (« Non rangé »
+jusqu'au Lot 15), pour la nouvelle impression. L'action ne choisit jamais les rangements : ce
+sont ceux que l'utilisateur a choisis (D10). Elle lève `DeckReprintError`, sans rien ranger, si
+le deck est inconnu ou archivé, si la ligne ne tient pas la part (`count` de 1 au nombre de
+proxies, ou de possédés), si l'impression est celle de la ligne, ou, pour une part possédée, si
+les libres du rangement du deck plus les transferts ne couvrent pas `count` (ou si un
+transfert dépasse les libres de son rangement). La projection applique l'opération comme le
+serveur, d'un bloc, sans écrire sur la collection : `availableStock` voit aussitôt les possédés
+libérés de l'ancienne impression et pris de la nouvelle, file comprise.
+
+`useReprintChoices(deckKey, line)` (`readReprintChoices` hors React) rend `{ owned, others }` :
+`owned`, les impressions de la collection qui ont au moins un exemplaire libre, avec `free`
+(tous rangements, la borne du stepper d'une part possédée), `freeInDeck` et `elsewhere` (les
+autres rangements et leurs libres, dans l'ordre de la Collection : les sources possibles des
+transferts) ; `others`, pour une part en proxy, les extensions de la carte (hors tampons) croisées
+avec toutes les langues, sans les impressions de `owned` ni celle de la ligne.
+
+Aucune version Dexie : la file range l'opération en JSON, et une file v2.3 se rejoue telle quelle
+(`tests/unit/offline/vtesLot18Reprint.test.ts`).
+
 ## Entre le verdict et le rafraîchissement
 
 Une opération tranchée sort de la file, mais l'instantané du serveur n'est relu que

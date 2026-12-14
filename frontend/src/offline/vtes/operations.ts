@@ -381,6 +381,41 @@ export interface DeckCardKey {
 }
 
 /**
+ * Changer l'impression d'une part d'une ligne de deck (Lot 18) : la ligne
+ * d'origine (`from`), la nouvelle impression (`to`) et les parts qui y passent.
+ * Un delta, comme `stock.transfer` : `proxyQuantity` proxies et `realQuantity`
+ * exemplaires réels quittent la ligne d'origine.
+ */
+export interface DeckCardReprintInput {
+  from: DeckCardKey;
+  to: { languageCode: string; cardSetId: number };
+  proxyQuantity?: number;
+  realQuantity?: number;
+}
+
+export function deckCardReprint(
+  clock: OperationClock,
+  deck: DeckTarget,
+  input: DeckCardReprintInput,
+): OperationOf<"deck_card.reprint"> {
+  return {
+    type: "deck_card.reprint",
+    operation_id: clock.newId(),
+    recorded_at: clock.now(),
+    deck: toDeckRef(deck),
+    card_id: input.from.cardId,
+    language_code: input.from.languageCode,
+    card_set_id: input.from.cardSetId,
+    data: {
+      language_code: input.to.languageCode,
+      card_set_id: input.to.cardSetId,
+      proxy_quantity: input.proxyQuantity ?? 0,
+      real_quantity: input.realQuantity ?? 0,
+    },
+  };
+}
+
+/**
  * Un transfert vers « Non rangé » (lot Import VDB) : la destination n'est pas
  * dans l'entrée, le runtime la lit dans le miroir des rangements (comme
  * `transferStock`, qui la reçoit de l'appelant).

@@ -595,6 +595,57 @@ export function createFakeServer(): FakeServer {
           card_set_id: op.card_set_id,
         });
       }
+      case "deck_card.reprint": {
+        // Lot 18 : un delta d'un bloc, comme le serveur (contrôles dans l'ordre de C5, réduits).
+        const deck = resolveDeck(op.deck as Json);
+        if (!deck) return refuse("unresolved_client_ref", "deck introuvable");
+        if (deck.archived_at !== null) return refuse("conflict", "deck archivé");
+        const toLanguage = String(data.language_code).toUpperCase();
+        const toSet = data.card_set_id as number;
+        if (toLanguage === op.language_code && toSet === op.card_set_id) return refuse("invalid", "même impression");
+        const from = state.deckCards.find(
+          (line) =>
+            line.deck_id === deck.id &&
+            line.card_id === op.card_id &&
+            line.language_code === op.language_code &&
+            line.card_set_id === op.card_set_id,
+        );
+        if (!from) return refuse("not_found", "ligne introuvable");
+        const proxies = (data.proxy_quantity as number | undefined) ?? 0;
+        const real = (data.real_quantity as number | undefined) ?? 0;
+        if (proxies > from.proxy_quantity || real > from.quantity - from.proxy_quantity) {
+          return refuse("conflict", "la ligne ne tient plus cette part");
+        }
+        if (proxies > 0 && !deck.proxy_allowed) return refuse("conflict", "proxies non autorisés par le deck");
+        if (real > 0) {
+          const owned = state.stock.get(stockKey(op.card_id, toLanguage, toSet))?.quantity_owned ?? 0;
+          const allocated = state.deckCards
+            .filter((line) => line.card_id === op.card_id && line.language_code === toLanguage && line.card_set_id === toSet)
+            .reduce((sum, line) => sum + line.quantity - line.proxy_quantity, 0);
+          if (owned - allocated < real) return refuse("conflict", "exemplaires insuffisants");
+        }
+        from.quantity -= proxies + real;
+        from.proxy_quantity -= proxies;
+        if (from.quantity === 0) state.deckCards.splice(state.deckCards.indexOf(from), 1);
+        const into = state.deckCards.find(
+          (line) =>
+            line.deck_id === deck.id && line.card_id === op.card_id && line.language_code === toLanguage && line.card_set_id === toSet,
+        );
+        if (into) {
+          into.quantity += proxies + real;
+          into.proxy_quantity += proxies;
+        } else {
+          state.deckCards.push({
+            deck_id: deck.id,
+            card_id: op.card_id as number,
+            language_code: toLanguage,
+            card_set_id: toSet,
+            quantity: proxies + real,
+            proxy_quantity: proxies,
+          });
+        }
+        return ok({ kind: "deck_card", deck_id: deck.id, card_id: op.card_id, language_code: toLanguage, card_set_id: toSet });
+      }
       case "deck_card.upsert": {
         const deck = resolveDeck(op.deck as Json);
         if (!deck) return refuse("unresolved_client_ref", "deck introuvable");
