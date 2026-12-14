@@ -249,3 +249,75 @@ describe("useKeyboardShortcuts : option `ignoreTarget` (Lot 5c, étape 7)", () =
     expect(labels()).toEqual([]);
   });
 });
+
+describe("useKeyboardShortcuts : modificateurs et chords avortés", () => {
+  it("une touche de modification seule ne déclenche rien et n'interrompt pas un chord", () => {
+    const onTrigger = vi.fn();
+    render(<Harness bindings={[{ keys: ["g", "a"], onTrigger }]} />);
+    press("g");
+    for (const key of ["Shift", "Control", "Alt", "Meta"]) press(key);
+    press("a");
+    expect(onTrigger).toHaveBeenCalledTimes(1);
+  });
+
+  it("un chord avorté laisse la touche suivante repartir seule : exacte, ou amorce d'un nouveau chord", () => {
+    const solo = vi.fn();
+    const chord = vi.fn();
+    render(
+      <Harness
+        bindings={[
+          { keys: ["g", "a"], onTrigger: vi.fn() },
+          { keys: ["n"], onTrigger: solo },
+          { keys: ["h", "b"], onTrigger: chord },
+        ]}
+      />,
+    );
+    press("g");
+    press("n"); // ne poursuit pas « g a » : « n » seul se déclenche
+    expect(solo).toHaveBeenCalledTimes(1);
+
+    press("g");
+    press("h"); // avorte « g », amorce « h b »
+    press("b");
+    expect(chord).toHaveBeenCalledTimes(1);
+  });
+
+  it("une touche inconnue après un chord entamé efface l'attente", () => {
+    const onTrigger = vi.fn();
+    render(<Harness bindings={[{ keys: ["g", "a"], onTrigger }]} />);
+    press("g");
+    press("z");
+    press("a");
+    expect(onTrigger).not.toHaveBeenCalled();
+  });
+
+  it("démonter pendant un chord en attente annule son délai", () => {
+    vi.useFakeTimers();
+    try {
+      const onTrigger = vi.fn();
+      const view = render(<Harness bindings={[{ keys: ["g", "a"], onTrigger }]} />);
+      press("g");
+      view.unmount();
+      vi.advanceTimersByTime(2000);
+      press("a");
+      expect(onTrigger).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("une seconde amorce rearme le délai sans en laisser deux", () => {
+    vi.useFakeTimers();
+    try {
+      const onTrigger = vi.fn();
+      render(<Harness bindings={[{ keys: ["g", "a"], onTrigger }, { keys: ["h", "b"], onTrigger: vi.fn() }]} />);
+      press("g");
+      press("h");
+      vi.advanceTimersByTime(400);
+      press("b");
+      expect(onTrigger).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

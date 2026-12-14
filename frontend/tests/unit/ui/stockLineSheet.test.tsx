@@ -326,6 +326,33 @@ describe.each([
     expect(down.data).toMatchObject({ card_id: 1, quantity: 2 });
   });
 
+  it("vue filtrée : « Ajouter dans un autre rangement » demande un rangement puis au moins un exemplaire, et écrit l'ajout", async () => {
+    setViewportWidth(width);
+    const app = await renderApp({ online: false, hash: "#/collection", catalog: true });
+    const { binderKey, boxKey } = await seed(app);
+    await waitFor(() => expect(screen.getAllByTestId("stock-entry")).toHaveLength(2));
+    await filterOn(binderKey);
+    fireEvent.click(within(rowOf("1")).getByRole("button", { name: /Modifier/ }));
+    await screen.findByTestId("stock-form");
+    fireEvent.click(screen.getByTestId("stock-line-add-inventory"));
+    fireEvent.click(screen.getByTestId("stock-form-submit"));
+    expect(await screen.findByTestId("stock-form-error")).toHaveTextContent("Choisissez le rangement");
+    const select = screen.getByTestId("stock-line-extra-inventory") as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: boxKey } });
+    const extra = screen.getByTestId("stock-line-extra");
+    fireEvent.change(within(extra).getByLabelText("Exemplaires à ranger"), { target: { value: "0" } });
+    fireEvent.click(screen.getByTestId("stock-form-submit"));
+    expect(await screen.findByTestId("stock-form-error")).toHaveTextContent("Rangez au moins un exemplaire");
+    const before = (await queued(app)).length;
+    fireEvent.change(within(extra).getByLabelText("Exemplaires à ranger"), { target: { value: "2" } });
+    fireEvent.click(screen.getByTestId("stock-form-submit"));
+    await waitFor(async () => expect((await queued(app)).length).toBe(before + 1));
+    const ops = (await queued(app)).slice(before);
+    expect(ops).toHaveLength(1);
+    expect(ops[0].type).toBe("stock.upsert");
+    expect(ops[0].data).toMatchObject({ card_id: 1, quantity_owned: 2, inventory: { client_ref: boxKey.slice(4) } });
+  });
+
   it("vue filtrée sur un rangement : la quantité d'un bloc s'écrit telle quelle", async () => {
     setViewportWidth(width);
     const app = await renderApp({ online: false, hash: "#/collection", catalog: true });

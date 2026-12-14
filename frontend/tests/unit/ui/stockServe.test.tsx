@@ -373,6 +373,15 @@ describe("détail d'une carte : « Remplacer des proxies » (P6, D15)", () => {
     expect(within(detail).queryByTestId("deck-card-proxies")).not.toBeInTheDocument();
   });
 
+  it("« + Un proxy » ajoute une copie en proxy sur la première ligne de la carte", async () => {
+    const { app, detail } = await openCardDetail(0);
+    fireEvent.click(within(detail).getByTestId("deck-card-add-proxy"));
+    await waitFor(async () => {
+      const queued = await operations(app);
+      expect(queued.at(-1)).toMatchObject({ type: "deck_card.upsert", data: { card_id: 20, quantity: 4, proxy_quantity: 4 } });
+    });
+  });
+
   it("sans exemplaire libre : pas de bloc « Depuis votre collection », des steppers à 0 et « Confirmer » grisé", async () => {
     const { detail } = await openCardDetail(0);
     const section = await unfold(detail);

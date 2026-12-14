@@ -6,7 +6,8 @@ import {
   useRejectedOperations,
   useSyncStatus,
 } from "../../../src/offline/react/hooks";
-import { useLocalDeck, useLocalDecks, useLocalStock } from "../../../src/offline/vtes/hooks";
+import { useLocalDeck, useLocalDeckVersion, useLocalDecks, useLocalInventory, useLocalStock } from "../../../src/offline/vtes/hooks";
+import type { InventoryKey } from "../../../src/offline/vtes";
 import { VtesOfflineProvider } from "../../../src/offline/vtes/VtesOfflineProvider";
 import { createVtesOffline, type VtesOfflineRuntime } from "../../../src/offline/vtes/runtime";
 import { CARD_SET_ID, createFakeServer } from "./fakeServer";
@@ -159,5 +160,38 @@ describe("useLocalDeck", () => {
     });
     await waitFor(() => expect(screen.getByTestId("deck")).toHaveTextContent("introuvable"));
     view.unmount();
+  });
+});
+
+describe("lectures par clé : rangement et version de deck", () => {
+  function Reads({ inventory, versionId }: { inventory: InventoryKey; versionId: number | null }) {
+    const found = useLocalInventory(inventory);
+    const version = useLocalDeckVersion(versionId);
+    const text = (value: unknown) => (value === undefined ? "…" : value === null ? "aucun" : "trouvé");
+    return (
+      <p data-testid="reads">
+        {text(found)} / {text(version)}
+      </p>
+    );
+  }
+
+  it("un rangement inconnu et un identifiant de version nul se lisent « aucun »", async () => {
+    const { runtime } = makeRuntime(false);
+    render(
+      <VtesOfflineProvider runtime={runtime}>
+        <Reads inventory={"id:999" as InventoryKey} versionId={null} />
+      </VtesOfflineProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId("reads")).toHaveTextContent("aucun / aucun"));
+  });
+
+  it("une version jamais lue sur l'appareil est « aucun »", async () => {
+    const { runtime } = makeRuntime(false);
+    render(
+      <VtesOfflineProvider runtime={runtime}>
+        <Reads inventory={"id:999" as InventoryKey} versionId={42} />
+      </VtesOfflineProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId("reads")).toHaveTextContent("aucun / aucun"));
   });
 });
