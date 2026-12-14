@@ -81,6 +81,7 @@ est aujourd'hui dans `reference/`.
 | 14 : Inventaires et classeurs | v2.0.0 | [plan](lots/14-inventaires/plan.md), [recette](lots/14-inventaires/recette.md), [décisions](lots/14-inventaires/decisions.md) | livré le 2026-12-08 |
 | Import VDB | v2.2.0 | [plan](lots/14c-import-vdb/plan.md), [recette](lots/14c-import-vdb/recette.md), [décisions](lots/14c-import-vdb/decisions.md) | livré le 2026-12-10 |
 | 17 : Manques et assemblage | v2.3.0 | [plan](lots/17-manques-assemblage/plan.md), [recette](lots/17-manques-assemblage/recette.md), [décisions](lots/17-manques-assemblage/decisions.md) | livré le 2026-12-12 (en production, PR #93) |
+| 18 : Changer l'impression d'une ligne de deck | v2.4.0 | [plan](lots/18-impression-proxy/plan.md), [recette](lots/18-impression-proxy/recette.md), [décisions](lots/18-impression-proxy/decisions.md) | en recette sur le staging |
 
 Les Lots 0 à 2 n'ont pas de plan propre ; leurs décisions sont dans
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Le Lot 10 a été

@@ -1,6 +1,6 @@
 # Décisions : Lot 18, changer l'impression d'une ligne de deck (v2.4.0)
 
-> Statut : ouvert le 2026-12-12 à l'étape A1, D1 à D9 décidés par l'utilisateur, C1 à C14 posés par l'architecte le même jour ; Q1 à Q4 tranchées le 2026-12-13 (D10 à D13) ; à compléter à la clôture
+> Statut : ouvert le 2026-12-12 à l'étape A1, D1 à D9 décidés par l'utilisateur, C1 à C14 posés par l'architecte le même jour ; Q1 à Q4 tranchées le 2026-12-13 (D10 à D13), D14 à D16 le même jour ; cœur du lot livré sur `lot-v24` (CI verte sur `c7d0dfe` le 2026-12-14), recette sur le staging à jouer ([recette.md](recette.md)) ; à compléter à la clôture
 > Lot : 18 (v2.4), point 27 de la feuille de route (V13, avancé en v2.4 par V15, précisé le 2026-12-12)
 > Voir aussi : [plan.md](plan.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md), [../14c-import-vdb/decisions.md](../14c-import-vdb/decisions.md)
 
