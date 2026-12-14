@@ -51,5 +51,11 @@ select = ["E", "F", "I", "UP"]
 [tool.coverage.run]
 source = ["app"]
 
+# Plancher de couverture (2026-12-14, docs/reference/qa-crap.md) : `coverage json`
+# et `coverage report` sortent en échec (code 2) sous 98 % des lignes de `app/`,
+# dans la CI comme dans `scripts/run.ps1 test`.
+[tool.coverage.report]
+fail_under = 98
+
 [tool.coverage.json]
 output = "coverage.json"

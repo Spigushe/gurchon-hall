@@ -92,6 +92,30 @@ fonction en défaut se corrige par des tests si elle manque de couverture, ou pa
 découpage si sa complexité dépasse 30. La correction revient à l'agent de la couche
 concernée, comme pour un test rouge.
 
+## Planchers de couverture globale
+
+Depuis le 2026-12-14 (Lot 18), la couverture de chaque couche a aussi un plancher,
+indépendant du score CRAP : la demande est qu'au moins 95 % de l'application soit
+couverte, 98 % si possible. Le front avait été porté ce jour-là à 98,1 % des
+instructions, 98,8 % des lignes, 97,8 % des fonctions et 91,8 % des branches, par
+des tests et sans exclure aucun fichier ; le back était à 99,3 % des lignes.
+
+| Couche | Où | Plancher |
+| --- | --- | --- |
+| Back, lignes de `app/` | `[tool.coverage.report] fail_under` de `backend/pyproject.toml` | 98 % |
+| Front, instructions | `coverage.thresholds` de `frontend/vitest.config.ts` | 97 % |
+| Front, lignes | idem | 98 % |
+| Front, fonctions | idem | 97 % |
+| Front, branches | idem | 90 % |
+
+Sous un plancher, `uv run coverage json` (ou `coverage report`) sort en code 2 et
+`npm run test:coverage` échoue : la CI et `scripts/run.ps1 test` s'arrêtent donc là.
+Les planchers laissent une marge d'un point environ sous l'état atteint, pour qu'une
+fonction ajoutée sans son test ne casse pas la CI à elle seule ; ils se relèvent
+quand la couverture monte, ils ne se baissent pas pour faire passer une PR. Comme
+pour la référence CRAP, la correction d'un manque passe par des tests, jamais par
+une exclusion de fichier ou une modification de `include`.
+
 ## Commandes
 
 Back, depuis `backend/` :
