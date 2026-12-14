@@ -1,6 +1,6 @@
 # Lot 18 : recette sur le staging et mise en service
 
-> Statut : proposée le 2026-12-14, à jouer par l'utilisateur sur `gurchon-staging.spigushe.com` (branche `lot-v24`, CI verte sur `c7d0dfe` le 2026-12-14)
+> Statut : proposée le 2026-12-14, jouée le même jour sur `gurchon-staging.spigushe.com` (branche `lot-v24`, CI verte sur `c7d0dfe`, puis sur `c8c3cf0` après D17) ; **v2.4.0 en production le 2026-12-14** (PR #94, tag sur `d7f6ab7`), étapes 1 à 5 de la mise en service faites
 > Lot : 18, changer l'impression d'une ligne de deck (v2.4)
 > Voir aussi : [plan.md](plan.md) (table de cas, écritures du client), [decisions.md](decisions.md) (D1 à D16, C1 à C14), [../17-manques-assemblage/recette.md](../17-manques-assemblage/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md)
 
@@ -266,27 +266,57 @@ sur le staging lors d'une recette antérieure.
 
 ## Mise en service
 
-1. [ ] Commits restants (cette recette, les documents de clôture), CI verte,
+1. [X] Commits restants (cette recette, les documents de clôture), CI verte,
    `chore(release): v2.4.0` (versions de `pyproject.toml`, `uv.lock`,
    `openapi.json`, `package.json`, `package-lock.json`), PR sortie du
    brouillon, fusion. Les PR Dependabot #90, #91 et #92, intégrées à la branche,
    se ferment avec la fusion ou à la main.
-2. [ ] Avant la release : `ops/fetch_backups.sh` pour la copie de la veille, puis
+2. [x] Avant la release : `ops/fetch_backups.sh` pour la copie de la veille, puis
    refaire l'essai de R21 dessus (`compare_db.py backup`, `snapshot`, `upgrade
    head` avec `DATABASE_URL` pointé sur la copie, `snapshot`, `diff`) : toutes
    les tables identiques, intégrité ok.
-3. [ ] Release `v2.4.0` sur `main`, notes pour l'utilisateur (changer
+   *Fait le 2026-12-14* sur la copie de 03:30 UTC (`vtes-20261214T033008Z.db`,
+   révision `af86e280b054`), recopiée par `compare_db.py backup` dans un dossier
+   temporaire, empreinte SHA-256 de la sauvegarde identique avant et après.
+   `upgrade head` passe R21 ; `diff` : les 33 tables identiques, journal compris
+   (712 lignes), `integrity_check` ok, aucun écart de clé étrangère. La descente
+   vers `af86e280b054` rend une base de nouveau identique à l'origine. Rien n'a
+   bougé depuis la copie du 2026-12-12 : dernière opération synchronisée le
+   2026-12-09, 12 decks qui autorisent tous les proxies, 420 lignes et
+   1140 proxies.
+3. [X] Release `v2.4.0` sur `main`, notes pour l'utilisateur (changer
    l'impression d'une ligne, « Remplacer des proxies » replié, « + Un proxy »
    sur la rangée des ajouts), puis `ansible-playbook gurchon_hall.yml`. Le
    rôle sauvegarde la base avant de passer R21.
-4. [ ] Relevés en lecture seule : `/health` rend `2.4.0` ; l'écran Compte dit
+   *Fait le 2026-12-14* : PR #94 fusionnée à 17:27 UTC (`d7f6ab7`), release
+   publiée à 17:29, copie d'avant déploiement
+   `vtes-avant-deploiement-20261214T173159Z.db`, API redémarrée à 17:32:34.
+4. [x] Relevés en lecture seule : `/health` rend `2.4.0` ; l'écran Compte dit
    « Application 2.4.0 · Serveur 2.4.0 » ; `alembic current` sur le VPS rend
    `c18e5a7d3f20` ; après une première saisie réelle, une ligne `sync.batch`
-   porte un `deck_card.reprint` ; `scripts/sync_report.py` les jours suivants
-   (pas de hausse des refus).
-5. [ ] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md`, statut du lot
+   porte un `deck_card.reprint`.
+   *Relevé le 2026-12-14 à 17:34 UTC* : `/health` rend `2.4.0` (le staging,
+   déployé depuis `lot-v24` avant le passage de version, rend encore `2.3.0`) ;
+   le clone du VPS est sur `v2.4.0` ; `alembic current` rend `c18e5a7d3f20
+   (head)`. Première saisie réelle après le déploiement de l'API : un envoi
+   `sync.batch` à 17:33:52 (63 `stock.delete`, 63 appliquées, aucun refus),
+   parti d'une coquille v2.3, le front n'étant construit qu'à 17:34:36 : une
+   saisie de la v2.3 passe sur le serveur v2.4. Le front de production est sur
+   `v2.4.0` (`d7f6ab7`), `dist/` construit à 17:34:36, `sw.js` servi depuis
+   17:34:40, nouveau point d'entrée `index-ByCdXQZH.js`. Premier changement
+   d'impression réel : un envoi `sync.batch` à 17:38:25 (1 opération, 1
+   appliquée, aucun refus), un `deck_card.reprint` au journal `sync_operation`
+   à l'état `applied`. Dès lors, la descente de R21 est refusée : un retour
+   arrière passe par la restauration de la copie d'avant déploiement (voir
+   plus bas). L'écran Compte dit « Application 2.4.0 · Serveur 2.4.0 » à
+   17:39 UTC, le pied de page Dark Pack en bas.
+5. [x] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md`, statut du lot
    dans `docs/roadmap.md` et `docs/README.md`, `decisions.md` du lot,
    `docs/reference/deploiement.md` (retour arrière ci-dessous).
+   *Rédigée le 2026-12-14.*
+6. [ ] Facultatif : `scripts/sync_report.py` les jours suivants, sur le VPS ou
+   sur une copie rapatriée par `ops/fetch_backups.sh` (pas de hausse des
+   refus).
 
 ### Retour arrière depuis la v2.4.0
 
