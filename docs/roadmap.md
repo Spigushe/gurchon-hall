@@ -523,15 +523,29 @@ changeant ; les lots suivants donnent des v2.x.
     `active`, le retour en brouillon de « Mettre à jour depuis VDB », et un
     deck en préparation qui réserve quand même ses exemplaires réels (règles
     gardées telles quelles en attendant).
-20. **Lot 15 : Decks par inventaire (v2.5, V15)**, *contenu à raffiner (V11).* Ferme
-    l'issue #49. Choisir l'inventaire d'un deck et le changer (A5,
+20. **Lot 15 : Refonte de l'accueil (v2.5, V15)**, prochain lot, *redéfini le
+    2026-12-14 (V17), contenu à raffiner à l'ouverture.* Aucun changement de
+    données. L'accueil suit le canevas « Gurchon Hall — Refonte de l'accueil »
+    (https://claude.ai/artifact/Gqussd36cECbwcaiE6aHpD, design system
+    Nocturne) : accueil au bureau et au téléphone, premier lancement au bureau
+    et au téléphone. Un deck reste dans « Non rangé » : ses cartes y sont
+    prises, et la Collection les montre dans une zone à part, « Dans un deck »,
+    qui n'est pas un rangement (aucun `inventory_id`) et porte le nom du deck à
+    la place du rangement, comme depuis le Lot 14. Le lot ne ferme plus #49,
+    qui revient au point 21. Le texte qui suit, « decks par inventaire », est
+    celui d'avant V17 ; il venait d'une mauvaise lecture de #49 et n'est pas
+    repris.
+
+    Choisir l'inventaire d'un deck et le changer (A5,
     `carry_copies`) ; picker, `+` des tableaux et disponibilités lus dans
     l'inventaire du deck. Le Lot 14 a posé `deck.inventory_id` ; le changement
     passera par `deck.update`, sans type `/sync` nouveau. L'import VDB et
     « Prendre au stock », qui en faisaient partie, forment la v2.2 ; ils liront
     alors les libres dans l'inventaire du deck et non plus dans « Non rangé ».
-21. **Suggestions de decklists (v2.5, V15)**, *contenu à raffiner (V11), numéro
-    attribué à l'ouverture.* Import rejouable de la TWDA de krcg
+21. **Lot 15b : Suggestions de decklists (v2.5, V15)**, *contenu à raffiner
+    (V11), nommé Lot 15b le 2026-12-14 (V17).* Ferme l'issue #49,
+    « utiliser un inventaire spécifique pour builder un deck » : chercher les
+    decks qu'on peut monter avec les cartes d'un inventaire. Import rejouable de la TWDA de krcg
     (`static.krcg.org/data/v5/twda.json`, 4708 decks au 2026-11-03), suggestions
     classées par cartes manquantes pour un ou plusieurs inventaires, à partir de la
     TWDA et des decks du compte, handoff de l'écran, construction d'un deck depuis
@@ -585,11 +599,24 @@ changeant ; les lots suivants donnent des v2.x.
     l'utilisateur (V6). Faisabilité à évaluer à l'ouverture ; l'import d'un deck
     joué réutilisera l'appariement des cartes du Lot 9. Relevé de l'API, limites
     et points à trancher dans `docs/lots/a-venir/brief-archon.md`.
-27. **Changer l'impression d'une ligne en proxy (v2.4)**, *ajouté le 2026-12-09
-    (V13) en v3, avancé en v2.4 le 2026-12-10 (V15), numéro attribué à l'ouverture.*
+27. **Lot 18 : Changer l'impression d'une ligne de deck (v2.4.0)**, *ajouté le
+    2026-12-09 (V13) en v3, avancé en v2.4 le 2026-12-10 (V15), ouvert comme
+    Lot 18 le 2026-12-12 ; livré le 2026-12-14, recette passée sur le staging et
+    mise en production le même jour (PR #94, tag `v2.4.0` sur `d7f6ab7`).*
+    Branche `lot-v24`, qui porte aussi la relecture de la refonte d'apparence
+    (V16). Livré : un bouton « Impression » sur chaque ligne d'un deck, qui
+    change l'impression d'une part de la ligne d'un bloc, par un type `/sync`
+    nouveau, `deck_card.reprint` (R21 élargit le journal) ; les proxies
+    librement, les possédés vers une impression qui a des libres, pris dans
+    « Non rangé » ou dans les rangements que l'utilisateur choisit (D10) ;
+    fusion avec une ligne existante ; « Remplacer des proxies » replié en une
+    pilule, avec un seul « Confirmer » pour toutes les lignes (D15) ; plus
+    d'« Impression » ni de « Checklist d'assemblage » sur un deck archivé (D17).
+    Plan, recette et décisions : `docs/lots/18-impression-proxy/`. Le texte qui
+    suit est celui d'avant le lot.
+
     Précédé de la relecture de la branche de refonte d'apparence (V16), qui
-    touche aussi l'affichage des lignes en proxy d'un deck ; cette relecture est
-    le prochain chantier depuis la livraison du Lot 17. Dans un deck, changer l'extension et
+    touche aussi l'affichage des lignes en proxy d'un deck. Dans un deck, changer l'extension et
     la langue d'une carte jouée en proxy, sans retirer la ligne. L'idée est liée
     au point 24 : on passe la ligne sous une impression que l'on
     possède, puis ses proxies deviennent des cartes physiques. L'extension et la
@@ -804,7 +831,35 @@ v2.4**, le même jour, sur décision de l'utilisateur. La branche refond
 l'apparence de l'application, y compris l'affichage des lignes en proxy d'un
 deck : la relire avant de travailler de nouveau sur les proxies (v2.4) évite de
 refaire deux fois le même écran. Le numéro de version de ce qu'elle livrera se
-fixe à la relecture.
+fixe à la relecture. *Faite sur la branche `lot-v24` et livrée avec le Lot 18
+dans la v2.4.0, le 2026-12-14.*
+
+### Décision du 2026-12-14
+
+**V17. Le Lot 15 devient la refonte de l'accueil, et l'issue #49 revient aux
+suggestions de decklists**, sur décision de l'utilisateur, le jour de la mise
+en production de la v2.4.0. Le « Lot 15 : decks par inventaire » (choisir et
+changer l'inventaire d'un deck, A5, `carry_copies`) venait d'une mauvaise
+lecture de l'issue, « utiliser un inventaire spécifique pour builder un
+deck » : l'utilisateur veut que l'outil dise quels decks il peut monter avec
+les cartes d'un inventaire, ce que décrivaient déjà le plan Inventaires
+(« l'idée de prendre un inventaire ou un binder serait de permettre à l'outil
+de suggérer des decklists viables ») et le point 21. Donc :
+
+1. le Lot 15 (point 20) reste le prochain lot, en v2.5, sans changement de
+   données. Il ne choisit pas l'inventaire d'un deck : un deck fait partie de
+   « Non rangé », ses cartes y sont prises, et la Collection les montre dans
+   une zone à part, « Dans un deck », qui n'est pas un rangement (aucun
+   `inventory_id`) et porte le nom du deck à la place du rangement. C'est le
+   cas depuis le Lot 14, sans évolution. `deck.inventory_id` reste en base,
+   toujours « Non rangé », fixé par le serveur. Le lot intègre la refonte de
+   l'accueil du canevas « Gurchon Hall — Refonte de l'accueil »
+   (https://claude.ai/artifact/Gqussd36cECbwcaiE6aHpD) ;
+2. les suggestions de decklists (point 21) deviennent le **Lot 15b**, en
+   v2.5, et ferment #49 ;
+3. les documents clos qui annoncent l'ancien contenu du Lot 15 (« jusqu'au
+   Lot 15 », `DeckUpdate.inventory`) restent tels quels ; les références de
+   `docs/reference/` sont corrigées.
 
 ### Ce que V1 change
 
@@ -1014,7 +1069,14 @@ Le socle, qui ferme #48. Repris des étapes A1, B1, C1 et D1 du plan existant :
 Le transfert couvre déjà l'usage d'un classeur pour un deck : on déplace dans
 la collection principale les cartes qu'on veut jouer.
 
-#### Lot 15 : decks par inventaire
+#### Lot 15 : refonte de l'accueil (ancien « decks par inventaire »)
+
+*Redéfini le 2026-12-14 (V17)* : le Lot 15 intègre la refonte de l'accueil du
+canevas « Gurchon Hall — Refonte de l'accueil »
+(https://claude.ai/artifact/Gqussd36cECbwcaiE6aHpD), sans changement de
+données ; un deck reste dans « Non rangé », montré dans la zone « Dans un
+deck » de la Collection. Le contenu qui suit venait d'une mauvaise lecture de
+#49, que ferment les suggestions de decklists (Lot 15b), et n'est pas repris.
 
 Ce qui ferme #49. Repris de A3, A5 et D2 :
 
@@ -1074,17 +1136,19 @@ dans « Non rangé ». *Décalé en v2.3 le même jour (V12).* *Livré le 2026-1
 rangement à côté des cases (une bulle le dit au survol des cases colorées), avec
 le statut de deck calculé (`docs/lots/17-manques-assemblage/decisions.md`).
 
-#### Fin de v2 ou v3 : suggestions de decklists
+#### Lot 15b : suggestions de decklists
 
 L'étape B3 pour la TWDA, puis B4, D0 et D3 du plan existant : import rejouable
 de la TWDA de krcg, suggestions classées par cartes manquantes (P8, P9, A11),
-handoff de l'écran (P6), construction d'un deck depuis une suggestion. Numéro
-attribué à l'ouverture. Le plan Inventaires reste la référence pour sa
+handoff de l'écran (P6), construction d'un deck depuis une suggestion. Le plan
+Inventaires reste la référence pour sa
 conception ; le Lot 17 lui aura préparé la lecture « ce qui manque à un deck
 pour cet inventaire ».
 
 *Amendé le 2026-12-09 (V11)* : v2.3, avec le Lot 15 (#49), contenu à raffiner.
-*Décalé en v2.4 le même jour (V12), puis en v2.5 le 2026-12-10 (V15).*
+*Décalé en v2.4 le même jour (V12), puis en v2.5 le 2026-12-10 (V15).* *Le
+2026-12-14 (V17)* : nommé Lot 15b, c'est lui qui ferme #49, le Lot 15 devenant
+la refonte de l'accueil.
 
 #### Lot Archon (conditionnel)
 
@@ -1105,13 +1169,13 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 | v2.1.0 | suppression groupée dans la Collection, hors lot (V12) | Lot 14 | |
 | Import VDB | v2.2 : prise au stock à l'import, changements à la mise à jour, « Prendre au stock » ; proxy d'abord pour tout ajout pris au stock (V11, V12, P11 du lot) | Lot 14 | |
 | 17 | v2.3 : checklist d'assemblage, statut de deck calculé (« Complet », « En préparation »), autorisation de proxy retirée au passage à « Complet » (V12, P11 et P12 du lot) ; liste des manques abandonnée en cours de lot | Lot Import VDB | |
-| 15 | v2.5 : decks par inventaire (V11, V12, V15) | Lot 14 | #49 |
-| … | v2.5 : suggestions de decklists (TWDA) (V11, V12, V15) | Lot 17 | |
+| 15 | v2.5 : refonte de l'accueil, sans changement de données ; un deck reste dans « Non rangé » (V11, V12, V15, V17) | Lot 14 | |
+| 15b | v2.5 : suggestions de decklists (TWDA) (V11, V12, V15, V17) | Lot 17 | #49 |
 | 14b | v2.6 : prêts, ajouté le 2026-11-29 ; fin de v2 possible (V11, V12, V15) | Lot 14 | |
 | … | v3+ : commentaires sur un compte-rendu, puis sur une liste partagée (V14) | lot Compte-rendu | suite de #68, fermée |
 | Import VDB | v2.2 : servir une ligne en proxy depuis la collection, sans la supprimer (V13, P10 du lot) | Lot 14 | |
-| … | entre v2.3 et v2.4 : relecture de la branche de refonte d'apparence (V16) | Lot 17 | |
-| … | v2.4 : changer l'extension et la langue d'une ligne en proxy (V13, V15) | relecture de la refonte d'apparence (V16) | |
+| … | entre v2.3 et v2.4 : relecture de la branche de refonte d'apparence (V16), livrée avec le Lot 18 | Lot 17 | |
+| 18 | v2.4 : changer l'impression d'une ligne de deck, proxies et possédés, d'un bloc (`deck_card.reprint`, R21) ; « Remplacer des proxies » replié (V13, V15, D15 du lot) | relecture de la refonte d'apparence (V16) | |
 | 16 | import d'une collection VDB, reporté (V11) | Lot 14, un export avec extension et langue | |
 | … | Archon | rôle DEV (V6) | conditionnel |
 

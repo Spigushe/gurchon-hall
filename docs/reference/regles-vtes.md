@@ -1,6 +1,6 @@
 # Règles VtES du produit
 
-> Statut : référence, état en v2.2.0, plus les conventions du Lot 17 (v2.3) posées le 2026-12-10 (A1, puis A1 bis pour le statut automatique) et celle du Lot 18 (v2.4, changer l'impression d'une ligne) posée le 2026-12-12 ; à tenir à jour quand une règle change
+> Statut : référence, état en v2.4.0, en production depuis le 2026-12-14 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12) ; à tenir à jour quand une règle change
 > Lot : règles VEKN relues au Lot 7, conventions décidées du Lot 2 au Lot 17
 > Voir aussi : [modele-donnees.md](modele-donnees.md), CLAUDE.md §5, `backend/app/services/vtes_rules.py`
 
@@ -354,7 +354,7 @@ rangement par rangement, et l'import prend ceux qu'on y choisit. Rien n'est
 choisi par défaut : chaque impression a un compteur à zéro, et un raccourci
 prend tout ce qui est libre dans « Non rangé ». Un exemplaire choisi dans un
 autre rangement est d'abord transféré vers « Non rangé », où tout deck puise
-jusqu'au Lot 15. Les proxies restants gardent la langue choisie et la dernière
+(le choix de l'inventaire d'un deck est retiré, V17). Les proxies restants gardent la langue choisie et la dernière
 extension : une carte servie sous deux impressions donne deux lignes, plus celle
 des proxies s'il en reste. Si tout est servi par la collection, l'import retire
 l'autorisation de proxy. La mise à jour depuis VDB sert de la même façon ce qui

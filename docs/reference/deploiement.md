@@ -509,3 +509,16 @@ une ligne en proxy est acceptée, et une `deck.update` sans `status` laisse le
 statut stocké où il est. En v2.2, le serveur ne retire pas l'autorisation de
 proxy, et la v2.3 ne l'envoie plus : après un retour arrière, elle reste cochée
 sur un deck devenu complet en v2.3, sans dommage.
+
+Retour arrière depuis la v2.4.0 : la v2.4 apporte R21 (`c18e5a7d3f20`), et le
+rôle ne fait que monter. Redéployer `-e gurchon_release_tag=v2.3.0` sur une
+base à `c18e5a7d3f20` échoue : la v2.3 ne connaît pas cette révision et l'API
+refuse de démarrer. La descente, `uv run alembic downgrade af86e280b054` sur le
+VPS depuis le code de la v2.4, est refusée avant toute modification dès qu'un
+`deck_card.reprint` est au journal, car le retirer ferait réappliquer son
+rejeu. C'est le cas en production depuis le premier changement d'impression,
+le 2026-12-14 à 17:38 UTC. Il faut donc restaurer la copie
+`vtes-avant-deploiement-20261214T173159Z.db` (tout ce qui a été saisi depuis
+est perdu, voir « Restaurer une copie »), puis redéployer la v2.3.0. Un
+`deck_card.reprint` resté en file sur un appareil est refusé en 422 par la v2.3
+et isolé par la bissection : le refaire après la remontée.

@@ -4,15 +4,18 @@
 > modèle de données, le contrat d'API, les agents et les skills. À lire avant
 > toute intervention.
 
-**État actuel** : v2.3.0 en production depuis le 2026-12-12 (Lot 17, manques et
+**État actuel** : v2.4.0 en production depuis le 2026-12-14 (Lot 18 : changer
+l'impression d'une ligne de deck, proxies ou possédés, « Remplacer des proxies »
+replié, avec la relecture de la refonte d'apparence V16, PR #94, tag sur
+`d7f6ab7`), qui succède à la v2.3.0 du 2026-12-12 (Lot 17, manques et
 assemblage : checklist d'assemblage d'un deck, statut de deck calculé par le
-serveur, « Complet » ou « En préparation », PR #93, tag sur `a362a1a`), qui succède à la v2.2.0 du 2026-12-10 (lot Import VDB : la collection sert les
-cartes d'un deck à l'import, à la mise à jour depuis VDB et par « Prendre au stock »,
-PR #89, tag sur `a71a86e`) et à la v2.1.0 du 2026-12-09 (hors lot : suppression
-groupée dans la Collection, PR #88, tag sur `bae18e4`). Le prochain chantier est la
-relecture de la branche de refonte d'apparence (V16), avant la v2.4
-([`docs/roadmap.md`](docs/roadmap.md)). Le modèle compte 33 tables et vingt révisions Alembic, toutes
-appliquées en production ; le contrat, 77 opérations sur 48 chemins.
+serveur, « Complet » ou « En préparation », PR #93, tag sur `a362a1a`) et à la
+v2.2.0 du 2026-12-10 (lot Import VDB : la collection sert les cartes d'un deck à
+l'import, à la mise à jour depuis VDB et par « Prendre au stock », PR #89, tag
+sur `a71a86e`). Le prochain lot est le Lot 15, refonte de l'accueil, sans
+changement de données (v2.5, [`docs/roadmap.md`](docs/roadmap.md)). Le modèle compte 33 tables et vingt et une
+révisions Alembic, toutes appliquées en production ; le contrat, 78 opérations
+sur 49 chemins.
 
 Où lire le reste : [`docs/README.md`](docs/README.md) indexe toute la
 documentation ; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) dit ce que contient
@@ -25,7 +28,7 @@ Commandes réelles : un seul script par plateforme, `scripts/run.ps1 <install|te
 (équivalent `scripts/run.sh`) ; `preview` refait le build puis lance le back et
 `vite preview` (port 4173, service worker compris), avec le CORS et le cookie réglés
 pour un téléphone sur le réseau local, comme `dev`. Back (depuis `backend/`, via uv) : `uv sync --extra dev`,
-`uv run pytest` (3530 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
+`uv run pytest` (3594 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
 `uv run ruff check .`, `uv run alembic upgrade head`,
 `uv run python scripts/import_catalog.py` (importe ou met à jour le catalogue krcg et
 les exigences de `vteslibmeta.csv` ;
@@ -43,11 +46,11 @@ le back lit ce dossier au lieu de joindre vdb.im, ce que font les e2e),
 (Lot 12 : refus `/sync` comptés par motif, par type et par jour, base ouverte en
 lecture seule, sur le VPS ou sur une copie).
 Front (depuis `frontend/`) : `npm run lint`, `npm run typecheck:tests` (contrôle de
-types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 2529 tests sur 156 fichiers, à lancer depuis PowerShell en
+types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 2818 tests sur 180 fichiers, à lancer depuis PowerShell en
 `C:\…` et non depuis Git Bash en `/c/…`, où chaque fichier échoue),
-`npm run test:e2e` (Playwright, 148 tests sur quatre projets : à 390 × 844, 9 dans
-`chromium` et 75 contre un vrai back sur base éphémère (projet `real-backend`, cf.
-`frontend/tests/e2e-real/`) ; à 1440 × 900, 4 dans `desktop` et 60 dans
+`npm run test:e2e` (Playwright, 162 tests sur quatre projets : à 390 × 844, 9 dans
+`chromium` et 82 contre un vrai back sur base éphémère (projet `real-backend`, cf.
+`frontend/tests/e2e-real/`) ; à 1440 × 900, 4 dans `desktop` et 67 dans
 `desktop-real-backend` ; si un back de développement tourne et que
 `frontend/.env.local` pointe dessus, comme après `run.ps1 preview`, trois tests du
 projet `desktop` (les deux de `navigation.spec.ts` et celui de `side-panel.spec.ts`)
@@ -56,7 +59,7 @@ tombent sur « Reconnexion nécessaire » sans que ce soit un défaut, et passen
 ne répond (même `localhost:8000`, la valeur par défaut, joint ce back) ; il reconstruit `dist/` et `dist-real/` avant de lancer
 Playwright, alors qu'un `npx playwright test` seul tourne sur le dernier build, périmé
 si le code a changé depuis),
-`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-lot-17-cloture.txt`
+`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-lot-18.txt`
 (recensement des `data-testid`, échoue si un identifiant a disparu),
 `npx tsc --noEmit -p tsconfig.app.json` (le `tsconfig.json` racine ne liste aucun
 fichier : un `tsc --noEmit` sans `-p` ne vérifie rien),
@@ -101,7 +104,7 @@ catalogue : le code sur `main` lit `card_set.is_placeholder` (ajoutée par
 `scripts/import_catalog.py`. Remède : vider les trois tables (ou repartir d'une base
 neuve), puis `upgrade head` avant de relancer l'import.
 
-**Routes de l'API** : 77 opérations sur 48 chemins, suivies une à une dans
+**Routes de l'API** : 78 opérations sur 49 chemins, suivies une à une dans
 [`docs/reference/routes.md`](docs/reference/routes.md). Une UI
 métier de consultation et de saisie existe pour la collection et ses rangements
 (`#/collection?rangement=<id>|ref:<uuid>|decks`, depuis le Lot 14), les decks, les parties,
@@ -256,8 +259,8 @@ Ces règles relèvent de l'agent **architecte-contrat** (skill `regles-vtes`).
 ## 6. Modèle de données (relationnel)
 
 Tables, invariants et révisions : [`docs/reference/modele-donnees.md`](docs/reference/modele-donnees.md).
-En bref : SQLAlchemy 2.0 (`backend/app/models/`), 33 tables, vingt révisions
-Alembic de `a59a3613de12` à `af86e280b054`, SQLite avec `PRAGMA foreign_keys = ON`
+En bref : SQLAlchemy 2.0 (`backend/app/models/`), 33 tables, vingt et une
+révisions Alembic de `a59a3613de12` à `c18e5a7d3f20`, SQLite avec `PRAGMA foreign_keys = ON`
 sur chaque connexion. Chaque donnée privée porte un `user_id` ; le catalogue et les
 référentiels (sauf `venue`) sont partagés. Dates en UTC, enums fermés en CHECK
 nommés. Les règles qui portent sur plusieurs lignes (comptabilité du stock par
@@ -277,7 +280,7 @@ par l'agent **architecte-contrat** avant l'implémentation.
 - [`docs/reference/contrat-api.md`](docs/reference/contrat-api.md) : rôle de chaque
   route, authentification, erreurs, conventions de contrat ;
 - [`docs/reference/routes.md`](docs/reference/routes.md) : accès, codes et lot
-  d'origine de chacune des 77 opérations ;
+  d'origine de chacune des 78 opérations ;
 - [`docs/reference/sync.md`](docs/reference/sync.md) : `POST /sync`, tenu à chaque
   release.
 
@@ -393,7 +396,9 @@ convention du §10 ou un piège à connaître avant de coder, comme ceux-ci :
   jouent sur `gurchon-staging.spigushe.com` ; en production, seulement des relevés
   en lecture seule et les saisies réelles de l'utilisateur (`docs/reference/deploiement.md`).
 - Le `downgrade` de `5dc50e3c1701` supprime `deleted_deck_card`, celui de
-  `8cc70f4bbbcc` le journal `sync_operation` : à garder en tête avant tout retour
+  `8cc70f4bbbcc` le journal `sync_operation`, et celui de `c18e5a7d3f20` (R21)
+  refuse de tourner dès qu'un `deck_card.reprint` est au journal, ce qui est le
+  cas en production depuis le 2026-12-14 : à garder en tête avant tout retour
   arrière.
 
 ---
@@ -411,18 +416,21 @@ collection à l'import et à la mise à jour depuis VDB, « Prendre au stock » 
 deck ou une carte, la ligne en proxy d'abord pour tout ajout pris au stock),
 Lot 17, manques et assemblage (v2.3.0 : checklist d'assemblage, statut de deck
 calculé « Complet » ou « En préparation », autorisation de proxy retirée par le
-serveur au passage à « Complet », icône ADV). Le Lot 10 a été retiré le
+serveur au passage à « Complet », icône ADV), Lot 18 (v2.4.0 : changer
+l'impression d'une ligne de deck, proxies librement, possédés vers une
+impression qui a des libres, « Remplacer des proxies » replié, après la
+relecture de la refonte d'apparence V16). Le Lot 10 a été retiré le
 2026-11-17. À venir, dans cet ordre (V12 puis V15 décalent chacun d'une mineure
 l'ordre de V11) :
 
-1. relecture de la branche de refonte d'apparence (V16), qui touche aussi
-   l'affichage des lignes en proxy, puis changer l'extension et la langue d'une
-   ligne en proxy (v2.4, V15) ;
-2. Lot 15, decks par inventaire (issue #49), et suggestions de decklists (v2.5,
-   à raffiner) ;
-3. Lot 14b, prêts (v2.6), dernière version de la v2 sauf autres livraisons sur
+1. Lot 15, refonte de l'accueil (canevas « Gurchon Hall — Refonte de
+   l'accueil »), sans changement de données, et Lot 15b, suggestions de
+   decklists à partir d'un inventaire (issue #49), en v2.5, à raffiner ; le choix de
+   l'inventaire d'un deck, ancien contenu du Lot 15, n'est pas repris (V17,
+   2026-12-14) ;
+2. Lot 14b, prêts (v2.6), dernière version de la v2 sauf autres livraisons sur
    la collection ;
-4. puis : synchronisation Archon (conditionnelle) ; en v3 ou après, les
+3. puis : synchronisation Archon (conditionnelle) ; en v3 ou après, les
    commentaires (V14).
 
 Le Lot 16 (import d'une collection VDB) est reporté sans date : VDB n'exporte une

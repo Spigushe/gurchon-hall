@@ -9,6 +9,47 @@ production ; la release GitHub porte sa propre date de publication, parfois le
 lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
 version est dans les notes de sa release et dans le `decisions.md` du lot.
 
+## v2.4.0, 2026-12-14
+
+Lot 18, changer l'impression d'une ligne de deck, PR #94, tag sur `d7f6ab7`.
+Une révision, R21 (`c18e5a7d3f20`), qui élargit le CHECK de type du journal
+`sync_operation` ; aucune table ni colonne nouvelle, aucune version Dexie. Un
+type `/sync` nouveau, `deck_card.reprint`, et sa route : 78 opérations sur
+49 chemins.
+
+- Changer l'impression d'une ligne de deck. Dans le détail d'une carte, le
+  bouton « Impression » au bout d'une ligne déplie un contrôle sous elle. Les
+  proxies passent vers n'importe quelle extension et n'importe quelle langue,
+  en totalité ou en partie : on peut ne changer que la langue. Les exemplaires
+  possédés passent vers une impression qui a des exemplaires libres ; si « Non
+  rangé » n'en a pas assez, on choisit les rangements d'où prendre le reste,
+  transféré vers « Non rangé ». Une ligne qui existe déjà dans l'impression
+  choisie absorbe le changement, possédés et proxies comptés à part. Les
+  exemplaires libérés retournent dans « Non rangé ». Le changement passe en
+  entier ou il est refusé, la ligne d'origine intacte.
+- « Remplacer des proxies » se replie derrière une pilule
+  « Remplacer des proxies · N ». Dépliée, elle propose d'abord les cartes
+  libres de la collection, s'il y en a, puis « Cartes nouvellement acquises » :
+  un compteur par ligne en proxy et un seul « Confirmer · N » pour toutes les
+  lignes, envoyées dans une seule transaction de la file.
+- « + Un proxy » rejoint les boutons d'ajout depuis le stock, sur la même rangée.
+- La mention Dark Pack se tient en bas de l'écran, sur toutes les pages, y
+  compris une liste partagée et un compte-rendu public, qui partagent désormais
+  la même marque en tête. Elle ne s'imprime pas avec le compte-rendu.
+- Un deck archivé n'a plus ni « Impression » ni « Checklist d'assemblage » (D17,
+  constaté pendant la recette).
+- La branche porte aussi la relecture de la refonte d'apparence (V16) : filtres
+  de la Collection en pilules, suppression groupée en trois temps, détail d'une
+  carte en proxy. La CI tient désormais des planchers de couverture : 98 % des
+  lignes au back ; au front, 97 % des instructions, 98 % des lignes, 97 % des
+  fonctions et 90 % des branches.
+- Une file écrite par la v2.3 se rejoue telle quelle. Une file qui porte un
+  `deck_card.reprint`, envoyée à un serveur v2.3, y est refusée : back et front
+  se déploient ensemble.
+
+Décisions : [lots/18-impression-proxy/decisions.md](lots/18-impression-proxy/decisions.md),
+recette : [lots/18-impression-proxy/recette.md](lots/18-impression-proxy/recette.md).
+
 ## v2.3.0, 2026-12-12
 
 Lot 17, manques et assemblage, PR #93, tag sur `a362a1a`. Aucune révision,

@@ -1,6 +1,6 @@
 # Décisions : Lot 18, changer l'impression d'une ligne de deck (v2.4.0)
 
-> Statut : ouvert le 2026-12-12 à l'étape A1, D1 à D9 décidés par l'utilisateur, C1 à C14 posés par l'architecte le même jour ; Q1 à Q4 tranchées le 2026-12-13 (D10 à D13), D14 à D16 le même jour ; cœur du lot livré sur `lot-v24` (CI verte sur `c7d0dfe` le 2026-12-14), recette sur le staging à jouer ([recette.md](recette.md)) ; à compléter à la clôture
+> Statut : ouvert le 2026-12-12 à l'étape A1, D1 à D9 décidés par l'utilisateur, C1 à C14 posés par l'architecte le même jour ; Q1 à Q4 tranchées le 2026-12-13 (D10 à D13), D14 à D16 le même jour ; cœur du lot livré sur `lot-v24` (CI verte sur `c7d0dfe` le 2026-12-14), recette passée sur le staging le même jour ([recette.md](recette.md)), D17 issue de la recette ; complété à la clôture, v2.4.0 en production le 2026-12-14
 > Lot : 18 (v2.4), point 27 de la feuille de route (V13, avancé en v2.4 par V15, précisé le 2026-12-12)
 > Voir aussi : [plan.md](plan.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md), [../14c-import-vdb/decisions.md](../14c-import-vdb/decisions.md)
 
@@ -126,7 +126,9 @@ Justifiées dans [plan.md](plan.md), « Décisions de conception ».
 - **D14 (2026-12-13).** Le contrôle nomme « Non rangé » là où il disait « le
   rangement du deck » : c'est de là que viennent les exemplaires de la nouvelle
   impression, et c'est là qu'arrivent ceux transférés d'un autre rangement
-  (jusqu'au Lot 15, tous les decks puisent dans « Non rangé »). Les exemplaires
+  (jusqu'au Lot 15, tous les decks puisent dans « Non rangé » ; *depuis le
+  2026-12-14, V17 de la feuille de route, le Lot 15 ne change plus le rangement
+  d'un deck : tous les decks y puisent toujours*). Les exemplaires
   libérés y retournent aussi, sans rien de plus à l'écran (D6).
 - **D15 (2026-12-13).** La section « Remplacer les proxies » du détail d'une carte
   se replie derrière une pilule « Remplacer des proxies · N », placée après les
@@ -144,3 +146,72 @@ Justifiées dans [plan.md](plan.md), « Décisions de conception ».
   « Checklist d'assemblage » : il ne s'assemble plus. Le Lot 17 le laissait
   exprès, sans décision écrite. Comme sur un deck sans proxy (Lot 17, P12),
   l'adresse `#/decks/<clé>/checklist` reste ouverte.
+
+## Limites connues
+
+- Les possédés ne passent que vers une impression qui a des exemplaires libres,
+  et le nombre se borne aux libres de l'impression choisie (D11). Pour répartir
+  une part entre plusieurs impressions, on refait le changement vers une autre.
+- Un changement de possédés qui prend des exemplaires dans un autre rangement
+  s'écrit en deux temps dans la file : les `stock.transfer` vers « Non rangé »,
+  puis le `deck_card.reprint`. Si le changement est refusé (un autre appareil a
+  pris les libres entre-temps), les transferts appliqués restent : les cartes
+  ont changé de rangement, rien de plus (D3).
+- Une file qui porte un `deck_card.reprint`, envoyée à un serveur v2.3, reçoit
+  un 422 que la bissection isole. Back et front se déploient donc ensemble, et
+  un retour arrière laisse ces changements à refaire après la remontée.
+- La descente de R21 est refusée dès qu'un `deck_card.reprint` est au journal,
+  ce qui est le cas en production depuis le premier changement d'impression,
+  le 2026-12-14 à 17:38 UTC. Un retour vers la v2.3.0 passe par la
+  restauration de la copie d'avant déploiement
+  (`docs/reference/deploiement.md`).
+- La checklist d'assemblage ne montre pas l'impression choisie : elle compte
+  les exemplaires par carte, comme au Lot 17.
+- Sur un deck archivé, seuls les boutons disparaissent (D17) : l'adresse de la
+  checklist reste ouverte, et le serveur refuse un changement d'impression
+  (`conflict`).
+- « Cette carte n'a aucune autre impression à proposer. » ne s'affiche que
+  pour une carte sans extension réelle : toute langue de la table est proposée
+  pour chaque extension, même là où la carte n'a jamais été imprimée dans
+  cette langue.
+
+## Vérifié à la clôture (2026-12-14)
+
+CI verte sur `c8c3cf0`, après D17 : pytest 3594 verts et 2 `xfail` (3530 avant
+le lot), couverture du back au-dessus de son plancher de 98 % des lignes ;
+vitest 2818 tests sur 180 fichiers (2529 sur 156), au-dessus des planchers de
+97 % des instructions, 98 % des lignes, 97 % des fonctions et 90 % des
+branches ; Playwright 162 tests (148), soit 9 dans `chromium`, 82 dans
+`real-backend`, 4 dans `desktop` et 67 dans `desktop-real-backend`, dont les
+scénarios du Lot 18 à chaque largeur contre le vrai back ; CRAP sans hausse aux
+deux couches.
+
+Recensement des `data-testid` : aucun identifiant ne disparaît par rapport à la
+clôture du Lot 17. Le Lot 18 et la relecture V16 en ajoutent 30. La référence
+est `docs/qa-baselines/testids-lot-18.txt` (1160 lignes).
+
+## Mise en service
+
+Recette ([recette.md](recette.md)) : T1 à T13 passés le 2026-12-14, sur le
+staging pour ce que les tests ne voient pas (rendu, toucher, téléphone, file
+réelle), par l'e2e pour le reste. T11 a rejoué une saisie faite hors ligne sur
+un téléphone (14 opérations, 14 appliquées). T12 a rejoué une file écrite hors
+ligne par la v2.3.0 après le déploiement de la branche (deux envois, 8 et 13
+opérations, toutes appliquées). T10 a fait naître D17, corrigée le même jour
+(`c8c3cf0`) et revue sur le staging.
+
+Essai de R21 sur la copie de la production du 2026-12-14 à 03:30 UTC : les 33
+tables identiques après la montée, journal compris, `integrity_check` ok ; la
+descente rend une base identique à l'origine. Le même essai sur la copie du
+2026-12-12 avait donné le même résultat.
+
+Mise en production le 2026-12-14 : PR #94 fusionnée (`d7f6ab7`) à 17:27 UTC,
+release `v2.4.0` sur ce commit, puis `ansible-playbook gurchon_hall.yml`, l'API
+d'abord (copie `vtes-avant-deploiement-20261214T173159Z.db`, R21 passée,
+redémarrage à 17:32:34), le front ensuite (`dist/` construit à 17:34:36).
+Relevés en lecture seule : `/health` rend `2.4.0`, `alembic current` rend
+`c18e5a7d3f20`, l'écran Compte dit « Application 2.4.0 · Serveur 2.4.0 ».
+Entre les deux déploiements, une suppression groupée faite depuis la coquille
+v2.3 (63 `stock.delete`) est passée sans refus sur le serveur v2.4. Le premier
+changement d'impression réel, à 17:38:25, a été appliqué. Le retour arrière est
+décrit dans [deploiement.md](../../reference/deploiement.md).

@@ -1,7 +1,7 @@
 # Lot Inventaires : plusieurs inventaires, et les decks qu'on peut monter avec
 
 > Statut : proposition, points P1 à P9 à trancher à l'ouverture du Lot 14
-> Lot : Lots 14 à 17 et suggestions de decklists
+> Lot : Lots 14 à 17 et suggestions de decklists ; *note du 2026-12-14 (V17 de la feuille de route) : le Lot 15 « decks par inventaire » de ce plan n'est pas repris ; le Lot 15 devient la refonte de l'accueil, sans changement de données, et les suggestions de decklists, devenues le Lot 15b, ferment #49*
 > Voir aussi : [roadmap.md](../../roadmap.md), [prendre-au-stock-plan.md](prendre-au-stock-plan.md)
 
 Plan d'implémentation proposé le 2026-11-03 et revu le même jour après une

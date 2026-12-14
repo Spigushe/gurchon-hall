@@ -1,6 +1,6 @@
 # Modèle de données
 
-> Statut : référence, état en v2.4.0 (33 tables, 21 révisions, tête `c18e5a7d3f20`) ; la v2.3.0 en production est à `af86e280b054` (20 révisions, depuis le 2026-12-08)
+> Statut : référence, état en v2.4.0, en production depuis le 2026-12-14 (33 tables, 21 révisions, tête `c18e5a7d3f20`)
 > Lot : modèle livré au Lot 1, puis une révision par lot qui le change
 > Voir aussi : [regles-vtes.md](regles-vtes.md), [contrat-api.md](contrat-api.md), CLAUDE.md §6, `backend/app/models/`, `backend/migrations/versions/`
 
@@ -143,7 +143,7 @@ qu'on ait rejoué chaque garde.
 | R18 | `e6d2a4b8c1f5` | v1.2.2 | `tournament_report.include_my_notes`, `NOT NULL DEFAULT 1` | oui | non | descente refusée dès qu'un compte-rendu a la case décochée | 2026-11-28 (v1.2.2) |
 | R19 | `f7a3c9e1b5d2` | v1.2.2 | `user_account.display_name` (`ADD COLUMN`) | oui | non | descente refusée dès qu'un compte a un nom | 2026-11-28 (v1.2.2) |
 | R20 | `af86e280b054` | Lot 14 | `inventory` (33 tables), un « Non rangé » par compte ; `card_copy` recréée avec le rangement dans sa clé, toutes ses entrées dans « Non rangé » ; `deck` recréée avec `inventory_id` (« Non rangé » pour un deck non supprimé) ; journal recréé, CHECK élargis | oui | non | descente refusée dès qu'un rangement autre que « Non rangé », une entrée ou un deck rangés ailleurs, une opération de rangement au journal ou une note sur « Non rangé » existent | 2026-12-08 (v2.0.0) |
-| R21 | `c18e5a7d3f20` | Lot 18 | journal recréé, CHECK de type élargi à `deck_card.reprint` ; aucune table ni colonne | oui | non | descente refusée dès qu'un `deck_card.reprint` est au journal (le retirer ferait réappliquer son rejeu) | à venir (v2.4.0) |
+| R21 | `c18e5a7d3f20` | Lot 18 | journal recréé, CHECK de type élargi à `deck_card.reprint` ; aucune table ni colonne | oui | non | descente refusée dès qu'un `deck_card.reprint` est au journal (le retirer ferait réappliquer son rejeu) | 2026-12-14 (v2.4.0) |
 
 (1) La montée de R13 appelle `fold_text` : elle se joue sur une connexion ouverte
 par l'application, pas dans le client `sqlite3` nu.

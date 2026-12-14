@@ -1,6 +1,6 @@
 # Lot 18 : changer l'impression d'une ligne de deck (v2.4) : plan d'implémentation
 
-> Statut : ouvert le 2026-12-12 sur la branche `lot-v24`, après la relecture V16 ; D1 à D9 décidés par l'utilisateur le même jour, contrat et migration posés à l'étape A1 (architecte-contrat) le même jour ; Q1 à Q4 à trancher
+> Statut : ouvert le 2026-12-12 sur la branche `lot-v24`, après la relecture V16 ; D1 à D9 décidés par l'utilisateur le même jour, contrat et migration posés à l'étape A1 (architecte-contrat) le même jour ; Q1 à Q4 tranchées le 2026-12-13 (D10 à D13) ; **livré et mis en production le 2026-12-14** (v2.4.0, PR #94, tag sur `d7f6ab7`, recette du staging passée : [recette.md](recette.md), décisions : [decisions.md](decisions.md))
 > Lot : 18 (v2.4), point 27 de la feuille de route (V13, avancé en v2.4 par V15, précisé le 2026-12-12)
 > Voir aussi : [decisions.md](decisions.md), [../../roadmap.md](../../roadmap.md), [../14c-import-vdb/plan.md](../14c-import-vdb/plan.md), [../17-manques-assemblage/decisions.md](../17-manques-assemblage/decisions.md), [../../reference/sync.md](../../reference/sync.md)
 

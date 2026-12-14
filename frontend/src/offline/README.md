@@ -692,8 +692,8 @@ comme avant (`overlay.ts` applique l'opération) : le serveur l'accepte, ou la r
 transaction de la file (`Outbox.enqueueAll`) un `stock.transfer` par rangement de
 `input.transfers`, puis un `deck_card.reprint`, sans `deck.update`. `input` :
 `{ line, target, part: "proxy" | "real", count, transfers? }` (`DeckReprintInput`) ; chaque
-transfert est `{ source, quantity }` et va vers le rangement d'où le deck puise (« Non rangé »
-jusqu'au Lot 15), pour la nouvelle impression. L'action ne choisit jamais les rangements : ce
+transfert est `{ source, quantity }` et va vers « Non rangé », d'où sont prises les cartes de
+tout deck, pour la nouvelle impression. L'action ne choisit jamais les rangements : ce
 sont ceux que l'utilisateur a choisis (D10). Elle lève `DeckReprintError`, sans rien ranger, si
 le deck est inconnu ou archivé, si la ligne ne tient pas la part (`count` de 1 au nombre de
 proxies, ou de possédés), si l'impression est celle de la ligne, ou, pour une part possédée, si
