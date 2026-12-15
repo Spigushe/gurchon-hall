@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { ArrowUpRightIcon, CardsIcon, DatabaseIcon, PlusIcon, TrophyIcon } from "@phosphor-icons/react";
+import { useCallback, useMemo, useState } from "react";
+import { ArrowUpRightIcon, CardsIcon, CheckIcon, DatabaseIcon, PlusIcon, TrophyIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
 import { DarkPackNotice } from "../../components/DarkPackNotice";
 import { LoadingState } from "../../components/Loading";
@@ -8,15 +8,18 @@ import { Kbd } from "../../components/Kbd";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { isInteractiveTarget, useKeyboardShortcuts } from "../../components/useKeyboardShortcuts";
 import { CATEGORY_LABELS, DECK_STATUS_LABELS, formatTime, plural } from "../../labels";
-import { useConnectivity, useFlush, useSyncStatus } from "../../offline/react";
+import { useConnectivity, useFlush, useLiveQuery, useSyncStatus } from "../../offline/react";
 import {
   DECK_ARCHETYPE_LABELS,
+  readLocalAccount,
   useLocalDeckCards,
   useLocalDecks,
   useLocalGames,
   useLocalStockLines,
   useLocalTournaments,
+  useVtesOffline,
   type LocalDeck,
+  type LocalGame,
   type LocalTournament,
 } from "../../offline/vtes";
 import { CatalogPanel } from "../catalog/CatalogPanel";
@@ -25,6 +28,18 @@ import { lastRoundLine, nextRoundOf, roundsOf, tournamentInProgress } from "../g
 import { deckLegalityVersion } from "../decks/deckLegalityVersion";
 import { useDeckLegality, type LegalityOutcome } from "../decks/useDeckLegality";
 import { useLocalDeckCounts } from "../decks/useLocalDeckCounts";
+import {
+  currentStep,
+  draftNames,
+  gameResult,
+  greetingFor,
+  onboardingSteps,
+  recentGames,
+  roundTrack,
+  summaryLine,
+  winRecord,
+  type OnboardingStep,
+} from "./homeModel";
 
 const TODAY = new Date().toLocaleDateString("fr-FR", {
   weekday: "long",
@@ -209,6 +224,11 @@ function CurrentTournament({ tournament }: { tournament: LocalTournament }) {
     game.me.deckKey === null ? null : (decks?.find((deck) => deck.key === game.me.deckKey)?.name ?? null),
   );
   const label = next === null ? null : next.kind === "final" ? "Saisir la finale" : `Saisir la ronde ${next.number}`;
+  const track = roundTrack({
+    played: rounds.preliminaries.flatMap((game) => (game.roundNumber === null ? [] : [game.roundNumber])),
+    roundCount: tournament.roundCount,
+    finalPlayed: rounds.final !== null,
+  });
 
   useKeyboardShortcuts(
     [{ keys: ["enter"], ignoreTarget: isInteractiveTarget, onTrigger: () => setEntering(true), legend: "Nouvelle partie" }],
@@ -217,7 +237,7 @@ function CurrentTournament({ tournament }: { tournament: LocalTournament }) {
 
   return (
     <section className="current-tournament" data-testid="home-tournament">
-      <p className="kicker">Tournoi en cours</p>
+      <p className="kicker current-tournament__kicker">Maintenant · tournoi en cours</p>
       <h3 className="current-tournament__name" data-testid="home-tournament-name">
         <Link to={{ name: "tournament", key: tournament.key }} className="current-tournament__link">
           {tournament.name}
@@ -227,6 +247,16 @@ function CurrentTournament({ tournament }: { tournament: LocalTournament }) {
         <p className="current-tournament__last" data-testid="home-tournament-last">
           {last}
         </p>
+      )}
+      {games !== undefined && (
+        <ol className="round-track" aria-label="Avancement du tournoi" data-testid="home-tournament-track">
+          {track.map((step) => (
+            <li key={step.label} className="round-track__step" data-state={step.state}>
+              {step.state === "done" && <CheckIcon size={14} aria-hidden="true" />}
+              {step.label}
+            </li>
+          ))}
+        </ol>
       )}
       {label !== null ? (
         <button
@@ -258,6 +288,196 @@ function CurrentTournament({ tournament }: { tournament: LocalTournament }) {
   );
 }
 
+
+const ONBOARDING_COPY: Record<
+  OnboardingStep["id"],
+  { title: string; text: string; action: string; route: Parameters<typeof Link>[0]["to"] }
+> = {
+  stock: {
+    title: "Remplir ta collection",
+    text: "Ajoute tes cartes une à une, ou verse un produit entier.",
+    action: "Ajouter une carte",
+    route: { name: "stock", intent: "add" },
+  },
+  deck: {
+    title: "Créer ton premier deck",
+    text: "Importe une liste VDB ou pars de zéro : la légalité est vérifiée pour toi.",
+    action: "Nouveau deck",
+    route: { name: "decks", intent: "new" },
+  },
+  game: {
+    title: "Noter une partie",
+    text: "Deck, table, VP et GW : le bilan se construit à partir de là.",
+    action: "Nouvelle partie",
+    route: { name: "games", intent: "new" },
+  },
+};
+
+/**
+ * Mise en route (refonte de l'accueil) : les trois étapes tant qu'une manque.
+ * Seule la première étape non faite porte un bouton ; les autres restent des
+ * repères, faites ou à venir.
+ */
+function Onboarding({ steps }: { steps: OnboardingStep[] }) {
+  const current = currentStep(steps);
+  const done = steps.filter((step) => step.done).length;
+  return (
+    <section className="onboarding" aria-labelledby="home-onboarding-title" data-testid="home-onboarding">
+      <p className="kicker">Bienvenue</p>
+      <h3 id="home-onboarding-title" className="onboarding__title">
+        Trois étapes pour démarrer
+      </h3>
+      <p className="hint" data-testid="home-onboarding-progress">
+        {plural(done, "étape faite", "étapes faites")} sur {steps.length}
+      </p>
+      <ol className="onboarding__steps">
+        {steps.map((step, index) => {
+          const copy = ONBOARDING_COPY[step.id];
+          const state = step.done ? "done" : step.id === current ? "current" : "todo";
+          return (
+            <li key={step.id} className="onboarding__step" data-state={state} data-testid={`home-onboarding-${step.id}`}>
+              <span className="onboarding__mark" aria-hidden="true">
+                {step.done ? <CheckIcon size={16} /> : index + 1}
+              </span>
+              <span className="onboarding__body">
+                <span className="row__name">
+                  {copy.title}
+                  {step.done && <span className="sr-only"> (faite)</span>}
+                </span>
+                <span className="row__meta">{copy.text}</span>
+                {state === "current" && (
+                  <Link to={copy.route} className="btn btn-primary btn--pill onboarding__cta">
+                    {copy.action}
+                  </Link>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+/**
+ * « À faire » : ce qui attend une action, avec sa raison. Aujourd'hui les
+ * decks en préparation (statut calculé par le serveur, Lot 17) ; l'alerte de
+ * synchronisation garde son propre composant juste au-dessus.
+ */
+function TodoList({ drafts }: { drafts: LocalDeck[] }) {
+  if (drafts.length === 0) return null;
+  return (
+    <section aria-labelledby="home-todo-title" data-testid="home-todo">
+      <h3 id="home-todo-title" className="kicker">
+        À faire
+      </h3>
+      <ul className="list">
+        <li className="row">
+          <Link to={{ name: "decks", filter: "draft" }} className="row__link todo-item" data-testid="home-todo-drafts">
+            <span className="todo-item__icon" aria-hidden="true">
+              <CardsIcon size={18} />
+            </span>
+            <span className="todo-item__body">
+              <span className="row__name">
+                {drafts.length === 1 ? "1 deck en préparation" : `${drafts.length} decks en préparation`}
+              </span>
+              <span className="row__meta">
+                {draftNames(drafts)} {drafts.length === 1 ? "attend" : "attendent"} des cartes avant d'être complet
+                {drafts.length === 1 ? "" : "s"}.
+              </span>
+            </span>
+            <ArrowUpRightIcon size={18} className="row__arrow" />
+          </Link>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+const PLAYED_ON = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
+
+/** Les trois dernières parties : deck, date et résultat, lus dans le miroir local. */
+function RecentGames({ games, decks }: { games: LocalGame[]; decks: LocalDeck[] }) {
+  const recent = recentGames(games);
+  if (recent.length === 0) return null;
+  return (
+    <section aria-labelledby="home-recent-title" data-testid="home-recent-games">
+      <h3 id="home-recent-title" className="kicker">
+        Dernières parties
+      </h3>
+      <ul className="list">
+        {recent.map((game) => {
+          const deck = game.me.deckKey === null ? null : decks.find((candidate) => candidate.key === game.me.deckKey);
+          const context =
+            game.tournamentName === null
+              ? "partie libre"
+              : game.roundType === "final"
+                ? `${game.tournamentName} · finale`
+                : `${game.tournamentName}${game.roundNumber === null ? "" : ` · ronde ${game.roundNumber}`}`;
+          return (
+            <li key={game.key} className="row recent-game" data-testid="home-recent-game">
+              <span>
+                <span className="recent-game__deck">{deck?.name ?? "Deck non renseigné"}</span>
+                <span className="row__meta">
+                  Le {PLAYED_ON.format(new Date(game.playedAt))} · {context}
+                </span>
+              </span>
+              <span className="recent-game__result">{gameResult(game)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** Le prénom affiché dans le bonjour : le nom du compte, s'il est déjà lu. */
+function useAccountName(): string | null {
+  const { db } = useVtesOffline();
+  const query = useCallback(() => readLocalAccount(db), [db]);
+  const account = useLiveQuery(query);
+  return account?.username ?? null;
+}
+
+/**
+ * En-tête de l'accueil : la date, le bonjour avec le nom du compte, puis la
+ * phrase qui dit ce qui attend (prochaine ronde, decks en préparation).
+ */
+function HomeHeader({
+  current,
+  games,
+  tournaments,
+  draftCount,
+}: {
+  current: LocalTournament | null;
+  games: LocalGame[] | undefined;
+  tournaments: LocalTournament[] | undefined;
+  draftCount: number;
+}) {
+  const username = useAccountName();
+  const next = current && games && tournaments ? nextRoundOf(current, roundsOf(games, tournaments, current)) : null;
+  const summary = summaryLine({
+    nextRound: next === null ? null : next.kind === "final" ? "la finale" : `la ronde ${next.number}`,
+    draftCount,
+  });
+  return (
+    <div>
+      <p className="kicker" data-testid="home-date">
+        {TODAY}
+      </p>
+      <h2 className="page-title" data-testid="home-greeting">
+        {greetingFor(new Date())}
+        {username ? ` ${username}` : ""}
+      </h2>
+      {summary && (
+        <p className="page-meta" data-testid="home-summary">
+          {summary}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Point d'entrée : chiffres du jour, alerte de synchronisation, decks joués (non archivés). */
 export function HomePage() {
   // Une entrée de la collection = une ligne carte × langue × extension, tous rangements réunis (Lot 14).
@@ -269,6 +489,11 @@ export function HomePage() {
   const tournaments = useLocalTournaments();
   const current = tournaments ? tournamentInProgress(tournaments) : null;
   const tournamentCard = current ? <CurrentTournament key={current.key} tournament={current} /> : null;
+  const games = useLocalGames();
+  const allDecks = useLocalDecks({ state: "all" });
+  const drafts = decks?.filter((deck) => deck.status === "draft") ?? [];
+  const steps = onboardingSteps({ stock: stock?.length, decks: decks?.length, games: games?.length });
+  const record = winRecord(games ?? []);
 
   return (
     <div className="page page--atelier" data-testid="home-page">
@@ -283,13 +508,11 @@ export function HomePage() {
        */}
       <div className="home-grid">
         <div className="home-main">
-          <div>
-            <p className="kicker">Gurchon Hall</p>
-            <h2 className="page-title">Accueil</h2>
-            <p className="page-meta">{TODAY.charAt(0).toUpperCase() + TODAY.slice(1)}</p>
-          </div>
+          <HomeHeader current={current} games={games} tournaments={tournaments} draftCount={drafts.length} />
 
           {!isDesktop && tournamentCard}
+
+          {steps && <Onboarding steps={steps} />}
 
           {!isDesktop && (
             <Link to={{ name: "games", intent: "new" }} className="home-new-game" data-testid="home-shortcut-game">
@@ -314,12 +537,20 @@ export function HomePage() {
                 <span className="stat__value">{draftCount ?? 0}</span>
                 <span className="stat__label">en préparation</span>
               </Link>
+              {record.total > 0 && (
+                <Link to={{ name: "games" }} className="stat" data-testid="home-games">
+                  <span className="stat__value">{record.wins} GW</span>
+                  <span className="stat__label">sur {plural(record.total, "partie")}</span>
+                </Link>
+              )}
             </div>
           )}
 
           {isDesktop && tournamentCard && <div className="home-tournament-slot">{tournamentCard}</div>}
 
           <SyncAlert />
+
+          <TodoList drafts={drafts} />
 
           {decks !== undefined && decks.length > 0 && (
             <div>
@@ -389,6 +620,8 @@ export function HomePage() {
               Verser un produit
             </Link>
           </div>
+
+          {games !== undefined && allDecks !== undefined && <RecentGames games={games} decks={allDecks} />}
 
           <hr className="rule--faded" />
           <CatalogPanel compact />

@@ -263,3 +263,42 @@ describe("Accueil : mention du Dark Pack", () => {
     expect(notice.parentElement).toBe(screen.getByTestId("home-page"));
   });
 });
+
+describe("Accueil guidé : mise en route, « À faire », bonjour", () => {
+  it("compte vide : les trois étapes, la collection en premier, avec son seul bouton", async () => {
+    setViewportWidth(390);
+    await renderApp({ online: false });
+
+    const onboarding = await screen.findByTestId("home-onboarding");
+    expect(within(onboarding).getByTestId("home-onboarding-progress")).toHaveTextContent("0 étape faite sur 3");
+    const stock = within(onboarding).getByTestId("home-onboarding-stock");
+    expect(stock).toHaveAttribute("data-state", "current");
+    expect(within(stock).getByRole("link", { name: "Ajouter une carte" })).toHaveAttribute(
+      "href",
+      "#/collection?action=ajouter",
+    );
+    expect(within(onboarding).getByTestId("home-onboarding-deck")).toHaveAttribute("data-state", "todo");
+    expect(within(onboarding).getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByTestId("home-greeting")).toHaveTextContent(/^Bon(jour|soir)/);
+    expect(screen.queryByTestId("home-todo")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-summary")).not.toBeInTheDocument();
+  });
+
+  it("un deck en préparation : l'étape deck est faite, « À faire » le nomme et mène à l'onglet", async () => {
+    setViewportWidth(390);
+    const app = await renderApp({ online: false, catalog: true });
+    await app.runtime.actions.createDeck({ name: "Molly" });
+    await act(async () => {
+      await app.runtime.engine.whenIdle();
+      await app.runtime.refresh();
+    });
+
+    const drafts = await screen.findByTestId("home-todo-drafts");
+    expect(drafts).toHaveTextContent("1 deck en préparation");
+    expect(drafts).toHaveTextContent("Molly attend des cartes avant d'être complet.");
+    expect(drafts).toHaveAttribute("href", "#/decks?filtre=brouillons");
+    expect(screen.getByTestId("home-summary")).toHaveTextContent("Un deck attend encore des cartes.");
+    await waitFor(() => expect(screen.getByTestId("home-onboarding-deck")).toHaveAttribute("data-state", "done"));
+    expect(screen.getByTestId("home-onboarding-stock")).toHaveAttribute("data-state", "current");
+  });
+});
