@@ -1,7 +1,7 @@
 # Brief : synchronisation d'un tournoi depuis Archon
 
 > Statut : proposition, non commencé, faisabilité à évaluer à l'ouverture
-> Lot : Synchronisation Archon (v2.x, conditionnelle)
+> Lot : Synchronisation Archon (v3, conditionnelle ; en v2.x jusqu'au 2026-12-15, passée en v3 avec le futur support des comptes, V20 de la feuille de route)
 > Voir aussi : [roadmap.md](../../roadmap.md)
 
 Souhait de l'utilisateur du 2026-11-02, exprimé pendant l'étape F du Lot 7 :
