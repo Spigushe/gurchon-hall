@@ -532,18 +532,18 @@ changeant ; les lots suivants donnent des v2.x.
     prises, et la Collection les montre dans une zone à part, « Dans un deck »,
     qui n'est pas un rangement (aucun `inventory_id`) et porte le nom du deck à
     la place du rangement, comme depuis le Lot 14. Le lot ne ferme plus #49,
-    qui revient au point 21. Le texte qui suit, « decks par inventaire », est
-    celui d'avant V17 ; il venait d'une mauvaise lecture de #49 et n'est pas
-    repris.
-
-    Choisir l'inventaire d'un deck et le changer (A5,
-    `carry_copies`) ; picker, `+` des tableaux et disponibilités lus dans
-    l'inventaire du deck. Le Lot 14 a posé `deck.inventory_id` ; le changement
-    passera par `deck.update`, sans type `/sync` nouveau. L'import VDB et
-    « Prendre au stock », qui en faisaient partie, forment la v2.2 ; ils liront
+    qui revient au point 21. Le choix de l'inventaire d'un deck, son ancien
+    contenu, passe au Lot 15b (V18, 2026-12-15). Plan et décisions :
+    `docs/lots/15-accueil/`.
+21. **Lot 15b : Suggestions de decklists et inventaire d'un deck (v2.5,
+    V15)**, *contenu à raffiner (V11), nommé Lot 15b le 2026-12-14 (V17),
+    augmenté du choix de l'inventaire d'un deck le 2026-12-15 (V18).* Choisir
+    l'inventaire d'un deck et le changer (A5, `carry_copies`) ; picker, `+`
+    des tableaux et disponibilités lus dans l'inventaire du deck. Le Lot 14 a
+    posé `deck.inventory_id` ; le changement passera par `deck.update`, sans
+    type `/sync` nouveau. L'import VDB et « Prendre au stock » (v2.2) liront
     alors les libres dans l'inventaire du deck et non plus dans « Non rangé ».
-21. **Lot 15b : Suggestions de decklists (v2.5, V15)**, *contenu à raffiner
-    (V11), nommé Lot 15b le 2026-12-14 (V17).* Ferme l'issue #49,
+    Ferme aussi l'issue #49,
     « utiliser un inventaire spécifique pour builder un deck » : chercher les
     decks qu'on peut monter avec les cartes d'un inventaire. Import rejouable de la TWDA de krcg
     (`static.krcg.org/data/v5/twda.json`, 4708 decks au 2026-11-03), suggestions
@@ -552,8 +552,8 @@ changeant ; les lots suivants donnent des v2.x.
     une suggestion (P6, P8, P9, A11 du plan Inventaires). C'est la finalité donnée
     au lot Inventaires par l'utilisateur le 2026-11-03.
 22. **Lot 14b : Prêts (v2.6, V15)**, *ajouté le 2026-11-29 (P2 du Lot 14), placé en
-    v2.4 le 2026-12-09 (V11), puis en v2.5 (V12), puis en v2.6 (V15).* La v2.6 pourrait clore la v2, sauf si d'autres
-    livraisons liées à l'amélioration de la collection s'ajoutent. Suivre ce qu'on
+    v2.4 le 2026-12-09 (V11), puis en v2.5 (V12), puis en v2.6 (V15).* Il ne
+    clôt plus la v2 : la v2 dure jusqu'à la v3.0.0 (V20). Suivre ce qu'on
     prête et ce qu'on nous prête : à qui ou de
     qui, date du prêt, détail, date de retour effective, commentaires, en
     version simple (un texte) ou détaillée (des cartes). Proposé sur le patron
@@ -561,7 +561,7 @@ changeant ; les lots suivants donnent des v2.x.
     dans la Collection, dont les exemplaires ne sont plus libres. Remplace la
     piste « Prêt de cartes à un ami » de la réserve d'idées. Plan à écrire à
     l'ouverture.
-23. **Commentaires**, *v3 ou après (V14, 2026-12-10), numéro et place attribués à l'ouverture.*
+23. **Commentaires**, *v3 ou après (V14, 2026-12-10), hors de la v2 comme le centre d'aide et la synchronisation Archon (V20), numéro et place attribués à l'ouverture.*
     Reportés du lot Compte-rendu le 2026-11-21 (V7). Discuter d'un compte-rendu
     partagé, puis d'une liste partagée du Lot 13 (dernier point de l'issue #68).
     Une version du compte-rendu verrouille aussi les commentaires qui la
@@ -581,14 +581,14 @@ changeant ; les lots suivants donnent des v2.x.
     et des boutons d'exemplaires du stock qui remplacent un proxy au lieu
     d'ajouter une carte quand la carte en joue.
 25. **Lot 16 : Import d'une collection VDB**, *reporté le 2026-12-09 (V11), sans
-    version.* VDB n'exporte une collection que par nom de carte, sans extension
+    date ; en v2.x s'il est rouvert (V20).* VDB n'exporte une collection que par nom de carte, sans extension
     ni langue, alors que l'outil compte le stock par impression et par langue :
     chaque entrée importée resterait à compléter à la main. Le reste tient
     toujours : un vrai export versé dans les fixtures avant toute ligne de code,
     appariement côté client comme au Lot 9 ou jumeau Python sur la même table de
     cas, export de la collection en complément. Ne dépend que du Lot 14 ; rouvert
     sur décision de l'utilisateur.
-26. **Synchronisation Archon**, *conditionnelle, numéro attribué à l'ouverture.*
+26. **Synchronisation Archon**, *conditionnelle, en v3 avec le futur support des comptes (V20), numéro attribué à l'ouverture.*
     Renvoyée le 2026-11-12 après la mise en production de la v1 ; souhait du
     2026-11-02, d'abord rangé au Lot 9. **Synchroniser un tournoi depuis Archon**
     (archon.vekn.net) : le numéro VEKN du compte se saisit dans l'Accueil ou
@@ -635,6 +635,14 @@ changeant ; les lots suivants donnent des v2.x.
     Les exemplaires possédés libérés par un changement retournent dans « Non
     rangé », comme toute carte retirée d'un deck : pas de bloc à part dans le
     détail d'une carte, le changement d'impression reste un seul contrôle.
+28. **Centre d'aide et nom de domaine dédié (v3.0.0)**, *ajouté le 2026-12-15
+    (V19), numéro attribué à l'ouverture.* Mis en production avec la v3.0.0 :
+    un centre d'aide, des pas à pas détaillés par module, et un domaine propre
+    à l'outil, `gurchon-hall.org`, avec des sous-domaines
+    `account.gurchon-hall.org` (sur le modèle de l'identity de barrins-project),
+    `wiki.gurchon-hall.org` et peut-être `share.gurchon-hall.org`. Première
+    réflexion, écrite pour le Lot 15 avant le report :
+    `docs/lots/a-venir/aide-plan.md`.
 
 Hors feuille de route, une réserve d'idées non décidées (filtres de VDB restants,
 inventaire partagé, historique des versions, statistiques de deck,
@@ -833,6 +841,39 @@ deck : la relire avant de travailler de nouveau sur les proxies (v2.4) évite de
 refaire deux fois le même écran. Le numéro de version de ce qu'elle livrera se
 fixe à la relecture. *Faite sur la branche `lot-v24` et livrée avec le Lot 18
 dans la v2.4.0, le 2026-12-14.*
+
+### Décision du 2026-12-15
+
+**V18. Le choix de l'inventaire d'un deck revient, dans le Lot 15b**, sur
+décision de l'utilisateur, à l'ouverture du Lot 15. Il revient sur le point 1
+de V17, qui ne reprenait pas ce choix : choisir l'inventaire d'un deck et le
+changer (A5, `carry_copies`), avec le picker, le `+` des tableaux et les
+disponibilités lus dans cet inventaire. Il rejoint le Lot 15b, qui demande déjà
+beaucoup de développement côté serveur, et non le Lot 15, qui reste une
+refonte de l'accueil sans changement de données. Jusqu'au Lot 15b, tout deck
+puise dans « Non rangé », comme depuis le Lot 14.
+
+**V19. Une aide dans l'outil, reportée à la v3.0.0 avec un domaine dédié**, le
+même jour, sur décision de l'utilisateur. Pendant la préparation de la mise en
+route du Lot 15, une aide par pas à pas a été étudiée pour ce lot
+(`docs/lots/a-venir/aide-plan.md`). Elle n'y entre pas : elle sortira avec la
+v3.0.0, sous forme d'un centre d'aide avec des pas à pas détaillés, en même
+temps que le passage à un nom de domaine propre, `gurchon-hall.org`. Les
+sous-domaines envisagés : `account.gurchon-hall.org`, sur le modèle de
+l'identity de barrins-project ; `wiki.gurchon-hall.org` pour l'aide ; peut-être
+`share.gurchon-hall.org`. L'outil est servi aujourd'hui sous `spigushe.com`
+(`docs/reference/deploiement.md`). Le contenu de la v3 se cadre à son
+ouverture (point 28).
+
+**V20. Tout projet en cours se fait en v2.x, sauf les commentaires et la
+synchronisation Archon**, le même jour, sur décision de l'utilisateur. La
+v3.0.0 porte le centre d'aide et le domaine dédié (V19) ; les commentaires
+restent en v3 ou après (V14). La synchronisation Archon passe en v3 elle
+aussi : elle lie un compte de l'outil à un numéro VEKN et passe par un client
+OAuth2, ce qui la rattache au futur support des comptes
+(`account.gurchon-hall.org`). Tout le reste se livre en v2.x : le Lot 15 et le
+Lot 15b (v2.5), le Lot 14b (v2.6), qui ne clôt donc plus la v2, et le Lot 16
+s'il est rouvert. La v2 dure jusqu'à la v3.0.0.
 
 ### Décision du 2026-12-14
 
@@ -1076,7 +1117,9 @@ canevas « Gurchon Hall — Refonte de l'accueil »
 (https://claude.ai/artifact/Gqussd36cECbwcaiE6aHpD), sans changement de
 données ; un deck reste dans « Non rangé », montré dans la zone « Dans un
 deck » de la Collection. Le contenu qui suit venait d'une mauvaise lecture de
-#49, que ferment les suggestions de decklists (Lot 15b), et n'est pas repris.
+#49, que ferment les suggestions de decklists (Lot 15b). *Le 2026-12-15
+(V18)*, le choix de l'inventaire d'un deck et ce qui en dépend (les deux
+premiers points ci-dessous) passent au Lot 15b.
 
 Ce qui ferme #49. Repris de A3, A5 et D2 :
 
@@ -1148,7 +1191,10 @@ pour cet inventaire ».
 *Amendé le 2026-12-09 (V11)* : v2.3, avec le Lot 15 (#49), contenu à raffiner.
 *Décalé en v2.4 le même jour (V12), puis en v2.5 le 2026-12-10 (V15).* *Le
 2026-12-14 (V17)* : nommé Lot 15b, c'est lui qui ferme #49, le Lot 15 devenant
-la refonte de l'accueil.
+la refonte de l'accueil. *Le 2026-12-15 (V18)* : il reprend aussi le choix de
+l'inventaire d'un deck et son changement (A5, `carry_copies`), avec le picker,
+le `+` des tableaux et les disponibilités lus dans cet inventaire (voir « Lot
+15 : refonte de l'accueil » ci-dessus).
 
 #### Lot Archon (conditionnel)
 
@@ -1170,14 +1216,15 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 | Import VDB | v2.2 : prise au stock à l'import, changements à la mise à jour, « Prendre au stock » ; proxy d'abord pour tout ajout pris au stock (V11, V12, P11 du lot) | Lot 14 | |
 | 17 | v2.3 : checklist d'assemblage, statut de deck calculé (« Complet », « En préparation »), autorisation de proxy retirée au passage à « Complet » (V12, P11 et P12 du lot) ; liste des manques abandonnée en cours de lot | Lot Import VDB | |
 | 15 | v2.5 : refonte de l'accueil, sans changement de données ; un deck reste dans « Non rangé » (V11, V12, V15, V17) | Lot 14 | |
-| 15b | v2.5 : suggestions de decklists (TWDA) (V11, V12, V15, V17) | Lot 17 | #49 |
-| 14b | v2.6 : prêts, ajouté le 2026-11-29 ; fin de v2 possible (V11, V12, V15) | Lot 14 | |
-| … | v3+ : commentaires sur un compte-rendu, puis sur une liste partagée (V14) | lot Compte-rendu | suite de #68, fermée |
+| 15b | v2.5 : suggestions de decklists (TWDA), choix et changement de l'inventaire d'un deck (V11, V12, V15, V17, V18) | Lot 17 | #49 |
+| 14b | v2.6 : prêts, ajouté le 2026-11-29 (V11, V12, V15, V20) | Lot 14 | |
+| … | v3+ : commentaires sur un compte-rendu, puis sur une liste partagée (V14, V20) | lot Compte-rendu | suite de #68, fermée |
+| … | v3.0.0 : centre d'aide, pas à pas détaillés, domaine `gurchon-hall.org` et sous-domaines (V19) | rien | |
 | Import VDB | v2.2 : servir une ligne en proxy depuis la collection, sans la supprimer (V13, P10 du lot) | Lot 14 | |
 | … | entre v2.3 et v2.4 : relecture de la branche de refonte d'apparence (V16), livrée avec le Lot 18 | Lot 17 | |
 | 18 | v2.4 : changer l'impression d'une ligne de deck, proxies et possédés, d'un bloc (`deck_card.reprint`, R21) ; « Remplacer des proxies » replié (V13, V15, D15 du lot) | relecture de la refonte d'apparence (V16) | |
-| 16 | import d'une collection VDB, reporté (V11) | Lot 14, un export avec extension et langue | |
-| … | Archon | rôle DEV (V6) | conditionnel |
+| 16 | import d'une collection VDB, reporté (V11) ; v2.x s'il est rouvert (V20) | Lot 14, un export avec extension et langue | |
+| … | Archon, en v3 (V20) | rôle DEV (V6), support des comptes de la v3 (V19) | conditionnel |
 
 ### Points ouverts, puis tranchés
 
