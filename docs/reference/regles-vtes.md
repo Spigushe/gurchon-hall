@@ -354,7 +354,7 @@ rangement par rangement, et l'import prend ceux qu'on y choisit. Rien n'est
 choisi par défaut : chaque impression a un compteur à zéro, et un raccourci
 prend tout ce qui est libre dans « Non rangé ». Un exemplaire choisi dans un
 autre rangement est d'abord transféré vers « Non rangé », où tout deck puise
-(le choix de l'inventaire d'un deck est retiré, V17). Les proxies restants gardent la langue choisie et la dernière
+(le choix de l'inventaire d'un deck viendra au Lot 15b, V18). Les proxies restants gardent la langue choisie et la dernière
 extension : une carte servie sous deux impressions donne deux lignes, plus celle
 des proxies s'il en reste. Si tout est servi par la collection, l'import retire
 l'autorisation de proxy. La mise à jour depuis VDB sert de la même façon ce qui

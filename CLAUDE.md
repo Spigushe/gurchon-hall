@@ -426,12 +426,12 @@ l'ordre de V11) :
 1. Lot 15, refonte de l'accueil (canevas « Gurchon Hall — Refonte de
    l'accueil »), sans changement de données, et Lot 15b, suggestions de
    decklists à partir d'un inventaire (issue #49), en v2.5, à raffiner ; le choix de
-   l'inventaire d'un deck, ancien contenu du Lot 15, n'est pas repris (V17,
-   2026-12-14) ;
-2. Lot 14b, prêts (v2.6), dernière version de la v2 sauf autres livraisons sur
-   la collection ;
-3. puis : synchronisation Archon (conditionnelle) ; en v3 ou après, les
-   commentaires (V14).
+   l'inventaire d'un deck, ancien contenu du Lot 15, passe au Lot 15b (V17
+   puis V18, 2026-12-15) ;
+2. Lot 14b, prêts (v2.6). Tout projet en cours se fait en v2.x (V20), sauf
+   deux qui vont en v3 : les commentaires (V14) et la synchronisation Archon
+   (conditionnelle), liée au futur support des comptes. La v3.0.0 porte un
+   centre d'aide et un domaine dédié, `gurchon-hall.org` (V19).
 
 Le Lot 16 (import d'une collection VDB) est reporté sans date : VDB n'exporte une
 collection que par nom de carte, sans extension ni langue (V11, 2026-12-09).
