@@ -145,7 +145,7 @@ foi. Le GW est refusé sous 2 VP ou sans VP (`game_win_issues`).
   jamais plus strict.
 - Classement final saisi (`ranking_issues`) : au plus le nombre de joueurs ;
   de 1 à 5 si j'ai joué la finale ; 1 si j'y ai le GW.
-- Deck à carte prêtée (Lot 14b, D12, à partir de l'étape B1) : refusé en
+- Deck à carte prêtée (Lot 14b, D12, depuis l'étape B1) : refusé en
   championnat national, en Grand Prix et en championnat continental tant qu'un
   de ses prêts court pendant le tournoi (section « Prêts de cartes »).
 - Ces contrôles se rejouent à toute écriture qui peut les rompre.
@@ -390,7 +390,7 @@ La checklist d'assemblage ne montre pas l'impression.
 ### Prêts de cartes (Lot 14b, D2 à D14)
 
 Conventions posées à l'étape A1 (C5 à C10 de `docs/lots/14b-prets/plan.md`),
-appliquées par le service à partir de l'étape B1.
+appliquées par le service depuis l'étape B1 (`app.services.loans`).
 
 **Prélèvement.** Une carte prêtée depuis un rangement y est prélevée comme par
 un deck : le libre d'une entrée est son possédé moins ce que prennent les decks

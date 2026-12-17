@@ -17,7 +17,7 @@ réutilise `find_by_name` et `ME_NAME_TAKEN`.
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Participation, Player, UserAccount
+from app.models import Loan, Participation, Player, UserAccount
 from app.schemas.play import PlayerCreate, PlayerRead, PlayerUpdate
 from app.services.errors import ConflictError, NotFoundError
 from app.services.persistence import commit_or_conflict, integrity_as_conflict
@@ -45,9 +45,24 @@ def _game_count():
     )
 
 
-def _read(player: Player, game_count: int) -> PlayerRead:
+def _loan_count():
+    """Sous-requête corrélée : prêts qui désignent le joueur, en cours ou rendus
+    (Lot 14b, C13)."""
+    return (
+        select(func.count(Loan.id))
+        .where(Loan.player_id == Player.id, Loan.user_id == Player.user_id)
+        .correlate(Player)
+        .scalar_subquery()
+    )
+
+
+def _read(player: Player, game_count: int, loan_count: int = 0) -> PlayerRead:
     return PlayerRead(
-        id=player.id, name=player.name, is_me=player.is_me, game_count=game_count
+        id=player.id,
+        name=player.name,
+        is_me=player.is_me,
+        game_count=game_count,
+        loan_count=loan_count,
     )
 
 
@@ -127,20 +142,33 @@ def _count_for(db: Session, player: Player) -> int:
     )
 
 
+def _loans_for(db: Session, player: Player) -> int:
+    return (
+        db.scalar(
+            select(func.count(Loan.id)).where(
+                Loan.player_id == player.id, Loan.user_id == player.user_id
+            )
+        )
+        or 0
+    )
+
+
 def list_players(
     db: Session, user_id: int, *, q: str | None = None
 ) -> list[PlayerRead]:
     """Joueurs du compte, « Moi » en tête, puis par nom replié."""
-    stmt = select(Player, _game_count()).where(Player.user_id == user_id)
+    stmt = select(Player, _game_count(), _loan_count()).where(
+        Player.user_id == user_id
+    )
     if q:
         stmt = stmt.where(contains_folded(Player.name, q))
     stmt = stmt.order_by(Player.is_me.desc(), func.fold_text(Player.name), Player.id)
-    return [_read(player, count) for player, count in db.execute(stmt).all()]
+    return [_read(player, *counts) for player, *counts in db.execute(stmt).all()]
 
 
 def get_player(db: Session, user_id: int, player_id: int) -> PlayerRead:
     player = _load(db, user_id, player_id)
-    return _read(player, _count_for(db, player))
+    return _read(player, _count_for(db, player), _loans_for(db, player))
 
 
 def create_player(db: Session, user_id: int, payload: PlayerCreate) -> PlayerRead:
@@ -165,7 +193,7 @@ def update_player(
         _check_name_free(db, user_id, name, exclude_id=player.id)
         player.name = name
         commit_or_conflict(db, f"Un joueur nommé {name!r} existe déjà.")
-    return _read(player, _count_for(db, player))
+    return _read(player, _count_for(db, player), _loans_for(db, player))
 
 
 def delete_player(db: Session, user_id: int, player_id: int) -> None:
@@ -179,6 +207,13 @@ def delete_player(db: Session, user_id: int, player_id: int) -> None:
         tables = "1 table" if count == 1 else f"{count} tables"
         raise ConflictError(
             f"{player.name} figure à {tables} : retirez-le d'abord de ces parties "
+            "pour le supprimer."
+        )
+    loans = _loans_for(db, player)
+    if loans:
+        noun = "1 prêt" if loans == 1 else f"{loans} prêts"
+        raise ConflictError(
+            f"{player.name} a {noun} (en cours ou rendus) : supprimez-les d'abord "
             "pour le supprimer."
         )
     db.delete(player)

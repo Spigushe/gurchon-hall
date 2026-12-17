@@ -1277,8 +1277,8 @@ comme le plan), `backend/tests/test_migrations.py` (R21).
 Le Lot 14b (`docs/lots/14b-prets/plan.md`, C11) ajoute quatre types, du
 vingt-sixième au vingt-neuvième, entrés dans le CHECK du journal par R22
 (`d4b7e2a9c615`), avec le genre `loan` et la colonne `loan_id`. Contrat posé à
-l'étape A1 ; le service vient à l'étape B1 (jusque-là, une opération de prêt
-fait échouer la requête en 500) et la file du client à l'étape C1. Aucune forme
+l'étape A1 ; le service est livré à l'étape B1 (`backend/app/services/loans.py`)
+et la file du client vient à l'étape C1. Aucune forme
 existante ne change : une file écrite par la v2.4 se rejoue telle quelle,
 empreintes comprises. Une file v2.5 qui porte un de ces types, envoyée à un
 serveur v2.4, reçoit un 422 du lot, que la bissection du client isole.
@@ -1340,5 +1340,6 @@ championnat national, en Grand Prix ou en championnat continental (D12).
 rangé ».
 
 Tests : `backend/tests/test_lot14b_loans.py` (contrat et table de cas, numérotée
-comme le plan, en échec attendu jusqu'à l'étape B1),
+comme le plan, verte depuis l'étape B1, avec les routes en ligne, D14, la
+suppression d'un rangement, D12 au rejeu et l'export),
 `backend/tests/test_migrations.py` (R22).

@@ -110,8 +110,8 @@ rend 200 avec ce qu'il a versé dans « Non rangé », pas 204.
 | DELETE | `/prets/{loan_id}` | `deleteLoan` | session | 204, 401, 403, 404, 422 | Lot 14b |
 | POST | `/prets/{loan_id}/retours` | `returnLoan` | session | 200, 401, 403, 404, 409, 422 | Lot 14b |
 
-Contrat posé à l'étape A1 du Lot 14b (2026-12-17) ; les services lèvent
-`NotImplementedError` (500) jusqu'à l'étape B1. `DELETE` ne déclare pas de 409 :
+Contrat posé à l'étape A1 du Lot 14b (2026-12-17), service livré à l'étape B1
+(`backend/app/services/loans.py`). `DELETE` ne déclare pas de 409 :
 un prêt se supprime toujours (D11). `/prets` est dans `API_ROUTE_PREFIXES`.
 
 ## Decks

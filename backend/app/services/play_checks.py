@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Deck, Game, Participation, Player, Tournament
 from app.models.enums import DeckPolicy, EventTier, FinalDeckRule, RoundType
-from app.services import vtes_rules
+from app.services import loans, vtes_rules
 from app.services.vtes_rules import RoundResult
 
 
@@ -182,6 +182,17 @@ def deck_problems(
         final.deck_id,
         labels,
     )
+
+
+def lent_problems(
+    db: Session, user_id: int, state: TournamentState, rounds: list[Round]
+) -> list[str]:
+    """D12 (Lot 14b, C9 et C10) : ma ligne ne joue pas, à un niveau de
+    championnat, un deck dont une carte prêtée court pendant le tournoi. Ne
+    regarde que le deck de ma ligne : un deck prêté à un adversaire n'est ni
+    contrôlé ni annoté (D16)."""
+    deck_ids = {r.deck_id for r in rounds if r.deck_id is not None}
+    return loans.lent_deck_problems(db, user_id, deck_ids, state)
 
 
 def admissible_decks(state: TournamentState, rounds: list[Round]) -> list[int] | None:

@@ -25,7 +25,7 @@ from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from app.db.folding import fold_text
-from app.models import CardCopy, Deck, Inventory
+from app.models import CardCopy, Deck, Inventory, LoanLine, LoanReturn
 from app.models.enums import InventoryKind
 from app.models.inventory import (
     DEFAULT_ICON_BY_KIND,
@@ -327,6 +327,46 @@ def _overflow(card_id: int, language_code: str, total: int) -> ConflictError:
     )
 
 
+def _move_loan_lines(db: Session, user_id: int, source_id: int, target_id: int) -> None:
+    """Les lignes de prêt tirées du rangement passent sur « Non rangé » (Lot
+    14b) : deux lignes d'un même prêt pour la même impression se fondent en
+    une, la quantité s'additionnant et les retours aussi, jour par jour."""
+    lines = db.scalars(
+        select(LoanLine).where(
+            LoanLine.user_id == user_id, LoanLine.inventory_id == source_id
+        )
+    ).all()
+    for line in lines:
+        twin = db.scalar(
+            select(LoanLine).where(
+                LoanLine.loan_id == line.loan_id,
+                LoanLine.user_id == user_id,
+                LoanLine.card_id == line.card_id,
+                LoanLine.language_code == line.language_code,
+                LoanLine.card_set_id == line.card_set_id,
+                LoanLine.inventory_id == target_id,
+            )
+        )
+        if twin is None:
+            line.inventory_id = target_id
+            continue
+        twin.quantity += line.quantity
+        for returned in line.returns:
+            same_day = next(
+                (r for r in twin.returns if r.returned_on == returned.returned_on),
+                None,
+            )
+            if same_day is None:
+                twin.returns.append(
+                    LoanReturn(
+                        returned_on=returned.returned_on, quantity=returned.quantity
+                    )
+                )
+            else:
+                same_day.quantity += returned.quantity
+        db.delete(line)
+
+
 def pour_into_unsorted(db: Session, user_id: int, source_id: int) -> tuple[int, int]:
     """Verse toutes les entrées du rangement `source_id` dans « Non rangé » et
     rend (entrées, exemplaires) versés. Ne valide pas.
@@ -373,6 +413,7 @@ def pour_into_unsorted(db: Session, user_id: int, source_id: int) -> tuple[int, 
         .where(Deck.user_id == user_id, Deck.inventory_id == source_id)
         .values(inventory_id=target_id)
     )
+    _move_loan_lines(db, user_id, source_id, target_id)
     db.flush()
     return len(sources), moved_copies
 

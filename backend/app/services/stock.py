@@ -66,7 +66,7 @@ from app.schemas.collection import (
     CardCopyCreate,
     CardCopyUpdate,
 )
-from app.services import catalog, inventories
+from app.services import catalog, inventories, loans
 from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
 from app.services.persistence import commit_or_conflict
 from app.services.text_search import contains_folded, folded_order
@@ -109,9 +109,16 @@ def allocated_real(
     card_set_id: int,
     *,
     excluding_deck_id: int | None = None,
+    excluding_loan_id: int | None = None,
 ) -> int:
-    """Exemplaires réels (hors proxies) déjà pris par les decks vivants du compte
-    qui puisent dans ce rangement."""
+    """Exemplaires de ce rangement qui ne sont plus libres : ceux que prennent
+    les decks vivants du compte qui y puisent (réels, hors proxies), plus les
+    exemplaires non rendus des lignes prêtées depuis ce rangement (Lot 14b, C5).
+
+    Une ligne prêtée depuis un deck n'y ajoute rien : ses exemplaires sont déjà
+    comptés dans le deck (D12). `excluding_loan_id` écarte un prêt qu'on
+    s'apprête à réécrire.
+    """
     stmt = _deck_card_sum_stmt(
         DeckCard.quantity - DeckCard.proxy_quantity,
         user_id,
@@ -121,7 +128,15 @@ def allocated_real(
         card_set_id,
         excluding_deck_id,
     )
-    return int(db.scalar(stmt))
+    return int(db.scalar(stmt)) + loans.lent_from_inventory(
+        db,
+        user_id,
+        inventory_id,
+        card_id,
+        language_code,
+        card_set_id,
+        excluding_loan_id=excluding_loan_id,
+    )
 
 
 def proxies_allocated(
@@ -275,8 +290,8 @@ def update_copy(
         )
         if changes["quantity_owned"] < used:
             raise ConflictError(
-                f"{used} exemplaire(s) sont alloués à des decks : impossible de "
-                f"descendre à {changes['quantity_owned']} possédé(s)."
+                f"{used} exemplaire(s) sont alloués à des decks ou prêtés : "
+                f"impossible de descendre à {changes['quantity_owned']} possédé(s)."
             )
     for field, value in changes.items():
         setattr(copy, field, value)
@@ -472,7 +487,8 @@ def transfer(
         raise ConflictError(
             f"Exemplaires insuffisants : {quantity} à transférer, "
             f"{max(available, 0)} disponible(s) dans ce rangement sur "
-            f"{source.quantity_owned} possédé(s) (le reste est joué dans des decks)."
+            f"{source.quantity_owned} possédé(s) (le reste est joué dans des decks "
+            "ou prêté)."
         )
     target = _transfer_destination(db, source, destination_id, quantity)
     target.quantity_owned += quantity

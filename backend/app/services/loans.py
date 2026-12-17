@@ -1,14 +1,12 @@
 """Prêts de cartes : `/prets` et `loan.*` de `/sync` (Lot 14b, v2.5).
 
-**Étape A1 : stubs.** Les routes (`app.routers.loans`) et `/sync`
-(`app.services.sync`) appellent déjà ces fonctions, qui lèvent
-`NotImplementedError` jusqu'à l'étape B1. Les tests de la table de cas
-(`tests/test_lot14b_loans.py`) sont écrits contre elles, en échec attendu strict
-(`PENDING_B1`). La conception est dans `docs/lots/14b-prets/plan.md`
-(« Décisions de conception (A1) », « Table de cas ») ; les docstrings ci-dessous
-fixent l'ordre des contrôles.
+**Étape B1 : service.** Les routes (`app.routers.loans`) et `/sync`
+(`app.services.sync`) appellent ces fonctions. La conception est dans
+`docs/lots/14b-prets/plan.md` (« Décisions de conception (A1) », « Table de
+cas »), les tests de la table de cas dans `tests/test_lot14b_loans.py` ; les
+docstrings ci-dessous fixent l'ordre des contrôles.
 
-Ce que B1 écrit ici, outre les six fonctions :
+Ce que ce module écrit, outre les six fonctions :
 
 * `lent_from_inventory(db, user_id, inventory_id, card_id, language_code,
   card_set_id, *, excluding_loan_id=None) -> int` : les exemplaires non rendus
@@ -18,7 +16,7 @@ Ce que B1 écrit ici, outre les six fonctions :
   dans le deck (D12) ;
 * `lent_from_deck(db, user_id, deck_id, card_id, language_code, card_set_id,
   *, excluding_loan_id=None) -> int` : les exemplaires non rendus prêtés depuis
-  la ligne de ce deck, bornés par ses exemplaires réels (C6) ;
+  la ligne de ce deck, que l'invariant de C6 borne par ses exemplaires réels ;
 * `release_beyond_deck_line(db, user_id, deck, card_id, language_code,
   card_set_id) -> None` : appelée par toute écriture qui baisse les exemplaires
   réels d'une ligne de deck (`decks.update_card`, `remove_card`,
@@ -39,25 +37,686 @@ entrées, P6 du Lot 14), `account_export` (forme 5, `loans`, D10).
 
 Portée par compte : tout prend `user_id`, sans valeur par défaut. Le prêt d'un
 autre compte rend 404 avec le message d'un identifiant inconnu.
+
+Dépendances : `app.services.stock` importe ce module (C5) ; ce module n'en
+importe `stock` que dans la fonction qui contrôle le prélèvement, pour ne pas
+fermer le cycle à l'import. Il n'importe pas `play_checks`, qui l'importe.
 """
 
-from sqlalchemy.orm import Session
+from dataclasses import dataclass
+from datetime import date
 
-from app.schemas.loan import LoanCreate, LoanRead, LoanReturnCreate, LoanUpdate
+from sqlalchemy import and_, func, select
+from sqlalchemy.orm import Session, selectinload
 
-PENDING_B1 = "Prêts pas encore livrés (Lot 14b, étape B1)."
+from app.models import (
+    Card,
+    CardCopy,
+    Deck,
+    DeckCard,
+    Game,
+    Loan,
+    LoanLine,
+    LoanReturn,
+    Participation,
+    Player,
+    Tournament,
+)
+from app.models.base import utcnow
+from app.models.enums import LoanDirection
+from app.schemas.catalog import CardSummary
+from app.schemas.loan import (
+    LoanCreate,
+    LoanLineRead,
+    LoanLineWrite,
+    LoanRead,
+    LoanReturnCreate,
+    LoanReturnLine,
+    LoanReturnRead,
+    LoanUpdate,
+)
+from app.schemas.refs import PlayerRef
+from app.services import catalog, inventories, refs, vtes_rules
+from app.services.errors import ConflictError, InvalidRequestError, NotFoundError
+from app.services.persistence import commit_or_conflict
+
+# --------------------------------------------------------------------------
+# Sommes : ce que les prêts prélèvent
+# --------------------------------------------------------------------------
+
+
+def _returned_quantity():
+    """Sous-requête corrélée : exemplaires déjà rendus d'une ligne."""
+    return (
+        select(func.coalesce(func.sum(LoanReturn.quantity), 0))
+        .where(LoanReturn.loan_line_id == LoanLine.id)
+        .correlate(LoanLine)
+        .scalar_subquery()
+    )
+
+
+def _outstanding_sum(
+    db: Session,
+    user_id: int,
+    card_id: int,
+    language_code: str,
+    card_set_id: int,
+    source,
+    excluding_loan_id: int | None,
+) -> int:
+    """Exemplaires non rendus des lignes du compte pour cette impression et
+    cette source (condition sur `LoanLine`)."""
+    stmt = select(
+        func.coalesce(func.sum(LoanLine.quantity - _returned_quantity()), 0)
+    ).where(
+        LoanLine.user_id == user_id,
+        LoanLine.card_id == card_id,
+        LoanLine.language_code == language_code,
+        LoanLine.card_set_id == card_set_id,
+        source,
+    )
+    if excluding_loan_id is not None:
+        stmt = stmt.where(LoanLine.loan_id != excluding_loan_id)
+    return int(db.scalar(stmt))
+
+
+def lent_from_inventory(
+    db: Session,
+    user_id: int,
+    inventory_id: int,
+    card_id: int,
+    language_code: str,
+    card_set_id: int,
+    *,
+    excluding_loan_id: int | None = None,
+) -> int:
+    """Exemplaires non rendus des lignes prêtées depuis ce rangement (C5)."""
+    return _outstanding_sum(
+        db,
+        user_id,
+        card_id,
+        language_code,
+        card_set_id,
+        LoanLine.inventory_id == inventory_id,
+        excluding_loan_id,
+    )
+
+
+def lent_from_deck(
+    db: Session,
+    user_id: int,
+    deck_id: int,
+    card_id: int,
+    language_code: str,
+    card_set_id: int,
+    *,
+    excluding_loan_id: int | None = None,
+) -> int:
+    """Exemplaires non rendus prêtés depuis la ligne de ce deck (C6)."""
+    return _outstanding_sum(
+        db,
+        user_id,
+        card_id,
+        language_code,
+        card_set_id,
+        LoanLine.deck_id == deck_id,
+        excluding_loan_id,
+    )
+
+
+# --------------------------------------------------------------------------
+# D14 : une ligne de deck qui baisse sous ses exemplaires prêtés
+# --------------------------------------------------------------------------
+
+
+def _key_conditions(
+    user_id: int, card_id: int, language_code: str, card_set_id: int
+) -> tuple:
+    return (
+        LoanLine.user_id == user_id,
+        LoanLine.card_id == card_id,
+        LoanLine.language_code == language_code,
+        LoanLine.card_set_id == card_set_id,
+    )
+
+
+def _move_to_inventory(
+    db: Session, line: LoanLine, quantity: int, inventory_id: int
+) -> None:
+    """Passe `quantity` exemplaires non rendus de `line` sur la ligne du même
+    prêt tirée de ce rangement, créée ou augmentée ; `line` baisse d'autant et
+    disparaît si elle ne garde rien (ses retours, eux, restent sur elle)."""
+    target = db.scalar(
+        select(LoanLine).where(
+            LoanLine.loan_id == line.loan_id,
+            LoanLine.user_id == line.user_id,
+            LoanLine.card_id == line.card_id,
+            LoanLine.language_code == line.language_code,
+            LoanLine.card_set_id == line.card_set_id,
+            LoanLine.inventory_id == inventory_id,
+        )
+    )
+    if target is None:
+        db.add(
+            LoanLine(
+                loan_id=line.loan_id,
+                user_id=line.user_id,
+                direction=line.direction,
+                card_id=line.card_id,
+                language_code=line.language_code,
+                card_set_id=line.card_set_id,
+                quantity=quantity,
+                inventory_id=inventory_id,
+            )
+        )
+    else:
+        target.quantity += quantity
+    line.quantity -= quantity
+    if line.quantity == 0:
+        db.delete(line)
+    db.flush()
+
+
+def release_beyond_deck_line(
+    db: Session,
+    user_id: int,
+    deck: Deck,
+    card_id: int,
+    language_code: str,
+    card_set_id: int,
+) -> None:
+    """Fait passer sur le rangement du deck les exemplaires prêtés que sa ligne
+    ne couvre plus (D14, C7).
+
+    À appeler après la modification de la ligne (ou sa suppression) et avant le
+    commit : les lignes de prêt tirées de ce deck, pour cette impression,
+    cèdent le surplus, les plus récentes d'abord (date du prêt décroissante,
+    puis identifiant décroissant). Seuls les exemplaires non rendus se
+    déplacent. Ne valide pas.
+    """
+    lent = lent_from_deck(db, user_id, deck.id, card_id, language_code, card_set_id)
+    if lent == 0:
+        return
+    db.flush()
+    line = db.scalar(
+        select(DeckCard).where(
+            DeckCard.deck_id == deck.id,
+            DeckCard.user_id == user_id,
+            DeckCard.card_id == card_id,
+            DeckCard.language_code == language_code,
+            DeckCard.card_set_id == card_set_id,
+        )
+    )
+    real = 0 if line is None else line.quantity - line.proxy_quantity
+    surplus = lent - real
+    if surplus <= 0:
+        return
+    candidates = db.scalars(
+        select(LoanLine)
+        .join(
+            Loan, and_(Loan.id == LoanLine.loan_id, Loan.user_id == LoanLine.user_id)
+        )
+        .where(
+            *_key_conditions(user_id, card_id, language_code, card_set_id),
+            LoanLine.deck_id == deck.id,
+        )
+        .options(selectinload(LoanLine.returns))
+        .order_by(Loan.lent_on.desc(), Loan.id.desc(), LoanLine.id.desc())
+    ).all()
+    for candidate in candidates:
+        if surplus == 0:
+            break
+        moved = min(_outstanding(candidate), surplus)
+        if moved == 0:
+            continue
+        loan_id = candidate.loan_id
+        _move_to_inventory(db, candidate, moved, deck.inventory_id)
+        db.get(Loan, loan_id).updated_at = utcnow()
+        surplus -= moved
+
+
+# --------------------------------------------------------------------------
+# D12 : un deck à carte prêtée, en championnat
+# --------------------------------------------------------------------------
+
+
+def _outstanding(line: LoanLine) -> int:
+    return line.quantity - sum(returned.quantity for returned in line.returns)
+
+
+def _spans_by_deck(
+    db: Session, user_id: int, deck_ids: set[int]
+) -> dict[int, list[vtes_rules.LoanSpan]]:
+    """Les lignes de prêt tirées de ces decks, rendues ou non, comme durées."""
+    rows = db.execute(
+        select(LoanLine, Loan.lent_on)
+        .join(
+            Loan, and_(Loan.id == LoanLine.loan_id, Loan.user_id == LoanLine.user_id)
+        )
+        .where(LoanLine.user_id == user_id, LoanLine.deck_id.in_(deck_ids))
+        .options(selectinload(LoanLine.returns))
+    )
+    spans: dict[int, list[vtes_rules.LoanSpan]] = {ident: [] for ident in deck_ids}
+    for line, lent_on in rows:
+        closed_on = vtes_rules.loan_line_closed_on(
+            line.quantity, [(r.returned_on, r.quantity) for r in line.returns]
+        )
+        spans[line.deck_id].append(vtes_rules.LoanSpan(lent_on, closed_on))
+    return spans
+
+
+def _deck_labels(db: Session, user_id: int, deck_ids: set[int]) -> dict[int, str]:
+    decks = db.scalars(
+        select(Deck).where(Deck.user_id == user_id, Deck.id.in_(deck_ids))
+    )
+    return {deck.id: f"{deck.name}#{deck.discriminator}" for deck in decks}
+
+
+def lent_deck_problems(
+    db: Session, user_id: int, deck_ids, tournament
+) -> list[str]:
+    """D12 pour ces decks et ce tournoi : un message par deck dont une ligne
+    prêtée court pendant le tournoi, `[]` hors des trois niveaux de championnat.
+
+    `tournament` porte `event_tier`, `start_date` et `end_date` : un
+    `Tournament` ou l'état fusionné d'une écriture (`TournamentState`).
+    """
+    ids = {ident for ident in deck_ids if ident is not None}
+    if not ids or tournament.event_tier not in vtes_rules.LENT_DECK_FORBIDDEN_TIERS:
+        return []
+    spans = _spans_by_deck(db, user_id, ids)
+    labels = _deck_labels(db, user_id, ids)
+    problems = []
+    for deck_id in sorted(ids):
+        problems += vtes_rules.lent_deck_issues(
+            tournament.event_tier,
+            tournament.start_date,
+            tournament.end_date,
+            spans[deck_id],
+            labels.get(deck_id, f"Le deck {deck_id}"),
+        )
+    return problems
+
+
+def _championships_played(
+    db: Session, user_id: int, deck_id: int
+) -> list[Tournament]:
+    """Les tournois de niveau interdit où **ma** ligne joue ce deck."""
+    return list(
+        db.scalars(
+            select(Tournament)
+            .join(Game, Game.tournament_id == Tournament.id)
+            .join(
+                Participation,
+                and_(
+                    Participation.game_id == Game.id,
+                    Participation.user_id == Game.user_id,
+                ),
+            )
+            .join(
+                Player,
+                and_(
+                    Player.id == Participation.player_id,
+                    Player.user_id == Participation.user_id,
+                ),
+            )
+            .where(
+                Game.user_id == user_id,
+                Participation.deck_id == deck_id,
+                Player.is_me.is_(True),
+                Tournament.event_tier.in_(vtes_rules.LENT_DECK_FORBIDDEN_TIERS),
+            )
+            .distinct()
+            .order_by(Tournament.start_date, Tournament.id)
+        )
+    )
+
+
+def _check_recorded_games(
+    db: Session, user_id: int, lent_on: date, lines: list[_Line]
+) -> None:
+    """D12 à rebours (C10) : aucune partie déjà enregistrée ne joue un deck
+    source en championnat pendant que sa ligne court. 409 sinon."""
+    by_deck: dict[int, list[vtes_rules.LoanSpan]] = {}
+    for line in lines:
+        if line.deck_id is not None:
+            by_deck.setdefault(line.deck_id, []).append(
+                vtes_rules.LoanSpan(lent_on, line.closed_on)
+            )
+    if not by_deck:
+        return
+    labels = _deck_labels(db, user_id, set(by_deck))
+    problems = []
+    for deck_id, spans in by_deck.items():
+        for tournament in _championships_played(db, user_id, deck_id):
+            problems += [
+                f"Tournoi « {tournament.name} » : {issue}"
+                for issue in vtes_rules.lent_deck_issues(
+                    tournament.event_tier,
+                    tournament.start_date,
+                    tournament.end_date,
+                    spans,
+                    labels.get(deck_id, f"Le deck {deck_id}"),
+                )
+            ]
+    if problems:
+        raise ConflictError(" ".join(problems))
+
+
+# --------------------------------------------------------------------------
+# Lignes résolues
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _Line:
+    """Une ligne de prêt dont toutes les désignations sont résolues."""
+
+    card_id: int
+    language_code: str
+    card_set_id: int
+    quantity: int
+    inventory_id: int | None
+    deck_id: int | None
+    returns: tuple[tuple[date, int], ...]
+
+    @property
+    def returned(self) -> int:
+        return sum(count for _, count in self.returns)
+
+    @property
+    def outstanding(self) -> int:
+        return self.quantity - self.returned
+
+    @property
+    def closed_on(self) -> date | None:
+        return vtes_rules.loan_line_closed_on(self.quantity, self.returns)
+
+    @property
+    def identity(self) -> tuple:
+        return (
+            self.card_id,
+            self.language_code,
+            self.card_set_id,
+            self.inventory_id,
+            self.deck_id,
+        )
+
+
+def _line_of_row(row: LoanLine) -> _Line:
+    return _Line(
+        row.card_id,
+        row.language_code,
+        row.card_set_id,
+        row.quantity,
+        row.inventory_id,
+        row.deck_id,
+        tuple((r.returned_on, r.quantity) for r in row.returns),
+    )
+
+
+def _resolve_source(
+    db: Session,
+    user_id: int,
+    line: LoanLineWrite,
+    index: int,
+    allow_client_ref: bool,
+) -> tuple[int | None, Deck | None]:
+    """La source d'une ligne de prêt sortant : (rangement, deck), l'un des deux.
+    « Non rangé » si rien n'est désigné ; 409 pour un deck supprimé."""
+    where = ("body", "lines", index)
+    if line.deck is not None:
+        deck = refs.resolve_deck(
+            db,
+            user_id,
+            line.deck,
+            allow_client_ref=allow_client_ref,
+            loc=(*where, "deck"),
+        )
+        if deck.deleted_at is not None:
+            raise ConflictError(
+                f"Le deck {deck.name}#{deck.discriminator} est supprimé : il ne "
+                "peut plus prêter de cartes."
+            )
+        return None, deck
+    inventory_id = inventories.resolve_ref(
+        db,
+        user_id,
+        line.inventory,
+        allow_client_ref=allow_client_ref,
+        loc=(*where, "inventory"),
+    )
+    return inventory_id, None
+
+
+def _resolve_lines(
+    db: Session,
+    user_id: int,
+    direction: LoanDirection,
+    lines: list[LoanLineWrite],
+    allow_client_ref: bool,
+) -> list[_Line]:
+    """Langue, impression et source de chaque ligne ; deux lignes identiques
+    une fois résolues : 422."""
+    resolved: list[_Line] = []
+    seen: set[tuple] = set()
+    for index, line in enumerate(lines):
+        code = catalog.normalize_language_code(line.language_code)
+        catalog.get_language(db, code)
+        catalog.get_printing(db, line.card_id, line.card_set_id)
+        inventory_id, deck = (
+            _resolve_source(db, user_id, line, index, allow_client_ref)
+            if direction is LoanDirection.OUT
+            else (None, None)
+        )
+        item = _Line(
+            line.card_id,
+            code,
+            line.card_set_id,
+            line.quantity,
+            inventory_id,
+            None if deck is None else deck.id,
+            tuple((r.returned_on, r.quantity) for r in line.returns),
+        )
+        if item.identity in seen:
+            raise InvalidRequestError(
+                f"ligne {index} : même carte, langue, extension et source qu'une "
+                "ligne précédente (une fois les désignations résolues) ; "
+                "additionner les quantités sur une seule ligne.",
+                loc=("body", "lines", index),
+            )
+        seen.add(item.identity)
+        resolved.append(item)
+    return resolved
+
+
+def _resolve_player(
+    db: Session, user_id: int, ref: PlayerRef, allow_client_ref: bool
+) -> Player:
+    """La personne du carnet ; « Moi » ne prête pas à « Moi » (422)."""
+    player = refs.resolve_player(db, user_id, ref, allow_client_ref=allow_client_ref)
+    if player.is_me:
+        raise InvalidRequestError(
+            "On ne prête pas à « Moi » : choisir une autre personne du carnet.",
+            loc=("body", "player"),
+        )
+    return player
+
+
+def _check_dates(lent_on: date, due_on: date | None, lines: list[_Line]) -> None:
+    """422 : date prévue ou retour avant le jour du prêt (règle du service, pas
+    du schéma : un refus du schéma ferait échouer tout le lot de `/sync`)."""
+    if due_on is not None and due_on < lent_on:
+        raise InvalidRequestError(
+            "La date de retour prévue précède le jour du prêt.",
+            loc=("body", "due_on"),
+        )
+    for index, line in enumerate(lines):
+        if any(returned_on < lent_on for returned_on, _ in line.returns):
+            raise InvalidRequestError(
+                "Un retour précède le jour du prêt.",
+                loc=("body", "lines", index, "returns"),
+            )
+
+
+def _check_draw(
+    db: Session, user_id: int, lines: list[_Line], loan_id: int | None
+) -> None:
+    """Le prélèvement sur l'état final (409), hors ce que ce prêt prélevait
+    avant : rangement source assez libre, ligne de deck assez de réels non
+    prêtés. Un emprunt ne prélève rien."""
+    from app.services import stock  # cycle : stock importe ce module (C5)
+
+    for line in lines:
+        wanted = line.outstanding
+        if wanted == 0:
+            continue
+        key = (line.card_id, line.language_code, line.card_set_id)
+        if line.inventory_id is not None:
+            copy = db.get(CardCopy, (user_id, line.inventory_id, *key))
+            owned = 0 if copy is None else copy.quantity_owned
+            taken = stock.allocated_real(
+                db, user_id, line.inventory_id, *key, excluding_loan_id=loan_id
+            )
+            if wanted > owned - taken:
+                raise ConflictError(
+                    f"Exemplaires libres insuffisants : {wanted} à prêter, "
+                    f"{max(owned - taken, 0)} libre(s) dans ce rangement sur "
+                    f"{owned} possédé(s) (le reste est joué dans des decks ou "
+                    "déjà prêté)."
+                )
+        elif line.deck_id is not None:
+            deck_line = db.get(DeckCard, (line.deck_id, *key))
+            real = 0
+            if deck_line is not None:
+                real = deck_line.quantity - deck_line.proxy_quantity
+            already = lent_from_deck(
+                db, user_id, line.deck_id, *key, excluding_loan_id=loan_id
+            )
+            if wanted + already > real:
+                raise ConflictError(
+                    f"Le deck n'a que {max(real - already, 0)} exemplaire(s) réel(s) "
+                    f"non prêté(s) de cette carte : {wanted} demandé(s)."
+                )
+
+
+# --------------------------------------------------------------------------
+# Lecture
+# --------------------------------------------------------------------------
+
+_LOAD = (
+    selectinload(Loan.lines).options(
+        selectinload(LoanLine.returns),
+        selectinload(LoanLine.card).joinedload(Card.clan),
+    ),
+)
+
+
+def _not_found(loan_id: int) -> NotFoundError:
+    return NotFoundError(f"Prêt {loan_id} introuvable.")
+
+
+def _load(db: Session, user_id: int, loan_id: int) -> Loan:
+    """Le prêt du compte avec ses lignes, leurs retours et leurs cartes, relu
+    depuis la base ; 404 sinon, avec le message d'un identifiant inconnu."""
+    loan = db.scalar(
+        select(Loan)
+        .where(Loan.id == loan_id, Loan.user_id == user_id)
+        .options(*_LOAD)
+        .execution_options(populate_existing=True)
+    )
+    if loan is None:
+        raise _not_found(loan_id)
+    return loan
+
+
+def _read_line(line: LoanLine) -> LoanLineRead:
+    return LoanLineRead(
+        card_id=line.card_id,
+        language_code=line.language_code,
+        card_set_id=line.card_set_id,
+        quantity=line.quantity,
+        inventory_id=line.inventory_id,
+        deck_id=line.deck_id,
+        returned_quantity=sum(r.quantity for r in line.returns),
+        returns=[
+            LoanReturnRead(returned_on=r.returned_on, quantity=r.quantity)
+            for r in line.returns
+        ],
+        card=None if line.card is None else CardSummary.model_validate(line.card),
+    )
+
+
+def _read(loan: Loan) -> LoanRead:
+    return LoanRead(
+        id=loan.id,
+        direction=loan.direction,
+        player_id=loan.player_id,
+        lent_on=loan.lent_on,
+        due_on=loan.due_on,
+        notes=loan.notes,
+        lines=[_read_line(line) for line in loan.lines],
+        created_at=loan.created_at,
+        updated_at=loan.updated_at,
+    )
+
+
+def _list_key(loan: Loan) -> tuple:
+    running = any(_outstanding(line) > 0 for line in loan.lines)
+    return (
+        loan.direction is LoanDirection.IN,
+        not running,
+        -loan.lent_on.toordinal(),
+        -loan.id,
+    )
 
 
 def list_loans(db: Session, user_id: int) -> list[LoanRead]:
     """Tous les prêts du compte, lignes et retours compris : prêts sortants
     puis emprunts, et dans chaque sens ceux qui courent avant ceux qui sont
-    rendus, par date de prêt décroissante puis identifiant (C12)."""
-    raise NotImplementedError(PENDING_B1)
+    rendus, par date de prêt décroissante puis identifiant décroissant (C12)."""
+    found = db.scalars(
+        select(Loan)
+        .where(Loan.user_id == user_id)
+        .options(*_LOAD)
+        .execution_options(populate_existing=True)
+    ).all()
+    return [_read(loan) for loan in sorted(found, key=_list_key)]
 
 
 def get_loan(db: Session, user_id: int, loan_id: int) -> LoanRead:
     """Un prêt du compte ; 404 sinon."""
-    raise NotImplementedError(PENDING_B1)
+    return _read(_load(db, user_id, loan_id))
+
+
+# --------------------------------------------------------------------------
+# Écriture
+# --------------------------------------------------------------------------
+
+_WRITE_CONFLICT = "Le prêt contredit des données existantes."
+
+
+def _add_lines(
+    db: Session, loan: Loan, lines: list[_Line], *, direction: LoanDirection
+) -> None:
+    for line in lines:
+        db.add(
+            LoanLine(
+                loan_id=loan.id,
+                user_id=loan.user_id,
+                direction=direction,
+                card_id=line.card_id,
+                language_code=line.language_code,
+                card_set_id=line.card_set_id,
+                quantity=line.quantity,
+                inventory_id=line.inventory_id,
+                deck_id=line.deck_id,
+                returns=[
+                    LoanReturn(returned_on=returned_on, quantity=count)
+                    for returned_on, count in line.returns
+                ],
+            )
+        )
 
 
 def create_loan(
@@ -91,7 +750,27 @@ def create_loan(
     Puis écrit le prêt, ses lignes (`user_id` et `direction` recopiés) et
     leurs retours, valide (`commit_or_conflict`) et rend le prêt relu.
     """
-    raise NotImplementedError(PENDING_B1)
+    player = _resolve_player(db, user_id, payload.player, allow_client_ref)
+    lines = _resolve_lines(
+        db, user_id, payload.direction, payload.lines, allow_client_ref
+    )
+    _check_dates(payload.lent_on, payload.due_on, lines)
+    _check_draw(db, user_id, lines, None)
+    _check_recorded_games(db, user_id, payload.lent_on, lines)
+
+    loan = Loan(
+        user_id=user_id,
+        direction=payload.direction,
+        player_id=player.id,
+        lent_on=payload.lent_on,
+        due_on=payload.due_on,
+        notes=payload.notes,
+    )
+    db.add(loan)
+    db.flush()
+    _add_lines(db, loan, lines, direction=payload.direction)
+    commit_or_conflict(db, _WRITE_CONFLICT)
+    return get_loan(db, user_id, loan.id)
 
 
 def update_loan(
@@ -109,7 +788,82 @@ def update_loan(
     avant** (`excluding_loan_id`), D12 compris. `lines` remplace toutes les
     lignes et leurs retours ; sans `lines`, seuls les champs du prêt changent,
     mais un `lent_on` antidaté rejoue D12."""
-    raise NotImplementedError(PENDING_B1)
+    loan = _load(db, user_id, loan_id)
+    fields = payload.model_fields_set
+    player_id = loan.player_id
+    if "player" in fields:
+        player_id = _resolve_player(db, user_id, payload.player, allow_client_ref).id
+    lent_on = payload.lent_on if "lent_on" in fields else loan.lent_on
+    due_on = payload.due_on if "due_on" in fields else loan.due_on
+    replaced = "lines" in fields
+    lines = (
+        _resolve_lines(db, user_id, loan.direction, payload.lines, allow_client_ref)
+        if replaced
+        else [_line_of_row(row) for row in loan.lines]
+    )
+    _check_dates(lent_on, due_on, lines)
+    if replaced:
+        _check_draw(db, user_id, lines, loan.id)
+    if replaced or "lent_on" in fields:
+        _check_recorded_games(db, user_id, lent_on, lines)
+
+    loan.player_id = player_id
+    loan.lent_on = lent_on
+    loan.due_on = due_on
+    if "notes" in fields:
+        loan.notes = payload.notes
+    if replaced:
+        for old in list(loan.lines):
+            db.delete(old)
+        db.flush()
+        _add_lines(db, loan, lines, direction=loan.direction)
+    loan.updated_at = utcnow()
+    commit_or_conflict(db, _WRITE_CONFLICT)
+    return get_loan(db, user_id, loan_id)
+
+
+def _find_line(
+    db: Session,
+    user_id: int,
+    loan: Loan,
+    row: LoanReturnLine,
+    index: int,
+    allow_client_ref: bool,
+) -> LoanLine:
+    """La ligne du prêt qu'une ligne de retour désigne (impression et source,
+    « Non rangé » si omise sur un prêt sortant) ; 404 sinon."""
+    code = catalog.normalize_language_code(row.language_code)
+    inventory_id = deck_id = None
+    where = ("body", "lines", index)
+    if row.deck is not None:
+        deck_id = refs.resolve_deck(
+            db,
+            user_id,
+            row.deck,
+            allow_client_ref=allow_client_ref,
+            loc=(*where, "deck"),
+        ).id
+    elif loan.direction is LoanDirection.OUT:
+        inventory_id = inventories.resolve_ref(
+            db,
+            user_id,
+            row.inventory,
+            allow_client_ref=allow_client_ref,
+            loc=(*where, "inventory"),
+        )
+    for line in loan.lines:
+        if (
+            line.card_id,
+            line.language_code,
+            line.card_set_id,
+            line.inventory_id,
+            line.deck_id,
+        ) == (row.card_id, code, row.card_set_id, inventory_id, deck_id):
+            return line
+    raise NotFoundError(
+        f"Le prêt {loan.id} n'a pas de ligne pour la carte {row.card_id} en "
+        f"{code} (extension {row.card_set_id}) avec cette source."
+    )
 
 
 def return_loan(
@@ -128,10 +882,41 @@ def return_loan(
     cette ligne, 409 si la quantité dépasse ce qui court encore. Un retour du
     même jour sur la même ligne est augmenté, sinon créé. Aucun contrôle D12 :
     un retour ne fait que raccourcir le prêt."""
-    raise NotImplementedError(PENDING_B1)
+    loan = _load(db, user_id, loan_id)
+    if payload.returned_on < loan.lent_on:
+        raise InvalidRequestError(
+            "Le retour précède le jour du prêt.", loc=("body", "returned_on")
+        )
+    planned: dict[int, int] = {}
+    targets: list[tuple[LoanLine, int]] = []
+    for index, row in enumerate(payload.lines):
+        line = _find_line(db, user_id, loan, row, index, allow_client_ref)
+        planned[line.id] = planned.get(line.id, 0) + row.quantity
+        if planned[line.id] > _outstanding(line):
+            raise ConflictError(
+                f"Le prêt {loan_id} n'a plus que {_outstanding(line)} exemplaire(s) "
+                f"à rendre sur cette ligne : {planned[line.id]} demandé(s)."
+            )
+        targets.append((line, row.quantity))
+    for line, count in targets:
+        _add_return(line, payload.returned_on, count)
+    loan.updated_at = utcnow()
+    commit_or_conflict(db, _WRITE_CONFLICT)
+    return get_loan(db, user_id, loan_id)
+
+
+def _add_return(line: LoanLine, returned_on: date, quantity: int) -> None:
+    """Ajoute un retour à la ligne, additionné à celui du même jour s'il existe."""
+    same_day = next((r for r in line.returns if r.returned_on == returned_on), None)
+    if same_day is not None:
+        same_day.quantity += quantity
+    else:
+        line.returns.append(LoanReturn(returned_on=returned_on, quantity=quantity))
 
 
 def delete_loan(db: Session, user_id: int, loan_id: int) -> None:
     """Supprime le prêt, ses lignes et ses retours (D11) ; 404 sinon. Jamais
     refusé pour une règle : ce qu'il prélevait redevient libre."""
-    raise NotImplementedError(PENDING_B1)
+    loan = _load(db, user_id, loan_id)
+    db.delete(loan)
+    commit_or_conflict(db, _WRITE_CONFLICT)

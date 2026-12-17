@@ -43,6 +43,7 @@ from app.services.play_checks import (
     TournamentState,
     admissible_decks,
     deck_problems,
+    lent_problems,
     load_rounds,
     ranking_problems,
     rounds_by_tournament,
@@ -227,6 +228,12 @@ def update_tournament(
         )
     if fields & {"deck_policy", "final_deck_rule"}:
         problems = deck_problems(db, user_id, state, rounds)
+        if problems:
+            raise ConflictError(" ".join(problems))
+    if fields & {"event_tier", "start_date", "end_date"}:
+        # D12 (C10) : le niveau ou les dates changent, les decks déjà joués
+        # sont rejugés sur toute la durée du tournoi (D15).
+        problems = lent_problems(db, user_id, state, rounds)
         if problems:
             raise ConflictError(" ".join(problems))
 

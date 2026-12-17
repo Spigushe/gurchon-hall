@@ -101,6 +101,7 @@ from app.services import (
     catalog,
     deck_versions,
     inventories,
+    loans,
     shares,
     stock,
     vtes_rules,
@@ -633,7 +634,8 @@ def delete_deck(db: Session, user_id: int, deck_id: int) -> None:
         raise ConflictError(
             f"Le deck {deck_id} n'est pas archivé : l'archiver avant de le supprimer."
         )
-    for line in db.scalars(select(DeckCard).where(DeckCard.deck_id == deck_id)):
+    lines = db.scalars(select(DeckCard).where(DeckCard.deck_id == deck_id)).all()
+    for line in lines:
         db.add(
             DeletedDeckCard(
                 deck_id=deck_id,
@@ -645,6 +647,10 @@ def delete_deck(db: Session, user_id: int, deck_id: int) -> None:
             )
         )
         db.delete(line)
+        # D14 : les exemplaires prêtés depuis ce deck passent sur son rangement.
+        loans.release_beyond_deck_line(
+            db, user_id, deck, line.card_id, line.language_code, line.card_set_id
+        )
     deck.deleted_at = utcnow()
     # Un deck supprimé ne puise plus dans aucun rangement (Lot 14, A3).
     deck.inventory_id = None
@@ -957,6 +963,7 @@ def update_card(
     _acquire(db, user_id, deck.inventory_id, copy, card_id, code, card_set_id, acquired)
     line.quantity = quantity
     line.proxy_quantity = proxy_quantity
+    loans.release_beyond_deck_line(db, user_id, deck, card_id, code, card_set_id)
     deck.updated_at = utcnow()
     _drop_proxy_on_completion(db, deck, before)
     _commit(db)
@@ -982,6 +989,9 @@ def remove_card(
     )
     before = _status_before_write(db, deck)
     db.delete(line)
+    loans.release_beyond_deck_line(
+        db, user_id, deck, line.card_id, line.language_code, line.card_set_id
+    )
     deck.updated_at = utcnow()
     _drop_proxy_on_completion(db, deck, before)
     db.commit()
@@ -1065,6 +1075,7 @@ def reprint_card(
 
     before = _status_before_write(db, deck)
     _write_reprint(db, user_id, deck_id, line, existing, target_code, payload)
+    loans.release_beyond_deck_line(db, user_id, deck, card_id, code, card_set_id)
     deck.updated_at = utcnow()
     _drop_proxy_on_completion(db, deck, before)
     _commit(db)

@@ -50,6 +50,7 @@ from app.services.play_checks import (
     Round,
     deck_label,
     deck_problems,
+    lent_problems,
     load_rounds,
     ranking_problems,
     state_of,
@@ -438,6 +439,9 @@ def _check_tournament(
         *deck_problems(db, user_id, state, rounds),
         *ranking_problems(state, rounds),
     ]
+    if new_round is not None:
+        # D12 : seul le deck de ma ligne dans cette partie (C10).
+        problems += lent_problems(db, user_id, state, [new_round])
     if problems:
         raise ConflictError(context + " ".join(problems))
 
