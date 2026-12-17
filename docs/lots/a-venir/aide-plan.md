@@ -2,7 +2,7 @@
 
 > Statut : écrit le 2026-12-15 pour le Lot 15, puis reporté le même jour à la v3.0.0 (V19 de la feuille de route) ; base de travail, pas un plan décidé
 > Lot : à attribuer à l'ouverture de la v3, point 28 de la feuille de route
-> Voir aussi : [../../roadmap.md](../../roadmap.md), [../15-accueil/plan.md](../15-accueil/plan.md), [../../reference/deploiement.md](../../reference/deploiement.md), [../12-consolidation/decisions.md](../12-consolidation/decisions.md)
+> Voir aussi : [../../roadmap.md](../../roadmap.md), plan du Lot 15 sur la branche `feat/accueil-guide` (en pause, V21), [../../reference/deploiement.md](../../reference/deploiement.md), [../12-consolidation/decisions.md](../12-consolidation/decisions.md)
 
 ## Décision du 2026-12-15 (V19)
 

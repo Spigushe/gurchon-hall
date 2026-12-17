@@ -12,8 +12,11 @@ assemblage : checklist d'assemblage d'un deck, statut de deck calculé par le
 serveur, « Complet » ou « En préparation », PR #93, tag sur `a362a1a`) et à la
 v2.2.0 du 2026-12-10 (lot Import VDB : la collection sert les cartes d'un deck à
 l'import, à la mise à jour depuis VDB et par « Prendre au stock », PR #89, tag
-sur `a71a86e`). Le prochain lot est le Lot 15, refonte de l'accueil, sans
-changement de données (v2.5, [`docs/roadmap.md`](docs/roadmap.md)). Le modèle compte 33 tables et vingt et une
+sur `a71a86e`). La v2 se termine avant la coupure vers la v3 (V21 de
+[`docs/roadmap-v2.md`](docs/roadmap-v2.md)) : restent à livrer, dans l'ordre, le
+Lot 15 (refonte de l'accueil, en pause sur la branche `feat/accueil-guide`), le
+Lot 15b, le Lot 14b et le Lot 16 ; la feuille de route de la v3 sera importée
+plus tard. Le modèle compte 33 tables et vingt et une
 révisions Alembic, toutes appliquées en production ; le contrat, 78 opérations
 sur 49 chemins.
 
@@ -405,8 +408,12 @@ convention du §10 ou un piège à connaître avant de coder, comme ceux-ci :
 
 ## 12. Roadmap
 
-La feuille de route complète est dans [`docs/roadmap.md`](docs/roadmap.md), qui fait
-foi pour la portée et l'ordre des lots. Livrés : Lots 0 à 9, Chercher, Affichage des
+La feuille de route est découpée par version majeure depuis le 2026-12-16 :
+[`docs/roadmap.md`](docs/roadmap.md) en est le sommaire et garde la réserve
+d'idées, [`docs/roadmap-v1.md`](docs/roadmap-v1.md) et
+[`docs/roadmap-v2.md`](docs/roadmap-v2.md) les lots et les décisions de chaque
+version ; celle de la version en cours fait foi pour la portée et l'ordre des
+lots. Livrés : Lots 0 à 9, Chercher, Affichage des
 decks, Lot 11 (v1.0.0), Lot 12 (v1.1.0), correction de connexion (v1.1.1), Lot 13
 (v1.2.0), Compte-rendu et issue #71 (v1.2.1), retours d'usage (v1.2.2), Lot 14,
 inventaires et classeurs (v2.0.0, première conversion de données de production),
@@ -420,21 +427,22 @@ serveur au passage à « Complet », icône ADV), Lot 18 (v2.4.0 : changer
 l'impression d'une ligne de deck, proxies librement, possédés vers une
 impression qui a des libres, « Remplacer des proxies » replié, après la
 relecture de la refonte d'apparence V16). Le Lot 10 a été retiré le
-2026-11-17. À venir, dans cet ordre (V12 puis V15 décalent chacun d'une mineure
-l'ordre de V11) :
+2026-11-17.
 
-1. Lot 15, refonte de l'accueil (canevas « Gurchon Hall — Refonte de
-   l'accueil »), sans changement de données, et Lot 15b, suggestions de
-   decklists à partir d'un inventaire (issue #49), en v2.5, à raffiner ; le choix de
-   l'inventaire d'un deck, ancien contenu du Lot 15, passe au Lot 15b (V17
-   puis V18, 2026-12-15) ;
-2. Lot 14b, prêts (v2.6). Tout projet en cours se fait en v2.x (V20), sauf
-   deux qui vont en v3 : les commentaires (V14) et la synchronisation Archon
-   (conditionnelle), liée au futur support des comptes. La v3.0.0 porte un
-   centre d'aide et un domaine dédié, `gurchon-hall.org` (V19).
+La v2 se termine avant la coupure vers la v3 (V21). Restent à livrer en v2.x,
+dans cet ordre :
 
-Le Lot 16 (import d'une collection VDB) est reporté sans date : VDB n'exporte une
-collection que par nom de carte, sans extension ni langue (V11, 2026-12-09).
+1. Lot 15, refonte de l'accueil (v2.5), ouvert le 2026-12-15 et en pause depuis
+   le 2026-12-16 sur la branche `feat/accueil-guide`, non fusionnée ;
+2. Lot 15b, suggestions de decklists et inventaire d'un deck (v2.5, issue #49) ;
+3. Lot 14b, prêts (v2.6) ;
+4. Lot 16, import d'une collection VDB, reporté jusque-là faute d'un export VDB
+   avec extension et langue.
+
+Hors de la v2, en v3 : les
+commentaires (V14), la synchronisation Archon (conditionnelle, liée au futur
+support des comptes, V20), un centre d'aide et un domaine dédié,
+`gurchon-hall.org` (V19). Une feuille de route de la v3 sera importée plus tard.
 
 Une idée non décidée va dans la réserve d'idées de [`docs/roadmap.md`](docs/roadmap.md) ;
 elle n'entre dans la liste des lots que par décision de l'utilisateur.
