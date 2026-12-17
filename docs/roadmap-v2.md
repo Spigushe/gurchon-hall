@@ -1,13 +1,13 @@
 # Feuille de route de la v2
 
 > Statut : en cours, fait foi pour la portée et l'ordre des lots ; v2.0.0 en production le 2026-12-08, v2.4.0 le 2026-12-14 ; à terminer avant la coupure vers la v3 (V21)
-> Lot : livrés, Lot 14 à Lot 18 et lot Import VDB ; à livrer, dans l'ordre, Lots 15, 15b, 14b et 16
+> Lot : livrés, Lot 14 à Lot 18 et lot Import VDB ; à livrer, dans l'ordre, Lots 14b, 15, 15b et 16 (V22)
 > Voir aussi : [roadmap.md](roadmap.md), [roadmap-v1.md](roadmap-v1.md), [CHANGELOG.md](CHANGELOG.md), [lots/a-venir/inventaires-plan.md](lots/a-venir/inventaires-plan.md)
 
 Découpée de `docs/roadmap.md` le 2026-12-16 (V21), en vue de la coupure vers la v3, sans
 changer le texte des lots ni des décisions. Les points gardent la numérotation de
 la liste commune d'avant le découpage (17 à 28) ; les points 1 à 16 sont dans
-[roadmap-v1.md](roadmap-v1.md). Les décisions V1 à V21, plus bas, ont été prises
+[roadmap-v1.md](roadmap-v1.md). Les décisions V1 à V22, plus bas, ont été prises
 à partir de la mise en production de la v1.0.0 : elles couvrent aussi les v1.1
 et v1.2. Les points 23 (commentaires), 26 (synchronisation Archon) et 28 (centre
 d'aide et domaine dédié) sont en v3 et seront repris par sa feuille de route.
@@ -130,9 +130,9 @@ changeant ; les lots suivants donnent des v2.x.
     `active`, le retour en brouillon de « Mettre à jour depuis VDB », et un
     deck en préparation qui réserve quand même ses exemplaires réels (règles
     gardées telles quelles en attendant).
-20. **Lot 15 : Refonte de l'accueil (v2.5, V15)**, *premier des lots à livrer
-    avant la coupure vers la v3 (V21) ; ouvert le 2026-12-15, en pause depuis
-    le 2026-12-16.* Sa branche, `feat/accueil-guide`, non fusionnée, garde
+20. **Lot 15 : Refonte de l'accueil (v2.6, V22)**, *à livrer avant la coupure
+    vers la v3 (V21), après le Lot 14b (V22) ; ouvert le 2026-12-15, en pause
+    depuis le 2026-12-16.* Sa branche, `feat/accueil-guide`, non fusionnée, garde
     l'accueil guidé repris de `7b19a34` et rebasé sur la v2.4.0 (`6b4f25b`),
     puis le plan et les décisions D1 à D6 du lot (`9eb7276`) ; *redéfini le
     2026-12-14 (V17), contenu à raffiner à l'ouverture.* Aucun changement de
@@ -145,8 +145,8 @@ changeant ; les lots suivants donnent des v2.x.
     la place du rangement, comme depuis le Lot 14. Le lot ne ferme plus #49,
     qui revient au point 21. Le choix de l'inventaire d'un deck, son ancien
     contenu, passe au Lot 15b (V18, 2026-12-15).
-21. **Lot 15b : Suggestions de decklists et inventaire d'un deck (v2.5,
-    V15)**, *à livrer avant la coupure vers la v3 (V21), après le Lot 15 ;
+21. **Lot 15b : Suggestions de decklists et inventaire d'un deck (v2.6,
+    V22)**, *à livrer avant la coupure vers la v3 (V21), après le Lot 15 ;
     contenu à raffiner (V11), nommé Lot 15b le 2026-12-14 (V17),
     augmenté du choix de l'inventaire d'un deck le 2026-12-15 (V18).* Choisir
     l'inventaire d'un deck et le changer (A5, `carry_copies`) ; picker, `+`
@@ -162,16 +162,17 @@ changeant ; les lots suivants donnent des v2.x.
     TWDA et des decks du compte, handoff de l'écran, construction d'un deck depuis
     une suggestion (P6, P8, P9, A11 du plan Inventaires). C'est la finalité donnée
     au lot Inventaires par l'utilisateur le 2026-11-03.
-22. **Lot 14b : Prêts (v2.6, V15)**, *à livrer avant la coupure vers la v3
-    (V21), après le Lot 15b ; ajouté le 2026-11-29 (P2 du Lot 14), placé en
-    v2.4 le 2026-12-09 (V11), puis en v2.5 (V12), puis en v2.6 (V15).* Suivre ce qu'on
+22. **Lot 14b : Prêts (v2.5, V22)**, *premier des lots à livrer avant la
+    coupure vers la v3 (V21, V22) ; ajouté le 2026-11-29 (P2 du Lot 14), placé
+    en v2.4 le 2026-12-09 (V11), puis en v2.5 (V12), en v2.6 (V15), de nouveau
+    en v2.5 le 2026-12-17 (V22) ; ouvert ce jour-là, plan et décisions D1 à D14
+    dans `docs/lots/14b-prets/`.* Suivre ce qu'on
     prête et ce qu'on nous prête : à qui ou de
     qui, date du prêt, détail, date de retour effective, commentaires, en
     version simple (un texte) ou détaillée (des cartes). Proposé sur le patron
     des decks du Lot 14 : un prêt sortant est une zone calculée à symbole propre
     dans la Collection, dont les exemplaires ne sont plus libres. Remplace la
-    piste « Prêt de cartes à un ami » de la réserve d'idées. Plan à écrire à
-    l'ouverture.
+    piste « Prêt de cartes à un ami » de la réserve d'idées.
 23. **Commentaires**, *v3 ou après (V14, 2026-12-10), hors de la v2 comme le centre d'aide et la synchronisation Archon (V20), numéro et place attribués à l'ouverture.*
     Reportés du lot Compte-rendu le 2026-11-21 (V7). Discuter d'un compte-rendu
     partagé, puis d'une liste partagée du Lot 13 (dernier point de l'issue #68).
@@ -192,8 +193,8 @@ changeant ; les lots suivants donnent des v2.x.
     et des boutons d'exemplaires du stock qui remplacent un proxy au lieu
     d'ajouter une carte quand la carte en joue.
 25. **Lot 16 : Import d'une collection VDB**, *reporté le 2026-12-09 (V11) ;
-    à livrer avant la coupure vers la v3 (V21), après le Lot 14b, version
-    attribuée à l'ouverture.* VDB n'exporte une collection que par nom de carte, sans extension
+    à livrer avant la coupure vers la v3 (V21), en dernier, après le Lot 15b
+    (V22), version attribuée à l'ouverture.* VDB n'exporte une collection que par nom de carte, sans extension
     ni langue, alors que l'outil compte le stock par impression et par langue :
     chaque entrée importée resterait à compléter à la main. Le reste tient
     toujours : un vrai export versé dans les fixtures avant toute ligne de code,
@@ -533,6 +534,22 @@ fera foi pour leur portée et leur ordre. La feuille de route est découpée par
 version majeure le même jour (`roadmap-v1.md`, `roadmap-v2.md`, sommaire dans
 `roadmap.md`).
 
+### Décision du 2026-12-17
+
+**V22. Le Lot 14b passe en premier, en v2.5**, sur décision de l'utilisateur,
+qui l'ouvre ce jour-là. Les Lots 15 et 15b passent en v2.6, sans autre
+changement ; le Lot 15 reste en pause sur sa branche. L'ordre de V21 devient :
+
+1. le Lot 14b, prêts (point 22, v2.5), plan et décisions D1 à D14 dans
+   `docs/lots/14b-prets/` ;
+2. le Lot 15, refonte de l'accueil (point 20, v2.6) ;
+3. le Lot 15b, suggestions de decklists et inventaire d'un deck (point 21,
+   v2.6), qui ferme l'issue #49 ;
+4. le Lot 16, import d'une collection VDB (point 25).
+
+Le marqueur des prêts en retard sur l'accueil (D9 du Lot 14b) est donc posé
+sur l'accueil actuel ; la refonte du Lot 15 le reprendra.
+
 ### Ce que V1 change
 
 Le §1 de CLAUDE.md est à réécrire : un seul objectif, suivre sa pratique de
@@ -743,7 +760,7 @@ la collection principale les cartes qu'on veut jouer.
 
 #### Lot 15 : refonte de l'accueil (ancien « decks par inventaire »)
 
-*À livrer avant la coupure vers la v3 (V21), en premier ; en pause depuis le 2026-12-16, branche `feat/accueil-guide`.*
+*À livrer avant la coupure vers la v3 (V21), après le Lot 14b (V22), en v2.6 ; en pause depuis le 2026-12-16, branche `feat/accueil-guide`.*
 
 *Redéfini le 2026-12-14 (V17)* : le Lot 15 intègre la refonte de l'accueil du
 canevas « Gurchon Hall — Refonte de l'accueil »
@@ -773,11 +790,11 @@ passe en v2.3 avec les suggestions. Le Lot 14 a posé `deck.inventory_id`, et le
 changement d'inventaire passera par `deck.update`, sans type `/sync` nouveau.
 
 *Décalé le 2026-12-09 (V12)* : lot Import VDB en v2.2, reste du Lot 15 en v2.4.
-*Décalé en v2.5 le 2026-12-10 (V15).*
+*Décalé en v2.5 le 2026-12-10 (V15), puis en v2.6 le 2026-12-17 (V22).*
 
 #### Lot 16 : import d'une collection VDB
 
-*À livrer avant la coupure vers la v3 (V21), après le Lot 14b.*
+*À livrer avant la coupure vers la v3 (V21), en dernier, après le Lot 15b (V22).*
 
 L'étape B3 du plan, moins la TWDA (A10, P7). Un lot à part parce qu'il est
 bloqué par une donnée que seul l'utilisateur peut fournir : un vrai export de
@@ -816,7 +833,7 @@ le statut de deck calculé (`docs/lots/17-manques-assemblage/decisions.md`).
 
 #### Lot 15b : suggestions de decklists
 
-*À livrer avant la coupure vers la v3 (V21), après le Lot 15.*
+*À livrer avant la coupure vers la v3 (V21), après le Lot 15, en v2.6 (V22).*
 
 L'étape B3 pour la TWDA, puis B4, D0 et D3 du plan existant : import rejouable
 de la TWDA de krcg, suggestions classées par cartes manquantes (P8, P9, A11),
@@ -852,15 +869,15 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 | v2.1.0 | suppression groupée dans la Collection, hors lot (V12) | Lot 14 | |
 | Import VDB | v2.2 : prise au stock à l'import, changements à la mise à jour, « Prendre au stock » ; proxy d'abord pour tout ajout pris au stock (V11, V12, P11 du lot) | Lot 14 | |
 | 17 | v2.3 : checklist d'assemblage, statut de deck calculé (« Complet », « En préparation »), autorisation de proxy retirée au passage à « Complet » (V12, P11 et P12 du lot) ; liste des manques abandonnée en cours de lot | Lot Import VDB | |
-| 15 | v2.5 : refonte de l'accueil, sans changement de données ; un deck reste dans « Non rangé » (V11, V12, V15, V17) ; en pause, à livrer en premier (V21) | Lot 14 | |
-| 15b | v2.5 : suggestions de decklists (TWDA), choix et changement de l'inventaire d'un deck (V11, V12, V15, V17, V18) ; à livrer (V21) | Lot 17 | #49 |
-| 14b | v2.6 : prêts, ajouté le 2026-11-29 (V11, V12, V15, V20) ; à livrer (V21) | Lot 14 | |
+| 14b | v2.5 : prêts, ajouté le 2026-11-29 (V11, V12, V15, V20) ; ouvert le 2026-12-17, à livrer en premier (V21, V22) | Lot 14 | |
+| 15 | v2.6 : refonte de l'accueil, sans changement de données ; un deck reste dans « Non rangé » (V11, V12, V15, V17) ; en pause, à livrer après le Lot 14b (V21, V22) | Lot 14 | |
+| 15b | v2.6 : suggestions de decklists (TWDA), choix et changement de l'inventaire d'un deck (V11, V12, V15, V17, V18) ; à livrer (V21, V22) | Lot 17 | #49 |
 | … | v3+ : commentaires sur un compte-rendu, puis sur une liste partagée (V14, V20) | lot Compte-rendu | suite de #68, fermée |
 | … | v3.0.0 : centre d'aide, pas à pas détaillés, domaine `gurchon-hall.org` et sous-domaines (V19) | rien | |
 | Import VDB | v2.2 : servir une ligne en proxy depuis la collection, sans la supprimer (V13, P10 du lot) | Lot 14 | |
 | … | entre v2.3 et v2.4 : relecture de la branche de refonte d'apparence (V16), livrée avec le Lot 18 | Lot 17 | |
 | 18 | v2.4 : changer l'impression d'une ligne de deck, proxies et possédés, d'un bloc (`deck_card.reprint`, R21) ; « Remplacer des proxies » replié (V13, V15, D15 du lot) | relecture de la refonte d'apparence (V16) | |
-| 16 | import d'une collection VDB, reporté (V11) ; à livrer après le Lot 14b (V21) | Lot 14, un export avec extension et langue | |
+| 16 | import d'une collection VDB, reporté (V11) ; à livrer en dernier, après le Lot 15b (V21, V22) | Lot 14, un export avec extension et langue | |
 | … | Archon, en v3 (V20) | rôle DEV (V6), support des comptes de la v3 (V19) | conditionnel |
 
 ### Points ouverts, puis tranchés

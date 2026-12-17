@@ -1,0 +1,55 @@
+# Décisions : Lot 14b, prêts de cartes (v2.5)
+
+> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code
+> Lot : 14b (v2.5), point 22 de la feuille de route de la v2
+> Voir aussi : [plan.md](plan.md), [../../roadmap-v2.md](../../roadmap-v2.md), [../14-inventaires/decisions.md](../14-inventaires/decisions.md)
+
+Le plan, qui fait foi pour le détail, est dans [plan.md](plan.md). Le lot passe
+avant les Lots 15 et 15b sur décision de l'utilisateur du 2026-12-17.
+
+## Tranché le 2026-12-17
+
+**D1.** Le Lot 14b est la v2.5 ; les Lots 15 et 15b passent en v2.6.
+
+**D2.** Une carte prêtée sort temporairement de la collection. Prêtée depuis un
+deck, elle reste sur la ligne du deck, qui porte une icône « prêtée ».
+
+**D3.** La personne d'un prêt vient du carnet, avec création à la volée.
+
+**D4.** Une carte prêtée vient de n'importe où : un rangement ou un deck.
+
+**D5.** Une carte empruntée entre dans la collection, dans le pseudo-rangement
+« Mes prêts ». Elle ne sert aucun deck (D13), ce qui corrige une première
+rédaction où elle en servait un, sous une icône « empruntée ».
+
+**D6.** Le retour peut être partiel. Sa date vaut le jour même par défaut et
+se change à la saisie comme à la modification.
+
+**D7.** Tout se fait hors ligne : types `/sync` nouveaux, journal recréé.
+
+**D8.** « Mes prêts » est un rangement fictif de la Collection, calculé à
+partir des prêts en cours, sans `inventory_id`.
+
+**D9.** Un prêt en retard (date de retour prévue passée) est signalé sur
+l'accueil.
+
+**D10.** Les prêts entrent dans l'export du compte, en forme 5.
+
+**D11.** Un prêt peut se supprimer.
+
+Puis, en réponse aux questions Q1 à Q3 du plan :
+
+**D12.** Une carte prêtée depuis un deck reste dans le deck, comptée comme
+possédée, pendant tout le prêt. Le deck porte la mention « avec au moins une
+carte prêtée » et, tant qu'un de ses prêts court, la saisie refuse de le jouer
+en championnat national, en Grand Prix ou en championnat continental, comme
+elle y refuse le multi-deck (VEKN 3.1.5). La règle se rapproche de VEKN 4.5,
+qui n'autorise pas les proxies à ces niveaux.
+
+**D13.** Une carte en prêt ne se prend pas au stock : une carte prêtée n'est
+plus libre, une carte empruntée n'est proposée à aucun deck (picker, `+`,
+« Prendre au stock », import VDB).
+
+**D14.** Une ligne de deck peut baisser sous le nombre de ses exemplaires
+prêtés ; ceux qui en sortent restent prêtés et prennent « Non rangé » pour
+source.

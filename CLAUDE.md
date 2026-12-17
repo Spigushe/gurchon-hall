@@ -12,10 +12,11 @@ assemblage : checklist d'assemblage d'un deck, statut de deck calculé par le
 serveur, « Complet » ou « En préparation », PR #93, tag sur `a362a1a`) et à la
 v2.2.0 du 2026-12-10 (lot Import VDB : la collection sert les cartes d'un deck à
 l'import, à la mise à jour depuis VDB et par « Prendre au stock », PR #89, tag
-sur `a71a86e`). La v2 se termine avant la coupure vers la v3 (V21 de
+sur `a71a86e`). La v2 se termine avant la coupure vers la v3 (V21 et V22 de
 [`docs/roadmap-v2.md`](docs/roadmap-v2.md)) : restent à livrer, dans l'ordre, le
-Lot 15 (refonte de l'accueil, en pause sur la branche `feat/accueil-guide`), le
-Lot 15b, le Lot 14b et le Lot 16 ; la feuille de route de la v3 sera importée
+Lot 14b (prêts, ouvert le 2026-12-17 sur la branche `lot-14b-prets`), le Lot 15
+(refonte de l'accueil, en pause sur la branche `feat/accueil-guide`), le Lot 15b
+et le Lot 16 ; la feuille de route de la v3 sera importée
 plus tard. Le modèle compte 33 tables et vingt et une
 révisions Alembic, toutes appliquées en production ; le contrat, 78 opérations
 sur 49 chemins.
@@ -430,12 +431,12 @@ relecture de la refonte d'apparence V16). Le Lot 10 a été retiré le
 2026-11-17.
 
 La v2 se termine avant la coupure vers la v3 (V21). Restent à livrer en v2.x,
-dans cet ordre :
+dans cet ordre (V22) :
 
-1. Lot 15, refonte de l'accueil (v2.5), ouvert le 2026-12-15 et en pause depuis
+1. Lot 14b, prêts (v2.5), ouvert le 2026-12-17 (`docs/lots/14b-prets/`) ;
+2. Lot 15, refonte de l'accueil (v2.6), ouvert le 2026-12-15 et en pause depuis
    le 2026-12-16 sur la branche `feat/accueil-guide`, non fusionnée ;
-2. Lot 15b, suggestions de decklists et inventaire d'un deck (v2.5, issue #49) ;
-3. Lot 14b, prêts (v2.6) ;
+3. Lot 15b, suggestions de decklists et inventaire d'un deck (v2.6, issue #49) ;
 4. Lot 16, import d'une collection VDB, reporté jusque-là faute d'un export VDB
    avec extension et langue.
 
