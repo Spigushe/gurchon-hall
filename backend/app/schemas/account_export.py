@@ -34,6 +34,15 @@ Passée à 4 au Lot 14 (A9) : la collection compte une entrée **par rangement**
 langue × extension peut y figurer plusieurs fois, ce qu'un lecteur de la forme 3
 ne prévoit pas. Les rangements eux-mêmes sont dans `inventories`, « Non rangé »
 compris, désignés par leur nom, unique par compte.
+
+Passée à 5 au Lot 14b (D10, C14 du plan du lot) : les prêts entrent dans le
+fichier (`loans`), en cours et rendus, avec leurs lignes et leurs retours. Une
+ligne nomme sa source comme le reste du fichier : un rangement par son nom, un
+deck par son identifiant dans le fichier (`decks[].id`), la personne par
+`players[].id`. Un lecteur de la forme 4 ignorerait des cartes prêtées, sorties
+de la collection, d'où le changement de forme plutôt qu'un champ ajouté sans
+bruit. Le service remplit `loans` depuis l'étape B1 ; à A1, aucun prêt ne peut
+exister.
 """
 
 from datetime import date, datetime
@@ -51,6 +60,7 @@ from app.models.enums import (
     InventoryColor,
     InventoryIcon,
     InventoryKind,
+    LoanDirection,
     RoundType,
     TournamentFormat,
     UserRole,
@@ -58,7 +68,7 @@ from app.models.enums import (
 from app.schemas.base import ReadModel
 from app.schemas.report import ReportSnapshot
 
-ACCOUNT_EXPORT_FORMAT_VERSION = 4
+ACCOUNT_EXPORT_FORMAT_VERSION = 5
 
 _VEKN_ID = "Identifiant VEKN de la carte, stable d'une base à l'autre."
 _CARD_NAME = "Nom anglais de la carte, tel que le catalogue le porte."
@@ -309,17 +319,60 @@ class ExportedTournamentReport(ReadModel):
     versions: list[ExportedTournamentReportVersion] = []
 
 
+class ExportedLoanReturn(ReadModel):
+    """Un retour d'une ligne de prêt (Lot 14b, D6)."""
+
+    returned_on: date
+    quantity: int
+
+
+class ExportedLoanLine(ReadModel):
+    """Une ligne de prêt : impression, quantité, source et retours."""
+
+    vekn_id: int = Field(description=_VEKN_ID)
+    card_name: str = Field(description=_CARD_NAME)
+    language_code: str
+    card_set_abbrev: str = Field(description=_CARD_SET_ABBREV)
+    quantity: int
+    inventory: str | None = Field(
+        default=None,
+        description=(
+            "Rangement source d'une ligne prêtée depuis un rangement, par son nom "
+            "(`inventories[].name`) ; nul sinon."
+        ),
+    )
+    deck_id: int | None = Field(
+        default=None,
+        description="Deck source d'une ligne prêtée depuis un deck (`decks[].id`).",
+    )
+    returns: list[ExportedLoanReturn] = []
+
+
+class ExportedLoan(ReadModel):
+    """Un prêt (Lot 14b, forme 5), en cours ou rendu."""
+
+    id: int = Field(description="Identifiant du prêt, valable dans ce fichier.")
+    direction: LoanDirection
+    player_id: int = Field(description="La personne (`players[].id`).")
+    lent_on: date
+    due_on: date | None = None
+    notes: str | None = None
+    created_at: datetime
+    updated_at: datetime
+    lines: list[ExportedLoanLine] = []
+
+
 class AccountExport(ReadModel):
     """Toutes les données d'un compte, lisibles sans la base (P3, A4)."""
 
-    format_version: Literal[1, 2, 3, 4] = Field(
+    format_version: Literal[1, 2, 3, 4, 5] = Field(
         description=(
             "Version de la forme du fichier ; change si un champ est retiré ou "
             "renommé, pas quand un champ s'ajoute. 2 depuis l'ajout des liens "
             "publics (`shares`), 3 depuis celui des comptes-rendus "
             "(`tournament_reports`), 4 depuis les rangements (`inventories`, "
-            "`collection[].inventory`) ; les formes antérieures restent "
-            "décrites, sans ces champs."
+            "`collection[].inventory`), 5 depuis les prêts (`loans`) ; les "
+            "formes antérieures restent décrites, sans ces champs."
         )
     )
     exported_at: datetime = Field(description="Instant de l'export, en UTC.")
@@ -336,3 +389,7 @@ class AccountExport(ReadModel):
     games: list[ExportedGame] = []
     shares: list[ExportedDeckShare] = []
     tournament_reports: list[ExportedTournamentReport] = []
+    loans: list[ExportedLoan] = Field(
+        default=[],
+        description="Prêts et emprunts, en cours et rendus (Lot 14b, forme 5).",
+    )

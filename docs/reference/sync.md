@@ -22,7 +22,9 @@ ne touche pas `/sync` n'ajoute rien.
   écriture de la collection, des rangements, des decks et de la pratique :
   tableau du Lot 3 ci-dessous pour les huit premiers, tableau de la section
   « Lot 7 » pour les douze suivants, section « Lot 14 » pour les quatre
-  suivants, section « Lot 18 » pour `deck_card.reprint`.
+  suivants, section « Lot 18 » pour `deck_card.reprint`. Le Lot 14b, en
+  préparation sur la branche `lot-14b-prets`, en ajoute quatre (`loan.*`,
+  29 en tout, 10 genres de ressource) : section « Lot 14b ».
 - 3 issues (`applied`, `replayed`, `rejected`) et **5 codes de refus**
   (`not_found`, `conflict`, `invalid`, `unresolved_client_ref`,
   `mismatched_replay`), un verdict par opération dans une réponse 200.
@@ -54,6 +56,7 @@ ne touche pas `/sync` n'ajoute rien.
 | v2.2.0 | Import VDB | aucune forme changée ; ordre d'écriture en six étapes de l'import, de la mise à jour depuis VDB et de « Prendre au stock » | « Lot Import VDB » |
 | v2.3.0 | Lot 17 | aucune forme changée ; `status` de `deck.create` et `deck.update` déprécié, accepté et sans effet (statut calculé à la lecture) ; plus aucun refus pour illégalité | « Lot 17 » |
 | v2.4.0 | Lot 18 | un type de plus, `deck_card.reprint` (changer l'impression d'une part d'une ligne, d'un bloc), vingt-cinq en tout ; aucune forme existante changée ; CHECK du journal élargi par R21 | « Lot 18 » |
+| v2.5 (en préparation) | Lot 14b | quatre types de plus (`loan.create`, `loan.update`, `loan.return`, `loan.delete`), vingt-neuf en tout, genre `loan` et colonne `loan_id` au journal (R22) ; aucune forme existante changée ; D12 ajoute un motif de `conflict` à `game.*` et `tournament.update` | « Lot 14b » |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 
@@ -1268,3 +1271,74 @@ sauvegarde, le garantit (D4).
 
 Tests : `backend/tests/test_lot18_reprint.py` (contrat et table de cas, numérotée
 comme le plan), `backend/tests/test_migrations.py` (R21).
+
+## Lot 14b (v2.5, en préparation) : prêts de cartes
+
+Le Lot 14b (`docs/lots/14b-prets/plan.md`, C11) ajoute quatre types, du
+vingt-sixième au vingt-neuvième, entrés dans le CHECK du journal par R22
+(`d4b7e2a9c615`), avec le genre `loan` et la colonne `loan_id`. Contrat posé à
+l'étape A1 ; le service vient à l'étape B1 (jusque-là, une opération de prêt
+fait échouer la requête en 500) et la file du client à l'étape C1. Aucune forme
+existante ne change : une file écrite par la v2.4 se rejoue telle quelle,
+empreintes comprises. Une file v2.5 qui porte un de ces types, envoyée à un
+serveur v2.4, reçoit un 422 du lot, que la bissection du client isole.
+
+| Type | Charge utile | Équivalent en ligne |
+| --- | --- | --- |
+| `loan.create` | `client_ref`, `data: LoanCreate` | `POST /prets` (`createLoan`) |
+| `loan.update` | `loan: LoanRef`, `data: LoanUpdate` | `PATCH /prets/{loan_id}` (`updateLoan`) |
+| `loan.return` | `loan: LoanRef`, `data: LoanReturnCreate` | `POST /prets/{loan_id}/retours` (`returnLoan`) |
+| `loan.delete` | `loan: LoanRef` | `DELETE /prets/{loan_id}` (`deleteLoan`) |
+
+`LoanRef` vaut `{"loan_id": n}` ou `{"client_ref": "…"}`, cette dernière
+résolue par la colonne `loan_id` du journal. Dans `LoanCreate`, la personne est
+une `PlayerRef` (un `player.create` de la même file, D3), et la source d'une
+ligne une `InventoryRef` ou une `DeckRef`, références client comprises ; un
+`loan.create` n'a pas d'upsert, sa `client_ref` doit être libre.
+
+**Un état, un delta.** `loan.update` avec `lines` remplace toutes les lignes du
+prêt et leurs retours : c'est ainsi qu'on corrige un retour. `loan.return` est un
+delta, « ces exemplaires reviennent ce jour-là » : chaque ligne désignée (par
+son impression et sa source, une ligne créée hors ligne n'ayant pas
+d'identifiant) reçoit un retour, ajouté à celui du même jour s'il existe. Deux
+retours saisis sur deux appareils s'additionnent ; la clé d'idempotence empêche
+d'en compter un deux fois.
+
+**Ce que le verdict rend.** `resource.kind = "loan"`, avec `loan_id`, pour les
+quatre types.
+
+**Les refus.** Rien n'est écrit.
+
+| Cas | Verdict |
+| --- | --- |
+| prêt, personne, rangement ou deck d'un autre compte, ou identifiant inconnu | `not_found` |
+| référence client jamais créée (prêt, personne, rangement, deck) | `unresolved_client_ref` |
+| `client_ref` d'un `loan.create` déjà prise | `conflict` |
+| impression ou langue inconnue, ligne absente du prêt (`loan.return`) | `not_found` |
+| prêt à « Moi », date prévue ou retour avant le jour du prêt | `invalid` |
+| deck source supprimé | `conflict` |
+| libres du rangement source, ou réels non prêtés du deck source, insuffisants | `conflict` |
+| retour au-delà de ce qui court encore | `conflict` |
+| prêt depuis un deck qui couvrirait une partie de championnat déjà saisie (D12) | `conflict` |
+
+Forme refusée par le schéma, donc 422 du lot entier : deux sources sur une
+ligne, une source sur un emprunt, deux lignes de même impression et de même
+source, deux retours le même jour sur une ligne, plus de retours que la ligne
+n'a d'exemplaires, aucune ligne.
+
+**Effets sur les autres types (étape B1).** Le libre d'un rangement tient compte
+des prêts qui en sortent : `stock.upsert`, `stock.delete`, `stock.transfer`,
+`deck_card.upsert`, `bundle.deposit` et `deck_card.reprint` peuvent rendre
+`conflict` à cause d'un prêt, comme à cause d'un deck. `deck_card.upsert`,
+`deck_card.delete`, `deck_card.reprint` et `deck.delete` qui baissent une ligne
+sous ses exemplaires prêtés déplacent le surplus sur une ligne du prêt tirée de
+« Non rangé » (D14), sans refus. `game.create`, `game.update` et
+`tournament.update` rendent `conflict` quand un deck à carte prêtée jouerait en
+championnat national, en Grand Prix ou en championnat continental (D12).
+`player.delete` rend `conflict` pour une personne qui a un prêt.
+`inventory.delete` fait passer les lignes prêtées du rangement sur « Non
+rangé ».
+
+Tests : `backend/tests/test_lot14b_loans.py` (contrat et table de cas, numérotée
+comme le plan, en échec attendu jusqu'à l'étape B1),
+`backend/tests/test_migrations.py` (R22).

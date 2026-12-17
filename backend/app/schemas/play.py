@@ -94,6 +94,13 @@ class PlayerRead(ReadModel):
             "adversaire qui figure à une table ne se supprime pas."
         )
     )
+    loan_count: int = Field(
+        default=0,
+        description=(
+            "Prêts, en cours ou rendus, faits à ce joueur ou par lui (Lot 14b), "
+            "calculé par le serveur. Un joueur qui a un prêt ne se supprime pas."
+        ),
+    )
 
 
 class PlayerCreate(WriteModel):

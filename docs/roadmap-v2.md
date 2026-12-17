@@ -165,7 +165,7 @@ changeant ; les lots suivants donnent des v2.x.
 22. **Lot 14b : Prêts (v2.5, V22)**, *premier des lots à livrer avant la
     coupure vers la v3 (V21, V22) ; ajouté le 2026-11-29 (P2 du Lot 14), placé
     en v2.4 le 2026-12-09 (V11), puis en v2.5 (V12), en v2.6 (V15), de nouveau
-    en v2.5 le 2026-12-17 (V22) ; ouvert ce jour-là, plan et décisions D1 à D14
+    en v2.5 le 2026-12-17 (V22) ; ouvert ce jour-là, plan et décisions D1 à D16
     dans `docs/lots/14b-prets/`.* Suivre ce qu'on
     prête et ce qu'on nous prête : à qui ou de
     qui, date du prêt, détail, date de retour effective, commentaires, en
@@ -540,7 +540,7 @@ version majeure le même jour (`roadmap-v1.md`, `roadmap-v2.md`, sommaire dans
 qui l'ouvre ce jour-là. Les Lots 15 et 15b passent en v2.6, sans autre
 changement ; le Lot 15 reste en pause sur sa branche. L'ordre de V21 devient :
 
-1. le Lot 14b, prêts (point 22, v2.5), plan et décisions D1 à D14 dans
+1. le Lot 14b, prêts (point 22, v2.5), plan et décisions D1 à D16 dans
    `docs/lots/14b-prets/` ;
 2. le Lot 15, refonte de l'accueil (point 20, v2.6) ;
 3. le Lot 15b, suggestions de decklists et inventaire d'un deck (point 21,

@@ -57,6 +57,10 @@ from app.models import (
     InventoryIcon,
     InventoryKind,
     Language,
+    Loan,
+    LoanDirection,
+    LoanLine,
+    LoanReturn,
     Participation,
     Player,
     PrintOccurrence,
@@ -327,6 +331,30 @@ def seeded(session):
     )
     report.versions.append(TournamentReportVersion(number=1, snapshot="{}"))
     session.add(report)
+
+    # Un prêt à une amie, tiré du deck, rendu en partie (Lot 14b).
+    friend = Player(user_id=user_id, name="Léa", is_me=False)
+    session.add(friend)
+    session.flush()
+    loan = Loan(
+        user_id=user_id,
+        direction=LoanDirection.OUT,
+        player_id=friend.id,
+        lent_on=date(2026, 2, 2),
+        due_on=date(2026, 3, 1),
+    )
+    lent = LoanLine(
+        user_id=user_id,
+        direction=LoanDirection.OUT,
+        card_id=card.id,
+        language_code="EN",
+        card_set_id=card_set.id,
+        quantity=2,
+        deck_id=deck.id,
+    )
+    lent.returns.append(LoanReturn(returned_on=date(2026, 2, 10), quantity=1))
+    loan.lines.append(lent)
+    session.add(loan)
 
     # Journal de la file hors ligne (Lot 3) : la création du deck ci-dessus,
     # telle qu'elle serait revenue d'un `POST /sync`. Aucune clé étrangère —

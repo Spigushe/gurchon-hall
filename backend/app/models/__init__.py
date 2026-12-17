@@ -10,6 +10,7 @@ Découpage :
 * `catalog`   — le catalogue VEKN, identité de carte sans langue ;
 * `collection`— la collection possédée (langue, proxy) et les decks ;
 * `inventory` — les rangements de la collection (Lot 14) ;
+* `loan`      — les prêts de cartes, leurs lignes et leurs retours (Lot 14b) ;
 * `play`      — joueurs, parties, tournois, participations ;
 * `sync`      — journal d'idempotence de la file hors ligne (`POST /sync`) ;
 * `share`     — liens publics vers une decklist (Lot 13) ;
@@ -48,6 +49,7 @@ from app.models.enums import (
     InventoryColor,
     InventoryIcon,
     InventoryKind,
+    LoanDirection,
     PrintOccurrence,
     RoundType,
     SyncErrorCode,
@@ -58,6 +60,7 @@ from app.models.enums import (
     UserRole,
 )
 from app.models.inventory import Inventory
+from app.models.loan import Loan, LoanLine, LoanReturn
 from app.models.play import (
     Game,
     Participation,
@@ -116,6 +119,10 @@ __all__ = [
     "InventoryIcon",
     "InventoryKind",
     "Language",
+    "Loan",
+    "LoanDirection",
+    "LoanLine",
+    "LoanReturn",
     "Participation",
     "Player",
     "PrintOccurrence",

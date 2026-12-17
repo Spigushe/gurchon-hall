@@ -84,7 +84,7 @@ est aujourd'hui dans `reference/`.
 | Import VDB | v2.2.0 | [plan](lots/14c-import-vdb/plan.md), [recette](lots/14c-import-vdb/recette.md), [décisions](lots/14c-import-vdb/decisions.md) | livré le 2026-12-10 |
 | 17 : Manques et assemblage | v2.3.0 | [plan](lots/17-manques-assemblage/plan.md), [recette](lots/17-manques-assemblage/recette.md), [décisions](lots/17-manques-assemblage/decisions.md) | livré le 2026-12-12 (en production, PR #93) |
 | 18 : Changer l'impression d'une ligne de deck | v2.4.0 | [plan](lots/18-impression-proxy/plan.md), [recette](lots/18-impression-proxy/recette.md), [décisions](lots/18-impression-proxy/decisions.md) | livré le 2026-12-14 (en production, PR #94) |
-| 14b : Prêts | v2.5 | [plan](lots/14b-prets/plan.md), [décisions](lots/14b-prets/decisions.md) | ouvert le 2026-12-17 (V22), D1 à D14 décidés |
+| 14b : Prêts | v2.5 | [plan](lots/14b-prets/plan.md), [décisions](lots/14b-prets/decisions.md) | ouvert le 2026-12-17 (V22), D1 à D16 décidés, contrat posé (A1) |
 
 Les Lots 0 à 2 n'ont pas de plan propre ; leurs décisions sont dans
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Le Lot 10 a été

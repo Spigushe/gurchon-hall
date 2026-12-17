@@ -1,0 +1,28 @@
+{
+  "description": "Table de cas de la règle D12 du Lot 14b (docs/lots/14b-prets/plan.md, C9) : loan_line_closed_on et lent_deck_issues (Python, backend/app/services/vtes_rules.py) et leurs jumelles TypeScript (frontend/src/offline/vtes/, étape C1). Un deck dont une carte prêtée court pendant le tournoi ne se joue pas en championnat national, en Grand Prix ni en championnat continental. Une ligne de prêt depuis le deck court du jour du prêt, inclus, au jour du retour qui la solde, exclu (une carte rendue un jour est revenue ce jour-là) ; un retour partiel ne la solde pas. Le tournoi couvre ses dates calendaires, de start à end inclus (end nul : un seul jour). Dates au format AAAA-MM-JJ. `closed_on: null` : la ligne court encore. Les deux tests lisent ce fichier : une évolution de la règle se fait ici et dans les deux implémentations.",
+  "closed_on": [
+    { "name": "aucun retour", "quantity": 2, "returns": [], "expected": null },
+    { "name": "retour partiel", "quantity": 2, "returns": [["2026-12-05", 1]], "expected": null },
+    { "name": "retour complet d'un coup", "quantity": 2, "returns": [["2026-12-05", 2]], "expected": "2026-12-05" },
+    { "name": "deux retours, soldée au second", "quantity": 3, "returns": [["2026-12-05", 1], ["2026-12-09", 2]], "expected": "2026-12-09" },
+    { "name": "retours dans le désordre", "quantity": 3, "returns": [["2026-12-09", 2], ["2026-12-05", 1]], "expected": "2026-12-09" },
+    { "name": "trop rendu, soldée au premier jour où la somme atteint la quantité", "quantity": 1, "returns": [["2026-12-04", 2]], "expected": "2026-12-04" }
+  ],
+  "blocked": [
+    { "name": "tournoi standard : jamais refusé", "tier": "standard", "start": "2026-12-10", "end": null, "spans": [{ "lent_on": "2026-12-01", "closed_on": null }], "expected": false },
+    { "name": "aucune ligne prêtée depuis le deck", "tier": "national_championship", "start": "2026-12-10", "end": null, "spans": [], "expected": false },
+    { "name": "championnat national, prêt en cours", "tier": "national_championship", "start": "2026-12-10", "end": null, "spans": [{ "lent_on": "2026-12-01", "closed_on": null }], "expected": true },
+    { "name": "Grand Prix, prêt en cours", "tier": "grand_prix", "start": "2026-12-10", "end": "2026-12-11", "spans": [{ "lent_on": "2026-12-01", "closed_on": null }], "expected": true },
+    { "name": "championnat continental, prêt en cours", "tier": "continental_championship", "start": "2026-12-10", "end": "2026-12-12", "spans": [{ "lent_on": "2026-12-01", "closed_on": null }], "expected": true },
+    { "name": "rendu la veille du tournoi", "tier": "grand_prix", "start": "2026-12-10", "end": null, "spans": [{ "lent_on": "2026-12-01", "closed_on": "2026-12-09" }], "expected": false },
+    { "name": "rendu le jour même du tournoi : revenu à temps", "tier": "grand_prix", "start": "2026-12-10", "end": null, "spans": [{ "lent_on": "2026-12-01", "closed_on": "2026-12-10" }], "expected": false },
+    { "name": "rendu le lendemain du tournoi", "tier": "grand_prix", "start": "2026-12-10", "end": null, "spans": [{ "lent_on": "2026-12-01", "closed_on": "2026-12-11" }], "expected": true },
+    { "name": "rendu le second jour d'un tournoi de deux jours", "tier": "grand_prix", "start": "2026-12-10", "end": "2026-12-11", "spans": [{ "lent_on": "2026-12-01", "closed_on": "2026-12-11" }], "expected": true },
+    { "name": "prêté le lendemain d'un tournoi d'un jour", "tier": "national_championship", "start": "2026-12-10", "end": null, "spans": [{ "lent_on": "2026-12-11", "closed_on": null }], "expected": false },
+    { "name": "prêté le jour même du tournoi", "tier": "national_championship", "start": "2026-12-10", "end": null, "spans": [{ "lent_on": "2026-12-10", "closed_on": null }], "expected": true },
+    { "name": "prêté le second jour d'un tournoi de deux jours", "tier": "national_championship", "start": "2026-12-10", "end": "2026-12-11", "spans": [{ "lent_on": "2026-12-11", "closed_on": null }], "expected": true },
+    { "name": "prêté et rendu le même jour, pendant le tournoi", "tier": "national_championship", "start": "2026-12-10", "end": null, "spans": [{ "lent_on": "2026-12-10", "closed_on": "2026-12-10" }], "expected": false },
+    { "name": "une ligne rendue, une autre en cours", "tier": "continental_championship", "start": "2026-12-10", "end": null, "spans": [{ "lent_on": "2026-12-01", "closed_on": "2026-12-05" }, { "lent_on": "2026-12-03", "closed_on": null }], "expected": true },
+    { "name": "fin avant le début : lue comme un seul jour", "tier": "grand_prix", "start": "2026-12-10", "end": "2026-12-08", "spans": [{ "lent_on": "2026-12-09", "closed_on": "2026-12-10" }], "expected": false }
+  ]
+}

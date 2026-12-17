@@ -75,6 +75,10 @@ from app.schemas.sync import (
     InventoryCreateOperation,
     InventoryDeleteOperation,
     InventoryUpdateOperation,
+    LoanCreateOperation,
+    LoanDeleteOperation,
+    LoanReturnOperation,
+    LoanUpdateOperation,
     PlayerCreateOperation,
     PlayerDeleteOperation,
     PlayerUpdateOperation,
@@ -100,6 +104,7 @@ from app.services import (
     decks,
     games,
     inventories,
+    loans,
     players,
     refs,
     stock,
@@ -130,6 +135,7 @@ class Touched:
     tournament_id: int | None = None
     game_id: int | None = None
     inventory_id: int | None = None
+    loan_id: int | None = None
 
 
 # --------------------------------------------------------------------------
@@ -498,6 +504,39 @@ def _execute_play(db: Session, user_id: int, operation: AnySyncOperation) -> Tou
             games.delete_game(db, user_id, game_id)
             return Touched(SyncResourceKind.GAME, game_id=game_id)
 
+    return _execute_loan(db, user_id, operation)
+
+
+def _execute_loan(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
+    """Les quatre types du Lot 14b : prêts de cartes (D7).
+
+    Les services de la route en ligne sont appelés tels quels, avec
+    `allow_client_ref=True` : la personne, les rangements et les decks d'un
+    prêt peuvent avoir été créés plus haut dans la file. Le verdict garde le
+    prêt touché (`loan_id`), que la référence client d'un `loan.create`
+    désigne ensuite.
+    """
+    match operation:
+        case LoanCreateOperation(client_ref=client_ref, data=data):
+            _check_ref_free(db, user_id, client_ref)
+            loan = loans.create_loan(db, user_id, data, allow_client_ref=True)
+            return Touched(SyncResourceKind.LOAN, loan_id=loan.id)
+
+        case LoanUpdateOperation(loan=ref, data=data):
+            loan_id = refs.resolve_loan_id(db, user_id, ref, allow_client_ref=True)
+            loans.update_loan(db, user_id, loan_id, data, allow_client_ref=True)
+            return Touched(SyncResourceKind.LOAN, loan_id=loan_id)
+
+        case LoanReturnOperation(loan=ref, data=data):
+            loan_id = refs.resolve_loan_id(db, user_id, ref, allow_client_ref=True)
+            loans.return_loan(db, user_id, loan_id, data, allow_client_ref=True)
+            return Touched(SyncResourceKind.LOAN, loan_id=loan_id)
+
+        case LoanDeleteOperation(loan=ref):
+            loan_id = refs.resolve_loan_id(db, user_id, ref, allow_client_ref=True)
+            loans.delete_loan(db, user_id, loan_id)
+            return Touched(SyncResourceKind.LOAN, loan_id=loan_id)
+
     raise AssertionError(f"Type d'opération non géré : {operation.type!r}")
 
 
@@ -537,6 +576,7 @@ def _result(entry: SyncOperation, outcome: SyncOutcome) -> SyncOperationResult:
             tournament_id=entry.tournament_id,
             game_id=entry.game_id,
             inventory_id=entry.inventory_id,
+            loan_id=entry.loan_id,
         )
     error = None
     if entry.error_code is not None:
@@ -618,6 +658,7 @@ def _process(
         entry.tournament_id = touched.tournament_id
         entry.game_id = touched.game_id
         entry.inventory_id = touched.inventory_id
+        entry.loan_id = touched.loan_id
         outcome = SyncOutcome.APPLIED
 
     result = _result(entry, outcome)  # avant le commit, qui expire l'objet

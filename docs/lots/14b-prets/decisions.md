@@ -1,6 +1,6 @@
 # Décisions : Lot 14b, prêts de cartes (v2.5)
 
-> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code
+> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code ; étape A1 (contrat, modèle, R22) faite le même jour, C1 à C18 dans le plan
 > Lot : 14b (v2.5), point 22 de la feuille de route de la v2
 > Voir aussi : [plan.md](plan.md), [../../roadmap-v2.md](../../roadmap-v2.md), [../14-inventaires/decisions.md](../14-inventaires/decisions.md)
 
@@ -53,3 +53,24 @@ plus libre, une carte empruntée n'est proposée à aucun deck (picker, `+`,
 **D14.** Une ligne de deck peut baisser sous le nombre de ses exemplaires
 prêtés ; ceux qui en sortent restent prêtés et prennent « Non rangé » pour
 source.
+
+Puis, en réponse aux questions Q1 et Q2 de l'étape A1 :
+
+**D15.** D12 se juge sur toute la durée du tournoi : un prêt qui court un seul
+jour d'un tournoi de plusieurs jours fait refuser le deck pour tout le tournoi.
+
+**D16.** D12 ne contrôle que le deck de ma ligne : un de mes decks joué par un
+adversaire n'est ni contrôlé ni annoté, comme pour le mono-deck.
+
+## Conception de l'étape A1 (2026-12-17)
+
+Les décisions C1 à C18 de l'architecte sont dans [plan.md](plan.md),
+« Décisions de conception (A1) », avec la table de cas. En bref : trois tables
+(`loan`, `loan_line`, `loan_return`), un historique des retours plutôt qu'une
+date de dernier retour (C4), un prêt depuis un rangement qui y prélève comme un
+deck (C5), un prêt depuis un deck compté dans le deck (C6), le surplus de D14
+déplacé sur une ligne tirée de « Non rangé » (C7), D12 jugée sur la période du
+tournoi (C9) et contrôlée à toute écriture qui peut la rompre, y compris un
+prêt saisi après la partie, en 409 (C10), quatre types `/sync` et six routes
+sous `/prets` (C11), l'export en forme 5 (C14), la révision R22 `d4b7e2a9c615`
+(C15). Q1 et Q2 sont tranchées par D15 et D16.

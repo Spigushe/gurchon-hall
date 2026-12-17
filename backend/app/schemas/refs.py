@@ -185,3 +185,24 @@ class InventoryRef(WriteModel):
     def _exactly_one_designation(self) -> Self:
         _exactly_one(self, "le rangement", "inventory_id", "client_ref")
         return self
+
+
+class LoanRef(WriteModel):
+    """Désignation d'un prêt : identifiant serveur ou référence client
+    (Lot 14b, A1).
+
+    La référence client désigne un prêt saisi hors ligne (`loan.create`), que
+    les opérations suivantes de la file modifient, rendent ou suppriment avant
+    même que le serveur l'ait vu (D7). Une route en ligne la refuse (422),
+    comme les autres références.
+    """
+
+    loan_id: int | None = Field(default=None, ge=1, le=MAX_DB_INT)
+    client_ref: ClientRef | None = Field(
+        default=None, description=_CLIENT_REF_DESCRIPTION
+    )
+
+    @model_validator(mode="after")
+    def _exactly_one_designation(self) -> Self:
+        _exactly_one(self, "le prêt", "loan_id", "client_ref")
+        return self

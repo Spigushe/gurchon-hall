@@ -3,7 +3,8 @@
 Périmètre : la légalité d'un deck (CLAUDE.md §5, Lot 2), le statut qui s'en
 déduit (Lot 17, P11) et la légalité d'une carte seule à une date (lot Chercher,
 A5), puis le score d'une partie et les
-contrôles de tournoi (Lot 7, plus bas), enfin la secte d'une carte de crypte et
+contrôles de tournoi (Lot 7, plus bas), la règle des decks dont une carte est
+prêtée (Lot 14b, D12), enfin la secte d'une carte de crypte et
 l'exigence d'une carte de bibliothèque (lot Chercher, P13 et P15, en fin de
 module). Ces derniers suivent les
 règles de tournoi de la VEKN (vekn.net/tournament-rules), relues le 2026-10-28 et
@@ -638,6 +639,103 @@ def tournament_summary(
         final_victory_points=None if final is None else final.victory_points or 0.0,
         final_game_win=None if final is None else final.game_win is True,
     )
+
+
+# --------------------------------------------------------------------------
+# Prêts de cartes (Lot 14b, D12)
+# --------------------------------------------------------------------------
+#
+# Une carte prêtée depuis un deck y reste comptée, comme possédée, pendant tout
+# le prêt ; tant qu'un de ses prêts court, le deck ne se joue pas en
+# championnat national, en Grand Prix ni en championnat continental, comme le
+# multi-deck à ces niveaux (3.1.5). C'est une convention de l'outil, décidée par
+# l'utilisateur le 2026-12-17 et rapprochée par lui de la règle VEKN des
+# proxies (4.5) : sans sa carte, le deck ne se jouerait qu'avec un proxy.
+#
+# Les dates sont des jours de calendrier, sans heure ni fuseau, comme celles
+# d'un tournoi, et la règle regarde le tournoi entier, du premier au dernier
+# jour (C9 du plan du lot) : un deck s'enregistre pour tout l'événement. Une
+# ligne de prêt court du jour du prêt, inclus, au jour du retour qui la solde,
+# exclu : une carte rendue un jour est revenue ce jour-là. Jumelle TypeScript
+# dans `frontend/src/offline/vtes/` (étape C1 du lot), sur la table de cas
+# commune `backend/tests/fixtures/lent_deck_cases.json`.
+
+LENT_DECK_FORBIDDEN_TIERS = frozenset(
+    {
+        EventTier.NATIONAL_CHAMPIONSHIP,
+        EventTier.GRAND_PRIX,
+        EventTier.CONTINENTAL_CHAMPIONSHIP,
+    }
+)
+"""Niveaux où un deck ne se joue pas pendant qu'une de ses cartes est prêtée
+(D12). Les mêmes que `MULTI_DECK_FORBIDDEN_TIERS`, mais une règle à part : l'une
+peut changer sans l'autre."""
+
+
+@dataclass(frozen=True)
+class LoanSpan:
+    """La durée d'une ligne de prêt depuis un deck : du jour du prêt, inclus, au
+    jour du retour qui l'a soldée, exclu ; `closed_on` nul tant qu'elle court."""
+
+    lent_on: date
+    closed_on: date | None
+
+
+def loan_line_closed_on(
+    quantity: int, returns: Iterable[tuple[date, int]]
+) -> date | None:
+    """Le jour où une ligne de `quantity` exemplaires a été entièrement rendue,
+    ou `None` si elle court encore.
+
+    `returns` donne chaque retour, (jour, exemplaires), dans n'importe quel
+    ordre : la ligne est soldée au premier jour où la somme des retours
+    atteint sa quantité. Un retour partiel ne la solde pas : un seul
+    exemplaire encore prêté suffit à ce que le prêt coure (D12).
+    """
+    if quantity < 1:
+        raise ValueError(f"Ligne de prêt sans exemplaire : {quantity}.")
+    remaining = quantity
+    for returned_on, count in sorted(returns):
+        remaining -= count
+        if remaining <= 0:
+            return returned_on
+    return None
+
+
+def loan_runs_during(span: LoanSpan, start: date, end: date | None) -> bool:
+    """Vrai si la ligne court au moins un jour du tournoi, de `start` à `end`
+    inclus (`end` nul : le tournoi tient en un jour)."""
+    last = start if end is None else max(start, end)
+    first = max(start, span.lent_on)
+    if first > last:
+        return False
+    return span.closed_on is None or span.closed_on > first
+
+
+def lent_deck_issues(
+    event_tier: EventTier,
+    start: date,
+    end: date | None,
+    spans: Iterable[LoanSpan],
+    label: str = "Ce deck",
+) -> list[str]:
+    """D12 : un deck dont une carte prêtée court pendant le tournoi ne s'y joue
+    pas, à trois niveaux de championnat.
+
+    `spans` : les lignes de prêt **depuis ce deck**, rendues ou non ; une ligne
+    prêtée depuis un rangement n'en fait pas partie, ni la part d'une ligne que
+    le deck a laissée sur son rangement (D14). `label` nomme le deck dans le
+    message (`nom#discriminant`).
+    """
+    if event_tier not in LENT_DECK_FORBIDDEN_TIERS:
+        return []
+    if not any(loan_runs_during(span, start, end) for span in spans):
+        return []
+    return [
+        f"{label} a une carte prêtée pendant le tournoi : il ne se joue pas en "
+        "championnat national, en Grand Prix ni en championnat continental tant "
+        "que le prêt court (avec un proxy, il ne serait pas admis)."
+    ]
 
 
 # --------------------------------------------------------------------------

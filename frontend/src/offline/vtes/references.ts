@@ -4,7 +4,10 @@ import {
   type ReferenceField,
   type RefBinding,
 } from "../core";
+import type { components } from "../../api-client/schema.d.ts";
 import type { CreationOperationType, VtesOperationType } from "./types";
+
+type SyncOperationType = components["schemas"]["SyncOperationType"];
 
 /**
  * Genres de ressources qu'une référence client peut désigner, et table des
@@ -65,8 +68,13 @@ const creationBindings = {
   "inventory.create": { kind: "inventory", idField: "inventory_id" },
 } as const satisfies Record<CreationOperationType, CreationBinding>;
 
-export const CREATION_BINDINGS: Readonly<Partial<Record<VtesOperationType, CreationBinding>>> =
-  creationBindings;
+// Indexée par tout type du contrat, et non par `VtesOperationType` seul : un
+// verdict peut nommer un type que la file ne produit pas encore (Lot 14b,
+// retiré de `VtesOperation` jusqu'à l'étape C1), et n'y trouve alors aucune
+// liaison.
+export const CREATION_BINDINGS: Readonly<
+  Partial<Record<VtesOperationType | SyncOperationType, CreationBinding>>
+> = creationBindings;
 
 const DECK: ReferenceField = { path: "deck", kind: "deck" };
 // Lot 14 : une désignation de rangement, facultative sur les opérations de la

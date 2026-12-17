@@ -1,6 +1,6 @@
 # Règles VtES du produit
 
-> Statut : référence, état en v2.4.0, en production depuis le 2026-12-14 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12) ; à tenir à jour quand une règle change
+> Statut : référence, état en v2.4.0, en production depuis le 2026-12-14 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12 ; celles du Lot 14b, prêts de cartes, posées à l'étape A1 le 2026-12-17, pas encore en production) ; à tenir à jour quand une règle change
 > Lot : règles VEKN relues au Lot 7, conventions décidées du Lot 2 au Lot 17
 > Voir aussi : [modele-donnees.md](modele-donnees.md), CLAUDE.md §5, `backend/app/services/vtes_rules.py`
 
@@ -145,6 +145,9 @@ foi. Le GW est refusé sous 2 VP ou sans VP (`game_win_issues`).
   jamais plus strict.
 - Classement final saisi (`ranking_issues`) : au plus le nombre de joueurs ;
   de 1 à 5 si j'ai joué la finale ; 1 si j'y ai le GW.
+- Deck à carte prêtée (Lot 14b, D12, à partir de l'étape B1) : refusé en
+  championnat national, en Grand Prix et en championnat continental tant qu'un
+  de ses prêts court pendant le tournoi (section « Prêts de cartes »).
 - Ces contrôles se rejouent à toute écriture qui peut les rompre.
 
 ### Proxies (Lot 4)
@@ -383,6 +386,51 @@ du deck ne change pas, si bien que ni la légalité, ni le statut, ni
 l'autorisation de proxy ne bougent. Le changement est tout ou rien : refusé, il
 laisse la ligne d'origine telle qu'elle était ([sync.md](sync.md), « Lot 18 »).
 La checklist d'assemblage ne montre pas l'impression.
+
+### Prêts de cartes (Lot 14b, D2 à D14)
+
+Conventions posées à l'étape A1 (C5 à C10 de `docs/lots/14b-prets/plan.md`),
+appliquées par le service à partir de l'étape B1.
+
+**Prélèvement.** Une carte prêtée depuis un rangement y est prélevée comme par
+un deck : le libre d'une entrée est son possédé moins ce que prennent les decks
+qui puisent dans le rangement et les exemplaires non rendus des lignes prêtées
+depuis ce rangement. Une carte prêtée n'est donc plus libre et ne se prend pas
+au stock (D13), et l'entrée ne descend pas sous ce qui est prêté. Une carte
+prêtée depuis un deck reste dans le deck, comptée comme possédée et non comme
+un proxy (D12) : la collection n'en voit rien, le statut du deck non plus. Par
+deck et par impression, les exemplaires prêtés et non rendus ne dépassent pas
+les exemplaires réels de la ligne. Une ligne de deck qui baisse sous ce nombre
+passe le surplus sur une ligne du même prêt tirée du rangement d'où le deck
+puise (« Non rangé »), les lignes de prêt les plus récentes d'abord (D14). Une
+carte empruntée n'entre pas dans la collection et ne sert aucun deck (D5, D13) ;
+elle n'apparaît que dans « Mes prêts », tant qu'elle n'est pas rendue.
+
+**Un deck à carte prêtée en championnat (D12).** Un deck dont une ligne prêtée
+court pendant un tournoi ne s'y joue pas en championnat national, en Grand Prix
+ni en championnat continental (`LENT_DECK_FORBIDDEN_TIERS`, les niveaux du
+multi-deck, constante à part). Sans sa carte, le deck ne se jouerait qu'avec un
+proxy, que ces niveaux n'admettent pas : c'est une convention de l'outil, voisine
+de la règle VEKN sur les proxies, pas une règle du règlement. Dans le temps :
+
+- le tournoi couvre ses dates calendaires, de `start_date` à `end_date`
+  incluses, un seul jour sans `end_date` ;
+- une ligne prêtée depuis le deck court du jour du prêt, inclus, au jour du
+  retour qui la solde, exclu : une carte rendue un jour est revenue ce jour-là ;
+- un retour partiel ne solde pas la ligne ;
+- le deck est refusé si l'une de ses lignes court au moins un jour du tournoi.
+
+Seul le deck de ma ligne est contrôlé, comme pour le mono-deck. Le contrôle se
+rejoue à toute écriture qui peut le rompre : partie de tournoi créée ou
+modifiée, tournoi dont le niveau ou les dates changent, prêt depuis un deck
+saisi ou allongé après une partie déjà enregistrée ; il ne se joue pas à un
+retour, qui ne fait que raccourcir un prêt. Refus en 409, `conflict` par
+`/sync`. Fonctions pures `loan_line_closed_on`, `loan_runs_during` et
+`lent_deck_issues`, table de cas commune
+`backend/tests/fixtures/lent_deck_cases.json`, jumelle TypeScript à l'étape C1
+du lot. Deux points restent à l'utilisateur (Q1 et Q2 du plan) : juger sur la
+durée du tournoi plutôt que sur le jour de la partie, et ignorer un deck prêté à
+un adversaire.
 
 ### Checklist d'assemblage (Lot 17, P1 à P6)
 

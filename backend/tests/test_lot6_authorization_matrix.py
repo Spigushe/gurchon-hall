@@ -212,6 +212,33 @@ _PROTECTED_ROUTES = [
             "quantity": 1,
         },
     ),
+    # Lot 14b, étape A1 : prêts de cartes (C11).
+    ("GET", "/prets", None),
+    (
+        "POST",
+        "/prets",
+        {
+            "direction": "out",
+            "player": {"player_id": 1},
+            "lent_on": "2026-12-17",
+            "lines": [
+                {"card_id": 1, "language_code": "EN", "card_set_id": 1, "quantity": 1}
+            ],
+        },
+    ),
+    ("GET", "/prets/1", None),
+    ("PATCH", "/prets/1", {"notes": "x"}),
+    ("DELETE", "/prets/1", None),
+    (
+        "POST",
+        "/prets/1/retours",
+        {
+            "returned_on": "2026-12-17",
+            "lines": [
+                {"card_id": 1, "language_code": "EN", "card_set_id": 1, "quantity": 1}
+            ],
+        },
+    ),
 ]
 
 

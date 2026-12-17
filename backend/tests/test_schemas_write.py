@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 import app.schemas.catalog as catalog
 import app.schemas.collection as collection
 import app.schemas.inventory as inventory
+import app.schemas.loan as loan
 import app.schemas.play as play
 import app.schemas.reference as reference
 from app.models import (
@@ -111,6 +112,34 @@ MINIMAL_CREATE = {
         "card_set_id": 1,
         "proxy_quantity": 1,
     },
+    # Lot 14b (A1) : prêts de cartes.
+    loan.LoanCreate: {
+        "direction": "out",
+        "player": {"player_id": 2},
+        "lent_on": date(2026, 12, 1),
+        "lines": [
+            {"card_id": 1, "language_code": "EN", "card_set_id": 1, "quantity": 1}
+        ],
+    },
+    loan.LoanLineWrite: {
+        "card_id": 1,
+        "language_code": "EN",
+        "card_set_id": 1,
+        "quantity": 1,
+    },
+    loan.LoanReturnWrite: {"returned_on": date(2026, 12, 5), "quantity": 1},
+    loan.LoanReturnCreate: {
+        "returned_on": date(2026, 12, 5),
+        "lines": [
+            {"card_id": 1, "language_code": "EN", "card_set_id": 1, "quantity": 1}
+        ],
+    },
+    loan.LoanReturnLine: {
+        "card_id": 1,
+        "language_code": "EN",
+        "card_set_id": 1,
+        "quantity": 1,
+    },
 }
 
 UPDATE_SCHEMAS = [
@@ -122,6 +151,7 @@ UPDATE_SCHEMAS = [
     GameUpdate,
     TournamentUpdate,
     inventory.InventoryUpdate,
+    loan.LoanUpdate,
 ]
 
 
@@ -131,7 +161,7 @@ def error_locations(excinfo) -> set[tuple]:
 
 def all_write_schemas() -> list[type[WriteModel]]:
     found = []
-    for module in (catalog, collection, inventory, play, reference):
+    for module in (catalog, collection, inventory, loan, play, reference):
         for obj in vars(module).values():
             if (
                 isinstance(obj, type)
@@ -394,6 +424,8 @@ LANGUAGE_CODE_FIELDS = [
     (BundleDeposit, "language_code"),
     (collection.StockTransfer, "language_code"),
     (collection.DeckCardReprint, "language_code"),
+    (loan.LoanLineWrite, "language_code"),
+    (loan.LoanReturnLine, "language_code"),
 ]
 
 

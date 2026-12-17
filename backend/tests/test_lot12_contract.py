@@ -259,6 +259,7 @@ def test_the_export_covers_every_private_domain_but_the_journal(schema):
         "games",
         "shares",
         "tournament_reports",
+        "loans",
     }
     assert set(export["required"]) == set(export["properties"])
     deck = schema["components"]["schemas"]["ExportedDeck"]["properties"]
@@ -286,19 +287,20 @@ def test_the_export_carries_no_secret_and_no_account_identifier(schema):
     }
 
 
-def test_the_export_format_version_is_four_and_still_describes_the_others(schema):
+def test_the_export_format_version_is_five_and_still_describes_the_others(schema):
     # Passée de 1 à 2 au Lot 13 (A5), à l'ajout des liens publics, puis à 3 au
     # lot Compte-rendu (A7), à l'ajout des comptes-rendus, puis à 4 au Lot 14
-    # (A9), une entrée de collection par rangement.
-    assert ACCOUNT_EXPORT_FORMAT_VERSION == 4
+    # (A9), une entrée de collection par rangement, puis à 5 au Lot 14b (C14),
+    # à l'ajout des prêts.
+    assert ACCOUNT_EXPORT_FORMAT_VERSION == 5
     version = schema["components"]["schemas"]["AccountExport"]["properties"][
         "format_version"
     ]
-    assert version["enum"] == [1, 2, 3, 4]
+    assert version["enum"] == [1, 2, 3, 4, 5]
     with pytest.raises(ValidationError):
         AccountExport.model_validate(
             {
-                "format_version": 5,
+                "format_version": 6,
                 "exported_at": "2026-11-18T10:00:00Z",
                 "schema_revision": "c4e8a1f2d7b3",
                 "account": {

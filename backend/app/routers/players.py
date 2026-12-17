@@ -93,8 +93,9 @@ def update_player(
     operation_id="deletePlayer",
     summary="Supprime un adversaire",
     description=(
-        "409 pour le « Moi » (jamais supprimé) et pour un joueur qui figure encore "
-        "à une table : on le retire d'abord de ces parties."
+        "409 pour le « Moi » (jamais supprimé), pour un joueur qui figure encore "
+        "à une table (on le retire d'abord de ces parties) et, depuis le Lot 14b, "
+        "pour un joueur qui a un prêt (`loan_count`)."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )

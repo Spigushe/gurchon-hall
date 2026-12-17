@@ -853,7 +853,7 @@ def test_the_export_lists_inventories_and_names_the_inventory_of_each_entry(
     put_in(api, card_in, unsorted, 4)
     put_in(api, card_in, binder["id"], 2, notes="Rare")
     body = api.get("/moi/export").json()
-    assert body["format_version"] == 4
+    assert body["format_version"] == 5  # 5 depuis le Lot 14b (C14)
     listed = [
         (i["name"], i["kind"], i["icon"], i["color"]) for i in body["inventories"]
     ]

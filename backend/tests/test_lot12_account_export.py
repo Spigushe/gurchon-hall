@@ -67,6 +67,11 @@ EXCLUDED_TABLES = {
     "auth_session",  # les sessions : un secret, pas une donnée de l'utilisateur
     "sync_operation",  # le journal : technique, volumineux, sans valeur lisible
 }
+# Tables privées du Lot 14b, au modèle depuis l'étape A1 et exportées à B1
+# (forme 5, C14 de `docs/lots/14b-prets/plan.md`) : à verser dans
+# `EXPORTED_TABLES` à ce moment, `loan_return` dans les tables lues à travers
+# leur ligne.
+PENDING_EXPORT_TABLES = {"loan", "loan_line"}
 # Tables privées sans `user_id`, lues à travers leur deck (ou leur lien, Lot 13).
 EXPORTED_THROUGH_DECK = {
     "deleted_deck_card",
@@ -231,7 +236,7 @@ def test_the_file_name_takes_the_utc_day_of_the_export():
 def test_an_empty_account_exports_its_account_and_its_me(me_api, account):
     body = _export(me_api)
 
-    assert body["format_version"] == 4
+    assert body["format_version"] == 5
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z", body["exported_at"])
     assert body["account"] == {
         "email": EMAIL,
@@ -497,7 +502,7 @@ def test_every_private_table_is_exported_or_excluded_on_purpose():
     with_owner = {
         table.name for table in Base.metadata.sorted_tables if "user_id" in table.c
     }
-    assert with_owner == EXPORTED_TABLES | EXCLUDED_TABLES, (
+    assert with_owner == EXPORTED_TABLES | EXCLUDED_TABLES | PENDING_EXPORT_TABLES, (
         "Une table privée a été ajoutée ou retirée : l'exporter dans "
         "app/services/account_export.py, ou l'exclure par décision écrite "
         "(docs/lots/12-consolidation/plan.md, A4), puis mettre ce test à jour."
