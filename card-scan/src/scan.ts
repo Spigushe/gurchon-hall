@@ -18,7 +18,7 @@ export function interpretLines(
   lines: OcrLine[],
   index: CardIndex,
   options: ScanOptions = {},
-): Omit<ScanResult, "ocrMs"> {
+): Omit<ScanResult, "ocrMs" | "matchMs"> {
   const texts = lines.map((line) => line.text);
   const candidates = findCardCandidates(texts, index, options.match);
   const copyright = parseCopyright(texts);
@@ -42,8 +42,9 @@ export async function scanCard(
   const now = options.now ?? (() => performance.now());
   const start = now();
   const lines = await engine.recognize(image);
-  const ocrMs = now() - start;
-  return { ...interpretLines(lines, index, options), ocrMs };
+  const read = now();
+  const interpreted = interpretLines(lines, index, options);
+  return { ...interpreted, ocrMs: read - start, matchMs: now() - read };
 }
 
 /** Raccourci : construit l'index à partir du catalogue. */
