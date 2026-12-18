@@ -39,7 +39,8 @@ Une idée ne vaut que mesurée sur le jeu d'étude complet. Le banc transforme
 Taux rendus : `cardTop1` et `cardTop3` (carte en tête, dans les trois
 premières), `setTop1` (bonne extension en tête, mesurée seulement quand la carte
 est en tête et l'extension étiquetée), `copyrightRead` (année lue),
-`languageCorrect`, `ocrMsMean` et `ocrMsMax`. Les temps sur PC ne valent pas
+`languageCorrect`, `ocrMsMean` et `ocrMsMax` (lecture par le moteur),
+`matchMsMean` et `matchMsMax` (interprétation, rapprochement compris). Les temps sur PC ne valent pas
 ceux d'un téléphone : mesurer aussi sur l'appareil avant d'ouvrir le lot.
 
 ## Consigner
@@ -53,15 +54,17 @@ Chaque mesure entre dans `docs/lots/a-venir/card-scan-etude.md` : date, jeu
 De la moins chère à la plus chère, en passant à la suivante seulement si la
 précédente plafonne :
 
-1. Préfiltre du rapprochement (trigrammes ou longueur) : ce n'est pas un gain
-   de lecture, mais 0,8 s sur PC pour une photo ne tiendra pas sur téléphone.
-   Les taux ne doivent pas bouger, seul le temps baisse.
+1. Préfiltre du rapprochement : fait le 2026-12-18, sans perte (même résultat
+   que le calcul complet, par construction et par test). Reste à mesurer
+   `matchMsMean` sur un téléphone ; un index par trigrammes ne vaudrait que si
+   ce temps reste trop long.
 2. Vocabulaire limité aux noms du catalogue (liste de mots de Tesseract).
 3. Recadrage : redresser la carte, lire à part la zone du titre et le bas de la
    carte agrandi (ligne de copyright).
-4. Symboles d'extension, si l'éditeur les fournit : vérifier sur quelles
-   impressions ils figurent, qu'un symbole désigne une seule extension krcg, et
-   le droit de les embarquer dans l'application.
+4. Symboles d'extension, modèles tirés des scans de krcg (décision du
+   2026-12-12) : le relevé du journal dit où ils figurent et quels groupes
+   d'extensions les partagent ; reste à mesurer la reconnaissance sur de vraies
+   photos.
 5. Empreinte de l'illustration contre les images d'impression de krcg.
 6. Entraînement de Tesseract sur la police des titres, à partir des images de
    krcg dégradées (flou, angle, lumière).
