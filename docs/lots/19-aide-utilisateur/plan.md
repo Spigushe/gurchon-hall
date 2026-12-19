@@ -2,7 +2,7 @@
 
 > Statut : cadrage proposé, à valider avant implémentation.
 >
-> Le 2026-12-17 (V22 de la feuille de route de la v3), le Lot 19 est placé en v3 et reprend le point 28 de la v2. Le service identity et le SSO (objectif 4, §1.2) sont retardés et sortent du lot ; chaque service a son propre sous-domaine.
+> Le 2026-12-17 (V22 de [la feuille de route de la v3](../../roadmap-v3.md)), le Lot 19 est placé en v3 et reprend le point 28 de la v2. Le service identity et le SSO (objectif 4, §1.2) sont retardés et sortent du lot ; chaque service a son propre sous-domaine.
 >
 > Ce lot dépasse désormais la seule création d'un wiki et de tutoriels. Il inclut une évolution de l'infrastructure et prépare l'intégration de Gurchon Hall dans un écosystème d'applications.
 

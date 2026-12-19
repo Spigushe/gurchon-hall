@@ -33,19 +33,24 @@ réécrire ses renvois dans la même PR.
 
 | Document | Contenu |
 | --- | --- |
-| [`vision-architecturale-ecosysteme.md`](reference/vision-architecturale-ecosysteme.md) | Vision cible : Gurchon Hall comme cœur technique et produits métier interconnectés |
-| [`proposition-decoupage-modulaire-et-microservices.md`](reference/proposition-decoupage-modulaire-et-microservices.md) | Proposition de modularisation, ordre des modules et éventuelle extraction en microservices |
-| [`regles-vtes.md`](reference/regles-vtes.md) | règles VEKN appliquées, puis conventions de l'outil |
-| [`modele-donnees.md`](reference/modele-donnees.md) | tables, invariants, révisions Alembic en tableau |
-| [`contrat-api.md`](reference/contrat-api.md) | rôle des routes, authentification, erreurs, conventions de contrat |
-| [`routes.md`](reference/routes.md) | suivi global des routes : accès, codes, lot d'origine |
-| [`sync.md`](reference/sync.md) | suivi de `POST /sync` release par release : types, idempotence, conflits, verrou, références client, journal des évolutions |
-| [`deploiement.md`](reference/deploiement.md) | mise en service sur le VPS, staging, sauvegardes et restauration |
-| [`qa-crap.md`](reference/qa-crap.md) | score CRAP : barème, seuil, références dans `qa-baselines/crap/` |
+| [`reference/regles-vtes.md`](reference/regles-vtes.md) | règles VEKN appliquées, puis conventions de l'outil |
+| [`reference/modele-donnees.md`](reference/modele-donnees.md) | tables, invariants, révisions Alembic en tableau |
+| [`reference/contrat-api.md`](reference/contrat-api.md) | rôle des routes, authentification, erreurs, conventions de contrat |
+| [`reference/routes.md`](reference/routes.md) | suivi global des routes : accès, codes, lot d'origine |
+| [`reference/sync.md`](reference/sync.md) | suivi de `POST /sync` release par release : types, idempotence, conflits, verrou, références client, journal des évolutions |
+| [`reference/deploiement.md`](reference/deploiement.md) | mise en service sur le VPS, staging, sauvegardes et restauration |
+| [`reference/qa-crap.md`](reference/qa-crap.md) | score CRAP : barème, seuil, références dans `qa-baselines/crap/` |
+| [`reference/vision-architecturale-ecosysteme.md`](reference/vision-architecturale-ecosysteme.md) | proposition : vision cible de Gurchon Hall comme cœur technique et produits métier interconnectés (v3) |
+| [`reference/proposition-decoupage-modulaire-et-microservices.md`](reference/proposition-decoupage-modulaire-et-microservices.md) | proposition : modularisation, ordre des modules et éventuelle extraction en microservices (v3) |
 | [`design/README.md`](design/README.md) | prototypes, captures et design system Nocturne, avec l'index des handoffs |
 | [`../frontend/src/offline/README.md`](../frontend/src/offline/README.md) | couche offline : Dexie, file, moteur de rejeu |
 
 Les §5, §6 et §7 de CLAUDE.md ne gardent qu'un résumé et renvoient à ces fichiers.
+
+Les renvois aux sections « Décisions » et « Roadmap » de CLAUDE.md ont été réécrits le 2026-11-29 vers le
+`decisions.md` du lot ou [`roadmap.md`](roadmap.md). Un renvoi « CLAUDE.md §5 » à
+« §7 » resté dans un document clos vise CLAUDE.md au commit `5376a8c`, dont ce texte
+est aujourd'hui dans `reference/`.
 
 ## Pilotage
 
@@ -53,7 +58,8 @@ Les §5, §6 et §7 de CLAUDE.md ne gardent qu'un résumé et renvoient à ces f
 | --- | --- |
 | [`roadmap.md`](roadmap.md) | sommaire des feuilles de route par version et réserve d'idées non décidées |
 | [`roadmap-v1.md`](roadmap-v1.md) | feuille de route de la v1 (v1.0.0 à v1.2.2), close : Lots 0 à 13, points 1 à 16 |
-| [`roadmap-v2.md`](roadmap-v2.md) | feuille de route de la v2, en cours, fait foi : points 17 à 28, Lots 15, 15b, 14b et 16 à livrer avant la v3 ; décisions V1 à V21 |
+| [`roadmap-v2.md`](roadmap-v2.md) | feuille de route de la v2, en cours, fait foi : points 17 à 28, Lots 14b et 16 à livrer avant la v3 ; décisions V1 à V21 |
+| [`roadmap-v3.md`](roadmap-v3.md) | feuille de route de la v3, en préparation : Lots 15, 15b et 19, i18n, PostgreSQL, domaine dédié, RGPD, commentaires, Archon conditionnel ; décisions à partir de V22 |
 | [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v2.4.0 |
 
 ## Lots, dans l'ordre de livraison
@@ -94,10 +100,11 @@ corrections hors lot).
 
 | Sujet | Document | Statut |
 | --- | --- | --- |
-| Inventaires (Lots 14 à 17) | [`inventaires-plan.md`](lots/a-venir/inventaires-plan.md) | référence de conception ; Lot 14 livré ([décisions](lots/14-inventaires/decisions.md)), v2.1.0 (suppression groupée), lot Import VDB livré (v2.2.0), Lot 17 livré (v2.3.0, [décisions](lots/17-manques-assemblage/decisions.md)), puis Lots 15b et 14b (V21) |
+| Inventaires (Lots 14 à 17) | [`inventaires-plan.md`](lots/a-venir/inventaires-plan.md) | référence de conception ; Lot 14 livré ([décisions](lots/14-inventaires/decisions.md)), v2.1.0 (suppression groupée), lot Import VDB livré (v2.2.0), Lot 17 livré (v2.3.0, [décisions](lots/17-manques-assemblage/decisions.md)), puis Lot 14b en v2 (V21) et Lot 15b en v3 (V22) |
 | Prendre au stock (lot Import VDB, v2.2) | [`prendre-au-stock-plan.md`](lots/a-venir/prendre-au-stock-plan.md) | soldé par le lot Import VDB (v2.2.0) : P5 remplacé par P1 du lot, P6 tranché par P6 du lot |
 | Synchronisation Archon (v3) | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposition, non commencé |
-| Centre d'aide et domaine dédié (v3.0.0) | [`aide-plan.md`](lots/a-venir/aide-plan.md) | première réflexion, contenu à cadrer à l'ouverture de la v3 |
+| Centre d'aide et domaine dédié (v3.0.0) | [`aide-plan.md`](lots/a-venir/aide-plan.md) | première réflexion, reprise par le Lot 19 (V22) |
+| Lot 19 : centre d'aide, domaine dédié et PostgreSQL (v3) | [`plan.md`](lots/19-aide-utilisateur/plan.md) | cadrage proposé, à valider ; Identity et SSO retardés (V22) |
 
 ## Incidents
 
