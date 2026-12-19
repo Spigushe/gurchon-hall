@@ -14,7 +14,7 @@ par trois lignes, `Statut`, `Lot` et `Voir aussi` :
   (les fichiers de `reference/` font foi) ;
 - **en cours**, **livré** : lot ouvert, ou livré mais pas encore clos ;
 - **proposition** : rien n'est décidé, ou seulement en partie ;
-- **pilotage** : feuille de route et réserve d'idées.
+- **pilotage** : feuille de route et réserve d'idées non décidées.
 
 Cette organisation (référence, historique, pilotage) date de la réorganisation du
 2026-11-28 ; le document qui la proposait, périmé, a été retiré le 2026-12-12 (il
@@ -33,22 +33,19 @@ réécrire ses renvois dans la même PR.
 
 | Document | Contenu |
 | --- | --- |
-| [`reference/regles-vtes.md`](reference/regles-vtes.md) | règles VEKN appliquées, puis conventions de l'outil |
-| [`reference/modele-donnees.md`](reference/modele-donnees.md) | tables, invariants, révisions Alembic en tableau |
-| [`reference/contrat-api.md`](reference/contrat-api.md) | rôle des routes, authentification, erreurs, conventions de contrat |
-| [`reference/routes.md`](reference/routes.md) | suivi global des routes : accès, codes, lot d'origine |
-| [`reference/sync.md`](reference/sync.md) | suivi de `POST /sync` release par release : types, idempotence, conflits, verrou, références client, journal des évolutions |
-| [`reference/deploiement.md`](reference/deploiement.md) | mise en service sur le VPS, staging, sauvegardes et restauration |
-| [`reference/qa-crap.md`](reference/qa-crap.md) | score CRAP : barème, seuil, références dans `qa-baselines/crap/` |
+| [`vision-architecturale-ecosysteme.md`](reference/vision-architecturale-ecosysteme.md) | Vision cible : Gurchon Hall comme cœur technique et produits métier interconnectés |
+| [`proposition-decoupage-modulaire-et-microservices.md`](reference/proposition-decoupage-modulaire-et-microservices.md) | Proposition de modularisation, ordre des modules et éventuelle extraction en microservices |
+| [`regles-vtes.md`](reference/regles-vtes.md) | règles VEKN appliquées, puis conventions de l'outil |
+| [`modele-donnees.md`](reference/modele-donnees.md) | tables, invariants, révisions Alembic en tableau |
+| [`contrat-api.md`](reference/contrat-api.md) | rôle des routes, authentification, erreurs, conventions de contrat |
+| [`routes.md`](reference/routes.md) | suivi global des routes : accès, codes, lot d'origine |
+| [`sync.md`](reference/sync.md) | suivi de `POST /sync` release par release : types, idempotence, conflits, verrou, références client, journal des évolutions |
+| [`deploiement.md`](reference/deploiement.md) | mise en service sur le VPS, staging, sauvegardes et restauration |
+| [`qa-crap.md`](reference/qa-crap.md) | score CRAP : barème, seuil, références dans `qa-baselines/crap/` |
 | [`design/README.md`](design/README.md) | prototypes, captures et design system Nocturne, avec l'index des handoffs |
 | [`../frontend/src/offline/README.md`](../frontend/src/offline/README.md) | couche offline : Dexie, file, moteur de rejeu |
 
 Les §5, §6 et §7 de CLAUDE.md ne gardent qu'un résumé et renvoient à ces fichiers.
-
-Les renvois aux sections « Décisions » et « Roadmap » de CLAUDE.md ont été réécrits le 2026-11-29 vers le
-`decisions.md` du lot ou [`roadmap.md`](roadmap.md). Un renvoi « CLAUDE.md §5 » à
-« §7 » resté dans un document clos vise CLAUDE.md au commit `5376a8c`, dont ce texte
-est aujourd'hui dans `reference/`.
 
 ## Pilotage
 
