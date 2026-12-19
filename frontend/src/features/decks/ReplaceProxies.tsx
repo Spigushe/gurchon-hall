@@ -177,9 +177,6 @@ function AcquiredBlock({
             data-language={line.languageCode}
             data-card-set-id={line.cardSetId}
           >
-            <span className="deck-card-detail__label">
-              {line.languageCode} · {setLabel(line.cardSetId)}
-            </span>
             <div className="stepper stepper--row" role="group" aria-label={`Proxies à acquérir pour ${who}`}>
               <button
                 type="button"
@@ -205,6 +202,9 @@ function AcquiredBlock({
                 +
               </button>
             </div>
+            <span className="deck-card-detail__label">
+              {line.languageCode} · {setLabel(line.cardSetId)}
+            </span>
           </div>
         );
       })}
