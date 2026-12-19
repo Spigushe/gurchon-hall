@@ -230,6 +230,33 @@ class InventoryColor(StrEnum):
     BROWN = "brown"
 
 
+class TutorialStatus(StrEnum):
+    """Issue d'un tutoriel pour un compte (Lot 19, D4).
+
+    Deux valeurs, ordonnées : `DISMISSED` (« quitté » : l'utilisateur a refusé
+    la proposition ou fermé le tutoriel avant la fin) puis `COMPLETED`
+    (« terminé »). L'état d'un tutoriel ne fait que monter dans cet ordre
+    (`rank`) : un « quitté » reçu après un « terminé » ne le défait pas, d'où
+    qu'il vienne et dans quelque ordre que les appareils synchronisent. Un
+    tutoriel en cours n'a pas de ligne : sa progression étape par étape reste
+    sur l'appareil.
+    """
+
+    DISMISSED = "dismissed"
+    COMPLETED = "completed"
+
+    @property
+    def rank(self) -> int:
+        """Rang dans l'ordre de fusion : 1 pour `dismissed`, 2 pour `completed`."""
+        return _TUTORIAL_STATUS_RANKS[self]
+
+
+_TUTORIAL_STATUS_RANKS: dict[TutorialStatus, int] = {
+    TutorialStatus.DISMISSED: 1,
+    TutorialStatus.COMPLETED: 2,
+}
+
+
 class DeckPolicy(StrEnum):
     """Contrainte de deck d'un tournoi (CLAUDE.md §5, « mono / multi-deck »)."""
 
@@ -374,6 +401,9 @@ class SyncOperationType(StrEnum):
     # Entré dans la contrainte par R21 (`c18e5a7d3f20`) ; aucun genre nouveau,
     # l'opération touche une ligne de deck (`deck_card`).
     DECK_CARD_REPRINT = "deck_card.reprint"
+    # Lot 19 (D4) : la progression d'un tutoriel, par compte. Entré dans la
+    # contrainte par R22 (`d4b7e2a91c6f`), avec le genre `tutorial`.
+    TUTORIAL_RECORD = "tutorial.record"
 
 
 class SyncOperationStatus(StrEnum):
@@ -419,3 +449,6 @@ class SyncResourceKind(StrEnum):
     GAME = "game"
     # Lot 14 (A7) : `inventory.*` ; un transfert touche une entrée, `card_copy`.
     INVENTORY = "inventory"
+    # Lot 19 (D4, R22) : `tutorial.record`. Aucune colonne d'identifiant au
+    # journal : le tutoriel se désigne par la clé que le client a envoyée.
+    TUTORIAL = "tutorial"

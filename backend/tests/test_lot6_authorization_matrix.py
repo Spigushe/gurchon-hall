@@ -212,6 +212,9 @@ _PROTECTED_ROUTES = [
             "quantity": 1,
         },
     ),
+    # Lot 19 (A7, A8) : progression des tutoriels, par compte.
+    ("GET", "/moi/tutoriels", None),
+    ("PUT", "/moi/tutoriels/decouvrir-l-application", {"status": "completed"}),
 ]
 
 

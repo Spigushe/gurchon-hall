@@ -6494,6 +6494,143 @@
           }
         }
       }
+    },
+    "/moi/tutoriels": {
+      "get": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Progression des tutoriels du compte",
+        "description": "Une ligne par tutoriel dont l'issue est connue (`completed` ou `dismissed`), par clé croissante. Un tutoriel absent n'a jamais été terminé ni quitté : c'est ce qui le fait proposer au premier lancement de l'accueil guidé.",
+        "operationId": "listTutorialProgress",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TutorialProgressRead"
+                  },
+                  "type": "array",
+                  "title": "Response Listtutorialprogress"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/moi/tutoriels/{tutorial_key}": {
+      "put": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Enregistrer l'issue d'un tutoriel",
+        "description": "Enregistre `completed` ou `dismissed` pour le tutoriel du chemin, en gardant le plus avancé : un `dismissed` ne défait jamais un `completed`, et renvoyer le même statut ne change rien. Rend l'état après fusion. Idempotente et indifférente à l'ordre, d'où le `PUT`. 409 si le compte a déjà son plafond de tutoriels et que la clé est nouvelle. Équivalent hors ligne : `tutorial.record`.",
+        "operationId": "recordTutorialProgress",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tutorial_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "description": "Clé stable du tutoriel : minuscules, chiffres et tirets simples, 64 caractères au plus.",
+              "examples": [
+                "decouvrir-l-application"
+              ],
+              "title": "Tutorial Key"
+            },
+            "description": "Clé stable du tutoriel : minuscules, chiffres et tirets simples, 64 caractères au plus."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TutorialProgressWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TutorialProgressRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit avec l'état des données (doublon, stock, règle).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -13517,7 +13654,8 @@
           "inventory.update",
           "inventory.delete",
           "stock.transfer",
-          "deck_card.reprint"
+          "deck_card.reprint",
+          "tutorial.record"
         ],
         "title": "SyncOperationType",
         "description": "Écritures qu'une file hors ligne peut rejouer par `POST /sync` (Lot 3).\n\nUne valeur par intention de l'utilisateur : collection, decks, composition,\nversement d'un produit, et depuis le Lot 7 joueurs, lieux, tournois et\nparties. Le catalogue reste en lecture seule (il ne bouge que par l'import,\n`docs/lots/00-02-socle/decisions.md`). Les douze valeurs du Lot 7 sont entrées dans\nla contrainte\nde la base par la révision R10, avant que `/sync` sache les appliquer :\nélargir ce CHECK oblige à recréer le journal, et on ne le fait qu'une fois.\nUne participation n'a pas d'opération propre : la table d'une partie se\nremplace d'un bloc avec la partie (`game.create`, `game.update`).\n\nLes langues n'y sont pas non plus : `POST /langues` reste une écriture en\nligne. Une saisie hors ligne dans une langue inconnue du serveur doit se\nrabattre sur « XX » (autre), cf. le point ouvert du rapport de lot.\n\nDeux nuances de vocabulaire par rapport aux routes REST :\n\n* `stock.upsert` et `deck_card.upsert` créent **ou** remplacent l'entrée,\n  là où REST distingue `POST` et `PATCH`. Une file rejouée n'a pas de\n  garantie sur ce que le serveur possède déjà ; l'upsert rend l'ordre des\n  opérations indifférent et la charge utile porte l'état complet voulu.\n* il n'y a pas d'opération d'archivage : archiver, c'est `deck.update` avec\n  `archived`, exactement comme `PATCH /decks/{id}`."
@@ -13611,6 +13749,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/DeckCardReprintOperation"
+                },
+                {
+                  "$ref": "#/components/schemas/TutorialRecordOperation"
                 }
               ],
               "discriminator": {
@@ -13638,6 +13779,7 @@
                   "tournament.create": "#/components/schemas/TournamentCreateOperation",
                   "tournament.delete": "#/components/schemas/TournamentDeleteOperation",
                   "tournament.update": "#/components/schemas/TournamentUpdateOperation",
+                  "tutorial.record": "#/components/schemas/TutorialRecordOperation",
                   "venue.create": "#/components/schemas/VenueCreateOperation",
                   "venue.delete": "#/components/schemas/VenueDeleteOperation",
                   "venue.update": "#/components/schemas/VenueUpdateOperation"
@@ -13670,7 +13812,8 @@
           "venue",
           "tournament",
           "game",
-          "inventory"
+          "inventory",
+          "tutorial"
         ],
         "title": "SyncResourceKind",
         "description": "Nature de la ressource touchée par une opération de synchronisation."
@@ -14834,6 +14977,108 @@
         ],
         "title": "TournamentUpdateOperation",
         "description": "Modifie un tournoi (cf. `PATCH /tournois/{id}`).\n\nLes contrôles portent sur l'état fusionné et sur les parties déjà\nenregistrées : passer en mono-deck un tournoi joué avec deux decks, ou\nchanger la règle de finale après la finale, est refusé (`conflict`)."
+      },
+      "TutorialProgressRead": {
+        "properties": {
+          "tutorial_key": {
+            "type": "string",
+            "title": "Tutorial Key"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TutorialStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "Première issue enregistrée (UTC)."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "Dernier changement de statut (UTC), à l'horloge du serveur."
+          }
+        },
+        "type": "object",
+        "required": [
+          "tutorial_key",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TutorialProgressRead",
+        "description": "Issue enregistrée d'un tutoriel pour le compte de la session."
+      },
+      "TutorialProgressWrite": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/TutorialStatus",
+            "description": "`completed` (terminé) ou `dismissed` (quitté, ou proposition refusée). Le serveur garde le plus avancé des deux : un `dismissed` ne défait jamais un `completed`."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "TutorialProgressWrite",
+        "description": "Issue d'un tutoriel à enregistrer pour le compte de la session."
+      },
+      "TutorialRecordOperation": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id",
+            "description": "Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer."
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At",
+            "description": "Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier."
+          },
+          "type": {
+            "type": "string",
+            "const": "tutorial.record",
+            "title": "Type"
+          },
+          "tutorial_key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Tutorial Key",
+            "description": "Clé stable du tutoriel, tenue par le client : minuscules, chiffres et tirets simples, 64 caractères au plus.",
+            "examples": [
+              "decouvrir-l-application"
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/TutorialProgressWrite"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "recorded_at",
+          "type",
+          "tutorial_key",
+          "data"
+        ],
+        "title": "TutorialRecordOperation",
+        "description": "Enregistre l'issue d'un tutoriel pour le compte de la session.\n\nÉquivalent de `PUT /moi/tutoriels/{tutorial_key}` (`recordTutorialProgress`),\ncorps repris tel quel dans `data`. Un état, pas un delta, et monotone : le\nserveur garde l'issue la plus avancée (`completed` l'emporte sur\n`dismissed`), si bien que l'opération est sans effet quand elle n'apporte\nrien, et que deux appareils qui synchronisent dans n'importe quel ordre\naboutissent au même état. Seul refus : `conflict` quand la clé est nouvelle\net que le compte a atteint son plafond de tutoriels."
+      },
+      "TutorialStatus": {
+        "type": "string",
+        "enum": [
+          "dismissed",
+          "completed"
+        ],
+        "title": "TutorialStatus",
+        "description": "Issue d'un tutoriel pour un compte (Lot 19, D4).\n\nDeux valeurs, ordonnées : `DISMISSED` (« quitté » : l'utilisateur a refusé\nla proposition ou fermé le tutoriel avant la fin) puis `COMPLETED`\n(« terminé »). L'état d'un tutoriel ne fait que monter dans cet ordre\n(`rank`) : un « quitté » reçu après un « terminé » ne le défait pas, d'où\nqu'il vienne et dans quelque ordre que les appareils synchronisent. Un\ntutoriel en cours n'a pas de ligne : sa progression étape par étape reste\nsur l'appareil."
       },
       "UserLogIn": {
         "properties": {

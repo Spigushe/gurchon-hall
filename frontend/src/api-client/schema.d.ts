@@ -1076,6 +1076,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/moi/tutoriels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Progression des tutoriels du compte
+         * @description Une ligne par tutoriel dont l'issue est connue (`completed` ou `dismissed`), par clé croissante. Un tutoriel absent n'a jamais été terminé ni quitté : c'est ce qui le fait proposer au premier lancement de l'accueil guidé.
+         */
+        get: operations["listTutorialProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/moi/tutoriels/{tutorial_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Enregistrer l'issue d'un tutoriel
+         * @description Enregistre `completed` ou `dismissed` pour le tutoriel du chemin, en gardant le plus avancé : un `dismissed` ne défait jamais un `completed`, et renvoyer le même statut ne change rien. Rend l'état après fusion. Idempotente et indifférente à l'ordre, d'où le `PUT`. 409 si le compte a déjà son plafond de tutoriels et que la clé est nouvelle. Équivalent hors ligne : `tutorial.record`.
+         */
+        put: operations["recordTutorialProgress"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4744,7 +4784,7 @@ export interface components {
          *       `archived`, exactement comme `PATCH /decks/{id}`.
          * @enum {string}
          */
-        SyncOperationType: "stock.upsert" | "stock.delete" | "deck.create" | "deck.update" | "deck.delete" | "deck_card.upsert" | "deck_card.delete" | "bundle.deposit" | "player.create" | "player.update" | "player.delete" | "venue.create" | "venue.update" | "venue.delete" | "tournament.create" | "tournament.update" | "tournament.delete" | "game.create" | "game.update" | "game.delete" | "inventory.create" | "inventory.update" | "inventory.delete" | "stock.transfer" | "deck_card.reprint";
+        SyncOperationType: "stock.upsert" | "stock.delete" | "deck.create" | "deck.update" | "deck.delete" | "deck_card.upsert" | "deck_card.delete" | "bundle.deposit" | "player.create" | "player.update" | "player.delete" | "venue.create" | "venue.update" | "venue.delete" | "tournament.create" | "tournament.update" | "tournament.delete" | "game.create" | "game.update" | "game.delete" | "inventory.create" | "inventory.update" | "inventory.delete" | "stock.transfer" | "deck_card.reprint" | "tutorial.record";
         /**
          * SyncOutcome
          * @description Issue d'une opération, du point de vue du client.
@@ -4765,14 +4805,14 @@ export interface components {
              * Operations
              * @description Opérations à appliquer dans l'ordre donné. L'ordre compte : une carte ne s'ajoute qu'à un deck déjà créé.
              */
-            operations: (components["schemas"]["StockUpsertOperation"] | components["schemas"]["StockDeleteOperation"] | components["schemas"]["DeckCreateOperation"] | components["schemas"]["DeckUpdateOperation"] | components["schemas"]["DeckDeleteOperation"] | components["schemas"]["DeckCardUpsertOperation"] | components["schemas"]["DeckCardDeleteOperation"] | components["schemas"]["BundleDepositOperation"] | components["schemas"]["PlayerCreateOperation"] | components["schemas"]["PlayerUpdateOperation"] | components["schemas"]["PlayerDeleteOperation"] | components["schemas"]["VenueCreateOperation"] | components["schemas"]["VenueUpdateOperation"] | components["schemas"]["VenueDeleteOperation"] | components["schemas"]["TournamentCreateOperation"] | components["schemas"]["TournamentUpdateOperation"] | components["schemas"]["TournamentDeleteOperation"] | components["schemas"]["GameCreateOperation"] | components["schemas"]["GameUpdateOperation"] | components["schemas"]["GameDeleteOperation"] | components["schemas"]["InventoryCreateOperation"] | components["schemas"]["InventoryUpdateOperation"] | components["schemas"]["InventoryDeleteOperation"] | components["schemas"]["StockTransferOperation"] | components["schemas"]["DeckCardReprintOperation"])[];
+            operations: (components["schemas"]["StockUpsertOperation"] | components["schemas"]["StockDeleteOperation"] | components["schemas"]["DeckCreateOperation"] | components["schemas"]["DeckUpdateOperation"] | components["schemas"]["DeckDeleteOperation"] | components["schemas"]["DeckCardUpsertOperation"] | components["schemas"]["DeckCardDeleteOperation"] | components["schemas"]["BundleDepositOperation"] | components["schemas"]["PlayerCreateOperation"] | components["schemas"]["PlayerUpdateOperation"] | components["schemas"]["PlayerDeleteOperation"] | components["schemas"]["VenueCreateOperation"] | components["schemas"]["VenueUpdateOperation"] | components["schemas"]["VenueDeleteOperation"] | components["schemas"]["TournamentCreateOperation"] | components["schemas"]["TournamentUpdateOperation"] | components["schemas"]["TournamentDeleteOperation"] | components["schemas"]["GameCreateOperation"] | components["schemas"]["GameUpdateOperation"] | components["schemas"]["GameDeleteOperation"] | components["schemas"]["InventoryCreateOperation"] | components["schemas"]["InventoryUpdateOperation"] | components["schemas"]["InventoryDeleteOperation"] | components["schemas"]["StockTransferOperation"] | components["schemas"]["DeckCardReprintOperation"] | components["schemas"]["TutorialRecordOperation"])[];
         };
         /**
          * SyncResourceKind
          * @description Nature de la ressource touchée par une opération de synchronisation.
          * @enum {string}
          */
-        SyncResourceKind: "card_copy" | "deck" | "deck_card" | "bundle" | "player" | "venue" | "tournament" | "game" | "inventory";
+        SyncResourceKind: "card_copy" | "deck" | "deck_card" | "bundle" | "player" | "venue" | "tournament" | "game" | "inventory" | "tutorial";
         /**
          * SyncResourceRef
          * @description Identité de la ressource touchée par une opération.
@@ -5304,6 +5344,87 @@ export interface components {
             tournament: components["schemas"]["TournamentRef"];
             data: components["schemas"]["TournamentUpdate"];
         };
+        /**
+         * TutorialProgressRead
+         * @description Issue enregistrée d'un tutoriel pour le compte de la session.
+         */
+        TutorialProgressRead: {
+            /** Tutorial Key */
+            tutorial_key: string;
+            status: components["schemas"]["TutorialStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             * @description Première issue enregistrée (UTC).
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description Dernier changement de statut (UTC), à l'horloge du serveur.
+             */
+            updated_at: string;
+        };
+        /**
+         * TutorialProgressWrite
+         * @description Issue d'un tutoriel à enregistrer pour le compte de la session.
+         */
+        TutorialProgressWrite: {
+            /** @description `completed` (terminé) ou `dismissed` (quitté, ou proposition refusée). Le serveur garde le plus avancé des deux : un `dismissed` ne défait jamais un `completed`. */
+            status: components["schemas"]["TutorialStatus"];
+        };
+        /**
+         * TutorialRecordOperation
+         * @description Enregistre l'issue d'un tutoriel pour le compte de la session.
+         *
+         *     Équivalent de `PUT /moi/tutoriels/{tutorial_key}` (`recordTutorialProgress`),
+         *     corps repris tel quel dans `data`. Un état, pas un delta, et monotone : le
+         *     serveur garde l'issue la plus avancée (`completed` l'emporte sur
+         *     `dismissed`), si bien que l'opération est sans effet quand elle n'apporte
+         *     rien, et que deux appareils qui synchronisent dans n'importe quel ordre
+         *     aboutissent au même état. Seul refus : `conflict` quand la clé est nouvelle
+         *     et que le compte a atteint son plafond de tutoriels.
+         */
+        TutorialRecordOperation: {
+            /**
+             * Operation Id
+             * Format: uuid
+             * @description Clé d'idempotence tirée par le client (UUID), fixée à la saisie et jamais réutilisée. Rejouer le même identifiant rend le verdict d'origine sans rien réappliquer.
+             */
+            operation_id: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             * @description Instant de la saisie à l'horloge du client, fuseau obligatoire, normalisé en UTC. Journalisé ; sans effet sur les règles métier.
+             */
+            recorded_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "tutorial.record";
+            /**
+             * Tutorial Key
+             * @description Clé stable du tutoriel, tenue par le client : minuscules, chiffres et tirets simples, 64 caractères au plus.
+             * @example decouvrir-l-application
+             */
+            tutorial_key: string;
+            data: components["schemas"]["TutorialProgressWrite"];
+        };
+        /**
+         * TutorialStatus
+         * @description Issue d'un tutoriel pour un compte (Lot 19, D4).
+         *
+         *     Deux valeurs, ordonnées : `DISMISSED` (« quitté » : l'utilisateur a refusé
+         *     la proposition ou fermé le tutoriel avant la fin) puis `COMPLETED`
+         *     (« terminé »). L'état d'un tutoriel ne fait que monter dans cet ordre
+         *     (`rank`) : un « quitté » reçu après un « terminé » ne le défait pas, d'où
+         *     qu'il vienne et dans quelque ordre que les appareils synchronisent. Un
+         *     tutoriel en cours n'a pas de ligne : sa progression étape par étape reste
+         *     sur l'appareil.
+         * @enum {string}
+         */
+        TutorialStatus: "dismissed" | "completed";
         /**
          * UserLogIn
          * @description Corps de `POST /connexion`.
@@ -9931,6 +10052,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listTutorialProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorialProgressRead"][];
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recordTutorialProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Clé stable du tutoriel : minuscules, chiffres et tirets simples, 64 caractères au plus. */
+                tutorial_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TutorialProgressWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorialProgressRead"];
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

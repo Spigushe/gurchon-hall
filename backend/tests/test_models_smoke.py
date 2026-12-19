@@ -71,6 +71,8 @@ from app.models import (
     TournamentFormat,
     TournamentReport,
     TournamentReportVersion,
+    TutorialProgress,
+    TutorialStatus,
     Venue,
 )
 from app.models.account import AuthSession, UserAccount
@@ -343,6 +345,14 @@ def seeded(session):
             resource_kind=SyncResourceKind.DECK,
             deck_id=deck.id,
             recorded_at=datetime(2026, 2, 1, 19, 0, tzinfo=UTC),
+        )
+    )
+    # Progression d'un tutoriel (Lot 19) : clé tenue par le client.
+    session.add(
+        TutorialProgress(
+            user_id=user_id,
+            tutorial_key="decouvrir-l-application",
+            status=TutorialStatus.COMPLETED,
         )
     )
     session.commit()
