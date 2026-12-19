@@ -1010,10 +1010,10 @@ n'ont jamais d'ancienne forme à rejouer. Il n'y a plus de garde en 501 :
 l'étape A1 en avait posé une, retirée à l'étape B2.
 
 **Pas encore de changement de rangement d'un deck.** Retiré du Lot 15 le
-2026-12-14 (V17 de `docs/roadmap.md`), il revient au Lot 15b le 2026-12-15
-(V18) : d'ici là, tout deck puise dans « Non rangé ». Il passera par
-`deck.update`, sans type nouveau dans le CHECK. Le Lot 14b (prêts) en ajoutera s'il les met en
-file, au prix d'une nouvelle recréation du journal.
+2026-12-14 (V17 de la feuille de route de la v2), il revient au Lot 15b le
+2026-12-15 (V18) : d'ici là, tout deck puise dans « Non rangé ». Il passera par
+`deck.update`, sans type nouveau dans le CHECK. Le Lot 14b (prêts) en ajoutera
+s'il les met en file, au prix d'une nouvelle recréation du journal.
 
 ## Lot Import VDB (v2.2) : le proxy d'abord, la prise ensuite
 

@@ -54,7 +54,9 @@ est aujourd'hui dans `reference/`.
 
 | Document | Contenu |
 | --- | --- |
-| [`roadmap.md`](roadmap.md) | feuille de route, fait foi ; décisions de la v2 et réserve d'idées non décidées |
+| [`roadmap.md`](roadmap.md) | sommaire des feuilles de route par version et réserve d'idées non décidées |
+| [`roadmap-v1.md`](roadmap-v1.md) | feuille de route de la v1 (v1.0.0 à v1.2.2), close : Lots 0 à 13, points 1 à 16 |
+| [`roadmap-v2.md`](roadmap-v2.md) | feuille de route de la v2, en cours, fait foi : points 17 à 28, Lots 15, 15b, 14b et 16 à livrer avant la v3 ; décisions V1 à V21 |
 | [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v2.4.0 |
 
 ## Lots, dans l'ordre de livraison
@@ -95,9 +97,10 @@ corrections hors lot).
 
 | Sujet | Document | Statut |
 | --- | --- | --- |
-| Inventaires (Lots 14 à 17) | [`inventaires-plan.md`](lots/a-venir/inventaires-plan.md) | référence de conception ; Lot 14 livré ([décisions](lots/14-inventaires/decisions.md)), v2.1.0 (suppression groupée), lot Import VDB livré (v2.2.0), Lot 17 livré (v2.3.0, [décisions](lots/17-manques-assemblage/decisions.md)), puis Lot 15 (v2.5) |
+| Inventaires (Lots 14 à 17) | [`inventaires-plan.md`](lots/a-venir/inventaires-plan.md) | référence de conception ; Lot 14 livré ([décisions](lots/14-inventaires/decisions.md)), v2.1.0 (suppression groupée), lot Import VDB livré (v2.2.0), Lot 17 livré (v2.3.0, [décisions](lots/17-manques-assemblage/decisions.md)), puis Lots 15b et 14b (V21) |
 | Prendre au stock (lot Import VDB, v2.2) | [`prendre-au-stock-plan.md`](lots/a-venir/prendre-au-stock-plan.md) | soldé par le lot Import VDB (v2.2.0) : P5 remplacé par P1 du lot, P6 tranché par P6 du lot |
-| Synchronisation Archon | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposition, non commencé |
+| Synchronisation Archon (v3) | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposition, non commencé |
+| Centre d'aide et domaine dédié (v3.0.0) | [`aide-plan.md`](lots/a-venir/aide-plan.md) | première réflexion, contenu à cadrer à l'ouverture de la v3 |
 
 ## Incidents
 
