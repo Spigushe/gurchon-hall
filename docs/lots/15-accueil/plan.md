@@ -1,7 +1,7 @@
-# Lot 15 : refonte de l'accueil (v2.5) : plan d'implémentation
+# Lot 15 : refonte de l'accueil (numéro de livraison à fixer, V23) : plan d'implémentation
 
 > Statut : en préparation depuis le 2026-12-14 ; D1 à D6 décidés par l'utilisateur le 2026-12-15 ; branche `feat/accueil-guide` (commit `5585026`), à rebaser sur `main`
-> Lot : 15 (v2.5), point 20 de la feuille de route, redéfini par V17 le 2026-12-14
+> Lot : 15 (numéro de livraison à fixer, V23), point 20 de la feuille de route, redéfini par V17 le 2026-12-14
 > Voir aussi : [decisions.md](decisions.md), [../../roadmap.md](../../roadmap.md), [../17-manques-assemblage/decisions.md](../17-manques-assemblage/decisions.md), [../05bis-design-bureau/plan.md](../05bis-design-bureau/plan.md), [../07b-chercher/decisions.md](../07b-chercher/decisions.md)
 
 ## Portée

@@ -1,7 +1,7 @@
 # Feuille de route de la v2
 
 > Statut : en cours, fait foi pour la portée et l'ordre des lots ; v2.0.0 en production le 2026-12-08, v2.4.0 le 2026-12-14 ; à terminer avant la coupure vers la v3 (V21)
-> Lot : livrés, Lot 14 à Lot 18 et lot Import VDB ; à livrer, dans l'ordre, Lots 14b et 16 (les Lots 15 et 15b sont passés en v3 le 2026-12-17, V22 de [roadmap-v3.md](roadmap-v3.md))
+> Lot : livrés, Lot 14 à Lot 18 et lot Import VDB ; à livrer, dans l'ordre, Lots 14b et 16 (les Lots 15 et 15b sont passés en v3 le 2026-12-17, V22 de [roadmap-v3.md](roadmap-v3.md) ; le Lot 15 est repris le 2026-12-19, V23)
 > Voir aussi : [roadmap.md](roadmap.md), [roadmap-v1.md](roadmap-v1.md), [CHANGELOG.md](CHANGELOG.md), [lots/a-venir/inventaires-plan.md](lots/a-venir/inventaires-plan.md)
 
 Découpée de `docs/roadmap.md` le 2026-12-16 (V21), en vue de la coupure vers la v3, sans
@@ -135,7 +135,8 @@ changeant ; les lots suivants donnent des v2.x.
 20. **Lot 15 : Refonte de l'accueil (v2.5, V15)**, *passé en v3 le
     2026-12-17 (V22 de [roadmap-v3.md](roadmap-v3.md)) ; auparavant premier des
     lots à livrer avant la coupure vers la v3 (V21) ; ouvert le 2026-12-15, en
-    pause depuis le 2026-12-16.* Sa branche, `feat/accueil-guide`, non fusionnée, garde
+    pause du 2026-12-16 au 2026-12-19, repris avec le Lot 19 (V23), numéro de
+    livraison à fixer, le « v2.5 » étant abandonné.* Sa branche, `feat/accueil-guide`, non fusionnée, garde
     l'accueil guidé repris de `7b19a34` et rebasé sur la v2.4.0 (`6b4f25b`),
     puis le plan et les décisions D1 à D6 du lot (`9eb7276`) ; *redéfini le
     2026-12-14 (V17), contenu à raffiner à l'ouverture.* Aucun changement de
@@ -859,7 +860,7 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 | v2.1.0 | suppression groupée dans la Collection, hors lot (V12) | Lot 14 | |
 | Import VDB | v2.2 : prise au stock à l'import, changements à la mise à jour, « Prendre au stock » ; proxy d'abord pour tout ajout pris au stock (V11, V12, P11 du lot) | Lot 14 | |
 | 17 | v2.3 : checklist d'assemblage, statut de deck calculé (« Complet », « En préparation »), autorisation de proxy retirée au passage à « Complet » (V12, P11 et P12 du lot) ; liste des manques abandonnée en cours de lot | Lot Import VDB | |
-| 15 | v2.5 : refonte de l'accueil, sans changement de données ; un deck reste dans « Non rangé » (V11, V12, V15, V17) ; en pause ; passé en v3 (V22) | Lot 14 | |
+| 15 | v2.5 : refonte de l'accueil, sans changement de données ; un deck reste dans « Non rangé » (V11, V12, V15, V17) ; passé en v3 (V22), repris le 2026-12-19 (V23), numéro de livraison à fixer | Lot 14 | |
 | 15b | v2.5 : suggestions de decklists (TWDA), choix et changement de l'inventaire d'un deck (V11, V12, V15, V17, V18) ; passé en v3 (V22) | Lot 17 | #49 |
 | 14b | v2.6 : prêts, ajouté le 2026-11-29 (V11, V12, V15, V20) ; à livrer (V21) | Lot 14 | |
 | … | v3+ : commentaires sur un compte-rendu, puis sur une liste partagée (V14, V20) | lot Compte-rendu | suite de #68, fermée |

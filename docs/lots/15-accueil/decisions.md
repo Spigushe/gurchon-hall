@@ -1,7 +1,7 @@
-# Décisions : Lot 15, refonte de l'accueil (v2.5)
+# Décisions : Lot 15, refonte de l'accueil (numéro de livraison à fixer, V23)
 
 > Statut : ouvert le 2026-12-15 ; D1 à D6 décidés par l'utilisateur ce jour-là, avant tout code
-> Lot : 15 (v2.5), point 20 de la feuille de route, redéfini par V17 le 2026-12-14
+> Lot : 15 (numéro de livraison à fixer, V23), point 20 de la feuille de route, redéfini par V17 le 2026-12-14
 > Voir aussi : [plan.md](plan.md), [../../roadmap.md](../../roadmap.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
 Le plan, qui fait foi pour le détail, est dans [plan.md](plan.md). Le lot part

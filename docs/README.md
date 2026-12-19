@@ -104,7 +104,7 @@ corrections hors lot).
 | Prendre au stock (lot Import VDB, v2.2) | [`prendre-au-stock-plan.md`](lots/a-venir/prendre-au-stock-plan.md) | soldé par le lot Import VDB (v2.2.0) : P5 remplacé par P1 du lot, P6 tranché par P6 du lot |
 | Synchronisation Archon (v3) | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposition, non commencé |
 | Centre d'aide et domaine dédié (v3.0.0) | [`aide-plan.md`](lots/a-venir/aide-plan.md) | première réflexion, reprise par le Lot 19 (V22) |
-| Lot 19 : centre d'aide, domaine dédié et PostgreSQL (v3) | [`plan.md`](lots/19-aide-utilisateur/plan.md) | cadrage proposé, à valider ; Identity et SSO retardés (V22) |
+| Lot 19 : centre d'aide, domaine dédié et PostgreSQL (v3) | [`plan.md`](lots/19-aide-utilisateur/plan.md) | cadrage proposé, à valider ; repris en parallèle du Lot 15, pour l'aide et les tutoriels (V23) ; Identity et SSO retardés (V22) |
 
 ## Incidents
 

@@ -14,10 +14,13 @@ v2.2.0 du 2026-12-10 (lot Import VDB : la collection sert les cartes d'un deck �
 l'import, à la mise à jour depuis VDB et par « Prendre au stock », PR #89, tag
 sur `a71a86e`). La v2 se termine avant la coupure vers la v3 (V21 de
 [`docs/roadmap-v2.md`](docs/roadmap-v2.md)) : restent à livrer, dans l'ordre, le
-Lot 14b et le Lot 16. Le Lot 15 (refonte de l'accueil, en pause sur la branche
-`feat/accueil-guide`) et le Lot 15b (suggestions de decklists et inventaire d'un
-deck) sont passés en v3 le 2026-12-17 (V22 de
-[`docs/roadmap-v3.md`](docs/roadmap-v3.md)), avec le Lot 19. Le modèle compte 33 tables et vingt et une
+Lot 14b et le Lot 16. Le Lot 15 (refonte de l'accueil), le Lot 15b
+(suggestions de decklists et inventaire d'un deck) et le Lot 19 (centre d'aide)
+sont passés en v3 le 2026-12-17 (V22 de
+[`docs/roadmap-v3.md`](docs/roadmap-v3.md)) ; le Lot 15 (branche
+`feat/accueil-guide`) et le Lot 19 sont repris en parallèle le 2026-12-19 pour
+l'accueil et l'onboarding, dans une livraison dont le numéro reste à fixer
+(V23). Le modèle compte 33 tables et vingt et une
 révisions Alembic, toutes appliquées en production ; le contrat, 78 opérations
 sur 49 chemins.
 
@@ -438,8 +441,10 @@ dans cet ordre :
    avec extension et langue.
 
 Hors de la v2, en v3 ([`docs/roadmap-v3.md`](docs/roadmap-v3.md), en
-préparation) : le Lot 15, refonte de l'accueil, ouvert le 2026-12-15 et en pause
-depuis le 2026-12-16 sur la branche `feat/accueil-guide`, non fusionnée (V22) ;
+préparation) : le Lot 15, refonte de l'accueil, ouvert le 2026-12-15, en pause du
+2026-12-16 au 2026-12-19, puis repris avec le Lot 19 sur la branche
+`feat/accueil-guide`, non fusionnée, dans une livraison dont le numéro reste à
+fixer (V22, V23) ;
 le Lot 15b, suggestions de decklists et inventaire d'un deck, qui ferme
 l'issue #49 (V22) ; le Lot 19, centre d'aide, domaine dédié `gurchon-hall.org` avec un sous-domaine
 par service, et PostgreSQL (V19, V22) ; les commentaires (V14) ; la

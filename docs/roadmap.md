@@ -28,7 +28,7 @@ dernières sont recopiées telles quelles, à leurs renvois mutuels près.
 | --- | --- | --- |
 | v1 (v1.0.0 à v1.2.2) | [roadmap-v1.md](roadmap-v1.md) | close, points 1 à 16 |
 | v2 | [roadmap-v2.md](roadmap-v2.md) | en cours, fait foi : v2.0.0 à v2.4.0 livrées, puis Lots 14b et 16 à livrer avant la coupure vers la v3 (V21, V22) ; points 17 à 28 et décisions V1 à V21 |
-| v3 | [roadmap-v3.md](roadmap-v3.md) | en préparation : Lot 15 (accueil), Lot 15b (suggestions de decklists, inventaire d'un deck), Lot 19 (centre d'aide, domaine dédié, PostgreSQL), i18n, RGPD, commentaires, Archon conditionnel ; Identity et SSO retardés ; décisions à partir de V22 |
+| v3 | [roadmap-v3.md](roadmap-v3.md) | en préparation : Lot 15 (accueil, repris avec le Lot 19, V23), Lot 15b (suggestions de decklists, inventaire d'un deck), Lot 19 (centre d'aide, domaine dédié, PostgreSQL), i18n, RGPD, commentaires, Archon conditionnel ; Identity et SSO retardés ; décisions à partir de V22, V23 pour la reprise des Lots 15 et 19 |
 
 Hors feuille de route, une réserve d'idées non décidées (filtres de VDB restants,
 inventaire partagé, historique des versions, statistiques de deck,

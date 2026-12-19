@@ -1,6 +1,6 @@
 # Roadmap v3 — Ouverture à la communauté et internationalisation
 
-> Statut : pilotage, en préparation ; premiers arbitrages le 2026-12-17 (V22), le reste du périmètre à arbitrer
+> Statut : pilotage, en préparation ; premiers arbitrages le 2026-12-17 (V22), reprise des Lots 15 et 19 en parallèle le 2026-12-19 (V23), le reste du périmètre à arbitrer
 > Lot : v3 — Lots 15, 15b et 19, commentaires, Archon conditionnel ; reprend les points 20, 21, 23, 26 et 28 de la v2
 > Voir aussi : [feuille de route](roadmap.md), [roadmap-v2.md](roadmap-v2.md), [vision architecturale de l'écosystème](reference/vision-architecturale-ecosysteme.md), [proposition de découpage modulaire](reference/proposition-decoupage-modulaire-et-microservices.md), [plan du Lot 19 — aide utilisateur](lots/19-aide-utilisateur/plan.md), [première réflexion sur l'aide](lots/a-venir/aide-plan.md), [brief Archon](lots/a-venir/brief-archon.md)
 
@@ -21,8 +21,10 @@ Axes de la v3 :
 - **Expérience utilisateur** : améliorer la prise en main, la navigation,
   l'accessibilité, les états vides et les parcours principaux à partir de tests
   avec des joueurs qui ne connaissent pas encore l'application.
-- **Accueil et suggestions** : le Lot 15, refonte de l'accueil, passe en v3
-  (V22) ; sa branche `feat/accueil-guide` reste en pause, non fusionnée. Le
+- **Accueil et suggestions** : le Lot 15, refonte de l'accueil, est passé en v3
+  (V22), puis repris le 2026-12-19 avec le Lot 19, pour l'accueil et
+  l'onboarding, dans une livraison dont le numéro reste à fixer (V23) ; sa
+  branche `feat/accueil-guide` n'est pas encore fusionnée. Le
   Lot 15b, suggestions de decklists et inventaire d'un deck (issue #49), passe
   aussi en v3, après la migration PostgreSQL.
 - **Fiabilité des données** : migration du backend de SQLite vers PostgreSQL,
@@ -95,6 +97,29 @@ relecture de cette feuille de route :
 7. **La fiabilisation de la file hors ligne** devient un critère de la v3 : une
    file en attente se rejoue sans perte à travers le changement de domaine, la
    migration PostgreSQL et tout changement du mécanisme de session (§12).
+
+### Décision du 2026-12-19
+
+**V23. Reprise du Lot 15 et du Lot 19 en parallèle**, sur décision de
+l'utilisateur, pour améliorer l'accueil et l'onboarding :
+
+1. **Le Lot 15 est repris** sur sa branche `feat/accueil-guide` (accueil
+   guidé, plan et décisions D1 à D6), qui sort de la pause de V22.
+2. **Le Lot 19 est repris en même temps** ([plan](lots/19-aide-utilisateur/plan.md)).
+   Son périmètre ne change pas ; cette livraison n'en aborde que les éléments
+   dont l'aide et les tutoriels ont besoin. Les deux lots visent la même
+   chose : la prise en main de l'application par quelqu'un qui ne la connaît
+   pas encore.
+3. **Le numéro de la livraison n'est pas fixé.** La production est en v2.4.0.
+   Le « v2.5 » du Lot 15 est abandonné ; la livraison sera numérotée selon ce
+   qu'elle embarque, quand son contenu sera connu.
+4. **Les éléments du Lot 19 dont l'aide et les tutoriels n'ont pas besoin**
+   ne sont pas abordés dans cette livraison et gardent leur place (V19, V22).
+   Le tri se fait au plan du lot, à l'ouverture du travail. Ce que devient la
+   v3.0.0 de V19 et V22, qui portait le centre d'aide, est à revoir une fois la
+   livraison numérotée. Le Lot 15b reste après la migration PostgreSQL (V22),
+   et le Lot 14b et le Lot 16 gardent leur place en v2 (V21) ; leurs numéros
+   (v2.6 pour le Lot 14b) sont à revoir de même.
 
 ## 1. Intention
 
