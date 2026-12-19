@@ -36,6 +36,15 @@ l'appareil : un tutoriel terminé sur le téléphone ne se repropose pas sur
 l'ordinateur. L'écriture suit la règle de l'outil (CLAUDE.md §10) : elle marche
 hors ligne et se synchronise.
 
+**D5 (2026-12-19). Pas de remise à zéro.** Aucune action « revoir l'accueil
+guidé » ni aucun type `tutorial.reset` : la progression ne fait que monter
+(A4). Un tutoriel terminé ou quitté se relance quand même à la demande, depuis
+l'aide ou l'article correspondant, sans effacer la ligne.
+
+**D6 (2026-12-19). La progression reste hors de l'export du compte.** L'export
+(`GET /moi/export`, `format_version` 4) ne change pas : une progression de
+tutoriels n'a pas de valeur de restauration.
+
 ## Posé par l'architecte (2026-12-19) : la donnée de D4
 
 **A1. Aucune table existante ne convient.** Le modèle n'a pas de table de
@@ -140,14 +149,11 @@ descente, relevés identiques, `integrity_check` et `foreign_key_check` propres)
 - **Pas de route en ligne, `/sync` seulement** : plus petit d'une opération, mais
   toutes les opérations de `/sync` reprennent le corps d'une route existante
   (`sync.md`), convention gardée.
-- **Une remise à zéro (« revoir l'accueil guidé »)** : non demandée. Avec la fusion
-  d'A4, elle demanderait un type de plus (`tutorial.reset`, suppression des
-  lignes), à ajouter le jour où l'utilisateur la voudra.
+- **Une remise à zéro (« revoir l'accueil guidé »)** : écartée par l'utilisateur
+  (D5). Avec la fusion d'A4, elle aurait demandé un type de plus
+  (`tutorial.reset`, suppression des lignes).
 
 ### Points laissés ouverts
 
-- **L'export du compte** (`GET /moi/export`, `format_version` 4) ne contient pas la
-  progression. L'y ajouter ferait passer l'export en forme 5 pour une donnée sans
-  valeur de restauration ; à trancher par l'utilisateur.
 - **Le compte de la livraison** : la version qui embarquera R22 n'est pas fixée
   (V23). Les fichiers de référence disent « Lot 19 » sans numéro de version.
