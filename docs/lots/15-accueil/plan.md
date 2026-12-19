@@ -72,6 +72,8 @@ commit, et non sur une page de bienvenue qui remplacerait le tableau de bord.
 Au bureau, elles prennent la forme d'un tableau « si possible » : une ligne par
 étape, avec son état (faite, à faire maintenant, à venir), son titre, sa
 phrase et le bouton de l'étape courante, sur le modèle du tableau « Joués ».
+*D7 (2026-12-19) : les étapes sont concurrentes, sans séquençage ; deux états,
+faite ou à faire, et un bouton sur chaque étape non faite.*
 Au téléphone, la liste du commit. C'est la lecture retenue de « format
 tableau » ; à reprendre si l'utilisateur pensait aux trois cartes côte à côte
 de la maquette.

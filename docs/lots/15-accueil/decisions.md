@@ -32,10 +32,23 @@ l'utilisateur, mais au Lot 15b, avec son développement côté serveur. Le Lot 1
 reste sans changement de données.
 
 **Aide (V19 de la feuille de route).** Une aide par pas à pas, étudiée pour
-accompagner la mise en route, n'entre pas dans le lot : elle est reportée à la
+accompagner la mise en route, n'entre pas dans le lot : elle était reportée à la
 v3.0.0, avec un centre d'aide et un domaine dédié. Première réflexion :
-[../a-venir/aide-plan.md](../a-venir/aide-plan.md).
+[../a-venir/aide-plan.md](../a-venir/aide-plan.md). *Reprise le 2026-12-19 (V23) :
+le centre d'aide et les tutoriels sont portés par le Lot 19, en parallèle de ce
+lot, décisions dans [../19-aide-utilisateur/decisions.md](../19-aide-utilisateur/decisions.md).
+Le Lot 15 ne contient toujours aucune aide : il garde des blocs de l'accueil
+repérables (`home-onboarding`, `home-todo`…) pour que le Lot 19 s'y accroche.*
 
 **D6.** Le tableau « Joués » du bureau passe lui aussi à la jumelle, au lieu
 du verdict lu en ligne : l'accueil ne fait plus aucun appel serveur. La page
 d'un deck garde le verdict du serveur.
+
+## Tranché le 2026-12-19
+
+**D7.** Les trois étapes de mise en route sont concurrentes : le séquençage
+disparaît. Plus d'étape « courante » ni d'état « à venir » : une étape est
+« Faite » ou « À faire », et chaque étape non faite montre son bouton en même
+temps que les autres, au bureau comme au téléphone. Elles se cochent d'elles-mêmes
+sur les comptes du miroir local, comme avant. D7 remplace ce que D1 disait de
+« l'étape courante » et des trois états (faite, à faire maintenant, à venir).

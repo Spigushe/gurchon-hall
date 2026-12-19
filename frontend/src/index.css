@@ -1920,7 +1920,7 @@ fieldset:disabled .chip {
 
 .home-deck-row {
   display: grid;
-  grid-template-columns: 1fr 168px 96px 20px;
+  grid-template-columns: 1fr 168px 132px 72px 20px;
   align-items: center;
   gap: 16px;
   padding: 12px 0;
@@ -1955,17 +1955,22 @@ fieldset:disabled .chip {
 }
 
 .home-deck-row__counts,
-.home-deck-row__legality {
+.home-deck-row__played {
   font-size: 12px;
   color: var(--color-neutral-400);
 }
 
-.home-deck-row__legality[data-legal="true"] {
-  color: var(--color-accent-200);
+/* Badge Légal / Illégal : le `.legality-tag` de Nocturne, calé à gauche de sa colonne (Lot 15, D4). */
+.home-deck-row__legality {
+  justify-self: start;
 }
 
-.home-deck-row__legality[data-legal="false"] {
-  color: var(--color-accent-300);
+/* Liste « Joués » mobile : badge et flèche à droite de la ligne. */
+.home-deck-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
 }
 
 .home-deck-row__arrow {
@@ -4615,13 +4620,13 @@ select option {
   color: var(--color-accent-200);
 }
 
-.onboarding__step[data-state="done"] .row__name {
-  color: var(--color-neutral-400);
-}
-
-.onboarding__step[data-state="current"] .onboarding__mark {
+.onboarding__step[data-state="todo"] .onboarding__mark {
   border-color: var(--color-accent);
   color: var(--color-accent-300);
+}
+
+.onboarding__step[data-state="done"] .row__name {
+  color: var(--color-neutral-400);
 }
 
 .onboarding__body {
@@ -4638,7 +4643,116 @@ select option {
 
 /* « À faire » : une ligne de liste avec une pastille d'icône et sa raison. */
 .todo-item {
+  display: flex;
+  align-items: center;
   gap: 14px;
+}
+
+/* « Corriger le deck » : l'action de la ligne, sous la raison. */
+.todo-item__action {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--color-accent-300);
+}
+
+.todo-item__button {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
+/* En-tête d'une section de l'accueil : le titre à gauche, un lien à droite (« Bilan → »). */
+.home-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-section-head__link {
+  font-size: 13px;
+  color: var(--color-accent-300);
+  text-decoration: none;
+}
+
+.home-section-head__link:hover {
+  text-decoration: underline;
+}
+
+/*
+ * Mise en route au bureau (Lot 15, D1) : un tableau, une ligne par étape (état,
+ * titre et phrase, bouton de chaque étape à faire), sur le modèle du tableau
+ * « Joués ». Au téléphone, la liste `.onboarding__steps`.
+ */
+.onboarding-table {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+}
+
+.onboarding-table__row {
+  border-top: 1px solid var(--color-divider);
+}
+
+.onboarding-table__row:first-child {
+  border-top: none;
+}
+
+.onboarding-table td,
+.onboarding-table th {
+  padding: 14px 16px 14px 0;
+  text-align: left;
+  font-weight: inherit;
+  vertical-align: middle;
+}
+
+.onboarding-table__state {
+  width: 210px;
+  white-space: nowrap;
+}
+
+.onboarding-table__state .onboarding__mark {
+  display: inline-grid;
+  vertical-align: middle;
+  margin-right: 12px;
+}
+
+.onboarding-table__state-label {
+  font-size: 12px;
+  color: var(--color-neutral-400);
+  vertical-align: middle;
+}
+
+.onboarding-table__row[data-state="todo"] .onboarding-table__state-label {
+  color: var(--color-accent-300);
+}
+
+.onboarding-table__row[data-state="done"] .onboarding__mark {
+  border-color: transparent;
+  background: var(--color-accent-900);
+  color: var(--color-accent-200);
+}
+
+.onboarding-table__row[data-state="todo"] .onboarding__mark {
+  border-color: var(--color-accent);
+  color: var(--color-accent-300);
+}
+
+.onboarding-table__row[data-state="done"] .row__name {
+  color: var(--color-neutral-400);
+}
+
+.onboarding-table__step .row__name,
+.onboarding-table__step .row__meta {
+  display: block;
+}
+
+.onboarding-table__action {
+  width: 200px;
+  text-align: right;
+}
+
+.onboarding-table__action .onboarding__cta {
+  margin-top: 0;
 }
 
 .todo-item__icon {
