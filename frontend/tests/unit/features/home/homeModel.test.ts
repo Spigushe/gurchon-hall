@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DeckKey, DeckLegalityResult } from "../../../../src/offline/vtes";
 import {
+  collectionTotal,
   draftNames,
   gameResult,
   greetingFor,
@@ -54,6 +55,16 @@ describe("draftNames", () => {
     expect(draftNames([{ name: "SSH Tunnel" }, { name: "Molly" }])).toBe("SSH Tunnel et Molly");
     expect(draftNames([{ name: "A" }, { name: "B" }, { name: "C" }])).toBe("A, B et 1 autre");
     expect(draftNames([{ name: "A" }, { name: "B" }, { name: "C" }, { name: "D" }])).toBe("A, B et 2 autres");
+  });
+});
+
+describe("collection", () => {
+  it("compte les exemplaires possédés, pas les lignes", () => {
+    expect(collectionTotal([{ owned: 3 }, { owned: 1 }, { owned: 0 }, { owned: 5 }])).toBe(9);
+  });
+
+  it("vaut 0 pour une collection vide", () => {
+    expect(collectionTotal([])).toBe(0);
   });
 });
 

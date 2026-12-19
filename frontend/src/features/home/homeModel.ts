@@ -50,6 +50,15 @@ export function draftNames(drafts: readonly Pick<LocalDeck, "name">[], shown = 2
   return `${names.slice(0, shown).join(", ")} et ${plural(names.length - shown, "autre")}`;
 }
 
+/**
+ * Le nombre de cartes de la collection : le total des exemplaires possédés, tous
+ * rangements réunis, et non le nombre de lignes (carte × langue × extension). Trois
+ * exemplaires d'une même carte comptent pour trois.
+ */
+export function collectionTotal(lines: readonly { owned: number }[]): number {
+  return lines.reduce((total, line) => total + line.owned, 0);
+}
+
 /** Parties notées et Game Wins, en nombres écrits (jamais de pourcentage, Lot 8). */
 export function winRecord(games: readonly Pick<LocalGame, "me">[]): { wins: number; total: number } {
   return { wins: games.filter((game) => game.me.gameWin === true).length, total: games.length };

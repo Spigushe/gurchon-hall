@@ -38,6 +38,7 @@ import { GameForm } from "../games/GameForm";
 import { lastRoundLine, nextRoundOf, roundsOf, tournamentInProgress } from "../games/tournamentModel";
 import { useLocalDeckCounts } from "../decks/useLocalDeckCounts";
 import {
+  collectionTotal,
   draftNames,
   gameResult,
   greetingFor,
@@ -594,8 +595,10 @@ function HomeHeader({
 
 /** Point d'entrée : chiffres du jour, « À faire », decks joués (non archivés), dernières parties. */
 export function HomePage() {
-  // Une entrée de la collection = une ligne carte × langue × extension, tous rangements réunis (Lot 14).
+  // Une ligne de la collection = une carte × langue × extension, tous rangements réunis (Lot 14) ;
+  // le chiffre de l'accueil est le total des exemplaires possédés, pas le nombre de lignes.
   const stock = useLocalStockLines();
+  const cardTotal = stock ? collectionTotal(stock) : 0;
   const decks = useLocalDecks({ state: "active" });
   const activeCount = decks?.filter((deck) => deck.status === "active").length;
   const draftCount = decks?.filter((deck) => deck.status === "draft").length;
@@ -652,8 +655,8 @@ export function HomePage() {
           ) : (
             <div className="stat-row">
               <Link to={{ name: "stock" }} className="stat" data-testid="home-stock">
-                <span className="stat__value">{stock.length}</span>
-                <span className="stat__label">{plural(stock.length, "entrée")}</span>
+                <span className="stat__value">{cardTotal}</span>
+                <span className="stat__label">cartes en collection</span>
               </Link>
               <Link to={{ name: "decks", filter: "active" }} className="stat" data-testid="home-decks">
                 <span className="stat__value">{activeCount ?? 0}</span>
