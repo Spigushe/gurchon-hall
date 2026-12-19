@@ -172,6 +172,27 @@ export {
 export { PROVISIONAL_UNSORTED_KEY } from "./overlayInventory";
 export { cardLegality, isCardLegal, todayUtc } from "./cardLegality";
 export type { CardLegality } from "./cardLegality";
+export {
+  CRYPT_MINIMUM,
+  LIBRARY_MAXIMUM,
+  LIBRARY_MINIMUM,
+  cryptGroupNumber,
+  deckCardLabel,
+  deckIssues,
+  deckLegality,
+  groupIssues,
+} from "./deckLegality";
+export type {
+  DeckLegalityCard,
+  DeckLegalityCatalog,
+  DeckLegalityCatalogEntry,
+  DeckLegalityDates,
+  DeckLegalityLine,
+  DeckLegalityResult,
+  DeckLegalityUnavailable,
+  DeckLegalityVerdict,
+} from "./deckLegality";
+export { readDeckLegalities, useDeckLegalities, useDeckLegality } from "./useDeckLegality";
 export { CatalogMemory } from "./catalogMemory";
 export {
   ANY_GROUP,

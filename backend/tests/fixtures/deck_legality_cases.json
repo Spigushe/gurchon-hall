@@ -1,0 +1,342 @@
+{
+  "description": "Légalité d'un deck (cinq règles, docs/reference/regles-vtes.md), table commune au serveur (`_legality_fields` de app/services/decks.py, qui appelle `deck_issues` de app/services/vtes_rules.py ; tests/test_vtes_rules_deck_legality.py) et à sa jumelle TypeScript (`deckLegality`, frontend/src/offline/vtes/deckLegality.ts ; frontend/tests/unit/offline/vtesDeckLegality.test.ts), Lot 15, D2. Chaque cas donne son catalogue (`cards`, dates ISO ou null ; `details_missing: true` pour une carte dont le miroir n'a pas les détails), les lignes du deck (`lines`, une carte peut y figurer sous deux langues) et la date d'évaluation (`on`). `expected.available: false` : verdict indisponible côté client faute de détails ou de carte au miroir ; le serveur, qui a toujours son catalogue, ne lit pas ces cas. `banned_cards` et `not_yet_legal_cards` donnent les identifiants dans l'ordre du serveur (nom, groupe, advanced, identifiant).",
+  "cases": [
+    {
+      "description": "deck minimal légal : 12 cartes de crypte G2, 60 de bibliothèque",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 12},
+        {"card_id": 10, "language_code": "EN", "quantity": 60}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": true, "issues": []}
+    },
+    {
+      "description": "11 cartes de crypte : trop petite",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 11},
+        {"card_id": 10, "language_code": "EN", "quantity": 60}
+      ],
+      "expected": {"available": true, "crypt_count": 11, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Crypt trop petite : 11 carte(s), 12 minimum."]}
+    },
+    {
+      "description": "59 cartes de bibliothèque : trop petite",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 12},
+        {"card_id": 10, "language_code": "EN", "quantity": 59}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 59, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Library trop petite : 59 carte(s), 60 minimum."]}
+    },
+    {
+      "description": "90 cartes de bibliothèque : borne haute incluse",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 11, "name": "Library Second", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 12},
+        {"card_id": 10, "language_code": "EN", "quantity": 80},
+        {"card_id": 11, "language_code": "FR", "quantity": 10}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 90, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": true, "issues": []}
+    },
+    {
+      "description": "91 cartes de bibliothèque : trop grande",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 12},
+        {"card_id": 10, "language_code": "EN", "quantity": 91}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 91, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Library trop grande : 91 carte(s), 90 maximum."]}
+    },
+    {
+      "description": "deux groupes adjacents, G2 et G3 : permis",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 2, "name": "Vampire Beta", "category": "crypt", "group_code": "G3", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 2, "language_code": "EN", "quantity": 6},
+        {"card_id": 1, "language_code": "EN", "quantity": 6},
+        {"card_id": 10, "language_code": "EN", "quantity": 60}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2", "G3"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": true, "issues": []}
+    },
+    {
+      "description": "deux groupes non adjacents, G2 et G4 : refusé",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 3, "name": "Vampire Gamma", "category": "crypt", "group_code": "G4", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 6},
+        {"card_id": 3, "language_code": "EN", "quantity": 6},
+        {"card_id": 10, "language_code": "EN", "quantity": 60}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2", "G4"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Groupes de crypt incompatibles : G2, G4. Deux groupes adjacents au plus (G1+G2, G2+G3…), « Any » mis à part."]}
+    },
+    {
+      "description": "trois groupes consécutifs, G2, G3 et G4 : refusé",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 2, "name": "Vampire Beta", "category": "crypt", "group_code": "G3", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 3, "name": "Vampire Gamma", "category": "crypt", "group_code": "G4", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 4},
+        {"card_id": 2, "language_code": "EN", "quantity": 4},
+        {"card_id": 3, "language_code": "EN", "quantity": 4},
+        {"card_id": 10, "language_code": "EN", "quantity": 60}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2", "G3", "G4"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Groupes de crypt incompatibles : G2, G3, G4. Deux groupes adjacents au plus (G1+G2, G2+G3…), « Any » mis à part."]}
+    },
+    {
+      "description": "« Any » neutre : G2, G3 et un vampire de groupe Any restent permis",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 2, "name": "Vampire Beta", "category": "crypt", "group_code": "G3", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 4, "name": "Vampire Any", "category": "crypt", "group_code": "Any", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 5},
+        {"card_id": 2, "language_code": "EN", "quantity": 5},
+        {"card_id": 4, "language_code": "EN", "quantity": 2},
+        {"card_id": 10, "language_code": "EN", "quantity": 60}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2", "G3"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": true, "issues": []}
+    },
+    {
+      "description": "une crypte toute en « Any » n'a aucun groupe",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 4, "name": "Vampire Any", "category": "crypt", "group_code": "Any", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 4, "language_code": "EN", "quantity": 12},
+        {"card_id": 10, "language_code": "EN", "quantity": 60}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": [], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": true, "issues": []}
+    },
+    {
+      "description": "carte bannie le jour même : bannie, jour compris",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 20, "name": "Banned Card", "category": "library", "group_code": null, "advanced": false, "banned_on": "2026-12-15", "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 12},
+        {"card_id": 10, "language_code": "EN", "quantity": 59},
+        {"card_id": 20, "language_code": "EN", "quantity": 1}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [20], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Carte(s) bannie(s) : Banned Card."]}
+    },
+    {
+      "description": "bannissement annoncé pour le lendemain : pas encore bannie",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 20, "name": "Banned Card", "category": "library", "group_code": null, "advanced": false, "banned_on": "2026-12-16", "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 12},
+        {"card_id": 10, "language_code": "EN", "quantity": 59},
+        {"card_id": 20, "language_code": "EN", "quantity": 1}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": true, "issues": []}
+    },
+    {
+      "description": "carte légale à partir du jour même : jouable",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 21, "name": "Future Card", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": "2026-12-15"}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 12},
+        {"card_id": 10, "language_code": "EN", "quantity": 57},
+        {"card_id": 21, "language_code": "EN", "quantity": 3}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": true, "issues": []}
+    },
+    {
+      "description": "carte légale à partir du lendemain : pas encore légale",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 21, "name": "Future Card", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": "2026-12-16"}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 12},
+        {"card_id": 10, "language_code": "EN", "quantity": 57},
+        {"card_id": 21, "language_code": "EN", "quantity": 3}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [21], "is_legal": false, "issues": ["Carte(s) pas encore légale(s) : Future Card."]}
+    },
+    {
+      "description": "une carte de crypte sous deux langues : effectifs additionnés, groupe compté une fois",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 7},
+        {"card_id": 1, "language_code": "FR", "quantity": 5},
+        {"card_id": 10, "language_code": "EN", "quantity": 30},
+        {"card_id": 10, "language_code": "FR", "quantity": 30}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": true, "issues": []}
+    },
+    {
+      "description": "une carte bannie et une carte pas encore légale, chacune sous deux langues : nommées une seule fois",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 20, "name": "Banned Card", "category": "library", "group_code": null, "advanced": false, "banned_on": "2010-01-01", "legal_from": null},
+        {"id": 21, "name": "Future Card", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": "2027-03-01"}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 12},
+        {"card_id": 10, "language_code": "EN", "quantity": 54},
+        {"card_id": 20, "language_code": "EN", "quantity": 1},
+        {"card_id": 20, "language_code": "FR", "quantity": 2},
+        {"card_id": 21, "language_code": "EN", "quantity": 2},
+        {"card_id": 21, "language_code": "ES", "quantity": 1}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [20], "not_yet_legal_cards": [21], "is_legal": false, "issues": ["Carte(s) bannie(s) : Banned Card.", "Carte(s) pas encore légale(s) : Future Card."]}
+    },
+    {
+      "description": "cartes bannies triées par libellé ; un vampire nommé avec son groupe et « Adv », un « Any » avancé avec « Adv » seul",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 5, "name": "Theo Bell", "category": "crypt", "group_code": "G2", "advanced": true, "banned_on": "2020-06-01", "legal_from": null},
+        {"id": 6, "name": "Ghost Elder", "category": "crypt", "group_code": "Any", "advanced": true, "banned_on": "2020-06-01", "legal_from": null},
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 30, "name": "Zeta Banned", "category": "library", "group_code": null, "advanced": false, "banned_on": "2001-01-01", "legal_from": null},
+        {"id": 31, "name": "Alpha Banned", "category": "library", "group_code": null, "advanced": false, "banned_on": "2001-01-01", "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 10},
+        {"card_id": 5, "language_code": "EN", "quantity": 1},
+        {"card_id": 6, "language_code": "EN", "quantity": 1},
+        {"card_id": 30, "language_code": "EN", "quantity": 1},
+        {"card_id": 31, "language_code": "EN", "quantity": 1},
+        {"card_id": 10, "language_code": "EN", "quantity": 58}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [31, 6, 5, 30], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Carte(s) bannie(s) : Alpha Banned, Ghost Elder (Adv), Theo Bell (G2, Adv), Zeta Banned."]}
+    },
+    {
+      "description": "Playing for Keeps entre ses deux dates : bannie et pas encore légale à la fois",
+      "on": "1995-12-25",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 40, "name": "Playing for Keeps", "category": "library", "group_code": null, "advanced": false, "banned_on": "1995-11-01", "legal_from": "1996-01-14"}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 12},
+        {"card_id": 10, "language_code": "EN", "quantity": 59},
+        {"card_id": 40, "language_code": "EN", "quantity": 1}
+      ],
+      "expected": {"available": true, "crypt_count": 12, "library_count": 60, "crypt_groups": ["G2"], "banned_cards": [40], "not_yet_legal_cards": [40], "is_legal": false, "issues": ["Carte(s) bannie(s) : Playing for Keeps.", "Carte(s) pas encore légale(s) : Playing for Keeps."]}
+    },
+    {
+      "description": "deck vide : crypte et bibliothèque trop petites",
+      "on": "2026-12-15",
+      "cards": [],
+      "lines": [],
+      "expected": {"available": true, "crypt_count": 0, "library_count": 0, "crypt_groups": [], "banned_cards": [], "not_yet_legal_cards": [], "is_legal": false, "issues": ["Crypt trop petite : 0 carte(s), 12 minimum.", "Library trop petite : 0 carte(s), 60 minimum."]}
+    },
+    {
+      "description": "les cinq règles en faute à la fois : raisons dans l'ordre du serveur",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 7, "name": "Vampire Late", "category": "crypt", "group_code": "G7", "advanced": false, "banned_on": null, "legal_from": "2027-01-01"},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 20, "name": "Banned Card", "category": "library", "group_code": null, "advanced": false, "banned_on": "2010-01-01", "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 3},
+        {"card_id": 7, "language_code": "EN", "quantity": 2},
+        {"card_id": 10, "language_code": "EN", "quantity": 90},
+        {"card_id": 20, "language_code": "EN", "quantity": 2}
+      ],
+      "expected": {"available": true, "crypt_count": 5, "library_count": 92, "crypt_groups": ["G2", "G7"], "banned_cards": [20], "not_yet_legal_cards": [7], "is_legal": false, "issues": ["Crypt trop petite : 5 carte(s), 12 minimum.", "Groupes de crypt incompatibles : G2, G7. Deux groupes adjacents au plus (G1+G2, G2+G3…), « Any » mis à part.", "Library trop grande : 92 carte(s), 90 maximum.", "Carte(s) bannie(s) : Banned Card.", "Carte(s) pas encore légale(s) : Vampire Late (G7)."]}
+    },
+    {
+      "description": "indisponible : une carte du deck n'a pas ses détails au miroir",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null},
+        {"id": 10, "name": "Library Filler", "category": "library", "group_code": null, "advanced": false, "banned_on": null, "legal_from": null, "details_missing": true}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 12},
+        {"card_id": 10, "language_code": "EN", "quantity": 60}
+      ],
+      "expected": {"available": false, "missing_card_ids": [10]}
+    },
+    {
+      "description": "indisponible : une carte du deck est absente du catalogue local",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null}
+      ],
+      "lines": [
+        {"card_id": 1, "language_code": "EN", "quantity": 12},
+        {"card_id": 99, "language_code": "EN", "quantity": 60}
+      ],
+      "expected": {"available": false, "missing_card_ids": [99]}
+    },
+    {
+      "description": "indisponible même quand les effectifs suffisent à condamner le deck : jamais de verdict partiel",
+      "on": "2026-12-15",
+      "cards": [
+        {"id": 1, "name": "Vampire Alpha", "category": "crypt", "group_code": "G2", "advanced": false, "banned_on": null, "legal_from": null, "details_missing": true},
+        {"id": 2, "name": "Vampire Beta", "category": "crypt", "group_code": "G3", "advanced": false, "banned_on": null, "legal_from": null, "details_missing": true}
+      ],
+      "lines": [
+        {"card_id": 2, "language_code": "EN", "quantity": 2},
+        {"card_id": 1, "language_code": "EN", "quantity": 1},
+        {"card_id": 1, "language_code": "FR", "quantity": 1}
+      ],
+      "expected": {"available": false, "missing_card_ids": [1, 2]}
+    }
+  ]
+}
