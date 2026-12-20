@@ -17,6 +17,7 @@ import type {
   StockRow,
   TournamentReportRow,
   TournamentRow,
+  TutorialProgressRow,
   VenueRow,
   VtesOfflineDb,
 } from "./db";
@@ -27,6 +28,7 @@ import {
   isPlayerOperation,
   isStockOperation,
   isTournamentOperation,
+  isTutorialOperation,
   isVenueOperation,
 } from "./families";
 import type { ApiClient } from "./types";
@@ -690,6 +692,32 @@ export async function refreshReportVersions(client: ApiClient, db: VtesOfflineDb
   await db.transaction("rw", db.reportVersions, async () => {
     await db.reportVersions.clear();
     await db.reportVersions.bulkPut(rows);
+  });
+  return rows.length;
+}
+
+// --- Progression des tutoriels (Lot 19) -------------------------------------
+
+/**
+ * Progression des tutoriels, lue par `GET /moi/tutoriels` (toutes les lignes du
+ * compte, par clé croissante) et rangée **telle que le serveur la rend** : le
+ * miroir est un instantané, la file se lit par-dessus (`overlayTutorial.ts`). Les
+ * opérations `tutorial.record` tranchées jusqu'au curseur sortent de `settled` dans
+ * la même transaction. Une lecture qui échoue (401 compris) ne touche à rien.
+ */
+export async function refreshTutorialProgress(client: ApiClient, db: VtesOfflineDb): Promise<number> {
+  const settledUpTo = await lastSettledSeq(db);
+  const progress = unwrap(await client.GET("/moi/tutoriels"), "GET /moi/tutoriels");
+  const rows: TutorialProgressRow[] = progress.map((item) => ({
+    tutorialKey: item.tutorial_key,
+    status: item.status,
+    createdAt: item.created_at,
+    updatedAt: item.updated_at,
+  }));
+  await db.transaction("rw", db.tutorialProgress, db.settled, async () => {
+    await db.tutorialProgress.clear();
+    await db.tutorialProgress.bulkPut(rows);
+    await pruneSettled(db, settledUpTo, isTutorialOperation);
   });
   return rows.length;
 }

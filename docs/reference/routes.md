@@ -17,6 +17,10 @@ ajouté les six opérations de `/inventaires`, `/inventaires/{inventory_id}` et
 `POST /stock/transferts` (71 opérations sur 45 chemins en v1.2.2, 77 sur 48 en
 v2.0.0) ; le Lot 18, `reprintDeckCard` sur un chemin neuf.
 
+Sur `feat/accueil-guide` (Lot 19, pas encore en production) : **80 opérations
+sur 51 chemins**, 67 sous session, avec `listTutorialProgress` et
+`recordTutorialProgress` sur deux chemins neufs sous `/moi`.
+
 Colonnes :
 
 - **Accès** : « publique » se lit sans session ni cookie ; « session » rend 401
@@ -51,6 +55,8 @@ coquille à sa place. Une route nouvelle sous un préfixe nouveau doit l'y ajout
 | DELETE | `/moi/sessions` | `revokeOtherSessions` | session | 204, 401, 403 | Lot 12 |
 | DELETE | `/moi/sessions/{session_id}` | `revokeSession` | session | 204, 401, 403, 404, 409, 422 | Lot 12 |
 | GET | `/moi/export` | `exportAccount` | session | 200, 401 | Lot 12 |
+| GET | `/moi/tutoriels` | `listTutorialProgress` | session | 200, 401 | Lot 19 |
+| PUT | `/moi/tutoriels/{tutorial_key}` | `recordTutorialProgress` | session | 200, 401, 403, 409, 422 | Lot 19 |
 
 
 Évolutions : `POST /connexion` accepte `identifier` (adresse ou nom d'utilisateur) depuis la v1.1.1, `email` restant accepté et marqué obsolète ; `GET /moi/export` est en `format_version` 3 depuis la v1.2.1 (comptes-rendus), et contient `display_name` depuis la v1.2.2 sans changement de `format_version`.
@@ -151,6 +157,7 @@ rend 200 avec ce qu'il a versé dans « Non rangé », pas 204.
 (`inventory.create`, `inventory.update`, `inventory.delete`, `stock.transfer`),
 24 en tout, appliqués depuis l'étape B2 ([sync.md](sync.md), « Lot 14 »).
 Lot 18 : `deck_card.reprint`, 25 en tout ([sync.md](sync.md), « Lot 18 »).
+Lot 19 : `tutorial.record`, 26 en tout ([sync.md](sync.md), « Lot 19 »).
 
 ## VDB
 

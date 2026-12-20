@@ -9,6 +9,58 @@ production ; la release GitHub porte sa propre date de publication, parfois le
 lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
 version est dans les notes de sa release et dans le `decisions.md` du lot.
 
+## En cours, numéro à fixer (après la v2.4.0)
+
+Lots 15 et 19 repris en parallèle le 2026-12-19 (V23 de
+[roadmap-v3.md](roadmap-v3.md)), pour l'accueil et l'onboarding, sur la branche
+`feat/accueil-guide`. Pas encore en production, et pas encore de numéro : la
+livraison sera numérotée selon ce qu'elle embarque. Une révision, R22
+(`d4b7e2a91c6f`) : une table nouvelle, `tutorial_progress` (34 tables), et le
+journal `sync_operation` recréé pour élargir ses deux CHECK. Un type `/sync`
+nouveau, `tutorial.record` (26 types, 10 genres de ressource), et deux routes,
+`GET /moi/tutoriels` et `PUT /moi/tutoriels/{tutorial_key}` : 80 opérations
+sur 51 chemins. Version 11 du miroir Dexie (magasin `tutorialProgress`).
+
+- Accueil (Lot 15, aucun changement de données). La mise en route se fait dans
+  l'accueil, en tableau au bureau et en liste au téléphone ; ses trois étapes
+  sont concurrentes, « Faite » ou « À faire », avec un bouton sur chaque étape
+  non faite (D1, D7). « À faire » réunit les decks illégaux, les decks en
+  préparation et la synchronisation, et disparaît quand il est vide (D2). Les
+  decks joués montrent la date de la dernière partie et un badge de légalité, les
+  dernières parties un lien vers le bilan (D4, D5). L'accueil ne fait plus aucun
+  appel serveur : la légalité d'un deck a une jumelle TypeScript, sur une table
+  de cas commune avec le serveur (D2, D6). Le chiffre de la collection compte
+  les exemplaires possédés, et non les lignes.
+- Centre d'aide (Lot 19). La page `#/aide`, avec des liens profonds
+  `#/aide/<article>`, porte neuf articles en Markdown embarqués dans la PWA, donc
+  lisibles hors ligne, classés en cinq catégories et recherchables. Une icône
+  « ? » dans la barre du haut et du téléphone y mène, avec des liens
+  contextuels depuis l'accueil, la Collection, les Decks et la Synchronisation.
+- Tutoriels (Lot 19). Deux parcours, « Découvrir l'application » et « Ajouter une
+  carte à sa collection », qui mettent un élément en évidence et se pilotent au
+  clavier ; ils n'enregistrent aucune donnée métier. L'accueil propose le tour au
+  premier lancement, jamais automatiquement. L'issue d'un tutoriel, terminé ou
+  quitté, est mémorisée par compte : le statut le plus avancé l'emporte, dans
+  la limite de 100 lignes par compte. Pas de remise à zéro (D5), et la
+  progression reste hors de l'export du compte (D6).
+- Checklist d'assemblage : les cases d'une carte qui ne tiennent pas sur une
+  ligne passent sur une ligne supplémentaire, à l'écran et à l'impression.
+- « Cartes nouvellement acquises » : le stepper passe à gauche de la ligne.
+- Documentation : feuille de route découpée par version (`roadmap-v1`,
+  `roadmap-v2`, `roadmap-v3`), vision d'architecture de l'écosystème et
+  proposition de découpage modulaire.
+- Dépendances : mise à jour des groupes Dependabot du front (9 paquets, dont
+  `vite` 8.4.3 et `@playwright/test` 1.66.0) et du back (`fastapi` 0.168.1,
+  `ruff` 0.17.7).
+- Une file écrite par la v2.4 se rejoue telle quelle après la montée du miroir.
+  Une file qui porte un `tutorial.record`, envoyée à un serveur v2.4, y est
+  refusée : back et front se déploient ensemble. Le `downgrade` de R22 est
+  refusé dès qu'une progression ou une opération `tutorial.record` existe. La
+  révision s'essaie sur une copie de la base servie avant la mise en service.
+
+Décisions : [lots/15-accueil/decisions.md](lots/15-accueil/decisions.md),
+[lots/19-aide-utilisateur/decisions.md](lots/19-aide-utilisateur/decisions.md).
+
 ## v2.4.0, 2026-12-14
 
 Lot 18, changer l'impression d'une ligne de deck, PR #94, tag sur `d7f6ab7`.

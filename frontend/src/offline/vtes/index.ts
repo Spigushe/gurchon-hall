@@ -66,6 +66,7 @@ export type {
   TournamentReportRow,
   TournamentRow,
   TournamentSummaryRow,
+  TutorialProgressRow,
   VenueRow,
 } from "./db";
 export {
@@ -89,6 +90,7 @@ export {
   isPlayerOperation,
   isStockOperation,
   isTournamentOperation,
+  isTutorialOperation,
   isVenueOperation,
   operationFamily,
 } from "./families";
@@ -172,6 +174,27 @@ export {
 export { PROVISIONAL_UNSORTED_KEY } from "./overlayInventory";
 export { cardLegality, isCardLegal, todayUtc } from "./cardLegality";
 export type { CardLegality } from "./cardLegality";
+export {
+  CRYPT_MINIMUM,
+  LIBRARY_MAXIMUM,
+  LIBRARY_MINIMUM,
+  cryptGroupNumber,
+  deckCardLabel,
+  deckIssues,
+  deckLegality,
+  groupIssues,
+} from "./deckLegality";
+export type {
+  DeckLegalityCard,
+  DeckLegalityCatalog,
+  DeckLegalityCatalogEntry,
+  DeckLegalityDates,
+  DeckLegalityLine,
+  DeckLegalityResult,
+  DeckLegalityUnavailable,
+  DeckLegalityVerdict,
+} from "./deckLegality";
+export { readDeckLegalities, useDeckLegalities, useDeckLegality } from "./useDeckLegality";
 export { CatalogMemory } from "./catalogMemory";
 export {
   ANY_GROUP,
@@ -234,6 +257,7 @@ export type {
   LocalTournament,
   LocalTournamentDeckVersion,
   LocalTournamentSummary,
+  LocalTutorial,
   LocalVenue,
   PlayedVersion,
   Projection,
@@ -264,6 +288,7 @@ export {
   readStockLines,
   readTournament,
   readTournaments,
+  readTutorialProgress,
   readVenue,
   readVenues,
   searchCards,
@@ -298,8 +323,19 @@ export {
   refreshReportVersions,
   refreshStock,
   refreshTournaments,
+  refreshTutorialProgress,
   refreshVenues,
 } from "./refresh";
+export {
+  ADD_CARD_TUTORIAL_KEY,
+  DISCOVER_TUTORIAL_KEY,
+  TUTORIAL_KEYS,
+  TUTORIAL_STATUS_RANK,
+  TUTORIAL_TITLES,
+  mergeTutorialStatus,
+  shouldProposeDiscovery,
+} from "./tutorials";
+export { useShouldProposeDiscovery, useTutorialProgress } from "./useTutorialProgress";
 export { createVtesSyncTransport, describeErrorBody, toVerdict } from "./transport";
 export {
   DECK_ARCHETYPE_LABELS,
@@ -347,6 +383,7 @@ export type {
   RoundType,
   TournamentFormat,
   TournamentKey,
+  TutorialStatus,
   VenueKey,
   VtesOperation,
   VtesOperationType,

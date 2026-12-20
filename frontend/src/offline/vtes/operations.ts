@@ -22,6 +22,7 @@ import {
   type ResourceTarget,
   type RoundType,
   type TournamentFormat,
+  type TutorialStatus,
 } from "./types";
 
 /**
@@ -510,6 +511,25 @@ export function bundleDeposit(
     recorded_at: clock.now(),
     bundle_id: bundleId,
     data: defined({ language_code: languageCode, count, inventory: inventoryField(inventory) }),
+  };
+}
+
+/**
+ * Issue d'un tutoriel (Lot 19, A7) : `completed` ou `dismissed`, pour la clé du
+ * tutoriel. Un état monotone, pas un delta : le serveur garde le plus avancé,
+ * si bien que l'opération est sans effet quand elle n'apporte rien.
+ */
+export function tutorialRecord(
+  clock: OperationClock,
+  tutorialKey: string,
+  status: TutorialStatus,
+): OperationOf<"tutorial.record"> {
+  return {
+    type: "tutorial.record",
+    operation_id: clock.newId(),
+    recorded_at: clock.now(),
+    tutorial_key: tutorialKey,
+    data: { status },
   };
 }
 

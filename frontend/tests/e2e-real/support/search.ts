@@ -146,14 +146,14 @@ const ACTIVE_ACCOUNT_KEY = "gurchon-hall:active-account-id";
  * origine et ne tient aucune connexion. La base est relue en entier (structure
  * et lignes de chaque magasin), supprimée, puis recréée en version 50 avec les
  * mêmes magasins moins `cardDetails` (version 6), `deckVersions` (version 7),
- * `reportVersions` (version 8) et `inventories` (version 9), les seuls ajouts depuis la version 5
- * (`VTES_STORES_V5`), `stock` reprenant sa clé d'avant les rangements (sans `inventoryId`, version 10). Recopier la structure lue plutôt que la réécrire évite de
+ * `reportVersions` (version 8), `inventories` (version 9) et `tutorialProgress` (version 11), les seuls
+ * ajouts depuis la version 5 (`VTES_STORES_V5`), `stock` reprenant sa clé d'avant les rangements (sans `inventoryId`, version 10). Recopier la structure lue plutôt que la réécrire évite de
  * figer ici une seconde description du schéma.
  *
  * `dropCard` retire une carte de `cards` : le catalogue est alors « ancien »,
  * plus court que celui du serveur, et sa relecture au retour du réseau se voit
  * au compteur. Le compte actif est rétabli à la fin, si bien que le prochain
- * chargement ouvre cette base et la monte en version 10.
+ * chargement ouvre cette base et la monte en version 11.
  *
  * À appeler hors ligne de préférence : en ligne, le mur de connexion ne
  * reconnecte personne d'office, mais rien ne doit partir pendant l'opération.
@@ -167,7 +167,7 @@ export async function rebuildAsDexieV5(page: Page, options: { dropCard?: string 
 
   const result = await page.evaluate(
     async ({ dbName, dropCard }) => {
-      const LATER_STORES = ["cardDetails", "deckVersions", "reportVersions", "inventories"];
+      const LATER_STORES = ["cardDetails", "deckVersions", "reportVersions", "inventories", "tutorialProgress"];
       // La clé de `stock` d'avant le Lot 14 (version 4) : le rangement n'y est pas encore.
       const V5_STOCK_KEY = ["cardId", "languageCode", "cardSetId"];
       const settle = <T,>(request: IDBRequest<T>) =>
@@ -185,7 +185,7 @@ export async function rebuildAsDexieV5(page: Page, options: { dropCard?: string 
         });
 
       const current = await open();
-      if (current.version !== 100) throw new Error(`base ${dbName} en version ${current.version}, 100 attendue`);
+      if (current.version !== 110) throw new Error(`base ${dbName} en version ${current.version}, 110 attendue`);
       const names = [...current.objectStoreNames].filter((name) => !LATER_STORES.includes(name));
       const read = current.transaction(names, "readonly");
       const stores = await Promise.all(

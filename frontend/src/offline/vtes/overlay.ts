@@ -9,8 +9,10 @@ import type {
   PlayerRow,
   StockRow,
   TournamentRow,
+  TutorialProgressRow,
   VenueRow,
 } from "./db";
+import { createTutorialProjector, isTutorialOp, type LocalTutorial } from "./overlayTutorial";
 import {
   createInventoryProjector,
   isInventoryOp,
@@ -37,6 +39,7 @@ import type {
 
 export type { LocalStockEntry } from "./overlayStock";
 export type { LocalInventory } from "./overlayInventory";
+export type { LocalTutorial } from "./overlayTutorial";
 
 export interface LocalDeck {
   /** Clé stable : `ref:<uuid>` pour un deck créé hors ligne, `id:<n>` sinon. */
@@ -90,6 +93,8 @@ export interface Snapshot {
   venues?: VenueRow[];
   tournaments?: TournamentRow[];
   games?: GameRow[];
+  /** Progression des tutoriels (Lot 19). Facultative : un instantané d'avant le Lot 19 n'en a pas. */
+  tutorialProgress?: TutorialProgressRow[];
 }
 
 export interface Projection {
@@ -111,6 +116,8 @@ export interface Projection {
   games: LocalGame[];
   /** Composition par clé de deck. */
   deckCards: Map<DeckKey, LocalDeckCard[]>;
+  /** Issue des tutoriels par clé de tutoriel (Lot 19) : la plus avancée du miroir et de la file. */
+  tutorials: Map<string, LocalTutorial>;
 }
 
 /**
@@ -369,8 +376,11 @@ export function project(
     decks.set(target.key, { ...target.deck, pending: target.deck.pending || pending });
   };
 
+  const tutorials = createTutorialProjector(snapshot.tutorialProgress ?? []);
+
   const apply = (operation: VtesOperation, pending: boolean) => {
     if (isInventoryOp(operation)) return inventories.apply(operation, pending, stock);
+    if (isTutorialOp(operation)) return tutorials.apply(operation, pending);
     switch (operation.type) {
       case "stock.upsert":
         return stock.upsert(operation, pending);
@@ -431,6 +441,7 @@ export function project(
     deckCards: new Map(
       [...deckCards].map(([key, cards]) => [key, [...cards.values()]] as const),
     ),
+    tutorials: tutorials.finish(),
   };
 }
 

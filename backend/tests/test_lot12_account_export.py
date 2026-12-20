@@ -66,6 +66,10 @@ EXPORTED_TABLES = {
 EXCLUDED_TABLES = {
     "auth_session",  # les sessions : un secret, pas une donnée de l'utilisateur
     "sync_operation",  # le journal : technique, volumineux, sans valeur lisible
+    # Lot 19 : la progression des tutoriels, sans valeur de restauration ;
+    # exclue de l'export par décision de l'utilisateur, le 2026-12-19
+    # (`docs/lots/19-aide-utilisateur/decisions.md`, D6).
+    "tutorial_progress",
 }
 # Tables privées sans `user_id`, lues à travers leur deck (ou leur lien, Lot 13).
 EXPORTED_THROUGH_DECK = {

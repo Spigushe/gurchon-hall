@@ -8,6 +8,7 @@ import { plural } from "../../labels";
 import type { LocalInventory, LocalStockLine } from "../../offline/vtes";
 import { useCatalog } from "../catalog/catalogContext";
 import { CatalogPanel } from "../catalog/CatalogPanel";
+import { HelpLink } from "../help/HelpLink";
 import { ActiveFilterChips } from "./ActiveFilterChips";
 import { BundleDeposit } from "./BundleDeposit";
 import { InventoriesSheet } from "./InventoriesSheet";
@@ -211,7 +212,7 @@ export function StockPage({
 
       {showActions && (
         <div className="floating-actions">
-          <Pill onClick={sheets.openCreate} data-testid="stock-add">
+          <Pill onClick={sheets.openCreate} data-testid="stock-add" data-tour="stock-add">
             <PlusIcon size={20} />
             Ajouter une carte
           </Pill>
@@ -398,7 +399,7 @@ function StockHeader({
 }) {
   return (
     <div className="stock-header">
-      <div>
+      <div data-tour="stock-header">
         <h2 className="page-title">Collection</h2>
         <p className="page-meta">
           {rowCount !== undefined ? plural(rowCount, "ligne") : "…"} · une ligne par carte, langue et extension
@@ -409,6 +410,7 @@ function StockHeader({
             </>
           )}
         </p>
+        <HelpLink topic="collection" testId="help-link-stock" />
       </div>
       {/* Bureau (handoff « d02 ») : boutons d'en-tête, kbd V/N. Sur mobile, ces
           deux actions restent portées par la pilule flottante et le rond
@@ -430,6 +432,7 @@ function StockHeader({
             type="button"
             className="btn btn-primary"
             data-testid="stock-add-desktop"
+            data-tour="stock-add"
             aria-keyshortcuts="n"
             onClick={onCreate}
           >

@@ -1820,7 +1820,8 @@ fieldset:disabled .chip {
 /* — statistiques de l'Atelier — */
 .stat-row {
   display: flex;
-  gap: 34px;
+  flex-wrap: wrap;
+  gap: 16px 34px;
 }
 
 .stat {
@@ -1919,7 +1920,7 @@ fieldset:disabled .chip {
 
 .home-deck-row {
   display: grid;
-  grid-template-columns: 1fr 168px 96px 20px;
+  grid-template-columns: 1fr 168px 132px 72px 20px;
   align-items: center;
   gap: 16px;
   padding: 12px 0;
@@ -1954,17 +1955,22 @@ fieldset:disabled .chip {
 }
 
 .home-deck-row__counts,
-.home-deck-row__legality {
+.home-deck-row__played {
   font-size: 12px;
   color: var(--color-neutral-400);
 }
 
-.home-deck-row__legality[data-legal="true"] {
-  color: var(--color-accent-200);
+/* Badge Légal / Illégal : le `.legality-tag` de Nocturne, calé à gauche de sa colonne (Lot 15, D4). */
+.home-deck-row__legality {
+  justify-self: start;
 }
 
-.home-deck-row__legality[data-legal="false"] {
-  color: var(--color-accent-300);
+/* Liste « Joués » mobile : badge et flèche à droite de la ligne. */
+.home-deck-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
 }
 
 .home-deck-row__arrow {
@@ -2371,12 +2377,13 @@ fieldset:disabled .chip {
   border-top: 1px dashed var(--color-neutral-700);
 }
 
-/* D15 (Lot 18) : la pilule « Remplacer des proxies » et « + Un proxy » forment une rangée ; la section se déplie dessous. */
+/* D15 (Lot 18) : la pilule « Remplacer des proxies » et « + Un proxy » forment une rangée ; la section se déplie dessous.
+   Dans la section « Cartes nouvellement acquises », le stepper est à gauche de la ligne, avant l'impression. */
 .deck-card-convert__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--space-2) var(--space-3);
 }
 
@@ -4527,6 +4534,264 @@ select option {
 .current-tournament__cta {
   width: 100%;
   margin-top: 6px;
+}
+
+/* Accueil guidé (branche feat/accueil-guide) : avancement du tournoi en cours. */
+.current-tournament__kicker {
+  color: var(--color-accent);
+}
+
+.round-track {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.round-track__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-divider);
+  color: var(--color-neutral-500);
+}
+
+.round-track__step[data-state="done"] {
+  border-color: transparent;
+  background: var(--color-accent-900);
+  color: var(--color-accent-200);
+}
+
+.round-track__step[data-state="current"] {
+  border-color: var(--color-accent);
+  color: var(--color-accent-300);
+}
+
+/* Mise en route : trois étapes, la courante seule porte un bouton. */
+.onboarding {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.onboarding__title {
+  font-size: 22px;
+}
+
+.onboarding__steps {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.onboarding__step {
+  display: flex;
+  gap: 14px;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-divider);
+}
+
+.onboarding__step:first-child {
+  border-top: none;
+}
+
+.onboarding__mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 1px solid var(--color-divider);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--color-neutral-500);
+  font-variant-numeric: tabular-nums;
+}
+
+.onboarding__step[data-state="done"] .onboarding__mark {
+  border-color: transparent;
+  background: var(--color-accent-900);
+  color: var(--color-accent-200);
+}
+
+.onboarding__step[data-state="todo"] .onboarding__mark {
+  border-color: var(--color-accent);
+  color: var(--color-accent-300);
+}
+
+.onboarding__step[data-state="done"] .row__name {
+  color: var(--color-neutral-400);
+}
+
+.onboarding__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.onboarding__cta {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+/* « À faire » : une ligne de liste avec une pastille d'icône et sa raison. */
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* « Corriger le deck » : l'action de la ligne, sous la raison. */
+.todo-item__action {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--color-accent-300);
+}
+
+.todo-item__button {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
+/* En-tête d'une section de l'accueil : le titre à gauche, un lien à droite (« Bilan → »). */
+.home-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-section-head__link {
+  font-size: 13px;
+  color: var(--color-accent-300);
+  text-decoration: none;
+}
+
+.home-section-head__link:hover {
+  text-decoration: underline;
+}
+
+/*
+ * Mise en route au bureau (Lot 15, D1) : un tableau, une ligne par étape (état,
+ * titre et phrase, bouton de chaque étape à faire), sur le modèle du tableau
+ * « Joués ». Au téléphone, la liste `.onboarding__steps`.
+ */
+.onboarding-table {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+}
+
+.onboarding-table__row {
+  border-top: 1px solid var(--color-divider);
+}
+
+.onboarding-table__row:first-child {
+  border-top: none;
+}
+
+.onboarding-table td,
+.onboarding-table th {
+  padding: 14px 16px 14px 0;
+  text-align: left;
+  font-weight: inherit;
+  vertical-align: middle;
+}
+
+.onboarding-table__state {
+  width: 210px;
+  white-space: nowrap;
+}
+
+.onboarding-table__state .onboarding__mark {
+  display: inline-grid;
+  vertical-align: middle;
+  margin-right: 12px;
+}
+
+.onboarding-table__state-label {
+  font-size: 12px;
+  color: var(--color-neutral-400);
+  vertical-align: middle;
+}
+
+.onboarding-table__row[data-state="todo"] .onboarding-table__state-label {
+  color: var(--color-accent-300);
+}
+
+.onboarding-table__row[data-state="done"] .onboarding__mark {
+  border-color: transparent;
+  background: var(--color-accent-900);
+  color: var(--color-accent-200);
+}
+
+.onboarding-table__row[data-state="todo"] .onboarding__mark {
+  border-color: var(--color-accent);
+  color: var(--color-accent-300);
+}
+
+.onboarding-table__row[data-state="done"] .row__name {
+  color: var(--color-neutral-400);
+}
+
+.onboarding-table__step .row__name,
+.onboarding-table__step .row__meta {
+  display: block;
+}
+
+.onboarding-table__action {
+  width: 200px;
+  text-align: right;
+}
+
+.onboarding-table__action .onboarding__cta {
+  margin-top: 0;
+}
+
+.todo-item__icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-900);
+  color: var(--color-accent-300);
+  display: grid;
+  place-items: center;
+}
+
+.todo-item__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Dernières parties : deck et contexte à gauche, résultat à droite. */
+.recent-game {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.recent-game__deck {
+  display: block;
+  font-size: 15px;
+}
+
+.recent-game__result {
+  flex: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 .home-new-game {
@@ -9979,5 +10244,332 @@ button.revision-search__result:focus-visible {
 
   .inventory-row__name {
     font-size: 15px;
+  }
+}
+
+/*
+ * — Lot 19 : centre d'aide (`#/aide`) et tutoriels —
+ * Aucun token nouveau : ceux de Nocturne seulement. Mobile d'abord, la disposition
+ * bureau (≥ 1024px : sommaire à gauche) vient dans le `@media` en fin de bloc.
+ */
+
+/* Entrée « Aide » de la coquille : une icône, dans `.shell-bar__end` et `.topbar__actions`. */
+.help-entry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-neutral-400);
+  text-decoration: none;
+  /* Cible tactile élargie sans décaler la barre. */
+  padding: 8px;
+  margin: -8px;
+}
+
+.help-entry:hover,
+.help-entry:focus-visible,
+.help-entry[aria-current="page"] {
+  color: var(--color-accent-300);
+}
+
+/* Lien « Aide » discret d'un écran : sous le titre, à la taille d'une mention. */
+.help-context {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--color-neutral-400);
+  text-decoration: none;
+  /* Cible tactile élargie sans décaler le texte. */
+  padding: 8px 0;
+  margin-bottom: -8px;
+}
+
+.help-context:hover,
+.help-context:focus-visible {
+  color: var(--color-accent-300);
+  text-decoration: underline;
+}
+
+.help-page {
+  gap: 22px;
+}
+
+.help-row {
+  align-items: flex-start;
+}
+
+.help-row__category {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.help-row__summary {
+  display: block;
+  margin-top: 2px;
+}
+
+.help-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.help-tour {
+  gap: 6px;
+}
+
+.help-tour__actions,
+.tour-proposal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.help-article-tour {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-left: 2px solid var(--color-accent);
+  padding: 4px 0 4px 14px;
+  align-items: flex-start;
+}
+
+/* Corps d'un article : titres, paragraphes et listes du Markdown. */
+.help-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  line-height: 1.6;
+  font-size: 15px;
+  max-width: 68ch;
+}
+
+.help-body__heading {
+  margin: 14px 0 0;
+  font-size: 19px;
+}
+
+h4.help-body__heading {
+  font-size: 16px;
+}
+
+.help-body__paragraph,
+.help-body__list,
+.help-body__quote {
+  margin: 0;
+}
+
+.help-body__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 1.3em;
+}
+
+.help-body__quote {
+  border-left: 2px solid var(--color-divider);
+  padding-left: 14px;
+  color: var(--color-neutral-300);
+}
+
+.help-body code {
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+
+.help-body a {
+  color: var(--color-accent-300);
+  overflow-wrap: anywhere;
+}
+
+/* Sommaire : au bureau seulement. */
+.help-grid {
+  display: block;
+}
+
+.help-toc {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.help-toc__home,
+.help-toc__link {
+  color: var(--color-neutral-300);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.help-toc__home[aria-current="page"],
+.help-toc__link[aria-current="page"] {
+  color: var(--color-accent-300);
+}
+
+.help-toc__home:hover,
+.help-toc__link:hover {
+  color: var(--color-text);
+}
+
+.help-toc__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.help-main {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .help-grid {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 48px;
+    align-items: start;
+  }
+
+  .help-toc {
+    position: sticky;
+    top: calc(var(--topbar-height) + 24px);
+  }
+}
+
+/* Proposition de l'accueil (D3) : une carte discrète, sans fond qui bloque. */
+.tour-proposal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-left: 2px solid var(--color-accent);
+  padding: 4px 0 4px 14px;
+}
+
+.tour-proposal__title {
+  font-size: 17px;
+}
+
+/* Cible de l'étape courante : un anneau posé par attribut, jamais par classe. */
+[data-tour-active="true"] {
+  outline: 3px solid var(--color-accent-400);
+  outline-offset: 3px;
+  border-radius: var(--radius-md);
+  scroll-margin: 120px;
+}
+
+/*
+ * Carte du tutoriel : au-dessus des feuilles (z-index 60) et de la tab bar (40), sous
+ * rien d'autre. Elle ne couvre pas l'écran : un bandeau, en bas (au-dessus de la tab
+ * bar) ou en haut quand la cible est dans la moitié basse.
+ */
+.tour-card {
+  position: fixed;
+  z-index: 90;
+  left: 12px;
+  right: 12px;
+  margin: 0 auto;
+  max-width: 460px;
+  max-height: 60vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  font-size: 14px;
+}
+
+.tour-card[data-vertical="bottom"] {
+  bottom: calc(var(--tabbar-height) + 12px);
+}
+
+.tour-card[data-vertical="top"] {
+  top: 12px;
+}
+
+.tour-card:focus {
+  outline: none;
+}
+
+.tour-card:focus-visible {
+  outline: 2px solid var(--color-accent-400);
+  outline-offset: 2px;
+}
+
+.tour-card__progress {
+  margin: 0;
+}
+
+.tour-card__title {
+  font-size: 18px;
+}
+
+.tour-card__text {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.tour-card__target {
+  margin: 0;
+}
+
+.tour-card__missing {
+  margin: 0;
+  border-left: 2px solid var(--color-accent);
+  padding: 2px 0 2px 12px;
+  color: var(--color-accent-200);
+}
+
+.tour-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.tour-card__quit {
+  margin-right: auto;
+}
+
+@media (min-width: 1024px) {
+  .tour-card {
+    left: auto;
+    right: auto;
+    width: 380px;
+    margin: 0;
+  }
+
+  .tour-card[data-horizontal="right"] {
+    right: 24px;
+  }
+
+  .tour-card[data-horizontal="left"] {
+    left: 24px;
+  }
+
+  .tour-card[data-vertical="bottom"] {
+    bottom: 24px;
+  }
+
+  .tour-card[data-vertical="top"] {
+    top: calc(var(--topbar-height) + 12px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-tour-active="true"] {
+    transition: outline-offset 0.2s ease;
   }
 }

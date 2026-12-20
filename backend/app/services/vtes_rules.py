@@ -181,6 +181,11 @@ def deck_issues(
     `crypt_groups` reçoit des **numéros** (2, 3) ; le format « G2 » n'apparaît
     que dans les messages. `banned` et `not_yet_legal` reçoivent des libellés
     déjà formés (`card_label`).
+
+    Jumelle TypeScript pour l'accueil (Lot 15, D2) : `deckIssues` et
+    `deckLegality` (`frontend/src/offline/vtes/deckLegality.ts`), sur la table
+    de cas `backend/tests/fixtures/deck_legality_cases.json` : un message qui
+    change se change dans la table et des deux côtés.
     """
     issues: list[str] = []
     if crypt_count < CRYPT_MINIMUM:

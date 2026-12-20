@@ -1,0 +1,264 @@
+/**
+ * Ce que l'accueil dit à l'utilisateur, en fonctions pures (refonte de
+ * l'accueil, branche `feat/accueil-guide`). Tout est calculé depuis le miroir
+ * local : aucune de ces fonctions ne suppose un appel serveur, l'accueil
+ * mobile n'en fait aucun (voir `HomePage.tsx`).
+ */
+import type { DeckKey, DeckLegalityResult, LocalDeck, LocalGame } from "../../offline/vtes";
+import { formatTime, plural } from "../../labels";
+
+/** « Bonjour » jusqu'à 18 h, « Bonsoir » ensuite (heure locale de l'appareil). */
+export function greetingFor(now: Date): string {
+  return now.getHours() >= 18 ? "Bonsoir" : "Bonjour";
+}
+
+export interface OnboardingStep {
+  id: "stock" | "deck" | "game";
+  done: boolean;
+}
+
+/**
+ * Les trois étapes de mise en route, dans l'ordre de l'écran : remplir la
+ * collection, créer un deck, noter une partie. Elles sont concurrentes : chacune
+ * se coche seule, sur les comptes du miroir local. `null` tant qu'un compte n'est
+ * pas lu (`undefined`), ou dès que les trois sont faites : l'accueil redevient
+ * alors un tableau de bord.
+ */
+export function onboardingSteps(counts: {
+  stock: number | undefined;
+  decks: number | undefined;
+  games: number | undefined;
+}): OnboardingStep[] | null {
+  if (counts.stock === undefined || counts.decks === undefined || counts.games === undefined) return null;
+  const steps: OnboardingStep[] = [
+    { id: "stock", done: counts.stock > 0 },
+    { id: "deck", done: counts.decks > 0 },
+    { id: "game", done: counts.games > 0 },
+  ];
+  return steps.every((step) => step.done) ? null : steps;
+}
+
+/**
+ * « Haqim's Law et Molly », « A, B et 2 autres » : les noms des decks en
+ * préparation, pour dire lesquels attendent encore des cartes.
+ */
+export function draftNames(drafts: readonly Pick<LocalDeck, "name">[], shown = 2): string {
+  const names = drafts.map((deck) => deck.name);
+  if (names.length <= shown) {
+    return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} et ${names.at(-1)}`;
+  }
+  return `${names.slice(0, shown).join(", ")} et ${plural(names.length - shown, "autre")}`;
+}
+
+/**
+ * Le nombre de cartes de la collection : le total des exemplaires possédés, tous
+ * rangements réunis, et non le nombre de lignes (carte × langue × extension). Trois
+ * exemplaires d'une même carte comptent pour trois.
+ */
+export function collectionTotal(lines: readonly { owned: number }[]): number {
+  return lines.reduce((total, line) => total + line.owned, 0);
+}
+
+/** Parties notées et Game Wins, en nombres écrits (jamais de pourcentage, Lot 8). */
+export function winRecord(games: readonly Pick<LocalGame, "me">[]): { wins: number; total: number } {
+  return { wins: games.filter((game) => game.me.gameWin === true).length, total: games.length };
+}
+
+/** Les `count` parties les plus récentes, la plus récente d'abord. */
+export function recentGames<T extends Pick<LocalGame, "playedAt">>(games: readonly T[], count = 3): T[] {
+  return [...games].sort((a, b) => b.playedAt.localeCompare(a.playedAt)).slice(0, count);
+}
+
+/** « 2 VP · 1 GW », « 1,5 VP », « — » si rien n'est saisi. */
+export function gameResult(game: Pick<LocalGame, "me">): string {
+  const parts: string[] = [];
+  if (game.me.victoryPoints !== null) parts.push(`${game.me.victoryPoints.toLocaleString("fr-FR")} VP`);
+  if (game.me.gameWin) parts.push("1 GW");
+  return parts.length > 0 ? parts.join(" · ") : "—";
+}
+
+/**
+ * La phrase sous le titre : ce qui attend l'utilisateur, la prochaine ronde
+ * d'abord, puis les decks en préparation. `null` quand rien n'attend.
+ */
+export function summaryLine(input: { nextRound: string | null; draftCount: number }): string | null {
+  const parts: string[] = [];
+  if (input.nextRound) parts.push(`${input.nextRound} du tournoi est à saisir`);
+  if (input.draftCount > 0) {
+    parts.push(
+      input.draftCount === 1
+        ? "un deck attend encore des cartes"
+        : `${plural(input.draftCount, "deck")} attendent encore des cartes`,
+    );
+  }
+  if (parts.length === 0) return null;
+  const sentence = parts.join(", et ");
+  return `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}.`;
+}
+
+export interface RoundStep {
+  label: string;
+  state: "done" | "current" | "todo";
+}
+
+/**
+ * Les pastilles d'avancement d'un tournoi : chaque ronde prévue ou jouée, puis
+ * la finale quand le nombre de rondes est connu ou la finale jouée. La
+ * première ronde non jouée est la ronde courante ; la finale le devient une
+ * fois toutes les rondes prévues jouées.
+ */
+export function roundTrack(input: {
+  played: readonly number[];
+  roundCount: number | null;
+  finalPlayed: boolean;
+}): RoundStep[] {
+  const highest = Math.max(0, ...input.played);
+  // Même borne que `nextRoundOf` : au-delà des rondes prévues vient la finale,
+  // pas une ronde de plus ; sans nombre prévu, la prochaine ronde tant que la
+  // finale n'est pas jouée.
+  const last =
+    input.roundCount !== null
+      ? Math.max(input.roundCount, highest)
+      : input.finalPlayed
+        ? highest
+        : highest + 1;
+  const steps: RoundStep[] = [];
+  let currentTaken = input.finalPlayed;
+  for (let number = 1; number <= last; number += 1) {
+    const done = input.played.includes(number);
+    const state = done ? "done" : currentTaken ? "todo" : "current";
+    if (state === "current") currentTaken = true;
+    steps.push({ label: `Ronde ${number}`, state });
+  }
+  if (input.roundCount !== null || input.finalPlayed) {
+    steps.push({ label: "Finale", state: input.finalPlayed ? "done" : currentTaken ? "todo" : "current" });
+  }
+  return steps;
+}
+
+/** État d'une étape de mise en route : faite ou à faire. Les étapes sont concurrentes (D7), aucune n'attend l'autre. */
+export type OnboardingState = "done" | "todo";
+
+export function onboardingState(step: OnboardingStep): OnboardingState {
+  return step.done ? "done" : "todo";
+}
+
+/** Le mot de l'état, lu dans le tableau du bureau. */
+export const ONBOARDING_STATE_LABELS: Record<OnboardingState, string> = {
+  done: "Faite",
+  todo: "À faire",
+};
+
+/** Verdicts de la jumelle de légalité, par deck (`useDeckLegalities`). */
+export type LegalityMap = ReadonlyMap<DeckKey, DeckLegalityResult>;
+
+/** Le verdict d'un deck, `null` quand il manque ou qu'il est indisponible : aucun badge trompeur. */
+export function legalityVerdict(legalities: LegalityMap | undefined, key: DeckKey) {
+  const result = legalities?.get(key);
+  return result?.available ? result : null;
+}
+
+export interface IllegalDeckTodo {
+  key: DeckKey;
+  name: string;
+  /** La première raison du verdict, telle que la jumelle la rend. */
+  reason: string;
+}
+
+export interface DeckTodos {
+  /** Decks illégaux, dans l'ordre de la liste. */
+  illegal: IllegalDeckTodo[];
+  /** Decks en préparation qui ne sont pas jugés illégaux : ils attendent des cartes. */
+  waiting: Pick<LocalDeck, "key" | "name">[];
+}
+
+/**
+ * Les decks de la ligne « À faire ». Un deck illégal n'apparaît qu'une fois, sur
+ * sa ligne à lui, et pas parmi ceux qui attendent des cartes. Sans verdict (carte
+ * absente du catalogue local, lecture pas encore faite), un deck en préparation
+ * reste parmi ceux qui attendent : on ne le dit jamais illégal sans preuve.
+ */
+export function todoDecks(
+  decks: readonly Pick<LocalDeck, "key" | "name" | "status">[],
+  legalities: LegalityMap | undefined,
+): DeckTodos {
+  const illegal: IllegalDeckTodo[] = [];
+  const waiting: DeckTodos["waiting"] = [];
+  for (const deck of decks) {
+    const verdict = legalityVerdict(legalities, deck.key);
+    if (verdict !== null && !verdict.isLegal) {
+      illegal.push({ key: deck.key, name: deck.name, reason: verdict.issues[0] ?? "Deck illégal." });
+    } else if (deck.status === "draft") {
+      waiting.push({ key: deck.key, name: deck.name });
+    }
+  }
+  return { illegal, waiting };
+}
+
+export interface SyncTodo {
+  title: string;
+  /** Avec des refus : où les corriger. */
+  hint: string | null;
+  /** Le bouton « Synchroniser maintenant » est proposé. */
+  canFlush: boolean;
+}
+
+/**
+ * La ligne de synchronisation de « À faire » : rien tant que tout va bien, sinon
+ * les refus, l'attente hors ligne ou le dernier échec (comportement de l'ancienne
+ * alerte de l'accueil).
+ */
+export function syncTodo(status: {
+  online: boolean;
+  pending: number;
+  rejected: number;
+  lastError: string | null;
+  nextRetryAt: string | null;
+}): SyncTodo | null {
+  const show = status.rejected > 0 || (!status.online && status.pending > 0) || Boolean(status.lastError);
+  if (!show) return null;
+  const title =
+    status.rejected > 0
+      ? plural(status.rejected, "opération refusée", "opérations refusées")
+      : !status.online && status.pending > 0
+        ? `Hors ligne : ${plural(status.pending, "opération")} en attente`
+        : `${plural(status.pending, "opération")} en attente : serveur injoignable` +
+          (status.nextRetryAt ? `, nouvel essai à ${formatTime(status.nextRetryAt)}` : "…");
+  return {
+    title,
+    hint: status.rejected > 0 ? "À corriger depuis Compte › Synchronisation" : null,
+    canFlush: status.online && status.pending > 0,
+  };
+}
+
+/** La date de la dernière partie de chaque deck (ISO), lue dans les parties du miroir local. */
+export function lastPlayedByDeck(games: readonly Pick<LocalGame, "me" | "playedAt">[]): Map<DeckKey, string> {
+  const last = new Map<DeckKey, string>();
+  for (const game of games) {
+    const key = game.me.deckKey;
+    if (key === null) continue;
+    const seen = last.get(key);
+    if (seen === undefined || game.playedAt > seen) last.set(key, game.playedAt);
+  }
+  return last;
+}
+
+const dayNumber = (date: Date): number => Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
+
+const DAY_MONTH = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
+const DAY_MONTH_YEAR = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+
+/**
+ * « Joué aujourd'hui », « Joué hier », « Il y a 3 jours » (jusqu'à six jours),
+ * puis « Le 28 novembre » (avec l'année si ce n'est pas l'année en cours). Jours
+ * calendaires de l'appareil. Une date future vaut aujourd'hui.
+ */
+export function playedLabel(playedAt: string, now: Date): string {
+  const played = new Date(playedAt);
+  const days = dayNumber(now) - dayNumber(played);
+  if (days <= 0) return "Joué aujourd'hui";
+  if (days === 1) return "Joué hier";
+  if (days < 7) return `Il y a ${days} jours`;
+  const format = played.getFullYear() === now.getFullYear() ? DAY_MONTH : DAY_MONTH_YEAR;
+  return `Le ${format.format(played)}`;
+}

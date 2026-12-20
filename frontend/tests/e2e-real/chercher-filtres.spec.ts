@@ -149,7 +149,7 @@ test("secte de crypte et exigences de bibliothèque, lues par le serveur et filt
 
 /**
  * Scénario 3 du plan : un téléphone resté en version 5 (avant le lot), avec un
- * catalogue ancien, ouvre le nouveau code hors ligne. La montée en version 10
+ * catalogue ancien, ouvre le nouveau code hors ligne. La montée en version 11
  * ajoute `cardDetails` (6), `deckVersions` (7) et `reportVersions` (8) et ne vide pas `cards` : le picker de la Collection
  * marche, Chercher cherche par le nom seulement et désactive ses filtres. Au
  * retour du réseau, la relecture du catalogue part seule (P11) et tout

@@ -40,7 +40,7 @@ export function AccountMenu({
 
   if (variant === "bar") {
     return (
-      <div className="account-menu" data-testid="account-menu">
+      <div className="account-menu" data-testid="account-menu" data-tour="account-menu">
         <Link
           to={{ name: "account" }}
           current={current}
@@ -93,7 +93,7 @@ function AccountDropdown({
   }, [open]);
 
   return (
-    <div className="account-menu account-dropdown" data-testid="account-menu" ref={rootRef}>
+    <div className="account-menu account-dropdown" data-testid="account-menu" data-tour="account-menu" ref={rootRef}>
       <button
         ref={toggleRef}
         type="button"

@@ -108,7 +108,13 @@ export function SheetActions({
     return kind === "transfer" ? (
       <SheetFooter onCancel={onCancel} primaryLabel={label} primaryDisabled={off} primaryTestId="stock-transfer-submit" />
     ) : (
-      <SheetFooter onCancel={onCancel} primaryLabel={label} primaryDisabled={off} primaryTestId="stock-form-submit" />
+      <SheetFooter
+        onCancel={onCancel}
+        primaryLabel={label}
+        primaryDisabled={off}
+        primaryTestId="stock-form-submit"
+        primaryTour="stock-form-submit"
+      />
     );
   }
   return (
@@ -118,7 +124,7 @@ export function SheetActions({
           {label}
         </Pill>
       ) : (
-        <Pill type="submit" disabled={off} data-testid="stock-form-submit">
+        <Pill type="submit" disabled={off} data-testid="stock-form-submit" data-tour="stock-form-submit">
           {label}
         </Pill>
       )}

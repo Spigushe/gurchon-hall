@@ -34,6 +34,7 @@ from app.routers.shares import router as shares_router
 from app.routers.stock import router as stock_router
 from app.routers.sync import router as sync_router
 from app.routers.tournaments import router as tournaments_router
+from app.routers.tutorials import router as tutorials_router
 from app.routers.vdb import router as vdb_router
 from app.routers.venues import router as venues_router
 from app.services.auth import check_session_settings
@@ -203,6 +204,7 @@ app.include_router(sync_router)
 app.include_router(vdb_router)
 app.include_router(shares_router)
 app.include_router(reports_router)
+app.include_router(tutorials_router)
 
 
 @app.exception_handler(DomainError)

@@ -22,7 +22,9 @@ ne touche pas `/sync` n'ajoute rien.
   écriture de la collection, des rangements, des decks et de la pratique :
   tableau du Lot 3 ci-dessous pour les huit premiers, tableau de la section
   « Lot 7 » pour les douze suivants, section « Lot 14 » pour les quatre
-  suivants, section « Lot 18 » pour `deck_card.reprint`.
+  suivants, section « Lot 18 » pour `deck_card.reprint`. Sur
+  `feat/accueil-guide`, pas encore en production : 26 types avec
+  `tutorial.record` (section « Lot 19 »).
 - 3 issues (`applied`, `replayed`, `rejected`) et **5 codes de refus**
   (`not_found`, `conflict`, `invalid`, `unresolved_client_ref`,
   `mismatched_replay`), un verdict par opération dans une réponse 200.
@@ -54,6 +56,7 @@ ne touche pas `/sync` n'ajoute rien.
 | v2.2.0 | Import VDB | aucune forme changée ; ordre d'écriture en six étapes de l'import, de la mise à jour depuis VDB et de « Prendre au stock » | « Lot Import VDB » |
 | v2.3.0 | Lot 17 | aucune forme changée ; `status` de `deck.create` et `deck.update` déprécié, accepté et sans effet (statut calculé à la lecture) ; plus aucun refus pour illégalité | « Lot 17 » |
 | v2.4.0 | Lot 18 | un type de plus, `deck_card.reprint` (changer l'impression d'une part d'une ligne, d'un bloc), vingt-cinq en tout ; aucune forme existante changée ; CHECK du journal élargi par R21 | « Lot 18 » |
+| à fixer | Lot 19 | un type de plus, `tutorial.record` (issue d'un tutoriel, par compte), vingt-six en tout, et un genre, `tutorial` ; aucune forme existante changée ; CHECK du journal élargis par R22 | « Lot 19 » |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 
@@ -1268,3 +1271,44 @@ sauvegarde, le garantit (D4).
 
 Tests : `backend/tests/test_lot18_reprint.py` (contrat et table de cas, numérotée
 comme le plan), `backend/tests/test_migrations.py` (R21).
+
+## Lot 19 : l'issue d'un tutoriel, par compte
+
+Le Lot 19 (`docs/lots/19-aide-utilisateur/decisions.md`, D4 et A1 à A10) ajoute
+un type, le vingt-sixième, et un genre, `tutorial`, entrés dans les CHECK du
+journal par R22 (`d4b7e2a91c6f`). Aucune forme existante ne change : une file
+écrite par la v2.4 se rejoue telle quelle. Une file qui porte ce type, envoyée à
+un serveur qui ne le connaît pas, reçoit un 422 du lot, que la bissection du
+client isole ; back et front se déploient ensemble, comme au Lot 18.
+
+| Type | Charge utile | Équivalent en ligne |
+| --- | --- | --- |
+| `tutorial.record` | `tutorial_key` (clé du tutoriel, `^[a-z0-9]+(?:-[a-z0-9]+)*$`, 64 caractères au plus), `data: TutorialProgressWrite` (`status` : `completed` ou `dismissed`) | `PUT /moi/tutoriels/{tutorial_key}` (`recordTutorialProgress`) |
+
+**Un état monotone, pas un delta.** Le serveur garde le statut le plus avancé
+(`completed` sur `dismissed`) : une opération qui n'apporte rien est appliquée
+sans rien écrire. L'écriture est ainsi idempotente et indifférente à l'ordre, si
+bien que deux appareils aboutissent au même état quel que soit l'ordre de leurs
+synchronisations. C'est une exception assumée à « la dernière écriture de la file
+gagne » : un « quitté » tardif ne défait pas un « terminé » (A4). Aucune horloge
+n'est comparée.
+
+**Ce que le verdict rend.** `resource.kind = "tutorial"`, tous les identifiants
+nuls : le tutoriel se désigne par la clé que le client a envoyée, et le journal
+n'a aucune colonne nouvelle. Le propriétaire vient de la session ; une clé ne
+désigne que la ligne du compte, il n'y a pas de `not_found`.
+
+**Les refus.**
+
+| Cas | Verdict |
+| --- | --- |
+| clé mal formée, statut inconnu, champ en trop | 422 du lot, avant toute écriture |
+| clé nouvelle alors que le compte a déjà 100 tutoriels | `conflict` |
+
+**Côté client** (A9). L'issue s'écrit dans une transaction qui fusionne le
+miroir Dexie (`tutorialProgress`, clé `tutorialKey`) avec la même règle et met
+l'opération en file. Le miroir se remplit par `GET /moi/tutoriels` et se vide
+avec la base locale à la déconnexion.
+
+Tests : `backend/tests/test_lot19_tutorials.py` (contrat, service, route et
+`/sync`), `backend/tests/test_migrations.py` (R22).

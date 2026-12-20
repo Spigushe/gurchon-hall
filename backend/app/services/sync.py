@@ -90,6 +90,7 @@ from app.schemas.sync import (
     TournamentCreateOperation,
     TournamentDeleteOperation,
     TournamentUpdateOperation,
+    TutorialRecordOperation,
     VenueCreateOperation,
     VenueDeleteOperation,
     VenueUpdateOperation,
@@ -104,6 +105,7 @@ from app.services import (
     refs,
     stock,
     tournaments,
+    tutorials,
     venues,
 )
 from app.services.errors import (
@@ -497,6 +499,22 @@ def _execute_play(db: Session, user_id: int, operation: AnySyncOperation) -> Tou
             game_id = refs.resolve_game_id(db, user_id, ref, allow_client_ref=True)
             games.delete_game(db, user_id, game_id)
             return Touched(SyncResourceKind.GAME, game_id=game_id)
+
+    return _execute_account(db, user_id, operation)
+
+
+def _execute_account(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
+    """Les données du compte hors collection et pratique : depuis le Lot 19,
+    la progression des tutoriels (`tutorial.record`, D4).
+
+    L'issue la plus avancée gagne ; rien n'est écrit quand l'opération n'apporte
+    rien. Aucune colonne d'identifiant au journal : le tutoriel se désigne par
+    la clé que le client a envoyée, et le verdict ne porte que le genre.
+    """
+    match operation:
+        case TutorialRecordOperation(tutorial_key=tutorial_key, data=data):
+            tutorials.record_progress(db, user_id, tutorial_key, data)
+            return Touched(SyncResourceKind.TUTORIAL)
 
     raise AssertionError(f"Type d'opération non géré : {operation.type!r}")
 

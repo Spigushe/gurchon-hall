@@ -2,7 +2,7 @@
 
 > Statut : proposition, non commencé, faisabilité à évaluer à l'ouverture
 > Lot : Synchronisation Archon (v3, conditionnelle ; en v2.x jusqu'au 2026-12-15, passée en v3 avec le futur support des comptes, V20 de la feuille de route)
-> Voir aussi : [roadmap.md](../../roadmap.md)
+> Voir aussi : [roadmap.md](../../roadmap.md), [roadmap-v3.md](../../roadmap-v3.md)
 
 Souhait de l'utilisateur du 2026-11-02, exprimé pendant l'étape F du Lot 7 :
 récupérer depuis Archon (archon.vekn.net) les informations des tournois auxquels
@@ -122,6 +122,53 @@ FastAPI. Limites de débit annoncées : 600 requêtes par minute par client sur
   numéro VEKN. La correspondance tenue ici le fait, dans une base privée au
   compte et jamais partagée ; à garder en tête si le partage entre comptes
   arrive un jour.
+
+## Piste : les decklists des finalistes (Lot 15b)
+
+*Consignée le 2026-12-17 à la demande de l'utilisateur, non décidée
+([roadmap-v3.md](../../roadmap-v3.md), §7.1). Raisonnement fait sur le relevé du
+2026-11-02 ci-dessus, sans nouvel accès à Archon : archon.vekn.net n'était pas
+joignable depuis l'environnement de relecture.*
+
+Un autre usage que la synchronisation d'un tournoi : élargir le corpus des
+suggestions de decklists du Lot 15b (v3, après PostgreSQL, V22). La TWDA de
+krcg (`static.krcg.org/data/v5/twda.json`) ne contient que des decks gagnants ;
+Archon pourrait y ajouter les finalistes.
+
+**Ce que l'API permet.** `/v1/decks?tournament=…` sert les decks d'un tournoi
+`Finished`, dans la limite de son `decklists_mode` : les finalistes ne viennent
+que si l'organisateur a choisi « finalistes » ou « tous ». Un deck rendu privé
+n'est jamais servi. Les cartes arrivent en identifiants krcg, ceux du
+catalogue ; il n'y a ni archétype ni nom de joueur, seulement des uid.
+
+**Accès.** Le jeton d'application (`client_credentials`, `api:read`) suffit
+pour des decks publics ; le jeton d'un membre n'est pas nécessaire. Le client
+vit dans le back actuel, sans le service Identity, retardé (V22). Le rôle DEV
+reste le préalable.
+
+**Constituer le corpus.** Le relevé ne montre pas de route qui liste les decks
+sans filtre par tournoi : il faudrait lister les tournois par pays et par dates,
+puis lire les decks de chaque tournoi terminé. Les routes en flux étant limitées
+à 20 requêtes par minute, l'import se fait côté serveur, de façon périodique.
+Les decks gagnants figurent sans doute aussi dans la TWDA : le dédoublonnage
+dépend d'un lien entre les deux sources, à vérifier.
+
+**Données.** Une decklist rattachée à un uid ou à un numéro VEKN est une donnée
+personnelle d'un tiers. Pour des suggestions, l'identité n'est pas utile : on
+garde le deck, le tournoi, la date et la place (vainqueur ou finaliste), dans
+une table commune comme le catalogue, sans uid ni numéro VEKN.
+
+**À vérifier avant de décider :**
+
+- les conditions de réutilisation et de stockage des données d'Archon
+  (`wiki/public-api.md`, `wiki/access.md` du dépôt Archon) ;
+- avec le rôle DEV, par un script d'essai : la part des tournois en mode
+  « finalistes » ou « tous », la profondeur historique d'Archon, l'existence
+  d'une route qui liste les decks sans tournoi, le recouvrement avec la TWDA.
+
+**Ordre proposé.** Le Lot 15b sur la TWDA d'abord, qui ne demande aucun accès ;
+Archon ensuite, comme seconde source du même corpus, en distinguant vainqueur
+et finaliste dans le classement des suggestions.
 
 ## Lien avec le Lot 9
 

@@ -14,6 +14,9 @@ export type OperationOf<T extends VtesOperationType> = Extract<VtesOperation, { 
 export type DeckStatus = Schemas["DeckStatus"];
 export type CardCategory = Schemas["CardCategory"];
 
+/** Issue d'un tutoriel (Lot 19) : `dismissed` (quitté) puis `completed` (terminé), dans cet ordre. */
+export type TutorialStatus = Schemas["TutorialStatus"];
+
 /** Archétype d'un deck, le mien ou celui d'un adversaire (Lot 8, P5) : six codes fermés. */
 export type DeckArchetype = Schemas["DeckArchetype"];
 

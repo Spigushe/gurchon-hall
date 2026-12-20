@@ -1,6 +1,6 @@
 # Lot Inventaires : plusieurs inventaires, et les decks qu'on peut monter avec
 
-> Statut : livré en partie par les Lots 14 et 17 et le lot Import VDB ; le reste (inventaire d'un deck, suggestions de decklists, prêts) aux Lots 15b et 14b, à livrer avant la coupure vers la v3 (V21 de la feuille de route) ; à l'origine proposition, points P1 à P9 à trancher à l'ouverture du Lot 14
+> Statut : livré en partie par les Lots 14 et 17 et le lot Import VDB ; le reste (inventaire d'un deck, suggestions de decklists, prêts) au Lot 14b, à livrer avant la coupure vers la v3 (V21 de la feuille de route), et au Lot 15b, passé en v3 le 2026-12-17 (V22 de `docs/roadmap-v3.md`) ; à l'origine proposition, points P1 à P9 à trancher à l'ouverture du Lot 14
 > Lot : Lots 14 à 17 et suggestions de decklists ; *note du 2026-12-14 (V17 de la feuille de route) : le Lot 15 « decks par inventaire » de ce plan n'est pas repris ; le Lot 15 devient la refonte de l'accueil, sans changement de données, et les suggestions de decklists, devenues le Lot 15b, ferment #49*
 > Voir aussi : [roadmap.md](../../roadmap.md), [prendre-au-stock-plan.md](prendre-au-stock-plan.md)
 

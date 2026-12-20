@@ -59,7 +59,8 @@ MY_NOTES_REVISION = "e6d2a4b8c1f5"  # mes notes de table au compte-rendu (v1.2.2
 DISPLAY_NAME_REVISION = "f7a3c9e1b5d2"  # nom à afficher du compte (v1.2.2, R19)
 INVENTORIES_REVISION = "af86e280b054"  # rangements de la collection (Lot 14, R20)
 REPRINT_REVISION = "c18e5a7d3f20"  # changer l'impression d'une ligne (Lot 18, R21)
-HEAD_REVISION = REPRINT_REVISION
+TUTORIALS_REVISION = "d4b7e2a91c6f"  # progression des tutoriels (Lot 19, R22)
+HEAD_REVISION = TUTORIALS_REVISION
 REVISIONS = [
     INITIAL_REVISION,
     ARCHIVE_REVISION,
@@ -82,6 +83,7 @@ REVISIONS = [
     DISPLAY_NAME_REVISION,
     INVENTORIES_REVISION,
     REPRINT_REVISION,
+    TUTORIALS_REVISION,
 ]
 
 # Compte historique créé par `ACCOUNTS_REVISION` (Lot 6, D6) : propriétaire de
@@ -121,6 +123,7 @@ EXPECTED_TABLES = {
     "tournament_deck_version",
     "tournament_report",
     "tournament_report_version",
+    "tutorial_progress",
     "user_account",
     "venue",
 }
@@ -133,7 +136,10 @@ LOT13_TABLES = {"deck_share", "deck_share_card"}
 REPORT_TABLES = {"tournament_report", "tournament_report_version"}
 # La table du Lot 14 (R20) : absente de toute base montée à R19 ou avant.
 LOT14_TABLES = {"inventory"}
-TABLES_AT_R19 = EXPECTED_TABLES - LOT14_TABLES
+# La table du Lot 19 (R22) : absente de toute base montée à R21 ou avant.
+LOT19_TABLES = {"tutorial_progress"}
+TABLES_AT_R21 = EXPECTED_TABLES - LOT19_TABLES
+TABLES_AT_R19 = TABLES_AT_R21 - LOT14_TABLES
 TABLES_AT_R16 = TABLES_AT_R19 - REPORT_TABLES
 TABLES_BEFORE_LOT13 = TABLES_AT_R16 - LOT13_TABLES
 
@@ -283,7 +289,7 @@ def empty_db(tmp_path) -> Path:
 
 
 def test_history_has_a_single_head_and_a_single_root():
-    """Vingt et une révisions à la suite, sans branche : une racine, une tête."""
+    """Vingt-deux révisions à la suite, sans branche : une racine, une tête."""
     script = ScriptDirectory.from_config(Config(str(ALEMBIC_INI)))
     assert script.get_heads() == [HEAD_REVISION]
     assert script.get_bases() == [INITIAL_REVISION]
@@ -295,11 +301,11 @@ def test_history_has_a_single_head_and_a_single_root():
 # --------------------------------------------------------------------------
 
 
-def test_upgrade_head_creates_the_thirty_three_tables(empty_db):
+def test_upgrade_head_creates_the_thirty_four_tables(empty_db):
     assert not empty_db.exists()
     alembic(empty_db, "upgrade", "head")
     assert table_names(empty_db) == EXPECTED_TABLES
-    assert len(table_names(empty_db) - {"alembic_version"}) == 33
+    assert len(table_names(empty_db) - {"alembic_version"}) == 34
 
 
 def test_upgrade_head_stamps_the_revision(migrated):
@@ -412,7 +418,7 @@ def test_migrated_schema_equals_the_models_schema(migrated, tmp_path):
 
     from_migration = snapshot_of(migrated)
 
-    assert len(from_models) == 33
+    assert len(from_models) == 34
     assert set(from_migration) == set(from_models)
     for table in from_models:
         assert from_migration[table] == from_models[table], table
@@ -5398,6 +5404,163 @@ def test_the_reprint_revision_downgrade_does_not_render_offline(empty_db):
         empty_db,
         "downgrade",
         f"{REPRINT_REVISION}:{INVENTORIES_REVISION}",
+        "--sql",
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert not empty_db.exists()
+
+
+# --------------------------------------------------------------------------
+# R22 : progression des tutoriels (Lot 19, D4, A10)
+# --------------------------------------------------------------------------
+
+
+def _record_a_tutorial(db_path: Path) -> None:
+    execute(
+        db_path,
+        "INSERT INTO tutorial_progress (user_id, tutorial_key, status)"
+        f" VALUES ({LEGACY}, 'decouvrir-l-application', 'completed')",
+    )
+
+
+def _journal_a_tutorial(db_path: Path) -> None:
+    insert_sync_row(
+        db_path,
+        **applied_row(
+            operation_id="op-tutoriel",
+            operation_type="tutorial.record",
+            resource_kind="tutorial",
+            deck_id=None,
+        ),
+    )
+
+
+def test_head_creates_the_tutorial_progress_table(migrated):
+    _record_a_tutorial(migrated)
+    assert rows(
+        migrated, "SELECT user_id, tutorial_key, status FROM tutorial_progress"
+    ) == [(LEGACY, "decouvrir-l-application", "completed")]
+    assert scalar(
+        migrated, "SELECT created_at = updated_at FROM tutorial_progress"
+    ) == 1
+
+
+_KEY_FORMAT = "ck_tutorial_progress_tutorial_key_format"
+
+
+@pytest.mark.parametrize(
+    ("key", "status", "constraint"),
+    [
+        ("Majuscule", "completed", _KEY_FORMAT),
+        ("", "completed", _KEY_FORMAT),
+        ("x" * 65, "completed", _KEY_FORMAT),
+        ("a-b", "started", "ck_tutorial_progress_tutorial_status"),
+    ],
+)
+def test_head_tutorial_progress_checks_are_named(migrated, key, status, constraint):
+    assert constraint in refusal(
+        migrated,
+        "INSERT INTO tutorial_progress (user_id, tutorial_key, status)"
+        f" VALUES ({LEGACY}, '{key}', '{status}')",
+    )
+
+
+def test_head_tutorial_progress_has_one_row_per_account_and_key(migrated):
+    _record_a_tutorial(migrated)
+    assert "UNIQUE" in refusal(
+        migrated,
+        "INSERT INTO tutorial_progress (user_id, tutorial_key, status)"
+        f" VALUES ({LEGACY}, 'decouvrir-l-application', 'dismissed')",
+    )
+
+
+def test_head_tutorial_progress_requires_an_account(migrated):
+    assert "FOREIGN KEY" in refusal(
+        migrated,
+        "INSERT INTO tutorial_progress (user_id, tutorial_key, status)"
+        " VALUES (999, 'decouvrir-l-application', 'completed')",
+    )
+
+
+def test_head_journal_accepts_the_tutorial_type_and_kind(migrated):
+    _journal_a_tutorial(migrated)
+    assert rows(
+        migrated, "SELECT operation_type, resource_kind FROM sync_operation"
+    ) == [("tutorial.record", "tutorial")]
+
+
+def test_the_tutorials_revision_copies_the_journal_and_restores_r21_exactly(empty_db):
+    """Montée puis descente sans donnée du lot : le schéma de R21 revient au
+    caractère près, ses lignes à l'identique, et la montée suivante redonne le
+    DDL de la tête."""
+    alembic(empty_db, "upgrade", REPRINT_REVISION)
+    _journal_a_reprint(empty_db)
+    ddl_r21 = schema_text(empty_db)
+    rows_r21 = every_row(empty_db)
+
+    alembic(empty_db, "upgrade", TUTORIALS_REVISION)
+    ddl_head = schema_text(empty_db)
+    assert table_names(empty_db) == EXPECTED_TABLES
+    assert every_row(empty_db) == rows_r21 | {"tutorial_progress": []}
+    assert ddl_head != ddl_r21
+
+    alembic(empty_db, "downgrade", REPRINT_REVISION)
+    assert table_names(empty_db) == TABLES_AT_R21
+    assert schema_text(empty_db) == ddl_r21
+    assert every_row(empty_db) == rows_r21
+
+    alembic(empty_db, "upgrade", TUTORIALS_REVISION)
+    assert schema_text(empty_db) == ddl_head
+    assert rows(empty_db, "PRAGMA integrity_check") == [("ok",)]
+
+
+@pytest.mark.parametrize(
+    ("seed", "label"),
+    [
+        (_record_a_tutorial, "progression(s) de tutoriel : 1"),
+        (_journal_a_tutorial, "opération(s) de tutoriel au journal : 1"),
+    ],
+)
+def test_the_tutorials_revision_downgrade_refuses_lot19_data(empty_db, seed, label):
+    alembic(empty_db, "upgrade", TUTORIALS_REVISION)
+    seed(empty_db)
+    ddl_before = schema_text(empty_db)
+    data_before = every_row(empty_db)
+
+    result = alembic(empty_db, "downgrade", REPRINT_REVISION, check=False)
+
+    output = result.stdout + result.stderr
+    assert result.returncode != 0
+    assert "avant toute modification" in output
+    assert label in output
+    assert (
+        scalar(empty_db, "SELECT version_num FROM alembic_version")
+        == TUTORIALS_REVISION
+    )
+    assert schema_text(empty_db) == ddl_before
+    assert every_row(empty_db) == data_before
+
+
+def test_the_tutorials_revision_upgrade_renders_offline(empty_db):
+    up = alembic(
+        empty_db,
+        "upgrade",
+        f"{REPRINT_REVISION}:{TUTORIALS_REVISION}",
+        "--sql",
+    )
+    assert "CREATE TABLE tutorial_progress" in up.stdout
+    assert "sync_operation_avant_d4b7e2a91c6f" in up.stdout
+    assert "'tutorial.record'" in up.stdout
+    assert not empty_db.exists()
+
+
+def test_the_tutorials_revision_downgrade_does_not_render_offline(empty_db):
+    result = alembic(
+        empty_db,
+        "downgrade",
+        f"{TUTORIALS_REVISION}:{REPRINT_REVISION}",
         "--sql",
         check=False,
     )

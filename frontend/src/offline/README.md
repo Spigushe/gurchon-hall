@@ -712,6 +712,32 @@ avec toutes les langues, sans les impressions de `owned` ni celle de la ligne.
 Aucune version Dexie : la file range l'opération en JSON, et une file v2.3 se rejoue telle quelle
 (`tests/unit/offline/vtesLot18Reprint.test.ts`).
 
+### Lot 19 : progression des tutoriels
+
+L'issue d'un tutoriel (`completed` ou `dismissed`, une ligne par compte et par tutoriel) se
+lit et s'écrit hors ligne comme le reste, sans écran propre à cette couche.
+
+```ts
+actions.recordTutorial(tutorialKey: string, status: TutorialStatus): Promise<Entry | null>
+useTutorialProgress(): Map<string, TutorialStatus> | undefined
+useShouldProposeDiscovery(): boolean
+readTutorialProgress(db): Promise<Map<string, TutorialStatus>>
+DISCOVER_TUTORIAL_KEY = "decouvrir-l-application"   ADD_CARD_TUTORIAL_KEY = "ajouter-une-carte"
+mergeTutorialStatus(current, incoming) · shouldProposeDiscovery(progress) · TUTORIAL_TITLES
+```
+
+`recordTutorial` fusionne le miroir `tutorialProgress` avec la règle du serveur (le plus avancé
+l'emporte, jamais de régression) et met un `tutorial.record` en file, **en une seule
+transaction** : rien de partiel, aucun appel réseau. Elle rend l'entrée mise en file, ou `null`
+sans rien ranger quand l'issue n'apporte rien (déjà à ce statut ou plus avancé, miroir et file
+compris). Le miroir se remplit par `GET /moi/tutoriels` (`refreshTutorialProgress`, dernière
+étape de `refresh`, qui reprend aussi les `tutorial.record` tranchés) et part avec la base du
+compte à la déconnexion confirmée (`purge`). La lecture est le miroir plus la file : un tutoriel
+sans issue n'a pas d'entrée, c'est ce qui le fait proposer. Un refus du serveur (`conflict`, plafond
+de 100 tutoriels par compte) reste en « refusées » de l'écran Synchronisation, sans renvoi
+automatique ; le miroir local, lui, redevient celui du serveur au rafraîchissement suivant.
+Tests : `tests/unit/offline/vtesLot19Tutorials.test.tsx`.
+
 ## Entre le verdict et le rafraîchissement
 
 Une opération tranchée sort de la file, mais l'instantané du serveur n'est relu que
@@ -914,7 +940,7 @@ une suite de `stock.delete` et de `stock.upsert` : aucun type nouveau.
 ## Versionnage du schéma IndexedDB
 
 Une base IndexedDB a un seul numéro de version pour toutes ses tables. Le schéma
-actuel est la version 10 (les versions 7 à 10 sont décrites plus bas) ; jusqu'à la 6 : la 1 (`CORE_STORES_V1` plus `VTES_STORES_V1`), la 2 qui
+actuel est la version 11 (les versions 7 à 11 sont décrites plus bas) ; jusqu'à la 6 : la 1 (`CORE_STORES_V1` plus `VTES_STORES_V1`), la 2 qui
 ajoute `settled` (`CORE_STORES_V2`), les 3 et 4 du Lot 4 (`VTES_STORES_V2`,
 `VTES_STORES_V3`), la 5 du Lot 7 (`VTES_STORES_V4` : `players`, `venues`,
 `tournaments`, `games`, un ajout de magasins sans changement de clé, donc un seul
@@ -940,6 +966,11 @@ rafraîchissement ; en attendant, la file se lit sur un « Non rangé » proviso
 rouvre la base à la version installée, lit sa file comme avant, mais ne peut plus
 réécrire `stock` sous l'ancienne clé (l'écriture est refusée) : il ne peut pas écraser un
 rangement par un autre.
+
+**Version 11 (Lot 19).** `tutorialProgress` (`VTES_STORES_V10`, clé `tutorialKey`) : un ajout de
+magasin, sans `upgrade`. Rien n'est vidé, ni miroir ni file : une file en attente sur un
+téléphone se rejoue sans perte après la montée, et le miroir des tutoriels est vide jusqu'au
+premier rafraîchissement (`tests/unit/offline/vtesLot19Tutorials.test.tsx`).
 
 **Cas particulier : changer la clé primaire d'une table.** IndexedDB ne permet pas
 de modifier le `keyPath` d'un magasin existant ; Dexie lève `Not yet support for

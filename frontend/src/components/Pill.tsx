@@ -7,6 +7,7 @@ export function Pill({
   type = "button",
   disabled = false,
   "data-testid": testId,
+  "data-tour": tour,
   "aria-label": ariaLabel,
   "aria-expanded": ariaExpanded,
   round = false,
@@ -17,6 +18,8 @@ export function Pill({
   type?: "button" | "submit";
   disabled?: boolean;
   "data-testid"?: string;
+  /** Ancrage d'un tutoriel (`data-tour`, Lot 19). */
+  "data-tour"?: string;
   "aria-label"?: string;
   "aria-expanded"?: boolean;
   round?: boolean;
@@ -30,6 +33,7 @@ export function Pill({
       onClick={onClick}
       disabled={disabled}
       data-testid={testId}
+      data-tour={tour}
       aria-label={ariaLabel}
       aria-expanded={ariaExpanded}
     >

@@ -1,6 +1,6 @@
 # Règles VtES du produit
 
-> Statut : référence, état en v2.4.0, en production depuis le 2026-12-14 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12) ; à tenir à jour quand une règle change
+> Statut : référence, état en v2.4.0, en production depuis le 2026-12-14 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12) ; jumelle TypeScript de la légalité d'un deck ajoutée au Lot 15 (branche `feat/accueil-guide`, non livrée) ; à tenir à jour quand une règle change
 > Lot : règles VEKN relues au Lot 7, conventions décidées du Lot 2 au Lot 17
 > Voir aussi : [modele-donnees.md](modele-donnees.md), CLAUDE.md §5, `backend/app/services/vtes_rules.py`
 
@@ -49,9 +49,27 @@ Une carte sans date est tenue pour jouable. Les proxies comptent dans les
 effectifs. La légalité d'une version jouée (partie 2) se lit par les mêmes cinq
 règles, à la date du tournoi.
 
-La légalité d'un deck n'a pas de jumelle TypeScript : le client lit le verdict
-du serveur (`GET /decks/{id}/legalite`), et le statut qui s'en déduit
-(partie 2, « Statut d'un deck », décision du 2026-12-10).
+Le serveur juge un deck par `_legality_fields` (`backend/app/services/decks.py`),
+qui réunit les lignes par carte puis appelle `deck_issues`. La page d'un deck lit
+ce verdict (`GET /decks/{id}/legalite`), et le statut qui s'en déduit reste
+calculé par le serveur (partie 2, « Statut d'un deck », décision du 2026-12-10).
+
+Depuis le Lot 15 (D2, D6), la règle a une jumelle TypeScript pour l'accueil,
+`deckLegality` (`frontend/src/offline/vtes/deckLegality.ts`), lue dans le miroir
+local par `useDeckLegalities` (`useDeckLegality.ts`) : l'accueil ne fait plus
+aucun appel serveur pour la légalité et dit la même chose en ligne et hors
+ligne. Elle rend les comptes, les groupes, les cartes en faute et les raisons
+dans les termes de `deck_issues`, libellés compris (« Theo Bell (G2, Adv) »).
+Une carte sur deux lignes (deux langues) additionne ses quantités mais ne compte
+qu'une fois pour les groupes et les dates, comme au serveur. Elle n'a pas de
+verdict par défaut : si une carte du deck manque au catalogue local ou à ses
+détails (`cardDetails`, qui portent `bannedOn` et `legalFrom`), le verdict est
+« indisponible », jamais « légal ». Les deux écritures lisent la même table de
+cas, `backend/tests/fixtures/deck_legality_cases.json`
+(`backend/tests/test_vtes_rules_deck_legality.py`,
+`frontend/tests/unit/offline/vtesDeckLegality.test.ts`) ; les cas
+d'indisponibilité n'y concernent que le client. Le statut « Complet » ou « En
+préparation » ne vient jamais de la jumelle.
 
 ### Partie
 
@@ -242,7 +260,9 @@ Hors ligne, l'appareil affiche le dernier statut rendu par le serveur, jusqu'au
 rafraîchissement qui suit la synchronisation ; la marque « en attente » du deck
 signale qu'il peut changer. Limite connue, acceptée le 2026-12-10 : après une
 saisie hors ligne, le statut affiché peut être faux dans les deux sens jusqu'à
-la synchronisation. Pas de jumelle de légalité côté client.
+la synchronisation. Le statut n'a pas de jumelle côté client ; la jumelle de la
+légalité (Lot 15, partie 1) ne sert qu'à l'accueil et n'écrit ni ne déduit
+aucun statut.
 
 Un deck en préparation réserve ses exemplaires réels comme un deck complet (P10
 du Lot 17) : c'est en préparation qu'on rassemble les cartes, et deux decks ne

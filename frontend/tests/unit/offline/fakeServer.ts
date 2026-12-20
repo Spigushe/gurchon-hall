@@ -118,6 +118,14 @@ export interface FakeGame {
   participations: FakeParticipation[];
 }
 
+/** `TutorialProgressRead` tel que le serveur le rend (Lot 19). */
+export interface FakeTutorialProgress {
+  tutorial_key: string;
+  status: "dismissed" | "completed";
+  created_at: string;
+  updated_at: string;
+}
+
 export interface FakeServer {
   client: ApiClient;
   state: {
@@ -175,6 +183,13 @@ export interface FakeServer {
      */
     reports: Map<number, { read: FakeReportRead; snapshots: Map<number, unknown> }>;
     journal: Map<string, { fingerprint: string; verdict: Verdict }>;
+    /**
+     * Progression des tutoriels (Lot 19) servie par `GET /moi/tutoriels`, par clé :
+     * `tutorial.record` y applique la règle du serveur (le plus avancé l'emporte).
+     */
+    tutorials: Map<string, FakeTutorialProgress>;
+    /** Plafond de lignes par compte au-delà duquel une clé nouvelle est refusée (`conflict`) ; 100 comme le serveur. */
+    tutorialLimit: number;
     /**
      * Types d'opérations que le serveur factice refuse (`invalid`), pour obtenir
      * un refus sans champ à corriger. Vide par défaut ; avant le Lot 9, il ne
@@ -253,6 +268,8 @@ export function createFakeServer(): FakeServer {
     tournamentDeckVersions: new Map(),
     reports: new Map(),
     journal: new Map(),
+    tutorials: new Map(),
+    tutorialLimit: 100,
     refusedTypes: new Set(),
     requests: [],
     depositsApplied: 0,
@@ -749,6 +766,22 @@ export function createFakeServer(): FakeServer {
         if (typeof op.client_ref === "string") bound.set(op.client_ref, { kind: "inventory", id });
         return ok({ kind: "inventory", inventory_id: id });
       }
+      case "tutorial.record": {
+        // Lot 19, A4 et A6 : le plus avancé l'emporte, plafond sur une clé nouvelle seulement.
+        const key = op.tutorial_key as string;
+        const incoming = (data.status as FakeTutorialProgress["status"]) ?? "dismissed";
+        const current = state.tutorials.get(key);
+        if (!current && state.tutorials.size >= state.tutorialLimit) {
+          return refuse("conflict", "Le compte a déjà atteint son plafond de tutoriels.");
+        }
+        if (!current) {
+          state.tutorials.set(key, { tutorial_key: key, status: incoming, created_at: tick(), updated_at: tick() });
+        } else if (incoming === "completed" && current.status === "dismissed") {
+          current.status = "completed";
+          current.updated_at = tick();
+        }
+        return ok({ kind: "tutorial" });
+      }
       case "player.create":
       case "venue.create":
       case "tournament.create":
@@ -858,6 +891,9 @@ export function createFakeServer(): FakeServer {
       }
       if (url.pathname === "/extensions") return json(CARD_SETS);
       if (url.pathname === "/inventaires") return json(state.inventories);
+      if (url.pathname === "/moi/tutoriels") {
+        return json([...state.tutorials.values()].sort((a, b) => a.tutorial_key.localeCompare(b.tutorial_key)));
+      }
       if (url.pathname === "/cartes") {
         if (next.catalogGate) await next.catalogGate;
         return json(page(state.legacyCatalog ? state.catalog.map(legacyListItem) : state.catalog));

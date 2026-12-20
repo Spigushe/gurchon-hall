@@ -1168,6 +1168,15 @@ describe("Atelier : tournoi en cours et raccourci « Nouvelle partie »", () => 
     expect(await within(card).findByTestId("home-tournament-last")).toHaveTextContent(
       "Dernière ronde : ronde 2 · Banu Princes · 3 VP · GW",
     );
+    // Accueil guidé : l'avancement du tournoi en pastilles, la ronde suivante courante.
+    const track = within(card).getByTestId("home-tournament-track");
+    const steps = within(track).getAllByRole("listitem");
+    expect(steps.slice(0, 3).map((step) => step.getAttribute("data-state"))).toEqual(["done", "done", "current"]);
+    expect(steps[2]).toHaveTextContent("Ronde 3");
+    expect(screen.getByTestId("home-summary")).toHaveTextContent(/^La ronde 3 du tournoi est à saisir/);
+    const recent = await screen.findByTestId("home-recent-games");
+    expect(within(recent).getAllByTestId("home-recent-game")[0]).toHaveTextContent("Banu Princes");
+    expect(screen.getByTestId("home-games")).toHaveTextContent(/GW\s*sur \d+ parties?/);
     const enter = within(card).getByTestId("home-tournament-enter");
     expect(enter).toHaveTextContent("Saisir la ronde 3");
     fireEvent.click(enter);
