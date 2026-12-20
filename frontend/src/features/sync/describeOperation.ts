@@ -1,5 +1,5 @@
 import { assertNever } from "../../offline/core";
-import type { VtesOperation } from "../../offline/vtes";
+import { TUTORIAL_TITLES, type VtesOperation } from "../../offline/vtes";
 import { formatDayMonth, plural } from "../../labels";
 
 /**
@@ -180,6 +180,10 @@ const DESCRIBERS: Describers = {
   "game.create": ({ data }) => gameLabel(data),
   "game.update": (op, ctx) => changeSummary(ctx.game(op.game), gameChanges(op)),
   "game.delete": (op, ctx) => `Suppression de la ${ctx.game(op.game)}`,
+
+  // Lot 19 : un tutoriel terminé ou quitté. Une clé que ce client ne connaît pas (file écrite par une version plus récente) se lit telle quelle.
+  "tutorial.record": ({ tutorial_key, data }) =>
+    `Tutoriel ${quote(Object.hasOwn(TUTORIAL_TITLES, tutorial_key) ? TUTORIAL_TITLES[tutorial_key] : tutorial_key)} : ${data.status === "completed" ? "terminé" : "quitté"}`,
 };
 
 export function describeOperation(operation: VtesOperation, ctx: DescribeContext): string {

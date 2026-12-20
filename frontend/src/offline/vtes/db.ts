@@ -1,7 +1,7 @@
 import type { Table } from "dexie";
 import type { components } from "../../api-client/schema.d.ts";
 import { CORE_STORES_V1, CORE_STORES_V2, OfflineCoreDb } from "../core/db";
-import type { CardCategory, DeckStatus } from "./types";
+import type { CardCategory, DeckStatus, TutorialStatus } from "./types";
 
 type DeckArchetypeCode = components["schemas"]["DeckArchetype"];
 
@@ -520,6 +520,34 @@ export const VTES_STORES_V9 = {
   stock: "[inventoryId+cardId+languageCode+cardSetId], cardId, foldedName",
 } as const;
 
+// --- Progression des tutoriels (Lot 19) -------------------------------------
+
+/**
+ * Issue enregistrée d'un tutoriel (miroir de `GET /moi/tutoriels`, Lot 19, A9),
+ * une ligne par tutoriel qui a une issue ; un tutoriel sans ligne n'en a jamais
+ * eu. `createdAt` et `updatedAt` sont ceux du serveur après un rafraîchissement,
+ * l'heure locale de la saisie pour une ligne écrite hors ligne par
+ * `recordTutorial` (elle est remplacée à la relecture suivante).
+ */
+export interface TutorialProgressRow {
+  tutorialKey: string;
+  status: TutorialStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Lot 19, cran unique (déclaré en version 11 de la base) : le miroir
+ * `tutorialProgress`. Ajout d'un magasin seulement, aucune clé ne change, aucun
+ * `upgrade` : la file (`outbox`), les opérations tranchées (`settled`), les
+ * correspondances et les autres miroirs ne sont pas touchés, si bien qu'une file
+ * en attente sur un téléphone se rejoue sans perte après la montée. Le miroir
+ * est vide jusqu'au premier rafraîchissement.
+ */
+export const VTES_STORES_V10 = {
+  tutorialProgress: "tutorialKey",
+} as const;
+
 export const DEFAULT_DB_NAME = "gurchon-hall-offline";
 
 export class VtesOfflineDb extends OfflineCoreDb {
@@ -537,6 +565,7 @@ export class VtesOfflineDb extends OfflineCoreDb {
   declare cardDetails: Table<CardDetailRow, number>;
   declare deckVersions: Table<DeckVersionRow, number>;
   declare reportVersions: Table<ReportVersionRow, string>;
+  declare tutorialProgress: Table<TutorialProgressRow, string>;
 
   constructor(name: string = DEFAULT_DB_NAME) {
     super(name);
@@ -592,5 +621,9 @@ export class VtesOfflineDb extends OfflineCoreDb {
       .upgrade(async (tx) => {
         await tx.table("decks").clear();
       });
+    // Version 11 (Lot 19) : le miroir `tutorialProgress` (`VTES_STORES_V10`).
+    // Ajout d'un magasin seulement, sans `upgrade` : rien n'est vidé, la file
+    // survit à la montée comme à la version 8.
+    this.version(11).stores({ ...VTES_STORES_V10 });
   }
 }

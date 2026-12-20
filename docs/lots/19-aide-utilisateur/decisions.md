@@ -121,6 +121,21 @@ miroir : aucune ligne pour `decouvrir-l-application`. Hors ligne et avant la
 première synchronisation d'un appareil neuf, le miroir est vide et la proposition
 peut s'afficher une fois de trop ; elle ne lance rien (D3).
 
+**A9, réalisé (2026-12-19).** La couche locale suit A9 sans l'écarter : table Dexie
+`tutorialProgress` (clé `tutorialKey`, statut, `createdAt`, `updatedAt`) en **version 11** de la
+base, sans `upgrade`, si bien que la file, `settled`, les correspondances et les autres miroirs
+passent la montée intacts ; `refreshTutorialProgress` en dernière étape de `refresh`, qui reprend
+les `tutorial.record` tranchés ; `purge()` supprime la base entière, progression comprise ;
+`actions.recordTutorial(clé, statut)` fusionne le miroir et met l'opération en file dans une seule
+transaction, et rend `null` sans rien ranger quand l'issue n'apporte rien ; la lecture est
+`useTutorialProgress()` (miroir plus file, plus avancé l'emporte) et `useShouldProposeDiscovery()`.
+Deux précisions de mise en œuvre : une issue sans effet (déjà atteinte ou dépassée) ne met rien en
+file, ce que le serveur aurait accepté sans rien écrire (A4) ; un refus de plafond reste en
+« refusées » de l'écran Synchronisation, sans renvoi automatique, et le miroir local revient à
+celui du serveur au rafraîchissement suivant. Signatures et tests : `frontend/src/offline/README.md`,
+`frontend/tests/unit/offline/vtesLot19Tutorials.test.tsx`, et le rejeu contre un vrai back,
+`frontend/tests/e2e-real/lot19-tutoriels-sync.spec.ts` (écrit, pas encore lancé).
+
 **A10. La révision R22 (`d4b7e2a91c6f`).** Crée `tutorial_progress` (vide) et
 recrée le journal ; la montée n'a pas de garde et se rend hors ligne. La descente
 est refusée, avant toute modification, dès qu'une progression existe ou qu'un

@@ -51,7 +51,7 @@ describe("version 5 du schéma (Lot 7 : miroirs de la pratique de jeu)", () => {
     const after = new VtesOfflineDb(name);
     try {
       await after.open();
-      expect(after.verno).toBe(10);
+      expect(after.verno).toBe(11);
       // Lot 14 (versions 9 et 10) : `stock` change de clé et `decks` gagne le
       // rangement, les deux miroirs sont vidés ; la file et les correspondances restent.
       expect(await after.stock.count()).toBe(0);
@@ -125,7 +125,7 @@ describe("versionchange : fermeture propre", () => {
 
     // « Autre onglet » : même base, une version de plus (Dexie multiplie par 10).
     const other = new Dexie(name);
-    other.version(11).stores({ extra: "id" });
+    other.version(12).stores({ extra: "id" });
     try {
       await other.open();
       expect(other.isOpen()).toBe(true);

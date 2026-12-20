@@ -15,7 +15,7 @@ import {
 } from "./deckWrites";
 import { findByKey } from "./overlay";
 import { PROVISIONAL_UNSORTED_KEY } from "./overlayInventory";
-import { readProjection } from "./reads";
+import { readProjection, readTutorialProgress } from "./reads";
 import { canonicalInventory, checkReprint, type DeckReprintInput } from "./reprint";
 import { knownLanguageCodes, resolveLanguageCode } from "./languages";
 import {
@@ -42,6 +42,7 @@ import {
   tournamentCreate,
   tournamentDelete,
   tournamentUpdate,
+  tutorialRecord,
   venueCreate,
   venueDelete,
   venueUpdate,
@@ -77,10 +78,12 @@ import {
   refreshPlayers,
   refreshStock,
   refreshTournaments,
+  refreshTutorialProgress,
   refreshVenues,
   RefreshAuthError,
 } from "./refresh";
 import { createVtesSyncTransport } from "./transport";
+import { mergeTutorialStatus } from "./tutorials";
 import {
   deckKeyOf,
   parseResourceKey,
@@ -90,6 +93,7 @@ import {
   type DeckSelector,
   type ResourceKey,
   type ResourceTarget,
+  type TutorialStatus,
   type VtesOperation,
 } from "./types";
 
@@ -297,6 +301,25 @@ export interface VtesActions {
    */
   updateGame(game: ResourceTarget, update: GameUpdate): Promise<Entry>;
   deleteGame(game: ResourceTarget): Promise<Entry>;
+
+  // --- Progression des tutoriels (Lot 19) ----------------------------------
+
+  /**
+   * Enregistre l'issue d'un tutoriel pour le compte (`completed` ou `dismissed`,
+   * A3), **en une seule transaction** : le miroir `tutorialProgress` est fusionné
+   * avec la règle du serveur (le plus avancé l'emporte, jamais de régression,
+   * A4) et un `tutorial.record` est mis en file. Aucun appel réseau : l'état se lit
+   * aussitôt (`useTutorialProgress`), le rejeu part en arrière-plan.
+   *
+   * Rend l'entrée mise en file, ou `null` sans rien mettre en file quand l'issue
+   * n'apporte rien (le tutoriel est déjà à ce statut, ou à un plus avancé, miroir
+   * et file compris) : un « quitté » après un « terminé » est sans effet. La clé
+   * doit respecter `^[a-z0-9]+(?:-[a-z0-9]+)*$`, 64 caractères au plus (A5) :
+   * les constantes de `tutorials.ts` y répondent. Un refus du serveur (plafond de
+   * 100 tutoriels par compte, `conflict`) laisse l'opération en « refusées » de
+   * l'écran Synchronisation, sans aucun renvoi automatique.
+   */
+  recordTutorial(tutorialKey: string, status: TutorialStatus): Promise<Entry | null>;
 }
 
 /** Ressource créée hors ligne : sa référence client et sa clé de surcouche. */
@@ -482,6 +505,9 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
       ["deckVersions", () => refreshDeckVersions(client, db)],
       // Lot Compte-rendu : les instantanés que les tournois désignent.
       ["reportVersions", () => refreshReportVersions(client, db)],
+      // Lot 19 : l'issue des tutoriels, en dernier : sa lecture n'a aucune
+      // dépendance, et son échec n'empêche aucun autre miroir.
+      ["tutorialProgress", () => refreshTutorialProgress(client, db)],
     ];
     let report: RefreshReport = { complete: false, refreshed: [], errors: [], authRequired: false };
     // Un verdict tombé pendant la lecture rendrait l'instantané périmé (une
@@ -930,6 +956,25 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     },
     async deleteGame(game) {
       return enqueue(gameDelete(clock, game));
+    },
+
+    async recordTutorial(tutorialKey, status) {
+      // Miroir et file dans la même transaction (A9) : rien de partiel si l'une des
+      // deux écritures échoue. L'état courant se lit file comprise, pour ne rien
+      // mettre en file quand une opération en attente a déjà cette issue.
+      return db.transaction("rw", [db.tutorialProgress, db.outbox, db.refs, db.settled], async () => {
+        const current = (await readTutorialProgress(db)).get(tutorialKey);
+        if (current !== undefined && mergeTutorialStatus(current, status) === current) return null;
+        const operation = tutorialRecord(clock, tutorialKey, status);
+        const mirrored = await db.tutorialProgress.get(tutorialKey);
+        await db.tutorialProgress.put({
+          tutorialKey,
+          status: mergeTutorialStatus(mirrored?.status, status),
+          createdAt: mirrored?.createdAt ?? operation.recorded_at,
+          updatedAt: operation.recorded_at,
+        });
+        return enqueue(operation);
+      });
     },
   };
 
