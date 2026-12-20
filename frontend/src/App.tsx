@@ -1,5 +1,14 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import { CardsIcon, HouseIcon, MagnifyingGlassIcon, StackIcon, TrophyIcon, WarningCircleIcon, WifiSlashIcon } from "@phosphor-icons/react";
+import {
+  CardsIcon,
+  HouseIcon,
+  MagnifyingGlassIcon,
+  QuestionIcon,
+  StackIcon,
+  TrophyIcon,
+  WarningCircleIcon,
+  WifiSlashIcon,
+} from "@phosphor-icons/react";
 import { Link } from "./app/Link";
 import { navigate, useRoute, type Route } from "./app/routes";
 import { Kbd } from "./components/Kbd";
@@ -13,6 +22,8 @@ import { ReconnectBanner } from "./features/auth/ReconnectBanner";
 import { CatalogProvider } from "./features/catalog/CatalogProvider";
 import { AppUpdateDialog } from "./features/sync/AppUpdateDialog";
 import { SyncStatusBar } from "./features/sync/SyncStatusBar";
+import { TourProvider } from "./features/tour/TourProvider";
+import { useTour } from "./features/tour/TourContext";
 import { plural } from "./labels";
 import { useConnectivity, useSyncStatus } from "./offline/react";
 
@@ -56,6 +67,7 @@ const NotebookPage = lazy(() => import("./features/games/NotebookPage").then((m)
 const SyncPage = lazy(() => import("./features/sync/SyncPage").then((m) => ({ default: m.SyncPage })));
 const SearchPage = lazy(() => import("./features/search/SearchPage").then((m) => ({ default: m.SearchPage })));
 const AccountPage = lazy(() => import("./features/auth/AccountPage").then((m) => ({ default: m.AccountPage })));
+const HelpPage = lazy(() => import("./features/help/HelpPage").then((m) => ({ default: m.HelpPage })));
 
 // Préchauffe les quatre autres chunks de page dès l'évaluation de ce module
 // (en parallèle du tout premier rendu, pas après lui) : un `import()` d'un
@@ -97,6 +109,7 @@ for (const importRoute of [
   () => import("./features/sync/SyncPage"),
   () => import("./features/search/SearchPage"),
   () => import("./features/auth/AccountPage"),
+  () => import("./features/help/HelpPage"),
 ]) {
   importRoute().catch(() => {});
 }
@@ -229,6 +242,8 @@ function Page({ route }: { route: Route }) {
       return <SyncPage />;
     case "account":
       return <AccountPage />;
+    case "help":
+      return <HelpPage article={route.article} />;
     case "search":
       // Pas de `key` sur le deck : la page réécrit elle-même `q` et `deck` dans l'adresse
       // (`replaceState`), et `useRoute` relit l'adresse à chaque rendu. Une clé tirée du
@@ -268,19 +283,19 @@ function TabBar({ route }: { route: Route }) {
         <span>Accueil</span>
         {status.rejected > 0 && <span className="tabbar__badge" aria-label={rejectedLabel} />}
       </Link>
-      <Link to={{ name: "stock" }} current={active.stock} className="tabbar__item" data-testid="nav-stock">
+      <Link to={{ name: "stock" }} current={active.stock} className="tabbar__item" data-testid="nav-stock" data-tour="nav-stock">
         <StackIcon size={22} weight={active.stock ? "fill" : "regular"} />
         <span>Collection</span>
       </Link>
-      <Link to={{ name: "decks" }} current={active.decks} className="tabbar__item" data-testid="nav-decks">
+      <Link to={{ name: "decks" }} current={active.decks} className="tabbar__item" data-testid="nav-decks" data-tour="nav-decks">
         <CardsIcon size={22} weight={active.decks ? "fill" : "regular"} />
         <span>Decks</span>
       </Link>
-      <Link to={{ name: "games" }} current={active.games} className="tabbar__item" data-testid="nav-games">
+      <Link to={{ name: "games" }} current={active.games} className="tabbar__item" data-testid="nav-games" data-tour="nav-games">
         <TrophyIcon size={22} weight={active.games ? "fill" : "regular"} />
         <span>Parties</span>
       </Link>
-      <Link to={{ name: "search" }} current={active.search} className="tabbar__item" data-testid="nav-search">
+      <Link to={{ name: "search" }} current={active.search} className="tabbar__item" data-testid="nav-search" data-tour="nav-search">
         <MagnifyingGlassIcon size={22} weight={active.search ? "fill" : "regular"} />
         <span>Chercher</span>
       </Link>
@@ -322,6 +337,28 @@ const NAV_SHORTCUT_BINDINGS: ShortcutBinding[] = [
   })),
   { keys: ["g", "s"], onTrigger: () => navigate({ name: "sync" }), legend: "Synchronisation" },
 ];
+
+/**
+ * Entrée « Aide » de la coquille (Lot 19, D2, I1) : une icône vers `#/aide`, dans
+ * `.shell-bar` au téléphone et dans la barre haute au bureau. Sans libellé visible,
+ * pour ne pas charger la barre ; `aria-label` et `title` la nomment. Elle porte
+ * l'ancrage `data-tour="help-link"` du tutoriel « Découvrir l'application ».
+ */
+function HelpEntry({ current, testId }: { current: boolean; testId: string }) {
+  return (
+    <Link
+      to={{ name: "help" }}
+      current={current}
+      className="help-entry"
+      aria-label="Aide"
+      title="Aide"
+      data-testid={testId}
+      data-tour="help-link"
+    >
+      <QuestionIcon size={18} weight={current ? "fill" : "regular"} aria-hidden="true" />
+    </Link>
+  );
+}
 
 /**
  * État du réseau, `role="status"` : unique dans le DOM (les e2e et
@@ -394,6 +431,7 @@ function TopBar({
               current={active[item.key]}
               className="topbar__tab"
               data-testid={item.testId}
+              data-tour={`nav-${item.key}`}
               aria-keyshortcuts={`g ${item.chordKey}`}
             >
               {item.label}
@@ -416,6 +454,7 @@ function TopBar({
               compte remontent ici, et `.shell-bar` disparaît au bureau. */}
           {isDesktop && (
             <>
+              <HelpEntry current={route.name === "help"} testId="topbar-help" />
               <NetworkStatus online={online} />
               <AccountMenu variant="menu" current={route.name === "account"} onShowShortcuts={onShowShortcuts} />
             </>
@@ -440,8 +479,9 @@ const SLASH_BINDING = (onSearchPage: boolean): ShortcutBinding => ({
  * tout ce qu'elle affiche vient d'IndexedDB (lectures locales), et toute
  * saisie passe par la file d'écritures. Aucune route n'attend le réseau.
  */
-function App() {
+function AppShell() {
   const online = useConnectivity();
+  const { activeKey: tourKey } = useTour();
   const route = useRoute();
   const isDesktop = useIsDesktop();
   const mainRef = useRef<HTMLElement>(null);
@@ -484,14 +524,17 @@ function App() {
   const routeId =
     route.name === "deck" || route.name === "deckChecklist" || route.name === "game" || route.name === "tournament" || route.name === "tournamentReport"
       ? `${route.name}:${route.key}`
-      : route.name;
+      : route.name === "help"
+        ? `help:${route.article ?? ""}`
+        : route.name;
   const previousId = useRef(routeId);
   useEffect(() => {
     if (previousId.current !== routeId) {
       previousId.current = routeId;
-      mainRef.current?.focus();
+      // Un tutoriel en cours garde le focus sur sa carte : c'est elle que le clavier et le lecteur d'écran suivent.
+      if (tourKey === null) mainRef.current?.focus();
     }
-  }, [routeId]);
+  }, [routeId, tourKey]);
 
   return (
     <CatalogProvider>
@@ -524,6 +567,7 @@ function App() {
           </h1>
           {!isDesktop && (
             <div className="shell-bar__end">
+              <HelpEntry current={route.name === "help"} testId="shell-help" />
               <AccountMenu variant="bar" current={route.name === "account"} />
               <NetworkStatus online={online} />
             </div>
@@ -562,6 +606,15 @@ function App() {
           attend, puis « Mettre à jour ». */}
       <AppUpdateDialog />
     </CatalogProvider>
+  );
+}
+
+/** La coquille, sous le fournisseur du tutoriel en cours (Lot 19) : sa carte se pose à côté de la page. */
+function App() {
+  return (
+    <TourProvider>
+      <AppShell />
+    </TourProvider>
   );
 }
 

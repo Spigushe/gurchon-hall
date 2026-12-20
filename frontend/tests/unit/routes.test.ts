@@ -14,6 +14,8 @@ const ROUTES: Route[] = [
   { name: "game", key: "id:7" },
   { name: "game", key: "ref:0b8c1f5e-6a4d-4c3e-9a51-2f0e7d1c9b33" },
   { name: "tournaments" },
+  { name: "help" },
+  { name: "help", article: "ma-collection" },
 ];
 
 describe("routes clientes", () => {
@@ -198,3 +200,21 @@ describe("rangement filtré de la Collection (Lot 14, D1)", () => {
     expect(hrefFor({ name: "stock", intent: "add", inventory: "id:2" })).toBe("#/collection?rangement=2&action=ajouter");
   });
 });
+
+describe("route de l'aide (Lot 19, D2)", () => {
+  it("lit #/aide et #/aide/<article>, avec ou sans barre finale", () => {
+    expect(parseHash("#/aide")).toEqual({ name: "help" });
+    expect(parseHash("#/aide/")).toEqual({ name: "help" });
+    expect(parseHash("#/aide/mes-decks")).toEqual({ name: "help", article: "mes-decks" });
+    expect(parseHash("#/aide/mes-decks/")).toEqual({ name: "help", article: "mes-decks" });
+    expect(hrefFor({ name: "help", article: "mes-decks" })).toBe("#/aide/mes-decks");
+    expect(hrefFor({ name: "help" })).toBe("#/aide");
+  });
+
+  it("garde un article inconnu comme une route valide : la page dit « Article introuvable »", () => {
+    expect(parseHash("#/aide/n-existe-pas")).toEqual({ name: "help", article: "n-existe-pas" });
+    expect(parseHash("#/aide/%E0%A4%A")).toEqual({ name: "help", article: "%E0%A4%A" });
+    expect(parseHash("#/aide/a/b")).toEqual({ name: "not-found" });
+  });
+});
+

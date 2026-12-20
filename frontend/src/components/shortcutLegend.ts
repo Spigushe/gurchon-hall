@@ -144,6 +144,7 @@ const SCREEN_TITLES: Record<Route["name"], string> = {
   notebook: "Carnet",
   sync: "Synchronisation",
   account: "Compte",
+  help: "Aide",
   search: "Chercher",
   "not-found": "Page introuvable",
 };

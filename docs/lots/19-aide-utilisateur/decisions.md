@@ -144,6 +144,129 @@ rend le journal de R21 au caractère près et supprime la table. Essayée le
 2026-12-19 sur une copie de base de recette par `scripts/compare_db.py` (montée,
 descente, relevés identiques, `integrity_check` et `foreign_key_check` propres).
 
+## Réalisé côté interface (2026-12-20)
+
+Le centre d'aide, les deux tutoriels et la proposition du premier lancement. Choix
+du frontend, dans la limite de D1 à D6 ; aucune décision plus haut n'est modifiée.
+Code : `frontend/src/features/help/`, `frontend/src/features/tour/`.
+
+**I1. Où l'on trouve l'aide.** Trois entrées, de la moins à la plus visible.
+Une icône « ? » (`aria-label` et infobulle « Aide ») dans la coquille : dans
+`.shell-bar` à côté du nom du compte au téléphone (`shell-help`), dans la barre
+haute avant l'état du réseau au bureau (`topbar-help`). Elle n'a pas de libellé,
+pour ne rien ajouter à une barre déjà serrée à 390 px, et pas d'entrée dans le menu
+du compte : un menu fermé ne montrerait pas où est l'aide au tutoriel « Découvrir
+l'application ». Puis des liens « Aide » discrets, du texte de 12 px sous le titre,
+vers l'article de l'écran : l'accueil (Premiers pas), la Collection, les Decks et
+Synchronisation (`help-link-*`, `features/help/helpTopics.ts`). Enfin la route
+`#/aide` et `#/aide/<article>`, du front seulement : `API_ROUTE_PREFIXES` ne change
+pas. L'écart au téléphone n'a pu être vérifié qu'à la lecture du CSS, pas à l'écran
+(voir « Limites »).
+
+**I2. Format des articles.** Un fichier Markdown par article dans
+`features/help/articles/`, l'identifiant étant le nom du fichier (donc la fin de
+l'adresse). En-tête `title`, `summary`, `category`, `order`, et `tutorial` (clé du
+tutoriel que l'article lance) facultatif. Chargés par `import.meta.glob(…, { query:
+"?raw", eager: true })` dans le chunk de la page d'aide (28,7 ko, 10,3 ko
+compressés) : le service worker le précache comme les autres chunks (`globPatterns`
+couvre les `.js`), sans changement de `vite.config.ts`, et les articles ne pèsent
+pas sur les écrans qui ne montrent qu'un lien (`helpTopics.ts` ne porte que
+l'identifiant et le titre, un test le recoupe avec les fichiers). Cinq catégories :
+Démarrer, Collection, Decks, Parties et tournois, Compte et appareil. Neuf articles,
+ceux du plan §3, écrits contre l'interface livrée : « Compte et connexion » décrit la
+connexion et la session actuelles, rien sur le SSO ni sur Identity. Un test parcourt
+tous les articles (titre, résumé, catégorie, corps, liens `#/…` qui mènent à une
+route et à un article existants, aucun des mots SSO, Identity, Archon, PostgreSQL).
+
+**I3. Rendu Markdown, sans dépendance.** Un lecteur maison de 150 lignes
+(`markdownParser.ts`, sur le modèle de `releaseNotesMarkdown.ts`, qui reste tel
+quel) : titres, paragraphes, listes, citations, gras, italique, code, liens. Le
+texte devient des éléments React, que React échappe : aucun HTML injecté, pas de
+`dangerouslySetInnerHTML`, et une balise écrite dans un article reste du texte. Un
+lien n'est suivi que s'il est interne (`#/…`) ou en `https://` (ouvert dans un autre
+onglet, `rel="noopener noreferrer"`) ; `javascript:`, `data:`, `http:` et le reste
+ne laissent que le texte du lien. Aucune dépendance ajoutée.
+
+**I4. Recherche et page.** Recherche locale dans le titre, le résumé et le contenu,
+par `foldText` (casse et accents ignorés, comme le reste de l'application), tous les
+mots saisis exigés, le titre classé avant le résumé et le contenu. La saisie n'est
+pas dans l'adresse. L'accueil de l'aide liste les thèmes puis les tours guidés (avec
+leur état : terminé ou quitté, lu dans la progression locale) ; un article montre son
+fil d'Ariane, son résumé, le bouton de son tour guidé s'il en a un et les articles de
+sa catégorie. Au bureau (≥ 1024 px), un sommaire sticky accompagne la page. Un article
+inconnu reste une route valide et affiche « Article introuvable » avec un retour à
+l'aide. Aucun appel serveur : la page se lit hors ligne.
+
+**I5. Moteur de tutoriels.** Un tutoriel est une donnée (`tours.ts`) : une clé (celle
+de la couche locale), un titre, un résumé, l'article qui le lance, et des étapes
+`{ id, title, text, target?, targetLabel?, route?, missing? }`. `target` est le
+nom d'un ancrage `data-tour`, jamais une classe CSS ; le même nom peut être posé au
+téléphone et au bureau, l'étape prend le premier élément **visible**
+(`getClientRects`). `route` est l'écran de l'étape : le tutoriel y va (par le hash)
+quand on n'y est pas, et toujours quand elle porte une intention d'ouverture (la
+feuille d'ajout de la Collection) ; c'est la seule chose qu'un tutoriel « fait ».
+L'état de l'étape courante est un `useState` du fournisseur (`TourProvider`, monté
+autour de la coquille) : en mémoire seulement (A2), un rechargement ferme le tour.
+« Terminer » écrit `recordTutorial(clé, "completed")`, Quitter, Échap ou lancer un
+autre tour écrit `"dismissed"`, par la couche locale (miroir et file dans une
+transaction, sans appel serveur) ; l'écriture ne bloque jamais le tour. Relancer
+depuis l'aide ou l'article un tutoriel terminé ou quitté ne défait rien (A4, D5).
+
+**I6. La carte du tutoriel et son accessibilité.** Une carte flottante
+(`role="region"` nommée « Tutoriel : … »), sans fond qui bloque : la cible reçoit un
+anneau posé par l'attribut `data-tour-active`, la page reste utilisable et défile. La
+carte se range en haut quand la cible est dans la moitié basse de l'écran (barre
+d'onglets, pied de feuille), en bas sinon, et au bureau du côté opposé à la cible. Elle
+porte « 2 sur 7 », Précédent, Suivant (ou Passer, ou Terminer) et Quitter. Elle est
+rendue par un portail marqué comme une feuille (`components/sheetPortal.ts`) : sous
+une feuille du bureau, le reste de l'application est `inert`, pas la carte. Le focus
+va à la carte à chaque étape et revient où il était à la fermeture, et la coquille ne
+le reprend pas à un changement d'écran tant qu'un tour est en cours. Une région
+`aria-live="polite"` annonce « Étape 2 sur 7 : titre ». Clavier : Échap quitte (devant
+une feuille ouverte, Échap la ferme et le tour continue), → et Entrée (sur la carte)
+avancent, ← recule ; les boutons gardent leur sens natif. Alternative à la seule mise
+en évidence visuelle : « Repère : … », le nom de l'élément en toutes lettres.
+
+**I7. Cible absente ou masquée.** La carte cherche la cible à l'arrivée, puis à chaque
+changement du document, redimensionnement ou défilement (page qui se charge, feuille
+qui s'ouvre). Absente au bout de 600 ms, ou masquée par CSS à cette largeur, elle
+affiche le message de l'étape (« La feuille … n'est pas ouverte… ») ou un message
+commun, l'étape est annoncée avec lui, et « Suivant » devient « Passer ». Rien ne
+bloque : Précédent, Passer et Quitter restent actifs.
+
+**I8. Les deux parcours.** « Découvrir l'application » : sept étapes (bienvenue,
+Collection, Decks, Parties, Chercher, compte et synchronisation, aide), sans changer
+d'écran. « Ajouter une carte à sa collection » : six étapes (la Collection, le bouton
+d'ajout, puis, après l'ouverture de la feuille par le tutoriel, la carte, la langue,
+les exemplaires et l'extension, le bouton d'enregistrement). Il ne clique jamais à la
+place de l'utilisateur : la dernière étape dit que l'enregistrement reste le sien, et
+le tour se termine sans rien écrire dans le stock (vérifié par un test). Ancrages
+posés : `nav-stock`, `nav-decks`, `nav-games`, `nav-search`, `account-menu`,
+`help-link`, `stock-header`, `stock-add`, `stock-form-card`, `stock-form-language`,
+`stock-form-quantity`, `stock-form-submit`.
+
+**I9. Proposition du premier lancement (D3).** Sur l'accueil, sous l'en-tête, quand
+`useShouldProposeDiscovery()` est vrai : une carte « Faire le tour de l'application »
+avec « Faire le tour » et « Plus tard ». Rien tant que la lecture n'a pas abouti
+(le hook rend faux), rien pendant le tour, rien après une issue. « Plus tard » écrit
+« quitté » et la proposition ne revient pas ; le tutoriel reste dans l'aide. Pas de
+démarrage automatique, pas de fenêtre modale.
+
+### Limites de cette livraison
+
+- Revenir d'une étape de la feuille d'ajout à l'étape du bouton laisse la feuille
+  ouverte : l'anneau est alors sur un bouton qu'elle recouvre. Le message de l'étape
+  suffit, rien ne bloque ; fermer la feuille au passage demanderait de la piloter
+  depuis le tutoriel.
+- Le rendu à 390 et 1440 px (position de la carte, de l'icône d'aide dans la barre
+  du téléphone, anneau de mise en évidence) n'a pas été vu dans un navigateur : le
+  CSS est écrit sur les gabarits existants, les tests jsdom ne mettent rien en page.
+  À regarder à la recette. Les deux e2e Playwright de la page d'aide hors ligne
+  (`tests/e2e/aide-hors-ligne.spec.ts`, `tests/e2e-desktop/aide-hors-ligne.spec.ts`)
+  sont écrits, pas lancés.
+- La carte de proposition s'ajoute à l'accueil d'un compte sans issue : un e2e qui
+  suppose un accueil à une hauteur ou à un nombre d'éléments précis peut avoir bougé.
+
 ### Écarté
 
 - **Mémoire locale seulement** (`localStorage` ou Dexie sans serveur) : contraire à

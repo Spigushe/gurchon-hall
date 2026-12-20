@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import { createPortal } from "react-dom";
 import { ArrowLeftIcon, XIcon } from "@phosphor-icons/react";
 import { Kbd } from "./Kbd";
+import { PORTAL_MARKER_ATTR } from "./sheetPortal";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 
 /**
@@ -173,9 +174,6 @@ export function Sheet({
   );
 }
 
-/** Marque un conteneur de portail de `Sheet`, pour ne jamais se rendre lui-même inerte. */
-const PORTAL_MARKER_ATTR = "data-sheet-portal";
-
 const FOCUSABLE_SELECTOR = [
   "a[href]",
   "button:not([disabled])",
@@ -307,6 +305,7 @@ export function SheetFooter({
   primaryType = "submit",
   primaryDisabled = false,
   primaryTestId,
+  primaryTour,
 }: {
   onCancel: () => void;
   cancelLabel?: string;
@@ -315,6 +314,8 @@ export function SheetFooter({
   primaryType?: "submit" | "button";
   primaryDisabled?: boolean;
   primaryTestId?: string;
+  /** Ancrage d'un tutoriel sur le bouton principal (`data-tour`, Lot 19). */
+  primaryTour?: string;
 }) {
   return (
     <div className="sheet__footer">
@@ -327,6 +328,7 @@ export function SheetFooter({
         onClick={onPrimaryClick}
         disabled={primaryDisabled}
         data-testid={primaryTestId}
+        data-tour={primaryTour}
         aria-keyshortcuts="Meta+Enter Control+Enter"
       >
         {primaryLabel}

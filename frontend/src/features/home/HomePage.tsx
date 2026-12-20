@@ -20,7 +20,9 @@ import { CATEGORY_LABELS, DECK_STATUS_LABELS, plural } from "../../labels";
 import { useFlush, useLiveQuery, useSyncStatus } from "../../offline/react";
 import {
   DECK_ARCHETYPE_LABELS,
+  DISCOVER_TUTORIAL_KEY,
   readLocalAccount,
+  useShouldProposeDiscovery,
   useLocalDeckCards,
   useLocalDecks,
   useLocalGames,
@@ -34,6 +36,8 @@ import {
   type LocalTournament,
 } from "../../offline/vtes";
 import { CatalogPanel } from "../catalog/CatalogPanel";
+import { HelpLink } from "../help/HelpLink";
+import { useTour } from "../tour/TourContext";
 import { GameForm } from "../games/GameForm";
 import { lastRoundLine, nextRoundOf, roundsOf, tournamentInProgress } from "../games/tournamentModel";
 import { useLocalDeckCounts } from "../decks/useLocalDeckCounts";
@@ -394,6 +398,47 @@ function OnboardingList({ steps }: { steps: OnboardingStep[] }) {
   );
 }
 
+/**
+ * Proposition du premier lancement (Lot 19, D3) : une carte discrète, jamais un
+ * démarrage automatique ni une fenêtre qui bloque. « Faire le tour » lance le
+ * tutoriel « Découvrir l'application » ; « Plus tard » l'écarte (statut « quitté »
+ * dans la progression, par la couche locale, hors ligne comme en ligne) et la
+ * proposition ne revient pas, le tutoriel restant disponible dans l'aide. Rien
+ * ne s'affiche tant que la progression n'a pas été lue, ni pendant le tour.
+ */
+function TourProposal() {
+  const propose = useShouldProposeDiscovery();
+  const { actions } = useVtesOffline();
+  const { activeKey, start } = useTour();
+  if (!propose || activeKey !== null) return null;
+  return (
+    <section className="tour-proposal" aria-labelledby="home-tour-title" data-testid="home-tour-proposal">
+      <h3 id="home-tour-title" className="tour-proposal__title">
+        Faire le tour de l'application
+      </h3>
+      <p className="row__meta">Quelques étapes pour repérer les rubriques et savoir où trouver l'aide. Rien n'est modifié.</p>
+      <div className="tour-proposal__actions">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          data-testid="home-tour-start"
+          onClick={() => start(DISCOVER_TUTORIAL_KEY)}
+        >
+          Faire le tour
+        </button>
+        <button
+          type="button"
+          className="btn-text"
+          data-testid="home-tour-later"
+          onClick={() => void actions.recordTutorial(DISCOVER_TUTORIAL_KEY, "dismissed").catch(() => null)}
+        >
+          Plus tard
+        </button>
+      </div>
+    </section>
+  );
+}
+
 /** Ligne « À faire » de synchronisation : refus, attente hors ligne ou échec, et « Synchroniser maintenant ». */
 function SyncTodoRow({ todo, running }: { todo: SyncTodo; running: boolean }) {
   const flush = useFlush();
@@ -589,6 +634,7 @@ function HomeHeader({
           {summary}
         </p>
       )}
+      <HelpLink topic="start" testId="help-link-home" />
     </div>
   );
 }
@@ -638,6 +684,8 @@ export function HomePage() {
       <div className="home-grid">
         <div className="home-main">
           <HomeHeader current={current} games={games} tournaments={tournaments} draftCount={drafts.length} />
+
+          <TourProposal />
 
           {!isDesktop && tournamentCard}
 

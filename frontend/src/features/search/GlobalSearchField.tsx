@@ -20,7 +20,7 @@ export function GlobalSearchField({ onSearchPage }: { onSearchPage: boolean }) {
 
   if (onSearchPage) {
     return (
-      <div className="topbar-search topbar-search--here" data-testid="topnav-search">
+      <div className="topbar-search topbar-search--here" data-testid="topnav-search" data-tour="nav-search">
         <button type="button" className="topbar-search__here" onClick={() => focusSearch(true)} data-testid="topbar-search">
           <MagnifyingGlassIcon size={16} aria-hidden="true" />
           Chercher
@@ -41,7 +41,7 @@ export function GlobalSearchField({ onSearchPage }: { onSearchPage: boolean }) {
   };
 
   return (
-    <div className="topbar-search" data-testid="topnav-search">
+    <div className="topbar-search" data-testid="topnav-search" data-tour="nav-search">
       <MagnifyingGlassIcon size={16} className="topbar-search__icon" aria-hidden="true" />
       <input
         type="search"
