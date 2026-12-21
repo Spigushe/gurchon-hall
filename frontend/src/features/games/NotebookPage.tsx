@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type KeyboardEvent } from "react";
-import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
+import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { navigate } from "../../app/routes";
 import { LoadingState } from "../../components/Loading";
 import { BackRow } from "../../components/Sheet";
@@ -42,8 +42,77 @@ interface SectionProps {
   prefix: "player" | "venue";
   noun: "adversaire" | "lieu";
   entries: NotebookEntry[];
+  add: (name: string) => Promise<unknown>;
   rename: (key: ResourceKey, name: string) => Promise<unknown>;
   remove: (key: ResourceKey) => Promise<unknown>;
+}
+
+/**
+ * Ajout direct d'un nom au Carnet (Lot 14b) : une personne à qui l'on prête, un lieu pas encore
+ * joué. Même garde qu'au renommage (nom vide, doublon casse et accents ignorés) ; l'écriture
+ * passe par la file, comme la création à la volée d'une partie ou d'un prêt.
+ */
+function NotebookAdd({ prefix, noun, entries, add }: Pick<SectionProps, "prefix" | "noun" | "entries" | "add">) {
+  const id = useId();
+  const action = useGuardedAction();
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    const name = value.trim();
+    if (name === "") {
+      setError("Le nom ne peut pas être vide.");
+      return;
+    }
+    if (duplicateName(name, entries, "")) {
+      setError(`Un ${noun} porte déjà ce nom.`);
+      return;
+    }
+    const done = await action.run(() => add(name));
+    if (done) setValue("");
+  };
+
+  return (
+    <form
+      className="notebook-add"
+      noValidate
+      data-testid={`notebook-${prefix}-add`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+    >
+      <label htmlFor={id} className="sr-only">
+        {prefix === "player" ? "Nom de la personne à ajouter" : "Nom du lieu à ajouter"}
+      </label>
+      <input
+        id={id}
+        className="underline-field"
+        value={value}
+        autoComplete="off"
+        placeholder={prefix === "player" ? "Ajouter une personne" : "Ajouter un lieu"}
+        onChange={(event) => {
+          setValue(event.target.value);
+          setError(null);
+        }}
+        data-testid={`notebook-${prefix}-add-input`}
+      />
+      <button
+        type="submit"
+        className="btn-text notebook-row__action"
+        disabled={action.pending}
+        data-testid={`notebook-${prefix}-add-submit`}
+      >
+        <PlusIcon size={18} className="notebook-row__icon" aria-hidden="true" />
+        <span>Ajouter</span>
+      </button>
+      {(error ?? action.error) && (
+        <p className="notebook-refusal" role="alert" data-testid={`notebook-${prefix}-add-error`}>
+          {error ?? action.error}
+        </p>
+      )}
+    </form>
+  );
 }
 
 /**
@@ -51,7 +120,7 @@ interface SectionProps {
  * suppression en deux temps, refusée avec son motif quand la ressource est utilisée. Un seul
  * champ de renommage et une seule confirmation à la fois.
  */
-function NotebookSection({ prefix, noun, entries, rename, remove }: SectionProps) {
+function NotebookSection({ prefix, noun, entries, add, rename, remove }: SectionProps) {
   const action = useGuardedAction();
   const inputRef = useRef<HTMLInputElement>(null);
   const [renaming, setRenaming] = useState<ResourceKey | null>(null);
@@ -116,6 +185,8 @@ function NotebookSection({ prefix, noun, entries, rename, remove }: SectionProps
   };
 
   return (
+    <>
+    <NotebookAdd prefix={prefix} noun={noun} entries={entries} add={add} />
     <ul className="notebook-list" data-testid={`notebook-${prefix}-list`}>
       {entries.map((entry) => (
         <li key={entry.key} className="notebook-row" data-testid={`notebook-${prefix}`} data-me={entry.isMe}>
@@ -245,13 +316,15 @@ function NotebookSection({ prefix, noun, entries, rename, remove }: SectionProps
         </li>
       )}
     </ul>
+    </>
   );
 }
 
 /**
  * Carnet (Lot 7, D2 ; écrans 21 et d14) : adversaires et lieux, renommage et suppression.
  * Mobile : un segmenté « Adversaires | Lieux » ; bureau : deux colonnes. Les noms se
- * créent pendant la saisie d'une partie, jamais ici. Écritures par la file seulement.
+ * créent pendant la saisie d'une partie ou d'un prêt, et depuis le Lot 14b directement ici.
+ * Écritures par la file seulement.
  *
  * Une suppression refusée l'est sur place, avec son motif, sans rien envoyer : le serveur
  * l'aurait refusée (409, A9). Le compte d'usage est le plus grand du compteur serveur et de
@@ -304,6 +377,7 @@ export function NotebookPage() {
       prefix="player"
       noun="adversaire"
       entries={playerEntries}
+      add={(name) => actions.createPlayer({ name })}
       rename={(key, name) => actions.updatePlayer(key, { name })}
       remove={(key) => actions.deletePlayer(key)}
     />
@@ -313,6 +387,7 @@ export function NotebookPage() {
       prefix="venue"
       noun="lieu"
       entries={venueEntries}
+      add={(name) => actions.createVenue({ name })}
       rename={(key, name) => actions.updateVenue(key, { name })}
       remove={(key) => actions.deleteVenue(key)}
     />
@@ -325,8 +400,8 @@ export function NotebookPage() {
         <h2 className="page-title">Carnet</h2>
         <p className="page-meta">
           {isDesktop
-            ? "Les noms se créent pendant la saisie d'une partie ; ici, on les renomme ou on les retire."
-            : "Les noms se créent pendant la saisie d'une partie."}
+            ? "Les noms s'ajoutent ici, ou à la volée pendant la saisie d'une partie ou d'un prêt."
+            : "Ajoutez un nom ici, ou à la volée pendant une saisie."}
         </p>
       </div>
 

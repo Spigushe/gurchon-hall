@@ -1203,6 +1203,10 @@ dynamic	inventory-color-*
 dynamic	inventory-icon-*
 dynamic	inventory-kind-*
 dynamic	notebook-*
+dynamic	notebook-*-add
+dynamic	notebook-*-add-error
+dynamic	notebook-*-add-input
+dynamic	notebook-*-add-submit
 dynamic	notebook-*-confirmation
 dynamic	notebook-*-delete
 dynamic	notebook-*-delete-confirm

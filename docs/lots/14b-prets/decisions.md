@@ -139,3 +139,13 @@ Choix de l'agent frontend-react, là où le plan laissait la main :
 - **Captures** : `frontend/tests/visual-baseline/lot14b-d1.spec.ts`, sortie
   `docs/qa-baselines/lot14b-d1/`. Référence des `data-testid` :
   `docs/qa-baselines/testids-lot-14b.txt`.
+
+## Ajout direct au Carnet (2026-12-21)
+
+Sur demande de l'utilisateur, à la relecture de D1 : le Carnet ajoute directement une
+personne ou un lieu, par un champ en tête de chaque liste (`player.create`,
+`venue.create`, par la file, hors ligne). Il remplace la règle du Lot 7 selon laquelle
+les noms ne se créaient que pendant la saisie d'une partie : avec les prêts, on veut
+noter quelqu'un sans avoir encore joué contre lui. Même garde qu'au renommage (nom
+vide, doublon casse et accents ignorés). Un lieu s'ajoute par son nom seul ; la ville
+et les notes ne se saisissent pas encore depuis le Carnet.

@@ -4482,6 +4482,25 @@ select option {
   color: var(--color-accent-200);
 }
 
+/* Lot 14b : ajout direct d'un nom, en tête de liste ; l'erreur passe à la ligne. */
+.notebook-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0 10px;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.notebook-add .underline-field {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.notebook-add .notebook-refusal {
+  flex-basis: 100%;
+}
+
 .notebook-rename {
   display: flex;
   align-items: center;
