@@ -26,7 +26,7 @@ type SyncOperationType = components["schemas"]["SyncOperationType"];
  * (`CREATION_BINDINGS`), jamais deviné ensuite.
  */
 
-export type ReferenceKind = "deck" | "player" | "venue" | "tournament" | "game" | "inventory";
+export type ReferenceKind = "deck" | "player" | "venue" | "tournament" | "game" | "inventory" | "loan";
 
 /**
  * Genre d'une correspondance. Absent = deck : les correspondances rangées
@@ -47,7 +47,14 @@ export function bindingsOfKind(
 /** Ce qu'une création lie : le genre de la ressource et le champ de `SyncResourceRef` qui porte son identifiant. */
 export interface CreationBinding {
   kind: ReferenceKind;
-  idField: "deck_id" | "player_id" | "venue_id" | "tournament_id" | "game_id" | "inventory_id";
+  idField:
+    | "deck_id"
+    | "player_id"
+    | "venue_id"
+    | "tournament_id"
+    | "game_id"
+    | "inventory_id"
+    | "loan_id";
 }
 
 /**
@@ -66,12 +73,12 @@ const creationBindings = {
   "tournament.create": { kind: "tournament", idField: "tournament_id" },
   "game.create": { kind: "game", idField: "game_id" },
   "inventory.create": { kind: "inventory", idField: "inventory_id" },
+  "loan.create": { kind: "loan", idField: "loan_id" },
 } as const satisfies Record<CreationOperationType, CreationBinding>;
 
 // Indexée par tout type du contrat, et non par `VtesOperationType` seul : un
-// verdict peut nommer un type que la file ne produit pas encore (Lot 14b,
-// retiré de `VtesOperation` jusqu'à l'étape C1), et n'y trouve alors aucune
-// liaison.
+// verdict peut nommer un type que la file ne produit pas (un type plus récent
+// que ce code), et n'y trouve alors aucune liaison.
 export const CREATION_BINDINGS: Readonly<
   Partial<Record<VtesOperationType | SyncOperationType, CreationBinding>>
 > = creationBindings;
@@ -88,6 +95,14 @@ const tableReferences = (root: string): ReferenceField[] => [
   { path: `${root}.participations[].player`, kind: "player" },
   { path: `${root}.participations[].deck`, kind: "deck" },
 ];
+
+// Lot 14b : les lignes d'un prêt désignent leur source, un rangement ou un deck
+// (facultatives, exclusives), et le prêt désigne sa personne du carnet.
+const loanLineReferences = (root: string): ReferenceField[] => [
+  inventoryAt(`${root}.lines[].inventory`),
+  { path: `${root}.lines[].deck`, kind: "deck" },
+];
+const LOAN: ReferenceField = { path: "loan", kind: "loan" };
 
 /**
  * Champs de référence de chaque type d'opération (les types sans référence sont
@@ -127,6 +142,10 @@ export const REFERENCE_FIELDS: Readonly<Partial<Record<VtesOperationType, readon
     ...tableReferences("table"),
   ],
   "game.delete": [{ path: "game", kind: "game" }],
+  "loan.create": [{ path: "data.player", kind: "player" }, ...loanLineReferences("data")],
+  "loan.update": [LOAN, { path: "data.player", kind: "player" }, ...loanLineReferences("data")],
+  "loan.return": [LOAN, ...loanLineReferences("data")],
+  "loan.delete": [LOAN],
 };
 
 /**

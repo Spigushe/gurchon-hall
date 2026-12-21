@@ -12,6 +12,7 @@ import type {
   GameTableLineRow,
   InventoryRow,
   LanguageRow,
+  LoanRow,
   PlayerRow,
   ReportVersionRow,
   StockRow,
@@ -24,6 +25,7 @@ import {
   isDeckOperation,
   isGameOperation,
   isInventoryOperation,
+  isLoanOperation,
   isPlayerOperation,
   isStockOperation,
   isTournamentOperation,
@@ -402,11 +404,56 @@ export async function refreshPlayers(client: ApiClient, db: VtesOfflineDb): Prom
     foldedName: foldText(player.name),
     isMe: player.is_me,
     gameCount: player.game_count,
+    // Un serveur d'avant le Lot 14b ne le rend pas : nul.
+    loanCount: player.loan_count ?? 0,
   }));
   await db.transaction("rw", db.players, db.settled, async () => {
     await db.players.clear();
     await db.players.bulkPut(rows);
     await pruneSettled(db, settledUpTo, isPlayerOperation);
+  });
+  return rows.length;
+}
+
+/**
+ * Prêts de cartes (miroir de `GET /prets`, Lot 14b), lignes et retours compris :
+ * la liste les rend tous en une lecture, sans pagination. À lire **après** les
+ * rangements, les decks et les joueurs, que leurs lignes désignent. Comme les
+ * autres miroirs, il se remplace dans une transaction avec le retrait des
+ * opérations `loan.*` tranchées jusqu'au curseur.
+ */
+export function loanRowOf(loan: Schemas["LoanRead"]): LoanRow {
+  return {
+    id: loan.id,
+    direction: loan.direction,
+    playerId: loan.player_id,
+    lentOn: loan.lent_on,
+    dueOn: loan.due_on,
+    notes: loan.notes,
+    lines: loan.lines.map((line) => ({
+      cardId: line.card_id,
+      languageCode: line.language_code,
+      cardSetId: line.card_set_id,
+      quantity: line.quantity,
+      inventoryId: line.inventory_id,
+      deckId: line.deck_id,
+      returns: line.returns.map((item) => ({ returnedOn: item.returned_on, quantity: item.quantity })),
+      cardName: line.card?.name ?? null,
+      category: line.card?.category ?? null,
+    })),
+    createdAt: loan.created_at,
+    updatedAt: loan.updated_at,
+  };
+}
+
+export async function refreshLoans(client: ApiClient, db: VtesOfflineDb): Promise<number> {
+  const settledUpTo = await lastSettledSeq(db);
+  const loans = unwrap(await client.GET("/prets"), "GET /prets");
+  const rows = loans.map(loanRowOf);
+  await db.transaction("rw", db.loans, db.settled, async () => {
+    await db.loans.clear();
+    await db.loans.bulkPut(rows);
+    await pruneSettled(db, settledUpTo, isLoanOperation);
   });
   return rows.length;
 }

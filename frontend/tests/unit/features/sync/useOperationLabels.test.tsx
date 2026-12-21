@@ -159,3 +159,33 @@ describe("useOperationDescriber : ressources présentes dans le miroir local", (
     await waitFor(() => expect(result.current(ops.inventoryDelete(clock, "id:6"))).toContain("rangement « Échanges »"));
   });
 });
+
+describe("useOperationDescriber : prêts (Lot 14b)", () => {
+  it("nomme un prêt du miroir avec sa personne, un prêt encore en file, puis un numéro ou rien", async () => {
+    const created = ops.loanCreate(clock, "l1", {
+      direction: "in",
+      player: "id:2",
+      lentOn: "2026-12-17",
+      lines: [{ cardId: 1, languageCode: "FR", cardSetId: 9, quantity: 1 }],
+    });
+    const { result, runtime } = describerFor([entry(created, 1)]);
+    await runtime.db.players.put({ id: 2, name: "Alice", foldedName: "alice", isMe: false, gameCount: 0 });
+    await runtime.db.loans.put({
+      id: 8,
+      direction: "out",
+      playerId: 2,
+      lentOn: "2026-12-10",
+      dueOn: null,
+      notes: null,
+      lines: [],
+      createdAt: "t",
+      updatedAt: "t",
+    });
+    await waitFor(() =>
+      expect(result.current(ops.loanDelete(clock, "id:8"))).toContain("prêt du 10/12, joueur « Alice »"),
+    );
+    expect(result.current(ops.loanDelete(clock, "ref:l1"))).toContain("emprunt du 17/12");
+    expect(result.current(ops.loanDelete(clock, "id:99"))).toContain("prêt n° 99");
+    expect(result.current(ops.loanDelete(clock, "ref:inconnu"))).toContain("introuvable");
+  });
+});

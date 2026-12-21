@@ -911,10 +911,49 @@ ne change pas) ; `createInventory`, `updateInventory`, `deleteInventory` et
 groupée de la Collection, après la v2.0.1) met en file, en une seule transaction,
 une suite de `stock.delete` et de `stock.upsert` : aucun type nouveau.
 
+## Prêts de cartes (Lot 14b, étape C1)
+
+**Schéma.** Version 11 de la base : un magasin `loans` (`VTES_STORES_V10`, clé `id`),
+ajouté sans `upgrade` ni changement de clé. Rien n'est vidé : la file, les opérations
+tranchées, les correspondances et les autres miroirs sont intacts, et une file saisie
+avant la mise à jour (sans opération de prêt) se rejoue telle quelle après la montée
+(`tests/unit/offline/vtesLot14bDb.test.ts`). Le miroir est rempli par une seule lecture
+de `GET /prets` (`refreshLoans`, après les rangements, les decks et les joueurs) ;
+`PlayerRow.loanCount` vient de `PlayerRead.loan_count`. Une ancienne version du serveur
+sans `/prets` fait échouer ce seul rafraîchissement : le serveur se déploie avant le client.
+
+**Écritures** (`runtime.actions`, file seule, jamais d'appel réseau) : `createLoan`
+(personne par clé ou `{ name }`, un `player.create` rangé dans la même transaction si le
+nom est inconnu ; rend `{ clientRef, key, entry, entries }`), `updateLoan`,
+`returnLoan` (un delta daté), `deleteLoan`. Leurs constructeurs sont `loanCreate`,
+`loanUpdate`, `loanReturn`, `loanDelete` (`operations.ts`). La clé d'un prêt créé hors
+ligne reste `ref:<uuid>` après le rejeu.
+
+**Refus hors ligne** (`LoanRefusedError`, `LentDeckError`, rien n'est mis en file) :
+« Moi » comme personne, dates incohérentes, prélèvement au-delà des libres d'un
+rangement ou des réels non prêtés d'un deck, retour au-delà de ce qui court. D12 est
+jugée par la jumelle `loanRules.ts` (cas communs `backend/tests/fixtures/lent_deck_cases.json`)
+à `createGame`, `updateGame` (table ou tournoi changés), `updateTournament`
+(palier ou dates) et à l'écriture d'un prêt depuis un deck (D15 : tout le tournoi ;
+D16 : ma ligne seule). Le serveur reste l'autorité.
+
+**Projection.** `Projection.loans` (`LocalLoan`, lignes, retours, `outstanding`,
+`running`) ; `LocalDeck.lentCount` et `LocalDeckCard.lentQuantity` (exemplaires du deck
+prêtés, toujours comptés dans le deck) ; un prélèvement depuis un rangement quitte son
+libre ; D14 déplace le surplus d'une ligne de deck baissée sous ses prêtés sur « Non
+rangé » ; la suppression d'un rangement y reporte ses lignes prêtées. Dans
+`projectStockLines`, une zone `{ kind: "loans" }` (« Mes prêts », `lent` + `borrowed`) ;
+`LocalStockLine.borrowed` compte les emprunts, jamais proposés à un deck ; la somme des
+zones vaut possédés + empruntés.
+
+**Lectures pour l'écran** : `useLocalLoans`, `useLocalLoan`, `useOverdueLoans`
+(`readOverdueLoans`, `overdueLoans`, date locale par `todayLocal`, D9 : échéance strictement
+passée et exemplaires encore dehors).
+
 ## Versionnage du schéma IndexedDB
 
 Une base IndexedDB a un seul numéro de version pour toutes ses tables. Le schéma
-actuel est la version 10 (les versions 7 à 10 sont décrites plus bas) ; jusqu'à la 6 : la 1 (`CORE_STORES_V1` plus `VTES_STORES_V1`), la 2 qui
+actuel est la version 11 (les versions 7 à 11 sont décrites plus bas) ; jusqu'à la 6 : la 1 (`CORE_STORES_V1` plus `VTES_STORES_V1`), la 2 qui
 ajoute `settled` (`CORE_STORES_V2`), les 3 et 4 du Lot 4 (`VTES_STORES_V2`,
 `VTES_STORES_V3`), la 5 du Lot 7 (`VTES_STORES_V4` : `players`, `venues`,
 `tournaments`, `games`, un ajout de magasins sans changement de clé, donc un seul

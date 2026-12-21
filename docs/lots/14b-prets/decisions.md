@@ -74,3 +74,20 @@ tournoi (C9) et contrôlée à toute écriture qui peut la rompre, y compris un
 prêt saisi après la partie, en 409 (C10), quatre types `/sync` et six routes
 sous `/prets` (C11), l'export en forme 5 (C14), la révision R22 `d4b7e2a9c615`
 (C15). Q1 et Q2 sont tranchées par D15 et D16.
+
+## Étape C1, hors ligne (2026-12-20)
+
+Choix de l'agent pwa-offline, là où le plan laissait la main :
+
+- La zone « Mes prêts » d'une ligne de collection réunit les exemplaires
+  prêtés depuis un deck et les emprunts en cours. La somme des zones d'une ligne
+  vaut donc possédés plus empruntés ; une carte seulement empruntée a une ligne
+  à zéro possédé.
+- Le déplacement de D14 se rejoue dans la projection après chaque opération
+  sur une ligne de deck, et seulement pour les decks présents dans le miroir,
+  pour ne pas déplacer à tort pendant un rafraîchissement partiel.
+- Une modification de prêt qui ne touche ni les lignes ni la date du prêt
+  (notes, personne, date prévue) n'est pas bloquée hors ligne par un libre que
+  la file n'a pas encore tranché.
+- Hors ligne, une date prévue ou un retour antérieur au prêt est refusé avant
+  d'entrer dans la file, comme le serveur le refuserait (`invalid`).

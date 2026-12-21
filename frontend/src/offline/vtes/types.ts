@@ -6,22 +6,8 @@ export type ApiClient = Client<paths>;
 
 type Schemas = components["schemas"];
 
-/**
- * Les quatre types `/sync` du Lot 14b (prêts), au contrat depuis l'étape A1
- * mais pas encore produits par la file : le serveur les refuse tant que
- * l'étape B1 n'a pas livré le service, et la couche hors ligne (surcouche,
- * références, libellés) les prend en charge à l'étape C1. Les retirer de
- * l'union garde ses contrôles d'exhaustivité tels quels ; **C1 supprime cette
- * exclusion**, et `tsc` désigne alors chaque endroit à compléter (même
- * procédé qu'à l'étape A1 du Lot 14).
- */
-type NotYetQueuedOperationType = "loan.create" | "loan.update" | "loan.return" | "loan.delete";
-
 /** Une opération du contrat `POST /sync`, union discriminée par `type`. */
-export type VtesOperation = Exclude<
-  Schemas["SyncRequest"]["operations"][number],
-  { type: NotYetQueuedOperationType }
->;
+export type VtesOperation = Schemas["SyncRequest"]["operations"][number];
 export type VtesOperationType = VtesOperation["type"];
 export type OperationOf<T extends VtesOperationType> = Extract<VtesOperation, { type: T }>;
 
@@ -98,6 +84,8 @@ export type TournamentKey = ResourceKey;
 export type GameKey = ResourceKey;
 /** Clé d'un rangement (Lot 14) : `id:<n>` du serveur, ou `ref:<uuid>` d'une création hors ligne. */
 export type InventoryKey = ResourceKey;
+/** Clé d'un prêt (Lot 14b) : `id:<n>` du serveur, ou `ref:<uuid>` d'un prêt saisi hors ligne. */
+export type LoanKey = ResourceKey;
 
 /** Désignation d'une ressource : identifiant serveur, ou référence client d'une création hors ligne. */
 export type ResourceSelector = { id: number } | { clientRef: string };
@@ -116,6 +104,7 @@ export const venueKeyOf: (selector: ResourceSelector) => VenueKey = resourceKeyO
 export const tournamentKeyOf: (selector: ResourceSelector) => TournamentKey = resourceKeyOf;
 export const gameKeyOf: (selector: ResourceSelector) => GameKey = resourceKeyOf;
 export const inventoryKeyOf: (selector: ResourceSelector) => InventoryKey = resourceKeyOf;
+export const loanKeyOf: (selector: ResourceSelector) => LoanKey = resourceKeyOf;
 
 // --- Désignations du Lot 7 --------------------------------------------------
 
@@ -166,6 +155,15 @@ export function toInventoryRef(target: ResourceTarget): Schemas["InventoryRef"] 
   return "id" in selector ? { inventory_id: selector.id } : { client_ref: selector.clientRef };
 }
 
+/**
+ * Désignation d'un prêt (Lot 14b) : `{loan_id}` pour un prêt du serveur,
+ * `{client_ref}` pour un prêt saisi hors ligne et pas encore synchronisé.
+ */
+export function toLoanRef(target: ResourceTarget): Schemas["LoanRef"] {
+  const selector = selectorOf(target);
+  return "id" in selector ? { loan_id: selector.id } : { client_ref: selector.clientRef };
+}
+
 export function toParticipantRef(target: ParticipantTarget): Schemas["ParticipantRef"] {
   if (target === "me") return { me: true };
   const selector = selectorOf(target);
@@ -183,6 +181,13 @@ export type FinalDeckRule = Schemas["FinalDeckRule"];
 export type InventoryKind = Schemas["InventoryKind"];
 export type InventoryIcon = Schemas["InventoryIcon"];
 export type InventoryColor = Schemas["InventoryColor"];
+
+/** Sens d'un prêt (Lot 14b) : `out`, je prête ; `in`, on me prête. */
+export type LoanDirection = Schemas["LoanDirection"];
+
+/** Types d'opération des prêts (Lot 14b). */
+export type LoanOperationType = Extract<VtesOperationType, `loan.${string}`>;
+export type LoanOperation = OperationOf<LoanOperationType>;
 
 /** Types d'opération de la pratique de jeu (Lot 7). */
 export type PlayOperationType = Extract<

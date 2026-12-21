@@ -61,6 +61,7 @@ const line = (cardId: number, zones: LocalStockZone[], languageCode = "EN"): Loc
   cardName: `Carte ${cardId}`,
   category: "library",
   owned: zones.reduce((sum, z) => sum + z.count, 0),
+  borrowed: 0,
   zones,
   pending: false,
 });

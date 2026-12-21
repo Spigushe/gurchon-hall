@@ -155,6 +155,14 @@ export interface FakeServer {
     languages: string[];
     /** `GET /inventaires` (Lot 14) : « Non rangé » seul, les tests y ajoutent leurs rangements. */
     inventories: Json[];
+    /**
+     * `GET /prets` (Lot 14b) : vide par défaut, les tests y posent leurs prêts dans la
+     * forme de `LoanRead`. `POST /sync` range les `loan.*` sans en tenir la
+     * comptabilité (la règle est celle du serveur, testée côté back) : une création
+     * y ajoute un prêt, une suppression le retire, `loan.update` et `loan.return`
+     * sont acceptés tels quels.
+     */
+    loans: Json[];
     players: FakePlayer[];
     venues: FakeVenue[];
     tournaments: FakeTournament[];
@@ -244,6 +252,7 @@ export function createFakeServer(): FakeServer {
         updated_at: "2026-11-01T00:00:00Z",
       },
     ],
+    loans: [],
     players: [{ id: 1, name: "Moi", is_me: true }],
     venues: [],
     tournaments: [],
@@ -271,6 +280,7 @@ export function createFakeServer(): FakeServer {
   let nextVenueId = 1;
   let nextTournamentId = 1;
   let nextGameId = 1;
+  let nextLoanId = 1;
   let clockTick = 0;
   /** Horodatage croissant : `updated_at` change à chaque écriture, comme au serveur. */
   const tick = () => `2026-09-20T12:${String(Math.floor(clockTick / 60)).padStart(2, "0")}:${String(clockTick++ % 60).padStart(2, "0")}Z`;
@@ -300,6 +310,79 @@ export function createFakeServer(): FakeServer {
     const found = bound.get(String(ref.client_ref));
     return found && found.kind === kind ? found.id : null;
   };
+
+  /** Une ligne de prêt écrite, relue comme `LoanLineRead` (le serveur factice ne tient pas les libres). */
+  function loanLineRead(line: Json, direction: unknown): Json {
+    const returns = ((line.returns as Json[] | undefined) ?? []).map((item) => ({
+      returned_on: item.returned_on,
+      quantity: item.quantity,
+    }));
+    const deck = line.deck as Json | null | undefined;
+    return {
+      card_id: line.card_id,
+      language_code: line.language_code,
+      card_set_id: line.card_set_id,
+      quantity: line.quantity,
+      inventory_id: direction === "out" && !deck ? (resolveRef("inventory", line.inventory as Json) ?? UNSORTED_ID) : null,
+      deck_id: direction === "out" && deck ? (resolveDeck(deck)?.id ?? null) : null,
+      returned_quantity: returns.reduce((sum, item) => sum + (item.quantity as number), 0),
+      returns,
+      card: cardSummary(line.card_id as number),
+    };
+  }
+
+  function applyLoan(
+    op: Json,
+    refuse: (code: string, message: string) => Verdict,
+    ok: (resource: Json) => Verdict,
+  ): Verdict {
+    const data = (op.data ?? {}) as Json;
+    if (op.type === "loan.create") {
+      const playerId = resolveRef("player", data.player as Json);
+      if (playerId === null) return refuse("unresolved_client_ref", "Aucune personne n'a été créée sous cette référence client.");
+      const id = nextLoanId++;
+      state.loans.push({
+        id,
+        direction: data.direction,
+        player_id: playerId,
+        lent_on: data.lent_on,
+        due_on: (data.due_on as string | null | undefined) ?? null,
+        notes: (data.notes as string | null | undefined) ?? null,
+        lines: ((data.lines as Json[]) ?? []).map((line) => loanLineRead(line, data.direction)),
+        created_at: "2026-09-20T12:00:00Z",
+        updated_at: "2026-09-20T12:00:00Z",
+      });
+      if (typeof op.client_ref === "string") bound.set(op.client_ref, { kind: "loan", id });
+      return ok({ kind: "loan", loan_id: id });
+    }
+    const id = resolveRef("loan", op.loan as Json);
+    const found = state.loans.find((loan) => loan.id === id);
+    if (!found) return refuse("not_found", "Prêt introuvable.");
+    if (op.type === "loan.delete") {
+      state.loans.splice(state.loans.indexOf(found), 1);
+      return ok({ kind: "loan", loan_id: id });
+    }
+    if (op.type === "loan.update") {
+      if (data.player !== undefined) found.player_id = resolveRef("player", data.player as Json);
+      for (const field of ["lent_on", "due_on", "notes"]) if (data[field] !== undefined) found[field] = data[field];
+      if (data.lines !== undefined) found.lines = (data.lines as Json[]).map((line) => loanLineRead(line, found.direction));
+    } else {
+      // loan.return : un delta, ajouté au retour du même jour.
+      for (const given of data.lines as Json[]) {
+        const line = (found.lines as Json[]).find(
+          (item) =>
+            item.card_id === given.card_id && item.language_code === given.language_code && item.card_set_id === given.card_set_id,
+        );
+        if (!line) return refuse("not_found", "Cette ligne n'est pas dans le prêt.");
+        const returns = line.returns as Json[];
+        const sameDay = returns.find((item) => item.returned_on === data.returned_on);
+        if (sameDay) sameDay.quantity = (sameDay.quantity as number) + (given.quantity as number);
+        else returns.push({ returned_on: data.returned_on, quantity: given.quantity });
+        line.returned_quantity = (line.returned_quantity as number) + (given.quantity as number);
+      }
+    }
+    return ok({ kind: "loan", loan_id: id });
+  }
 
   function applyPlay(
     op: Json,
@@ -749,6 +832,11 @@ export function createFakeServer(): FakeServer {
         if (typeof op.client_ref === "string") bound.set(op.client_ref, { kind: "inventory", id });
         return ok({ kind: "inventory", inventory_id: id });
       }
+      case "loan.create":
+      case "loan.update":
+      case "loan.return":
+      case "loan.delete":
+        return applyLoan(op, refuse, ok);
       case "player.create":
       case "venue.create":
       case "tournament.create":
@@ -802,6 +890,7 @@ export function createFakeServer(): FakeServer {
             venue_id: null,
             tournament_id: null,
             game_id: null,
+            loan_id: null,
             ...verdict.resource,
           }
         : null;
@@ -858,6 +947,7 @@ export function createFakeServer(): FakeServer {
       }
       if (url.pathname === "/extensions") return json(CARD_SETS);
       if (url.pathname === "/inventaires") return json(state.inventories);
+      if (url.pathname === "/prets") return json(state.loans);
       if (url.pathname === "/cartes") {
         if (next.catalogGate) await next.catalogGate;
         return json(page(state.legacyCatalog ? state.catalog.map(legacyListItem) : state.catalog));

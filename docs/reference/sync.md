@@ -1278,7 +1278,7 @@ Le Lot 14b (`docs/lots/14b-prets/plan.md`, C11) ajoute quatre types, du
 vingt-sixième au vingt-neuvième, entrés dans le CHECK du journal par R22
 (`d4b7e2a9c615`), avec le genre `loan` et la colonne `loan_id`. Contrat posé à
 l'étape A1 ; le service est livré à l'étape B1 (`backend/app/services/loans.py`)
-et la file du client vient à l'étape C1. Aucune forme
+et la file du client est livrée à l'étape C1 (`frontend/src/offline/vtes/`, voir le README de la couche offline). Aucune forme
 existante ne change : une file écrite par la v2.4 se rejoue telle quelle,
 empreintes comprises. Une file v2.5 qui porte un de ces types, envoyée à un
 serveur v2.4, reçoit un 422 du lot, que la bissection du client isole.

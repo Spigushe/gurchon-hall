@@ -1,0 +1,488 @@
+import type { RefBinding } from "../core/types";
+import type { CardRow, LoanLineRow, LoanRow } from "./db";
+import { loanLineClosedOn } from "./loanRules";
+import type { InventoryProjector } from "./overlayInventory";
+import { pairKey } from "./overlayStock";
+import { Registry, type LocalResource } from "./overlayPlay";
+import { bindingsOfKind } from "./references";
+import type {
+  CardCategory,
+  DeckKey,
+  InventoryKey,
+  LoanDirection,
+  OperationOf,
+  ResourceKey,
+} from "./types";
+
+/**
+ * Projection des prêts de cartes (Lot 14b) : le miroir de `GET /prets`, plus les
+ * opérations tranchées dont le miroir n'est pas à jour, plus la file. Même
+ * patron que les rangements (`overlayInventory.ts`) : un prêt saisi hors ligne
+ * porte la clé `ref:<uuid>` avant comme après sa synchronisation (pas d'upsert :
+ * deux prêts identiques sont deux prêts).
+ *
+ * Comme le reste de la surcouche, elle applique chaque opération comme le
+ * serveur le ferait, **sans** rejouer ses invariants de stock (libres du
+ * rangement, réels du deck, D12) : ils sont contrôlés à la saisie par
+ * `loanChecks.ts` et jugés au rejeu par le serveur, dont le refus retire
+ * l'opération de la file. Elle ne retient que ce qui rend une opération
+ * **inapplicable de façon certaine** : une personne, un rangement ou un deck
+ * que rien ne désigne (création refusée ou supprimée plus haut), « Moi »
+ * comme personne, un retour d'une ligne absente ou au-delà de ce qui court.
+ *
+ * Deux effets d'autres écritures, reproduits ici parce que le serveur les écrit
+ * dans le même temps :
+ *
+ * - `moveInventory` : la suppression d'un rangement fait passer ses lignes
+ *   prêtées sur « Non rangé », comme ses entrées (P6 du Lot 14) ;
+ * - `releaseBeyondDeckLines` : une ligne de deck qui baisse sous ses exemplaires
+ *   prêtés (D14, C7) en passe le surplus sur une ligne tirée du rangement d'où le
+ *   deck puise, les prêts les plus récents d'abord, seuls les exemplaires non
+ *   rendus se déplaçant (les retours restent sur la ligne d'origine).
+ */
+
+/** Un retour d'une ligne : un jour `AAAA-MM-JJ` et une quantité. */
+export interface LocalLoanReturn {
+  returnedOn: string;
+  quantity: number;
+}
+
+export interface LocalLoanLine {
+  cardId: number;
+  languageCode: string;
+  cardSetId: number;
+  cardName: string | null;
+  category: CardCategory | null;
+  /** Exemplaires prêtés sur cette ligne, rendus compris. */
+  quantity: number;
+  /** Retours par date croissante, un par jour. */
+  returns: LocalLoanReturn[];
+  returnedQuantity: number;
+  /** Exemplaires encore prêtés (ou empruntés) : `quantity - returnedQuantity`. */
+  outstanding: number;
+  /** Jour où la ligne a été entièrement rendue (D12, C9), nul tant qu'elle court. */
+  closedOn: string | null;
+  /** Rangement source d'une ligne sortante tirée d'un rangement (« Non rangé » compris), nul sinon. */
+  inventoryKey: InventoryKey | null;
+  /** Deck source d'une ligne sortante tirée d'un deck (D12), nul sinon : la ligne du deck garde ces exemplaires. */
+  deckKey: DeckKey | null;
+}
+
+export interface LocalLoan extends LocalResource {
+  direction: LoanDirection;
+  /** La personne du carnet (jamais « Moi »), par sa clé de surcouche. */
+  playerKey: ResourceKey;
+  /** Dates locales `AAAA-MM-JJ`. */
+  lentOn: string;
+  dueOn: string | null;
+  notes: string | null;
+  lines: LocalLoanLine[];
+  /** Exemplaires encore prêtés (ou empruntés), toutes lignes. */
+  outstanding: number;
+  /** Le prêt court tant qu'un exemplaire n'est pas rendu (`outstanding > 0`). */
+  running: boolean;
+  /** Dernier jour de retour quand tout est rendu, nul tant que le prêt court. */
+  returnedOn: string | null;
+}
+
+/** Désignation d'une ligne à rendre ou à écrire (les formes du contrat que la surcouche lit). */
+interface DeckRefLike {
+  deck_id?: number | null;
+  client_ref?: string | null;
+}
+interface PlayerRefLike {
+  player_id?: number | null;
+  client_ref?: string | null;
+}
+interface LineWrite {
+  card_id: number;
+  language_code: string;
+  card_set_id: number;
+  quantity: number;
+  inventory?: { inventory_id?: number | null; client_ref?: string | null } | null;
+  deck?: DeckRefLike | null;
+  returns?: ReadonlyArray<{ returned_on: string; quantity: number }>;
+}
+
+/** Ce que la surcouche des prêts lit des autres surcouches. */
+export interface LoanDeps {
+  cards: { get(id: number): Pick<CardRow, "name" | "category"> | undefined };
+  inventories: Pick<InventoryProjector, "keyOfId" | "target" | "unsortedKey">;
+  decks: {
+    keyOfId(id: number): DeckKey | undefined;
+    /** Le deck désigné, s'il existe encore dans la surcouche des decks (supprimé : `undefined`). */
+    resolve(ref: DeckRefLike): DeckKey | undefined;
+  };
+  players: {
+    keyOfId(id: number): ResourceKey;
+    lookup(ref: PlayerRefLike): { key: ResourceKey; isMe: boolean } | undefined;
+  };
+}
+
+/** Ce qu'une ligne de deck garde, pour `releaseBeyondDeckLines`. */
+export interface DeckFloor {
+  /**
+   * Le deck est connu de la surcouche des decks (ou vient d'y être supprimé).
+   * Un deck que les lectures n'ont pas (miroir des decks pas encore relu) ne
+   * déplace rien : ses exemplaires prêtés restent sur lui.
+   */
+  handles(deckKey: DeckKey): boolean;
+  /** Exemplaires réels (`quantity - proxy_quantity`) de la ligne, 0 si elle n'existe plus. */
+  realOf(deckKey: DeckKey, pair: string): number;
+  /** Rangement d'où le deck puise ; « Non rangé » pour un deck supprimé. */
+  inventoryOf(deckKey: DeckKey): InventoryKey;
+}
+
+export interface LoanProjector {
+  apply(
+    operation: OperationOf<"loan.create" | "loan.update" | "loan.return" | "loan.delete">,
+    pending: boolean,
+  ): void;
+  /** Les lignes prêtées depuis un rangement supprimé passent sur « Non rangé » (P6). */
+  moveInventory(from: InventoryKey, to: InventoryKey): void;
+  /** D14 : le surplus d'une ligne de deck sous ses exemplaires prêtés passe sur le rangement du deck. */
+  releaseBeyondDeckLines(floor: DeckFloor): void;
+  /** Exemplaires non rendus prêtés depuis une ligne de deck, par `<deck>|<carte|langue|extension>`. */
+  lentByDeckLine(): Map<string, number>;
+  finish(): LocalLoan[];
+}
+
+/** Clé de la ligne d'un deck dans `lentByDeckLine`. */
+export const deckLineKey = (deckKey: DeckKey, pair: string) => `${deckKey}|${pair}`;
+
+const lineKeyOf = (line: Pick<LocalLoanLine, "cardId" | "languageCode" | "cardSetId">) =>
+  pairKey(line.cardId, line.languageCode, line.cardSetId);
+
+const sameImpression = (
+  a: Pick<LocalLoanLine, "cardId" | "languageCode" | "cardSetId">,
+  b: Pick<LocalLoanLine, "cardId" | "languageCode" | "cardSetId">,
+) => lineKeyOf(a) === lineKeyOf(b);
+
+const sameSource = (
+  a: Pick<LocalLoanLine, "inventoryKey" | "deckKey">,
+  b: Pick<LocalLoanLine, "inventoryKey" | "deckKey">,
+) => a.inventoryKey === b.inventoryKey && a.deckKey === b.deckKey;
+
+/** Recalcule les champs dérivés d'une ligne à partir de sa quantité et de ses retours. */
+function derived(
+  line: Omit<LocalLoanLine, "returnedQuantity" | "outstanding" | "closedOn" | "returns"> & {
+    returns: readonly LocalLoanReturn[];
+  },
+): LocalLoanLine {
+  const returns = [...line.returns].sort((a, b) => (a.returnedOn < b.returnedOn ? -1 : a.returnedOn > b.returnedOn ? 1 : 0));
+  const returnedQuantity = returns.reduce((total, item) => total + item.quantity, 0);
+  return {
+    ...line,
+    returns,
+    returnedQuantity,
+    outstanding: Math.max(0, line.quantity - returnedQuantity),
+    closedOn:
+      line.quantity >= 1 ? loanLineClosedOn(line.quantity, returns.map((item) => [item.returnedOn, item.quantity])) : null,
+  };
+}
+
+/** Les champs que le prêt tire de ses lignes. */
+function withTotals(loan: Omit<LocalLoan, "outstanding" | "running" | "returnedOn">): LocalLoan {
+  const outstanding = loan.lines.reduce((total, line) => total + line.outstanding, 0);
+  const running = outstanding > 0;
+  const closed = loan.lines.map((line) => line.closedOn);
+  const returnedOn =
+    running || closed.length === 0 || closed.some((day) => day === null)
+      ? null
+      : (closed as string[]).reduce((latest, day) => (day > latest ? day : latest));
+  return { ...loan, outstanding, running, returnedOn };
+}
+
+/** Ordre de `GET /prets` (C12) : sortants puis emprunts, en cours avant rendus, plus récents d'abord. */
+export function compareLoans(a: LocalLoan, b: LocalLoan): number {
+  const rank = (loan: LocalLoan) => [loan.direction === "in" ? 1 : 0, loan.running ? 0 : 1] as const;
+  const [dirA, runA] = rank(a);
+  const [dirB, runB] = rank(b);
+  if (dirA !== dirB) return dirA - dirB;
+  if (runA !== runB) return runA - runB;
+  if (a.lentOn !== b.lentOn) return a.lentOn < b.lentOn ? 1 : -1;
+  return newestFirst(a, b);
+}
+
+/** Plus récent d'abord : identifiant décroissant, un prêt pas encore au serveur étant le plus récent. */
+function newestFirst(a: LocalLoan, b: LocalLoan): number {
+  const idA = a.id ?? Number.MAX_SAFE_INTEGER;
+  const idB = b.id ?? Number.MAX_SAFE_INTEGER;
+  if (idA !== idB) return idB - idA;
+  return a.key < b.key ? 1 : a.key > b.key ? -1 : 0;
+}
+
+export function createLoanProjector(
+  rows: readonly LoanRow[],
+  refs: readonly RefBinding[],
+  deps: LoanDeps,
+): LoanProjector {
+  const loans = new Registry<LocalLoan>(bindingsOfKind(refs, "loan"));
+
+  const cardOf = (cardId: number) => deps.cards.get(cardId);
+
+  const lineOfRow = (row: LoanLineRow): LocalLoanLine => {
+    const card = cardOf(row.cardId);
+    return derived({
+      cardId: row.cardId,
+      languageCode: row.languageCode,
+      cardSetId: row.cardSetId,
+      cardName: row.cardName ?? card?.name ?? null,
+      category: row.category ?? card?.category ?? null,
+      quantity: row.quantity,
+      returns: row.returns.map((item) => ({ returnedOn: item.returnedOn, quantity: item.quantity })),
+      inventoryKey: row.inventoryId === null ? null : deps.inventories.keyOfId(row.inventoryId),
+      deckKey: row.deckId === null ? null : (deps.decks.keyOfId(row.deckId) ?? `id:${row.deckId}`),
+    });
+  };
+
+  loans.seed(rows, (row, base) =>
+    withTotals({
+      ...base,
+      direction: row.direction,
+      playerKey: deps.players.keyOfId(row.playerId),
+      lentOn: row.lentOn,
+      dueOn: row.dueOn,
+      notes: row.notes,
+      lines: row.lines.map(lineOfRow),
+    }),
+  );
+
+  /**
+   * La source d'une ligne écrite : rangement ou deck pour un prêt sortant
+   * (« Non rangé » si rien n'est désigné), aucune pour un emprunt. `null` quand
+   * la désignation ne mène à rien : le serveur refuserait l'opération entière.
+   */
+  const sourceOf = (
+    direction: LoanDirection,
+    source: { inventory?: LineWrite["inventory"]; deck?: DeckRefLike | null },
+  ): Pick<LocalLoanLine, "inventoryKey" | "deckKey"> | null => {
+    if (direction === "in") return { inventoryKey: null, deckKey: null };
+    if (source.deck) {
+      const deckKey = deps.decks.resolve(source.deck);
+      return deckKey === undefined ? null : { inventoryKey: null, deckKey };
+    }
+    const inventoryKey = deps.inventories.target(source.inventory);
+    return inventoryKey === undefined ? null : { inventoryKey, deckKey: null };
+  };
+
+  /** Les lignes d'un prêt écrit ; `null` si une source ne mène à rien. */
+  const linesOf = (direction: LoanDirection, writes: readonly LineWrite[]): LocalLoanLine[] | null => {
+    const lines: LocalLoanLine[] = [];
+    for (const write of writes) {
+      const source = sourceOf(direction, write);
+      if (source === null) return null;
+      const card = cardOf(write.card_id);
+      lines.push(
+        derived({
+          cardId: write.card_id,
+          languageCode: write.language_code,
+          cardSetId: write.card_set_id,
+          cardName: card?.name ?? null,
+          category: card?.category ?? null,
+          quantity: write.quantity,
+          returns: (write.returns ?? []).map((item) => ({ returnedOn: item.returned_on, quantity: item.quantity })),
+          ...source,
+        }),
+      );
+    }
+    return lines;
+  };
+
+  /** La personne désignée, hors « Moi » (refusé : `invalid`). */
+  const playerOf = (ref: PlayerRefLike): ResourceKey | undefined => {
+    const found = deps.players.lookup(ref);
+    return found && !found.isMe ? found.key : undefined;
+  };
+
+  const keyOf = (ref: { loan_id?: number | null; client_ref?: string | null }): ResourceKey | undefined =>
+    loans.resolve(ref.loan_id, ref.client_ref);
+
+  const create = (operation: OperationOf<"loan.create">, pending: boolean) => {
+    const ref = operation.client_ref;
+    if (loans.knows(ref)) return; // déjà représenté : le miroir fait foi
+    const data = operation.data;
+    const playerKey = playerOf(data.player);
+    const lines = linesOf(data.direction, data.lines);
+    if (playerKey === undefined || lines === null) return;
+    const id = loans.boundId(ref);
+    loans.add(
+      withTotals({
+        key: `ref:${ref}`,
+        id,
+        clientRef: ref,
+        aliases: id === null ? [] : [`id:${id}`],
+        pending,
+        direction: data.direction,
+        playerKey,
+        lentOn: data.lent_on,
+        dueOn: data.due_on ?? null,
+        notes: data.notes ?? null,
+        lines,
+      }),
+    );
+  };
+
+  const update = (operation: OperationOf<"loan.update">, pending: boolean) => {
+    const key = keyOf(operation.loan);
+    const loan = key === undefined ? undefined : loans.items.get(key);
+    if (!loan) return;
+    const data = operation.data;
+    const playerKey = data.player === undefined ? loan.playerKey : playerOf(data.player);
+    const lines = data.lines === undefined ? loan.lines : linesOf(loan.direction, data.lines);
+    if (playerKey === undefined || lines === null) return;
+    loans.items.set(
+      loan.key,
+      withTotals({
+        ...loan,
+        playerKey,
+        lentOn: data.lent_on ?? loan.lentOn,
+        dueOn: data.due_on !== undefined ? data.due_on : loan.dueOn,
+        notes: data.notes !== undefined ? data.notes : loan.notes,
+        lines,
+        pending: loan.pending || pending,
+      }),
+    );
+  };
+
+  /** Le retour est un delta : ajouté au retour du même jour s'il existe, refusé tout entier s'il dépasse. */
+  const giveBack = (operation: OperationOf<"loan.return">, pending: boolean) => {
+    const key = keyOf(operation.loan);
+    const loan = key === undefined ? undefined : loans.items.get(key);
+    if (!loan) return;
+    const { returned_on: returnedOn, lines: given } = operation.data;
+    const lines = loan.lines.map((line) => ({ ...line, returns: [...line.returns] }));
+    for (const write of given) {
+      const source = sourceOf(loan.direction, write);
+      const impression = { cardId: write.card_id, languageCode: write.language_code, cardSetId: write.card_set_id };
+      const target = source && lines.find((line) => sameImpression(line, impression) && sameSource(line, source));
+      const running = target ? target.quantity - target.returns.reduce((total, item) => total + item.quantity, 0) : 0;
+      if (!target || write.quantity > running) return; // ligne absente ou retour au-delà de ce qui court : refusé en bloc
+      const sameDay = target.returns.find((item) => item.returnedOn === returnedOn);
+      if (sameDay) sameDay.quantity += write.quantity;
+      else target.returns.push({ returnedOn, quantity: write.quantity });
+    }
+    loans.items.set(loan.key, withTotals({ ...loan, lines: lines.map(derived), pending: loan.pending || pending }));
+  };
+
+  const remove = (operation: OperationOf<"loan.delete">) => {
+    const key = keyOf(operation.loan);
+    if (key !== undefined) loans.items.delete(key);
+  };
+
+  const replaceLines = (loan: LocalLoan, lines: LocalLoanLine[]) =>
+    loans.items.set(loan.key, withTotals({ ...loan, lines }));
+
+  /** Ajoute `count` exemplaires non rendus à la ligne du rangement `to`, créée au besoin. */
+  const credit = (lines: LocalLoanLine[], origin: LocalLoanLine, count: number, to: InventoryKey) => {
+    const target = lines.find(
+      (line) => sameImpression(line, origin) && line.inventoryKey === to && line.deckKey === null,
+    );
+    if (target) {
+      const index = lines.indexOf(target);
+      lines[index] = derived({ ...target, quantity: target.quantity + count });
+    } else {
+      lines.push(derived({ ...origin, quantity: count, returns: [], inventoryKey: to, deckKey: null }));
+    }
+  };
+
+  const lentFromDeck = (deckKey: DeckKey, pair: string) =>
+    [...loans.items.values()].reduce(
+      (total, loan) =>
+        total +
+        loan.lines
+          .filter((line) => line.deckKey === deckKey && lineKeyOf(line) === pair)
+          .reduce((sum, line) => sum + line.outstanding, 0),
+      0,
+    );
+
+  return {
+    apply(operation, pending) {
+      switch (operation.type) {
+        case "loan.create":
+          return create(operation, pending);
+        case "loan.update":
+          return update(operation, pending);
+        case "loan.return":
+          return giveBack(operation, pending);
+        case "loan.delete":
+          return remove(operation);
+      }
+    },
+
+    moveInventory(from, to) {
+      for (const loan of [...loans.items.values()]) {
+        if (loan.direction === "in" || !loan.lines.some((line) => line.inventoryKey === from)) continue;
+        // Les lignes qui restent d'abord : un jumeau déjà tiré de `to` reçoit celles qui arrivent, où qu'il soit dans la liste.
+        const lines = loan.lines.filter((line) => line.inventoryKey !== from);
+        for (const line of loan.lines.filter((item) => item.inventoryKey === from)) {
+          const twin = lines.find((item) => sameImpression(item, line) && item.inventoryKey === to && item.deckKey === null);
+          if (!twin) {
+            lines.push(derived({ ...line, inventoryKey: to }));
+            continue;
+          }
+          const returns = [...twin.returns];
+          for (const given of line.returns) {
+            const sameDay = returns.find((item) => item.returnedOn === given.returnedOn);
+            if (sameDay) returns[returns.indexOf(sameDay)] = { ...sameDay, quantity: sameDay.quantity + given.quantity };
+            else returns.push({ ...given });
+          }
+          lines[lines.indexOf(twin)] = derived({ ...twin, quantity: twin.quantity + line.quantity, returns });
+        }
+        replaceLines(loan, lines);
+      }
+    },
+
+    releaseBeyondDeckLines(floor) {
+      const groups = new Map<string, { deckKey: DeckKey; pair: string }>();
+      for (const loan of loans.items.values()) {
+        for (const line of loan.lines) {
+          if (line.deckKey === null || line.outstanding === 0) continue;
+          const pair = lineKeyOf(line);
+          groups.set(deckLineKey(line.deckKey, pair), { deckKey: line.deckKey, pair });
+        }
+      }
+      for (const { deckKey, pair } of groups.values()) {
+        if (!floor.handles(deckKey)) continue;
+        let surplus = lentFromDeck(deckKey, pair) - floor.realOf(deckKey, pair);
+        if (surplus <= 0) continue;
+        const to = floor.inventoryOf(deckKey);
+        // Les prêts les plus récents cèdent d'abord (date décroissante, puis identifiant décroissant).
+        const candidates = [...loans.items.values()]
+          .filter((loan) => loan.lines.some((line) => line.deckKey === deckKey && lineKeyOf(line) === pair && line.outstanding > 0))
+          .sort((a, b) => (a.lentOn !== b.lentOn ? (a.lentOn < b.lentOn ? 1 : -1) : newestFirst(a, b)));
+        for (const loan of candidates) {
+          if (surplus <= 0) break;
+          const lines = [...loan.lines];
+          for (let index = lines.length - 1; index >= 0 && surplus > 0; index--) {
+            const line = lines[index];
+            if (line.deckKey !== deckKey || lineKeyOf(line) !== pair || line.outstanding === 0) continue;
+            const moved = Math.min(line.outstanding, surplus);
+            credit(lines, line, moved, to);
+            const remaining = derived({ ...line, quantity: line.quantity - moved });
+            if (remaining.quantity === 0) lines.splice(index, 1);
+            else lines[index] = remaining;
+            surplus -= moved;
+          }
+          replaceLines(loan, lines);
+        }
+      }
+    },
+
+    lentByDeckLine() {
+      const lent = new Map<string, number>();
+      for (const loan of loans.items.values()) {
+        for (const line of loan.lines) {
+          if (line.deckKey === null || line.outstanding === 0) continue;
+          const key = deckLineKey(line.deckKey, lineKeyOf(line));
+          lent.set(key, (lent.get(key) ?? 0) + line.outstanding);
+        }
+      }
+      return lent;
+    },
+
+    finish() {
+      return [...loans.items.values()].sort(compareLoans);
+    },
+  };
+}

@@ -6,6 +6,7 @@ import {
   type LocalDeck,
   type LocalDeckCard,
   type LocalGame,
+  type LocalLoan,
   type LocalPlayer,
   type LocalStockEntry,
   type LocalTournament,
@@ -14,6 +15,7 @@ import {
   type Snapshot,
 } from "./overlay";
 import { INVENTORY_KIND_ORDER } from "./inventories";
+import { isLoanOverdue, todayLocal } from "./loanRules";
 import type { LocalInventory } from "./overlayInventory";
 import { bindingsOfKind } from "./references";
 import { projectStockLines, type LocalStockLine } from "./stockLines";
@@ -50,6 +52,7 @@ export async function readProjection(db: VtesOfflineDb): Promise<Projection> {
       db.venues,
       db.tournaments,
       db.games,
+      db.loans,
       db.refs,
       db.outbox,
       db.settled,
@@ -65,6 +68,7 @@ export async function readProjection(db: VtesOfflineDb): Promise<Projection> {
         venues,
         tournaments,
         games,
+        loans,
         refs,
         queued,
         settled,
@@ -78,6 +82,7 @@ export async function readProjection(db: VtesOfflineDb): Promise<Projection> {
           db.venues.toArray(),
           db.tournaments.toArray(),
           db.games.toArray(),
+          db.loans.toArray(),
           db.refs.toArray(),
           db.outbox.orderBy("rank").toArray(),
           db.settled.orderBy("seq").toArray(),
@@ -93,6 +98,7 @@ export async function readProjection(db: VtesOfflineDb): Promise<Projection> {
         venues,
         tournaments,
         games,
+        loans,
       };
       // Les refusées n'ont aucun effet (le serveur n'a rien écrit) ; les
       // `pending` et `sending` sont ce que l'utilisateur a saisi et attend de voir.
@@ -607,4 +613,60 @@ export async function readClans(db: VtesOfflineDb): Promise<ClanOption[]> {
     });
     return [...names].map(([id, name]) => ({ id, name })).sort((a, b) => compareFolded(a.name, b.name));
   });
+}
+
+// --- Prêts de cartes (Lot 14b) -----------------------------------------------
+
+export interface LoanQuery {
+  /** `out` : mes prêts ; `in` : mes emprunts ; omis : les deux. */
+  direction?: LocalLoan["direction"];
+  /** `running` : il reste des exemplaires à rendre ; `returned` : tout est rendu ; omis : tous. */
+  state?: "running" | "returned";
+  /** Les prêts qui désignent cette personne du carnet (clé de surcouche). */
+  playerKey?: ResourceKey;
+}
+
+/**
+ * Les prêts, file comprise, dans l'ordre de `GET /prets` (C12) : sortants puis
+ * emprunts, en cours avant rendus, par date de prêt décroissante. L'ordre de
+ * l'écran « Mes prêts » (C17, retards d'abord) est l'affaire de la vue : un
+ * retard se calcule à la date de l'appareil (`readOverdueLoans`).
+ */
+export async function readLoans(db: VtesOfflineDb, query: LoanQuery = {}): Promise<LocalLoan[]> {
+  const { loans } = await readProjection(db);
+  return loans.filter(
+    (loan) =>
+      (query.direction === undefined || loan.direction === query.direction) &&
+      (query.state === undefined || loan.running === (query.state === "running")) &&
+      (query.playerKey === undefined || loan.playerKey === query.playerKey),
+  );
+}
+
+/** Un prêt par sa clé canonique ou par un alias (`id:<n>` / `ref:<uuid>`) ; `undefined` s'il n'existe pas (ou plus). */
+export async function readLoan(db: VtesOfflineDb, key: ResourceKey): Promise<LocalLoan | undefined> {
+  const { loans } = await readProjection(db);
+  return findByKey(loans, key);
+}
+
+/**
+ * Les prêts en retard à la date locale `today` (D9) : une date de retour prévue
+ * strictement passée et des exemplaires encore à rendre, prêts sortants comme
+ * emprunts. Les plus anciennes échéances d'abord, puis par identifiant. Le
+ * serveur ne rend aucun champ qui dépende du jour : le retard est calculé ici,
+ * à la date de l'appareil.
+ */
+export async function readOverdueLoans(db: VtesOfflineDb, today: string = todayLocal()): Promise<LocalLoan[]> {
+  return overdueLoans(await readLoans(db), today);
+}
+
+/** Version pure de `readOverdueLoans`, pour trier ce que la vue a déjà lu. */
+export function overdueLoans(loans: readonly LocalLoan[], today: string): LocalLoan[] {
+  return loans
+    .filter((loan) => isLoanOverdue(loan, today))
+    .sort(
+      (a, b) =>
+        compare(a.dueOn ?? "", b.dueOn ?? "") ||
+        compare(a.lentOn, b.lentOn) ||
+        compare(a.key, b.key),
+    );
 }

@@ -14,6 +14,7 @@ type VenueRef = { venue_id?: number | null; client_ref?: string | null };
 type TournamentRef = { tournament_id?: number | null; client_ref?: string | null };
 type GameRef = { game_id?: number | null; client_ref?: string | null };
 type InventoryRef = { inventory_id?: number | null; client_ref?: string | null };
+type LoanRef = { loan_id?: number | null; client_ref?: string | null };
 
 export interface DescribeContext {
   card(id: number): string;
@@ -27,6 +28,8 @@ export interface DescribeContext {
   game(ref: GameRef): string;
   /** Idem : « rangement « Classeur Échanges » » (Lot 14), « rangement « Non rangé » » pour le rangement réservé. */
   inventory(ref: InventoryRef): string;
+  /** Idem : « prêt du 17/12, joueur « Marc » », « emprunt du 17/12, joueur « Marc » » (Lot 14b). */
+  loan(ref: LoanRef): string;
 }
 
 export const quote = (name: string) => `« ${name} »`;
@@ -115,6 +118,46 @@ function inventoryChanges(data: OperationOf<"inventory.update">["data"]): string
 const inRange = (ref: InventoryRef | null | undefined, ctx: DescribeContext) =>
   ref ? `, dans le ${ctx.inventory(ref)}` : "";
 
+/** « 17/12 » : jour et mois d'un jour de calendrier `AAAA-MM-JJ`, sans passer par le fuseau. */
+const dayMonth = (day: string) => {
+  const [, month, date] = day.split("-");
+  return month && date ? `${date}/${month}` : day;
+};
+
+/** « 3 exemplaires » : la somme des quantités des lignes d'un prêt ou d'un retour. */
+const copies = (lines: ReadonlyArray<{ quantity: number }>) =>
+  plural(
+    lines.reduce((total, line) => total + line.quantity, 0),
+    "exemplaire",
+  );
+
+/** « prêt du 17/12, joueur « Marc » » : un prêt ou un emprunt connu du miroir, avec la personne si on la retrouve. */
+export function loanLabel(loan: { direction: string; lentOn: string }, person?: string): string {
+  const kind = loan.direction === "in" ? "emprunt" : "prêt";
+  return `${kind} du ${dayMonth(loan.lentOn)}${person ? `, joueur ${quote(person)}` : ""}`;
+}
+
+/** Un prêt encore en file (sa création attend, ou a été refusée) : la personne est déjà dite par le contexte. */
+export function queuedLoanLabel(data: { direction: string; lent_on: string }, person: string): string {
+  const kind = data.direction === "in" ? "emprunt" : "prêt";
+  return `${kind} du ${dayMonth(data.lent_on)}, ${person}`;
+}
+
+/** Ni le miroir ni la file ne connaissent le prêt : son numéro, ou une phrase sans numéro. */
+export function unknownLoanLabel(ref: LoanRef): string {
+  return ref.loan_id != null ? `prêt n° ${ref.loan_id}` : "prêt introuvable localement (supprimé ?)";
+}
+
+function loanChanges(data: OperationOf<"loan.update">["data"]): string[] {
+  const changes: string[] = [];
+  if (data.player !== undefined) changes.push("personne");
+  if (data.lent_on !== undefined) changes.push("date du prêt");
+  if (data.due_on !== undefined) changes.push("date de retour prévue");
+  if (data.lines !== undefined) changes.push("cartes et retours");
+  if (data.notes !== undefined) changes.push("notes");
+  return changes;
+}
+
 function gameChanges(operation: OperationOf<"game.update">): string[] {
   const changes: string[] = [];
   if (operation.table) changes.push("table");
@@ -176,6 +219,13 @@ const DESCRIBERS: Describers = {
   "tournament.create": ({ data }) => `Création du tournoi ${quote(data.name)}`,
   "tournament.update": (op, ctx) => changeSummary(ctx.tournament(op.tournament), tournamentChanges(op.data)),
   "tournament.delete": (op, ctx) => `Suppression du ${ctx.tournament(op.tournament)}`,
+
+  "loan.create": ({ data }, ctx) =>
+    `${data.direction === "in" ? "Emprunt" : "Prêt"} du ${dayMonth(data.lent_on)} : ${copies(data.lines)}, ${ctx.player(data.player)}`,
+  "loan.update": (op, ctx) => changeSummary(ctx.loan(op.loan), loanChanges(op.data)),
+  "loan.return": (op, ctx) =>
+    `${sentence(ctx.loan(op.loan))} : retour de ${copies(op.data.lines)} le ${dayMonth(op.data.returned_on)}`,
+  "loan.delete": (op, ctx) => `Suppression du ${ctx.loan(op.loan)}`,
 
   "game.create": ({ data }) => gameLabel(data),
   "game.update": (op, ctx) => changeSummary(ctx.game(op.game), gameChanges(op)),

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useLiveQuery } from "../react/useLiveQuery";
 import { useVtesOffline } from "./context";
 import { todayUtc } from "./cardLegality";
+import { todayLocal } from "./loanRules";
 import {
   filterCards,
   nameMatchesFirst,
@@ -17,6 +18,7 @@ import type {
   LocalDeckCard,
   LocalGame,
   LocalInventory,
+  LocalLoan,
   LocalPlayer,
   LocalStockEntry,
   LocalTournament,
@@ -40,6 +42,9 @@ import {
   readGames,
   readInventories,
   readInventory,
+  readLoan,
+  readLoans,
+  readOverdueLoans,
   readPlayer,
   readPlayers,
   readProjection,
@@ -56,6 +61,7 @@ import {
   type ClanOption,
   type DeckQuery,
   type GameQuery,
+  type LoanQuery,
   type PlayerQuery,
   type StockLineQuery,
   type StockQuery,
@@ -389,5 +395,34 @@ export function useReprintChoices(deckKey: DeckKey, line: DeckCardKey): ReprintC
     async () => readReprintChoices(db, await readProjection(db), deckKey, { cardId, languageCode, cardSetId }),
     [db, deckKey, cardId, languageCode, cardSetId],
   );
+  return useLiveQuery(querier);
+}
+
+// --- Prêts de cartes (Lot 14b) -----------------------------------------------
+
+/** Les prêts, file comprise, dans l'ordre de `GET /prets` : sortants puis emprunts, en cours avant rendus. */
+export function useLocalLoans(query: LoanQuery = {}): LocalLoan[] | undefined {
+  const { db } = useVtesOffline();
+  const { direction, state, playerKey } = query;
+  const querier = useCallback(() => readLoans(db, { direction, state, playerKey }), [db, direction, state, playerKey]);
+  return useLiveQuery(querier);
+}
+
+/** Un prêt par sa clé (canonique ou alias), avec la distinction `undefined` / `null` des decks. */
+export function useLocalLoan(key: ResourceKey): LocalLoan | null | undefined {
+  const { db } = useVtesOffline();
+  const read = useCallback((k: ResourceKey) => readLoan(db, k), [db]);
+  return useByKey(read, key);
+}
+
+/**
+ * Les prêts en retard à la date locale `today` (D9, accueil) : par défaut le
+ * jour de l'appareil à l'appel, qui ne se relit pas à minuit sans qu'un
+ * composant ne rende `today` de nouveau.
+ */
+export function useOverdueLoans(today?: string): LocalLoan[] | undefined {
+  const { db } = useVtesOffline();
+  const day = today ?? todayLocal();
+  const querier = useCallback(() => readOverdueLoans(db, day), [db, day]);
   return useLiveQuery(querier);
 }

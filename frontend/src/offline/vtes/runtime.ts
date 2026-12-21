@@ -13,7 +13,16 @@ import {
   type DeckLineState,
   type DeckWriteParts,
 } from "./deckWrites";
-import { findByKey } from "./overlay";
+import { findByKey, type LocalLoanLine, type Projection } from "./overlay";
+import {
+  LentDeckError,
+  LoanRefusedError,
+  canonicalDeck,
+  checkLoanReturn,
+  checkLoanWrite,
+  lentDeckProblems,
+} from "./loanChecks";
+import { LENT_DECK_FORBIDDEN_TIERS } from "./loanRules";
 import { PROVISIONAL_UNSORTED_KEY } from "./overlayInventory";
 import { readProjection } from "./reads";
 import { canonicalInventory, checkReprint, type DeckReprintInput } from "./reprint";
@@ -32,6 +41,10 @@ import {
   inventoryCreate,
   inventoryDelete,
   inventoryUpdate,
+  loanCreate,
+  loanDelete,
+  loanReturn,
+  loanUpdate,
   playerCreate,
   playerDelete,
   playerUpdate,
@@ -55,6 +68,10 @@ import {
   type GameUpdate,
   type InventoryInput,
   type InventoryPatch,
+  type LoanInput,
+  type LoanLineInput,
+  type LoanPatch,
+  type LoanReturnInput,
   type OperationClock,
   type PlayerInput,
   type PlayerPatch,
@@ -74,6 +91,7 @@ import {
   refreshReportVersions,
   refreshGames,
   refreshLanguages,
+  refreshLoans,
   refreshPlayers,
   refreshStock,
   refreshTournaments,
@@ -88,6 +106,7 @@ import {
   type ApiClient,
   type DeckKey,
   type DeckSelector,
+  type EventTier,
   type ResourceKey,
   type ResourceTarget,
   type VtesOperation,
@@ -297,7 +316,41 @@ export interface VtesActions {
    */
   updateGame(game: ResourceTarget, update: GameUpdate): Promise<Entry>;
   deleteGame(game: ResourceTarget): Promise<Entry>;
+
+  // --- Prêts de cartes (Lot 14b) -------------------------------------------
+  //
+  // Toutes par la file, hors ligne comme en ligne. Les refus locaux (« Moi »,
+  // dates, prélèvement au-delà des libres, D12 à rebours) lèvent
+  // `LoanRefusedError`, sans rien mettre en file ; le serveur reste seul juge au
+  // rejeu. Un prêt depuis un deck n'écrit rien d'autre que le prêt : la ligne du
+  // deck ne change pas (D12).
+
+  /**
+   * Saisit un prêt (`loan.create`). `input.player` : une personne du carnet par sa
+   * clé, ou `{ name }` : le joueur de ce nom (hors « Moi ») s'il existe sur
+   * l'appareil, file comprise, sinon un `player.create` rangé **dans la même
+   * transaction**, juste avant (D3). Le prêt se lit aussitôt sous la clé
+   * `ref:<uuid>` rendue, avant comme après sa synchronisation ; `entries` : tout
+   * ce qui a été mis en file, dans l'ordre, le prêt en dernier.
+   */
+  createLoan(input: LoanActionInput): Promise<CreatedResource & { entries: Entry[] }>;
+  /**
+   * Modifie un prêt (`loan.update`) : `lines`, s'il est fourni, est la liste
+   * **complète** voulue, retours compris (la seule façon de corriger un retour).
+   * Le sens ne se modifie pas. Les contrôles de prélèvement et de D12 ne se
+   * refont que si `lines` ou `lentOn` change.
+   */
+  updateLoan(loan: ResourceTarget, patch: LoanPatch): Promise<Entry>;
+  /** Rend tout ou partie des cartes d'un prêt à la date donnée (`loan.return`, un delta, D6). */
+  returnLoan(loan: ResourceTarget, input: LoanReturnInput): Promise<Entry>;
+  /** Supprime un prêt, en cours ou rendu (`loan.delete`, D11) : jamais refusé pour une règle. */
+  deleteLoan(loan: ResourceTarget): Promise<Entry>;
 }
+
+/** Entrée de `createLoan` : `LoanInput`, avec la personne désignée par sa clé ou créée à la volée par son nom. */
+export type LoanActionInput = Omit<LoanInput, "player"> & {
+  player: ResourceTarget | { name: string };
+};
 
 /** Ressource créée hors ligne : sa référence client et sa clé de surcouche. */
 export interface CreatedResource {
@@ -475,6 +528,8 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
       // puis les parties.
       ["players", () => refreshPlayers(client, db)],
       ["venues", () => refreshVenues(client, db)],
+      // Lot 14b : les prêts, une fois lus les rangements, les decks et les joueurs que leurs lignes désignent.
+      ["loans", () => refreshLoans(client, db)],
       ["tournaments", () => refreshTournaments(client, db)],
       ["games", () => refreshGames(client, db)],
       // Lot 8 : les versions que les parties et les tournois désignent, une
@@ -723,6 +778,69 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     };
   };
 
+  // --- Prêts de cartes (Lot 14b) ---------------------------------------------
+
+  const targetKey = (target: ResourceTarget): ResourceKey =>
+    typeof target === "string" ? target : resourceKeyOf(target);
+
+  /** La ligne d'un prêt relue comme une ligne écrite : l'état de départ d'une modification. */
+  const writeLineOf = (line: LocalLoanLine): LoanLineInput => ({
+    cardId: line.cardId,
+    languageCode: line.languageCode,
+    cardSetId: line.cardSetId,
+    quantity: line.quantity,
+    ...(line.deckKey !== null
+      ? { deck: line.deckKey }
+      : line.inventoryKey !== null
+        ? { inventory: line.inventoryKey }
+        : {}),
+    returns: line.returns.map((item) => ({ returnedOn: item.returnedOn, quantity: item.quantity })),
+  });
+
+  /** Le prêt tel que la file le projette ; refusé s'il n'est pas sur l'appareil. */
+  const knownLoan = async (loan: ResourceTarget) => {
+    const projection = await readProjection(db);
+    const found = findByKey(projection.loans, targetKey(loan));
+    if (!found) throw new LoanRefusedError(["Ce prêt n'est pas sur cet appareil."]);
+    return { projection, found };
+  };
+
+  /**
+   * D12 (Lot 14b) : refuse, sans rien mettre en file, une partie de championnat
+   * jouée avec un deck dont une carte est prêtée pendant le tournoi. Comme le
+   * serveur, juge **toutes** les rondes de ma ligne dans le tournoi après
+   * l'écriture : `decks` les remplace pour `replacing` (la partie réécrite) ou s'y
+   * ajoute. Ma ligne seule (D16). Sans prêt sur l'appareil, ne lit rien de plus.
+   */
+  const guardLentDecks = async (
+    tournament: { eventTier: EventTier; startDate: string; endDate: string | null } | undefined,
+    tournamentKey: ResourceKey | null,
+    myDeck: DeckKey | null,
+    replacing?: ResourceKey,
+  ) => {
+    if (!tournament || tournamentKey === null || !LENT_DECK_FORBIDDEN_TIERS.has(tournament.eventTier)) return;
+    const projection = await readProjection(db);
+    if (projection.loans.length === 0) return;
+    const others = projection.games
+      .filter((game) => game.key !== replacing && game.tournamentKey !== null)
+      .filter((game) => findByKey(projection.tournaments, game.tournamentKey as ResourceKey)?.key === tournamentKey)
+      .map((game) => game.me.deckKey);
+    const problems = lentDeckProblems(projection, [...others, myDeck], tournament);
+    if (problems.length > 0) throw new LentDeckError(problems);
+  };
+
+  /** Le tournoi désigné et sa clé canonique, tels que la projection les lit ; `undefined` s'il est inconnu. */
+  const tournamentOf = async (target: ResourceTarget | null | undefined) => {
+    if (target == null) return undefined;
+    const { tournaments } = await readProjection(db);
+    return findByKey(tournaments, targetKey(target));
+  };
+
+  const myDeckOf = (participations: ReadonlyArray<{ player?: unknown; deck?: DeckSelector | DeckKey | null }>, decks: Projection["decks"]) => {
+    const mine = participations.find((line) => line.player === "me");
+    return mine?.deck == null ? null : (canonicalDeck(decks, mine.deck) ?? null);
+  };
+
   const actions: VtesActions = {
     async saveStock(input) {
       return enqueue(
@@ -910,26 +1028,109 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
       return created(tournamentCreate(clock, clientRef, input), clientRef);
     },
     async updateTournament(tournament, patch) {
+      // D12 : un niveau ou des dates qui changent peuvent mettre une partie déjà saisie hors règle.
+      if (patch.eventTier !== undefined || patch.startDate !== undefined || patch.endDate !== undefined) {
+        const known = await tournamentOf(tournament);
+        if (known) {
+          await guardLentDecks(
+            {
+              eventTier: patch.eventTier ?? known.eventTier,
+              startDate: patch.startDate ?? known.startDate,
+              endDate: patch.endDate !== undefined ? patch.endDate : known.endDate,
+            },
+            known.key,
+            null,
+          );
+        }
+      }
       return enqueue(tournamentUpdate(clock, tournament, patch));
     },
     async deleteTournament(tournament) {
       return enqueue(tournamentDelete(clock, tournament));
     },
     async createGame(input) {
+      const tournament = await tournamentOf(input.tournament);
+      if (tournament) {
+        const { decks } = await readProjection(db);
+        await guardLentDecks(tournament, tournament.key, myDeckOf(input.participations, decks));
+      }
       const clientRef = newUuid();
       return created(gameCreate(clock, clientRef, input), clientRef);
     },
     async updateGame(game, update) {
-      if (update.table !== undefined) {
-        const key = resourceKeyOf(typeof game === "string" ? parseResourceKey(game) : game);
-        const { games } = await readProjection(db);
-        const known = findByKey(games, key);
-        if (!known || known.table === null) throw new GameTableUnknownError();
+      const key = resourceKeyOf(typeof game === "string" ? parseResourceKey(game) : game);
+      const projection = await readProjection(db);
+      const known = findByKey(projection.games, key);
+      if (update.table !== undefined && (!known || known.table === null)) throw new GameTableUnknownError();
+      // D12 : seule une écriture qui change la table ou le tournoi se juge ici (le reste, au rejeu).
+      const movesTournament = update.fields?.tournament !== undefined;
+      if (known && (update.table !== undefined || movesTournament)) {
+        const target = movesTournament ? update.fields?.tournament : known.tournamentKey;
+        const tournament = await tournamentOf(target);
+        if (tournament) {
+          const myDeck =
+            update.table !== undefined ? myDeckOf(update.table, projection.decks) : known.me.deckKey;
+          await guardLentDecks(tournament, tournament.key, myDeck, known.key);
+        }
       }
       return enqueue(gameUpdate(clock, game, update));
     },
     async deleteGame(game) {
       return enqueue(gameDelete(clock, game));
+    },
+
+    async createLoan(input) {
+      const projection = await readProjection(db);
+      const lines = await withLanguages(input.lines);
+      const items: EnqueueItem<VtesOperation>[] = [];
+      let player: ResourceTarget;
+      if (typeof input.player === "object" && "name" in input.player) {
+        const wanted = input.player.name;
+        const known = projection.players.find((item) => !item.isMe && sameName(item.name, wanted));
+        if (known) player = known.key;
+        else {
+          const playerRef = newUuid();
+          items.push({ operation: playerCreate(clock, playerRef, { name: wanted }), createsRef: playerRef });
+          player = `ref:${playerRef}`;
+        }
+      } else {
+        player = input.player;
+      }
+      const fields = { direction: input.direction, lentOn: input.lentOn, dueOn: input.dueOn };
+      checkLoanWrite(projection, { ...fields, player: targetKey(player), lines });
+      const clientRef = newUuid();
+      items.push({
+        operation: loanCreate(clock, clientRef, { ...input, player, lines }),
+        createsRef: clientRef,
+      });
+      const entries = await enqueueAll(items);
+      return { clientRef, key: `ref:${clientRef}`, entry: entries[entries.length - 1], entries };
+    },
+    async updateLoan(loan, patch) {
+      const { projection, found } = await knownLoan(loan);
+      const lines = patch.lines === undefined ? undefined : await withLanguages(patch.lines);
+      checkLoanWrite(
+        projection,
+        {
+          direction: found.direction,
+          lentOn: patch.lentOn ?? found.lentOn,
+          dueOn: patch.dueOn !== undefined ? patch.dueOn : found.dueOn,
+          player: patch.player === undefined ? found.playerKey : targetKey(patch.player),
+          lines: lines ?? found.lines.map(writeLineOf),
+        },
+        found.key,
+        lines !== undefined || patch.lentOn !== undefined ? "full" : "light",
+      );
+      return enqueue(loanUpdate(clock, loan, { ...patch, ...(lines === undefined ? {} : { lines }) }));
+    },
+    async returnLoan(loan, input) {
+      const { projection, found } = await knownLoan(loan);
+      const resolved: LoanReturnInput = { ...input, lines: await withLanguages(input.lines) };
+      checkLoanReturn(projection, found.key, resolved);
+      return enqueue(loanReturn(clock, loan, resolved));
+    },
+    async deleteLoan(loan) {
+      return enqueue(loanDelete(clock, loan));
     },
   };
 

@@ -4,6 +4,7 @@ import {
   toDeckRef,
   toGameRef,
   toInventoryRef,
+  toLoanRef,
   toParticipantRef,
   toPlayerRef,
   toTournamentRef,
@@ -17,6 +18,7 @@ import {
   type InventoryColor,
   type InventoryIcon,
   type InventoryKind,
+  type LoanDirection,
   type OperationOf,
   type ParticipantTarget,
   type ResourceTarget,
@@ -891,5 +893,170 @@ export function gameDelete(clock: OperationClock, game: ResourceTarget): Operati
     operation_id: clock.newId(),
     recorded_at: clock.now(),
     game: toGameRef(game),
+  };
+}
+
+// --- Prêts de cartes (Lot 14b) -----------------------------------------------
+//
+// Mêmes règles que ci-dessus : champs non fournis omis, `null` explicite conservé
+// (effacer la date prévue ou les notes). Un prêt se crée par `loan.create` (une
+// `client_ref`, pas d'upsert : deux prêts identiques sont deux prêts) ; il se
+// modifie par `loan.update` (un état voulu, dont `lines` qui remplace toutes les
+// lignes et leurs retours : la seule façon de corriger un retour), se rend par
+// `loan.return` (un delta, comme `stock.transfer`) et se supprime par `loan.delete`.
+
+/** Un retour déjà fait sur une ligne : combien d'exemplaires, quel jour (`AAAA-MM-JJ`). */
+export interface LoanLineReturnInput {
+  returnedOn: string;
+  quantity: number;
+}
+
+/**
+ * Une ligne d'un prêt : une impression et sa quantité. Pour un prêt **sortant**,
+ * sa source : un rangement (`inventory`) ou un deck (`deck`), exclusifs ; les deux
+ * omis, « Non rangé ». Un emprunt n'a pas de source (D5, D13).
+ */
+export interface LoanLineInput {
+  cardId: number;
+  languageCode: string;
+  cardSetId: number;
+  quantity: number;
+  inventory?: ResourceTarget | null;
+  deck?: DeckTarget | null;
+  /** Retours déjà faits, un par jour : à fournir en entier quand `lines` remplace les lignes d'un prêt. */
+  returns?: readonly LoanLineReturnInput[];
+}
+
+function loanLine(line: LoanLineInput): Schemas["LoanLineWrite"] {
+  return defined({
+    card_id: line.cardId,
+    language_code: line.languageCode,
+    card_set_id: line.cardSetId,
+    quantity: line.quantity,
+    inventory: inventoryField(line.inventory),
+    deck: line.deck == null ? undefined : toDeckRef(line.deck),
+    returns: line.returns?.length
+      ? line.returns.map((item) => ({ returned_on: item.returnedOn, quantity: item.quantity }))
+      : undefined,
+  });
+}
+
+export interface LoanInput {
+  direction: LoanDirection;
+  /** La personne du carnet (jamais « Moi »), par sa clé : `ref:<uuid>` si elle vient d'être créée plus haut dans la file. */
+  player: ResourceTarget;
+  /** Jour du prêt, date locale `AAAA-MM-JJ`. */
+  lentOn: string;
+  /** Jour de retour prévu, facultatif ; pas avant le prêt. */
+  dueOn?: string | null;
+  notes?: string | null;
+  lines: readonly LoanLineInput[];
+}
+
+export function loanCreate(
+  clock: OperationClock,
+  clientRef: string,
+  input: LoanInput,
+): OperationOf<"loan.create"> {
+  return {
+    type: "loan.create",
+    operation_id: clock.newId(),
+    recorded_at: clock.now(),
+    client_ref: clientRef,
+    data: defined({
+      direction: input.direction,
+      player: toPlayerRef(input.player),
+      lent_on: input.lentOn,
+      due_on: input.dueOn,
+      notes: input.notes,
+      lines: input.lines.map(loanLine),
+    }),
+  };
+}
+
+/** Le sens ne se modifie pas (champ inconnu, 422) : il n'est pas dans le patch. */
+export interface LoanPatch {
+  player?: ResourceTarget;
+  lentOn?: string;
+  dueOn?: string | null;
+  notes?: string | null;
+  /** La liste **complète** voulue, retours compris : elle remplace celle du prêt. */
+  lines?: readonly LoanLineInput[];
+}
+
+export function loanUpdate(
+  clock: OperationClock,
+  loan: ResourceTarget,
+  patch: LoanPatch,
+): OperationOf<"loan.update"> {
+  return {
+    type: "loan.update",
+    operation_id: clock.newId(),
+    recorded_at: clock.now(),
+    loan: toLoanRef(loan),
+    data: defined({
+      player: patch.player === undefined ? undefined : toPlayerRef(patch.player),
+      lent_on: patch.lentOn,
+      due_on: patch.dueOn,
+      notes: patch.notes,
+      lines: patch.lines?.map(loanLine),
+    }),
+  };
+}
+
+/** Ce qu'on rend d'une ligne d'un prêt : désignée par son impression et sa source, comme à la saisie. */
+export interface LoanReturnLineInput {
+  cardId: number;
+  languageCode: string;
+  cardSetId: number;
+  quantity: number;
+  inventory?: ResourceTarget | null;
+  deck?: DeckTarget | null;
+}
+
+export interface LoanReturnInput {
+  /** Jour du retour `AAAA-MM-JJ` : le jour même par défaut dans l'interface (D6). */
+  returnedOn: string;
+  lines: readonly LoanReturnLineInput[];
+}
+
+/**
+ * Un retour, partiel ou complet : un **delta** (« ces exemplaires reviennent ce
+ * jour-là »), ajouté au retour du même jour s'il existe. La clé d'idempotence
+ * empêche de le compter deux fois au rejeu.
+ */
+export function loanReturn(
+  clock: OperationClock,
+  loan: ResourceTarget,
+  input: LoanReturnInput,
+): OperationOf<"loan.return"> {
+  return {
+    type: "loan.return",
+    operation_id: clock.newId(),
+    recorded_at: clock.now(),
+    loan: toLoanRef(loan),
+    data: {
+      returned_on: input.returnedOn,
+      lines: input.lines.map((line) =>
+        defined({
+          card_id: line.cardId,
+          language_code: line.languageCode,
+          card_set_id: line.cardSetId,
+          quantity: line.quantity,
+          inventory: inventoryField(line.inventory),
+          deck: line.deck == null ? undefined : toDeckRef(line.deck),
+        }),
+      ),
+    },
+  };
+}
+
+/** Supprime un prêt, en cours ou rendu (D11) : jamais refusé pour une règle. */
+export function loanDelete(clock: OperationClock, loan: ResourceTarget): OperationOf<"loan.delete"> {
+  return {
+    type: "loan.delete",
+    operation_id: clock.newId(),
+    recorded_at: clock.now(),
+    loan: toLoanRef(loan),
   };
 }

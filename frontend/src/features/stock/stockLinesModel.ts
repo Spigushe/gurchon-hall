@@ -220,7 +220,7 @@ export function lineNotes(line: LocalStockLine, focus: InventoryKey | undefined)
 
 /** Nombre de zones à symbole d'une ligne : rangements autres que « Non rangé », puis decks. */
 export function symbolZoneCount(line: LocalStockLine, unsortedKey: InventoryKey | undefined): number {
-  return line.zones.filter((zone) => zone.kind === "deck" || zone.inventoryKey !== unsortedKey).length;
+  return line.zones.filter((zone) => zone.kind !== "inventory" || zone.inventoryKey !== unsortedKey).length;
 }
 
 /** Une ligne de la Collection prête à trier : le nombre mis en avant est lu sous `quantityOwned`. */
@@ -284,6 +284,14 @@ function describeZone(zone: LocalStockZone, context: ZoneContext): ZoneDetail {
       symbol: { type: "deck" },
       text: `${name ? `Deck ${name}` : "Deck"} : ${plural(zone.count, "joué")}`,
     };
+  }
+  if (zone.kind === "loans") {
+    // Lot 14b : « Mes prêts » n'a pas encore de symbole (C18, étape D1) ; le détail dit ce qu'il contient.
+    const parts = [
+      zone.lent > 0 ? plural(zone.lent, "prêté") : null,
+      zone.borrowed > 0 ? plural(zone.borrowed, "emprunté") : null,
+    ].filter((part) => part !== null);
+    return { key: "loans", symbol: null, text: `Mes prêts : ${parts.join(", ")}` };
   }
   const inventory = findInventory(context.inventories, zone.inventoryKey);
   const symbol: ZoneSymbol =
