@@ -41,6 +41,7 @@ import { showsProxyAllowed } from "./showsProxyAllowed";
 import { DeckResults } from "./DeckResults";
 import { DeckTables } from "./DeckTables";
 import { buildDeckTables, deckListSummary, type DeckListSummary } from "./deckTablesModel";
+import { LentDeckNote } from "../loans/LentMark";
 import { useDeckCardFacts } from "./useDeckCardFacts";
 import { useLastDefined } from "./useLastDefined";
 import { DeckImportSheet } from "./vdb/DeckImportSheet";
@@ -237,6 +238,7 @@ function DeckItem({
           </span>
           {" · "}
           {DECK_STATUS_LABELS[deck.status].toLowerCase()}
+          <LentDeckNote deck={deck} />
           {deck.archivedAt && " · archivé"}
           {deck.archetype && ` · ${DECK_ARCHETYPE_LABELS[deck.archetype]}`}
           {counts && (
@@ -353,6 +355,7 @@ function DeckDetailPanel({ deck }: { deck: LocalDeck }) {
               </span>
               {" · "}
               {DECK_STATUS_LABELS[deck.status].toLowerCase()}
+              <LentDeckNote deck={deck} />
               {deck.archivedAt && " · archivé"}
               {deck.archetype && ` · ${DECK_ARCHETYPE_LABELS[deck.archetype]}`}
               {showsProxyAllowed(deck) && " · proxies autorisés"}

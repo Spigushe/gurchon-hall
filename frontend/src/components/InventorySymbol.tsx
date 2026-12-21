@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import {
   ArchiveIcon,
+  ArrowsLeftRightIcon,
   BackpackIcon,
   BookOpenIcon,
   BooksIcon,
@@ -127,6 +128,19 @@ export function DeckSymbol({ size = 18 }: { size?: number }) {
   return (
     <span className="inventory-symbol inventory-symbol--deck" data-icon="deck">
       <CardsIcon size={size} aria-hidden="true" />
+    </span>
+  );
+}
+
+/**
+ * Symbole de « Mes prêts » (Lot 14b, C18) : `ArrowsLeftRight`, qui n'est ni l'un
+ * des 32 pictogrammes d'un rangement ni celui d'un deck. Même trait neutre que le
+ * deck : le nom « Mes prêts » l'accompagne toujours.
+ */
+export function LoansSymbol({ size = 18 }: { size?: number }) {
+  return (
+    <span className="inventory-symbol inventory-symbol--loans" data-icon="loans">
+      <ArrowsLeftRightIcon size={size} aria-hidden="true" />
     </span>
   );
 }

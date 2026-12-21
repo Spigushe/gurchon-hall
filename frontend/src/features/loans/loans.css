@@ -1,0 +1,276 @@
+/*
+ * « Mes prêts » (Lot 14b, D8, C17, C18) : la vue des prêts de la Collection, la
+ * feuille de saisie, le retour, l'icône « prêtée » d'une ligne de deck et le
+ * signalement des retards. Même langage que le Carnet et les Rangements : filets
+ * `--color-divider`, texte secondaire en neutre, accent violet. Le retard n'est
+ * jamais porté par la seule couleur : un pictogramme et une phrase l'accompagnent.
+ */
+
+.loans-view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.loans-view__icon {
+  vertical-align: -3px;
+}
+
+.loans-view__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.loans-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.loans-section__title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight);
+  font-size: 20px;
+}
+
+.loans-section__sub {
+  margin: 6px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-neutral-500);
+  font-weight: 400;
+}
+
+.loans-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.loans-list--returned {
+  opacity: 0.85;
+}
+
+.loan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.loan-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.loan-card__title {
+  font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight);
+  font-size: 17px;
+}
+
+.loan-card__meta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-neutral-400);
+}
+
+.loan-card__lines,
+.loan-card__returns {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.loan-card__line {
+  display: flex;
+  flex-direction: column;
+  padding: 3px 0;
+}
+
+.loan-card__line-meta {
+  font-size: 12px;
+  color: var(--color-neutral-500);
+}
+
+.loan-card__returns {
+  font-size: 12px;
+  color: var(--color-neutral-400);
+  padding-left: 12px;
+}
+
+.loan-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.loan-card__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+
+.loan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-divider);
+  color: var(--color-neutral-300);
+}
+
+.loan-badge--overdue {
+  border-color: var(--color-inventory-orange);
+  color: var(--color-inventory-orange);
+}
+
+/* Saisie : les lignes du brouillon, les retours à corriger, les propositions de personnes. */
+.loan-form__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.loan-form__heading {
+  margin: 0;
+  font-size: 15px;
+  font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight);
+}
+
+.loan-form__problems {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.loan-lines-edit,
+.loan-return-edits,
+.loan-return-lines,
+.loan-lendable,
+.loan-suggestions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.loan-line-edit,
+.loan-return-line {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.loan-return-line {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.loan-line-edit__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.loan-line-edit__name {
+  display: block;
+}
+
+.loan-line-edit__meta {
+  display: block;
+  font-size: 12px;
+  color: var(--color-neutral-500);
+}
+
+.loan-return-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 4px 12px;
+}
+
+.loan-add {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.loan-lendable {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.loan-suggestions__option {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.loan-suggestions__option:hover {
+  background: var(--color-surface);
+}
+
+/* Icône « prêtée » d'une ligne de deck (C18, D2) et mention du deck (D12). */
+.lent-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--color-accent-300);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.lent-note {
+  color: var(--color-accent-300);
+}
+
+/* Accueil (D9) : le retard se signale, sans refondre l'accueil. */
+.home-loans {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-inventory-orange);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.home-loans__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  color: var(--color-inventory-orange);
+}
+
+.home-loans__line {
+  font-size: 13px;
+  color: var(--color-neutral-300);
+}

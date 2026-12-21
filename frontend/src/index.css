@@ -9526,7 +9526,8 @@ button.revision-search__result:focus-visible {
   line-height: 0;
 }
 
-.inventory-symbol--deck {
+.inventory-symbol--deck,
+.inventory-symbol--loans {
   color: var(--color-neutral-400);
 }
 

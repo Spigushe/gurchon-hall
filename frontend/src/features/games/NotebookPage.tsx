@@ -7,14 +7,17 @@ import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import {
   useLocalGames,
+  useLocalLoans,
   useLocalPlayers,
   useLocalTournaments,
   useLocalVenues,
   useVtesOffline,
   type ResourceKey,
 } from "../../offline/vtes";
+import { playerLoanCount } from "../loans/loansModel";
 import {
   duplicateName,
+  loansLabel,
   playerDeleteRefusal,
   playerTableCount,
   tablesLabel,
@@ -262,20 +265,23 @@ export function NotebookPage() {
   const venues = useLocalVenues();
   const games = useLocalGames();
   const tournaments = useLocalTournaments();
+  const loans = useLocalLoans();
   const [tab, setTab] = useState<"players" | "venues">("players");
 
-  const ready = players !== undefined && venues !== undefined && games !== undefined && tournaments !== undefined;
+  const ready =
+    players !== undefined && venues !== undefined && games !== undefined && tournaments !== undefined && loans !== undefined;
 
   const playerEntries: NotebookEntry[] = ready
     ? players.map((player) => {
         const tables = playerTableCount(player, games);
+        const loanCount = player.isMe ? 0 : playerLoanCount(player, loans);
         return {
           key: player.key,
           name: player.name,
           sub: player.isMe ? "Renommable, jamais supprimé" : null,
-          usage: player.isMe ? "" : tablesLabel(tables),
+          usage: player.isMe ? "" : [tablesLabel(tables), loansLabel(loanCount)].filter(Boolean).join(" · "),
           isMe: player.isMe,
-          refusal: player.isMe ? null : playerDeleteRefusal(player.name, tables),
+          refusal: player.isMe ? null : playerDeleteRefusal(player.name, tables, loanCount),
         };
       })
     : [];

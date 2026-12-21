@@ -10,6 +10,7 @@ import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { useConnectivity } from "../../offline/react";
 import { DECK_STATUS_LABELS } from "../../labels";
+import { LentDeckNote } from "../loans/LentMark";
 import {
   DECK_ARCHETYPE_LABELS,
   useLocalDeck,
@@ -306,6 +307,7 @@ function DeckView({ deck }: { deck: LocalDeck }) {
               <span data-testid="deck-status" data-status={deck.status}>
                 Deck {DECK_STATUS_LABELS[deck.status].toLowerCase()}
               </span>
+              <LentDeckNote deck={deck} />
               {" · "}
               <span data-testid="deck-discriminator">
                 {deck.discriminator ? `#${deck.discriminator}` : "numéro à l'attribution"}
@@ -326,8 +328,11 @@ function DeckView({ deck }: { deck: LocalDeck }) {
           <BackRow label="Decks" onClick={() => navigate({ name: "decks" })} />
 
           <div>
-            <p className="kicker" data-testid="deck-status" data-status={deck.status}>
-              Deck {DECK_STATUS_LABELS[deck.status].toLowerCase()}
+            <p className="kicker">
+              <span data-testid="deck-status" data-status={deck.status}>
+                Deck {DECK_STATUS_LABELS[deck.status].toLowerCase()}
+              </span>
+              <LentDeckNote deck={deck} />
             </p>
             <h2 className="page-title" data-testid="deck-title">
               {deck.name}

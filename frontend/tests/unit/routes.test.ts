@@ -178,6 +178,14 @@ describe("intentions de liste partagée (Lot 13, D5)", () => {
   });
 });
 
+describe("« Mes prêts » dans la Collection (Lot 14b, D8)", () => {
+  it("`rangement=prets` donne le rangement fictif `loans`, et se réécrit tel quel", () => {
+    expect(parseHash("#/collection?rangement=prets")).toEqual({ name: "stock", inventory: "loans" });
+    expect(hrefFor({ name: "stock", inventory: "loans" })).toBe("#/collection?rangement=prets");
+    expect(parseHash("#/collection?rangement=loans")).toEqual({ name: "stock" });
+  });
+});
+
 describe("rangement filtré de la Collection (Lot 14, D1)", () => {
   it("`rangement=<id>` : l'identifiant numérique devient la clé `id:<n>`, et se réécrit tel quel", () => {
     expect(parseHash("#/collection?rangement=3")).toEqual({ name: "stock", inventory: "id:3" });

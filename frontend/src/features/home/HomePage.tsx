@@ -20,6 +20,8 @@ import {
   type LocalTournament,
 } from "../../offline/vtes";
 import { CatalogPanel } from "../catalog/CatalogPanel";
+import { LentDeckNote } from "../loans/LentMark";
+import { OverdueLoansAlert } from "../loans/OverdueLoansAlert";
 import { GameForm } from "../games/GameForm";
 import { lastRoundLine, nextRoundOf, roundsOf, tournamentInProgress } from "../games/tournamentModel";
 import { deckLegalityVersion } from "../decks/deckLegalityVersion";
@@ -138,6 +140,7 @@ function HomeDeckTableRow({ deck }: { deck: LocalDeck }) {
           <span data-testid="home-deck-row-status" data-status={deck.status}>
             {DECK_STATUS_LABELS[deck.status].toLowerCase()}
           </span>
+          <LentDeckNote deck={deck} />
         </span>
       </span>
       <span className="home-deck-row__counts" data-testid="home-deck-row-counts">
@@ -174,6 +177,7 @@ function HomeDeckListItem({ deck }: { deck: LocalDeck }) {
           <p className="row__meta">
             {deck.discriminator ? `#${deck.discriminator}` : "numéro à l'attribution"} ·{" "}
             {DECK_STATUS_LABELS[deck.status].toLowerCase()}
+            <LentDeckNote deck={deck} />
             {deck.archetype ? ` · ${DECK_ARCHETYPE_LABELS[deck.archetype]}` : ""}
             {counts && (
               <span data-testid="home-deck-counts">
@@ -320,6 +324,8 @@ export function HomePage() {
           {isDesktop && tournamentCard && <div className="home-tournament-slot">{tournamentCard}</div>}
 
           <SyncAlert />
+
+          <OverdueLoansAlert />
 
           {decks !== undefined && decks.length > 0 && (
             <div>

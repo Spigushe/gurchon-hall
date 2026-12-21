@@ -312,7 +312,7 @@ function StockRow({
         )}
       </button>
 
-      <ZoneSymbols details={describeZones(line, zoneContext)} who={who} onShowInventory={zoneContext.onShowInventory} />
+      <ZoneSymbols details={describeZones(line, zoneContext)} who={who} onShowInventory={zoneContext.onShowInventory} onShowLoans={zoneContext.onShowLoans} />
 
       {selection ? (
         <RemoveStepper line={line} who={who} scope={scope} selection={selection} />
@@ -665,7 +665,7 @@ function StockTable({
                 )}
               </div>
               <div className="stock-table__cell stock-table__cell--zones" role="cell">
-                <ZoneSymbols details={describeZones(line, zoneContext)} who={who} onShowInventory={zoneContext.onShowInventory} />
+                <ZoneSymbols details={describeZones(line, zoneContext)} who={who} onShowInventory={zoneContext.onShowInventory} onShowLoans={zoneContext.onShowLoans} />
               </div>
               <div className="stock-table__cell" role="cell" data-testid="stock-entry-decks">
                 {deckCounts?.get(line.cardId) ?? 0}

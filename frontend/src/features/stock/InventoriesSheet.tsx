@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
-import { InventorySymbol } from "../../components/InventorySymbol";
+import { InventorySymbol, LoansSymbol } from "../../components/InventorySymbol";
 import { INVENTORY_COLOR_LABELS, INVENTORY_ICON_LABELS } from "../../components/inventoryLabels";
 import { LoadingState } from "../../components/Loading";
 import { BackRow, Sheet } from "../../components/Sheet";
@@ -10,7 +10,9 @@ import {
   INVENTORY_ICONS,
   PROVISIONAL_UNSORTED_KEY,
   UNSORTED_INVENTORY_NAME,
+  todayLocal,
   useLocalInventories,
+  useLocalLoans,
   useVtesOffline,
   type InventoryColor,
   type InventoryIcon,
@@ -33,6 +35,7 @@ import {
   type ChoosableKind,
   type InventoryDraft,
 } from "./inventoriesModel";
+import { loanTotals, totalsLabel } from "../loans/loansModel";
 
 /** Ce que la feuille montre : la liste, l'éditeur (nouveau rangement ou rangement existant), puis les deux temps d'une suppression. */
 type View =
@@ -428,10 +431,13 @@ function viewTitle(view: View, current: LocalInventory | undefined): string {
 export function InventoriesSheet({
   onClose,
   onShow,
+  onShowLoans,
 }: {
   onClose: () => void;
   /** Filtre la Collection sur ce rangement (et referme la feuille). */
   onShow: (key: InventoryKey) => void;
+  /** Ouvre « Mes prêts », le rangement fictif des prêts (Lot 14b, D8). */
+  onShowLoans?: () => void;
 }) {
   const id = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -463,10 +469,33 @@ export function InventoriesSheet({
           current={current}
           onView={setView}
           onShow={onShow}
+          onShowLoans={onShowLoans}
           onClose={onClose}
         />
       )}
     </Sheet>
+  );
+}
+
+/**
+ * « Mes prêts » (Lot 14b, D8) en fin de liste : un rangement fictif, sans `inventory_id`,
+ * ni notes ni suppression. Il ouvre la vue des prêts de la Collection.
+ */
+function LoansRow({ onShow }: { onShow: () => void }) {
+  const loans = useLocalLoans();
+  const totals = loans ? loanTotals(loans, todayLocal()) : null;
+  return (
+    <li className="inventory-row" data-testid="inventory-loans-row" data-kind="loans">
+      <LoansSymbol size={22} />
+      <div className="inventory-row__main">
+        <button type="button" className="inventory-row__name" onClick={onShow} data-testid="inventory-loans-name">
+          Mes prêts
+        </button>
+        <span className="inventory-row__sub" data-testid="inventory-loans-counts">
+          Rangement fictif{totals !== null && ` · ${totalsLabel(totals)}`}
+        </span>
+      </div>
+    </li>
   );
 }
 
@@ -476,6 +505,7 @@ function InventoriesBody({
   current,
   onView,
   onShow,
+  onShowLoans,
   onClose,
 }: {
   view: View;
@@ -483,6 +513,7 @@ function InventoriesBody({
   current: LocalInventory | undefined;
   onView: (view: View) => void;
   onShow: (key: InventoryKey) => void;
+  onShowLoans?: () => void;
   onClose: () => void;
 }) {
   const toList = () => onView({ name: "list" });
@@ -515,6 +546,14 @@ function InventoriesBody({
             }}
           />
         ))}
+        {onShowLoans && (
+          <LoansRow
+            onShow={() => {
+              onShowLoans();
+              onClose();
+            }}
+          />
+        )}
       </ul>
       <div className="sheet-form__footer">
         <button

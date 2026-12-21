@@ -27,8 +27,11 @@ export const OWNED_FILTERS: Array<{ value: OwnedFilter; label: string }> = [
   { value: "zero", label: "À 0" },
 ];
 
-/** Filtre par rangement : tout, « Dans un deck », ou un rangement (« Non rangé » compris) par sa clé. */
-export type WhereFilter = "all" | "decks" | InventoryKey;
+/**
+ * Filtre par rangement : tout, « Dans un deck », « Mes prêts » (Lot 14b, D8 : la vue
+ * des prêts, pas une liste de lignes), ou un rangement (« Non rangé » compris) par sa clé.
+ */
+export type WhereFilter = "all" | "decks" | "loans" | InventoryKey;
 
 export interface StockFilters {
   tab: StockTab;
@@ -46,13 +49,16 @@ const inventoryZones = (line: LocalStockLine) =>
 
 const hasDeckZone = (line: LocalStockLine) => line.zones.some((zone) => zone.kind === "deck");
 
+const hasLoansZone = (line: LocalStockLine) => line.zones.some((zone) => zone.kind === "loans");
+
 /** La ligne a des exemplaires **possédés** dans ce rangement (même s'ils sont tous joués). */
 export const inInventory = (line: LocalStockLine, key: InventoryKey): boolean =>
   inventoryZones(line).some((zone) => zone.inventoryKey === key && zone.owned > 0);
 
 function passesWhere(line: LocalStockLine, where: WhereFilter): boolean {
   if (where === "all") return true;
-  return where === "decks" ? hasDeckZone(line) : inInventory(line, where);
+  if (where === "decks") return hasDeckZone(line);
+  return where === "loans" ? hasLoansZone(line) : inInventory(line, where);
 }
 
 function passesOwned(line: LocalStockLine, owned: OwnedFilter): boolean {
@@ -60,7 +66,8 @@ function passesOwned(line: LocalStockLine, owned: OwnedFilter): boolean {
 }
 
 function passesTab(line: LocalStockLine, tab: StockTab): boolean {
-  if (tab === "proxy") return line.owned === 0;
+  // Lot 14b : une ligne seulement empruntée (sa seule zone est « Mes prêts ») n'est pas un proxy.
+  if (tab === "proxy") return line.owned === 0 && line.zones.some((zone) => zone.kind !== "loans");
   return tab === "all" || line.category === tab;
 }
 
@@ -121,7 +128,7 @@ export function findInventory(
 
 /** Filtre sur un rangement : sa clé canonique, ou `"all"` s'il n'existe plus (supprimé depuis, adresse périmée). */
 export function resolveWhere(inventories: readonly LocalInventory[], where: WhereFilter): WhereFilter {
-  if (where === "all" || where === "decks") return where;
+  if (where === "all" || where === "decks" || where === "loans") return where;
   return findInventory(inventories, where)?.key ?? "all";
 }
 
@@ -130,7 +137,7 @@ export function focusedInventory(
   inventories: readonly LocalInventory[],
   where: WhereFilter,
 ): LocalInventory | undefined {
-  return where === "all" || where === "decks" ? undefined : findInventory(inventories, where);
+  return where === "all" || where === "decks" || where === "loans" ? undefined : findInventory(inventories, where);
 }
 
 /** « Non rangé » : toute écriture sans rangement choisi y va. */
@@ -253,6 +260,7 @@ export function toRows(
 export type ZoneSymbol =
   | { type: "inventory"; icon: InventoryIcon; color: InventoryColor }
   | { type: "deck" }
+  | { type: "loans" }
   | null;
 
 /** Une zone décrite pour l'affichage : son symbole et la phrase du détail. */
@@ -263,6 +271,8 @@ export interface ZoneDetail {
   text: string;
   /** Le rangement de la zone, pour filtrer la Collection dessus ; absent pour un deck. */
   inventoryKey?: InventoryKey;
+  /** La zone est « Mes prêts » : son nom ouvre la vue des prêts (Lot 14b). */
+  loans?: true;
 }
 
 /** Ce que le détail des zones lit hors de la ligne : les rangements et les noms des decks. */
@@ -271,6 +281,8 @@ export interface ZoneContext {
   deckNames: ReadonlyMap<string, string>;
   /** Filtre la Collection sur un rangement, depuis son nom dans le détail (recette R2, 2026-12-07). */
   onShowInventory?: (key: InventoryKey) => void;
+  /** Ouvre « Mes prêts », depuis la zone des prêts d'une ligne (Lot 14b). */
+  onShowLoans?: () => void;
 }
 
 const freeLabel = (free: number, owned: number): string =>
@@ -286,12 +298,12 @@ function describeZone(zone: LocalStockZone, context: ZoneContext): ZoneDetail {
     };
   }
   if (zone.kind === "loans") {
-    // Lot 14b : « Mes prêts » n'a pas encore de symbole (C18, étape D1) ; le détail dit ce qu'il contient.
+    // Lot 14b (C18) : « Mes prêts » porte `ArrowsLeftRight` ; le détail dit ce qu'il contient.
     const parts = [
       zone.lent > 0 ? plural(zone.lent, "prêté") : null,
       zone.borrowed > 0 ? plural(zone.borrowed, "emprunté") : null,
     ].filter((part) => part !== null);
-    return { key: "loans", symbol: null, text: `Mes prêts : ${parts.join(", ")}` };
+    return { key: "loans", symbol: { type: "loans" }, text: `Mes prêts : ${parts.join(", ")}`, loans: true };
   }
   const inventory = findInventory(context.inventories, zone.inventoryKey);
   const symbol: ZoneSymbol =

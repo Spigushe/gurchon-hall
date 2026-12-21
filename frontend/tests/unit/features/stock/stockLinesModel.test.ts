@@ -118,6 +118,14 @@ describe("filtres de la Collection (D1, P3)", () => {
     expect(ids(filterLines(LINES, { ...ALL, tab: "library", owned: "owned", type: "Action", where: BINDER }, TYPES))).toEqual([1]);
   });
 
+  it("Lot 14b : une ligne seulement empruntée n'est pas un proxy, une entrée à 0 empruntée en plus le reste", () => {
+    const loans = (borrowed: number): LocalStockZone => ({ kind: "loans", takesFrom: null, count: borrowed, lent: 0, borrowed });
+    const borrowedOnly = line(5, [loans(2)], { owned: 0, borrowed: 2 });
+    const proxyAndBorrowed = line(6, [zone(UNSORTED, 0), loans(1)], { owned: 0, borrowed: 1 });
+    expect(ids(filterLines([...LINES, borrowedOnly, proxyAndBorrowed], { ...ALL, tab: "proxy" }, undefined))).toEqual([4, 6]);
+    expect(tabCounts([borrowedOnly], { owned: "all", where: "all", type: "" }, TYPES).proxy).toBe(0);
+  });
+
   it("un type sans catalogue complet ne retient rien", () => {
     expect(filterLines(LINES, { ...ALL, type: "Action" }, undefined)).toEqual([]);
   });
@@ -217,5 +225,27 @@ describe("détail des zones (P3, P4)", () => {
     expect(focusFreeLabel(L1, INVENTORIES[1])).toBeNull();
     expect(focusLabel(L2, INVENTORIES[0])).toBe("2 dans Non rangé (aucun libre sur 2)");
     expect(focusFreeLabel(L2, INVENTORIES[0])).toBe("aucun libre sur 2");
+  });
+});
+
+describe("« Mes prêts » dans la Collection (Lot 14b, D8, C18)", () => {
+  const loansZone = { kind: "loans", takesFrom: null, count: 3, lent: 1, borrowed: 2 } as LocalStockZone;
+  const lined = (zones: LocalStockZone[]) =>
+    ({ key: "1|FR|9", cardId: 1, languageCode: "FR", cardSetId: 9, cardName: "Élan vital", category: "library", owned: 1, borrowed: 2, zones, pending: false }) as LocalStockLine;
+
+  it("la zone des prêts porte le symbole des prêts et dit prêtés et empruntés", () => {
+    const [detail] = describeZones(lined([loansZone]), { inventories: [], deckNames: new Map() });
+    expect(detail).toMatchObject({ key: "loans", symbol: { type: "loans" }, text: "Mes prêts : 1 prêté, 2 empruntés", loans: true });
+  });
+
+  it("la zone des prêts compte parmi les zones à symbole d'une ligne", () => {
+    expect(symbolZoneCount(lined([loansZone]), UNSORTED)).toBe(1);
+  });
+
+  it("le filtre « loans » garde les lignes qui ont une zone des prêts et se résout tel quel", () => {
+    const filters = (where: StockFilters["where"]): StockFilters => ({ tab: "all", owned: "all", where, type: "" });
+    expect(filterLines([lined([loansZone]), lined([])], filters("loans"), undefined)).toHaveLength(1);
+    expect(resolveWhere([], "loans")).toBe("loans");
+    expect(focusedInventory([], "loans")).toBeUndefined();
   });
 });

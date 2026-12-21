@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { DeckSymbol, InventorySymbol } from "../../components/InventorySymbol";
+import { DeckSymbol, InventorySymbol, LoansSymbol } from "../../components/InventorySymbol";
 import type { InventoryKey } from "../../offline/vtes";
 import type { ZoneDetail } from "./stockLinesModel";
 
@@ -23,10 +23,13 @@ export function ZoneSymbols({
   details,
   who,
   onShowInventory,
+  onShowLoans,
 }: {
   details: readonly ZoneDetail[];
   who: string;
   onShowInventory?: (key: InventoryKey) => void;
+  /** Ouvre « Mes prêts » depuis le nom de la zone des prêts. */
+  onShowLoans?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   // Replié par un choix (nom, deuxième appui, clic ailleurs, Échap) : au bureau, le survol ne
@@ -96,23 +99,29 @@ export function ZoneSymbols({
       >
         {symbols.map((detail) => (
           <span key={detail.key} className="zone-symbols__symbol" data-testid="stock-entry-zone-symbol" data-zone={detail.key}>
-            {detail.symbol?.type === "inventory" ? (
-              <InventorySymbol icon={detail.symbol.icon} color={detail.symbol.color} size={20} />
-            ) : (
-              <DeckSymbol size={20} />
-            )}
+            <ZoneIcon symbol={detail.symbol} size={20} />
           </span>
         ))}
       </button>
       <ul ref={detailRef} id={detailId} className="zone-symbols__detail" data-testid="stock-entry-zones-detail">
         {details.map((detail) => (
           <li key={detail.key} className="zone-symbols__item" data-testid="stock-entry-zone-detail">
-            {detail.symbol?.type === "inventory" && (
-              <InventorySymbol icon={detail.symbol.icon} color={detail.symbol.color} size={16} />
-            )}
-            {detail.symbol?.type === "deck" && <DeckSymbol size={16} />}
             {detail.symbol === null && <span className="zone-symbols__spacer" aria-hidden="true" />}
-            {detail.inventoryKey && onShowInventory ? (
+            <ZoneIcon symbol={detail.symbol} size={16} />
+            {detail.loans && onShowLoans ? (
+              <button
+                type="button"
+                className="btn-text zone-symbols__link"
+                data-testid="stock-entry-zone-loans-link"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  close();
+                  onShowLoans();
+                }}
+              >
+                {detail.text}
+              </button>
+            ) : detail.inventoryKey && onShowInventory ? (
               <button
                 type="button"
                 className="btn-text zone-symbols__link"
@@ -133,4 +142,11 @@ export function ZoneSymbols({
       </ul>
     </span>
   );
+}
+
+/** Le pictogramme d'une zone : celui du rangement, du deck ou des prêts. */
+function ZoneIcon({ symbol, size }: { symbol: ZoneDetail["symbol"]; size: number }) {
+  if (symbol === null) return null;
+  if (symbol.type === "inventory") return <InventorySymbol icon={symbol.icon} color={symbol.color} size={size} />;
+  return symbol.type === "loans" ? <LoansSymbol size={size} /> : <DeckSymbol size={size} />;
 }

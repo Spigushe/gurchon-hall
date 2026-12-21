@@ -15,6 +15,7 @@ const SORT_DIRECTIONS: Array<{ value: StockSortDir; label: string }> = [
 /** Valeur du `<select>` du rangement : « Dans un deck » et « Tous » ont leur mot, un rangement sa clé. */
 const WHERE_ALL = "all";
 const WHERE_DECKS = "decks";
+const WHERE_LOANS = "loans";
 
 /** Les rangements du filtre : « Non rangé » en tête, puis les autres dans l'ordre de la feuille Rangements. */
 export function InventoryFilterSelect({
@@ -45,6 +46,7 @@ export function InventoryFilterSelect({
         </option>
       ))}
       <option value={WHERE_DECKS}>Dans un deck</option>
+      <option value={WHERE_LOANS}>Mes prêts</option>
     </select>
   );
 }

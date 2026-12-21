@@ -432,6 +432,21 @@ du lot. Deux points restent à l'utilisateur (Q1 et Q2 du plan) : juger sur la
 durée du tournoi plutôt que sur le jour de la partie, et ignorer un deck prêté à
 un adversaire.
 
+**Dans l'interface (Lot 14b, étape D1).** « Mes prêts » est un rangement fictif de
+la Collection, `#/collection?rangement=prets` (valeur interne `loans`), qui montre
+des prêts et non des lignes de stock : prêts sortants puis emprunts, dans chaque sens
+ceux qui courent (en retard d'abord, puis par date de retour prévue, ceux sans date
+à la fin) puis les rendus, avec l'icône `ArrowsLeftRight`. On y ouvre la saisie d'un
+prêt ou d'un emprunt, le retour (partiel ou complet, au jour même par défaut), la
+modification (dont la correction d'un retour) et la suppression, confirmée. Une ligne
+de deck dont des exemplaires sont prêtés porte `HandArrowUp` et leur nombre, et le deck
+porte « avec au moins une carte prêtée » à côté de son statut ; l'accueil signale les
+prêts en retard (date prévue strictement passée à la date de l'appareil, cartes encore
+dehors) ; le Carnet refuse la suppression d'une personne qui a des prêts et dit où les
+supprimer. Le picker et le `+` des tableaux, « Prendre au stock », l'import VDB et la
+checklist lisent le libre de la projection : une carte prêtée n'y est plus libre, une
+carte empruntée n'y est jamais.
+
 ### Checklist d'assemblage (Lot 17, P1 à P6)
 
 La page des manques et ses deux exports, posés à l'étape A2, ont été retirés le
@@ -455,8 +470,8 @@ dans cet ordre :
 
 Les libres se comptent par carte, impressions et langues confondues, comme
 « Prendre au stock » (`freeCover`) : dans chaque rangement, les possédés moins
-les exemplaires réels que tous les decks vivants y jouent (archivés compris),
-entrée par entrée, jamais sous zéro, puis additionnés et plafonnés au nombre de
+les exemplaires réels que tous les decks vivants y jouent (archivés compris) et
+les exemplaires non rendus qu'on en a prêtés (Lot 14b, D13), entrée par entrée, jamais sous zéro, puis additionnés et plafonnés au nombre de
 proxies de la carte dans ce deck. Le calcul ne regarde qu'un deck à la fois : un
 même libre peut être annoncé dans la checklist de deux decks. Un deck archivé
 n'a pas de part « libre ». L'invite « Prendre au stock » n'est pas dans la

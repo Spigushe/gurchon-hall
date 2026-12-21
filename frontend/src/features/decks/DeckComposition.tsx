@@ -28,6 +28,7 @@ import {
   type LinePart,
   type StockAvailability,
 } from "./deckTablesModel";
+import { LentMark } from "../loans/LentMark";
 import { useDeckCardFacts } from "./useDeckCardFacts";
 import { useDeckStockAvailability } from "./useDeckStockAvailability";
 import { useLastDefined } from "./useLastDefined";
@@ -383,6 +384,7 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
             {!many && `${line.quantity} × `}
             {where}
             {line.proxyQuantity > 0 && ` · ${plural(line.proxyQuantity, "proxy", "proxies")}`}
+            <LentMark count={line.lentQuantity ?? 0} />
             {pending}
           </span>
           {many && <LineStepper row={row} line={line} context={context} />}
@@ -396,6 +398,7 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
               {!many && `${count} × `}
               {part === "owned" ? where : `${line.languageCode} · ${setLabel(line.cardSetId)}`}
               {` · ${partWord(part, count)}`}
+              {part === "owned" && <LentMark count={line.lentQuantity ?? 0} />}
               {pending}
             </span>
             {many && <PartStepper row={row} line={line} part={part} context={context} />}

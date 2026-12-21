@@ -91,3 +91,51 @@ Choix de l'agent pwa-offline, là où le plan laissait la main :
   la file n'a pas encore tranché.
 - Hors ligne, une date prévue ou un retour antérieur au prêt est refusé avant
   d'entrer dans la file, comme le serveur le refuserait (`invalid`).
+
+## Étape D1, interface (2026-12-21)
+
+Choix de l'agent frontend-react, là où le plan laissait la main :
+
+- **Route de « Mes prêts ».** `#/collection?rangement=prets`, valeur interne `loans`
+  (`StockInventoryParam`, `WhereFilter`). Elle suit la convention du Lot 14 : le filtre
+  reste dans l'adresse, un lien et le retour arrière le gardent. L'adresse `rangement=loans`
+  n'est pas reconnue (on écrit en français comme `rangement=decks`).
+- **Une vue de prêts, pas une liste de lignes.** Sous « Mes prêts », la Collection montre
+  des prêts (`features/loans/LoansView.tsx`) et non des lignes de stock : la recherche, les
+  onglets, le tri et la suppression groupée de la Collection ne s'y appliquent pas, et les
+  raccourcis N, V et F sont inactifs. On y entre par la feuille « Rangements » (une ligne
+  « Mes prêts » en fin de liste, sans notes ni suppression), par le filtre « Rangement » de la
+  feuille de filtres, par le nom de la zone des prêts dans le détail d'une ligne, et par le
+  signalement de l'accueil.
+- **Saisie.** Un prêt sortant prend ses lignes dans une source (un rangement, « Non rangé »
+  compris, ou un deck) parmi ce qu'elle peut encore prêter (le libre de la projection) ; un
+  emprunt les prend dans le catalogue (carte, langue, extension, quantité). La personne se
+  tape : le carnet la propose, un nom inconnu la crée à l'enregistrement (`createLoan` avec
+  `{ name }`, `ensurePlayer` en modification). Les refus de la couche hors ligne
+  (`LoanRefusedError`, `LentDeckError`) s'affichent sous le formulaire, leurs raisons
+  réunies dans une seule phrase ; les problèmes de brouillon (personne, dates, lignes) se
+  listent avant toute écriture.
+- **Retour.** Une quantité par ligne qui court, toutes les cartes restantes par défaut, le
+  jour même par défaut (D6). Un retour se corrige dans la modification du prêt : chaque
+  retour d'une ligne s'y édite (jour, quantité, retrait), et la liste complète des lignes
+  part alors dans `loan.update`. Le sens ne se modifie pas.
+- **Retard.** Badge orange avec pictogramme et phrase (« En retard depuis le … »), jamais la
+  couleur seule. L'accueil signale les retards par un bloc unique vers « Mes prêts » (trois
+  prêts cités, puis « et N autres »), sans toucher au reste de l'accueil de la v2.4.
+- **Decks.** `HandArrowUp` et le nombre sur le nom de la ligne dans les tableaux et dans le
+  détail de la ligne ; « avec au moins une carte prêtée » à la suite du statut, dans la liste
+  (mobile et bureau), l'aperçu du bureau, la page du deck et l'accueil. Dans la page du deck,
+  l'identifiant `deck-status` passe de `<p>` à `<span>` au mobile (même texte), pour que la
+  mention ne soit pas comptée dans le statut.
+- **Carnet.** Le compteur d'usage ajoute les prêts (le plus grand du compteur serveur et de
+  ce que montre la file) ; le refus dit combien de prêts et renvoie à « Mes prêts ».
+- **D13 hors de la liste du plan : la checklist.** `readChecklistSource` ne retenait pas les
+  exemplaires prêtés depuis un rangement : un proxy y aurait été annoncé couvert par une
+  carte prêtée. Les lignes de prêt non rendues entrent désormais dans `reservedByEntry`.
+- **Ligne seulement empruntée.** Elle a zéro possédé et se range sous « Toutes », avec le
+  symbole des prêts. Elle n'entre pas sous « Proxy » : à la relecture de l'orchestrateur,
+  l'onglet retient une ligne à zéro possédé seulement si elle a une autre zone que « Mes
+  prêts » (une entrée à 0 gardée pour un proxy, ou un deck).
+- **Captures** : `frontend/tests/visual-baseline/lot14b-d1.spec.ts`, sortie
+  `docs/qa-baselines/lot14b-d1/`. Référence des `data-testid` :
+  `docs/qa-baselines/testids-lot-14b.txt`.
