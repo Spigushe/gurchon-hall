@@ -782,7 +782,7 @@ export function createFakeServer(): FakeServer {
             line.card_set_id === cardSetId,
         );
         const added = real - (previous ? previous.quantity - previous.proxy_quantity : 0);
-        if (acquired > added) {
+        if (acquired > 0 && acquired > added) {
           return refuse("invalid", "acquired_quantity au-delà des exemplaires ajoutés à la ligne");
         }
         const proxies = (data.proxy_quantity as number | undefined) ?? 0;
