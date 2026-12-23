@@ -1,6 +1,6 @@
 # Règles VtES du produit
 
-> Statut : référence, état en v2.4.0, en production depuis le 2026-12-14 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12 ; celles du Lot 14b, prêts de cartes, posées à l'étape A1 le 2026-12-17 et complétées à l'étape A2 le 2026-12-21 (D19, D20), pas encore en production) ; à tenir à jour quand une règle change
+> Statut : référence, état en v2.4.0, en production depuis le 2026-12-14 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12 ; celles du Lot 14b, prêts de cartes, posées à l'étape A1 le 2026-12-17 et complétées à l'étape A2 le 2026-12-21 (D19, D20) puis le 2026-12-23 (D21, D22, interface de l'étape D2), pas encore en production) ; à tenir à jour quand une règle change
 > Lot : règles VEKN relues au Lot 7, conventions décidées du Lot 2 au Lot 17
 > Voir aussi : [modele-donnees.md](modele-donnees.md), CLAUDE.md §5, `backend/app/services/vtes_rules.py`
 
@@ -517,25 +517,41 @@ précise C26)** : l'état actuel d'un deck ne dit rien de ce qu'il était le jou
 du tournoi, donc une partie d'un tournoi déjà terminé ne contrôle pas D20, ni à
 la création, ni à la modification, ni au changement de niveau du tournoi. Un
 tournoi est terminé quand son dernier jour (`end_date`, à défaut `start_date`)
-est strictement avant le jour UTC du serveur ; le jour même du dernier jour, il
-est encore contrôlé. Pour un tournoi en cours ou à venir, une partie saisie avec
+est strictement avant le jour UTC du serveur, ou hors ligne avant le jour local
+de l'appareil ; le jour même du dernier jour, il est encore contrôlé. Pour un tournoi en cours ou à venir, une partie saisie avec
 un deck qui a gagné des proxies depuis reste refusée. Refus en 409, `conflict`
 par `/sync`. Fonctions pures `borrowed_outstanding`, `borrowed_throughout`,
 `tournament_proxy_count` et `proxy_deck_issues`, table de cas commune
-`backend/tests/fixtures/proxy_deck_cases.json`, jumelle TypeScript à l'étape C2
-du lot.
+`backend/tests/fixtures/proxy_deck_cases.json`, jumelle TypeScript dans
+`frontend/src/offline/vtes/proxyRules.ts` depuis l'étape C2. Hors ligne, la
+jumelle ne juge pas un deck que l'appareil ne connaît plus (supprimé) : le
+serveur le juge au rejeu.
 
-**Dans l'interface (Lot 14b, étape D1).** « Mes prêts » est un rangement fictif de
-la Collection, `#/collection?rangement=prets` (valeur interne `loans`), qui montre
-des prêts et non des lignes de stock : prêts sortants puis emprunts, dans chaque sens
-ceux qui courent (en retard d'abord, puis par date de retour prévue, ceux sans date
-à la fin) puis les rendus, avec l'icône `ArrowsLeftRight`. On y ouvre la saisie d'un
-prêt ou d'un emprunt, le retour (partiel ou complet, au jour même par défaut), la
-modification (dont la correction d'un retour) et la suppression, confirmée. Une ligne
-de deck dont des exemplaires sont prêtés porte `HandArrowUp` et leur nombre, et le deck
-porte « avec au moins une carte prêtée » à côté de son statut ; l'accueil signale les
-prêts en retard (date prévue strictement passée à la date de l'appareil, cartes encore
-dehors) ; le Carnet refuse la suppression d'une personne qui a des prêts et dit où les
+**Dans l'interface (Lot 14b, étapes D1 et D2).** « Mes prêts » est un rangement fictif
+de la Collection, `#/collection?rangement=prets` (valeur interne `loans`), qui montre
+des prêts et non des lignes de stock, avec l'icône `ArrowsLeftRight` : les prêts en
+cours, sortants puis emprunts, triés par défaut sur l'échéance (en retard d'abord,
+puis la plus proche, ceux sans date à la fin). Un prêt dont toutes les lignes sont
+rendues quitte « Mes prêts » pour le « Journal des prêts » (`&vue=journal`), une
+ligne par ligne de prêt, le plus récemment clos d'abord ; le journal ne rouvre pas un
+prêt mais peut le supprimer. Un menu « Trier par » commun aux deux vues garde son
+choix dans l'adresse (`&tri=<clé>`) ; un prêt se trie sur sa première ligne. On y ouvre
+la saisie d'un prêt ou d'un emprunt, le retour (partiel ou complet, au jour même par
+défaut), la modification (dont la correction d'un retour) et la suppression,
+confirmée. La fiche d'une carte de la Collection ouvre la même saisie, préremplie :
+« Emprunter » toujours, « Prêter » s'il y a des libres (D17). L'accueil porte « Prêter
+une carte » sans prêt en cours, « Suivre mes prêts » sinon (D18). Une ligne de deck
+dont des exemplaires sont prêtés porte `HandArrowUp` et leur nombre, et le deck porte
+« avec au moins une carte prêtée » à côté de son statut ; une ligne qui tient des
+cartes empruntées porte l'icône « empruntée », son nombre et un panneau « Rendre », et
+le deck « avec au moins une carte empruntée » (D19). La saisie d'un emprunt propose
+« Pour un deck » : les decks dont la ligne a des proxies de l'impression, ceux dont les
+proxies sont d'une autre impression (changée d'abord), ceux qui n'ont pas la carte et
+autorisent les proxies (ajoutée en proxy d'abord), jamais un deck archivé. Une ligne
+baissée ou retirée sous ses cartes empruntées est signalée, sans refus (C23).
+L'accueil signale les prêts en retard (date prévue strictement passée à la date de
+l'appareil, cartes encore dehors) ; le Carnet ajoute directement une personne ou un
+lieu, et refuse la suppression d'une personne qui a des prêts en disant où les
 supprimer. Le picker et le `+` des tableaux, « Prendre au stock », l'import VDB et la
 checklist lisent le libre de la projection : une carte prêtée n'y est plus libre, une
 carte empruntée n'y est jamais.

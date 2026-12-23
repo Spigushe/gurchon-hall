@@ -1,8 +1,8 @@
 # Décisions : Lot 14b, prêts de cartes (v2.5)
 
-> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code ; étape A1 (contrat, modèle, R22) faite le même jour, C1 à C18 dans le plan ; D17 à D20 décidés le 2026-12-21 à la relecture de D1 ; étape A2 faite le même jour, C19 à C29 dans le plan, Q3 et Q4 ouvertes puis tranchées le 2026-12-23 (D21, D22) ; étape B2 (service) faite le 2026-12-23 ; étape C2 (hors ligne) faite le 2026-12-23 ; étape D2 (interface) faite le 2026-12-23 ; étape E1 (validation QA) faite le 2026-12-23
+> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code ; étape A1 (contrat, modèle, R22) faite le même jour, C1 à C18 dans le plan ; D17 à D20 décidés le 2026-12-21 à la relecture de D1 ; étape A2 faite le même jour, C19 à C29 dans le plan, Q3 et Q4 ouvertes puis tranchées le 2026-12-23 (D21, D22) ; étape B2 (service) faite le 2026-12-23 ; étape C2 (hors ligne) faite le 2026-12-23 ; étape D2 (interface) faite le 2026-12-23 ; étape E1 (validation QA) faite le 2026-12-23 ; clôture préparée le 2026-12-23, recette sur le staging à jouer, pas en production
 > Lot : 14b (v2.5), point 22 de la feuille de route de la v2
-> Voir aussi : [plan.md](plan.md), [../../roadmap-v2.md](../../roadmap-v2.md), [../14-inventaires/decisions.md](../14-inventaires/decisions.md)
+> Voir aussi : [plan.md](plan.md), [recette.md](recette.md), [../../roadmap-v2.md](../../roadmap-v2.md), [../14-inventaires/decisions.md](../14-inventaires/decisions.md)
 
 Le plan, qui fait foi pour le détail, est dans [plan.md](plan.md). Le lot passe
 avant les Lots 15 et 15b sur décision de l'utilisateur du 2026-12-17.
@@ -492,3 +492,85 @@ l'appareil ; les autres refus restent en vitest. L'e2e D21 attend le rechargemen
 n'est pas complet. Sous charge, 17 anciens tests ont échoué dans un run complet (catalogue à 0, mur de connexion)
 et sont repassés isolés. Le run complet final n'a pas été refait après la correction des 5 assertions périmées,
 qui ont été rejouées seules.
+
+## Clôture (2026-12-23)
+
+**État du lot.** Les neuf étapes sont faites : A1, B1 (`75d4d26`), C1
+(`782fecf`), D1 (`7ef644d`), puis A2 (`c57b9fd`), B2 (`1e7e7d6`), C2
+(`c6cbdab`), D2 (`f958aba`) et E1, encore à commiter au moment où ces lignes
+s'écrivent. La CI de la PR rejouera les e2e, dont le run complet n'a pas été
+refait en local après les dernières corrections. La recette sur le staging
+est écrite ([recette.md](recette.md), T1 à T24) et n'est pas jouée. Rien n'est
+en production : la v2.4.0 reste la version servie, et R22 (`d4b7e2a9c615`)
+n'a été essayée ni sur une copie de la production ni sur le staging.
+
+Les décisions sont toutes là : D1 à D22 de l'utilisateur, dont les réponses
+aux quatre questions du plan (Q1 par D15, Q2 par D16, Q3 par D21, Q4 par D22),
+et C1 à C29 de l'architecte dans [plan.md](plan.md), C22 remplacée par D21 et
+C26 précisée par D22.
+
+**Limites connues**, regroupées depuis les étapes :
+
+- *Tri de « Mes prêts » et du journal.* Un prêt de plusieurs lignes se trie
+  sur sa première ligne (la carte). Le journal ne rouvre pas un prêt clos ; on
+  peut seulement le supprimer. Sans réseau, le tri et la vue ne dépendent que
+  de l'adresse.
+- *Avis en tête de composition* (ligne retirée qui tenait des cartes
+  empruntées). Seules les écritures de ligne de la composition l'effacent : un
+  ajout par le panneau « Ajouter des cartes » le laisse affiché.
+- *D20 hors ligne.* La jumelle ne juge pas un deck que l'appareil ne connaît
+  plus (supprimé) : le serveur le juge au rejeu sur ses lignes figées. La liste
+  figée d'un deck supprimé, que le serveur compte comme réelle, n'existe pas
+  côté client.
+- *Statut hors ligne.* Comme au Lot 17, le statut « Complet » n'est pas
+  recalculé hors ligne : un deck qu'un emprunt rend complet garde « En
+  préparation » et son autorisation de proxy sur l'appareil jusqu'à la
+  synchronisation. La sortie de la carte, elle, rend l'autorisation tout de
+  suite. Aucune perte, aucun refus en plus.
+- *Emprunt pour un deck archivé.* Le refus hors ligne existe, mais n'est pas
+  atteignable à la saisie, puisqu'un deck archivé n'est pas proposé : l'e2e le
+  joue par la modification d'un emprunt qui servait un deck archivé sur
+  l'appareil. Côté serveur, modifier la date d'un retour d'un tel emprunt n'est
+  pas refusé : le refus ne vient qu'à l'entrée d'exemplaires.
+- *D12 après un déplacement de D14* (C7). Les exemplaires passés sur « Non
+  rangé » ne sont plus prêtés depuis le deck : pour une date passée, D12 ne les
+  voit plus.
+- *Liste figée d'un deck supprimé* (C23). Elle compte comme réels les
+  exemplaires empruntés qui viennent de partir.
+- *D20 sur l'état courant du deck* (C26, D22). Pour un tournoi en cours ou à
+  venir, une partie saisie après coup avec un deck qui a gagné des proxies
+  depuis est refusée, et une partie dont le deck en a perdu passe. Un tournoi
+  terminé n'est plus contrôlé.
+- *File d'une v2.4* (C28). Une partie de championnat d'un tournoi en cours,
+  jouée avec un deck à proxies, saisie hors ligne en v2.4 et encore en file à
+  la mise à jour, serait refusée au rejeu et resterait visible dans
+  Synchronisation. Cas jugé improbable et accepté.
+- *Carnet.* Un lieu s'ajoute par son nom seul ; la ville et les notes ne se
+  saisissent pas depuis le Carnet.
+
+**Instabilité vue en e2e, à trancher par l'utilisateur.** Au bureau, sur le
+deck de cent cartes du test de D21, juste après un rechargement, le panneau
+« Rendre » de la ligne s'est refermé une fois tout seul, et une autre fois il a
+affiché « Personne inconnue » plus de cinq secondes au lieu du nom du prêteur.
+À l'étape D2, un test du deckbuilder (« Emprunter une carte… ») avait déjà
+échoué une fois sur la relecture locale qui remonte le détail. Le test e2e contourne le
+défaut : il rouvre le panneau tant qu'il n'est pas complet
+(`frontend/tests/e2e-real/support/lot14bPrets.ts`, vers la ligne 423, boucle
+`toPass` de 45 s). La cause n'est pas établie ; les pistes sont la lecture des
+personnes du carnet (`useLocalPlayers`) et la relecture locale qui remonte le
+détail de la ligne après le rechargement. Rien n'est décidé : corriger avant la
+release, ou noter la limite et la reprendre plus tard.
+
+**Choix de l'étape D2 restés à valider** (« Choix à valider », plus haut) :
+« Pour un deck » est un menu par ligne d'emprunt, et deux lignes identiques
+sauf le deck ne se fusionnent pas ; le bloc du deckbuilder s'ouvre dans
+« Remplacer des proxies » ; au téléphone, le bouton de l'accueil est sous
+« Nouvelle partie » ; l'avertissement de C23 est une note, pas un refus. La
+recette les montre (T9, T12, T17) ; l'utilisateur les confirme ou les reprend
+à ce moment-là.
+
+**Reste à faire**, dans l'ordre de [recette.md](recette.md) : commit de la
+clôture (E1 l'est, `35f2c02`), PR et CI verte, recette sur le staging, `chore(release): v2.5.0`
+par l'utilisateur, essai de R22 sur la copie de la veille, release et
+déploiement, relevés, puis l'entrée de `docs/CHANGELOG.md`, l'état actuel de
+`CLAUDE.md` et le retour arrière de `docs/reference/deploiement.md`.

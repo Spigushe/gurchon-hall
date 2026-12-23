@@ -164,7 +164,7 @@ est archivé, supprimé ou sans assez de proxies de l'impression), et
 | PUT | `/parties/{game_id}/participations` | `replaceGameParticipations` | session | 200, 401, 403, 404, 409, 422 | Lot 7 |
 
 
-Évolutions : champs de deck adverse, versions jouées et `refreeze_decklists` depuis le Lot 8 ; champ `report` de `PATCH /tournois/{tournament_id}` depuis la v1.2.1, `include_my_notes` depuis la v1.2.2. Au Lot 14b (A1), `PlayerRead.loan_count`, et la suppression d'une personne qui a un prêt rend 409 (étape B1) ; une partie ou un tournoi de championnat qui joue un deck à carte prêtée rend 409 (D12, étape B1). À l'étape A2 (servi à l'étape B2), une partie de championnat dont le deck de ma ligne joue un proxy, ou un tournoi qui passe à un niveau de championnat avec un tel deck déjà joué, rend 409 aussi (D20, VEKN 4.5), sans code nouveau.
+Évolutions : champs de deck adverse, versions jouées et `refreeze_decklists` depuis le Lot 8 ; champ `report` de `PATCH /tournois/{tournament_id}` depuis la v1.2.1, `include_my_notes` depuis la v1.2.2. Au Lot 14b (A1), `PlayerRead.loan_count`, et la suppression d'une personne qui a un prêt rend 409 (étape B1) ; une partie ou un tournoi de championnat qui joue un deck à carte prêtée rend 409 (D12, étape B1). À l'étape A2 (servi à l'étape B2), une partie de championnat dont le deck de ma ligne joue un proxy, ou un tournoi qui passe à un niveau de championnat avec un tel deck déjà joué, rend 409 aussi (D20, VEKN 4.5), sans code nouveau, sauf pour un tournoi déjà terminé (D22 : dernier jour strictement avant le jour UTC du serveur).
 
 ## Synchronisation
 

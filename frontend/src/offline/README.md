@@ -899,9 +899,9 @@ exemplaire ne sort du total.
 `count` égale `owned`. Une zone `inventory` porte le **disponible** du rangement
 (`owned` de l'entrée moins ce que les zones calculées y prélèvent) ; une zone calculée
 (aujourd'hui le deck, `{ kind: "deck", deckKey, takesFrom, count }`) porte son alloué
-réel. Les zones calculées viennent de `ComputedZoneSource` : un prêt (Lot 14b) s'ajoutera
-en déclarant une source de plus (`COMPUTED_ZONE_SOURCES`) et une variante de
-`ComputedZoneId`, sans toucher à la répartition. Un prélèvement qui dépasserait le
+réel. Les zones calculées viennent de `ComputedZoneSource` : les prêts du Lot 14b s'y
+sont ajoutés en déclarant une source de plus (`COMPUTED_ZONE_SOURCES`) et une variante de
+`ComputedZoneId`, sans toucher à la répartition (zone `{ kind: "loans" }`, plus bas). Un prélèvement qui dépasserait le
 rangement (saisie en file que le serveur refusera) est ramené à ce qui reste.
 
 **Écritures.** `saveStock`, `removeStock` et `depositBundle` prennent un rangement
