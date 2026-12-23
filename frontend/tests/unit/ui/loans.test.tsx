@@ -79,8 +79,8 @@ describe.each([
     const loan = await screen.findByTestId("loan");
     expect(screen.queryByTestId("loan-form-sheet")).not.toBeInTheDocument();
     expect(within(loan).getByTestId("loan-title")).toHaveTextContent("Prêté à Léa");
-    expect(within(loan).getByTestId("loan-dates")).toHaveTextContent("2 exemplaires à rendre");
-    expect(within(loan).getByTestId("loan-lines")).toHaveTextContent("2 × Élan vital");
+    expect(within(loan).getByTestId("loan-line-remaining")).toHaveTextContent("2 / 2");
+    expect(within(loan).getByTestId("loan-lines")).toHaveTextContent("Élan vital");
     expect(within(loan).getByTestId("loan-lines")).toHaveTextContent("depuis Non rangé");
     expect(screen.getByTestId("loans-summary")).toHaveTextContent("1 en cours");
   });
@@ -151,7 +151,7 @@ describe.each([
     fireEvent.change(screen.getByRole("spinbutton", { name: /Rendus : Élan vital/ }), { target: { value: "1" } });
     fireEvent.click(screen.getByTestId("loan-return-submit"));
 
-    await waitFor(() => expect(screen.getByTestId("loan-dates")).toHaveTextContent("1 exemplaire à rendre"));
+    await waitFor(() => expect(screen.getByTestId("loan-line-remaining")).toHaveTextContent("1 / 2"));
     expect(screen.getByTestId("loan-line-returns")).toHaveTextContent("1 exemplaire rendu le");
     expect(screen.getByTestId("loan")).toHaveAttribute("data-running", "true");
 
@@ -160,10 +160,10 @@ describe.each([
     expect(screen.getByRole("spinbutton", { name: /Rendus : Élan vital/ })).toHaveValue(1);
     fireEvent.click(screen.getByTestId("loan-return-submit"));
 
-    await waitFor(() => expect(screen.getByTestId("loans-returned")).toBeInTheDocument());
-    expect(screen.getByTestId("loan")).toHaveAttribute("data-running", "false");
-    expect(screen.getByTestId("loan-returned")).toHaveTextContent("Rendu le");
-    expect(screen.queryByTestId("loan-return")).not.toBeInTheDocument();
+    // Le prêt clos quitte « Mes prêts » : il est dans le journal.
+    await screen.findByTestId("loans-empty");
+    expect(screen.queryByTestId("loan")).not.toBeInTheDocument();
+    expect(screen.getByTestId("loans-journal-open")).toHaveTextContent("(1)");
   });
 
   it("refuse un retour sans carte et un retour avant le prêt", async () => {
@@ -202,7 +202,7 @@ describe.each([
     fireEvent.change(screen.getByTestId("loan-form-due-on"), { target: { value: "2027-01-15" } });
     fireEvent.change(screen.getByTestId("loan-form-notes"), { target: { value: "pour le tournoi" } });
     fireEvent.click(screen.getByTestId("loan-form-submit"));
-    await waitFor(() => expect(screen.getByTestId("loan-dates")).toHaveTextContent("retour prévu le 15 janv. 2027"));
+    await waitFor(() => expect(screen.getByTestId("loan-due")).toHaveTextContent("15 janv. 2027"));
     expect(screen.getByTestId("loan-notes")).toHaveTextContent("pour le tournoi");
   });
 
@@ -242,6 +242,13 @@ describe.each([
     const [first, second] = screen.getAllByTestId("loan");
     expect(first).toHaveAttribute("data-overdue", "true");
     expect(within(first).getByTestId("loan-overdue")).toHaveTextContent("En retard depuis le 1 févr. 2020");
+    // La colonne Échéance : la date seule, en couleur de retard, puis un court badge lisible en entier.
+    expect(within(first).getByTestId("loan-due")).not.toHaveTextContent("retour prévu");
+    expect(within(first).getByTestId("loan-due").querySelector(".loan-due-date--late")).toHaveTextContent("1 févr. 2020");
+    expect(within(first).getByTestId("loan-overdue").querySelector(".sr-only")).toHaveTextContent("depuis le 1 févr. 2020");
+    expect(within(second).getByTestId("loan-due").querySelector(".loan-due-date--late")).toBeNull();
+    expect(within(second).getByTestId("loan-due")).toHaveTextContent("1 janv. 2099");
+    expect(within(second).queryByTestId("loan-overdue")).not.toBeInTheDocument();
     expect(first).toHaveTextContent("Prêté à Marc");
     expect(second).toHaveAttribute("data-overdue", "false");
     expect(screen.getByTestId("loans-summary")).toHaveTextContent("2 en cours · 1 en retard");

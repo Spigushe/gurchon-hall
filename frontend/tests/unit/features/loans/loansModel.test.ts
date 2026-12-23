@@ -8,6 +8,7 @@ import {
   lentQuantityOf,
   loanTitle,
   loanTotals,
+  borrowedLeavingNotice,
   overdueLabel,
   personName,
   playerLoanCount,
@@ -195,5 +196,14 @@ describe("Carnet : la suppression d'une personne qui a des prêts (C13)", () => 
     expect(loansLabel(0)).toBe("");
     expect(loansLabel(1)).toBe("1 prêt");
     expect(loansLabel(3)).toBe("3 prêts");
+  });
+});
+
+describe("borrowedLeavingNotice : l'accord", () => {
+  it("au singulier, « elle reste » et « ne la remplace »", () => {
+    expect(borrowedLeavingNotice(1)).toBe("1 carte empruntée quitte le deck : elle reste dans « Mes prêts », et aucun proxy ne la remplace.");
+  });
+  it("au pluriel, « elles restent » et « ne les remplace »", () => {
+    expect(borrowedLeavingNotice(2)).toBe("2 cartes empruntées quittent le deck : elles restent dans « Mes prêts », et aucun proxy ne les remplace.");
   });
 });

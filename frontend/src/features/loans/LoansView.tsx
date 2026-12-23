@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
-import { ArrowsLeftRightIcon, FoldersIcon, HandArrowUpIcon, HandArrowDownIcon } from "@phosphor-icons/react";
+import { ArrowsLeftRightIcon, BooksIcon, HandArrowUpIcon, HandArrowDownIcon } from "@phosphor-icons/react";
 import { LoadingState } from "../../components/Loading";
-import { useIsDesktop } from "../../components/useIsDesktop";
 import { useLocalDecks, useLocalInventories, useLocalLoans, useLocalPlayers, todayLocal, type LoanDirection, type LocalLoan } from "../../offline/vtes";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
-import { LoanCard, type LoanCardContext } from "./LoanCard";
+import { LoanCard, LoansHead, type LoanCardContext } from "./LoanCard";
 import { LoanForm } from "./LoanForm";
 import { LoanReturnSheet } from "./LoanReturnSheet";
-import { DIRECTION_TITLES, groupLoans, loanTotals, personName, totalsLabel, type LoanGroup } from "./loansModel";
+import { LoansJournal } from "./LoansJournal";
+import { loansHref, useLoansHash } from "./loansHash";
+import { LoansSortSelect } from "./LoansSortSelect";
+import { DIRECTION_TITLES, groupLoans, journalLoans, loanTotals, personName, resolveSort, RUNNING_SORT_OPTIONS, totalsLabel, type LoanGroup } from "./loansModel";
 import "./loans.css";
 
 type OpenSheet = { name: "create"; direction: LoanDirection } | { name: "edit"; loan: LocalLoan } | { name: "return"; loan: LocalLoan };
@@ -19,14 +21,15 @@ type OpenSheet = { name: "create"; direction: LoanDirection } | { name: "edit"; 
  * prévue, sans date à la fin) puis les rendus (C17). Lecture et écritures par la
  * couche hors ligne, sans appel réseau.
  */
-export function LoansView({ onOpenInventories }: { onOpenInventories: () => void }) {
-  const isDesktop = useIsDesktop();
+export function LoansView() {
   const loans = useLocalLoans();
   const players = useLocalPlayers();
   const inventories = useLocalInventories();
   const decks = useLocalDecks({ state: "all" });
   const cardSets = useCardSetOptions();
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
+  const { journal, tri, setTri } = useLoansHash();
+  const sort = resolveSort(tri, RUNNING_SORT_OPTIONS, "due");
   const today = todayLocal();
 
   const context = useMemo<LoanCardContext>(
@@ -38,10 +41,22 @@ export function LoansView({ onOpenInventories }: { onOpenInventories: () => void
     }),
     [today, inventories, decks, cardSets.byId],
   );
-  const groups = useMemo(() => (loans ? groupLoans(loans, today) : []), [loans, today]);
+  // Un prêt clos quitte la page : il est dans le journal. Un prêt rendu en partie y reste.
+  const groups = useMemo(
+    () => (loans ? groupLoans(loans, today, sort, (loan) => personName(players, loan)).filter((group) => group.running.length > 0) : []),
+    [loans, today, sort, players],
+  );
+  const closed = useMemo(() => (loans ? journalLoans(loans) : undefined), [loans]);
   const totals = useMemo(() => (loans ? loanTotals(loans, today) : null), [loans, today]);
   const name = (loan: LocalLoan) => personName(players, loan);
 
+  if (journal) {
+    return (
+      <div data-testid="loans-view" className="loans-view" data-view="journal">
+        <LoansJournal loans={loans} players={players} context={context} />
+      </div>
+    );
+  }
   return (
     <div data-testid="loans-view" className="loans-view">
       <div className="stock-header">
@@ -52,6 +67,7 @@ export function LoansView({ onOpenInventories }: { onOpenInventories: () => void
             {totals !== null && ` · ${totalsLabel(totals)}`}
           </p>
         </div>
+        <LoansSortSelect options={RUNNING_SORT_OPTIONS} value={sort} onChange={(key) => setTri(key, key === "due")} />
       </div>
 
       <div className="loans-view__actions">
@@ -63,23 +79,17 @@ export function LoansView({ onOpenInventories }: { onOpenInventories: () => void
           <HandArrowDownIcon size={18} aria-hidden="true" />
           Emprunter des cartes
         </button>
-        <button
-          type="button"
-          className={isDesktop ? "btn btn-secondary" : "round-btn round-btn--flat"}
-          aria-label="Rangements"
-          data-testid="loans-inventories-open"
-          onClick={onOpenInventories}
-        >
-          <FoldersIcon size={isDesktop ? 16 : 22} />
-          {isDesktop && "Rangements"}
-        </button>
+        <a className="btn btn-secondary" href={loansHref(true)} data-testid="loans-journal-open">
+          <BooksIcon size={16} aria-hidden="true" />
+          Journal des prêts{closed !== undefined && closed.length > 0 ? ` (${closed.length})` : ""}
+        </a>
       </div>
 
       {loans === undefined || players === undefined ? (
         <LoadingState caption="Lecture des prêts…" />
       ) : groups.length === 0 ? (
         <div className="notice-block" data-testid="loans-empty">
-          <p className="notice-block__title">Aucun prêt</p>
+          <p className="notice-block__title">Aucun prêt en cours</p>
           <p>Prêtez des cartes à quelqu'un du carnet, ou notez celles qu'on vous prête : elles restent ici jusqu'à leur retour.</p>
         </div>
       ) : (
@@ -120,16 +130,11 @@ function DirectionSection({
     <section className="loans-section" data-testid="loans-section" data-direction={group.direction}>
       <h3 className="loans-section__title">{DIRECTION_TITLES[group.direction]}</h3>
       {group.running.length > 0 && (
+        <>
+        <LoansHead />
         <ul className="loans-list" data-testid="loans-running">
           {group.running.map(render)}
         </ul>
-      )}
-      {group.returned.length > 0 && (
-        <>
-          <h4 className="loans-section__sub">Rendus</h4>
-          <ul className="loans-list loans-list--returned" data-testid="loans-returned">
-            {group.returned.map(render)}
-          </ul>
         </>
       )}
     </section>

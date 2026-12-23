@@ -10,6 +10,7 @@ import {
   convertHelp,
   replaceToggleLabel,
 } from "./deckConvertLabels";
+import { BorrowForDeck } from "../loans/BorrowForDeck";
 import { takeCardHint } from "./stockServe/stockServeLabels";
 import { TakeFromStockSheet } from "./stockServe/TakeFromStockSheet";
 import { useFreeCopies } from "./stockServe/useStockServe";
@@ -17,7 +18,8 @@ import { useFreeCopies } from "./stockServe/useStockServe";
 /**
  * « Remplacer des proxies » d'une carte (D15 du Lot 18, 2026-12-13) : une pilule
  * repliée dans le détail, puis, dépliée, la prise au stock et la conversion des
- * proxies en cartes nouvellement acquises, toutes lignes d'un coup.
+ * proxies en cartes nouvellement acquises, toutes lignes d'un coup ; depuis le Lot 14b, la
+ * carte empruntée qui prend la place d'un proxy (D19).
  */
 
 const lineId = (line: Pick<LocalDeckCard, "languageCode" | "cardSetId">) => `${line.languageCode}|${line.cardSetId}`;
@@ -251,6 +253,7 @@ export function ReplaceProxiesPanel({
   busy,
   chips,
   setLabel,
+  onBorrow,
   onClose,
 }: {
   id: string;
@@ -262,11 +265,14 @@ export function ReplaceProxiesPanel({
   busy: boolean;
   chips: ReactNode;
   setLabel: (cardSetId: number) => string;
+  /** La saisie d'un emprunt pour une ligne en proxy (D19) : ouverte par la composition. */
+  onBorrow: (line: LocalDeckCard) => void;
   onClose: () => void;
 }) {
   return (
     <section className="deck-card-detail__proxies" id={id} aria-label="Remplacer les proxies" data-testid="deck-card-proxies">
       <CollectionBlock deck={deck} cardId={cardId} busy={busy} chips={chips} />
+      <BorrowForDeck deck={deck} cardId={cardId} name={name} proxyLines={proxyLines} setLabel={setLabel} onBorrow={onBorrow} />
       <AcquiredBlock deckKey={deck.key} name={name} lines={proxyLines} free={free} setLabel={setLabel} onDone={onClose} />
     </section>
   );

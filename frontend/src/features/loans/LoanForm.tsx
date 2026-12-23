@@ -1,10 +1,12 @@
 import { useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { cardSetLabelById } from "../../labels";
 import { LoadingState } from "../../components/Loading";
 import { Pill } from "../../components/Pill";
 import { Sheet, SheetFooter } from "../../components/Sheet";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import {
   todayLocal,
+  useLocalDeckCardsByDeck,
   useLocalDecks,
   useLocalInventories,
   useLocalPlayers,
@@ -16,7 +18,10 @@ import { MobileTitle, SheetHeading } from "../stock/StockFormParts";
 import { BorrowPicker, LendablePicker } from "./LoanAddLines";
 import { DatesFields, LoanNotesField, PersonField } from "./LoanFormFields";
 import { LoanLinesField } from "./LoanLinesField";
-import { blankDraft, draftOf, type LoanDraft } from "./loanFormModel";
+import { useCardSetOptions } from "../stock/useCardSetOptions";
+import { deckOffers, heldInDeck, setLineDeck } from "./borrowDeckModel";
+import type { DeckChoice } from "./LoanLinesField";
+import { blankDraft, draftOf, type LoanDraft, type LoanPrefill } from "./loanFormModel";
 import { ownOutstandingOf } from "./lendableModel";
 import { useLoanSubmit } from "./useLoanSubmit";
 
@@ -29,11 +34,17 @@ import { useLoanSubmit } from "./useLoanSubmit";
 export function LoanForm({
   direction,
   loan,
+  prefill,
+  backLabel = "Mes prêts",
   onClose,
 }: {
   /** Le sens d'un prêt neuf ; ignoré en modification (celui du prêt). */
   direction: LoanDirection;
   loan?: LocalLoan;
+  /** Une carte déjà dans le brouillon : depuis sa fiche (D17) ou la ligne d'un deck (D19). */
+  prefill?: LoanPrefill;
+  /** Où ramène la flèche de retour : « Mes prêts », ou la fiche d'où la saisie est ouverte. */
+  backLabel?: string;
   onClose: () => void;
 }) {
   const players = useLocalPlayers();
@@ -49,17 +60,21 @@ export function LoanForm({
       </Sheet>
     );
   }
-  return <LoanFormBody direction={direction} loan={loan} players={players} onClose={onClose} />;
+  return <LoanFormBody direction={direction} loan={loan} prefill={prefill} backLabel={backLabel} players={players} onClose={onClose} />;
 }
 
 function LoanFormBody({
   direction,
   loan,
+  prefill,
+  backLabel,
   players,
   onClose,
 }: {
   direction: LoanDirection;
   loan?: LocalLoan;
+  prefill?: LoanPrefill;
+  backLabel: string;
   players: LocalPlayer[];
   onClose: () => void;
 }) {
@@ -69,10 +84,12 @@ function LoanFormBody({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const inventories = useLocalInventories();
   const decks = useLocalDecks({ state: "all" });
+  const deckCards = useLocalDeckCardsByDeck();
+  const cardSets = useCardSetOptions();
   const [draft, setDraft] = useState<LoanDraft>(() =>
     loan
       ? draftOf(loan, players.find((player) => player.key === loan.playerKey || player.aliases.includes(loan.playerKey))?.name ?? "")
-      : blankDraft(direction, todayLocal()),
+      : blankDraft(direction, todayLocal(), prefill),
   );
   const own = useMemo(() => ownOutstandingOf(loan), [loan]);
   const deckNames = useMemo(() => new Map((decks ?? []).map((deck) => [deck.key, deck.name] as const)), [decks]);
@@ -80,6 +97,20 @@ function LoanFormBody({
   const change = (changes: Partial<LoanDraft>) => setDraft((current) => ({ ...current, ...changes }));
 
   const outgoing = draft.direction === "out";
+  // D19 : un emprunt peut servir un deck, dont des proxies prennent la place de la carte.
+  const deckChoice = useMemo<DeckChoice | undefined>(
+    () =>
+      outgoing || !decks || !deckCards
+        ? undefined
+        : {
+            offersFor: (line) =>
+              deckOffers(decks, deckCards, line, line.quantity, (deck) => heldInDeck(loan, deck, line)),
+            deckName: (key) => deckNames.get(key) ?? "Deck",
+            setLabel: (id) => cardSetLabelById(id, cardSets.byId),
+            onDeck: (uid, deck) => setDraft((current) => ({ ...current, lines: setLineDeck(current.lines, uid, deck) })),
+          },
+    [outgoing, decks, deckCards, loan, deckNames, cardSets.byId],
+  );
   const title = loan ? "Modifier le prêt" : outgoing ? "Prêter des cartes" : "Emprunter des cartes";
   const submitLabel = outgoing ? "Enregistrer le prêt" : "Enregistrer l'emprunt";
   const onSubmit = (event: FormEvent) => {
@@ -99,7 +130,7 @@ function LoanFormBody({
       <SheetHeading
         isDesktop={isDesktop}
         title={title}
-        backLabel="Mes prêts"
+        backLabel={backLabel}
         titleId={titleId}
         titleRef={titleRef}
         onClose={onClose}
@@ -116,6 +147,7 @@ function LoanFormBody({
             lines={draft.lines}
             inventories={inventories ?? []}
             deckNames={deckNames}
+            deckChoice={deckChoice}
             onChange={(lines) => change({ lines })}
           />
           {outgoing ? (

@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { Fragment, useId, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { InventorySymbol, LoansSymbol } from "../../components/InventorySymbol";
 import { INVENTORY_COLOR_LABELS, INVENTORY_ICON_LABELS } from "../../components/inventoryLabels";
@@ -531,29 +531,33 @@ function InventoriesBody({
       />
     );
   }
+  const loansRow = onShowLoans ? (
+    <LoansRow
+      onShow={() => {
+        onShowLoans();
+        onClose();
+      }}
+    />
+  ) : null;
   return (
     <>
       <ul className="inventory-list" data-testid="inventory-list">
         {inventories.map((inventory) => (
-          <InventoryRow
-            key={inventory.key}
-            inventory={inventory}
-            onEdit={() => onView({ name: "edit", key: inventory.key })}
-            onDelete={() => onView({ name: "delete-warning", key: inventory.key })}
-            onShow={() => {
-              onShow(inventory.key);
-              onClose();
-            }}
-          />
+          <Fragment key={inventory.key}>
+            <InventoryRow
+              inventory={inventory}
+              onEdit={() => onView({ name: "edit", key: inventory.key })}
+              onDelete={() => onView({ name: "delete-warning", key: inventory.key })}
+              onShow={() => {
+                onShow(inventory.key);
+                onClose();
+              }}
+            />
+            {/* « Mes prêts » vient juste sous « Non rangé » (décision de l'utilisateur du 2026-12-23). */}
+            {loansRow && inventory.kind === "unsorted" && loansRow}
+          </Fragment>
         ))}
-        {onShowLoans && (
-          <LoansRow
-            onShow={() => {
-              onShowLoans();
-              onClose();
-            }}
-          />
-        )}
+        {loansRow && !inventories.some((inventory) => inventory.kind === "unsorted") && loansRow}
       </ul>
       <div className="sheet-form__footer">
         <button

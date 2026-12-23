@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useVtesOffline, type LoanPatch, type LocalLoan, type LocalPlayer } from "../../offline/vtes";
+import { deckDemand, heldInDeck } from "./borrowDeckModel";
+import { serveDeck } from "./serveDeck";
 import { draftOf, draftProblems, knownPlayer, sameLines, toLineInputs, type LoanDraft } from "./loanFormModel";
 
 /**
@@ -22,12 +24,30 @@ export function patchOf(loan: LocalLoan, draft: LoanDraft, player: LoanPatch["pl
   return patch;
 }
 
-export function useLoanSubmit(loan: LocalLoan | undefined, players: readonly LocalPlayer[], onDone: () => void) {
-  const { actions } = useVtesOffline();
+export function useLoanSubmit(
+  loan: LocalLoan | undefined,
+  players: readonly LocalPlayer[],
+  onDone: () => void,
+) {
+  const { actions, db } = useVtesOffline();
   const action = useGuardedAction();
   const [problems, setProblems] = useState<string[]>([]);
 
+  /**
+   * D19 : un emprunt qui sert un deck prépare d'abord ce deck (changement d'impression des
+   * proxies ou proxy ajouté), par la file, avant le `loan.create` ou le `loan.update`.
+   */
+  const prepareDecks = async (draft: LoanDraft) => {
+    if (draft.direction !== "in") return;
+    for (const line of draft.lines) {
+      const demand = deckDemand(line);
+      if (demand === null) continue;
+      await serveDeck({ db, actions }, demand.deck, demand.card, demand.need - heldInDeck(loan, demand.deck, demand.card));
+    }
+  };
+
   const write = async (draft: LoanDraft) => {
+    await prepareDecks(draft);
     const known = draft.personKey ?? knownPlayer(players, draft.personName)?.key;
     const name = draft.personName.trim();
     if (!loan) {

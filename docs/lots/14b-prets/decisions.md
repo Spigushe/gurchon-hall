@@ -1,6 +1,6 @@
 # Décisions : Lot 14b, prêts de cartes (v2.5)
 
-> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code ; étape A1 (contrat, modèle, R22) faite le même jour, C1 à C18 dans le plan ; D17 à D20 décidés le 2026-12-21 à la relecture de D1 ; étape A2 faite le même jour, C19 à C29 dans le plan, Q3 et Q4 ouvertes puis tranchées le 2026-12-23 (D21, D22) ; étape B2 (service) faite le 2026-12-23 ; étape C2 (hors ligne) faite le 2026-12-23
+> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code ; étape A1 (contrat, modèle, R22) faite le même jour, C1 à C18 dans le plan ; D17 à D20 décidés le 2026-12-21 à la relecture de D1 ; étape A2 faite le même jour, C19 à C29 dans le plan, Q3 et Q4 ouvertes puis tranchées le 2026-12-23 (D21, D22) ; étape B2 (service) faite le 2026-12-23 ; étape C2 (hors ligne) faite le 2026-12-23 ; étape D2 (interface) faite le 2026-12-23
 > Lot : 14b (v2.5), point 22 de la feuille de route de la v2
 > Voir aussi : [plan.md](plan.md), [../../roadmap-v2.md](../../roadmap-v2.md), [../14-inventaires/decisions.md](../14-inventaires/decisions.md)
 
@@ -308,3 +308,134 @@ et `updateLoan` acceptent `deck` sur une ligne d'emprunt et refusent un rangemen
 choix d'un deck pour une carte empruntée, lire les proxies de la ligne
 (`LocalDeckCard.proxyQuantity`), `checkLoanWrite` refuse sinon ; le changement d'impression des proxies
 est `deck_card.reprint`, à mettre en file avant le `loan.create`.
+
+## Étape D2, interface (2026-12-23)
+
+Faite par l'agent frontend, sans toucher au back, au contrat ni à `frontend/src/offline/`. Toutes les
+écritures passent par `useVtesOffline().actions` ; aucune ligne de production hors de
+`frontend/src/features/`.
+
+**D17, fiche d'une carte.** La feuille d'une ligne de la Collection propose « Emprunter » (toujours)
+et « Prêter » (seulement si un bloc a des exemplaires libres), qui ouvrent la saisie préremplie sur la
+carte, la langue et l'extension ; en prêt, la source est le premier bloc qui a des libres. Fermer la
+saisie revient à la fiche.
+
+**D18, bouton d'accueil (décision de l'utilisateur du 2026-12-23).** Le bouton quitte sa place et
+descend en dernier de la colonne de droite (`home-shortcuts`, sous « Verser un produit », même style) ;
+sur mobile il suit « Nouvelle partie ». Son libellé dépend des prêts en cours, lus dans la projection
+hors ligne : aucun prêt en cours, « Prêter une carte » (ouvre la saisie d'un prêt) ; au moins un prêt
+en cours, dans un sens ou l'autre, « Suivre mes prêts » (mène à `#/collection?rangement=prets`).
+Identifiant stable `home-loans-follow`, avec `data-mode="lend"` ou `"follow"`.
+
+**D19, une carte empruntée sert un deck.** La saisie d'un emprunt propose « Pour un deck » : les decks
+dont la ligne a des proxies de cette impression (servis tels quels), ceux dont les proxies sont d'une
+autre impression (`deck_card.reprint` d'abord), ceux qui n'ont pas la carte et autorisent les proxies
+(ajout en proxy d'abord). Un deck archivé, ou sans proxy ni autorisation, n'est pas proposé. Dans le
+deckbuilder, « Remplacer des proxies » porte un bloc « Remplacer par une carte empruntée » : mettre
+dans le deck une part d'un emprunt en cours sans deck (`loan.update`, ligne coupée en deux) ou
+emprunter une carte (saisie préremplie, deck choisi). La ligne du deck porte l'icône « empruntée » et
+son nombre, un panneau « Rendre » (un `loan.return` qui désigne la ligne par son deck, un choix du prêt
+quand deux servent la ligne), la mention « avec au moins une carte empruntée » sur le deck et dans la
+liste. « Mes prêts » dit le deck servi, et le retour comme la suppression disent « le deck « X »
+retrouve N proxy(s) ». Baisser une ligne sous ses cartes empruntées prévient, sans rien refuser (C23).
+
+**D20, refus d'une partie ou d'un tournoi.** Aucun code : le message de `ProxyDeckError` (VEKN 4.5)
+s'affiche par `action.error`, comme celui de `LentDeckError`. Quand D12 et D20 refusent ensemble,
+l'erreur porte les deux séries. Couvert par des tests.
+
+**D21.** Quand un deck est rendu « Complet » par l'emprunt, la feuille de modification dit que le
+retour rendra l'autorisation de proxy ; décocher la case reste possible. La confirmation de
+suppression d'un deck dit qu'il a des cartes empruntées.
+
+**Décisions de l'utilisateur du 2026-12-23 sur « Mes prêts ».**
+
+- *Journal des prêts.* Un prêt dont toutes les lignes sont rendues quitte « Mes prêts » (un prêt rendu
+  en partie y reste) ; les compteurs et le bouton d'accueil ne comptent que les prêts en cours. Il va au
+  « Journal des prêts », atteint par un bouton secondaire (un lien `<a>`, `loans-journal-open`,
+  icône livres) : une ligne condensée par ligne de prêt, plus récemment clos d'abord (carte, quantité,
+  qui avec le sens, du, au = dernier retour de la ligne, notes tronquées, le deck servi ou source
+  discret sur la carte). **Confirmés par l'utilisateur** : une ligne de journal par carte ; pas de
+  réouverture, la suppression reste (même confirmation) ; le deck servi montré discrètement. Mise en
+  page : grille à colonnes régulières, en-tête discret au bureau (Carte, Qté, Qui, Du, Au, Notes), la
+  colonne Notes existe même vide, « Supprimer » en icône au bout de la ligne ; au mobile, deux lignes
+  visuelles, suppression à droite de la première.
+- *Colonnes de « Mes prêts »* alignées sur le journal par le même composant de grille : Carte, Reste
+  (« 2 / 3 »), Qui, Du, Échéance (date et badge de retard), Notes, puis Rendre, Modifier, Supprimer en
+  fin de ligne, à droite.
+- *Menu « Trier par ».* Un seul composant (`LoansSortSelect`) et une seule logique (`sortLoans`) pour
+  les deux vues, aligné à droite de la ligne du titre (il passe sous le titre sur mobile), une option
+  par colonne, chacune dans son sens naturel : textes en `fr` sans casse ni accents, dates et
+  quantités du plus grand au plus petit, notes vides en dernier. Journal : date de clôture (défaut),
+  date du prêt, carte, quantité, personne, sens, notes ; à égalité, la clôture puis le prêt le plus
+  récents. Mes prêts : échéance, date du prêt, carte, quantité restante, personne, sens, notes ; à
+  égalité, l'échéance puis le prêt le plus récent ; l'ordre s'applique dans chacune des deux listes
+  (Prêtés, Empruntés), d'où l'option « Sens » sans effet visible dans une liste. **Confirmé par
+  l'utilisateur : le tri par défaut de « Mes prêts » est l'échéance, prêts en retard d'abord, puis
+  l'échéance la plus proche, puis ceux qui n'en ont pas.**
+- *Le tri et la vue sont dans l'adresse* : `#/collection?rangement=prets[&vue=journal][&tri=<clé>]`.
+  Le routeur (`routes.ts`) ignore ces paramètres et n'a pas changé ; `loansHash.ts` les lit et change
+  `tri` par `history.replaceState` (sans entrée d'historique). Une valeur inconnue ou d'une autre vue
+  retombe sur le défaut, et passer d'une vue à l'autre abandonne `tri`.
+- *Bouton « Rangements »* retiré des vues Mes prêts et Journal (`loans-inventories-open` disparaît,
+  voulu) ; il reste sur la Collection et les autres filtres ; la puce « Mes prêts × » est la sortie.
+- *Liste des rangements* : la ligne « Mes prêts » vient juste sous « Non rangé ».
+
+**Retouches validées par l'utilisateur le 2026-12-23, après la relecture des captures.**
+
+- *Colonne Échéance de « Mes prêts »* : la date seule (« 15 déc. 2026 »), sans « retour prévu le » ;
+  passée, elle prend la couleur de retard (orange) et un court badge « En retard » la suit, sans répéter
+  la date ; la phrase entière (« En retard depuis le … ») reste lue par les lecteurs d'écran (texte
+  `sr-only`). Une seule ligne visuelle au bureau (colonne de 190 px). Sans échéance, la cellule est
+  vide. `loan-due` et `loan-overdue` sont gardés ; le compteur « N en retard » et `OverdueLoansAlert`
+  (accueil) ne lisent pas ce texte, ils partent de `overdueLabel` et des dates. L'alerte de l'accueil
+  garde sa propre phrase « retour prévu le … ».
+- *Menu « Trier par »* : même champ que les autres `<select>` de l'application (`underline-field`),
+  fond du thème, bordure et rayon, chevron, largeur ajustée au texte, identique dans les deux vues.
+- *Colonne « Au » du journal* : le décalage de 7 px venait du pseudo-élément « au » vide, qui comptait
+  comme un élément de la cellule flex ; il est retiré au bureau. Colonnes des deux vues vérifiées sur
+  les captures : alignées sur leurs en-têtes.
+- *Captures ajoutées* : refus D20 (Grand Prix, deck qui joue un proxy), aide D21 de la feuille du deck,
+  avertissement C23.
+
+**Retouches de la relecture des captures (2026-12-23).**
+
+- *Avertissement de C23 sur une ligne baissée* : placé dans la composition, à l'aplomb du détail de la
+  ligne (icône, orange discret, filet), et accordé : « 1 carte empruntée quitte le deck : elle reste
+  dans « Mes prêts », et aucun proxy ne la remplace. » au singulier, « … elles restent …, aucun proxy
+  ne les remplace » au pluriel.
+- *Cellule Carte du journal* : les métadonnées (« EN · 30th · depuis Non rangé ») prennent la classe
+  `ledger__meta` de « Mes prêts » (grises, petites), puisque la grille est partagée.
+
+**Ligne retirée entièrement, tranché par l'utilisateur (2026-12-23).** Quand une ligne de deck qui
+tient des cartes empruntées est retirée, l'avertissement s'affiche en tête de la composition, à la
+place de la limite notée plus tôt (il disparaissait avec la ligne) : « La carte empruntée Awe quitte le
+deck : elle reste dans « Mes prêts ». », ou « N cartes empruntées (Awe) quittent le deck : elles
+restent dans « Mes prêts ». ». Même style d'avis que celui de la ligne, `role="status"`. Il reste
+jusqu'à la prochaine écriture de ligne depuis la composition ou jusqu'à sa fermeture (bouton discret,
+`aria-label` « Fermer l'avis »), et disparaît à la navigation : état local de l'interface, rien de
+persistant. Une ligne baissée sans être retirée garde son avis sur la ligne, sans doublon en tête.
+Identifiants `deck-removed-borrowed-notice` et `deck-removed-borrowed-close`. Limite : seules les
+écritures de ligne de la composition effacent l'avis ; un ajout par le panneau « Ajouter des cartes »
+ne l'efface pas.
+
+**Identifiants de test retirés, à justifier à l'étape E1.** `loans-inventories-open` (bouton retiré
+ci-dessus) et `loans-returned` (la section « Rendus » n'existe plus, ses prêts sont au journal) ;
+`loan-returned` n'est plus rendu dans « Mes prêts » (un prêt clos n'y est plus). La référence
+`docs/qa-baselines/testids-lot-14b.txt` est régénérée. `loan-dates` désigne maintenant la seule date
+« du » (la ligne « retour prévu » est `loan-due`, l'« exemplaires à rendre » est
+`loan-line-remaining` « 2 / 3 »).
+
+**Choix à valider.** « Pour un deck » est un menu par ligne d'emprunt (un deck par ligne ; deux lignes
+identiques sauf le deck ne se fusionnent pas) ; le bloc du deckbuilder s'ouvre dans « Remplacer des
+proxies » ; sur mobile le bouton d'accueil est sous « Nouvelle partie » faute de colonne de
+raccourcis ; l'avertissement C23 est une note, pas un refus.
+
+**Limites.** Le tri d'un prêt se fait sur sa première ligne (carte) ; le journal ne rouvre pas un
+prêt ; sans réseau, le tri et la vue ne dépendent que de l'adresse. Un test du deckbuilder
+(« Emprunter une carte… ») a déjà échoué une fois sur la relecture locale qui remonte le détail ;
+les aides de test redéplient jusqu'à voir la section.
+
+**Pour E1 (e2e).** Parcours réels à couvrir : fiche carte, emprunt pour un deck avec changement
+d'impression, « Rendre » depuis le deck, retour « le deck retrouve un proxy », refus D20 en Grand
+Prix, journal (tri, suppression), bouton d'accueil dans ses deux états. Captures :
+`docs/qa-baselines/lot14b-d2/` (spec `frontend/tests/visual-baseline/lot14b-d2.spec.ts`).

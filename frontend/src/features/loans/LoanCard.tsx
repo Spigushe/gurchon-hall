@@ -3,7 +3,7 @@ import { ArrowUUpLeftIcon, ClockCountdownIcon, PencilSimpleIcon, TrashIcon, Warn
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { plural } from "../../labels";
 import { useVtesOffline, isLoanOverdue, type DeckKey, type LocalInventory, type LocalLoan, type LocalLoanLine } from "../../offline/vtes";
-import { formatDay, lineCardName, loanTitle, overdueLabel, sourceLabel } from "./loansModel";
+import { formatDay, lineCardName, loanTitle, overdueLabel, shortNotes, sourceLabel } from "./loansModel";
 
 /**
  * Un prêt de « Mes prêts » (Lot 14b, C17) : la personne, le sens, les dates, ses
@@ -19,20 +19,127 @@ export interface LoanCardContext {
   setAbbrev: (id: number) => string;
 }
 
-function LineItem({ line, context }: { line: LocalLoanLine; context: LoanCardContext }) {
-  const from = sourceLabel(line, context.inventories, context.deckNames);
+/** L'en-tête discret des colonnes, au bureau : les mêmes que celles du journal, « Échéance » à la place de « Au ». */
+export function LoansHead() {
   return (
-    <li className="loan-card__line" data-testid="loan-line" data-card-id={line.cardId} data-outstanding={line.outstanding}>
-      <span>
-        {line.quantity} × {lineCardName(line)}
+    <div className="ledger-row ledger-head" aria-hidden="true" data-testid="loans-head">
+      <span className="ledger__what">Carte</span>
+      <span className="ledger__qty">Reste</span>
+      <span className="ledger__who">Qui</span>
+      <span className="ledger__from">Du</span>
+      <span className="ledger__to">Échéance</span>
+      <span className="ledger__notes">Notes</span>
+      <span className="ledger__act" />
+    </div>
+  );
+}
+
+interface LineActions {
+  onReturn: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}
+
+function LineItem({
+  loan,
+  line,
+  first,
+  personName,
+  context,
+  actions,
+}: {
+  loan: LocalLoan;
+  line: LocalLoanLine;
+  /** Première ligne du prêt : elle porte la personne, les dates, les notes et les gestes (une fois par prêt). */
+  first: boolean;
+  personName: string;
+  context: LoanCardContext;
+  actions: LineActions;
+}) {
+  const from = sourceLabel(line, context.inventories, context.deckNames);
+  // Un emprunt qui sert un deck (D19) : « pour le deck », car la carte vient d'ailleurs.
+  const serves = loan.direction === "in" && line.deckKey !== null;
+  return (
+    <li className="ledger-row" data-testid="loan-line" data-card-id={line.cardId} data-outstanding={line.outstanding}>
+      <span className="ledger__what">
+        {lineCardName(line)}
+        <small className="ledger__meta">
+          {" "}
+          {line.languageCode} · {context.setAbbrev(line.cardSetId)}
+          {from !== null && !serves && ` · depuis ${from}`}
+          {serves && (
+            <span data-testid="loan-line-deck">
+              {" · pour le deck « "}
+              {context.deckNames.get(line.deckKey as DeckKey) ?? "Deck"}
+              {" »"}
+            </span>
+          )}
+        </small>
       </span>
-      <small className="loan-card__line-meta">
-        {line.languageCode} · {context.setAbbrev(line.cardSetId)}
-        {from !== null && ` · depuis ${from}`}
-        {line.returnedQuantity > 0 && ` · ${plural(line.returnedQuantity, "rendu")}`}
-      </small>
+      <span className="ledger__qty" data-testid="loan-line-remaining" title={`${plural(line.outstanding, "exemplaire")} à rendre sur ${line.quantity}`}>
+        {line.outstanding} / {line.quantity}
+      </span>
+      <span className="ledger__who" {...(first ? { "data-testid": "loan-title" } : {})}>
+        {first ? loanTitle(loan.direction, personName) : ""}
+      </span>
+      <span className="ledger__from" {...(first ? { "data-testid": "loan-dates" } : {})}>
+        {first ? formatDay(loan.lentOn) : ""}
+      </span>
+      <span className="ledger__to" {...(first ? { "data-testid": "loan-due" } : {})}>
+        {first && (
+          <>
+            {loan.dueOn !== null && (
+              <span className={overdueLabel(loan, context.today) !== null ? "loan-due-date loan-due-date--late" : "loan-due-date"}>
+                {formatDay(loan.dueOn)}
+              </span>
+            )}
+            <Status loan={loan} today={context.today} />
+          </>
+        )}
+      </span>
+      <span className="ledger__notes hint" {...(first && loan.notes ? { "data-testid": "loan-notes" } : {})} title={first ? (loan.notes ?? undefined) : undefined}>
+        {first && loan.notes ? shortNotes(loan.notes) : ""}
+      </span>
+      <span className="ledger__act">
+        {first && (
+          <>
+            {loan.running && (
+              <button
+                type="button"
+                className="btn-text ledger__btn"
+                aria-label={loan.direction === "out" ? `Cartes rendues par ${personName}` : `Rendre les cartes empruntées à ${personName}`}
+                title={loan.direction === "out" ? "Cartes rendues" : "Rendre"}
+                data-testid="loan-return"
+                onClick={actions.onReturn}
+              >
+                <ArrowUUpLeftIcon size={18} aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn-text ledger__btn"
+              aria-label={`Modifier le prêt de ${personName}`}
+              title="Modifier"
+              data-testid="loan-edit"
+              onClick={actions.onEdit}
+            >
+              <PencilSimpleIcon size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="btn-text ledger__btn"
+              aria-label={`Supprimer le prêt de ${personName}`}
+              title="Supprimer"
+              data-testid="loan-delete"
+              onClick={actions.onDelete}
+            >
+              <TrashIcon size={18} aria-hidden="true" />
+            </button>
+          </>
+        )}
+      </span>
       {line.returns.length > 0 && (
-        <ul className="loan-card__returns" data-testid="loan-line-returns">
+        <ul className="ledger__sub" data-testid="loan-line-returns">
           {line.returns.map((item) => (
             <li key={item.returnedOn}>
               {plural(item.quantity, "exemplaire")} rendu{item.quantity > 1 ? "s" : ""} le {formatDay(item.returnedOn)}
@@ -44,7 +151,19 @@ function LineItem({ line, context }: { line: LocalLoanLine; context: LoanCardCon
   );
 }
 
-function Delete({ loan, onDone }: { loan: LocalLoan; onDone: () => void }) {
+/** Supprimer un emprunt qui sert des decks leur remet un proxy (C21) : la phrase qui le dit, vide sinon. */
+function refillSentence(loan: LocalLoan, deckNames: ReadonlyMap<DeckKey, string>): string {
+  if (loan.direction !== "in" || !loan.running) return "";
+  const found = new Map<DeckKey, number>();
+  for (const line of loan.lines) {
+    if (line.deckKey !== null && line.outstanding > 0) found.set(line.deckKey, (found.get(line.deckKey) ?? 0) + line.outstanding);
+  }
+  return [...found]
+    .map(([deck, count]) => ` Le deck « ${deckNames.get(deck) ?? "Deck"} » retrouve ${plural(count, "proxy", "proxies")}.`)
+    .join("");
+}
+
+export function LoanDelete({ loan, deckNames, onDone }: { loan: LocalLoan; deckNames: ReadonlyMap<DeckKey, string>; onDone: () => void }) {
   const { actions } = useVtesOffline();
   const action = useGuardedAction();
   const lent = loan.direction === "out";
@@ -54,7 +173,7 @@ function Delete({ loan, onDone }: { loan: LocalLoan; onDone: () => void }) {
         {loan.running
           ? lent
             ? "Supprimer ce prêt ? Les cartes qui n'ont pas été rendues redeviennent libres dans la collection."
-            : "Supprimer cet emprunt ? Les cartes qui n'ont pas été rendues sortent de la collection."
+            : `Supprimer cet emprunt ? Les cartes qui n'ont pas été rendues sortent de la collection.${refillSentence(loan, deckNames)}`
           : "Supprimer ce prêt rendu ? Son historique disparaît."}
       </p>
       <div className="confirm-row" role="group" aria-label="Confirmer la suppression du prêt">
@@ -93,7 +212,8 @@ function Status({ loan, today }: { loan: LocalLoan; today: string }) {
       {late !== null && (
         <span className="loan-badge loan-badge--overdue" data-testid="loan-overdue">
           <WarningIcon size={14} aria-hidden="true" />
-          {late}
+          En retard
+          <span className="sr-only">{late.slice("En retard".length)}</span>
         </span>
       )}
       {!loan.running && loan.returnedOn !== null && (
@@ -134,53 +254,20 @@ export function LoanCard({
       data-running={loan.running}
       data-overdue={isLoanOverdue(loan, context.today)}
     >
-      <div className="loan-card__head">
-        <span className="loan-card__title" data-testid="loan-title">
-          {loanTitle(loan.direction, personName)}
-        </span>
-        <Status loan={loan} today={context.today} />
-      </div>
-      <p className="loan-card__meta" data-testid="loan-dates">
-        {loan.direction === "out" ? "Prêté" : "Emprunté"} le {formatDay(loan.lentOn)}
-        {loan.dueOn !== null && ` · retour prévu le ${formatDay(loan.dueOn)}`}
-        {loan.running && ` · ${plural(loan.outstanding, "exemplaire")} à rendre`}
-      </p>
-      <ul className="loan-card__lines" data-testid="loan-lines">
-        {loan.lines.map((line) => (
-          <LineItem key={`${line.cardId}|${line.languageCode}|${line.cardSetId}|${line.deckKey ?? line.inventoryKey ?? "-"}`} line={line} context={context} />
+      <ul className="ledger-lines" data-testid="loan-lines">
+        {loan.lines.map((line, index) => (
+          <LineItem
+            key={`${line.cardId}|${line.languageCode}|${line.cardSetId}|${line.deckKey ?? line.inventoryKey ?? "-"}`}
+            loan={loan}
+            line={line}
+            first={index === 0}
+            personName={personName}
+            context={context}
+            actions={{ onReturn, onEdit, onDelete: () => setConfirming(true) }}
+          />
         ))}
       </ul>
-      {loan.notes && (
-        <p className="hint" data-testid="loan-notes">
-          {loan.notes}
-        </p>
-      )}
-      {confirming ? (
-        <Delete loan={loan} onDone={() => setConfirming(false)} />
-      ) : (
-        <div className="loan-card__actions">
-          {loan.running && (
-            <button type="button" className="btn btn-secondary" data-testid="loan-return" onClick={onReturn}>
-              <ArrowUUpLeftIcon size={16} aria-hidden="true" />
-              {loan.direction === "out" ? "Cartes rendues" : "Rendre"}
-            </button>
-          )}
-          <button type="button" className="btn-text loan-card__action" aria-label={`Modifier le prêt de ${personName}`} data-testid="loan-edit" onClick={onEdit}>
-            <PencilSimpleIcon size={18} aria-hidden="true" />
-            Modifier
-          </button>
-          <button
-            type="button"
-            className="btn-text loan-card__action"
-            aria-label={`Supprimer le prêt de ${personName}`}
-            data-testid="loan-delete"
-            onClick={() => setConfirming(true)}
-          >
-            <TrashIcon size={18} aria-hidden="true" />
-            Supprimer
-          </button>
-        </div>
-      )}
+      {confirming && <LoanDelete loan={loan} deckNames={context.deckNames} onDone={() => setConfirming(false)} />}
     </li>
   );
 }

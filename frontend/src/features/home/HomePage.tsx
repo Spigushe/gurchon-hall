@@ -21,6 +21,7 @@ import {
 } from "../../offline/vtes";
 import { CatalogPanel } from "../catalog/CatalogPanel";
 import { LentDeckNote } from "../loans/LentMark";
+import { HomeLoansButton } from "../loans/HomeLoansButton";
 import { OverdueLoansAlert } from "../loans/OverdueLoansAlert";
 import { GameForm } from "../games/GameForm";
 import { lastRoundLine, nextRoundOf, roundsOf, tournamentInProgress } from "../games/tournamentModel";
@@ -302,6 +303,8 @@ export function HomePage() {
             </Link>
           )}
 
+          {!isDesktop && <HomeLoansButton className="btn btn-secondary home-loans-follow" />}
+
           {stock === undefined || decks === undefined ? (
             <LoadingState />
           ) : (
@@ -394,6 +397,7 @@ export function HomePage() {
               <DatabaseIcon size={18} />
               Verser un produit
             </Link>
+            {isDesktop && <HomeLoansButton className="btn btn-secondary home-shortcuts__item" />}
           </div>
 
           <hr className="rule--faded" />

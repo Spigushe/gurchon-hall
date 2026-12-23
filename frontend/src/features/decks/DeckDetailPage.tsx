@@ -9,7 +9,7 @@ import { Switch } from "../../components/Switch";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { useConnectivity } from "../../offline/react";
-import { DECK_STATUS_LABELS } from "../../labels";
+import { DECK_STATUS_LABELS, plural } from "../../labels";
 import { LentDeckNote } from "../loans/LentMark";
 import {
   DECK_ARCHETYPE_LABELS,
@@ -105,6 +105,12 @@ function DeckEditForm({ deck, onClose }: { deck: LocalDeck; onClose: () => void 
           hint="Deck compatible avec un tournoi qui les accepte"
           data-testid="deck-edit-proxy-allowed"
         />
+        {/* D21 : un deck qui tient une carte empruntée se décoche quand même ; le retour rend l'autorisation. */}
+        {!proxyAllowed && deck.borrowedCount > 0 && (
+          <p className="hint" data-testid="deck-edit-borrowed-hint">
+            {`Ce deck tient ${plural(deck.borrowedCount, "carte empruntée", "cartes empruntées")}. Au retour, un proxy reviendra dans le deck et l'autorisation de proxy lui sera rendue d'office.`}
+          </p>
+        )}
         {invalid && (
           <p className="error-text" role="alert">
             {invalid}
@@ -430,6 +436,11 @@ function DeckView({ deck }: { deck: LocalDeck }) {
             La suppression est définitive côté decks : la composition est figée et les exemplaires
             réservés sont rendus à la collection. L'historique des parties reste.
           </p>
+          {confirmingDelete && deck.borrowedCount > 0 && (
+            <p className="hint" role="alert" data-testid="deck-delete-borrowed">
+              {`${plural(deck.borrowedCount, "carte empruntée", "cartes empruntées")} ${deck.borrowedCount > 1 ? "servent" : "sert"} ce deck : ${deck.borrowedCount > 1 ? "elles quittent" : "elle quitte"} le deck mais ${deck.borrowedCount > 1 ? "restent" : "reste"} dans « Mes prêts », jusqu'à leur retour.`}
+            </p>
+          )}
           {confirmingDelete && <DeleteSharesNote deck={deck} />}
           {confirmingDelete ? (
             <div className="confirm-row" role="group" aria-label="Confirmer la suppression">

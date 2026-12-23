@@ -1,6 +1,7 @@
 import { TrashIcon } from "@phosphor-icons/react";
 import { Stepper } from "../../components/Stepper";
 import type { DeckKey, LocalInventory } from "../../offline/vtes";
+import { planLabel, type DeckOffer } from "./borrowDeckModel";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
 import type { DraftLine, DraftReturn } from "./loanFormModel";
 import { sourceLabel } from "./loansModel";
@@ -59,6 +60,7 @@ function LineRow({
   inventories,
   deckNames,
   setLabel,
+  deckChoice,
   onChange,
   onRemove,
 }: {
@@ -66,11 +68,13 @@ function LineRow({
   inventories: readonly LocalInventory[];
   deckNames: ReadonlyMap<DeckKey, string>;
   setLabel: string;
+  /** Emprunt : le choix du deck que la carte sert (D19) ; absent pour un prêt sortant. */
+  deckChoice?: DeckChoice;
   onChange: (next: DraftLine) => void;
   onRemove: () => void;
 }) {
   const from =
-    line.source === null
+    line.source === null || deckChoice
       ? null
       : sourceLabel(
           { inventoryKey: line.source.kind === "inventory" ? line.source.key : null, deckKey: line.source.kind === "deck" ? line.source.key : null },
@@ -105,6 +109,7 @@ function LineRow({
         variant="row"
         onChange={(quantity) => onChange({ ...line, quantity })}
       />
+      {deckChoice && <DeckSelect line={line} choice={deckChoice} />}
       {line.returns.length > 0 && (
         <ul className="loan-return-edits" data-testid="loan-form-returns">
           {line.returns.map((item, index) => (
@@ -122,15 +127,61 @@ function LineRow({
   );
 }
 
+/** Le choix du deck d'une ligne d'emprunt (D19) : ce que l'écran en sait, passé par la feuille. */
+export interface DeckChoice {
+  /** Les decks proposés pour cette ligne, avec ce qu'il faudra écrire d'abord. */
+  offersFor: (line: DraftLine) => DeckOffer[];
+  /** Le deck choisi n'est plus proposé (quantité montée, deck archivé) : son nom, pour qu'il reste lisible. */
+  deckName: (key: DeckKey) => string;
+  setLabel: (cardSetId: number) => string;
+  onDeck: (uid: string, deck: DeckKey | null) => void;
+}
+
+/** « Pour un deck » : la carte empruntée prend la place de proxies de ce deck (D19, C19). */
+function DeckSelect({ line, choice }: { line: DraftLine; choice: DeckChoice }) {
+  const offers = choice.offersFor(line);
+  const chosen = line.source?.kind === "deck" ? line.source.key : "";
+  const orphan = chosen !== "" && !offers.some((offer) => offer.deck.key === chosen);
+  const id = `loan-deck-${line.uid}`;
+  return (
+    <div className="field loan-line-edit__deck">
+      <label htmlFor={id}>Pour un deck</label>
+      <select
+        id={id}
+        className="underline-field"
+        value={chosen}
+        data-testid="loan-form-line-deck"
+        onChange={(event) => choice.onDeck(line.uid, event.target.value === "" ? null : (event.target.value as DeckKey))}
+      >
+        <option value="">Aucun deck : la carte reste dans « Mes prêts »</option>
+        {orphan && <option value={chosen}>{choice.deckName(chosen as DeckKey)} (plus assez de proxies)</option>}
+        {offers.map((offer) => (
+          <option key={offer.deck.key} value={offer.deck.key} data-plan={offer.plan.kind}>
+            {`${offer.deck.name} : ${planLabel(offer.plan, line.quantity, choice.setLabel)}`}
+          </option>
+        ))}
+      </select>
+      {chosen !== "" && (
+        <p className="hint" data-testid="loan-form-line-deck-hint">
+          La carte empruntée prend la place d'un proxy de ce deck, et un proxy y revient quand vous la rendez.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function LoanLinesField({
   lines,
   inventories,
   deckNames,
+  deckChoice,
   onChange,
 }: {
   lines: readonly DraftLine[];
   inventories: readonly LocalInventory[];
   deckNames: ReadonlyMap<DeckKey, string>;
+  /** Un emprunt : le choix du deck de chaque ligne. */
+  deckChoice?: DeckChoice;
   onChange: (lines: DraftLine[]) => void;
 }) {
   const cardSets = useCardSetOptions();
@@ -150,6 +201,7 @@ export function LoanLinesField({
           inventories={inventories}
           deckNames={deckNames}
           setLabel={cardSets.byId.get(line.cardSetId)?.abbrev ?? `ext. ${line.cardSetId}`}
+          deckChoice={deckChoice}
           onChange={(next) => onChange(lines.map((other) => (other.uid === line.uid ? next : other)))}
           onRemove={() => onChange(lines.filter((other) => other.uid !== line.uid))}
         />

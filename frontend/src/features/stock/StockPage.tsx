@@ -78,14 +78,7 @@ export function StockPage({
     return (
       <div className="page page--stock" data-testid="stock-page" data-view="loans">
         <ActiveFilterChips chips={chips.filter((chip) => chip.key === "where")} />
-        <LoansView onOpenInventories={() => sheets.setInventoriesOpen(true)} />
-        {sheets.inventoriesOpen && (
-          <InventoriesSheet
-            onClose={() => sheets.setInventoriesOpen(false)}
-            onShow={(key) => filters.changeWhere(key)}
-            onShowLoans={() => filters.changeWhere("loans")}
-          />
-        )}
+        <LoansView />
       </div>
     );
   }

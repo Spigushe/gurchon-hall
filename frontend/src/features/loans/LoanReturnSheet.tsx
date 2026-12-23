@@ -5,10 +5,10 @@ import { Stepper } from "../../components/Stepper";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { plural } from "../../labels";
-import { todayLocal, useVtesOffline, type LocalLoan } from "../../offline/vtes";
+import { todayLocal, useLocalDecks, useVtesOffline, type LocalLoan } from "../../offline/vtes";
 import { MobileTitle, SheetHeading } from "../stock/StockFormParts";
 import { lineCardName } from "./loansModel";
-import { keyOf, returnLinesOf, returnProblems } from "./loanReturnModel";
+import { keyOf, proxiesReturned, returnLinesOf, returnProblems } from "./loanReturnModel";
 
 /**
  * Rendre tout ou partie d'un prêt (Lot 14b, D6) : une quantité par ligne qui court,
@@ -32,6 +32,9 @@ export function LoanReturnSheet({ loan, personName, onClose }: { loan: LocalLoan
   const [problems, setProblems] = useState<string[]>([]);
   const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
   const outgoing = loan.direction === "out";
+  const decks = useLocalDecks({ state: "all" });
+  // D19 : rendre une carte qui sert un deck y remet un proxy (C21).
+  const refilled = useMemo(() => proxiesReturned(loan, counts), [loan, counts]);
   const title = outgoing ? "Cartes rendues" : "Rendre les cartes";
 
   const submit = async () => {
@@ -94,6 +97,15 @@ export function LoanReturnSheet({ loan, personName, onClose }: { loan: LocalLoan
             </li>
           ))}
         </ul>
+        {refilled.length > 0 && (
+          <ul className="hint loan-return-refill" data-testid="loan-return-refill">
+            {refilled.map(({ deck, count }) => (
+              <li key={deck}>
+                Le deck « {decks?.find((item) => item.key === deck)?.name ?? "Deck"} » retrouve {plural(count, "proxy", "proxies")}.
+              </li>
+            ))}
+          </ul>
+        )}
         {problems.length > 0 && (
           <ul className="error-text loan-form__problems" role="alert" data-testid="loan-return-problems">
             {problems.map((problem) => (

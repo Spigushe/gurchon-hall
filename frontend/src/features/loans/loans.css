@@ -56,10 +56,6 @@
 }
 
 .loan-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 0;
   border-bottom: 1px solid var(--color-divider);
 }
 
@@ -130,6 +126,14 @@
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-divider);
   color: var(--color-neutral-300);
+}
+
+.loan-due-date {
+  white-space: nowrap;
+}
+
+.loan-due-date--late {
+  color: var(--color-inventory-orange);
 }
 
 .loan-badge--overdue {
@@ -273,4 +277,212 @@
 .home-loans__line {
   font-size: 13px;
   color: var(--color-neutral-300);
+}
+
+/* D18 : le bouton « Suivre mes prêts » de l'accueil. */
+.home-loans-follow {
+  align-self: flex-start;
+}
+
+/* Icône « empruntée » d'une ligne de deck (D19) : même teinte que « prêtée », la flèche dit le sens. */
+.lent-mark--borrowed {
+  color: var(--color-inventory-green, var(--color-accent-300));
+}
+
+/* Choix du deck d'une ligne d'emprunt et blocs « carte empruntée » du deckbuilder (D19). */
+.loan-line-edit__deck {
+  margin-top: 8px;
+}
+
+.deck-card-borrow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.deck-card-borrow__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.deck-card-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 var(--space-4) var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-left: 2px solid var(--color-inventory-orange);
+  color: var(--color-inventory-orange);
+  font-size: 13px;
+}
+
+.deck-card-notice--head {
+  margin: 0 0 var(--space-3);
+  align-items: center;
+}
+
+.deck-card-notice__text {
+  flex: 1 1 auto;
+}
+
+.deck-card-notice__close {
+  flex: none;
+  min-width: 32px;
+  min-height: 32px;
+  color: inherit;
+}
+
+.deck-card-notice__icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+/*
+ * Grille commune de « Mes prêts » et du journal : une ligne par ligne de prêt, mêmes colonnes
+ * (Carte, Qté, Qui, Du, Au ou Échéance, Notes, actions), en-tête discret au bureau, deux lignes
+ * visuelles au plus au mobile avec les actions sur la première.
+ */
+.loans-journal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.loans-journal .loans-section__title {
+  margin: 4px 0 0;
+}
+
+.journal-list,
+.ledger-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.journal-loan {
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.ledger-row {
+  display: grid;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 14px;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "what what what qty act"
+    "who from to to to"
+    "notes notes notes notes notes"
+    "sub sub sub sub sub";
+}
+
+.ledger-head {
+  display: none;
+}
+
+.ledger__what { grid-area: what; min-width: 0; }
+.ledger__qty { grid-area: qty; text-align: right; white-space: nowrap; }
+.ledger__who { grid-area: who; font-size: 13px; white-space: nowrap; }
+.ledger__from { grid-area: from; font-size: 13px; white-space: nowrap; }
+.ledger__to { grid-area: to; font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ledger__notes { grid-area: notes; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ledger__act { grid-area: act; justify-self: end; display: inline-flex; align-items: center; gap: 2px; }
+.ledger__sub { grid-area: sub; margin: 0; padding: 0 0 0 12px; list-style: none; font-size: 12px; color: var(--color-neutral-400); }
+.ledger__from::before { content: "du "; }
+.ledger__to--journal::before { content: "au "; }
+.ledger__to:empty,
+.ledger__notes:empty,
+.ledger__who:empty,
+.ledger__from:empty { display: none; }
+
+.ledger__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  min-height: 32px;
+  line-height: 1;
+}
+
+.ledger__meta {
+  font-size: 12px;
+  color: var(--color-neutral-500);
+}
+
+@media (min-width: 1024px) {
+  .ledger-row {
+    grid-template-columns: minmax(200px, 2fr) 64px minmax(150px, 1.3fr) 130px 190px minmax(140px, 2fr) 104px;
+    grid-template-areas:
+      "what qty who from to notes act"
+      "sub sub sub sub sub sub sub";
+    gap: 4px 12px;
+  }
+  .ledger__qty { text-align: left; }
+  .ledger__to { flex-wrap: nowrap; }
+  .ledger__from::before,
+  .ledger__to--journal::before { content: none; }
+  .ledger__to:empty,
+  .ledger__notes:empty,
+  .ledger__who:empty,
+  .ledger__from:empty { display: block; }
+  .ledger-head {
+    display: grid;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--color-divider);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.7;
+  }
+}
+
+/* Menu « Trier par » commun à « Mes prêts » et au journal, aligné à droite de la ligne du titre. */
+.loans-titlebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 16px 0 8px;
+}
+.loans-titlebar .loans-section__title {
+  margin: 0;
+}
+.loans-view .stock-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.loans-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+.loans-sort__label {
+  white-space: nowrap;
+  font-size: 0.875rem;
+  color: var(--text-muted, inherit);
+}
+.loans-sort .loans-sort__select {
+  width: auto;
+  max-width: 100%;
+  min-height: 36px;
+  min-width: 0;
+  padding: 0 28px 0 12px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+  background: var(--color-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23a0a3b5' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+}
+.loans-journal .loans-view__actions {
+  margin-bottom: 8px;
 }

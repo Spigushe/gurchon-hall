@@ -54,8 +54,33 @@ export interface LoanDraft {
 let counter = 0;
 export const newLineUid = (): string => `line-${(counter += 1)}`;
 
-export function blankDraft(direction: LoanDirection, today: string): LoanDraft {
-  return { direction, personKey: null, personName: "", lentOn: today, dueOn: "", notes: "", lines: [] };
+/** Une carte avec laquelle ouvrir la saisie (D17, D19) : sa fiche dans la Collection, ou la ligne d'un deck. */
+export interface LoanPrefill {
+  cardId: number;
+  cardName: string;
+  languageCode: string;
+  cardSetId: number;
+  /** D'où part un prêt sortant, ou le deck qu'un emprunt sert ; rien pour un emprunt sans deck. */
+  source?: LineSource | null;
+  quantity?: number;
+}
+
+export function blankDraft(direction: LoanDirection, today: string, prefill?: LoanPrefill): LoanDraft {
+  const lines: DraftLine[] = prefill
+    ? [
+        {
+          uid: newLineUid(),
+          cardId: prefill.cardId,
+          cardName: prefill.cardName,
+          languageCode: prefill.languageCode,
+          cardSetId: prefill.cardSetId,
+          quantity: prefill.quantity ?? 1,
+          source: prefill.source ?? null,
+          returns: [],
+        },
+      ]
+    : [];
+  return { direction, personKey: null, personName: "", lentOn: today, dueOn: "", notes: "", lines };
 }
 
 /** Le brouillon d'un prêt existant, pour le modifier : lignes, sources et retours compris. */
