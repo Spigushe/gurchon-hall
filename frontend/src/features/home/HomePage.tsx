@@ -296,14 +296,16 @@ export function HomePage() {
 
           {!isDesktop && tournamentCard}
 
+          {/* Mobile : « Nouvelle partie » et le bouton des prêts côte à côte, une moitié chacun (2026-12-23). */}
           {!isDesktop && (
-            <Link to={{ name: "games", intent: "new" }} className="home-new-game" data-testid="home-shortcut-game">
-              <TrophyIcon size={18} />
-              Nouvelle partie
-            </Link>
+            <div className="home-actions">
+              <Link to={{ name: "games", intent: "new" }} className="home-new-game" data-testid="home-shortcut-game">
+                <TrophyIcon size={18} aria-hidden="true" />
+                Nouvelle partie
+              </Link>
+              <HomeLoansButton className="home-new-game home-loans-follow" />
+            </div>
           )}
-
-          {!isDesktop && <HomeLoansButton className="btn btn-secondary home-loans-follow" />}
 
           {stock === undefined || decks === undefined ? (
             <LoadingState />

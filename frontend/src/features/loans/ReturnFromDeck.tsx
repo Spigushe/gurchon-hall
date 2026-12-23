@@ -10,6 +10,7 @@ import {
   type LocalDeck,
   type LocalDeckCard,
 } from "../../offline/vtes";
+import { useLastDefined } from "../decks/useLastDefined";
 import { loansServing } from "./borrowDeckModel";
 import { formatDay, personName } from "./loansModel";
 
@@ -34,8 +35,9 @@ export function ReturnFromDeck({
   onDone: () => void;
 }) {
   const { actions } = useVtesOffline();
-  const loans = useLocalLoans({ direction: "in", state: "running" });
-  const players = useLocalPlayers();
+  // Les relectures gardent l'affichage d'avant : le panneau ne disparaît pas, ni ne perd ce qu'on y a saisi.
+  const loans = useLastDefined(useLocalLoans({ direction: "in", state: "running" }));
+  const players = useLastDefined(useLocalPlayers());
   const action = useGuardedAction();
   const id = useId();
   const serving = useMemo(() => (loans ? loansServing(loans, deck, line) : []), [loans, deck, line]);
@@ -113,7 +115,7 @@ export function ReturnFromDeck({
         {`Le deck retrouve ${plural(quantity, "proxy", "proxies")} à la place de cette carte.`}
       </p>
       <div className="confirm-row">
-        <button type="button" className="chip-action chip-action--accent" disabled={action.pending} data-testid="deck-card-return-confirm" onClick={() => void confirm()}>
+        <button type="button" className="chip-action chip-action--accent" disabled={action.pending || players === undefined} data-testid="deck-card-return-confirm" onClick={() => void confirm()}>
           {`Rendre ${plural(quantity, "carte")}`}
         </button>
         <button type="button" className="chip-action chip-action--neutral" disabled={action.pending} data-testid="deck-card-return-cancel" onClick={onDone}>

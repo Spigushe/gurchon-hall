@@ -118,9 +118,16 @@ export function totalsLabel(totals: LoanTotals): string {
   return totals.overdue > 0 ? `${running} · ${totals.overdue} en retard` : running;
 }
 
-/** Nom de la personne d'un prêt, d'après le carnet ; « Personne inconnue » tant que le carnet n'est pas relu. */
+/** Ce qu'on lit à la place d'un nom tant que le carnet n'est pas lu : « Personne inconnue » serait faux. */
+export const PERSON_LOADING = "…";
+
+/**
+ * Nom de la personne d'un prêt, d'après le carnet. Le carnet pas encore lu (`undefined`) donne `PERSON_LOADING`,
+ * un libellé neutre ; « Personne inconnue » n'est dit que d'une personne réellement absente du carnet lu.
+ */
 export function personName(players: readonly LocalPlayer[] | undefined, loan: Pick<LocalLoan, "playerKey">): string {
-  return (players && findByKey(players, loan.playerKey)?.name) || "Personne inconnue";
+  if (players === undefined) return PERSON_LOADING;
+  return findByKey(players, loan.playerKey)?.name || "Personne inconnue";
 }
 
 /** Retard d'un prêt : la phrase du badge, « En retard depuis le 12 déc. 2026 », sinon `null`. */

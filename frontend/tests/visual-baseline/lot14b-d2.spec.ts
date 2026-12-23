@@ -18,7 +18,8 @@ import { DESKTOP_LOT14, MOBILE_LOT14, type InventoryRead } from "../e2e-real/sup
  *     npx playwright test --config tests/visual-baseline/playwright.config.ts lot14b-d2
  */
 
-const ROOT = path.join(FRONTEND_DIR, "..", "docs", "qa-baselines", "lot14b-d2");
+// `LOT14B_D2_OUT` : un autre dossier de sortie, pour ne remplacer que quelques captures ; `LOT14B_D2_320=1` ajoute 320 px.
+const ROOT = process.env.LOT14B_D2_OUT ?? path.join(FRONTEND_DIR, "..", "docs", "qa-baselines", "lot14b-d2");
 
 interface CatalogCard {
   id: number;
@@ -36,6 +37,7 @@ function day(days: number): string {
 for (const width of [
   { label: "mobile-390x844", viewport: { width: 390, height: 844 }, nav: MOBILE_LOT14 },
   { label: "desktop-1440x900", viewport: { width: 1440, height: 900 }, nav: DESKTOP_LOT14 },
+  ...(process.env.LOT14B_D2_320 ? [{ label: "mobile-320x640", viewport: { width: 320, height: 640 }, nav: MOBILE_LOT14 }] : []),
 ]) {
   test.describe(width.label, () => {
     test.use({ viewport: width.viewport });

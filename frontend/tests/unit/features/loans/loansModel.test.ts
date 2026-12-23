@@ -133,11 +133,12 @@ describe("Mes prêts : comptes et libellés", () => {
     expect(overdueLabel({ dueOn: TODAY, outstanding: 1 }, TODAY)).toBeNull();
   });
 
-  it("nomme la personne d'après le carnet, sans le carnet « Personne inconnue »", () => {
+  it("nomme la personne d'après le carnet ; carnet pas encore lu : un libellé neutre, jamais « Personne inconnue »", () => {
     const players = [player({ key: "id:7", name: "Léa" })];
     expect(personName(players, { playerKey: "id:7" })).toBe("Léa");
     expect(personName(players, { playerKey: "id:9" })).toBe("Personne inconnue");
-    expect(personName(undefined, { playerKey: "id:7" })).toBe("Personne inconnue");
+    expect(personName([], { playerKey: "id:9" })).toBe("Personne inconnue");
+    expect(personName(undefined, { playerKey: "id:7" })).toBe("…");
   });
 
   it("dit d'où part une ligne : rangement, deck, ou rien pour un emprunt", () => {

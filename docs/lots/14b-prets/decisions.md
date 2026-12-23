@@ -574,3 +574,34 @@ clôture (E1 l'est, `35f2c02`), PR et CI verte, recette sur le staging, `chore(r
 par l'utilisateur, essai de R22 sur la copie de la veille, release et
 déploiement, relevés, puis l'entrée de `docs/CHANGELOG.md`, l'état actuel de
 `CLAUDE.md` et le retour arrière de `docs/reference/deploiement.md`.
+
+## Après la clôture (2026-12-23)
+
+L'utilisateur a relu la clôture et demandé trois retouches d'interface.
+
+**Le panneau « Rendre » d'une ligne ne se referme plus tout seul.** La cause : son
+état d'ouverture vivait dans la ligne du détail (`DetailLine`). Or la composition
+remplace ses tableaux par un écran de chargement dès qu'une lecture repart (catalogue
+en cours de lecture, lignes ou faits relus), et la ligne, démontée, perd son état.
+L'état est désormais porté par `DeckComposition`, comme celui des détails ouverts
+(`returningOf` et `toggleReturning`, une clé par ligne). Le panneau garde aussi
+l'affichage d'avant pendant ses propres relectures (`useLastDefined` sur les emprunts
+et le carnet). Le test e2e n'a plus sa boucle `toPass` : il ouvre le panneau une fois,
+attend le nom, confirme.
+
+**« Personne inconnue » ne s'affiche plus à tort.** `personName` rend « … » tant que
+le carnet n'est pas lu, et « Personne inconnue » seulement pour une personne absente
+du carnet lu. Le bouton « Rendre » du panneau reste grisé jusqu'à la lecture du carnet.
+La règle vaut partout où le nom est rendu : « Mes prêts », cartes de prêt, journal,
+alerte des retards de l'accueil, saisie d'un emprunt pour un deck.
+
+**L'avertissement de C23 est mieux visible.** Le texte et la logique ne changent pas, et l'aspect servira encore sous D23. Toujours une note, sans refus : fond
+teinté d'orange, bordure et filet gauche épais, icône pleine, texte en couleur de texte
+pour le contraste, et ce qui quitte le deck en gras. L'avis de tête d'une ligne retirée
+a le même aspect (`.deck-card-notice`, `loans.css`).
+
+**Accueil au téléphone.** « Nouvelle partie » et le bouton des prêts se placent côte à
+côte, une moitié chacun, sur la même forme de pilule (`.home-actions`, la classe
+`home-new-game` est réutilisée). À 320 px ils passent l'un sous l'autre. Le bureau ne
+change pas. Les captures 01 et 07 de `docs/qa-baselines/lot14b-d2/mobile-390x844/` sont refaites ; les
+captures 16 et 17 (la note de C23, au nouvel aspect) le seront après D23, qui change cette règle.

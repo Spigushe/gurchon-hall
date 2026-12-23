@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { RemovedBorrowedNotice, type RemovedBorrowed } from "./RemovedBorrowedNotice";
+import { LeavingText, RemovedBorrowedNotice, type RemovedBorrowed } from "./RemovedBorrowedNotice";
 import { PlusIcon, StackIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react";
 import { LoadingState } from "../../components/Loading";
 import { useIsDesktop } from "../../components/useIsDesktop";
@@ -183,6 +183,13 @@ interface EditContext {
   openDetailId: (cardId: number) => string | undefined;
   /** Ouvre la saisie d'un emprunt pour une ligne en proxy (D19) ; la feuille vit dans la composition. */
   borrowFor: (line: LocalDeckCard, name: string) => void;
+  /**
+   * Le panneau « Rendre » d'une ligne est-il ouvert ? L'état vit dans la composition, comme celui des
+   * détails : une relecture qui remplace un instant les tableaux par le chargement démonte la ligne,
+   * et un état porté par elle se perdrait avec elle (le panneau se refermerait tout seul).
+   */
+  returningOf: (line: LocalDeckCard) => boolean;
+  toggleReturning: (line: LocalDeckCard, open?: boolean) => void;
 }
 
 const who = (row: DeckTableRow, line: LocalDeckCard) => `${row.name} (${line.languageCode})`;
@@ -378,7 +385,7 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
   const parts = lineParts(line);
   const many = row.lines.length > 1;
   const [reprinting, setReprinting] = useState(false);
-  const [returning, setReturning] = useState(false);
+  const returning = context.returningOf(line);
   const reprintId = useId();
   const borrowed = line.borrowedQuantity ?? 0;
   const returnButton = borrowed > 0 && (
@@ -388,7 +395,7 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
       aria-expanded={returning}
       aria-label={`Rendre une carte empruntée : ${who(row, line)}`}
       data-testid="deck-card-return-toggle"
-      onClick={() => setReturning((open) => !open)}
+      onClick={() => context.toggleReturning(line)}
     >
       Rendre
     </button>
@@ -468,7 +475,7 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
           {`La ligne compte ${plural(line.quantity - line.proxyQuantity, "exemplaire réel", "exemplaires réels")}, dont ${borrowed} emprunté${borrowed > 1 ? "s" : ""} : en dessous, les cartes empruntées sortent du deck.`}
         </p>
       )}
-      {returning && <ReturnFromDeck deck={context.deck} line={line} who={who(row, line)} onDone={() => setReturning(false)} />}
+      {returning && <ReturnFromDeck deck={context.deck} line={line} who={who(row, line)} onDone={() => context.toggleReturning(line, false)} />}
       {reprinting && !locked && (
         <ReprintPanel
           id={reprintId}
@@ -639,6 +646,7 @@ export function DeckComposition({
   const actions = useRowActions();
   const detailPrefix = useId();
   const [openCards, setOpenCards] = useState<ReadonlySet<number>>(new Set());
+  const [returningLines, setReturningLines] = useState<ReadonlySet<string>>(new Set());
   const [borrowing, setBorrowing] = useState<{ line: LocalDeckCard; name: string } | null>(null);
   const cardIds = useMemo(() => (lines ?? []).map((line) => line.cardId), [lines]);
   const facts = useLastDefined(useDeckCardFacts(cardIds));
@@ -683,6 +691,15 @@ export function DeckComposition({
     toggleDetail: toggle,
     openDetailId: (cardId) => (openCards.has(cardId) ? `${detailPrefix}-${cardId}` : undefined),
     borrowFor: (line, name) => setBorrowing({ line, name }),
+    returningOf: (line) => returningLines.has(lineKey(line)),
+    toggleReturning: (line, open) =>
+      setReturningLines((current) => {
+        const key = lineKey(line);
+        const next = new Set(current);
+        if (open ?? !next.has(key)) next.add(key);
+        else next.delete(key);
+        return next;
+      }),
   };
   const recentOf = (row: DeckTableRow) =>
     row.lines.reduce((sum, line) => sum + (recent.get(lineKey(line)) ?? 0), 0);
@@ -724,8 +741,10 @@ export function DeckComposition({
           )}
           {actions.notices.has(row.cardId) && (
             <p className="deck-card-notice" role="status" data-testid="deck-card-borrowed-leaving">
-              <WarningIcon size={16} aria-hidden="true" className="deck-card-notice__icon" />
-              <span>{actions.notices.get(row.cardId)}</span>
+              <WarningIcon size={20} weight="fill" aria-hidden="true" className="deck-card-notice__icon" />
+              <span className="deck-card-notice__text">
+                <LeavingText text={actions.notices.get(row.cardId) ?? ""} />
+              </span>
             </p>
           )}
           {openCards.has(row.cardId) && <CardLinesDetail row={row} context={context} id={detailId(row)} />}

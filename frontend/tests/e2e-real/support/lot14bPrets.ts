@@ -420,16 +420,11 @@ export async function borrowedCompletesDeck(f: Fixtures, nav: Lot14Nav): Promise
   await expect(page.getByTestId("deck-proxy-allowed")).toHaveCount(0);
 
   // « Rendre » depuis la ligne : le proxy revient, le deck repasse « En préparation », l'autorisation lui est rendue.
-  // Après le rechargement, la page lit un deck de cent cartes : on rouvre le panneau tant qu'une relecture le referme.
-  await expect(async () => {
-    await openDeckCardDetail(page, card.id);
-    if ((await page.getByTestId("deck-card-return").count()) === 0) {
-      await detailLine(page, card.id).getByTestId("deck-card-return-toggle").click();
-    }
-    await expect(page.getByTestId("deck-card-return-hint")).toHaveText("Le deck retrouve 1 proxy à la place de cette carte.", { timeout: 3_000 });
-    await expect(page.getByTestId("deck-card-return-loan-name")).toContainText("Emprunté à Marc", { timeout: 3_000 });
-    await page.getByTestId("deck-card-return-confirm").click({ timeout: 3_000 });
-  }).toPass({ timeout: 45_000 });
+  await openDeckCardDetail(page, card.id);
+  await detailLine(page, card.id).getByTestId("deck-card-return-toggle").click();
+  await expect(page.getByTestId("deck-card-return-hint")).toHaveText("Le deck retrouve 1 proxy à la place de cette carte.");
+  await expect(page.getByTestId("deck-card-return-loan-name")).toContainText("Emprunté à Marc");
+  await page.getByTestId("deck-card-return-confirm").click();
   await expect(page.getByTestId("deck-card-return")).toHaveCount(0);
   await expectSynced(page);
   await expect(syncStatus(page)).toHaveAttribute("data-rejected", "0");
