@@ -18,9 +18,19 @@ retiré la marque ; N22, N24 et N25, qui disent ce qui ne doit **pas** changer,
 étaient verts dès A2. Deux verdicts ont changé à B2, sur la réponse de
 l'utilisateur du 2026-12-23 (D21, qui remplace C22) : N21 et R19. D22 (pas de
 contrôle de D20 pour un tournoi terminé) a ses cas en fin de fichier.
+
+Étape A3 (D23, décidée après la clôture, C30 à C36 du plan) : une carte
+empruntée qui sort d'une ligne gardée dans le deck y laisse un proxy, et
+l'autorisation part devant. Le client décide de l'échange, le serveur applique
+la ligne écrite : ses cas (N28 à N36, R21, table commune
+`fixtures/borrowed_swap_cases.json`) sont verts dès A3, sans marque d'échec
+attendu, parce qu'aucun code du serveur ne change. Ils fixent ce sur quoi le
+client s'appuie.
 """
 
+import json
 from datetime import date
+from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -67,7 +77,7 @@ from tests.helpers import (
 )
 from tests.test_lot17_proxy_drop import deck_with
 from tests.test_lot17_proxy_drop import status as deck_status_of
-from tests.test_lot_import_vdb_sync import by_id, own
+from tests.test_lot_import_vdb_sync import by_id, drop, own, patch, put
 from tests.test_lot_import_vdb_sync import line as deck_line_upsert
 
 RECORDED_AT = "2026-12-17T20:00:00+01:00"
@@ -2025,3 +2035,214 @@ def test_c21_an_update_that_lowers_a_served_borrowing_never_fails_on_an_archive(
         "loan.update", loan={"loan_id": loan_id}, data={"lines": [served(proxied, 1)]}
     )
     assert outcomes(send(api, again)) == ["rejected:conflict"]
+
+
+# --------------------------------------------------------------------------
+# Étape A3 (D23, 2026-12-23, après la clôture) : une carte empruntée qui sort
+# d'une ligne gardée dans le deck y laisse un proxy (C30 à C36 du plan)
+# --------------------------------------------------------------------------
+#
+# Verts dès A3 : le client décide de l'échange (C30) et fait passer
+# l'autorisation devant (C31) ; le serveur applique la ligne écrite, la sortie
+# de la carte empruntée étant celle de C23. Départ : celui de B1 (trois
+# exemplaires possédés dans « Non rangé »), la ligne du deck posée à la forme du
+# cas.
+
+SWAP_CASES = json.loads(
+    (Path(__file__).parent / "fixtures" / "borrowed_swap_cases.json").read_text(
+        encoding="utf-8"
+    )
+)["cases"]
+
+
+def _leaving(case: dict) -> int:
+    """Les cartes empruntées que le geste d'avant D23 ferait sortir."""
+    write = case["gesture"]["write"]
+    real = 0 if write is None else write["quantity"] - write["proxy_quantity"]
+    return max(case["line"]["borrowed"] - real, 0)
+
+
+@pytest.mark.parametrize("case", SWAP_CASES, ids=[case["id"] for case in SWAP_CASES])
+def test_d23_the_shared_table_is_consistent(case):
+    """La table dit la règle du client (C30, C33) : le geste, plus autant
+    d'exemplaires et de proxies qu'il ferait sortir de cartes empruntées ; le
+    « − » à 1 se lit comme une ligne vidée, (0, 0), et échange donc d'abord
+    (Q6) ; seul le retrait explicite de la ligne reste un retrait (C23) ;
+    l'autorisation passe devant dès que la ligne gagne des proxies (C31)."""
+    leaving = _leaving(case)
+    assert case["leaving"] == leaving
+    write = case["gesture"]["write"]
+    if case["gesture"]["kind"] == "remove-line":
+        assert case["sent"] is None
+    else:
+        base = write or {"quantity": 0, "proxy_quantity": 0}
+        quantity = base["quantity"] + leaving
+        expected = (
+            None
+            if quantity == 0
+            else {
+                "quantity": quantity,
+                "proxy_quantity": base["proxy_quantity"] + leaving,
+            }
+        )
+        assert case["sent"] == expected
+    proxies = 0 if case["sent"] is None else case["sent"]["proxy_quantity"]
+    assert case["permission_first"] is (proxies > case["line"]["proxy_quantity"])
+
+
+def swap_start(api, db, world, case: dict) -> int | None:
+    """La ligne du cas : posée à (quantité, proxies + empruntés), autorisée,
+    puis les cartes empruntées pour le deck (D19) la ramènent à (quantité,
+    proxies) ; l'autorisation est retirée ensuite si le cas le dit, comme D21 la
+    retire à un deck complété. Rend l'emprunt, s'il y en a un."""
+    start = case["line"]
+    db.expire_all()
+    deck = db.get(Deck, world.deck_id)
+    deck.proxy_allowed = True
+    deck_line = db.get(
+        DeckCard, (world.deck_id, world.card.id, "EN", world.printing.card_set_id)
+    )
+    deck_line.quantity = start["quantity"]
+    deck_line.proxy_quantity = start["proxy_quantity"] + start["borrowed"]
+    db.commit()
+    loan_id = None
+    if start["borrowed"]:
+        loan_id = borrowed_into_deck(api, db, world, start["borrowed"])
+    assert deck_line_of(db, world) == (start["quantity"], start["proxy_quantity"])
+    if not case["proxy_allowed"]:
+        db.get(Deck, world.deck_id).proxy_allowed = False
+        db.commit()
+    return loan_id
+
+
+def swap_operations(world, case: dict) -> list[dict]:
+    """Ce que le client range, dans une transaction de la file (C30, C31)."""
+    sent = case["sent"]
+    if sent is None:
+        return [drop(DECK(world), world.printing)]
+    operations = [upsert_deck_line(world, sent["quantity"], sent["proxy_quantity"])]
+    if case["permission_first"]:
+        operations.insert(0, patch(DECK(world), proxy_allowed=True))
+    return operations
+
+
+@pytest.mark.parametrize("case", SWAP_CASES, ids=[case["id"] for case in SWAP_CASES])
+def test_n28_the_server_applies_the_swap_as_written(api, db, world, case):
+    """N28 à N31, N35 et N36 de la table du plan, des cas de la table commune : la
+    ligne est celle que le client a écrite, les cartes empruntées qu'elle ne
+    tient plus passent sur une ligne du même emprunt sans deck (C23), l'emprunt
+    court toujours, les possédés qui sortent reviennent au stock."""
+    loan_id = swap_start(api, db, world, case)
+    results = send(api, *swap_operations(world, case))
+    assert outcomes(results) == ["applied"] * len(results)
+    sent, after = case["sent"], case["after"]
+    expected = None if sent is None else (sent["quantity"], sent["proxy_quantity"])
+    assert deck_line_of(db, world) == expected
+    key = (world.card.id, "EN", world.printing.card_set_id)
+    user_id = default_user_id(db)
+    assert loans.borrowed_in_deck(db, user_id, world.deck_id, *key) == after[
+        "borrowed_in_deck"
+    ]
+    if loan_id is not None:
+        lines = loan_lines(db, loan_id)
+        off_deck = sum(qty - back for qty, _, deck, back in lines if deck is None)
+        assert off_deck == case["leaving"]
+        # L'emprunt court toujours : rien n'est rendu, la carte est dans « Mes prêts ».
+        assert sum(qty - back for qty, *_, back in lines) == case["line"]["borrowed"]
+    owned = (
+        0
+        if sent is None
+        else sent["quantity"] - sent["proxy_quantity"] - after["borrowed_in_deck"]
+    )
+    assert owned == after["owned_in_deck"]
+    assert free(db, world) == 3 - owned
+    assert allows_proxies(db, world.deck_id) is after["proxy_allowed"]
+
+
+def test_r21_without_the_permission_first_the_swap_is_refused(api, db, world):
+    """R21 : la ligne seule, sur un deck qui a perdu l'autorisation (D21), est
+    refusée comme tout proxy ; c'est pourquoi le client fait passer
+    l'autorisation devant (C31). Rien ne bouge."""
+    case = next(case for case in SWAP_CASES if case["id"] == "no-permission")
+    loan_id = swap_start(api, db, world, case)
+    sent = case["sent"]
+    alone = upsert_deck_line(world, sent["quantity"], sent["proxy_quantity"])
+    assert outcomes(send(api, alone)) == ["rejected:conflict"]
+    assert deck_line_of(db, world) == (2, 0)
+    assert loan_lines(db, loan_id) == [(2, None, world.deck_id, 0)]
+    assert allows_proxies(db, world.deck_id) is False
+
+
+def test_n32_a_deck_completed_by_borrowings_gets_its_permission_back(
+    api, db, legal_cards
+):
+    """N32 : un deck légal dont les deux Govern en proxy sont remplacés par des
+    cartes empruntées devient « Complet » et perd l'autorisation (D21). Le « − »
+    de la ligne fait sortir une carte empruntée, un proxy prend sa place,
+    l'autorisation revient (D23) : le deck repasse « En préparation » et la
+    veille du Lot 17 ne la retire pas, le lot finissant avec un proxy."""
+    cards = legal_cards
+    deck = make_deck(db, "Deux Govern", proxy_allowed=True)
+    put(db, deck, cards.vampire, 12, 0)
+    put(db, deck, cards.livre, 58, 0)
+    put(db, deck, cards.govern, 2, 2)
+    friend = make_player(db, "Léa")
+    db.commit()
+    body = {
+        "direction": "in",
+        "player": {"player_id": friend.id},
+        "lent_on": "2026-12-01",
+        "lines": [
+            {
+                "card_id": cards.govern.card_id,
+                "language_code": "EN",
+                "card_set_id": cards.govern.card_set_id,
+                "quantity": 2,
+                "deck": {"deck_id": deck.id},
+            }
+        ],
+    }
+    created = api.post("/prets", json=body)
+    assert created.status_code == 201, created.text
+    assert deck_status_of(api, deck) == "active"
+    assert allows_proxies(db, deck.id) is False
+
+    results = send(
+        api,
+        patch(by_id(deck), proxy_allowed=True),
+        deck_line_upsert(by_id(deck), cards.govern, 2, 1),
+    )
+    assert outcomes(results) == ["applied", "applied"]
+    assert deck_status_of(api, deck) == "draft"
+    assert allows_proxies(db, deck.id) is True
+    assert loan_lines(db, created.json()["id"]) == [
+        (1, None, deck.id, 0),
+        (1, None, None, 0),
+    ]
+
+
+def test_n33_the_swap_replays_without_letting_a_second_card_go(api, db, world):
+    """N33 : la ligne est un état voulu. Le même lot rejoué rend `replayed` ;
+    les mêmes valeurs sous de nouvelles clés s'appliquent sans faire sortir une
+    seconde carte empruntée."""
+    case = next(case for case in SWAP_CASES if case["id"] == "minus-all-borrowed")
+    loan_id = swap_start(api, db, world, case)
+    operations = swap_operations(world, case)
+    assert outcomes(send(api, *operations)) == ["applied", "applied"]
+    assert outcomes(send(api, *operations)) == ["replayed", "replayed"]
+    again = swap_operations(world, case)
+    assert outcomes(send(api, *again)) == ["applied", "applied"]
+    assert deck_line_of(db, world) == (2, 1)
+    assert loan_lines(db, loan_id) == [(1, None, world.deck_id, 0), (1, None, None, 0)]
+
+
+def test_n34_after_the_swap_the_deck_plays_a_proxy_again(api, db, world):
+    """N34 : avant l'échange, les deux cartes empruntées depuis le 1er décembre
+    comptent comme réelles en Grand Prix (D20, N23) ; après, le deck joue un
+    proxy, et une nouvelle paire (deck, Grand Prix) est refusée."""
+    case = next(case for case in SWAP_CASES if case["id"] == "minus-all-borrowed")
+    swap_start(api, db, world, case)
+    assert play(api, tournament(api, "grand_prix"), world.deck_id).status_code == 201
+    assert outcomes(send(api, *swap_operations(world, case))) == ["applied", "applied"]
+    refused = play(api, tournament(api, "grand_prix"), world.deck_id)
+    assert refused.status_code == 409, refused.text

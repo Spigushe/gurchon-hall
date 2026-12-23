@@ -56,7 +56,7 @@ ne touche pas `/sync` n'ajoute rien.
 | v2.2.0 | Import VDB | aucune forme changée ; ordre d'écriture en six étapes de l'import, de la mise à jour depuis VDB et de « Prendre au stock » | « Lot Import VDB » |
 | v2.3.0 | Lot 17 | aucune forme changée ; `status` de `deck.create` et `deck.update` déprécié, accepté et sans effet (statut calculé à la lecture) ; plus aucun refus pour illégalité | « Lot 17 » |
 | v2.4.0 | Lot 18 | un type de plus, `deck_card.reprint` (changer l'impression d'une part d'une ligne, d'un bloc), vingt-cinq en tout ; aucune forme existante changée ; CHECK du journal élargi par R21 | « Lot 18 » |
-| v2.5 (en préparation) | Lot 14b | quatre types de plus (`loan.create`, `loan.update`, `loan.return`, `loan.delete`), vingt-neuf en tout, genre `loan` et colonne `loan_id` au journal (R22) ; aucune forme existante changée ; D12 et D20 ajoutent un motif de `conflict` à `game.*` et `tournament.update` ; une ligne d'emprunt peut nommer un deck (D19) | « Lot 14b » |
+| v2.5 (en préparation) | Lot 14b | quatre types de plus (`loan.create`, `loan.update`, `loan.return`, `loan.delete`), vingt-neuf en tout, genre `loan` et colonne `loan_id` au journal (R22) ; aucune forme existante changée ; D12 et D20 ajoutent un motif de `conflict` à `game.*` et `tournament.update` ; une ligne d'emprunt peut nommer un deck (D19) ; le « − » d'une ligne qui tient des cartes empruntées y écrit un proxy, l'autorisation devant, sans forme nouvelle (D23) | « Lot 14b » |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 
@@ -1355,6 +1355,30 @@ baissent une ligne sous ses empruntés les font passer sur une ligne du même
 emprunt sans deck, avant le déplacement de D14 ; `deck.update` qui retire
 `proxy_allowed` ne rend `conflict` que tant qu'une ligne joue un proxy, comme
 avant : une carte empruntée n'en est pas un (D21).
+
+**Le « − » d'une ligne qui tient des cartes empruntées (D23, étape A3,
+2026-12-23).** Sans type, forme ni code de refus nouveau, et sans règle
+nouvelle au serveur : depuis D23, une carte empruntée qui quitte une ligne
+gardée dans le deck y laisse un proxy, et c'est le client qui l'écrit. Il
+range, dans une seule transaction de la file, la `deck.update`
+`proxy_allowed: true` qu'il envoie déjà devant toute ligne qui ajoute des
+proxies (section « Lot Import VDB », « Ce que le client doit faire »), puis la
+`deck_card.upsert` du geste augmentée d'un exemplaire et d'un proxy par carte
+empruntée qui sort : un « − » sur une ligne (2, 0) toute empruntée envoie
+(2, 1), et non (1, 0), et le « − » à 1 d'une ligne (1, 0) empruntée envoie
+(1, 1), et non `deck_card.delete` (Q6). Le serveur applique la ligne telle quelle et fait sortir
+la carte comme ci-dessus ; le lot finit avec un proxy, la veille du Lot 17 ne
+retire donc pas l'autorisation, et le deck repasse « En préparation ». La ligne
+seule, sans l'autorisation devant, sur un deck qui l'a perdue (D21), rend
+`conflict`, comme tout proxy sur un deck sans autorisation. L'autorisation
+appliquée sans la ligne (ligne refusée, file coupée à 200 opérations entre les
+deux) laisse un deck autorisé sans proxy de plus. La même opération rejouée
+rend `replayed`, et les mêmes valeurs sous une autre clé ne font sortir aucune
+autre carte (état voulu). Le retrait explicite d'une ligne reste un
+`deck_card.delete`, sans proxy ni autorisation (C23, Q7). Une file rangée avant D23 se rejoue telle quelle,
+avec l'effet de C23. Cas N28 à N36 et R21 de
+`backend/tests/test_lot14b_loans.py`, table commune
+`backend/tests/fixtures/borrowed_swap_cases.json`.
 
 **Effets sur les autres types (étape B1).** Le libre d'un rangement tient compte
 des prêts qui en sortent : `stock.upsert`, `stock.delete`, `stock.transfer`,

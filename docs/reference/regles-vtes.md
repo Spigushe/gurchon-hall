@@ -1,6 +1,6 @@
 # Règles VtES du produit
 
-> Statut : référence, état en v2.4.0, en production depuis le 2026-12-14 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12 ; celles du Lot 14b, prêts de cartes, posées à l'étape A1 le 2026-12-17 et complétées à l'étape A2 le 2026-12-21 (D19, D20) puis le 2026-12-23 (D21, D22, interface de l'étape D2), pas encore en production) ; à tenir à jour quand une règle change
+> Statut : référence, état en v2.4.0, en production depuis le 2026-12-14 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12 ; celles du Lot 14b, prêts de cartes, posées à l'étape A1 le 2026-12-17 et complétées à l'étape A2 le 2026-12-21 (D19, D20) puis le 2026-12-23 (D21, D22, interface de l'étape D2, puis D23 à l'étape A3), pas encore en production) ; à tenir à jour quand une règle change
 > Lot : règles VEKN relues au Lot 7, conventions décidées du Lot 2 au Lot 17
 > Voir aussi : [modele-donnees.md](modele-donnees.md), CLAUDE.md §5, `backend/app/services/vtes_rules.py`
 
@@ -273,6 +273,16 @@ le retour puis l'entrée, sur un deck « Complet » grâce à l'emprunt, le lais
 « Complet » avec l'autorisation rendue par le retour, rien n'étant passé de « En
 préparation » à « Complet » sur le lot.
 
+Lot 14b (D23, décidé par l'utilisateur le 2026-12-23, après la clôture) : quand
+une écriture de la composition fait sortir une carte empruntée d'une ligne qui
+reste dans le deck, un proxy prend sa place, et l'autorisation revient avec
+lui. Ce n'est pas une règle du serveur : le client écrit le proxy dans la ligne
+et fait passer `proxy_allowed: true` juste devant, comme pour toute écriture de
+ligne qui ajoute des proxies (section « Prêts de cartes »). Le deck repasse « En
+préparation ». Une ligne retirée qui tenait des cartes empruntées ne rend pas
+l'autorisation, aucun proxy n'entrant (réponse de l'utilisateur à Q7, le
+2026-12-23).
+
 Le client n'envoie plus de retrait de lui-même, la légalité n'étant calculée que
 par le serveur. Hors ligne, la case reste cochée jusqu'à la synchronisation,
 comme le statut (limite de P11). Le code est `_drop_proxy_on_completion`
@@ -427,7 +437,7 @@ l'autorisation de proxy ne bougent. Le changement est tout ou rien : refusé, il
 laisse la ligne d'origine telle qu'elle était ([sync.md](sync.md), « Lot 18 »).
 La checklist d'assemblage ne montre pas l'impression.
 
-### Prêts de cartes (Lot 14b, D2 à D22)
+### Prêts de cartes (Lot 14b, D2 à D23)
 
 Conventions posées à l'étape A1 (C5 à C10 de `docs/lots/14b-prets/plan.md`),
 appliquées par le service depuis l'étape B1 (`app.services.loans`), complétées
@@ -493,11 +503,34 @@ empruntée ne se prête pas). Un retour, une suppression de l'emprunt ou une
 modification qui la fait sortir remet autant de proxies, sans jamais être
 refusé, même sur un deck archivé ; on rend la carte depuis « Mes prêts » ou
 depuis sa ligne de deck, par le même `loan.return`. Une ligne de deck qui baisse
-sous ses empruntés les laisse partir (l'emprunt court toujours, sans deck, et
-aucun proxy n'est remis), avant de faire passer ses prêtés sur « Non rangé »
-(D14) ; supprimer le deck les fait tous partir. Pour l'autorisation de proxy,
-la carte empruntée compte comme réelle (D21) : voir « Autorisation de proxy et
-statut ».
+sous ses empruntés les laisse partir (l'emprunt court toujours, sur une ligne
+sans deck, les emprunts les plus récents d'abord), avant de faire passer ses
+prêtés sur « Non rangé » (D14) ; supprimer le deck les fait tous partir. Le
+serveur ne remet pas de proxy : il applique la ligne écrite (C23).
+
+**Le « − » d'une ligne qui tient des cartes empruntées (D23, 2026-12-23,
+après la clôture, étape A3).** Dans la composition, une carte empruntée qui
+quitte une ligne gardée dans le deck y laisse un proxy. Le « − » garde les
+proxies et baisse les réels, les possédés d'abord, qui reviennent au stock : la
+carte empruntée ne sort que si la ligne n'a plus de possédé. Le client ajoute
+alors à son écriture un exemplaire et un proxy par carte empruntée qui sort :
+un « − » sur (2, 0) toute empruntée écrit (2, 1), et la ligne garde son nombre
+(Q5, confirmé par l'utilisateur). Le « − » à 1 suit la même règle (Q6, « échange
+d'abord ») : une ligne (1, 0) empruntée passe à (1, 1), et seul le « − » suivant,
+sur une ligne qui ne tient plus de carte empruntée, la retire. L'autorisation part devant, dans la même
+transaction (`deck.update` `proxy_allowed: true`). Même règle pour le « − » et
+le retrait de la part « possédés ». La carte sort sans proxy, comme avant (C23),
+quand la ligne est retirée par son bouton (« Retirer … du deck »), à un changement
+d'impression (les exemplaires de l'autre impression prennent la place), à la
+suppression du deck, à l'import et à la mise à jour depuis VDB (la ligne a le
+nombre de la liste), et pour toute écriture par l'API ou `/sync`, que le serveur
+applique telle quelle. Après l'échange, le deck joue un proxy : « En
+préparation », et refusé en championnat pour une nouvelle paire (D20), sauf
+tournoi terminé (D22). Table de cas commune
+`backend/tests/fixtures/borrowed_swap_cases.json`.
+
+Pour l'autorisation de proxy, la carte empruntée compte comme réelle (D21) :
+voir « Autorisation de proxy et statut ».
 
 **Proxies en championnat (D20, VEKN 4.5, servi à l'étape B2).** Un deck qui joue un proxy
 ne se joue pas en championnat national, en Grand Prix ni en championnat
@@ -548,7 +581,10 @@ le deck « avec au moins une carte empruntée » (D19). La saisie d'un emprunt p
 « Pour un deck » : les decks dont la ligne a des proxies de l'impression, ceux dont les
 proxies sont d'une autre impression (changée d'abord), ceux qui n'ont pas la carte et
 autorisent les proxies (ajoutée en proxy d'abord), jamais un deck archivé. Une ligne
-baissée ou retirée sous ses cartes empruntées est signalée, sans refus (C23).
+baissée ou retirée sous ses cartes empruntées est signalée, sans refus : sous la
+ligne quand elle reste, la carte sortie étant remplacée par un proxy (D23, à
+l'étape D3), en tête de la composition quand la ligne est retirée par son
+bouton (C23).
 L'accueil signale les prêts en retard (date prévue strictement passée à la date de
 l'appareil, cartes encore dehors) ; le Carnet ajoute directement une personne ou un
 lieu, et refuse la suppression d'une personne qui a des prêts en disant où les

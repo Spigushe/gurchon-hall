@@ -108,7 +108,10 @@ colonne) → en logique de service + tests :
   exemplaires prêtés depuis le deck ne dépassent pas ses réels possédés (réels
   moins empruntés) ; l'entrée d'un emprunt baisse `proxy_quantity` d'autant, sa
   sortie la remonte ; une ligne qui baisse sous ses empruntés les fait passer
-  sur une ligne du même emprunt sans deck, avant le déplacement de D14 ; un deck
+  sur une ligne du même emprunt sans deck, avant le déplacement de D14, le
+  serveur appliquant la ligne écrite (le proxy qui remplace la carte quand la
+  ligne reste, D23, vient de l'écriture du client, sans colonne ni règle du
+  serveur) ; un deck
   qui joue un proxy autorise les proxies, et la carte empruntée compte comme
   réelle pour le retrait de l'autorisation du Lot 17 (D21, qui remplace C22) ;
   le retour de la carte rend `proxy_allowed` d'office ; un deck qui joue un

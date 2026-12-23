@@ -1,6 +1,6 @@
 # Lot 14b : prêts de cartes (v2.5) : plan d'implémentation
 
-> Statut : en préparation depuis le 2026-12-17 sur la branche `lot-14b-prets`, ouvert avant les Lots 15 et 15b sur décision de l'utilisateur ; D1 à D14 décidés le 2026-12-17 ; contrat, modèle et révision R22 posés à l'étape A1 (architecte-contrat) le même jour, C1 à C18 ; Q1 et Q2 tranchées le même jour (D15, D16) ; étape B1 (service des prêts) faite, commit `75d4d26` ; étape C1 (hors ligne) faite le 2026-12-20, commit `782fecf` ; étape D1 (interface) faite le 2026-12-21, commit `7ef644d` ; D17 à D20 décidés le même jour à sa relecture (emprunt pour un deck, contrôle des proxies en championnat, raccourcis), d'où une seconde passe A2, B2, C2, D2 avant E1 ; étape A2 (contrat, R22 reprise sur place, règle D20) faite le 2026-12-21, commit `c57b9fd`, C19 à C29, questions Q3 et Q4 tranchées le 2026-12-23 (D21, D22) ; étape B2 (service) faite le 2026-12-23, commit `1e7e7d6` ; étape C2 (hors ligne) faite le 2026-12-23, commit `c6cbdab` ; étape D2 (interface) faite le 2026-12-23, commit `f958aba` ; étape E1 (validation QA) faite le 2026-12-23 ; clôture préparée le 2026-12-23, recette sur le staging à jouer ([recette.md](recette.md)), pas en production
+> Statut : en préparation depuis le 2026-12-17 sur la branche `lot-14b-prets`, ouvert avant les Lots 15 et 15b sur décision de l'utilisateur ; D1 à D14 décidés le 2026-12-17 ; contrat, modèle et révision R22 posés à l'étape A1 (architecte-contrat) le même jour, C1 à C18 ; Q1 et Q2 tranchées le même jour (D15, D16) ; étape B1 (service des prêts) faite, commit `75d4d26` ; étape C1 (hors ligne) faite le 2026-12-20, commit `782fecf` ; étape D1 (interface) faite le 2026-12-21, commit `7ef644d` ; D17 à D20 décidés le même jour à sa relecture (emprunt pour un deck, contrôle des proxies en championnat, raccourcis), d'où une seconde passe A2, B2, C2, D2 avant E1 ; étape A2 (contrat, R22 reprise sur place, règle D20) faite le 2026-12-21, commit `c57b9fd`, C19 à C29, questions Q3 et Q4 tranchées le 2026-12-23 (D21, D22) ; étape B2 (service) faite le 2026-12-23, commit `1e7e7d6` ; étape C2 (hors ligne) faite le 2026-12-23, commit `c6cbdab` ; étape D2 (interface) faite le 2026-12-23, commit `f958aba` ; étape E1 (validation QA) faite le 2026-12-23 ; clôture préparée le 2026-12-23, recette sur le staging à jouer ([recette.md](recette.md)), pas en production ; D23 décidée par l'utilisateur après la clôture, le 2026-12-23 (une carte empruntée qui sort d'une ligne gardée dans le deck y laisse un proxy), d'où une passe A3, C3, D3, E2 : étape A3 faite le même jour, C30 à C36, sans changement du contrat ni code du serveur (B3 sans objet) ; questions Q5 à Q7 tranchées le même jour (Q5 et Q7 selon la proposition, Q6 contre elle : le « − » à 1 échange d'abord), A3 amendée en conséquence ; C3, D3 et E2 à faire
 > Lot : 14b (v2.5), point 22 de la feuille de route de la v2 (ajouté le 2026-11-29, P2 du Lot 14)
 > Voir aussi : [decisions.md](decisions.md), [recette.md](recette.md), [../../roadmap-v2.md](../../roadmap-v2.md), [../14-inventaires/decisions.md](../14-inventaires/decisions.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/modele-donnees.md](../../reference/modele-donnees.md)
 
@@ -137,6 +137,19 @@ deck, et une carte prêtée n'est toujours pas libre.
 Grand Prix ou en championnat continental** (VEKN 4.5, relu le 2026-12-21). Une
 carte empruntée qui tient la place d'un proxy compte comme une vraie carte.
 Jusqu'ici, la saisie d'une partie ne contrôlait pas les proxies.
+
+D21 et D22, réponses à Q3 et Q4, sont dans [decisions.md](decisions.md) et
+dans les notes de C22 et C26 plus bas. Puis, après la clôture du lot,
+recopiée dans [decisions.md](decisions.md) :
+
+**D23. Une carte empruntée qui quitte une ligne de deck y laisse un proxy**
+(décidée par l'utilisateur le 2026-12-23, après la clôture, à la relecture de
+la capture 16 de C23). Quand on baisse une ligne de deck qui tient des cartes
+empruntées (le « − » de la composition), la carte empruntée quitte le deck et
+reste dans « Mes prêts », comme le faisait C23, **et un proxy prend sa place**,
+comme au retour d'un prêt (D19). L'autorisation de proxy est rendue au deck si
+elle lui avait été retirée, symétrique de D21. D23 remplace C23 pour ce cas ;
+C30 à C36 en fixent la forme et la portée.
 
 ## Décisions de conception (A1)
 
@@ -433,6 +446,17 @@ rien au deck. À la suppression, la liste figée (`deleted_deck_card`) garde la
 ligne telle qu'elle était ; limite connue : elle compte comme réels les
 exemplaires empruntés qui viennent de partir.
 
+> **Précisé par D23 (2026-12-23, après la clôture).** Pour une écriture de la
+> composition qui garde la ligne dans le deck, la carte empruntée qui sort
+> laisse un proxy à sa place, et l'autorisation de proxy revient (C30 à C33).
+> Le mécanisme du serveur décrit ici ne change pas : c'est le client qui écrit
+> le proxy dans la ligne, « − » à 1 compris (Q6). C23 tient pour le retrait explicite de la ligne,
+> le changement d'impression, la suppression du deck, l'import et la mise à
+> jour depuis VDB, et toute écriture par l'API ou `/sync` (C33). Ordre de
+> sortie, pour lever une ambiguïté : les possédés quittent la ligne avant les
+> empruntés ; « d'abord les empruntés » désigne l'ordre des deux passes
+> (empruntés, puis prêtés de D14), pas l'ordre de sortie (C32).
+
 **C24. Rendre depuis la ligne du deck, c'est `loan.return`.** La ligne
 d'emprunt se désigne par son impression et le deck qu'elle sert (`deck`), comme
 une ligne prêtée depuis un deck (C11) : ni route ni type nouveau. Une ligne de
@@ -518,6 +542,158 @@ improbable (la file se vide à chaque connexion) et accepté.
 la fiche d'une carte range le même `loan.create`, prérempli ; « Suivre mes
 prêts » ouvre `#/collection?rangement=prets`.
 
+## Décisions de conception (A3)
+
+Prises par l'architecte à l'étape A3, le 2026-12-23, sur D23. Aucune route,
+aucun type `/sync`, aucun champ, aucune colonne : le client sait déjà écrire
+un proxy et faire passer l'autorisation devant, et le serveur sait déjà faire
+sortir une carte empruntée d'une ligne qui ne la tient plus. Les cas de l'étape
+sont verts dès A3 sur le serveur actuel. Trois points touchant la portée de
+D23 ont été posés en questions, Q5 (C30), Q6 (C33) et Q7 (C31), et tranchés
+par l'utilisateur le même jour : Q5 et Q7 selon la proposition, Q6 contre elle
+(le « − » à 1 échange d'abord). Le texte ci-dessous suit ces réponses.
+
+**C30. Le client décide de l'échange, le serveur applique la ligne écrite.**
+Une écriture de ligne reste un état voulu (`deck_card.upsert`, quantité et
+proxies absolus). Le geste de la composition calcule son écriture comme avant
+(`lowerLine` pour le « − » d'une ligne, `partWrite` pour une part). Si cette
+écriture garde la ligne dans le deck et en ferait sortir `L` cartes empruntées
+(`L` = empruntées moins réels de l'écriture, jamais sous zéro), le client y
+ajoute `L` exemplaires et `L` proxies. Un « − » sur une ligne (q, p) sans
+possédé, qui tient des cartes empruntées, écrit donc (q, p + 1) au lieu de
+(q − 1, p). Les réels de l'écriture ne changent pas : le serveur fait sortir les
+mêmes `L` cartes qu'avant, par C23 inchangée (ligne du même emprunt sans deck,
+les emprunts les plus récents d'abord, retours laissés sur la ligne d'origine),
+et la ligne garde le proxy que le client a écrit. L'emprunt court toujours, la
+carte est dans « Mes prêts ». Variante écartée : laisser le serveur décider (le
+client enverrait (q − 1, p), le serveur écrirait (q, p + 1)). Le serveur
+réécrirait un état voulu en un autre ; une mise à jour depuis VDB ou un appel
+de l'API qui visent un nombre de cartes ne l'atteindraient plus ; et rien, dans
+la forme de l'opération, ne distingue un « − » d'une baisse voulue.
+Conséquence voulue par D23, confirmée par l'utilisateur (Q5) : tant que la
+ligne tient des cartes empruntées et plus aucun possédé, le « − » ne baisse pas
+le total, il échange. Le « − » à 1, qui retirait la ligne (P4), se lit comme
+une ligne vidée, (0, 0), et suit la même règle (Q6) : une ligne (1, 0)
+empruntée écrit (1, 1), et seul le « − » suivant, sur une ligne qui ne tient
+plus de carte empruntée, la retire.
+
+**C31. L'autorisation passe devant, dans la même transaction de la file.**
+Depuis le Lot 17 (P12) et le lot Import VDB, le client range une `deck.update`
+`proxy_allowed: true` juste avant toute écriture de ligne qui ajoute des
+proxies, même si le miroir dit le deck autorisé (`saveDeckCard`,
+`frontend/src/offline/vtes/runtime.ts` ; [sync.md](../../reference/sync.md),
+« Ce que le client doit faire »). L'échange de C30 en hérite sans code
+nouveau : un deck que la carte empruntée avait rendu « Complet », et qui a
+perdu l'autorisation (D21), la retrouve dans la même écriture. Sûreté :
+
+- les deux opérations sont dans une transaction de la file, dans cet ordre, et
+  chacune a son verdict. L'autorisation appliquée sans la ligne (ligne
+  refusée, ou file coupée entre les deux à 200 opérations) laisse un deck
+  autorisé sans proxy de plus, jamais un proxy sans autorisation. La ligne
+  seule, sur un deck sans autorisation, serait refusée en `conflict` (R21) ;
+  le client ne l'envoie pas ainsi ;
+- la veille du Lot 17 ne retire rien : le deck finit le lot avec un proxy ;
+- hors ligne, la projection applique l'autorisation puis la ligne, et la passe
+  C23 de `releaseBeyondDeckLines` fait sortir la carte empruntée comme le
+  serveur ;
+- au rejeu, la même opération rend `replayed`, et les mêmes valeurs sous une
+  autre clé ne font sortir aucune carte de plus (N33).
+
+Variante écartée : une règle du serveur qui accepterait sur un deck sans
+autorisation les proxies qui remplacent des cartes empruntées sortantes, et
+rendrait l'autorisation d'office, comme le retour de D21. Elle demanderait du
+code au serveur pour un cas que le client couvre déjà, et une seconde façon
+d'autoriser les proxies. Le retour de D21 est une opération de prêt, qui ne
+vise pas le deck ; l'échange de D23 est une écriture du deck, qui suit la
+règle des écritures du deck. L'autorisation ne revient que si un proxy prend
+la place d'une carte : une ligne retirée qui tenait des cartes empruntées ne la
+rend pas (Q7, confirmé par l'utilisateur).
+
+**C32. L'ordre de sortie ne change pas.** Le « − » garde les proxies et baisse
+les réels (`lowerLine`, depuis le lot Affichage des decks) ; parmi les réels,
+les possédés partent d'abord, et reviennent au stock, la ligne baissant d'un
+exemplaire. Une carte empruntée ne sort que si la ligne n'a plus de possédé,
+et c'est seulement là que D23 joue. Une ligne (3, 0) qui tient une carte
+empruntée et deux possédées descend donc à (2, 0) au premier « − », la carte
+empruntée restant. C'est déjà l'ordre de C23 (les réels de la ligne couvrent
+d'abord ses empruntées). D14 et D23 ne se rencontrent pas sur un même « − » :
+les prêtés depuis le deck ne dépassent pas les possédés (C20), et l'échange
+n'a lieu qu'à zéro possédé.
+
+**C33. Où D23 s'applique.** À toute écriture de la composition d'un deck,
+sauf le retrait explicite de la ligne : le « − » d'une ligne, **à 1 compris**
+(Q6, qui retire alors la ligne seulement si elle ne tient plus de carte
+empruntée), le « − » de la part « possédés » quand la ligne se lit en deux
+parts, et le retrait de cette part (« Retirer du deck les exemplaires
+possédés »), qui laisse les proxies. C23 tient, sans proxy remis :
+
+- le retrait explicite de la ligne entière, par son bouton (« Retirer … du
+  deck », `deck-card-detail-remove` dans le détail) : on demande que la carte
+  quitte le deck, et il n'y a plus de ligne où poser un proxy. L'avis en tête
+  de la composition, décidé le 2026-12-23 pour une ligne retirée, ne s'affiche
+  plus que là : le « − » à 1 n'y mène plus avec une carte empruntée (il échange),
+  et le « − » qui retire ensuite une ligne déjà échangée ne fait sortir aucune
+  carte empruntée, donc aucun avis ;
+- le changement d'impression (Lot 18) : ce sont les exemplaires de l'autre
+  impression, pris au stock, qui prennent la place ; un proxy de plus
+  doublerait la carte ;
+- la suppression du deck ;
+- l'import VDB et la mise à jour depuis VDB : la ligne doit avoir le nombre de
+  la liste (P7 du Lot 9) ;
+- toute écriture par l'API ou par `/sync` : le serveur applique la ligne telle
+  qu'elle est écrite. Un client qui veut D23 écrit la forme de C30, l'autorisation
+  devant.
+
+« Rendre » depuis la ligne du deck (C24) et le retour depuis « Mes prêts »
+restent D19 et D21 : un retour, pas un échange.
+
+**C34. Statut, D12, D20, D21, D22.** Après l'échange, la ligne joue un proxy :
+le deck est « En préparation » (Lot 17), au serveur dès l'écriture, sur
+l'appareil au rafraîchissement qui suit la synchronisation (le statut n'est
+pas recalculé hors ligne, limite du Lot 17). C'est le symétrique de D21 : la
+carte empruntée avait rendu le deck « Complet » et retiré l'autorisation,
+l'échange rend l'une et l'autre (N32). D20 : le deck joue un proxy, une
+nouvelle paire (deck de ma ligne, tournoi) en championnat national, Grand Prix
+ou championnat continental est refusée, sauf tournoi terminé (D22, N34).
+Limite, comme C7 pour D12 : la carte sortie passe sur une ligne d'emprunt sans
+deck, et D20 ne la voit plus dans le deck pour les jours où elle y était ; cela
+ne joue que pour un tournoi en cours ou à venir et une paire nouvelle. D12 ne
+bouge pas : ni les possédés ni les prêtés ne changent.
+
+**C35. Les textes.** L'avis sous la ligne garde sa place, son aspect et son
+identifiant (`deck-card-borrowed-leaving`) :
+
+- « 1 carte empruntée quitte le deck, remplacée par un proxy : elle reste dans
+  « Mes prêts » jusqu'à son retour. » ;
+- « N cartes empruntées quittent le deck, remplacées par N proxies : elles
+  restent dans « Mes prêts » jusqu'à leur retour. » ;
+- suivi de « Le deck autorise de nouveau les proxies. » quand le miroir disait
+  le deck sans autorisation avant l'écriture. Limite : un appareil qui n'a pas
+  relu le deck depuis que l'emprunt l'a rendu « Complet » le croit encore
+  autorisé (limite du Lot 17), et la phrase manque alors ; l'autorisation est
+  rendue quand même.
+
+Le « − » qui ferait l'échange le dit : `aria-label` et `title` « Remplacer
+par un proxy une carte empruntée de X (EN) », à 1 comme au-delà, au lieu de
+« Retirer un exemplaire de X (EN) » ou, à 1, de « Retirer X (EN) du deck ». À 1
+sans carte empruntée, le « − » garde « Retirer X (EN) du deck ». L'avis de tête
+d'une ligne retirée garde son texte et ne s'affiche plus qu'au retrait explicite
+(C33). La phrase de C23
+« et aucun proxy ne la remplace » disparaît de la composition, où plus aucun
+geste ne la produit.
+
+**C36. Contrat et compatibilité.** Ni route, ni type `/sync`, ni champ, ni
+colonne, ni révision : le contrat reste à 84 opérations sur 52 chemins,
+29 types et 10 genres, descriptions comprises (celle de `LoanLineRead.deck_id`
+dit déjà que ce que la ligne du deck ne peut plus tenir passe sur une ligne du
+même emprunt sans deck). Aucun code du serveur ne change. Une file rangée avant
+D23 se rejoue telle quelle : un « − » déjà en file, (q − 1, p), garde l'effet
+de C23. Table de cas commune `backend/tests/fixtures/borrowed_swap_cases.json` :
+la ligne et ses cartes empruntées, l'écriture du geste avant D23, ce que le
+client envoie, les cartes qui sortent, l'autorisation avant et après. Le
+serveur la lit dans `tests/test_lot14b_loans.py` ; la fonction pure du client
+la lira à l'étape D3.
+
 ## Table de cas
 
 Chaque cas a son test dans `backend/tests/test_lot14b_loans.py`, du même
@@ -596,6 +772,34 @@ avant, le premier ou le second jour, rendu le dernier jour ou le lendemain,
 retour partiel, tournoi passé, partie saisie après coup, plusieurs lignes et
 plusieurs emprunts, ligne modifiée depuis, chaque niveau.
 
+Cas de l'étape A3 (D23), dans le même fichier, **verts dès A3** : le serveur
+n'a rien à changer (C36), ils fixent ce sur quoi le client s'appuie. Départ :
+celui de B1, la ligne du deck posée à la forme du cas, ses cartes empruntées
+servies par un emprunt du 1er décembre. Les écritures sont celles que le client
+range depuis D23 (C30, C31).
+
+| N° | Situation | Verdict | Effet |
+| --- | --- | --- | --- |
+| N28 | « − » sur (2, 0) toute empruntée : autorisation, puis (2, 1) | `applied`, `applied` | ligne (2, 1) ; une carte empruntée sur une ligne du même emprunt sans deck, l'emprunt court |
+| N29 | « − » suivant, (2, 1) avec une carte empruntée : (2, 2) | `applied`, `applied` | ligne toute en proxy, l'emprunt sans deck |
+| N30 | « − » sur (3, 0) avec une carte empruntée et deux possédées : (2, 0) | `applied` | une possédée revient au stock, la carte empruntée reste (C32) |
+| N31 | retrait de la part « possédés » de (3, 1), une carte empruntée et une possédée : (2, 2) | `applied`, `applied` | la possédée revient au stock, la carte empruntée sort, un proxy à sa place |
+| N32 | deck légal rendu « Complet » par deux cartes empruntées (autorisation retirée, D21), puis « − » | `applied`, `applied` | « En préparation », autorisation rendue, une carte empruntée sans deck |
+| N33 | même lot rejoué ; mêmes valeurs sous d'autres clés | `replayed` ; `applied` | aucune seconde carte ne sort |
+| N34 | Grand Prix avant l'échange, puis une nouvelle paire après | 201 ; 409 | le deck joue un proxy (D20) |
+| N35 | « − » à 1 sur une ligne (1, 0) empruntée, avec ou sans autorisation : autorisation, puis (1, 1) ; puis « − » sur (1, 1) | `applied`, `applied` ; `applied` | la carte sort, un proxy à sa place, autorisation rendue (Q6) ; puis ligne retirée, rien ne sort |
+| N36 | retrait explicite d'une ligne qui tient des cartes empruntées, avec ou sans autorisation | `applied` | ligne retirée, les cartes sortent sans proxy, autorisation inchangée (C23, Q7) |
+| R21 | la ligne (2, 1) seule, sans l'autorisation devant, sur un deck qui l'a perdue | `conflict` | rien ne bouge |
+
+N28 à N31, N35 et N36 sont des cas de la table commune `borrowed_swap_cases.json`
+(un test paramétré, `test_n28_the_server_applies_the_swap_as_written`, et un
+test de cohérence de la table), qui en compte quatre de plus : N28 sur un deck
+sans autorisation, le « − » qui garde les proxies, (3, 1) toute empruntée
+devenant (3, 2), la ligne (2, 2) qui baisse enfin à (1, 1), et le « − » de la
+part « possédés » qui rend une possédée. N35 y est en trois cas (« − » à 1,
+avec et sans autorisation, puis le « − » qui retire la ligne échangée), N36 en
+deux.
+
 ## Les écritures du client
 
 Chaque geste de l'interface range une opération, hors ligne comme en ligne :
@@ -610,7 +814,12 @@ Chaque geste de l'interface range une opération, hors ligne comme en ligne :
   cours, précédé d'un `deck_card.reprint` des proxies quand leur impression
   diffère de celle de la carte (C19) ;
 - rendre une carte empruntée depuis sa ligne de deck : `loan.return`, la
-  ligne désignée par son deck (C24).
+  ligne désignée par son deck (C24) ;
+- depuis l'étape A3 (D23), baisser dans la composition une ligne qui tient des
+  cartes empruntées : la même `deck_card.upsert` qu'avant, plus un exemplaire
+  et un proxy par carte empruntée qui sort, l'autorisation devant
+  (`deck.update`), en une transaction (C30, C31), le « − » à 1 compris (Q6) ;
+  le retrait explicite d'une ligne reste un `deck_card.delete` (C23).
 
 Un prêt depuis un deck se range sans autre opération : la ligne du deck ne
 change pas (D12). Un emprunt qui sert un deck non plus : c'est le serveur, et la
@@ -767,6 +976,80 @@ Q1 à Q4), `docs/roadmap-v2.md`, `docs/README.md`, comptes de `CLAUDE.md`
 (36 tables, vingt-deux révisions, 84 opérations sur 52 chemins, inchangés par
 A2), recette sur le staging, journal et release.
 
+Puis, après la clôture, sur D23 :
+
+**A3, architecte-contrat (fait le 2026-12-23).** C30 à C36 ci-dessus. Table de
+cas commune `backend/tests/fixtures/borrowed_swap_cases.json` ; tests du
+serveur N28 à N36 et R21 dans `tests/test_lot14b_loans.py`, verts sans marque
+d'échec attendu (aucun code du serveur ne change). Docs de référence
+(`regles-vtes.md`, `sync.md`, `modele-donnees.md`,
+`frontend/src/offline/README.md`). Contrat, `contracts/openapi.json` et
+`schema.d.ts` inchangés.
+
+**B3, backend-fastapi : sans objet.** Rien à coder. Retouche facultative, à
+faire avec la PR : préciser dans les docstrings de
+`loans.release_beyond_deck_line` (« Aucun proxy n'est remis ») et de
+`decks.update_card` que le proxy de D23 vient de l'écriture du client.
+
+**C3, pwa-offline.** Pas de code de production attendu : la couche sait déjà
+faire. Des tests vitest le fixent :
+
+- N28 : `saveDeckCard` de (2, 1) depuis une ligne (2, 0) toute empruntée range
+  `deck.update { proxyAllowed: true }` puis `deck_card.upsert`, en une
+  transaction ; la projection donne la ligne (2, 1), `borrowedQuantity` 1, une
+  ligne d'emprunt sans deck qui court, `proxyAllowed` vrai, même quand le
+  miroir le disait faux ;
+- N35 : `saveDeckCard` de (1, 1) depuis (1, 0) empruntée, même transaction ;
+  projection (1, 1), `borrowedQuantity` 0, l'emprunt sans deck ; puis
+  `removeDeckCard` de la ligne (1, 1) : ligne retirée, aucun prêt touché ;
+- N36 : `removeDeckCard` d'une ligne qui tient des cartes empruntées, sur un
+  deck sans autorisation : l'emprunt passe sans deck, `proxyAllowed` reste
+  faux ;
+- le rejeu de ces transactions vers `/sync` ne rend aucun refus ; une file
+  rangée avant D23 se rejoue avec l'effet de C23.
+
+Si un test révèle un écart, il se corrige ici. Peut tourner en même temps que
+D3.
+
+**D3, frontend-react.** Une fonction pure à côté de `lowerLine` et `partWrite`
+(`features/decks/deckTablesModel.ts`, nom proposé `keepBorrowedPlaces(line,
+next)`), qui ajoute à l'écriture d'un geste un exemplaire et un proxy par carte
+empruntée qu'elle ferait sortir ; une écriture nulle du « − » (la ligne à 1)
+se lit (0, 0), si bien que le « − » à 1 d'une ligne qui tient une carte
+empruntée écrit (1, 1) (Q6), et le résultat n'est nul que s'il n'a plus
+d'exemplaire. Testée sur `borrowed_swap_cases.json` (`gesture` vers `sent`,
+`leaving`, tous les cas sauf `remove-line`, que la fonction ne voit pas).
+Appliquée au « − » de `LineStepper`, à 1 compris (le `minus` ne retire la ligne
+que si la fonction rend `null`), au « − » de `PartStepper` et au retrait de la
+part « possédés » (`useLineWriter`) ; jamais au retrait explicite de la ligne
+(`deck-card-detail-remove`), qui garde C23 et l'avis de tête, ni au `+`.
+Libellés du « − » (« Remplacer par un proxy une carte empruntée de X (EN) »
+dès que le « − » échange, à 1 comme au-delà ; « Retirer X (EN) du deck » à 1
+sans carte empruntée), nouvel avis de ligne et mention de l'autorisation
+(C35) ; l'avis de ligne compte les cartes qui sortent (`leaving`), et l'avis
+de tête ne vient plus que du retrait explicite. Tests vitest
+(`loansModel.test.ts`, `loansD2.test.tsx`, dont « retirer la ligne entière
+avertit en tête » qui doit passer par le bouton de retrait et non par le « − »
+à 1), captures 16 et 17 de `docs/qa-baselines/lot14b-d2/` refaites aux deux
+largeurs et leur spec `frontend/tests/visual-baseline/lot14b-d2.spec.ts`
+ajustée (C35, C33), recensement des `data-testid` sans perte.
+
+**E2, qa-tests.** e2e aux deux largeurs contre le vrai back : le scénario
+`borrowedLeavesDeck` (`frontend/tests/e2e-real/support/lot14bPrets.ts`) passe
+à D23 : au « − » d'une ligne (2, 0) toute empruntée, la ligne garde 2
+exemplaires dont 1 proxy, l'avis dit « remplacée par un proxy », l'emprunt
+court avec une ligne sans deck, rien n'est refusé ; puis le retrait explicite
+de la ligne (`deck-card-detail-remove`) garde l'avis de tête (C23). Le « − » à
+1 d'une ligne (1, 0) empruntée la laisse en (1, 1), sans avis de tête, et le
+« − » suivant la retire, toujours sans avis (Q6). Un cas D21 : deck rendu « Complet » par
+l'emprunt, « − », deck « En préparation » et « proxies autorisés » après la
+synchronisation. Hors ligne : le « − », rechargement, retour du réseau, un lot
+sans refus. Suites complètes, CRAP sans hausse.
+
+**Reprise de la clôture, orchestrateur.** `decisions.md` (C30 à C36, réponses
+à Q5 à Q7), recette (T12), comptes de tests de `CLAUDE.md`, puis la suite de
+la clôture inchangée.
+
 ## Questions pour l'utilisateur
 
 Q1 et Q2, tranchées le 2026-12-17 : voir D15 et D16, qui priment sur les
@@ -802,3 +1085,33 @@ déjà saisies, même avec un deck à proxies, se corrigent librement ; une part
 de championnat saisie après coup avec un deck qui a gagné des proxies depuis est
 refusée. Proposition : tenir tel quel. Variantes : ne pas contrôler une partie
 d'un tournoi déjà terminé à la saisie, ou rejuger aussi au changement de dates.
+
+Q5 à Q7, posées à l'étape A3 sur D23, tranchées par l'utilisateur le même
+jour : Q5, l'échange (proposition retenue) ; Q6, « Échange d'abord » (variante
+retenue, contre la proposition) ; Q7, non (proposition retenue). C30, C31 et
+C33 suivent ces réponses.
+
+**Q5. Le « − » d'une ligne toute empruntée ne baisse pas le total.** Avec D23,
+le « − » d'une ligne qui n'a plus de possédé et tient des cartes empruntées
+échange une carte empruntée contre un proxy : la ligne garde son nombre. Une
+ligne (2, 0) de deux cartes empruntées passe à (2, 1), puis (2, 2), puis
+(1, 1) : il faut un appui par carte empruntée avant que la ligne baisse.
+Proposition : tenir ainsi, le bouton disant ce qu'il fait (« Remplacer par un
+proxy une carte empruntée de … », C35). Variante : le « − » retire d'abord un
+proxy de la ligne s'il y en a (la ligne baisse, la carte empruntée reste), et
+n'échange qu'à zéro proxy ; une ligne (3, 1) toute empruntée passerait alors à
+(2, 0) au lieu de (3, 2). **Proposition retenue par l'utilisateur.**
+
+**Q6. Le « − » à 1 et le retrait de la ligne.** Le « − » d'une ligne d'un
+seul exemplaire retire la ligne (P4) : proposition, C23 tient, la carte
+empruntée sort sans proxy et l'avis de tête le dit, comme décidé le
+2026-12-23 pour la ligne retirée. Variante : à 1, le « − » échange d'abord
+(ligne (1, 1)), et seul un second « − » retire la ligne ; le bouton « Retirer »
+du détail garderait C23. **Variante retenue par l'utilisateur.**
+
+**Q7. L'autorisation et une ligne retirée.** D23 rend l'autorisation de proxy
+quand un proxy prend la place d'une carte empruntée. Proposition (C31) : une
+ligne retirée qui tenait des cartes empruntées ne la rend pas, puisque aucun
+proxy n'entre ; le deck reste « Complet » s'il est encore légal, sans
+autorisation. Variante : toute carte empruntée qui quitte un deck lui rend
+l'autorisation, quel que soit le geste (comme D21 au retour). **Proposition retenue par l'utilisateur.**

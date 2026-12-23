@@ -975,6 +975,15 @@ ligne ne tient plus (sur une ligne du même emprunt sans deck, les plus récents
 retours restant sur la ligne d'origine, aucun proxy remis), puis déplace les prêtés contre les
 réels possédés qui restent.
 
+**D23 (étape A3, 2026-12-23).** Une carte empruntée qui quitte une ligne gardée dans le deck y
+laisse un proxy. La couche n'a pas de règle à elle pour cela : c'est l'écriture de l'interface
+qui porte le proxy (le geste, plus un exemplaire et un proxy par carte empruntée qui sort, étape
+D3, le « − » à 1 compris, qui écrit (1, 1) au lieu de retirer la ligne), et `saveDeckCard` range déjà `deck.update { proxyAllowed: true }` devant toute ligne qui
+ajoute des proxies, dans la même transaction. La projection applique l'autorisation, puis la
+ligne, puis la passe C23 ci-dessus, qui fait sortir la carte comme le serveur. Un
+`deck_card.delete` (retrait explicite) d'une ligne qui tient des cartes empruntées garde l'effet
+de C23, sans toucher à `proxyAllowed`. Table de cas commune `backend/tests/fixtures/borrowed_swap_cases.json`.
+
 **Limite (Lot 17).** À l'entrée d'un emprunt, le serveur retire `proxy_allowed` d'un deck que
 la carte rend « Complet » (D21). Le statut étant calculé par le serveur et pas recalculé
 hors ligne, l'appareil garde le statut « En préparation » et l'autorisation jusqu'à la

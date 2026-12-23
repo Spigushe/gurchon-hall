@@ -1,0 +1,345 @@
+{
+  "description": "Lot 14b, D23 (décidée par l'utilisateur le 2026-12-23, après la clôture ; Q5 à Q7 tranchées le même jour) : une écriture de la composition d'un deck qui garde la ligne et en ferait sortir des cartes empruntées les remplace par autant de proxies, et l'autorisation de proxy part devant. Conception : docs/lots/14b-prets/plan.md, C30 à C36. Chaque cas part d'une ligne (quantity, proxy_quantity) qui tient `borrowed` cartes empruntées (comptées parmi ses réels, C20). `gesture` est le geste et l'écriture qu'il calculait avant D23 : `lowerLine` pour le « − » d'une ligne (`minus`, null à 1), `partWrite` pour une part (`minus-owned-part`, `remove-owned-part`), null pour le retrait explicite de la ligne (`remove-line`). `sent` est ce que le client envoie depuis D23. Pour un « − » ou une part, l'écriture du geste, lue (0, 0) quand elle est nulle (Q6 : le « − » à 1 échange d'abord), plus `leaving` exemplaires et `leaving` proxies, où `leaving` = max(borrowed - réels de l'écriture, 0) ; null si le résultat n'a plus d'exemplaire. Pour `remove-line`, null (C23 tient, `deck_card.delete`). `permission_first` : une `deck.update` `proxy_allowed: true` passe juste avant la ligne, dans la même transaction de la file (règle du client depuis le Lot 17, P12). `after` : ce que le serveur laisse. Lue par backend/tests/test_lot14b_loans.py (le serveur) et par la fonction pure du client (étape D3).",
+  "cases": [
+    {
+      "id": "minus-all-borrowed",
+      "label": "« − » sur une ligne (2, 0) dont les deux réels sont empruntés : une carte empruntée sort, un proxy prend sa place",
+      "line": {
+        "quantity": 2,
+        "proxy_quantity": 0,
+        "borrowed": 2
+      },
+      "proxy_allowed": true,
+      "gesture": {
+        "kind": "minus",
+        "write": {
+          "quantity": 1,
+          "proxy_quantity": 0
+        }
+      },
+      "sent": {
+        "quantity": 2,
+        "proxy_quantity": 1
+      },
+      "leaving": 1,
+      "permission_first": true,
+      "after": {
+        "borrowed_in_deck": 1,
+        "owned_in_deck": 0,
+        "proxy_allowed": true
+      }
+    },
+    {
+      "id": "minus-again",
+      "label": "« − » suivant, ligne (2, 1) qui tient encore une carte empruntée : elle sort à son tour, la ligne passe toute en proxy",
+      "line": {
+        "quantity": 2,
+        "proxy_quantity": 1,
+        "borrowed": 1
+      },
+      "proxy_allowed": true,
+      "gesture": {
+        "kind": "minus",
+        "write": {
+          "quantity": 1,
+          "proxy_quantity": 1
+        }
+      },
+      "sent": {
+        "quantity": 2,
+        "proxy_quantity": 2
+      },
+      "leaving": 1,
+      "permission_first": true,
+      "after": {
+        "borrowed_in_deck": 0,
+        "owned_in_deck": 0,
+        "proxy_allowed": true
+      }
+    },
+    {
+      "id": "minus-lowers-once-swapped",
+      "label": "« − » sur la ligne (2, 2) sans carte empruntée : la ligne baisse, comme avant D23",
+      "line": {
+        "quantity": 2,
+        "proxy_quantity": 2,
+        "borrowed": 0
+      },
+      "proxy_allowed": true,
+      "gesture": {
+        "kind": "minus",
+        "write": {
+          "quantity": 1,
+          "proxy_quantity": 1
+        }
+      },
+      "sent": {
+        "quantity": 1,
+        "proxy_quantity": 1
+      },
+      "leaving": 0,
+      "permission_first": false,
+      "after": {
+        "borrowed_in_deck": 0,
+        "owned_in_deck": 0,
+        "proxy_allowed": true
+      }
+    },
+    {
+      "id": "minus-owned-first",
+      "label": "« − » sur une ligne (3, 0) qui tient une carte empruntée et deux possédées : une possédée revient au stock, la carte empruntée reste (ordre de C23)",
+      "line": {
+        "quantity": 3,
+        "proxy_quantity": 0,
+        "borrowed": 1
+      },
+      "proxy_allowed": true,
+      "gesture": {
+        "kind": "minus",
+        "write": {
+          "quantity": 2,
+          "proxy_quantity": 0
+        }
+      },
+      "sent": {
+        "quantity": 2,
+        "proxy_quantity": 0
+      },
+      "leaving": 0,
+      "permission_first": false,
+      "after": {
+        "borrowed_in_deck": 1,
+        "owned_in_deck": 1,
+        "proxy_allowed": true
+      }
+    },
+    {
+      "id": "minus-keeps-the-proxies",
+      "label": "« − » sur une ligne (3, 1) dont les deux réels sont empruntés : le « − » garde les proxies (lowerLine), une carte empruntée sort, un proxy de plus",
+      "line": {
+        "quantity": 3,
+        "proxy_quantity": 1,
+        "borrowed": 2
+      },
+      "proxy_allowed": true,
+      "gesture": {
+        "kind": "minus",
+        "write": {
+          "quantity": 2,
+          "proxy_quantity": 1
+        }
+      },
+      "sent": {
+        "quantity": 3,
+        "proxy_quantity": 2
+      },
+      "leaving": 1,
+      "permission_first": true,
+      "after": {
+        "borrowed_in_deck": 1,
+        "owned_in_deck": 0,
+        "proxy_allowed": true
+      }
+    },
+    {
+      "id": "minus-owned-part",
+      "label": "« − » de la part « possédés » d'une ligne (3, 1) qui tient une carte empruntée et une possédée : la possédée revient au stock",
+      "line": {
+        "quantity": 3,
+        "proxy_quantity": 1,
+        "borrowed": 1
+      },
+      "proxy_allowed": true,
+      "gesture": {
+        "kind": "minus-owned-part",
+        "write": {
+          "quantity": 2,
+          "proxy_quantity": 1
+        }
+      },
+      "sent": {
+        "quantity": 2,
+        "proxy_quantity": 1
+      },
+      "leaving": 0,
+      "permission_first": false,
+      "after": {
+        "borrowed_in_deck": 1,
+        "owned_in_deck": 0,
+        "proxy_allowed": true
+      }
+    },
+    {
+      "id": "remove-owned-part",
+      "label": "« Retirer du deck les exemplaires possédés » d'une ligne (3, 1) qui tient une carte empruntée et une possédée : la possédée revient au stock, la carte empruntée sort et un proxy prend sa place",
+      "line": {
+        "quantity": 3,
+        "proxy_quantity": 1,
+        "borrowed": 1
+      },
+      "proxy_allowed": true,
+      "gesture": {
+        "kind": "remove-owned-part",
+        "write": {
+          "quantity": 1,
+          "proxy_quantity": 1
+        }
+      },
+      "sent": {
+        "quantity": 2,
+        "proxy_quantity": 2
+      },
+      "leaving": 1,
+      "permission_first": true,
+      "after": {
+        "borrowed_in_deck": 0,
+        "owned_in_deck": 0,
+        "proxy_allowed": true
+      }
+    },
+    {
+      "id": "no-permission",
+      "label": "« − » sur une ligne (2, 0) toute empruntée d'un deck qui a perdu l'autorisation de proxy (D21) : l'autorisation est rendue par la transaction",
+      "line": {
+        "quantity": 2,
+        "proxy_quantity": 0,
+        "borrowed": 2
+      },
+      "proxy_allowed": false,
+      "gesture": {
+        "kind": "minus",
+        "write": {
+          "quantity": 1,
+          "proxy_quantity": 0
+        }
+      },
+      "sent": {
+        "quantity": 2,
+        "proxy_quantity": 1
+      },
+      "leaving": 1,
+      "permission_first": true,
+      "after": {
+        "borrowed_in_deck": 1,
+        "owned_in_deck": 0,
+        "proxy_allowed": true
+      }
+    },
+    {
+      "id": "minus-at-one",
+      "label": "« − » à 1 sur une ligne (1, 0) empruntée : la carte empruntée sort, un proxy prend sa place, la ligne reste (Q6, échange d'abord)",
+      "line": {
+        "quantity": 1,
+        "proxy_quantity": 0,
+        "borrowed": 1
+      },
+      "proxy_allowed": true,
+      "gesture": {
+        "kind": "minus",
+        "write": null
+      },
+      "sent": {
+        "quantity": 1,
+        "proxy_quantity": 1
+      },
+      "leaving": 1,
+      "permission_first": true,
+      "after": {
+        "borrowed_in_deck": 0,
+        "owned_in_deck": 0,
+        "proxy_allowed": true
+      }
+    },
+    {
+      "id": "minus-at-one-no-permission",
+      "label": "« − » à 1 sur une ligne (1, 0) empruntée d'un deck sans autorisation de proxy (D21) : échange, autorisation rendue",
+      "line": {
+        "quantity": 1,
+        "proxy_quantity": 0,
+        "borrowed": 1
+      },
+      "proxy_allowed": false,
+      "gesture": {
+        "kind": "minus",
+        "write": null
+      },
+      "sent": {
+        "quantity": 1,
+        "proxy_quantity": 1
+      },
+      "leaving": 1,
+      "permission_first": true,
+      "after": {
+        "borrowed_in_deck": 0,
+        "owned_in_deck": 0,
+        "proxy_allowed": true
+      }
+    },
+    {
+      "id": "minus-at-one-once-swapped",
+      "label": "« − » suivant, sur la ligne (1, 1) sans carte empruntée : la ligne est retirée (P4), rien ne quitte le deck",
+      "line": {
+        "quantity": 1,
+        "proxy_quantity": 1,
+        "borrowed": 0
+      },
+      "proxy_allowed": true,
+      "gesture": {
+        "kind": "minus",
+        "write": null
+      },
+      "sent": null,
+      "leaving": 0,
+      "permission_first": false,
+      "after": {
+        "borrowed_in_deck": 0,
+        "owned_in_deck": 0,
+        "proxy_allowed": true
+      }
+    },
+    {
+      "id": "remove-line",
+      "label": "Retrait explicite (« Retirer … du deck ») d'une ligne (2, 0) toute empruntée : la ligne disparaît, les cartes sortent sans proxy (C23 tient)",
+      "line": {
+        "quantity": 2,
+        "proxy_quantity": 0,
+        "borrowed": 2
+      },
+      "proxy_allowed": true,
+      "gesture": {
+        "kind": "remove-line",
+        "write": null
+      },
+      "sent": null,
+      "leaving": 2,
+      "permission_first": false,
+      "after": {
+        "borrowed_in_deck": 0,
+        "owned_in_deck": 0,
+        "proxy_allowed": true
+      }
+    },
+    {
+      "id": "remove-line-no-permission",
+      "label": "Retrait explicite d'une ligne (1, 0) empruntée d'un deck sans autorisation de proxy : aucun proxy n'entre, l'autorisation n'est pas rendue (Q7)",
+      "line": {
+        "quantity": 1,
+        "proxy_quantity": 0,
+        "borrowed": 1
+      },
+      "proxy_allowed": false,
+      "gesture": {
+        "kind": "remove-line",
+        "write": null
+      },
+      "sent": null,
+      "leaving": 1,
+      "permission_first": false,
+      "after": {
+        "borrowed_in_deck": 0,
+        "owned_in_deck": 0,
+        "proxy_allowed": false
+      }
+    }
+  ]
+}
