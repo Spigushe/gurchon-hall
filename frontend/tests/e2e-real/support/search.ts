@@ -167,7 +167,7 @@ export async function rebuildAsDexieV5(page: Page, options: { dropCard?: string 
 
   const result = await page.evaluate(
     async ({ dbName, dropCard }) => {
-      const LATER_STORES = ["cardDetails", "deckVersions", "reportVersions", "inventories"];
+      const LATER_STORES = ["cardDetails", "deckVersions", "reportVersions", "inventories", "loans"];
       // La clé de `stock` d'avant le Lot 14 (version 4) : le rangement n'y est pas encore.
       const V5_STOCK_KEY = ["cardId", "languageCode", "cardSetId"];
       const settle = <T,>(request: IDBRequest<T>) =>
@@ -185,7 +185,7 @@ export async function rebuildAsDexieV5(page: Page, options: { dropCard?: string 
         });
 
       const current = await open();
-      if (current.version !== 100) throw new Error(`base ${dbName} en version ${current.version}, 100 attendue`);
+      if (current.version !== 110) throw new Error(`base ${dbName} en version ${current.version}, 110 attendue`);
       const names = [...current.objectStoreNames].filter((name) => !LATER_STORES.includes(name));
       const read = current.transaction(names, "readonly");
       const stores = await Promise.all(

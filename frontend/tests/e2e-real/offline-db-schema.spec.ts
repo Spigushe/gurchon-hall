@@ -60,8 +60,8 @@ test("la base IndexedDB de la file existe avec son schéma, par compte, y compri
                 ),
               };
             }
-            // Dexie multiplie la version par 10 : la version 10 du schéma (Lot 14, clé de
-            // `stock` par rangement, cf. `offline/vtes/db.ts`) est 100 côté IndexedDB.
+            // Dexie multiplie la version par 10 : la version 11 du schéma (Lot 14b, magasin `loans` ; la 10, au Lot 14, a posé la clé de
+            // `stock` par rangement, cf. `offline/vtes/db.ts`) est 110 côté IndexedDB.
             const version = db.version;
             db.close();
             resolve({ version, stores });
@@ -71,7 +71,7 @@ test("la base IndexedDB de la file existe avec son schéma, par compte, y compri
       }),
   );
 
-  expect(schema.version).toBe(100);
+  expect(schema.version).toBe(110);
   expect(Object.keys(schema.stores).sort()).toEqual(
     [
       "cardDetails",
@@ -83,6 +83,7 @@ test("la base IndexedDB de la file existe avec son schéma, par compte, y compri
       "games",
       "inventories",
       "languages",
+      "loans",
       "meta",
       "outbox",
       "players",

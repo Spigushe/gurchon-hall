@@ -158,7 +158,7 @@ async function deckNamed(api: Api, name: string): Promise<DeckRead> {
 type VekndCard = CardRef & { vekn_id: number };
 
 /** Les cartes du catalogue étendu (`importVdbCatalog`), par identifiant VEKN. */
-async function vdbCatalog(api: Api): Promise<(vekn: number) => VekndCard> {
+export async function vdbCatalog(api: Api): Promise<(vekn: number) => VekndCard> {
   await api.importVdbCatalog();
   const catalog = await api.get<VekndCard[]>("/cartes?limit=200");
   return (vekn) => {
@@ -174,7 +174,7 @@ async function vdbCatalog(api: Api): Promise<(vekn: number) => VekndCard> {
  * carte ; les exemplaires réels sont alors posés dans « Non rangé » (réservés par le deck), et
  * `extraFree(vekn)` ajoute des libres.
  */
-async function newFullDeck(
+export async function newFullDeck(
   api: Api,
   byVekn: (vekn: number) => VekndCard,
   name: string,

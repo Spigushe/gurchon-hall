@@ -1,6 +1,6 @@
 # Décisions : Lot 14b, prêts de cartes (v2.5)
 
-> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code ; étape A1 (contrat, modèle, R22) faite le même jour, C1 à C18 dans le plan ; D17 à D20 décidés le 2026-12-21 à la relecture de D1 ; étape A2 faite le même jour, C19 à C29 dans le plan, Q3 et Q4 ouvertes puis tranchées le 2026-12-23 (D21, D22) ; étape B2 (service) faite le 2026-12-23 ; étape C2 (hors ligne) faite le 2026-12-23 ; étape D2 (interface) faite le 2026-12-23
+> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code ; étape A1 (contrat, modèle, R22) faite le même jour, C1 à C18 dans le plan ; D17 à D20 décidés le 2026-12-21 à la relecture de D1 ; étape A2 faite le même jour, C19 à C29 dans le plan, Q3 et Q4 ouvertes puis tranchées le 2026-12-23 (D21, D22) ; étape B2 (service) faite le 2026-12-23 ; étape C2 (hors ligne) faite le 2026-12-23 ; étape D2 (interface) faite le 2026-12-23 ; étape E1 (validation QA) faite le 2026-12-23
 > Lot : 14b (v2.5), point 22 de la feuille de route de la v2
 > Voir aussi : [plan.md](plan.md), [../../roadmap-v2.md](../../roadmap-v2.md), [../14-inventaires/decisions.md](../14-inventaires/decisions.md)
 
@@ -439,3 +439,56 @@ les aides de test redéplient jusqu'à voir la section.
 d'impression, « Rendre » depuis le deck, retour « le deck retrouve un proxy », refus D20 en Grand
 Prix, journal (tri, suppression), bouton d'accueil dans ses deux états. Captures :
 `docs/qa-baselines/lot14b-d2/` (spec `frontend/tests/visual-baseline/lot14b-d2.spec.ts`).
+
+## Étape E1, validation (2026-12-23)
+
+Faite par l'agent qa-tests. Aucun code de production touché.
+
+**Couvert en e2e** (projets `real-backend` à 390 px et `desktop-real-backend` à 1440 px, contre un vrai back ;
+scénarios dans `frontend/tests/e2e-real/support/lot14bPrets.ts`, specs `lot14b-prets.spec.ts` des deux
+dossiers, 11 par largeur) :
+
+- prêt depuis un rangement, retour partiel puis complet, le prêt clos quitte « Mes prêts » et entre au journal ;
+- prêt depuis un deck (icône, mention), ligne baissée sous ses prêtés (D14, ligne coupée vers « Non rangé ») ;
+- partie de Grand Prix refusée tant qu'une carte du deck est prêtée (D12), acceptée après un retour daté avant
+  le tournoi ; refusée pour un deck à proxies (D20), acceptée quand des cartes empruntées les remplacent,
+  tournoi terminé non contrôlé (D22) ;
+- D21 : un emprunt rend un deck de taille réelle « Complet » et lui retire l'autorisation de proxy, « Rendre »
+  depuis la ligne du deck la rend (message « Le deck retrouve 1 proxy ») ;
+- emprunt sans deck, absent de ce qu'on peut prêter et de « Prendre au stock » (D7, D13), puis mis dans un deck,
+  phrase « retrouve N proxy(s) » à la suppression et au retour ;
+- ligne de deck baissée puis retirée sous ses empruntés : avertissement sur la ligne, avis en tête (C23) ;
+- emprunt pour un deck dont les proxies sont d'une autre impression : `deck_card.reprint` puis `loan.create` (C19) ;
+- fiche d'une carte, « Emprunter » et « Prêter » préremplis (D17), bouton d'accueil dans ses deux états (D18) ;
+- menu « Trier par » de « Mes prêts » et du journal, gardé dans l'adresse et au rechargement, suppression
+  d'un prêt du journal ;
+- hors ligne : prêt et emprunt pour un deck, rechargement, retour du réseau, un seul lot rejoué sans refus,
+  miroirs des decks et des prêts à jour ; un refus hors ligne (modifier un emprunt qui sert un deck archivé
+  sur l'appareil) ne met rien en file.
+
+**Identifiants retirés (point 8).** Aucun e2e ne visait `loans-returned`, `loans-inventories-open`, ni le texte
+« retour prévu » de `loan-dates` : le seul usage est en vitest, qui affirme maintenant leur absence
+(`loansD2.test.tsx`) et que `loan-due` ne dit plus « retour prévu » (`loans.test.tsx`). `loans-returned`
+disparaît parce que la section « Rendus » n'existe plus : un prêt clos va au journal (`journal-*`).
+`loans-inventories-open` disparaît parce que le bouton « Rangements » a été retiré des vues « Mes prêts » et
+journal (la puce « Mes prêts × » est la sortie). `loan-dates` ne porte plus que la date « du » ; l'échéance
+est `loan-due`, le reste à rendre `loan-line-remaining` (« 2 / 3 »). Le recensement contre
+`testids-lot-14b.txt` n'en voit disparaître aucun de la référence (régénérée à D2).
+
+**Assertions périmées corrigées** (elles échouaient depuis la version 11 de Dexie et le format d'export 5) :
+version Dexie 110 et magasin `loans` (`offline-db-schema`, `chercher-filtres` aux deux largeurs, `support/search.ts`),
+`format_version` 5 (`support/lot12.ts`). `support/lot17.ts` exporte `vdbCatalog` et `newFullDeck`.
+
+**Chiffres.** pytest sous couverture : 3806 passés, 2 `xfail`. vitest : 193 fichiers, 3123 tests. Playwright :
+184 tests (162 plus les 22 de ce lot), dont 11 de plus dans chacun de `real-backend` (93) et
+`desktop-real-backend` (78) ; `chromium` 9 et `desktop` 4 inchangés. ESLint, `tsc -p tsconfig.app.json` et
+`typecheck:tests` sans erreur. CRAP : back 656 fonctions, aucune au-dessus de 30, pire 21 ; front sans hausse ;
+références non touchées. Recensement des identifiants, `check-docs-links` et `check-pwa-installability` verts.
+
+**Limites.** Le refus hors ligne « emprunt pour un deck archivé » n'est pas atteignable à la saisie (un deck
+archivé n'est pas proposé) : l'e2e le joue par la modification d'un emprunt qui servait un deck archivé sur
+l'appareil ; les autres refus restent en vitest. L'e2e D21 attend le rechargement d'un deck de cent cartes, où
+« Personne inconnue » est resté plus de 5 s au bureau une fois : il rouvre donc le panneau de retour tant qu'il
+n'est pas complet. Sous charge, 17 anciens tests ont échoué dans un run complet (catalogue à 0, mur de connexion)
+et sont repassés isolés. Le run complet final n'a pas été refait après la correction des 5 assertions périmées,
+qui ont été rejouées seules.
