@@ -101,7 +101,11 @@ def get_tournament(tournament_id: PathId, db: DbSession, user: CurrentUser):
         "règle de finale, dates, classement contre le nombre de joueurs et ma "
         "finale). 409 si le passage en mono-deck, le changement de règle de "
         "finale ou une baisse du nombre de rondes contredit les parties déjà "
-        "saisies."
+        "saisies, et si le niveau ou les dates d'un championnat national, d'un "
+        "Grand Prix ou d'un championnat continental font jouer à ma ligne un "
+        "deck dont une carte est prêtée pendant le tournoi (D12), ou si le "
+        "niveau y passe alors qu'un de mes decks joués porte un proxy (D20, "
+        "VEKN 4.5)."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )

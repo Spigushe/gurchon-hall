@@ -7,8 +7,9 @@ Trois tables, toutes privées :
    (facultative, D9) et des notes.
 2. `LoanLine` — une impression prêtée (carte × langue × extension) et sa
    quantité. Pour un prêt sortant, sa **source** (D4) : un rangement
-   (`inventory_id`) ou un deck (`deck_id`), exactement l'un des deux ; pour un
-   emprunt, aucune (D5).
+   (`inventory_id`) ou un deck (`deck_id`), exactement l'un des deux. Pour un
+   emprunt, jamais de rangement (D5), et au plus un deck, celui que la carte
+   empruntée sert à la place d'un proxy (D19, étape A2).
 3. `LoanReturn` — un retour d'une ligne : une date et une quantité (D6). Une
    ligne en a autant que de jours où on l'a rendue en partie, si bien qu'on
    sait à toute date passée ce qui restait prêté (C4 du plan, pour D12).
@@ -16,9 +17,11 @@ Trois tables, toutes privées :
 **Ce que la base garantit.** Une ligne appartient au compte de son prêt et en
 recopie le sens, par une clé étrangère composite (`loan_id`, `user_id`,
 `direction`) vers `loan` (`uq_loan_id_user_id_direction`) ; le sens d'une
-ligne décide alors de sa source (`ck_loan_line_source_iff_out`,
-`ck_loan_line_one_source`). La personne, le rangement et le deck sont du même
-compte (clés composites vers `player`, `inventory` et `deck`). Les quantités
+ligne décide alors de sa source (`ck_loan_line_source_by_direction`,
+`ck_loan_line_one_source`) : une ligne sortante en a exactement une, une ligne
+d'emprunt n'a jamais de rangement et au plus un deck. La personne, le
+rangement et le deck sont du même compte (clés composites vers `player`,
+`inventory` et `deck`). Les quantités
 sont positives, la date de retour prévue ne précède pas le prêt. Supprimer un
 prêt (D11) supprime ses lignes, et une ligne ses retours (`ON DELETE CASCADE`).
 
@@ -34,6 +37,14 @@ règle porte sur plusieurs lignes ou tables :
   exemplaires réels de sa ligne (`quantity - proxy_quantity`). Quand la ligne
   baisse en dessous, le surplus passe sur une ligne prise dans le rangement
   d'où le deck puise (D14) ;
+* une ligne d'emprunt affectée à un deck (D19) y tient la place de proxies de
+  la même impression : à l'entrée, `proxy_quantity` de la ligne du deck baisse
+  de ses exemplaires non rendus, et remonte de ce qui en sort (retour,
+  suppression, modification). Par deck et par impression, les exemplaires
+  empruntés non rendus ne dépassent pas les exemplaires réels de la ligne
+  (`quantity - proxy_quantity`), et les exemplaires prêtés depuis le deck ne
+  dépassent pas ce qu'il reste, les réels possédés ; les empruntés ne
+  prélèvent rien dans la collection (C19 à C23 du plan, étape A2) ;
 * la somme des retours d'une ligne ne dépasse pas sa quantité ; un retour ne
   précède pas le prêt ;
 * une impression et une source n'apparaissent qu'une fois par prêt ;
@@ -140,9 +151,12 @@ class LoanLine(Base):
             "inventory_id IS NULL OR deck_id IS NULL",
             name="one_source",
         ),
+        # Sortant : exactement une source (avec `one_source`). Emprunt : jamais
+        # de rangement, au plus le deck qu'il sert (D19, A2).
         CheckConstraint(
-            "(direction = 'out') = (inventory_id IS NOT NULL OR deck_id IS NOT NULL)",
-            name="source_iff_out",
+            "(direction = 'out' AND (inventory_id IS NOT NULL OR deck_id IS NOT "
+            "NULL)) OR (direction = 'in' AND inventory_id IS NULL)",
+            name="source_by_direction",
         ),
         # « Combien les prêts prélèvent-ils sur cette impression ? » : la somme
         # de `stock.allocated_real`, dans l'ordre de la clé de `card_copy`.
@@ -168,9 +182,11 @@ class LoanLine(Base):
     card_set_id: Mapped[int] = mapped_column()
     quantity: Mapped[int] = mapped_column()
     # Source d'un prêt sortant (D4) : le rangement d'où partent les cartes, ou
-    # le deck qui les garde comptées (D12). Nulles toutes deux pour un emprunt.
+    # le deck qui les garde comptées (D12). Pour un emprunt, jamais de
+    # rangement, et le deck que la carte sert, s'il y en a un (D19).
     inventory_id: Mapped[int | None] = mapped_column()
-    # Indexée : « ce deck a-t-il une carte prêtée ? » (D12, D14).
+    # Indexée : « ce deck a-t-il une carte prêtée, ou empruntée ? » (D12, D14,
+    # D19).
     deck_id: Mapped[int | None] = mapped_column(index=True)
 
     loan: Mapped[Loan] = relationship(

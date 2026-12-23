@@ -6,9 +6,10 @@ autre compte rend 404, avec le message d'un identifiant inconnu. Chaque
 `loan.delete`), que le client emploie toujours ; les routes servent la règle
 « `/sync` ne refuse que ce que la route aurait refusé » et les tests.
 
-**Étape A1** : les six routes sont au contrat et appellent `app.services.loans`,
-dont les fonctions lèvent `NotImplementedError` jusqu'à l'étape B1 (500 après
-le contrôle de session, d'origine et de validation).
+Les six routes sont au contrat depuis l'étape A1 et servies depuis l'étape B1.
+L'étape A2 (D19) n'ajoute aucune route : une carte empruntée entre dans un deck
+par `createLoan` ou `updateLoan`, et se rend depuis sa ligne de deck par
+`returnLoan`.
 """
 
 from fastapi import APIRouter, Response
@@ -54,9 +55,12 @@ def list_loans(db: DbSession, user: CurrentUser):
     description=(
         "Un prêt sortant (`out`) prend ses cartes dans un rangement, « Non "
         "rangé » par défaut, ou dans un deck, qui les garde comptées comme "
-        "possédées (D12) ; un emprunt (`in`) n'a pas de source et ne sert aucun "
-        "deck. 404 si la personne, une impression, une langue, un rangement ou "
-        "un deck n'existe pas ; 409 si un deck source est supprimé, si les "
+        "possédées (D12) ; un emprunt (`in`) n'entre dans aucun rangement, et "
+        "peut servir un deck à la place de proxies de la même impression (D19). "
+        "404 si la personne, une impression, une langue, un rangement ou "
+        "un deck n'existe pas ; 409 si un deck source est supprimé, si le deck "
+        "servi par un emprunt est archivé, supprimé ou n'a pas assez de proxies "
+        "de l'impression, si les "
         "exemplaires libres du rangement ou les exemplaires réels non prêtés de "
         "la ligne du deck ne suffisent pas, ou si une partie déjà enregistrée "
         "joue un deck source en championnat national, en Grand Prix ou en "
@@ -90,8 +94,10 @@ def get_loan(loan_id: PathId, db: DbSession, user: CurrentUser):
         "Modification partielle ; `due_on` et `notes` acceptent `null` pour "
         "effacer, le sens ne change pas. `lines`, s'il est fourni, remplace "
         "toutes les lignes, retours compris : c'est ainsi qu'on corrige un "
-        "retour. Mêmes refus que la création, sur l'état final. Équivalent "
-        "hors ligne : `loan.update`."
+        "retour, ou qu'on fait servir un deck à un emprunt déjà saisi (D19). "
+        "Mêmes refus que la création, sur l'état final ; ce qu'un emprunt cesse "
+        "de tenir dans un deck y redevient proxy. Équivalent hors ligne : "
+        "`loan.update`."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )
@@ -108,8 +114,9 @@ def update_loan(
     summary="Supprime un prêt",
     description=(
         "Supprime le prêt, en cours ou rendu, ses lignes et ses retours (D11) : "
-        "ce qu'il prélevait redevient libre. Équivalent hors ligne : "
-        "`loan.delete`."
+        "ce qu'il prélevait redevient libre, et une carte empruntée qui servait "
+        "un deck y redevient un proxy (D19). Jamais refusé pour une règle. "
+        "Équivalent hors ligne : `loan.delete`."
     ),
     responses={**NOT_FOUND, **FORBIDDEN_ORIGIN},
 )
@@ -124,8 +131,10 @@ def delete_loan(loan_id: PathId, db: DbSession, user: CurrentUser, response: Res
     operation_id="returnLoan",
     summary="Rend tout ou partie d'un prêt",
     description=(
-        "Ajoute un retour daté à chaque ligne désignée (impression et source), "
-        "additionné au retour du même jour s'il existe (D6). Un delta : rejoué "
+        "Ajoute un retour daté à chaque ligne désignée (impression et source, "
+        "ou deck servi pour un emprunt), additionné au retour du même jour s'il "
+        "existe (D6). Une carte empruntée rendue depuis un deck y redevient un "
+        "proxy (D19). Un delta : rejoué "
         "en ligne, il compte deux fois ; par `/sync` (`loan.return`), la clé "
         "d'idempotence l'en empêche. 404 si le prêt n'a pas l'une des lignes ; "
         "409 au-delà de ce qui court encore ; 422 pour un retour avant le prêt."

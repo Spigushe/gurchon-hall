@@ -56,7 +56,7 @@ ne touche pas `/sync` n'ajoute rien.
 | v2.2.0 | Import VDB | aucune forme changée ; ordre d'écriture en six étapes de l'import, de la mise à jour depuis VDB et de « Prendre au stock » | « Lot Import VDB » |
 | v2.3.0 | Lot 17 | aucune forme changée ; `status` de `deck.create` et `deck.update` déprécié, accepté et sans effet (statut calculé à la lecture) ; plus aucun refus pour illégalité | « Lot 17 » |
 | v2.4.0 | Lot 18 | un type de plus, `deck_card.reprint` (changer l'impression d'une part d'une ligne, d'un bloc), vingt-cinq en tout ; aucune forme existante changée ; CHECK du journal élargi par R21 | « Lot 18 » |
-| v2.5 (en préparation) | Lot 14b | quatre types de plus (`loan.create`, `loan.update`, `loan.return`, `loan.delete`), vingt-neuf en tout, genre `loan` et colonne `loan_id` au journal (R22) ; aucune forme existante changée ; D12 ajoute un motif de `conflict` à `game.*` et `tournament.update` | « Lot 14b » |
+| v2.5 (en préparation) | Lot 14b | quatre types de plus (`loan.create`, `loan.update`, `loan.return`, `loan.delete`), vingt-neuf en tout, genre `loan` et colonne `loan_id` au journal (R22) ; aucune forme existante changée ; D12 et D20 ajoutent un motif de `conflict` à `game.*` et `tournament.update` ; une ligne d'emprunt peut nommer un deck (D19) | « Lot 14b » |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 
@@ -1320,11 +1320,30 @@ quatre types.
 | libres du rangement source, ou réels non prêtés du deck source, insuffisants | `conflict` |
 | retour au-delà de ce qui court encore | `conflict` |
 | prêt depuis un deck qui couvrirait une partie de championnat déjà saisie (D12) | `conflict` |
+| emprunt qui sert un deck archivé, supprimé, ou dont la ligne de la même impression n'a pas assez de proxies (D19, étape B2) | `conflict` |
+| rangement sur une ligne d'emprunt, par `loan.update` (D19, étape B2) | `invalid` |
 
 Forme refusée par le schéma, donc 422 du lot entier : deux sources sur une
-ligne, une source sur un emprunt, deux lignes de même impression et de même
-source, deux retours le même jour sur une ligne, plus de retours que la ligne
-n'a d'exemplaires, aucune ligne.
+ligne, un rangement sur une ligne d'emprunt (une ligne d'emprunt peut nommer un
+deck depuis l'étape A2), deux lignes de même impression et de même source, deux
+retours le même jour sur une ligne, plus de retours que la ligne n'a
+d'exemplaires, aucune ligne.
+
+**Une carte empruntée dans un deck (D19, étapes A2 et B2).** Sans type ni forme
+nouvelle : une ligne d'emprunt de `loan.create` ou `loan.update` nomme le deck
+qu'elle sert (`deck`), et `proxy_quantity` de la ligne du deck de même
+impression baisse de ses exemplaires non rendus ; `loan.return` désigne la
+ligne par ce deck (le « Rendre » de la ligne du deck), et un retour, un
+`loan.delete` ou un `loan.update` qui fait sortir la carte du deck remonte
+`proxy_quantity` d'autant, sans jamais être refusé pour cela, même sur un deck
+archivé. Le verdict ne nomme que le prêt : le client relit les decks touchés.
+Ces opérations ne passent pas par la veille du Lot 17 (`begin_proxy_watch`) : la
+somme des proxies et des empruntés d'un deck n'y change pas, et pour le retrait
+de l'autorisation de proxy, un emprunté compte comme un proxy (C22).
+`deck_card.upsert`, `deck_card.delete`, `deck_card.reprint` et `deck.delete` qui
+baissent une ligne sous ses empruntés les font passer sur une ligne du même
+emprunt sans deck, avant le déplacement de D14 ; `deck.update` qui retire
+`proxy_allowed` rend `conflict` tant que le deck tient une carte empruntée.
 
 **Effets sur les autres types (étape B1).** Le libre d'un rangement tient compte
 des prêts qui en sortent : `stock.upsert`, `stock.delete`, `stock.transfer`,
@@ -1334,12 +1353,23 @@ des prêts qui en sortent : `stock.upsert`, `stock.delete`, `stock.transfer`,
 sous ses exemplaires prêtés déplacent le surplus sur une ligne du prêt tirée de
 « Non rangé » (D14), sans refus. `game.create`, `game.update` et
 `tournament.update` rendent `conflict` quand un deck à carte prêtée jouerait en
-championnat national, en Grand Prix ou en championnat continental (D12).
+championnat national, en Grand Prix ou en championnat continental (D12). Depuis
+l'étape B2 (D20, VEKN 4.5), ils rendent aussi `conflict` quand le deck de ma
+ligne joue un proxy à ces niveaux, une carte empruntée présente tout le tournoi
+comptant comme réelle : `game.create`, `game.update` qui fait entrer la partie
+dans un tournoi, en change ou change le deck de ma ligne, et `tournament.update`
+dont le niveau entre dans les trois championnats. Une `game.update` qui garde
+la paire (notes, VP par la table avec le même deck) ne rejuge ni D20 ni, depuis
+B2, D12 (C27). Une partie de championnat jouée avec un deck à proxies, saisie
+hors ligne en v2.4 et encore en file à la mise à jour, serait refusée au rejeu
+et resterait visible dans Synchronisation : cas improbable, accepté (C28).
 `player.delete` rend `conflict` pour une personne qui a un prêt.
 `inventory.delete` fait passer les lignes prêtées du rangement sur « Non
 rangé ».
 
 Tests : `backend/tests/test_lot14b_loans.py` (contrat et table de cas, numérotée
 comme le plan, verte depuis l'étape B1, avec les routes en ligne, D14, la
-suppression d'un rangement, D12 au rejeu et l'export),
+suppression d'un rangement, D12 au rejeu et l'export ; cas N14 à N27 et R12 à
+R20 de l'étape A2, en échec attendu jusqu'à l'étape B2),
+`backend/tests/test_vtes_rules_proxies.py` (D20),
 `backend/tests/test_migrations.py` (R22).

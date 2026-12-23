@@ -39,10 +39,11 @@ Passée à 5 au Lot 14b (D10, C14 du plan du lot) : les prêts entrent dans le
 fichier (`loans`), en cours et rendus, avec leurs lignes et leurs retours. Une
 ligne nomme sa source comme le reste du fichier : un rangement par son nom, un
 deck par son identifiant dans le fichier (`decks[].id`), la personne par
-`players[].id`. Un lecteur de la forme 4 ignorerait des cartes prêtées, sorties
-de la collection, d'où le changement de forme plutôt qu'un champ ajouté sans
-bruit. Le service remplit `loans` depuis l'étape B1 ; à A1, aucun prêt ne peut
-exister.
+`players[].id`. Depuis l'étape A2 du lot (D19), une ligne d'emprunt peut aussi
+nommer, par `deck_id`, le deck qu'elle sert ; la forme ne change pas. Un
+lecteur de la forme 4 ignorerait des cartes prêtées, sorties de la collection,
+d'où le changement de forme plutôt qu'un champ ajouté sans bruit. Le service
+remplit `loans` depuis l'étape B1 ; à A1, aucun prêt ne pouvait exister.
 """
 
 from datetime import date, datetime
@@ -343,7 +344,12 @@ class ExportedLoanLine(ReadModel):
     )
     deck_id: int | None = Field(
         default=None,
-        description="Deck source d'une ligne prêtée depuis un deck (`decks[].id`).",
+        description=(
+            "Deck source d'une ligne prêtée depuis un deck, ou deck que sert la "
+            "ligne d'un emprunt à la place d'un proxy (D19), par `decks[].id`. "
+            "La ligne de ce deck compte alors parmi ses exemplaires réels ceux de "
+            "l'emprunt qui ne sont pas rendus, sans les prendre à la collection."
+        ),
     )
     returns: list[ExportedLoanReturn] = []
 

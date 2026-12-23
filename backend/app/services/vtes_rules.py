@@ -4,7 +4,8 @@ Périmètre : la légalité d'un deck (CLAUDE.md §5, Lot 2), le statut qui s'en
 déduit (Lot 17, P11) et la légalité d'une carte seule à une date (lot Chercher,
 A5), puis le score d'une partie et les
 contrôles de tournoi (Lot 7, plus bas), la règle des decks dont une carte est
-prêtée (Lot 14b, D12), enfin la secte d'une carte de crypte et
+prêtée (Lot 14b, D12) et celle des proxies en championnat (Lot 14b, D20,
+VEKN 4.5), enfin la secte d'une carte de crypte et
 l'exigence d'une carte de bibliothèque (lot Chercher, P13 et P15, en fin de
 module). Ces derniers suivent les
 règles de tournoi de la VEKN (vekn.net/tournament-rules), relues le 2026-10-28 et
@@ -735,6 +736,129 @@ def lent_deck_issues(
         f"{label} a une carte prêtée pendant le tournoi : il ne se joue pas en "
         "championnat national, en Grand Prix ni en championnat continental tant "
         "que le prêt court (avec un proxy, il ne serait pas admis)."
+    ]
+
+
+# --------------------------------------------------------------------------
+# Proxies en championnat (Lot 14b, D20, VEKN 4.5)
+# --------------------------------------------------------------------------
+#
+# « The organiser of an event that is not National Championship, Grand Prix or
+# a Continental Championship can choose to allow proxy cards in their event »
+# (règlement de tournoi de la VEKN, 4.5, relu par l'utilisateur le
+# 2026-12-21) : à ces trois niveaux, aucun proxy. C'est une règle VEKN, pas une
+# convention de l'outil comme D12.
+#
+# Une carte empruntée qui tient la place d'un proxy compte comme une vraie
+# carte (D19, D20). La ligne du deck la compte déjà parmi ses exemplaires réels
+# (`quantity - proxy_quantity`) tant que l'emprunt court : son `proxy_quantity`
+# a baissé à l'entrée de la carte et remonte à son retour (C20, C21 du plan du
+# lot). Pour un tournoi, la règle regarde le tournoi entier, comme D15 : une
+# carte empruntée ne compte que si elle est dans le deck **du premier au
+# dernier jour**, empruntée au plus tard le premier jour et pas encore rendue
+# le dernier (une carte rendue un jour est partie ce jour-là). On rejuge donc
+# chaque ligne de deck à partir de ses proxies d'aujourd'hui et de ses
+# emprunts, rendus ou non (`tournament_proxy_count`). Jumelle TypeScript dans
+# `frontend/src/offline/vtes/` (étape C2 du lot), sur la table de cas commune
+# `backend/tests/fixtures/proxy_deck_cases.json`.
+
+PROXY_FORBIDDEN_TIERS = frozenset(
+    {
+        EventTier.NATIONAL_CHAMPIONSHIP,
+        EventTier.GRAND_PRIX,
+        EventTier.CONTINENTAL_CHAMPIONSHIP,
+    }
+)
+"""Niveaux où un deck ne joue aucun proxy (VEKN 4.5, D20). Les mêmes que
+`MULTI_DECK_FORBIDDEN_TIERS` et `LENT_DECK_FORBIDDEN_TIERS`, mais une règle à
+part : l'une peut changer sans les autres."""
+
+
+@dataclass(frozen=True)
+class BorrowedCopies:
+    """Une ligne d'emprunt affectée à une ligne de deck (D19) : ses
+    exemplaires, le jour de l'emprunt et ses retours, (jour, exemplaires)."""
+
+    lent_on: date
+    quantity: int
+    returns: tuple[tuple[date, int], ...] = ()
+
+
+@dataclass(frozen=True)
+class DeckProxyLine:
+    """Une ligne de deck : ses proxies **d'aujourd'hui** (`proxy_quantity`, déjà
+    diminué des exemplaires empruntés qu'elle tient encore) et les lignes
+    d'emprunt qui la servent ou l'ont servie."""
+
+    proxy_quantity: int
+    borrowed: tuple[BorrowedCopies, ...] = ()
+
+
+def borrowed_outstanding(copies: BorrowedCopies) -> int:
+    """Exemplaires de la ligne d'emprunt encore dans le deck : sa quantité moins
+    tous ses retours, quelle que soit leur date (le retour a remis un proxy à
+    leur place dès qu'il a été saisi). Jamais sous zéro."""
+    return max(copies.quantity - sum(count for _, count in copies.returns), 0)
+
+
+def borrowed_throughout(copies: BorrowedCopies, start: date, end: date | None) -> int:
+    """Exemplaires de la ligne d'emprunt présents dans le deck chaque jour du
+    tournoi, de `start` à `end` inclus (`end` nul ou avant `start` : un seul
+    jour).
+
+    Zéro si l'emprunt date d'après le premier jour ; sinon la quantité moins les
+    retours faits au plus tard le dernier jour (une carte rendue le dernier jour
+    n'est plus là ce jour-là)."""
+    last = start if end is None else max(start, end)
+    if copies.lent_on > start:
+        return 0
+    returned = sum(count for day, count in copies.returns if day <= last)
+    return max(copies.quantity - returned, 0)
+
+
+def tournament_proxy_count(
+    lines: Iterable[DeckProxyLine], start: date, end: date | None
+) -> int:
+    """Proxies que le deck joue pendant tout le tournoi.
+
+    Par ligne : ses proxies d'aujourd'hui, plus les exemplaires empruntés qu'elle
+    tient encore (sans eux, ce seraient des proxies), moins ceux qui sont dans le
+    deck du premier au dernier jour ; jamais sous zéro (une ligne modifiée depuis
+    le tournoi ne rend pas de proxy à une autre)."""
+    total = 0
+    for line in lines:
+        held = sum(borrowed_outstanding(copies) for copies in line.borrowed)
+        covered = sum(
+            borrowed_throughout(copies, start, end) for copies in line.borrowed
+        )
+        total += max(line.proxy_quantity + held - covered, 0)
+    return total
+
+
+def proxy_deck_issues(
+    event_tier: EventTier,
+    start: date,
+    end: date | None,
+    lines: Iterable[DeckProxyLine],
+    label: str = "Ce deck",
+) -> list[str]:
+    """D20 : un deck qui joue un proxy ne se joue pas en championnat national,
+    en Grand Prix ni en championnat continental (VEKN 4.5).
+
+    `lines` : les lignes du deck (vivantes, ou figées pour un deck supprimé),
+    chacune avec ses emprunts ; une ligne sans proxy ni emprunt peut être omise.
+    `label` nomme le deck dans le message (`nom#discriminant`).
+    """
+    if event_tier not in PROXY_FORBIDDEN_TIERS:
+        return []
+    count = tournament_proxy_count(lines, start, end)
+    if count == 0:
+        return []
+    return [
+        f"{label} joue {count} proxy(s) pendant le tournoi : les proxies ne sont "
+        "pas admis en championnat national, en Grand Prix ni en championnat "
+        "continental (VEKN 4.5). Une carte empruntée ne compte comme réelle que "
+        "si elle est dans le deck du premier au dernier jour du tournoi."
     ]
 
 

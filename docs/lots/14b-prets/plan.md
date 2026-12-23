@@ -1,6 +1,6 @@
 # Lot 14b : prêts de cartes (v2.5) : plan d'implémentation
 
-> Statut : en préparation depuis le 2026-12-17 sur la branche `lot-14b-prets`, ouvert avant les Lots 15 et 15b sur décision de l'utilisateur ; D1 à D14 décidés le 2026-12-17 ; contrat, modèle et révision R22 posés à l'étape A1 (architecte-contrat) le même jour, C1 à C18 ; Q1 et Q2 tranchées le même jour (D15, D16) ; étape B1 (service des prêts) faite, commit `75d4d26` ; étape C1 (hors ligne) faite le 2026-12-20, commit `1ccb79f` ; étape D1 (interface) faite le 2026-12-21 ; prêt pour l'étape E1
+> Statut : en préparation depuis le 2026-12-17 sur la branche `lot-14b-prets`, ouvert avant les Lots 15 et 15b sur décision de l'utilisateur ; D1 à D14 décidés le 2026-12-17 ; contrat, modèle et révision R22 posés à l'étape A1 (architecte-contrat) le même jour, C1 à C18 ; Q1 et Q2 tranchées le même jour (D15, D16) ; étape B1 (service des prêts) faite, commit `75d4d26` ; étape C1 (hors ligne) faite le 2026-12-20, commit `782fecf` ; étape D1 (interface) faite le 2026-12-21, commit `7ef644d` ; D17 à D20 décidés le même jour à sa relecture (emprunt pour un deck, contrôle des proxies en championnat, raccourcis), d'où une seconde passe A2, B2, C2, D2 avant E1 ; étape A2 (contrat, R22 reprise sur place, règle D20) faite le 2026-12-21, C19 à C29, questions Q3 et Q4
 > Lot : 14b (v2.5), point 22 de la feuille de route de la v2 (ajouté le 2026-11-29, P2 du Lot 14)
 > Voir aussi : [decisions.md](decisions.md), [../../roadmap-v2.md](../../roadmap-v2.md), [../14-inventaires/decisions.md](../14-inventaires/decisions.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/modele-donnees.md](../../reference/modele-donnees.md)
 
@@ -10,9 +10,11 @@ Suivre ce qu'on prête et ce qu'on nous prête : à qui ou de qui, la date du
 prêt, le détail, la date de retour effective et des notes. Les prêts vivent dans
 la Collection, sous un rangement fictif, « Mes prêts » ; une carte prêtée sort
 temporairement de la collection, une carte empruntée y entre jusqu'à son
-retour, sans jamais servir un deck. Un deck qui a prêté une de ses cartes le
-signale, et ne peut plus être joué en championnat national, en Grand Prix ni en
-championnat continental tant que le prêt court. Le lot remplace la piste « Prêt de cartes à un ami » de la réserve d'idées.
+retour, et peut tenir dans un deck la place d'un proxy (D19). Un deck qui a
+prêté une de ses cartes le signale, et ne peut plus être joué en championnat
+national, en Grand Prix ni en championnat continental tant que le prêt court ;
+à ces trois niveaux, un deck qui joue un proxy est refusé (D20, VEKN 4.5). Le
+lot remplace la piste « Prêt de cartes à un ami » de la réserve d'idées.
 
 Le lot est la v2.5, avant les Lots 15 et 15b (v2.6) et le Lot 16, tous à livrer
 avant la coupure vers la v3 (V21). Il touche toutes les couches : modèle et
@@ -115,6 +117,26 @@ le tournoi si un de ses prêts court un seul de ces jours.
 **D16. D12 ne contrôle que le deck de ma ligne** (Q2, proposition C10
 retenue). Un de mes decks joué par un adversaire n'est ni contrôlé ni annoté,
 comme pour le mono-deck.
+
+Puis, à la relecture de l'étape D1 (2026-12-21), recopiées dans
+[decisions.md](decisions.md) :
+
+**D17. On emprunte, ou on prête, une carte depuis sa fiche** dans la
+Collection, sans passer par « Mes prêts ».
+
+**D18. L'accueil porte un bouton « Suivre mes prêts »**, qui ouvre « Mes
+prêts ».
+
+**D19. Une carte empruntée peut appartenir temporairement à un deck**, ce qui
+revient en partie sur D5 et D13. Clore l'emprunt depuis « Mes prêts » remplace
+la carte par un proxy dans le deck ; on peut aussi la rendre depuis sa ligne
+dans le deck. Une carte empruntée sans deck n'est toujours proposée à aucun
+deck, et une carte prêtée n'est toujours pas libre.
+
+**D20. La saisie refuse un deck qui joue un proxy en championnat national, en
+Grand Prix ou en championnat continental** (VEKN 4.5, relu le 2026-12-21). Une
+carte empruntée qui tient la place d'un proxy compte comme une vraie carte.
+Jusqu'ici, la saisie d'une partie ne contrôlait pas les proxies.
 
 ## Décisions de conception (A1)
 
@@ -303,10 +325,183 @@ La suppression d'un rangement fait passer ses lignes prêtées sur « Non rangé
 avec ses entrées (P6 du Lot 14). Changer le rangement d'un deck ne touche pas à
 ses lignes prêtées, comptées dans le deck où qu'il puise.
 
+## Décisions de conception (A2)
+
+Prises par l'architecte à l'étape A2, le 2026-12-21, sur D17 à D20. D17 et D18
+ne demandent rien au contrat (C29). D19 et D20 n'ajoutent ni route, ni type
+`/sync`, ni colonne : un CHECK change dans R22, reprise sur place puisqu'elle
+n'est pas en production, et D20 a ses fonctions pures. Deux points touchent une
+décision de l'utilisateur et sont posés en questions, avec la proposition
+appliquée en attendant : Q3 (C22) et Q4 (C26).
+
+**C19. Une carte empruntée entre dans un deck par sa ligne d'emprunt, à la
+place d'un proxy.** Une ligne d'emprunt désigne au plus un deck (`deck`, comme
+une ligne sortante), jamais un rangement : le CHECK
+`ck_loan_line_source_by_direction` remplace `ck_loan_line_source_iff_out`
+(sortant : exactement une source, avec `ck_loan_line_one_source` ; emprunt :
+pas de rangement, un deck ou rien). La carte sert la ligne du deck de **même
+impression** (carte, langue, extension) et y remplace des proxies : la ligne
+doit en avoir au moins autant que l'emprunt a d'exemplaires non rendus, toutes
+lignes du prêt confondues (409 sinon). Elle n'ajoute pas d'exemplaire au deck :
+D20 parle d'une carte qui tient la place d'un proxy, et le retour la remplace
+par un proxy (D19). Pour jouer une carte qu'on n'a pas du tout, on l'ajoute en
+proxy puis on l'emprunte ; pour une autre impression que celle des proxies, le
+client change d'abord l'impression des proxies (`deck_card.reprint`, librement
+depuis le Lot 18), dans le même lot. Le deck est du compte (404), ni supprimé
+ni archivé (409) : un deck archivé ne change plus de composition. Deux gestes,
+sans type nouveau : un emprunt neuf pour le deck (`loan.create`, depuis la
+saisie d'un emprunt ou depuis la ligne du deck) ; un emprunt en cours qui passe
+dans le deck (`loan.update`, la ligne sans deck coupée en deux). L'entrée ne
+contrôle ni D12 ni D20.
+
+**C20. La ligne du deck compte la carte empruntée parmi ses réels.** À
+l'entrée, `proxy_quantity` baisse des exemplaires non rendus ; `quantity` ne
+change pas. Deux autres représentations sont écartées : une colonne
+`borrowed_quantity` sur `deck_card` (une migration de plus, et une donnée à
+tenir en double), et un `proxy_quantity` inchangé dont le statut se calculerait
+en lisant les prêts (le statut du Lot 17, la checklist et D20 devraient tous
+lire les prêts). Ici, le statut, la légalité, la checklist et D20 lisent
+`proxy_quantity` comme avant, et aucun champ de lecture ne s'ajoute (C12 tient :
+le client compte les empruntés d'un deck sur son miroir des prêts). En
+contrepartie, trois invariants du service, par deck et par impression :
+
+- empruntés non rendus ≤ réels de la ligne (`quantity - proxy_quantity`) ;
+- prêtés depuis le deck ≤ réels **possédés**, `quantity - proxy_quantity -
+  empruntés` : une carte empruntée ne se prête pas (C6 amendé) ;
+- la ligne prélève dans le rangement du deck ses réels possédés, pas ses
+  empruntés : `stock.allocated_real` retire `loans.borrowed_in_inventory_decks`,
+  et l'écriture d'une ligne de deck (`_check_allocation`, `_check_acquisition`)
+  compte les réels possédés.
+
+Le deck est « Complet » pendant l'emprunt s'il est légal et sans autre proxy :
+la carte empruntée compte comme réelle (D20). Les versions jouées (Lot 8) ne
+gardent que la quantité par carte, sans proxy ni impression : un emprunt n'en
+crée pas et ne les change pas.
+
+**C21. Quand la carte sort du deck, un proxy revient.** Un retour
+(`loan.return`), une suppression (`loan.delete`) ou une modification
+(`loan.update`) qui fait sortir des exemplaires empruntés d'un deck remonte
+`proxy_quantity` d'autant ; la ligne garde sa quantité. Jamais refusé pour une
+règle (comme D11) : ni sur un deck archivé, ni pour l'autorisation de proxy
+(C22). Toute écriture qui change `proxy_quantity` touche `deck.updated_at`, pour
+que le client relise le deck après la synchronisation.
+
+**C22. Un deck qui tient une carte empruntée garde son autorisation de proxy
+(Q3).** Sans règle, un deck rendu « Complet » par un emprunt perdrait
+`proxy_allowed` à la prochaine écriture de cartes (Lot 17, P12), et le retour
+remettrait un proxy dans un deck qui ne les autorise plus. Proposition
+appliquée : pour le retrait de l'autorisation, et pour le refus de
+`proxy_allowed: false`, les exemplaires empruntés d'un deck comptent comme des
+proxies (`_proxy_total` augmenté des empruntés, à l'étape B2). L'invariant
+devient « un deck qui joue un proxy ou tient une carte empruntée autorise les
+proxies ». Entrée et sortie d'un emprunt laissent la somme proxies plus
+empruntés inchangée : elles ne décident jamais du retrait et n'entrent pas dans
+la veille de `/sync` (`begin_proxy_watch`). Par sûreté, une sortie qui remet
+des proxies rétablit `proxy_allowed` s'il manquait (filet, sans cas connu qui y
+mène). Variante écartée : retirer l'autorisation pendant l'emprunt et la
+rendre au retour, sans que l'utilisateur l'ait demandé.
+
+> **Remplacé par D21 (2026-12-23).** L'utilisateur retient la variante : la
+> carte empruntée compte comme réelle pour le retrait de l'autorisation (Lot 17,
+> P12), et le retour qui remet un proxy rend l'autorisation d'office.
+
+**C23. Une ligne de deck qui baisse sous ses empruntés (symétrique de D14),
+et la suppression du deck.** Toute écriture qui baisse les réels d'une ligne
+(modification, retrait, changement d'impression, suppression du deck) passe
+par `release_beyond_deck_line`, en deux temps. D'abord les empruntés : ceux
+que la ligne ne tient plus quittent le deck, sur une ligne du même emprunt sans
+deck, créée ou augmentée, les emprunts les plus récents d'abord ; l'emprunt
+court toujours, la carte est dans « Mes prêts », et aucun proxy n'est remis,
+puisque c'est la ligne elle-même qui a baissé. Ses retours restent sur la ligne
+d'origine, comme en C7. Ensuite D14, comme avant, contre les réels possédés qui
+restent. Les empruntés gardent leur place avant les prêtés : ils sont dans le
+deck, les prêtés n'y sont pas, et un prêté qui passe sur « Non rangé » ne change
+rien au deck. À la suppression, la liste figée (`deleted_deck_card`) garde la
+ligne telle qu'elle était ; limite connue : elle compte comme réels les
+exemplaires empruntés qui viennent de partir.
+
+**C24. Rendre depuis la ligne du deck, c'est `loan.return`.** La ligne
+d'emprunt se désigne par son impression et le deck qu'elle sert (`deck`), comme
+une ligne prêtée depuis un deck (C11) : ni route ni type nouveau. Une ligne de
+deck servie par plusieurs emprunts en appelle autant (un par prêt), le client
+proposant le choix. « Clore l'emprunt » depuis « Mes prêts » est la même
+opération sur toutes les lignes qui courent.
+
+**C25. D20, une règle VEKN en fonctions pures.** Dans `vtes_rules.py` :
+`PROXY_FORBIDDEN_TIERS` (les trois championnats, constante à part de celles du
+multi-deck et de D12), `BorrowedCopies` (une ligne d'emprunt : jour, quantité,
+retours), `DeckProxyLine` (une ligne de deck : proxies d'aujourd'hui et ses
+emprunts), `borrowed_outstanding`, `borrowed_throughout`,
+`tournament_proxy_count` et `proxy_deck_issues`. Comme D15 pour D12, la règle
+regarde le tournoi entier : une carte empruntée ne compte comme réelle que si
+elle est dans le deck du premier au dernier jour, empruntée au plus tard le
+premier jour et pas rendue au plus tard le dernier (rendue le dernier jour, elle
+est partie ce jour-là). Par ligne : proxies d'aujourd'hui, plus empruntés
+encore tenus, moins empruntés présents tout le tournoi, jamais sous zéro. Table
+de cas commune `backend/tests/fixtures/proxy_deck_cases.json`, verte dès A2
+(`tests/test_vtes_rules_proxies.py`), jumelle TypeScript à l'étape C2. Le
+message nomme le deck, le nombre de proxies et VEKN 4.5. Refus en 409,
+`conflict` par `/sync`, sans code d'erreur nouveau.
+
+**C26. Où et quand D20 se contrôle, et sur quel état (Q4).** Seul le deck de
+ma ligne, comme D12 (D16). Le contrôle se fait quand la paire (deck de ma
+ligne, tournoi) est nouvelle :
+
+- création d'une partie de tournoi ;
+- modification qui fait entrer la partie dans un tournoi, la fait changer de
+  tournoi, ou change le deck de ma ligne ;
+- modification d'un tournoi dont le niveau **entre** dans les trois
+  championnats : toutes mes parties du tournoi.
+
+Ne contrôlent rien : une modification qui garde la paire (notes, date, ronde,
+mes VP par la table avec le même deck), un tournoi dont seules les dates
+changent ou qui passe d'un championnat à un autre, une écriture de prêt (un
+retour n'est jamais refusé, et D20 n'a pas de contrôle à rebours, contrairement
+à D12), une écriture de deck (pas de contrôle rétroactif). D20 se juge sur
+**l'état courant** des lignes du deck (figées pour un deck supprimé) et sur
+l'historique de ses emprunts : les versions jouées ne gardent pas les proxies.
+Limite connue : une partie de championnat saisie après coup avec un deck qui a
+gagné des proxies depuis est refusée, et une partie dont le deck a perdu ses
+proxies depuis passe. Les parties déjà en production, peut-être jouées avec un
+deck à proxies, restent telles quelles et restent modifiables tant que la paire
+ne change pas.
+
+> **Précisé par D22 (2026-12-23).** Pas de contrôle rétroactif : une partie
+> d'un tournoi déjà terminé (dernier jour passé) ne contrôle pas D20. La limite
+> ci-dessus ne joue donc plus que pour un tournoi en cours ou à venir.
+
+**C27. D12 sous le même déclencheur que D20, pour les parties.** B1 juge D12 à
+toute modification d'une partie de tournoi (`games._check_tournament` reçoit ma
+ronde à chaque fois), alors que la couche hors ligne (C1) ne le juge que si la
+table ou le tournoi changent. Proposition pour B2 et C2 : D12 et D20 se jugent
+ensemble, pour les parties, quand la paire est nouvelle (C26). Rien ne change
+pour un utilisateur, puisqu'un prêt se contrôle déjà à rebours (C10), sauf
+qu'une correction de notes n'est plus refusée après un déplacement de D14
+(limite de C7). Les tournois gardent leur déclencheur de D12 (niveau ou dates).
+
+**C28. Compatibilité.** Aucun type, aucune route, aucun champ nouveau : le
+contrat reste à 84 opérations sur 52 chemins, 29 types `/sync` et 10 genres, le
+journal ne change pas. La seule forme élargie est `deck` sur une ligne
+d'emprunt, jusqu'ici refusée par le schéma ; aucun client publié ne l'envoie.
+R22 n'est pas en production : son CHECK est repris sur place, sans révision
+nouvelle (montée, descente et remontée essayées sur une base neuve ; la base de
+développement, sans prêt, redescendue en R21 puis remontée à l'identique).
+L'export reste en forme 5 : une ligne d'emprunt nomme son deck par `deck_id`,
+champ déjà présent. D20 ajoute un motif de `conflict` à `game.create`,
+`game.update` et `tournament.update` : une partie de championnat jouée avec un
+deck à proxies, saisie hors ligne en v2.4 et encore en file à la mise à jour,
+serait refusée au rejeu et resterait visible dans Synchronisation. Le cas est
+improbable (la file se vide à chaque connexion) et accepté.
+
+**C29. D17 et D18 ne demandent rien au contrat.** Emprunter ou prêter depuis
+la fiche d'une carte range le même `loan.create`, prérempli ; « Suivre mes
+prêts » ouvre `#/collection?rangement=prets`.
+
 ## Table de cas
 
 Chaque cas a son test dans `backend/tests/test_lot14b_loans.py`, du même
-numéro, en échec attendu strict (`PENDING_B1`) jusqu'au service de l'étape B1.
+numéro, en échec attendu strict (`PENDING_B1`) jusqu'au service de l'étape B1,
+qui a retiré la marque.
 Départ commun : une carte, trois exemplaires dans « Non rangé », un deck qui en
 joue deux en réel, d'où un libre ; une amie au carnet.
 
@@ -342,6 +537,44 @@ Les cas R9 passent dès A1 (le schéma). La règle D12 elle-même a sa table dan
 pendant le tournoi, tournoi de plusieurs jours, plusieurs lignes, chaque
 niveau.
 
+Cas de l'étape A2 (D19, D20), dans le même fichier, en échec attendu strict
+(`PENDING_B2`) jusqu'à l'étape B2, sauf N22, N24 et N25, qui disent ce qui ne
+doit pas changer et passent dès A2. Départ commun, sauf mention : celui de
+B1, le deck autorisant les proxies et jouant un troisième exemplaire en proxy,
+ligne (3, 1), d'où toujours un libre dans « Non rangé ».
+
+| N° | Situation | Verdict | Effet |
+| --- | --- | --- | --- |
+| N14 | emprunt d'un exemplaire pour le deck | `applied` | ligne du deck (3, 0) ; ligne d'emprunt qui nomme le deck ; libre inchangé |
+| N15 | retour depuis la ligne du deck | `applied` | ligne du deck (3, 1), autorisation de proxy gardée |
+| N16 | suppression de l'emprunt | `applied` | ligne du deck (3, 1) |
+| N17 | `loan.update` qui fait entrer dans le deck un emprunt en cours, puis l'en sort | `applied`, `applied` | (3, 0), puis (3, 1) |
+| N18 | ligne du deck passée à (3, 3) sous son emprunté | `applied` | l'emprunt court, sans deck ; aucun proxy remis |
+| N19 | ligne (3, 0) avec un emprunté et un prêté, baissée à (1, 0) | `applied` | l'emprunté reste, le prêté passe sur « Non rangé » |
+| N20 | deck supprimé avec un emprunté | 204 | l'emprunt court, sans deck ; liste figée (3, 0) |
+| N21 | écriture de cartes pendant l'emprunt, puis `proxy_allowed: false` | `applied` ; `conflict` | autorisation gardée (Q3) |
+| N22 | deck à proxy, tournoi standard | 201 | partie enregistrée (vert dès A2) |
+| N23 | proxy remplacé par une carte empruntée avant un Grand Prix de deux jours | 201 | partie enregistrée |
+| N24 | partie de Grand Prix saisie sans proxy, le deck en gagne un ; notes, VP par la table, dates du tournoi | 200, `applied`, 200 | rien n'est rejugé (vert dès A2) |
+| N25 | mon deck à proxy joué par un adversaire en Grand Prix | 201 | partie enregistrée (vert dès A2) |
+| N26 | retour d'une carte empruntée dans un deck archivé | `applied` | ligne du deck (3, 1) |
+| N27 | export du compte | 200 | la ligne d'emprunt nomme son deck (`deck_id`) |
+| R12 | emprunt pour un deck sans proxy de l'impression ; impression absente du deck | `conflict` | rien |
+| R13 | emprunt pour un deck archivé ; supprimé | `conflict` | rien |
+| R14 | `loan.update` qui met un rangement sur une ligne d'emprunt | `invalid` | rien |
+| R15 | deck à proxy en championnat national, Grand Prix ou championnat continental | 409 | rien |
+| R16 | carte empruntée le second jour d'un Grand Prix de deux jours ; Grand Prix d'un jour ce second jour | 409 ; 201 | partie refusée, puis enregistrée |
+| R17 | tournoi standard joué avec un deck à proxy, passé en Grand Prix | 409 | rien |
+| R18 | même partie que R15 par `/sync` | `conflict` | rien |
+| R19 | `proxy_allowed: false` en ligne sur un deck qui tient une carte empruntée | 409 | autorisation gardée |
+| R20 | prêt depuis le deck de trois exemplaires, dont un emprunté ; puis de deux | `conflict` ; `applied` | une carte empruntée ne se prête pas |
+
+Le schéma accepte `deck` sur une ligne d'emprunt et refuse un rangement (R9,
+vert dès A2). La règle D20 a sa table dans `proxy_deck_cases.json` : emprunt
+avant, le premier ou le second jour, rendu le dernier jour ou le lendemain,
+retour partiel, tournoi passé, partie saisie après coup, plusieurs lignes et
+plusieurs emprunts, ligne modifiée depuis, chaque niveau.
+
 ## Les écritures du client
 
 Chaque geste de l'interface range une opération, hors ligne comme en ligne :
@@ -350,10 +583,17 @@ Chaque geste de l'interface range une opération, hors ligne comme en ligne :
   transaction si la personne est nouvelle (D3) ;
 - rendre tout ou partie : `loan.return`, à la date du jour par défaut (D6) ;
 - modifier un prêt, ses lignes ou un retour déjà saisi : `loan.update` ;
-- supprimer un prêt : `loan.delete`.
+- supprimer un prêt : `loan.delete` ;
+- depuis l'étape A2, faire servir un deck à une carte empruntée (D19) :
+  `loan.create` dont la ligne nomme le deck, ou `loan.update` d'un emprunt en
+  cours, précédé d'un `deck_card.reprint` des proxies quand leur impression
+  diffère de celle de la carte (C19) ;
+- rendre une carte empruntée depuis sa ligne de deck : `loan.return`, la
+  ligne désignée par son deck (C24).
 
 Un prêt depuis un deck se range sans autre opération : la ligne du deck ne
-change pas (D12). Un refus au rejeu retire l'opération de la projection, comme
+change pas (D12). Un emprunt qui sert un deck non plus : c'est le serveur, et la
+projection, qui baissent puis remontent ses proxies (C20, C21). Un refus au rejeu retire l'opération de la projection, comme
 pour toute autre écriture. La projection hors ligne applique C5 à C8 ; la
 saisie d'une partie de tournoi applique la jumelle de D12 avant de ranger
 l'opération, comme elle le fait du multi-deck.
@@ -416,6 +656,83 @@ correction d'un retour ; suppression (D11) ; icône « prêtée » et mention du
 et le message de la suppression refusée. Tests vitest, captures à 390 et
 1440 px.
 
+**A2, architecte-contrat (fait le 2026-12-21).** C19 à C29 ci-dessus. Modèle :
+CHECK `ck_loan_line_source_by_direction` à la place de
+`ck_loan_line_source_iff_out`, dans R22 `d4b7e2a9c615` reprise sur place
+(montée, descente et remontée sur une base neuve ; base de développement
+sauvegardée dans `backend/vtes.db.pre-lot14b-a2-20261221.bak`, puis
+redescendue en R21 et remontée, relevés identiques table par table). Schémas :
+`deck` admis sur une ligne d'emprunt, rangement refusé (422 du lot) ;
+descriptions du contrat (`/prets`, `/parties`, `/tournois`, `/sync`, export).
+Fonctions pures de D20 et leur table de cas, vertes. Stubs
+`loans.borrowed_in_deck`, `borrowed_in_inventory_decks`, `proxy_deck_problems`
+et `play_checks.proxy_problems`, non branchés ; un emprunt qui nomme un deck
+lève `NotImplementedError` jusqu'à B2, plutôt que d'être écrit sans son deck.
+Table de cas N14 à N27 et R12 à R20 en échec attendu strict (`PENDING_B2`),
+sauf N22, N24, N25. `contracts/openapi.json` et
+`frontend/src/api-client/schema.d.ts` régénérés : descriptions seulement,
+toujours 84 opérations sur 52 chemins. Docs de référence.
+
+**B2, backend-fastapi.** Selon les docstrings de `app/services/loans.py` et
+C19 à C27 :
+
+- `loans` : les trois stubs ; une ligne d'emprunt qui nomme un deck dans
+  `_resolve_lines` (retirer le `NotImplementedError`), un rangement sur une
+  ligne d'emprunt en 422 à la modification ; dans `_check_draw`, les proxies de
+  la ligne du deck pour un emprunt (C19), et les prêtés depuis un deck bornés
+  par les réels possédés (C20) ; `proxy_quantity` baissé à l'entrée, remonté à
+  la sortie dans `create_loan`, `update_loan`, `return_loan` et `delete_loan`,
+  avec `deck.updated_at` et le filet de `proxy_allowed` (C21, C22) ;
+  `release_beyond_deck_line` en deux passes (C23) ;
+- `stock.allocated_real` moins `borrowed_in_inventory_decks` ; dans `decks`,
+  `_check_allocation` et `_check_acquisition` sur les réels possédés, les
+  empruntés ajoutés à `_proxy_total` pour le retrait de l'autorisation
+  (`_status_before_write`, `_drop_if_completed`, donc `settle_proxy_watch`),
+  et le 409 de `update_deck` sur `proxy_allowed: false` étendu aux empruntés
+  (C22) ;
+- `games._check_tournament` : D12 et D20 (`play_checks.proxy_problems`) quand
+  la paire (deck de ma ligne, tournoi) est nouvelle (C26, C27) ;
+  `tournaments.update_tournament` : D20 quand le niveau entre dans les trois
+  championnats, D12 inchangé ;
+- retirer `PENDING_B2` : tous les cas passent sans changer de verdict. Ajouter
+  les tests des routes en ligne (`createLoan` et `returnLoan` avec un deck
+  servi, 409 de `updateDeck`), du changement d'impression d'une ligne qui tient
+  un emprunté, et de D12 qui ne juge plus une modification de notes. Vérifier
+  qu'aucun test existant ne joue un championnat avec un deck à proxies sans le
+  vouloir (D20 le refuserait désormais) ; `uv run ruff check .`,
+  `uv run pytest` complet, CRAP du back sans hausse.
+
+**C2, pwa-offline.** La jumelle TypeScript de D20 sur `proxy_deck_cases.json`
+(`proxyRules.ts`, à côté de `loanRules.ts`). Dans la projection : une ligne
+d'emprunt garde son deck (`vtesLot14bOverlay.test.ts` décrit aujourd'hui
+l'inverse, « un emprunt n'a pas de source : celles qu'on lui donnerait sont
+ignorées »), `proxy_quantity` de la ligne du deck baissé et remonté comme au
+serveur (C19 à C21), la zone d'un deck ne compte que ses réels possédés, les
+empruntés restant dans la zone « Mes prêts », la passe de C23 avant celle de
+D14. Refus hors ligne : emprunt pour un deck archivé, supprimé ou sans assez de
+proxies de l'impression ; D20 avec le déclencheur de C26, et D12 aligné sur lui
+(C27). Rafraîchir les decks touchés par une opération `loan.*`. Libellés de
+l'écran Synchronisation pour un emprunt qui sert un deck. Pas de version Dexie
+nouvelle a priori : le magasin des prêts garde déjà `deck_id` par ligne. Une
+file d'avant la mise à jour se rejoue.
+
+**D2, frontend-react.** D17 : « Emprunter » et « Prêter » sur la fiche d'une
+carte de la Collection, qui ouvrent la saisie d'un prêt préremplie (carte,
+langue, extension). D18 : un bouton « Suivre mes prêts » sur l'accueil, vers
+`#/collection?rangement=prets`. D19 : dans la saisie d'un emprunt, le choix
+d'un deck parmi ceux dont la ligne de cette carte a des proxies (avec le
+changement d'impression des proxies si l'impression diffère, C19) ; sur une
+ligne de deck en proxy, « Remplacer par une carte empruntée » (emprunt neuf, ou
+emprunt en cours sans deck) ; une icône « empruntée » et son nombre sur la
+ligne du deck (proposition : `HandArrowDown` de Phosphor, pendant de
+`HandArrowUp`), « Rendre » depuis cette ligne (choix du prêt s'il y en a
+plusieurs, C24) ; « avec au moins une carte empruntée » à côté du statut,
+comme la mention de D12 ; dans « Mes prêts », le deck servi par une ligne
+d'emprunt, et au retour la phrase « le deck … retrouve N proxy(s) » ; un
+avertissement quand une écriture de ligne fait sortir un emprunté du deck
+(C23). D20 : le refus de la saisie d'une partie ou d'un tournoi, comme celui de
+D12. Tests vitest, captures à 390 et 1440 px, référence des `data-testid`.
+
 **E1, qa-tests.** e2e contre le vrai back aux deux largeurs : prêt depuis un
 rangement puis depuis un deck, retour partiel puis complet, emprunt visible
 dans « Mes prêts » mais absent du picker, ligne de deck baissée sous ses
@@ -424,15 +741,17 @@ ligne, rechargement, retour du réseau, rejeu sans refus. CRAP sans hausse aux
 deux couches, recensement des `data-testid` contre la dernière référence,
 suites complètes.
 
-**Clôture, orchestrateur.** `decisions.md` complété (C1 à C18 et les réponses à
-Q1 et Q2), `docs/roadmap-v2.md`, `docs/README.md`, comptes de `CLAUDE.md`
-(36 tables, vingt-deux révisions, 84 opérations sur 52 chemins), recette sur le
-staging, journal et release.
+**Clôture, orchestrateur.** `decisions.md` complété (C1 à C29 et les réponses à
+Q1 à Q4), `docs/roadmap-v2.md`, `docs/README.md`, comptes de `CLAUDE.md`
+(36 tables, vingt-deux révisions, 84 opérations sur 52 chemins, inchangés par
+A2), recette sur le staging, journal et release.
 
 ## Questions pour l'utilisateur
 
-Tranchées le 2026-12-17 : voir D15 et D16, qui priment sur les propositions
-ci-dessous.
+Q1 et Q2, tranchées le 2026-12-17 : voir D15 et D16, qui priment sur les
+propositions ci-dessous. Q3 et Q4, posées à l'étape A2, tranchées le
+2026-12-23 : voir D21 (variante de Q3 retenue) et D22 (pas de contrôle
+rétroactif de D20), que l'étape B2 applique sans toucher au contrat.
 
 **Q1. D12 sur la durée du tournoi ou sur le jour de la partie.** Un tournoi de
 deux jours dont la carte revient le soir du premier jour : proposition (C9),
@@ -445,3 +764,20 @@ plusieurs jours.
 qu'un adversaire a joué un de mes decks. Proposition (C10) : D12 ne contrôle
 que le deck de ma ligne, comme le mono-deck, et ignore un deck prêté à un
 adversaire. Variante : le contrôler aussi, puisqu'il manque la même carte.
+
+**Q3. L'autorisation de proxy d'un deck complet grâce à un emprunt (C22).**
+Le Lot 17 retire l'autorisation de proxy quand un deck passe de « En
+préparation » à « Complet ». Un deck dont le dernier proxy est remplacé par une
+carte empruntée devient « Complet », mais le retour y remettra le proxy.
+Proposition : la carte empruntée compte comme un proxy pour cette règle,
+l'autorisation reste, et on ne peut pas la décocher tant que le deck tient une
+carte empruntée. Variante : la retirer pendant l'emprunt et la rendre d'office
+au retour.
+
+**Q4. D20 et l'historique des parties (C26).** D20 se juge sur l'état actuel
+du deck, seulement quand la paire (deck de ma ligne, tournoi) est nouvelle, et
+pas quand seules les dates d'un tournoi changent. Conséquences : les parties
+déjà saisies, même avec un deck à proxies, se corrigent librement ; une partie
+de championnat saisie après coup avec un deck qui a gagné des proxies depuis est
+refusée. Proposition : tenir tel quel. Variantes : ne pas contrôler une partie
+d'un tournoi déjà terminé à la saisie, ou rejuger aussi au changement de dates.

@@ -16,8 +16,11 @@ journal de `/sync`, sans convertir aucune donnée :
   `user_id`, `direction`) vers `loan` (`ON DELETE CASCADE`) ; la source d'une
   ligne sortante, `inventory_id` (clé composite vers `inventory`) ou
   `deck_id` (clé composite vers `deck`), exactement l'une des deux pour un
-  prêt sortant, aucune pour un emprunt (`ck_loan_line_one_source`,
-  `ck_loan_line_source_iff_out`) ; impression et langue par clés étrangères,
+  prêt sortant ; pour un emprunt, jamais de rangement et au plus le deck que
+  la carte empruntée sert (D19, CHECK revu à l'étape A2 du lot, le
+  2026-12-21, sur cette même révision, qui n'était pas en production)
+  (`ck_loan_line_one_source`, `ck_loan_line_source_by_direction`) ;
+  impression et langue par clés étrangères,
   comme `deck_card` ; trois index (le prêt, le deck source, et le compte avec
   l'impression pour les sommes de prélèvement) ;
 * `loan_return` (nouvelle) — un retour d'une ligne : clé (`loan_line_id`,
@@ -232,8 +235,9 @@ def _create_loan_line() -> None:
         sa.Column('inventory_id', sa.Integer(), nullable=True),
         sa.Column('deck_id', sa.Integer(), nullable=True),
         sa.CheckConstraint(
-            "(direction = 'out') = (inventory_id IS NOT NULL OR deck_id IS NOT NULL)",
-            name=op.f('ck_loan_line_source_iff_out'),
+            "(direction = 'out' AND (inventory_id IS NOT NULL OR deck_id IS NOT "
+            "NULL)) OR (direction = 'in' AND inventory_id IS NULL)",
+            name=op.f('ck_loan_line_source_by_direction'),
         ),
         sa.CheckConstraint(
             'inventory_id IS NULL OR deck_id IS NULL',

@@ -1,6 +1,6 @@
 # Décisions : Lot 14b, prêts de cartes (v2.5)
 
-> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code ; étape A1 (contrat, modèle, R22) faite le même jour, C1 à C18 dans le plan
+> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code ; étape A1 (contrat, modèle, R22) faite le même jour, C1 à C18 dans le plan ; D17 à D20 décidés le 2026-12-21 à la relecture de D1 ; étape A2 faite le même jour, C19 à C29 dans le plan, Q3 et Q4 ouvertes
 > Lot : 14b (v2.5), point 22 de la feuille de route de la v2
 > Voir aussi : [plan.md](plan.md), [../../roadmap-v2.md](../../roadmap-v2.md), [../14-inventaires/decisions.md](../14-inventaires/decisions.md)
 
@@ -149,3 +149,61 @@ les noms ne se créaient que pendant la saisie d'une partie : avec les prêts, o
 noter quelqu'un sans avoir encore joué contre lui. Même garde qu'au renommage (nom
 vide, doublon casse et accents ignorés). Un lieu s'ajoute par son nom seul ; la ville
 et les notes ne se saisissent pas encore depuis le Carnet.
+
+## Tranché le 2026-12-21, à la relecture de D1
+
+**D17.** On emprunte une carte depuis sa fiche dans la Collection, sans passer
+par « Mes prêts ». Le même raccourci permet de la prêter (confirmé par
+l'utilisateur le même jour).
+
+**D18.** L'accueil porte un bouton « Suivre mes prêts », qui ouvre « Mes prêts ».
+
+**D19.** Une carte empruntée peut appartenir temporairement à un deck, ce qui
+revient en partie sur D13. Clore l'emprunt depuis « Mes prêts » remplace la
+carte par un proxy dans le deck. On peut aussi rendre la carte depuis sa ligne
+dans le deck. Le reste de D13 tient : une carte prêtée n'est pas libre, et une
+carte empruntée sans deck n'est proposée à aucun deck.
+
+**D20.** La saisie refuse un deck qui joue un proxy en championnat national, en
+Grand Prix ou en championnat continental (VEKN 4.5 : « The organiser of an event
+that is not National Championship, Grand Prix or a Continental Championship can
+choose to allow proxy cards in their event », relu dans le règlement de tournoi
+le 2026-12-21). Jusqu'ici, l'outil ne contrôlait pas les proxies à la saisie
+d'une partie : ils ne passaient que par l'autorisation `proxy_allowed` du deck.
+Une carte empruntée qui tient la place d'un proxy (D19) compte comme une vraie
+carte.
+
+## Conception de l'étape A2 (2026-12-21)
+
+Les décisions C19 à C29 de l'architecte sont dans [plan.md](plan.md),
+« Décisions de conception (A2) », avec la table de cas étendue (N14 à N27, R12
+à R20). En bref : une ligne d'emprunt peut nommer le deck qu'elle sert, jamais
+un rangement (CHECK `ck_loan_line_source_by_direction`, R22 reprise sur place),
+la carte y remplaçant des proxies de la même impression (C19) ; la ligne du deck
+la compte parmi ses réels sans la prendre à la collection, et ne la prête pas
+(C20) ; un retour, une suppression ou une modification remet le proxy, jamais
+refusé (C21) ; une ligne de deck qui baisse laisse partir ses empruntés avant
+ses prêtés (C23) ; « Rendre » depuis la ligne du deck est un `loan.return`
+(C24) ; D20 en fonctions pures, une carte empruntée ne comptant que si elle est
+dans le deck du premier au dernier jour du tournoi (C25), contrôlée quand la
+paire (deck de ma ligne, tournoi) est nouvelle, sur l'état courant du deck
+(C26), D12 aligné sur ce déclencheur pour les parties (C27). Ni route, ni type
+`/sync`, ni colonne nouvelle (C28) ; D17 et D18 ne touchent pas au contrat
+(C29). Deux questions à l'utilisateur, appliquées en proposition : Q3,
+l'autorisation de proxy d'un deck complet grâce à un emprunt (C22), et Q4, D20
+et l'historique des parties (C26).
+
+## Tranché le 2026-12-23, en réponse à Q3 et Q4
+
+**D21 (Q3).** Un deck rendu « Complet » par une carte empruntée perd son
+autorisation de proxy, selon la règle du Lot 17 (P12), où la carte empruntée
+compte comme réelle. Le retour de la carte, qui y remet un proxy, rend
+l'autorisation d'office. Cette réponse remplace la proposition C22.
+
+**D22 (Q4).** Pas de contrôle rétroactif de D20 : la saisie ou la modification
+d'une partie d'un tournoi déjà terminé ne contrôle pas les proxies, puisque
+l'état actuel du deck ne dit rien de ce qu'il était ce jour-là. Un tournoi est
+terminé quand son dernier jour (`end_date`, à défaut `start_date`) est passé, au
+jour de l'appareil hors ligne et au jour UTC du serveur. D12 garde son contrôle,
+qui se juge exactement sur l'historique des retours (C9). Cette réponse précise
+C26.

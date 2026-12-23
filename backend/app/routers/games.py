@@ -37,7 +37,11 @@ _WRITE_RULES = (
     "(exactement ma ligne, joueurs et sièges distincts), VP hors table ou par "
     "quarts, Game Win contredit par mes VP, VP ou GW sur une ligne d'adversaire. "
     "409 : ronde ou finale déjà saisie, deck supprimé, ou écriture qui contredit "
-    "le tournoi (mono-deck, deck de finale, classement). 404 : une ressource "
+    "le tournoi (mono-deck, deck de finale, classement), ou qui jouerait en "
+    "championnat national, en Grand Prix ou en championnat continental un deck "
+    "de ma ligne dont une carte est prêtée pendant le tournoi (D12) ou qui joue "
+    "un proxy (D20, VEKN 4.5 ; contrôle fait quand la partie entre dans le "
+    "tournoi ou que le deck de ma ligne change). 404 : une ressource "
     "désignée est inconnue ou d'un autre compte."
 )
 

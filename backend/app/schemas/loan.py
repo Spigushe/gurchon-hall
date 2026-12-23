@@ -6,8 +6,11 @@ une date, une date de retour prévue facultative (D9), des notes et des lignes.
 Une ligne est une impression (carte × langue × extension) et sa quantité ;
 pour un prêt sortant, elle porte sa source (D4) : un rangement (`inventory`)
 ou un deck (`deck`), « Non rangé » si les deux sont omis, comme partout où un
-rangement est facultatif. Un emprunt n'a pas de source : ses cartes n'entrent
-pas dans la collection et ne servent aucun deck (D5, D13).
+rangement est facultatif. Un emprunt n'a jamais de rangement : ses cartes
+n'entrent pas dans la collection (D5). Depuis l'étape A2 (D19), une ligne
+d'emprunt peut désigner un deck (`deck`) : la carte empruntée y tient la place
+d'un proxy de la même impression jusqu'à son retour, qui y remet le proxy. Sans
+deck, elle n'en sert aucun (D13).
 
 Les retours (D6) sont rangés sous leur ligne : une date et une quantité par
 retour, un retour par ligne et par jour. On les saisit de deux façons :
@@ -22,13 +25,14 @@ retour, un retour par ligne et par jour. On les saisit de deux façons :
 `app.schemas.play`) : par `/sync`, un refus du schéma fait échouer le lot
 entier en 422, alors qu'un refus du service est le verdict d'une seule
 opération. Le schéma ne refuse donc que ce qu'un client correct n'envoie
-jamais : deux sources sur une ligne, une source sur un emprunt, deux lignes de
+jamais : deux sources sur une ligne, un rangement sur un emprunt, deux lignes de
 même impression et de même source, deux retours le même jour sur une ligne,
 plus de retours que la ligne n'a d'exemplaires (comme `proxy_quantity` au-delà
 de `quantity` sur une ligne de deck). Les dates saisies (un retour ou une date
 prévue avant le prêt) sont des règles du service, verdict `invalid` (422 en
 ligne), comme les dates d'un tournoi ; le reste aussi (`app.services.loans`) :
-exemplaires libres, ligne du deck, « Moi », comptes, D12.
+exemplaires libres, ligne du deck, proxies du deck servi par un emprunt,
+« Moi », comptes, D12.
 """
 
 import json
@@ -55,10 +59,14 @@ SOURCE_INVENTORY_DESCRIPTION = (
     "`deck` : « Non rangé ». Interdit sur un emprunt (422)."
 )
 SOURCE_DECK_DESCRIPTION = (
-    "Prêt sortant seulement : le deck d'où partent les cartes. Elles restent "
-    "comptées dans le deck, comme possédées, pendant tout le prêt (D12), et la "
-    "ligne du deck doit avoir assez d'exemplaires réels non prêtés (409 sinon). "
-    "Exclusif de `inventory` ; interdit sur un emprunt (422)."
+    "Prêt sortant : le deck d'où partent les cartes. Elles restent comptées "
+    "dans le deck, comme possédées, pendant tout le prêt (D12), et la ligne du "
+    "deck doit avoir assez d'exemplaires réels possédés non prêtés (409 sinon). "
+    "Exclusif de `inventory`. Emprunt (D19) : le deck que les cartes servent, "
+    "facultatif ; elles y remplacent autant de proxies de la même impression "
+    "(`proxy_quantity` de la ligne du deck baisse de ce qui n'est pas rendu), et "
+    "la ligne doit en avoir assez (409 sinon), dans un deck ni archivé ni "
+    "supprimé (409). Leur retour y remet des proxies."
 )
 
 
@@ -166,7 +174,10 @@ class LoanCreate(WriteModel):
     supprimé), les exemplaires libres du rangement source et les exemplaires
     réels non prêtés de la ligne du deck source (409), et qu'aucune partie déjà
     enregistrée ne joue un deck source en championnat national, en Grand Prix ou
-    en championnat continental pendant le prêt (409, D12).
+    en championnat continental pendant le prêt (409, D12). Pour un emprunt qui
+    sert un deck (D19) : deck du compte (404), ni archivé ni supprimé (409), et
+    ligne du deck de la même impression avec assez de proxies (409). Aucun
+    contrôle de D20 : il se fait à la saisie d'une partie.
     """
 
     direction: LoanDirection = Field(description=DIRECTION_DESCRIPTION)
@@ -193,11 +204,12 @@ class LoanCreate(WriteModel):
     @model_validator(mode="after")
     def _coherent_loan(self) -> Self:
         if self.direction is LoanDirection.IN and any(
-            line.inventory is not None or line.deck is not None for line in self.lines
+            line.inventory is not None for line in self.lines
         ):
             raise ValueError(
-                "un emprunt n'a pas de source : ses cartes n'entrent pas dans un "
-                "rangement ni dans un deck."
+                "un emprunt n'a pas de rangement : ses cartes n'entrent pas dans "
+                "la collection (`deck` seul peut désigner le deck qu'elles "
+                "servent)."
             )
         _refuse_duplicate_lines(self.lines)
         return self
@@ -211,7 +223,10 @@ class LoanUpdate(WriteModel):
     (champ inconnu, 422). `lines`, s'il est fourni, est la liste **complète**
     voulue, retours compris : elle remplace celle du prêt, et se contrôle comme
     à la création, sur l'état final et sans compter ce que le prêt prélevait
-    avant (409 si les libres ne suffisent plus, D12 compris).
+    avant (409 si les libres ne suffisent plus, D12 compris). Sur un emprunt,
+    un rangement est un 422 du service (le sens n'est pas dans le corps) ; ce
+    qu'il cesse de tenir dans un deck y redevient proxy, jamais refusé, et ce
+    qu'il y ajoute doit y trouver des proxies (409), comme à la création (D19).
     """
 
     player: PlayerRef = Field(default=UNSET, description="La personne du carnet.")
@@ -244,11 +259,17 @@ class LoanReturnLine(WriteModel):
         default=None,
         description=(
             "Source de la ligne d'un prêt sortant, comme à sa saisie ; omise avec "
-            "`deck`, « Non rangé ». Omise pour un emprunt."
+            "`deck`, « Non rangé ». Omise pour un emprunt, qui n'a jamais de "
+            "rangement."
         ),
     )
     deck: DeckRef | None = Field(
-        default=None, description="Deck source de la ligne d'un prêt sortant."
+        default=None,
+        description=(
+            "Deck source de la ligne d'un prêt sortant, ou deck que sert la ligne "
+            "d'un emprunt (D19) : c'est ainsi qu'on rend une carte depuis sa ligne "
+            "de deck. Le retour d'une carte empruntée y remet autant de proxies."
+        ),
     )
     quantity: int = Field(
         ge=1,
@@ -268,7 +289,8 @@ class LoanReturnCreate(WriteModel):
     Chaque ligne désignée reçoit un retour à `returned_on`, ajouté au retour du
     même jour s'il en existe un. Une ligne qui n'existe pas rend 404, une
     quantité au-delà de ce qui court encore 409, un retour avant le prêt 422
-    (service).
+    (service). Jamais d'autre refus : une carte empruntée rendue depuis un deck
+    y redevient un proxy (D19), que le deck soit archivé ou non.
     La clé d'idempotence de `/sync` empêche de le compter deux fois.
     """
 
@@ -314,7 +336,9 @@ class LoanLineRead(ReadModel):
         description=(
             "Deck source d'une ligne prêtée depuis un deck (D12). Une ligne dont "
             "le deck a baissé sous ses exemplaires prêtés passe en partie sur le "
-            "rangement d'où le deck puise (D14)."
+            "rangement d'où le deck puise (D14). Sur un emprunt, le deck que la "
+            "carte sert à la place d'un proxy (D19) ; ce que la ligne du deck ne "
+            "peut plus tenir passe sur une ligne du même emprunt sans deck."
         ),
     )
     returned_quantity: int = Field(

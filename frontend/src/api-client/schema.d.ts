@@ -457,7 +457,7 @@ export interface paths {
         put?: never;
         /**
          * Crée un prêt
-         * @description Un prêt sortant (`out`) prend ses cartes dans un rangement, « Non rangé » par défaut, ou dans un deck, qui les garde comptées comme possédées (D12) ; un emprunt (`in`) n'a pas de source et ne sert aucun deck. 404 si la personne, une impression, une langue, un rangement ou un deck n'existe pas ; 409 si un deck source est supprimé, si les exemplaires libres du rangement ou les exemplaires réels non prêtés de la ligne du deck ne suffisent pas, ou si une partie déjà enregistrée joue un deck source en championnat national, en Grand Prix ou en championnat continental pendant le prêt ; 422 pour « Moi », une date prévue ou un retour avant le prêt. Équivalent hors ligne : `loan.create` (`POST /sync`).
+         * @description Un prêt sortant (`out`) prend ses cartes dans un rangement, « Non rangé » par défaut, ou dans un deck, qui les garde comptées comme possédées (D12) ; un emprunt (`in`) n'entre dans aucun rangement, et peut servir un deck à la place de proxies de la même impression (D19). 404 si la personne, une impression, une langue, un rangement ou un deck n'existe pas ; 409 si un deck source est supprimé, si le deck servi par un emprunt est archivé, supprimé ou n'a pas assez de proxies de l'impression, si les exemplaires libres du rangement ou les exemplaires réels non prêtés de la ligne du deck ne suffisent pas, ou si une partie déjà enregistrée joue un deck source en championnat national, en Grand Prix ou en championnat continental pendant le prêt ; 422 pour « Moi », une date prévue ou un retour avant le prêt. Équivalent hors ligne : `loan.create` (`POST /sync`).
          */
         post: operations["createLoan"];
         delete?: never;
@@ -479,14 +479,14 @@ export interface paths {
         post?: never;
         /**
          * Supprime un prêt
-         * @description Supprime le prêt, en cours ou rendu, ses lignes et ses retours (D11) : ce qu'il prélevait redevient libre. Équivalent hors ligne : `loan.delete`.
+         * @description Supprime le prêt, en cours ou rendu, ses lignes et ses retours (D11) : ce qu'il prélevait redevient libre, et une carte empruntée qui servait un deck y redevient un proxy (D19). Jamais refusé pour une règle. Équivalent hors ligne : `loan.delete`.
          */
         delete: operations["deleteLoan"];
         options?: never;
         head?: never;
         /**
          * Modifie un prêt
-         * @description Modification partielle ; `due_on` et `notes` acceptent `null` pour effacer, le sens ne change pas. `lines`, s'il est fourni, remplace toutes les lignes, retours compris : c'est ainsi qu'on corrige un retour. Mêmes refus que la création, sur l'état final. Équivalent hors ligne : `loan.update`.
+         * @description Modification partielle ; `due_on` et `notes` acceptent `null` pour effacer, le sens ne change pas. `lines`, s'il est fourni, remplace toutes les lignes, retours compris : c'est ainsi qu'on corrige un retour, ou qu'on fait servir un deck à un emprunt déjà saisi (D19). Mêmes refus que la création, sur l'état final ; ce qu'un emprunt cesse de tenir dans un deck y redevient proxy. Équivalent hors ligne : `loan.update`.
          */
         patch: operations["updateLoan"];
         trace?: never;
@@ -502,7 +502,7 @@ export interface paths {
         put?: never;
         /**
          * Rend tout ou partie d'un prêt
-         * @description Ajoute un retour daté à chaque ligne désignée (impression et source), additionné au retour du même jour s'il existe (D6). Un delta : rejoué en ligne, il compte deux fois ; par `/sync` (`loan.return`), la clé d'idempotence l'en empêche. 404 si le prêt n'a pas l'une des lignes ; 409 au-delà de ce qui court encore ; 422 pour un retour avant le prêt.
+         * @description Ajoute un retour daté à chaque ligne désignée (impression et source, ou deck servi pour un emprunt), additionné au retour du même jour s'il existe (D6). Une carte empruntée rendue depuis un deck y redevient un proxy (D19). Un delta : rejoué en ligne, il compte deux fois ; par `/sync` (`loan.return`), la clé d'idempotence l'en empêche. 404 si le prêt n'a pas l'une des lignes ; 409 au-delà de ce qui court encore ; 422 pour un retour avant le prêt.
          */
         post: operations["returnLoan"];
         delete?: never;
@@ -832,7 +832,7 @@ export interface paths {
         head?: never;
         /**
          * Modifie un tournoi
-         * @description Modification partielle ; les champs nullables envoyés à `null` sont remis à zéro. 422 sur l'état fusionné (niveau contre politique de deck, règle de finale, dates, classement contre le nombre de joueurs et ma finale). 409 si le passage en mono-deck, le changement de règle de finale ou une baisse du nombre de rondes contredit les parties déjà saisies.
+         * @description Modification partielle ; les champs nullables envoyés à `null` sont remis à zéro. 422 sur l'état fusionné (niveau contre politique de deck, règle de finale, dates, classement contre le nombre de joueurs et ma finale). 409 si le passage en mono-deck, le changement de règle de finale ou une baisse du nombre de rondes contredit les parties déjà saisies, et si le niveau ou les dates d'un championnat national, d'un Grand Prix ou d'un championnat continental font jouer à ma ligne un deck dont une carte est prêtée pendant le tournoi (D12), ou si le niveau y passe alors qu'un de mes decks joués porte un proxy (D20, VEKN 4.5).
          */
         patch: operations["updateTournament"];
         trace?: never;
@@ -852,7 +852,7 @@ export interface paths {
         put?: never;
         /**
          * Crée une partie, table comprise
-         * @description Une partie se saisit d'une traite : sa table entière comprise, avec exactement ma ligne. Laissé vide, mon Game Win est posé par le serveur quand il est certain. 422 : ronde ou finale incohérente avec le tournoi, table qui ne se tient pas (exactement ma ligne, joueurs et sièges distincts), VP hors table ou par quarts, Game Win contredit par mes VP, VP ou GW sur une ligne d'adversaire. 409 : ronde ou finale déjà saisie, deck supprimé, ou écriture qui contredit le tournoi (mono-deck, deck de finale, classement). 404 : une ressource désignée est inconnue ou d'un autre compte.
+         * @description Une partie se saisit d'une traite : sa table entière comprise, avec exactement ma ligne. Laissé vide, mon Game Win est posé par le serveur quand il est certain. 422 : ronde ou finale incohérente avec le tournoi, table qui ne se tient pas (exactement ma ligne, joueurs et sièges distincts), VP hors table ou par quarts, Game Win contredit par mes VP, VP ou GW sur une ligne d'adversaire. 409 : ronde ou finale déjà saisie, deck supprimé, ou écriture qui contredit le tournoi (mono-deck, deck de finale, classement), ou qui jouerait en championnat national, en Grand Prix ou en championnat continental un deck de ma ligne dont une carte est prêtée pendant le tournoi (D12) ou qui joue un proxy (D20, VEKN 4.5 ; contrôle fait quand la partie entre dans le tournoi ou que le deck de ma ligne change). 404 : une ressource désignée est inconnue ou d'un autre compte.
          */
         post: operations["createGame"];
         delete?: never;
@@ -884,7 +884,7 @@ export interface paths {
         head?: never;
         /**
          * Modifie une partie, hors table
-         * @description Modification partielle ; `venue`, `tournament`, `round_number` et `notes` envoyés à `null` sont remis à zéro. Les règles se contrôlent sur l'état fusionné : changer `player_count` revérifie la table existante. La table se corrige par `PUT /parties/{id}/participations`. 422 : ronde ou finale incohérente avec le tournoi, table qui ne se tient pas (exactement ma ligne, joueurs et sièges distincts), VP hors table ou par quarts, Game Win contredit par mes VP, VP ou GW sur une ligne d'adversaire. 409 : ronde ou finale déjà saisie, deck supprimé, ou écriture qui contredit le tournoi (mono-deck, deck de finale, classement). 404 : une ressource désignée est inconnue ou d'un autre compte.
+         * @description Modification partielle ; `venue`, `tournament`, `round_number` et `notes` envoyés à `null` sont remis à zéro. Les règles se contrôlent sur l'état fusionné : changer `player_count` revérifie la table existante. La table se corrige par `PUT /parties/{id}/participations`. 422 : ronde ou finale incohérente avec le tournoi, table qui ne se tient pas (exactement ma ligne, joueurs et sièges distincts), VP hors table ou par quarts, Game Win contredit par mes VP, VP ou GW sur une ligne d'adversaire. 409 : ronde ou finale déjà saisie, deck supprimé, ou écriture qui contredit le tournoi (mono-deck, deck de finale, classement), ou qui jouerait en championnat national, en Grand Prix ou en championnat continental un deck de ma ligne dont une carte est prêtée pendant le tournoi (D12) ou qui joue un proxy (D20, VEKN 4.5 ; contrôle fait quand la partie entre dans le tournoi ou que le deck de ma ligne change). 404 : une ressource désignée est inconnue ou d'un autre compte.
          */
         patch: operations["updateGame"];
         trace?: never;
@@ -899,7 +899,7 @@ export interface paths {
         get?: never;
         /**
          * Remplace la table d'une partie
-         * @description La table se remplace d'un bloc, jamais ligne à ligne : exactement ma ligne, les adversaires facultatifs. 422 : ronde ou finale incohérente avec le tournoi, table qui ne se tient pas (exactement ma ligne, joueurs et sièges distincts), VP hors table ou par quarts, Game Win contredit par mes VP, VP ou GW sur une ligne d'adversaire. 409 : ronde ou finale déjà saisie, deck supprimé, ou écriture qui contredit le tournoi (mono-deck, deck de finale, classement). 404 : une ressource désignée est inconnue ou d'un autre compte.
+         * @description La table se remplace d'un bloc, jamais ligne à ligne : exactement ma ligne, les adversaires facultatifs. 422 : ronde ou finale incohérente avec le tournoi, table qui ne se tient pas (exactement ma ligne, joueurs et sièges distincts), VP hors table ou par quarts, Game Win contredit par mes VP, VP ou GW sur une ligne d'adversaire. 409 : ronde ou finale déjà saisie, deck supprimé, ou écriture qui contredit le tournoi (mono-deck, deck de finale, classement), ou qui jouerait en championnat national, en Grand Prix ou en championnat continental un deck de ma ligne dont une carte est prêtée pendant le tournoi (D12) ou qui joue un proxy (D20, VEKN 4.5 ; contrôle fait quand la partie entre dans le tournoi ou que le deck de ma ligne change). 404 : une ressource désignée est inconnue ou d'un autre compte.
          */
         put: operations["replaceGameParticipations"];
         post?: never;
@@ -3152,7 +3152,7 @@ export interface components {
             inventory: string | null;
             /**
              * Deck Id
-             * @description Deck source d'une ligne prêtée depuis un deck (`decks[].id`).
+             * @description Deck source d'une ligne prêtée depuis un deck, ou deck que sert la ligne d'un emprunt à la place d'un proxy (D19), par `decks[].id`. La ligne de ce deck compte alors parmi ses exemplaires réels ceux de l'emprunt qui ne sont pas rendus, sans les prendre à la collection.
              */
             deck_id: number | null;
             /**
@@ -3972,7 +3972,10 @@ export interface components {
          *     supprimé), les exemplaires libres du rangement source et les exemplaires
          *     réels non prêtés de la ligne du deck source (409), et qu'aucune partie déjà
          *     enregistrée ne joue un deck source en championnat national, en Grand Prix ou
-         *     en championnat continental pendant le prêt (409, D12).
+         *     en championnat continental pendant le prêt (409, D12). Pour un emprunt qui
+         *     sert un deck (D19) : deck du compte (404), ni archivé ni supprimé (409), et
+         *     ligne du deck de la même impression avec assez de proxies (409). Aucun
+         *     contrôle de D20 : il se fait à la saisie d'une partie.
          */
         LoanCreate: {
             /** @description Sens du prêt : `out`, je prête des cartes de ma collection ; `in`, on me prête des cartes. Fixé à la création, il ne se modifie pas. */
@@ -4010,7 +4013,9 @@ export interface components {
          *     exemplaires réels non prêtés de la ligne du deck source ne suffisent pas, ou
          *     si une partie déjà enregistrée joue un deck source en championnat national,
          *     en Grand Prix ou en championnat continental pendant le prêt (`conflict`,
-         *     D12), et pour « Moi » ou une date avant le prêt (`invalid`).
+         *     D12), et pour « Moi » ou une date avant le prêt (`invalid`). Un emprunt qui
+         *     sert un deck (D19) est refusé (`conflict`) si ce deck est archivé ou
+         *     supprimé, ou si sa ligne de la même impression n'a pas assez de proxies.
          */
         LoanCreateOperation: {
             /**
@@ -4042,7 +4047,8 @@ export interface components {
          * @description Supprime un prêt, en cours ou rendu, ses lignes et ses retours (D11).
          *
          *     Les exemplaires d'un prêt sortant qui couraient encore redeviennent libres
-         *     là d'où ils étaient partis ; ceux d'un emprunt quittent « Mes prêts ».
+         *     là d'où ils étaient partis ; ceux d'un emprunt quittent « Mes prêts », et
+         *     redeviennent des proxies dans le deck qu'ils servaient (D19).
          *     Jamais refusée pour une règle : seulement `not_found` pour un prêt qui
          *     n'existe plus.
          */
@@ -4074,9 +4080,10 @@ export interface components {
          *     dans un deck (D4) ; elles sortent temporairement de la collection et
          *     entrent dans « Mes prêts » jusqu'à leur retour (D2). `IN` : on me prête
          *     des cartes ; elles entrent dans « Mes prêts » sans entrer dans la
-         *     collection et ne servent aucun deck (D5, D13). Le sens d'un prêt ne change
-         *     jamais : il est recopié sur chacune de ses lignes, dont il décide la
-         *     source (`loan_line`, CHECK `source_iff_out`).
+         *     collection (D5), et peuvent tenir dans un deck la place d'un proxy jusqu'à
+         *     leur retour (D19). Le sens d'un prêt ne change jamais : il est recopié sur
+         *     chacune de ses lignes, dont il décide la source (`loan_line`, CHECK
+         *     `source_by_direction`).
          * @enum {string}
          */
         LoanDirection: "out" | "in";
@@ -4103,7 +4110,7 @@ export interface components {
             inventory_id: number | null;
             /**
              * Deck Id
-             * @description Deck source d'une ligne prêtée depuis un deck (D12). Une ligne dont le deck a baissé sous ses exemplaires prêtés passe en partie sur le rangement d'où le deck puise (D14).
+             * @description Deck source d'une ligne prêtée depuis un deck (D12). Une ligne dont le deck a baissé sous ses exemplaires prêtés passe en partie sur le rangement d'où le deck puise (D14). Sur un emprunt, le deck que la carte sert à la place d'un proxy (D19) ; ce que la ligne du deck ne peut plus tenir passe sur une ligne du même emprunt sans deck.
              */
             deck_id: number | null;
             /**
@@ -4141,7 +4148,7 @@ export interface components {
             quantity: number;
             /** @description Prêt sortant seulement : le rangement d'où partent les cartes, par identifiant, ou par référence client par `/sync` seulement (422 en ligne). Ses exemplaires prêtés n'y sont plus libres jusqu'à leur retour. Omis avec `deck` : « Non rangé ». Interdit sur un emprunt (422). */
             inventory?: components["schemas"]["InventoryRef"] | null;
-            /** @description Prêt sortant seulement : le deck d'où partent les cartes. Elles restent comptées dans le deck, comme possédées, pendant tout le prêt (D12), et la ligne du deck doit avoir assez d'exemplaires réels non prêtés (409 sinon). Exclusif de `inventory` ; interdit sur un emprunt (422). */
+            /** @description Prêt sortant : le deck d'où partent les cartes. Elles restent comptées dans le deck, comme possédées, pendant tout le prêt (D12), et la ligne du deck doit avoir assez d'exemplaires réels possédés non prêtés (409 sinon). Exclusif de `inventory`. Emprunt (D19) : le deck que les cartes servent, facultatif ; elles y remplacent autant de proxies de la même impression (`proxy_quantity` de la ligne du deck baisse de ce qui n'est pas rendu), et la ligne doit en avoir assez (409 sinon), dans un deck ni archivé ni supprimé (409). Leur retour y remet des proxies. */
             deck?: components["schemas"]["DeckRef"] | null;
             /**
              * Returns
@@ -4214,7 +4221,8 @@ export interface components {
          *     Chaque ligne désignée reçoit un retour à `returned_on`, ajouté au retour du
          *     même jour s'il en existe un. Une ligne qui n'existe pas rend 404, une
          *     quantité au-delà de ce qui court encore 409, un retour avant le prêt 422
-         *     (service).
+         *     (service). Jamais d'autre refus : une carte empruntée rendue depuis un deck
+         *     y redevient un proxy (D19), que le deck soit archivé ou non.
          *     La clé d'idempotence de `/sync` empêche de le compter deux fois.
          */
         LoanReturnCreate: {
@@ -4242,9 +4250,9 @@ export interface components {
              * @description Extension de l'impression (`GET /extensions`). Le couple carte × extension doit être une impression du catalogue (`CardRead.card_set_ids`), sinon 404.
              */
             card_set_id: number;
-            /** @description Source de la ligne d'un prêt sortant, comme à sa saisie ; omise avec `deck`, « Non rangé ». Omise pour un emprunt. */
+            /** @description Source de la ligne d'un prêt sortant, comme à sa saisie ; omise avec `deck`, « Non rangé ». Omise pour un emprunt, qui n'a jamais de rangement. */
             inventory?: components["schemas"]["InventoryRef"] | null;
-            /** @description Deck source de la ligne d'un prêt sortant. */
+            /** @description Deck source de la ligne d'un prêt sortant, ou deck que sert la ligne d'un emprunt (D19) : c'est ainsi qu'on rend une carte depuis sa ligne de deck. Le retour d'une carte empruntée y remet autant de proxies. */
             deck?: components["schemas"]["DeckRef"] | null;
             /**
              * Quantity
@@ -4259,7 +4267,9 @@ export interface components {
          *     Un delta, comme `stock.transfer` : la clé d'idempotence empêche de compter
          *     deux fois le même retour. Refusée si une ligne désignée n'existe pas
          *     (`not_found`), si elle ne court plus d'autant (`conflict`) ou si le retour
-         *     précède le prêt (`invalid`).
+         *     précède le prêt (`invalid`). Une ligne d'emprunt qui sert un deck se désigne
+         *     par ce deck : c'est le « Rendre » de la ligne du deck, qui y remet autant de
+         *     proxies (D19).
          */
         LoanReturnOperation: {
             /**
@@ -4321,7 +4331,10 @@ export interface components {
          *     (champ inconnu, 422). `lines`, s'il est fourni, est la liste **complète**
          *     voulue, retours compris : elle remplace celle du prêt, et se contrôle comme
          *     à la création, sur l'état final et sans compter ce que le prêt prélevait
-         *     avant (409 si les libres ne suffisent plus, D12 compris).
+         *     avant (409 si les libres ne suffisent plus, D12 compris). Sur un emprunt,
+         *     un rangement est un 422 du service (le sens n'est pas dans le corps) ; ce
+         *     qu'il cesse de tenir dans un deck y redevient proxy, jamais refusé, et ce
+         *     qu'il y ajoute doit y trouver des proxies (409), comme à la création (D19).
          */
         LoanUpdate: {
             /** @description La personne du carnet. */
@@ -4353,6 +4366,8 @@ export interface components {
          *     et `lines`, s'il est fourni, est l'état complet voulu des lignes, retours
          *     compris, contrôlé comme à la création sans compter ce que le prêt prélevait
          *     avant. Un état et non un delta : la dernière écriture de la file gagne.
+         *     C'est aussi ainsi qu'un emprunt déjà saisi passe dans un deck (D19), ou en
+         *     sort sans être rendu ; un rangement sur une ligne d'emprunt est `invalid`.
          */
         LoanUpdateOperation: {
             /**
@@ -5875,7 +5890,10 @@ export interface components {
          *
          *     Les contrôles portent sur l'état fusionné et sur les parties déjà
          *     enregistrées : passer en mono-deck un tournoi joué avec deux decks, ou
-         *     changer la règle de finale après la finale, est refusé (`conflict`).
+         *     changer la règle de finale après la finale, est refusé (`conflict`), comme
+         *     un niveau ou des dates de championnat qui font jouer à ma ligne un deck à
+         *     carte prêtée (D12) et un passage à un niveau de championnat d'un tournoi
+         *     où ma ligne a joué un deck qui porte un proxy (D20).
          */
         TournamentUpdateOperation: {
             /**

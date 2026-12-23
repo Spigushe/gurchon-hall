@@ -237,9 +237,10 @@ class LoanDirection(StrEnum):
     dans un deck (D4) ; elles sortent temporairement de la collection et
     entrent dans « Mes prêts » jusqu'à leur retour (D2). `IN` : on me prête
     des cartes ; elles entrent dans « Mes prêts » sans entrer dans la
-    collection et ne servent aucun deck (D5, D13). Le sens d'un prêt ne change
-    jamais : il est recopié sur chacune de ses lignes, dont il décide la
-    source (`loan_line`, CHECK `source_iff_out`).
+    collection (D5), et peuvent tenir dans un deck la place d'un proxy jusqu'à
+    leur retour (D19). Le sens d'un prêt ne change jamais : il est recopié sur
+    chacune de ses lignes, dont il décide la source (`loan_line`, CHECK
+    `source_by_direction`).
     """
 
     OUT = "out"

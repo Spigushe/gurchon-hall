@@ -5516,7 +5516,7 @@ def test_head_stores_a_loan_its_lines_and_its_returns(migrated):
                 id=9, loan_id=1, direction="out", quantity=1, inventory_id="NULL",
                 deck_id="NULL",
             ),
-            "ck_loan_line_source_iff_out",
+            "ck_loan_line_source_by_direction",
         ),
         (
             "INSERT INTO loan_return (loan_line_id, returned_on, quantity)"
@@ -5543,7 +5543,9 @@ def test_a_line_shares_the_direction_and_the_account_of_its_loan(migrated):
     )
 
 
-def test_a_borrowed_line_carries_no_source(migrated):
+def test_a_borrowed_line_never_has_an_inventory_but_may_serve_a_deck(migrated):
+    """D19 (étape A2) : une ligne d'emprunt n'a jamais de rangement, et au plus
+    le deck qu'elle sert à la place d'un proxy."""
     seed_a_loan_at_head(migrated)
     write_with_foreign_keys(
         migrated,
@@ -5552,11 +5554,18 @@ def test_a_borrowed_line_carries_no_source(migrated):
             id=3, loan_id=2, direction="in", quantity=1, inventory_id="NULL",
             deck_id="NULL",
         ),
+        LOAN_LINE_INSERT.format(
+            id=4, loan_id=2, direction="in", quantity=1, inventory_id="NULL",
+            deck_id=2,
+        ),
     )
-    assert "ck_loan_line_source_iff_out" in refusal(
+    assert rows(
+        migrated, "SELECT id, inventory_id, deck_id FROM loan_line WHERE loan_id = 2"
+    ) == [(3, None, None), (4, None, 2)]
+    assert "ck_loan_line_source_by_direction" in refusal(
         migrated,
         LOAN_LINE_INSERT.format(
-            id=4, loan_id=2, direction="in", quantity=1, inventory_id=1,
+            id=5, loan_id=2, direction="in", quantity=1, inventory_id=1,
             deck_id="NULL",
         ),
     )

@@ -19,7 +19,9 @@ v2.0.0) ; le Lot 18, `reprintDeckCard` sur un chemin neuf.
 
 Au Lot 14b (v2.5, branche `lot-14b-prets`, pas encore en production), le contrat
 passe à **84 opérations sur 52 chemins**, 71 sous session : les six opérations
-des prêts, sous le préfixe neuf `/prets` (section « Prêts »).
+des prêts, sous le préfixe neuf `/prets` (section « Prêts »). L'étape A2
+(2026-12-21, D19 et D20) n'ajoute ni route ni code de réponse : elle change
+des descriptions.
 
 Colonnes :
 
@@ -113,6 +115,10 @@ rend 200 avec ce qu'il a versé dans « Non rangé », pas 204.
 Contrat posé à l'étape A1 du Lot 14b (2026-12-17), service livré à l'étape B1
 (`backend/app/services/loans.py`). `DELETE` ne déclare pas de 409 :
 un prêt se supprime toujours (D11). `/prets` est dans `API_ROUTE_PREFIXES`.
+Depuis l'étape A2 (D19, servie à l'étape B2), une ligne d'emprunt de
+`createLoan` ou `updateLoan` peut nommer le deck qu'elle sert (409 si le deck
+est archivé, supprimé ou sans assez de proxies de l'impression), et
+`returnLoan` désigne une telle ligne par ce deck.
 
 ## Decks
 
@@ -158,7 +164,7 @@ un prêt se supprime toujours (D11). `/prets` est dans `API_ROUTE_PREFIXES`.
 | PUT | `/parties/{game_id}/participations` | `replaceGameParticipations` | session | 200, 401, 403, 404, 409, 422 | Lot 7 |
 
 
-Évolutions : champs de deck adverse, versions jouées et `refreeze_decklists` depuis le Lot 8 ; champ `report` de `PATCH /tournois/{tournament_id}` depuis la v1.2.1, `include_my_notes` depuis la v1.2.2. Au Lot 14b (A1), `PlayerRead.loan_count`, et la suppression d'une personne qui a un prêt rend 409 (étape B1) ; une partie ou un tournoi de championnat qui joue un deck à carte prêtée rend 409 (D12, étape B1).
+Évolutions : champs de deck adverse, versions jouées et `refreeze_decklists` depuis le Lot 8 ; champ `report` de `PATCH /tournois/{tournament_id}` depuis la v1.2.1, `include_my_notes` depuis la v1.2.2. Au Lot 14b (A1), `PlayerRead.loan_count`, et la suppression d'une personne qui a un prêt rend 409 (étape B1) ; une partie ou un tournoi de championnat qui joue un deck à carte prêtée rend 409 (D12, étape B1). À l'étape A2 (servi à l'étape B2), une partie de championnat dont le deck de ma ligne joue un proxy, ou un tournoi qui passe à un niveau de championnat avec un tel deck déjà joué, rend 409 aussi (D20, VEKN 4.5), sans code nouveau.
 
 ## Synchronisation
 
@@ -171,7 +177,8 @@ un prêt se supprime toujours (D11). `/prets` est dans `API_ROUTE_PREFIXES`.
 24 en tout, appliqués depuis l'étape B2 ([sync.md](sync.md), « Lot 14 »).
 Lot 18 : `deck_card.reprint`, 25 en tout ([sync.md](sync.md), « Lot 18 »).
 Lot 14b (A1, en préparation) : `loan.create`, `loan.update`, `loan.return`,
-`loan.delete`, 29 en tout ([sync.md](sync.md), « Lot 14b »).
+`loan.delete`, 29 en tout ([sync.md](sync.md), « Lot 14b ») ; aucun de plus à
+l'étape A2.
 
 ## VDB
 
