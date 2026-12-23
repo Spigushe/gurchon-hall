@@ -112,12 +112,15 @@ def allocated_real(
     excluding_loan_id: int | None = None,
 ) -> int:
     """Exemplaires de ce rangement qui ne sont plus libres : ceux que prennent
-    les decks vivants du compte qui y puisent (réels, hors proxies), plus les
-    exemplaires non rendus des lignes prêtées depuis ce rangement (Lot 14b, C5).
+    les decks vivants du compte qui y puisent (réels possédés, hors proxies et
+    hors cartes empruntées), plus les exemplaires non rendus des lignes prêtées
+    depuis ce rangement (Lot 14b, C5).
 
     Une ligne prêtée depuis un deck n'y ajoute rien : ses exemplaires sont déjà
-    comptés dans le deck (D12). `excluding_loan_id` écarte un prêt qu'on
-    s'apprête à réécrire.
+    comptés dans le deck (D12). Une carte empruntée qui tient la place d'un
+    proxy dans un deck compte parmi les réels de sa ligne mais ne prend rien à
+    la collection : `loans.borrowed_in_inventory_decks` la retire (C20).
+    `excluding_loan_id` écarte un prêt qu'on s'apprête à réécrire.
     """
     stmt = _deck_card_sum_stmt(
         DeckCard.quantity - DeckCard.proxy_quantity,
@@ -128,14 +131,27 @@ def allocated_real(
         card_set_id,
         excluding_deck_id,
     )
-    return int(db.scalar(stmt)) + loans.lent_from_inventory(
+    borrowed = loans.borrowed_in_inventory_decks(
         db,
         user_id,
         inventory_id,
         card_id,
         language_code,
         card_set_id,
-        excluding_loan_id=excluding_loan_id,
+        excluding_deck_id=excluding_deck_id,
+    )
+    return (
+        int(db.scalar(stmt))
+        - borrowed
+        + loans.lent_from_inventory(
+            db,
+            user_id,
+            inventory_id,
+            card_id,
+            language_code,
+            card_set_id,
+            excluding_loan_id=excluding_loan_id,
+        )
     )
 
 

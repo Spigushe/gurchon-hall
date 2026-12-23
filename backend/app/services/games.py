@@ -52,6 +52,7 @@ from app.services.play_checks import (
     deck_problems,
     lent_problems,
     load_rounds,
+    proxy_problems,
     ranking_problems,
     state_of,
 )
@@ -425,11 +426,17 @@ def _check_tournament(
     game_id: int | None,
     new_round: Round | None,
     context: str = "",
+    *,
+    new_pair: bool = True,
 ) -> None:
     """Mono-deck, deck de finale et classement du tournoi, dans l'état où la
     partie `game_id` est remplacée par `new_round` (ou retirée si `None`).
     `context` préfixe le message : retirer une ronde ne dit pas, sans lui,
-    pourquoi la finale est en cause."""
+    pourquoi la finale est en cause.
+
+    D12 (prêts) et D20 (proxies) ne se jugent que si la paire (deck de ma
+    ligne, tournoi) est nouvelle (`new_pair`, C26 et C27) : une correction de
+    notes, de date ou de VP qui garde la paire ne rejuge rien."""
     current = load_rounds(db, user_id, tournament.id)
     rounds = [r for r in current if r.game_id != game_id]
     if new_round is not None:
@@ -439,11 +446,21 @@ def _check_tournament(
         *deck_problems(db, user_id, state, rounds),
         *ranking_problems(state, rounds),
     ]
-    if new_round is not None:
-        # D12 : seul le deck de ma ligne dans cette partie (C10).
+    if new_round is not None and new_pair:
+        # D12 et D20 : seul le deck de ma ligne dans cette partie (C10, D16).
         problems += lent_problems(db, user_id, state, [new_round])
+        problems += proxy_problems(db, user_id, state, [new_round])
     if problems:
         raise ConflictError(context + " ".join(problems))
+
+
+def _is_new_pair(game: Game | None, tournament: Tournament, my_deck_id) -> bool:
+    """Vrai si la paire (deck de ma ligne, tournoi) est nouvelle (C26) :
+    création, entrée dans un tournoi ou changement de tournoi, ou changement du
+    deck de ma ligne."""
+    if game is None or game.tournament_id != tournament.id:
+        return True
+    return _my_line(game).deck_id != my_deck_id
 
 
 def _round_of(
@@ -485,7 +502,8 @@ def _validate(
         )
         me = next(line for line in lines if line.is_me)
         mine = _round_of(game_id, round_type, round_number, me)
-        _check_tournament(db, user_id, tournament, game_id, mine)
+        new_pair = _is_new_pair(game, tournament, me.deck_id)
+        _check_tournament(db, user_id, tournament, game_id, mine, new_pair=new_pair)
     old = None if game is None else game.tournament
     if old is not None and (tournament is None or tournament.id != old.id):
         # La partie quitte le tournoi : ce que sa présence tenait ne tient plus.

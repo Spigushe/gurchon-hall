@@ -10,8 +10,17 @@ Les tests du contrat passent dès A1. Ceux de la table de cas ont été écrits
 contre les stubs de `app.services.loans` (en échec attendu strict jusqu'à
 l'étape B1, qui a retiré la marque sans changer aucun verdict). Chaque cas porte
 le numéro de la table du plan (N1…, R1…).
+
+Étape A2 (D19, D20, C19 à C28 du plan) : une carte empruntée qui sert un deck
+et les proxies en championnat. Les cas N14 à N27 et R12 à R20, en fin de
+fichier, ont été écrits en échec attendu strict jusqu'à l'étape B2, qui a
+retiré la marque ; N22, N24 et N25, qui disent ce qui ne doit **pas** changer,
+étaient verts dès A2. Deux verdicts ont changé à B2, sur la réponse de
+l'utilisateur du 2026-12-23 (D21, qui remplace C22) : N21 et R19. D22 (pas de
+contrôle de D20 pour un tournoi terminé) a ses cas en fin de fichier.
 """
 
+from datetime import date
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -20,8 +29,22 @@ from pydantic import ValidationError
 from sqlalchemy import select
 
 from app.main import app
-from app.models import CardCategory, CardCopy, DeckCard, Loan, LoanLine, LoanReturn
-from app.models.enums import LoanDirection, SyncOperationType, SyncResourceKind
+from app.models import (
+    CardCategory,
+    CardCopy,
+    Deck,
+    DeckCard,
+    DeletedDeckCard,
+    Loan,
+    LoanLine,
+    LoanReturn,
+)
+from app.models.enums import (
+    EventTier,
+    LoanDirection,
+    SyncOperationType,
+    SyncResourceKind,
+)
 from app.schemas.loan import LoanCreate, LoanReturnCreate, LoanUpdate
 from app.schemas.play import PlayerRead
 from app.schemas.sync import (
@@ -30,7 +53,7 @@ from app.schemas.sync import (
     SyncRequest,
     fingerprint,
 )
-from app.services import players, stock
+from app.services import loans, players, stock
 from tests.helpers import (
     add_languages,
     default_user_id,
@@ -42,6 +65,10 @@ from tests.helpers import (
     make_printing,
     unsorted_inventory_id,
 )
+from tests.test_lot17_proxy_drop import deck_with
+from tests.test_lot17_proxy_drop import status as deck_status_of
+from tests.test_lot_import_vdb_sync import by_id, own
+from tests.test_lot_import_vdb_sync import line as deck_line_upsert
 
 RECORDED_AT = "2026-12-17T20:00:00+01:00"
 
@@ -322,7 +349,7 @@ LOAN = {
         ),
         (
             {"direction": "in", "lines": [LINE | {"inventory": {"inventory_id": 1}}]},
-            "un emprunt n'a pas de source",
+            "un emprunt n'a pas de rangement",
         ),
         ({"lines": [LINE, LINE | {"language_code": "en"}]}, "même carte"),
         (
@@ -351,6 +378,27 @@ def test_r9_the_schema_refuses_what_a_correct_client_never_sends(change, message
     with pytest.raises(ValidationError) as refused:
         LoanCreate.model_validate(LOAN | change)
     assert message in str(refused.value)
+
+
+def test_a2_a_borrowing_line_may_name_the_deck_it_serves():
+    """D19 : `deck` sur une ligne d'emprunt est une forme valide (A2) ; le
+    service contrôle le deck et ses proxies (étape B2)."""
+    LoanCreate.model_validate(
+        LOAN | {"direction": "in", "lines": [LINE, LINE | {"deck": DECK_1}]}
+    )
+    LoanReturnCreate.model_validate(
+        {"returned_on": "2026-12-05", "lines": [LINE | {"deck": DECK_1}]}
+    )
+
+
+def test_a2_the_contract_says_where_a_borrowed_card_goes():
+    schemas = app.openapi()["components"]["schemas"]
+    deck = schemas["LoanLineWrite"]["properties"]["deck"]["description"]
+    assert "D19" in deck and "proxies" in deck
+    assert "D19" in schemas["LoanReturnLine"]["properties"]["deck"]["description"]
+    assert "D19" in schemas["LoanLineRead"]["properties"]["deck_id"]["description"]
+    paths = app.openapi()["paths"]
+    assert "D20" in paths["/parties"]["post"]["description"]
 
 
 def test_r9_the_schema_leaves_dates_to_the_service():
@@ -1202,3 +1250,778 @@ def test_the_export_carries_loans_with_their_lines_and_returns(api, db, world):
     deck_line = by_source[(None, world.deck_id)]
     assert deck_line["returns"] == [{"returned_on": "2026-12-05", "quantity": 1}]
     assert "user_id" not in api.get("/moi/export").text
+
+
+# --------------------------------------------------------------------------
+# Étape A2 : emprunt qui sert un deck (D19) et proxies en championnat (D20)
+# --------------------------------------------------------------------------
+#
+# Table de cas N14 à N27 et R12 à R20 du plan (C19 à C28). Départ commun, sauf
+# mention : celui de B1, le deck autorisant les proxies et jouant un troisième
+# exemplaire en proxy, ligne (3, 1) : deux réels pris à « Non rangé », un
+# libre.
+
+
+@pytest.fixture(autouse=True)
+def clock(monkeypatch):
+    """Le jour UTC du serveur (D22) : le 10 décembre 2026, premier jour des
+    tournois de ce fichier. Un tournoi dont le dernier jour est avant cette date
+    est terminé, et D20 ne le contrôle pas."""
+    monkeypatch.setattr(loans, "_today", lambda: date(2026, 12, 10))
+
+
+@pytest.fixture
+def proxied(db, world):
+    """Le départ commun, avec une ligne de deck (3, 1) qui autorise les
+    proxies."""
+    db.expire_all()
+    db.get(Deck, world.deck_id).proxy_allowed = True
+    deck_line = db.get(
+        DeckCard, (world.deck_id, world.card.id, "EN", world.printing.card_set_id)
+    )
+    deck_line.quantity, deck_line.proxy_quantity = 3, 1
+    db.commit()
+    return world
+
+
+def deck_line_of(db, world) -> tuple[int, int] | None:
+    """(quantité, proxies) de la ligne du deck, relue en base."""
+    db.expire_all()
+    found = db.get(
+        DeckCard, (world.deck_id, world.card.id, "EN", world.printing.card_set_id)
+    )
+    return None if found is None else (found.quantity, found.proxy_quantity)
+
+
+def borrow(world, *lines: dict, lent_on="2026-12-01", **fields) -> dict:
+    return lend(world, *lines, lent_on=lent_on, direction="in", **fields)
+
+
+def served(world, quantity: int = 1) -> dict:
+    """Une ligne d'emprunt qui sert le deck (D19)."""
+    return line(world, quantity, deck=DECK(world))
+
+
+def upsert_deck_line(world, quantity: int, proxy_quantity: int) -> dict:
+    return op(
+        "deck_card.upsert",
+        deck=DECK(world),
+        data={
+            "card_id": world.card.id,
+            "language_code": "EN",
+            "card_set_id": world.printing.card_set_id,
+            "quantity": quantity,
+            "proxy_quantity": proxy_quantity,
+        },
+    )
+
+
+def allows_proxies(db, deck_id: int) -> bool:
+    db.expire_all()
+    return db.get(Deck, deck_id).proxy_allowed
+
+
+def borrowed_into_deck(api, db, world, quantity: int = 1, **fields) -> int:
+    [created] = send(api, borrow(world, served(world, quantity), **fields))
+    assert outcomes([created]) == ["applied"]
+    return created["resource"]["loan_id"]
+
+
+def test_n14_a_borrowed_card_takes_the_place_of_a_proxy(api, db, proxied):
+    loan_id = borrowed_into_deck(api, db, proxied)
+    assert loan_lines(db, loan_id) == [(1, None, proxied.deck_id, 0)]
+    assert deck_line_of(db, proxied) == (3, 0)
+    # La carte empruntée ne prend rien à la collection (C20).
+    assert free(db, proxied) == 1
+
+
+def test_n15_returning_from_the_deck_line_puts_the_proxy_back(api, db, proxied):
+    loan_id = borrowed_into_deck(api, db, proxied)
+    results = send(api, give_back(loan_id, proxied, 1, deck=DECK(proxied)))
+    assert outcomes(results) == ["applied"]
+    assert loan_lines(db, loan_id) == [(1, None, proxied.deck_id, 1)]
+    assert deck_line_of(db, proxied) == (3, 1)
+    assert allows_proxies(db, proxied.deck_id) is True
+    assert free(db, proxied) == 1
+
+
+def test_n16_deleting_the_borrowing_puts_the_proxy_back(api, db, proxied):
+    loan_id = borrowed_into_deck(api, db, proxied)
+    assert outcomes(send(api, op("loan.delete", loan={"loan_id": loan_id}))) == [
+        "applied"
+    ]
+    assert deck_line_of(db, proxied) == (3, 1)
+
+
+def test_n17_an_update_puts_a_running_borrowing_into_the_deck(api, db, proxied):
+    [created] = send(api, borrow(proxied, line(proxied, 2)))
+    loan_id = created["resource"]["loan_id"]
+    assert deck_line_of(db, proxied) == (3, 1)
+    split = op(
+        "loan.update",
+        loan={"loan_id": loan_id},
+        data={"lines": [line(proxied, 1), served(proxied, 1)]},
+    )
+    assert outcomes(send(api, split)) == ["applied"]
+    assert deck_line_of(db, proxied) == (3, 0)
+    # Et l'inverse : sorti du deck sans être rendu, le proxy revient.
+    back = op(
+        "loan.update", loan={"loan_id": loan_id}, data={"lines": [line(proxied, 2)]}
+    )
+    assert outcomes(send(api, back)) == ["applied"]
+    assert deck_line_of(db, proxied) == (3, 1)
+
+
+def test_n18_a_deck_line_lowered_under_its_borrowed_copies_lets_them_go(
+    api, db, proxied
+):
+    """C23 : la ligne passe tout en proxy ; l'emprunt reste en cours, sans deck."""
+    loan_id = borrowed_into_deck(api, db, proxied)
+    assert outcomes(send(api, upsert_deck_line(proxied, 3, 3))) == ["applied"]
+    assert deck_line_of(db, proxied) == (3, 3)
+    assert loan_lines(db, loan_id) == [(1, None, None, 0)]
+
+
+def test_n19_borrowed_copies_keep_their_place_before_lent_ones(api, db, proxied):
+    """C23 : une ligne (3, 0) qui tient un emprunté et a prêté un possédé
+    descend à (1, 0) : l'emprunté reste, le prêté passe sur « Non rangé »."""
+    borrowed_id = borrowed_into_deck(api, db, proxied)
+    [lent] = send(api, lend(proxied, line(proxied, 1, deck=DECK(proxied))))
+    assert outcomes([lent]) == ["applied"]
+    assert outcomes(send(api, upsert_deck_line(proxied, 1, 0))) == ["applied"]
+    assert loan_lines(db, borrowed_id) == [(1, None, proxied.deck_id, 0)]
+    unsorted = unsorted_inventory_id(db)
+    assert loan_lines(db, lent["resource"]["loan_id"]) == [(1, unsorted, None, 0)]
+
+
+def test_n20_deleting_the_deck_lets_its_borrowed_copies_go(api, db, proxied):
+    loan_id = borrowed_into_deck(api, db, proxied)
+    assert api.patch(f"/decks/{proxied.deck_id}", json={"archived": True}).is_success
+    assert api.delete(f"/decks/{proxied.deck_id}").status_code == 204
+    assert loan_lines(db, loan_id) == [(1, None, None, 0)]
+    db.expire_all()
+    [frozen] = db.scalars(
+        select(DeletedDeckCard).where(DeletedDeckCard.deck_id == proxied.deck_id)
+    )
+    # La liste figée garde la ligne telle qu'elle était (C23).
+    assert (frozen.quantity, frozen.proxy_quantity) == (3, 0)
+
+
+def test_n21_the_permission_follows_the_lot_17_rule_with_a_borrowed_card(
+    api, db, proxied
+):
+    """D21 (Q3, qui remplace C22) : la carte empruntée compte comme réelle. Le
+    deck de départ n'est pas légal, il reste « En préparation » : l'entrée ne
+    lui retire pas l'autorisation, et `proxy_allowed: false` est accepté tant
+    que la ligne n'a plus de proxy. Le retour remet un proxy et rend
+    l'autorisation d'office."""
+    loan_id = borrowed_into_deck(api, db, proxied)
+    assert allows_proxies(db, proxied.deck_id) is True
+    assert outcomes(send(api, upsert_deck_line(proxied, 3, 0))) == ["applied"]
+    forbidden = op("deck.update", deck=DECK(proxied), data={"proxy_allowed": False})
+    assert outcomes(send(api, forbidden)) == ["applied"]
+    assert allows_proxies(db, proxied.deck_id) is False
+    send(api, give_back(loan_id, proxied, 1, deck=DECK(proxied)))
+    assert deck_line_of(db, proxied) == (3, 1)
+    assert allows_proxies(db, proxied.deck_id) is True
+
+
+def test_n21_an_online_borrowing_that_completes_a_deck_drops_the_permission(
+    api, db, legal_cards
+):
+    """D21, en ligne : le dernier proxy d'un deck légal remplacé par une carte
+    empruntée rend le deck « Complet », qui perd son autorisation comme tout
+    deck complété ; le retour la rend d'office."""
+    cards = legal_cards
+    deck = deck_with(db, cards)
+    friend = make_player(db, "Léa")
+    db.commit()
+    assert deck_status_of(api, deck) == "draft"
+    body = {
+        "direction": "in",
+        "player": {"player_id": friend.id},
+        "lent_on": "2026-12-01",
+        "lines": [
+            {
+                "card_id": cards.govern.card_id,
+                "language_code": "EN",
+                "card_set_id": cards.govern.card_set_id,
+                "quantity": 1,
+                "deck": {"deck_id": deck.id},
+            }
+        ],
+    }
+    created = api.post("/prets", json=body)
+    assert created.status_code == 201, created.text
+    assert deck_status_of(api, deck) == "active"
+    assert allows_proxies(db, deck.id) is False
+    back = api.post(
+        f"/prets/{created.json()['id']}/retours",
+        json={
+            "returned_on": "2026-12-05",
+            "lines": [body["lines"][0] | {"quantity": 1}],
+        },
+    )
+    assert back.status_code == 200, back.text
+    assert deck_status_of(api, deck) == "draft"
+    assert allows_proxies(db, deck.id) is True
+
+
+@pytest.fixture
+def legal_cards(db):
+    """Les cartes du Lot 17 (`tests/test_lot17_proxy_drop.py`) : 12 vampires
+    et 59 Livre possédés, un Govern possédé, pour un deck légal dont le Govern
+    se joue en proxy (`deck_with`)."""
+    add_languages(db, "EN")
+    vampire = make_printing(db, make_card(db, "Vampire", group_code="G1"))
+    livre = make_printing(db, make_card(db, "Livre", CardCategory.LIBRARY))
+    govern = make_printing(db, make_card(db, "Govern", CardCategory.LIBRARY))
+    own(db, vampire, 12)
+    own(db, livre, 59)
+    own(db, govern, 1)
+    db.commit()
+    return SimpleNamespace(vampire=vampire, livre=livre, govern=govern)
+
+
+def test_n21_a_batch_completing_a_deck_by_a_borrowing_drops_the_permission(
+    api, db, legal_cards
+):
+    """D21, par `/sync` : un deck légal dont le seul proxy est remplacé par une
+    carte empruntée, dans un lot qui écrit aussi une ligne. La veille du Lot 17
+    note le deck « En préparation » à la première écriture ; en fin de lot, il
+    est « Complet » : l'autorisation tombe, comme pour tout deck complété."""
+    cards = legal_cards
+    deck = deck_with(db, cards)
+    borrowing = served_by(db, cards, deck)
+    results = send(api, deck_line_upsert(by_id(deck), cards.livre, 59, 0), borrowing)
+    assert outcomes(results) == ["applied", "applied"]
+    assert deck_status_of(api, deck) == "active"
+    assert allows_proxies(db, deck.id) is False
+
+
+def served_by(db, cards, deck, lent_on="2026-12-01") -> dict:
+    """`loan.create` d'un emprunt du Govern qui sert le deck de `deck_with`."""
+    friend = make_player(db, f"Ami {uuid4().hex[:8]}")
+    db.commit()
+    return op(
+        "loan.create",
+        client_ref=str(uuid4()),
+        data={
+            "direction": "in",
+            "player": {"player_id": friend.id},
+            "lent_on": lent_on,
+            "lines": [
+                {
+                    "card_id": cards.govern.card_id,
+                    "language_code": "EN",
+                    "card_set_id": cards.govern.card_set_id,
+                    "quantity": 1,
+                    "deck": {"deck_id": deck.id},
+                }
+            ],
+        },
+    )
+
+
+def give_back_govern(loan_id, cards, deck) -> dict:
+    return op(
+        "loan.return",
+        loan={"loan_id": loan_id},
+        data={
+            "returned_on": "2026-12-05",
+            "lines": [
+                {
+                    "card_id": cards.govern.card_id,
+                    "language_code": "EN",
+                    "card_set_id": cards.govern.card_set_id,
+                    "quantity": 1,
+                    "deck": {"deck_id": deck.id},
+                }
+            ],
+        },
+    )
+
+
+def test_n21_entry_then_return_in_one_batch_leaves_the_permission(
+    api, db, legal_cards
+):
+    """D21 par `/sync`, l'enchaînement dans un même lot : l'entrée puis le
+    retour. Le résultat du lot est celui d'avant (« En préparation », un
+    proxy) : l'autorisation reste, comme pour toute opération intermédiaire
+    que la veille du Lot 17 ne juge pas."""
+    cards = legal_cards
+    deck = deck_with(db, cards)
+    entry = served_by(db, cards, deck)
+    results = send(api, entry)
+    loan_id = results[0]["resource"]["loan_id"]
+    # Le lot de l'entrée l'a rendu « Complet » : autorisation retirée.
+    assert allows_proxies(db, deck.id) is False
+    leave = give_back_govern(loan_id, cards, deck)
+    assert outcomes(send(api, leave)) == ["applied"]
+    assert deck_status_of(api, deck) == "draft"
+    assert allows_proxies(db, deck.id) is True
+
+
+def test_n21_return_then_entry_in_one_batch_keeps_the_restored_permission(
+    api, db, legal_cards
+):
+    """L'inverse, dans un même lot : le retour d'un emprunt qui rendait le deck
+    « Complet » puis un nouvel emprunt. Le deck est « Complet » au début comme à
+    la fin du lot : la veille ne décide rien (rien n'est passé de « En
+    préparation » à « Complet »), et le retour a rendu l'autorisation d'office :
+    elle reste."""
+    cards = legal_cards
+    deck = deck_with(db, cards)
+    [created] = send(api, served_by(db, cards, deck))
+    loan_id = created["resource"]["loan_id"]
+    assert allows_proxies(db, deck.id) is False
+    results = send(
+        api, give_back_govern(loan_id, cards, deck), served_by(db, cards, deck)
+    )
+    assert outcomes(results) == ["applied", "applied"]
+    assert deck_status_of(api, deck) == "active"
+    assert allows_proxies(db, deck.id) is True
+
+
+def test_n22_a_deck_with_a_proxy_plays_a_standard_tournament(api, db, proxied):
+    """D20 ne touche que les trois niveaux de championnat : vert dès A2, et
+    doit le rester."""
+    assert play(api, tournament(api, "standard"), proxied.deck_id).status_code == 201
+
+
+def test_n23_a_borrowing_over_the_whole_tournament_counts_as_real(
+    api, db, proxied
+):
+    borrowed_into_deck(api, db, proxied)
+    grand_prix = tournament(api, "grand_prix", start="2026-12-10", end="2026-12-11")
+    r = play(api, grand_prix, proxied.deck_id)
+    assert r.status_code == 201, r.text
+
+
+def test_n24_editing_a_recorded_championship_game_does_not_judge_d20(
+    api, db, world
+):
+    """C26 : une partie de Grand Prix saisie quand le deck n'avait pas de
+    proxy ; le deck en a gagné un depuis. Corriger les notes, mes VP par la
+    table (même deck) ou les dates du tournoi ne la rejuge pas. Vert dès A2,
+    et doit le rester."""
+    grand_prix = tournament(api, "grand_prix")
+    played = play(api, grand_prix, world.deck_id)
+    assert played.status_code == 201
+    game_id = played.json()["id"]
+    db.expire_all()
+    db.get(Deck, world.deck_id).proxy_allowed = True
+    db.get(
+        DeckCard, (world.deck_id, world.card.id, "EN", world.printing.card_set_id)
+    ).proxy_quantity = 1
+    db.commit()
+
+    assert api.patch(f"/parties/{game_id}", json={"notes": "relu"}).status_code == 200
+    table = op(
+        "game.update",
+        game={"game_id": game_id},
+        table={
+            "participations": [
+                {
+                    "player": {"me": True},
+                    "deck": {"deck_id": world.deck_id},
+                    "victory_points": 1.0,
+                }
+            ]
+        },
+    )
+    assert outcomes(send(api, table)) == ["applied"]
+    moved = api.patch(f"/tournois/{grand_prix}", json={"start_date": "2026-12-09"})
+    assert moved.status_code == 200, moved.text
+
+
+def test_n25_d20_ignores_my_deck_played_by_an_opponent(api, db, proxied):
+    """D16 vaut pour D20 : vert dès A2, et doit le rester."""
+    other = make_deck(db, "Brujah")
+    db.commit()
+    response = api.post(
+        "/parties",
+        json={
+            "played_at": "2026-12-10T14:00:00Z",
+            "player_count": 5,
+            "tournament": {"tournament_id": tournament(api, "grand_prix")},
+            "round_type": "preliminary",
+            "round_number": 1,
+            "participations": [
+                {"player": {"me": True}, "deck": {"deck_id": other.id}},
+                {"player": {"player_id": proxied.friend_id}, "deck": DECK(proxied)},
+            ],
+        },
+    )
+    assert response.status_code == 201, response.text
+
+
+def test_n26_a_borrowed_card_returns_even_from_an_archived_deck(api, db, proxied):
+    loan_id = borrowed_into_deck(api, db, proxied)
+    assert api.patch(f"/decks/{proxied.deck_id}", json={"archived": True}).is_success
+    results = send(api, give_back(loan_id, proxied, 1, deck=DECK(proxied)))
+    assert outcomes(results) == ["applied"]
+    assert deck_line_of(db, proxied) == (3, 1)
+
+
+def test_n27_the_export_names_the_deck_a_borrowing_serves(api, db, proxied):
+    borrowed_into_deck(api, db, proxied)
+    [loan] = api.get("/moi/export").json()["loans"]
+    assert loan["direction"] == "in"
+    assert [(row["inventory"], row["deck_id"]) for row in loan["lines"]] == [
+        (None, proxied.deck_id)
+    ]
+
+
+def test_r12_a_borrowing_needs_proxies_of_the_same_printing(api, db, world):
+    """Le deck de départ n'a aucun proxy ; une autre impression n'a pas de
+    ligne dans le deck."""
+    assert outcomes(send(api, borrow(world, served(world)))) == ["rejected:conflict"]
+    other = make_printing(db, world.card)
+    db.commit()
+    elsewhere = served(world) | {"card_set_id": other.card_set_id}
+    assert outcomes(send(api, borrow(world, elsewhere))) == ["rejected:conflict"]
+    assert deck_line_of(db, world) == (2, 0)
+
+
+def test_r13_a_borrowing_cannot_serve_an_archived_or_deleted_deck(
+    api, db, proxied
+):
+    assert api.patch(f"/decks/{proxied.deck_id}", json={"archived": True}).is_success
+    assert outcomes(send(api, borrow(proxied, served(proxied)))) == [
+        "rejected:conflict"
+    ]
+    assert api.delete(f"/decks/{proxied.deck_id}").status_code == 204
+    assert outcomes(send(api, borrow(proxied, served(proxied)))) == [
+        "rejected:conflict"
+    ]
+
+
+def test_r14_an_update_cannot_put_a_borrowing_in_an_inventory(api, db, proxied):
+    [created] = send(api, borrow(proxied, line(proxied, 1)))
+    stored = op(
+        "loan.update",
+        loan={"loan_id": created["resource"]["loan_id"]},
+        data={"lines": [line(proxied, 1, inventory={"inventory_id": 1})]},
+    )
+    assert outcomes(send(api, stored)) == ["rejected:invalid"]
+
+
+@pytest.mark.parametrize(
+    "tier", ["national_championship", "grand_prix", "continental_championship"]
+)
+def test_r15_a_deck_with_a_proxy_is_refused_at_a_championship(
+    api, db, proxied, tier
+):
+    played = play(api, tournament(api, tier), proxied.deck_id)
+    assert played.status_code == 409
+    assert "proxy" in played.text
+
+
+def test_r16_a_borrowing_must_cover_the_whole_tournament(api, db, proxied):
+    """Empruntée le second jour d'un Grand Prix de deux jours : refusé ; un
+    Grand Prix d'un jour, ce second jour : admis."""
+    borrowed_into_deck(api, db, proxied, lent_on="2026-12-11")
+    two_days = tournament(api, "grand_prix", start="2026-12-10", end="2026-12-11")
+    assert play(api, two_days, proxied.deck_id).status_code == 409
+    one_day = tournament(api, "grand_prix", start="2026-12-11")
+    assert play(api, one_day, proxied.deck_id).status_code == 201
+
+
+def test_r17_raising_a_tournament_played_with_a_proxy_is_refused(api, db, proxied):
+    tournament_id = tournament(api, "standard")
+    assert play(api, tournament_id, proxied.deck_id).status_code == 201
+    raised = api.patch(f"/tournois/{tournament_id}", json={"event_tier": "grand_prix"})
+    assert raised.status_code == 409
+    assert "proxy" in raised.text
+
+
+def test_r18_d20_is_judged_when_a_game_is_replayed_by_sync(api, db, proxied):
+    game = op(
+        "game.create",
+        client_ref=str(uuid4()),
+        data={
+            "played_at": "2026-12-10T14:00:00Z",
+            "player_count": 5,
+            "tournament": {"tournament_id": tournament(api, "grand_prix")},
+            "round_type": "preliminary",
+            "round_number": 1,
+            "participations": [{"player": {"me": True}, "deck": DECK(proxied)}],
+        },
+    )
+    [result] = send(api, game)
+    assert outcomes([result]) == ["rejected:conflict"]
+    assert "proxy" in result["error"]["message"]
+
+
+def test_r19_the_permission_is_refused_only_while_a_line_plays_a_proxy(
+    api, db, proxied
+):
+    """D21 change le verdict de A2 : une carte empruntée ne retient plus
+    l'autorisation. `proxy_allowed: false` reste refusé (409) tant qu'une ligne
+    joue un proxy, empruntée ou non pour les autres lignes."""
+    loan_id = borrowed_into_deck(api, db, proxied)
+    # La ligne n'a plus de proxy : l'autorisation se retire (200).
+    assert api.patch(
+        f"/decks/{proxied.deck_id}", json={"proxy_allowed": False}
+    ).is_success
+    # Le retour remet un proxy et rend l'autorisation d'office, sans refus.
+    send(api, give_back(loan_id, proxied, 1, deck=DECK(proxied)))
+    assert allows_proxies(db, proxied.deck_id) is True
+    refused = api.patch(f"/decks/{proxied.deck_id}", json={"proxy_allowed": False})
+    assert refused.status_code == 409
+    assert allows_proxies(db, proxied.deck_id) is True
+
+
+def test_r20_a_deck_does_not_lend_a_borrowed_card(api, db, proxied):
+    """Ligne (3, 0) dont un emprunté : deux possédés seulement à prêter."""
+    borrowed_into_deck(api, db, proxied)
+    three = lend(proxied, line(proxied, 3, deck=DECK(proxied)))
+    assert outcomes(send(api, three)) == ["rejected:conflict"]
+    two = lend(proxied, line(proxied, 2, deck=DECK(proxied)))
+    assert outcomes(send(api, two)) == ["applied"]
+
+
+# --------------------------------------------------------------------------
+# D22 : pas de contrôle rétroactif de D20 (réponse à Q4, 2026-12-23)
+# --------------------------------------------------------------------------
+
+
+def set_today(monkeypatch, day: date) -> None:
+    monkeypatch.setattr(loans, "_today", lambda: day)
+
+
+def test_d22_a_game_of_a_finished_championship_is_not_judged(
+    api, db, proxied, monkeypatch
+):
+    """Le Grand Prix s'est fini le 10 décembre ; nous sommes le 11 : la partie
+    avec un deck à proxies est acceptée, à la création comme à la
+    modification."""
+    set_today(monkeypatch, date(2026, 12, 11))
+    finished = tournament(api, "grand_prix", start="2026-12-09", end="2026-12-10")
+    played = play(api, finished, proxied.deck_id)
+    assert played.status_code == 201, played.text
+    other = make_deck(db, "Brujah")
+    db.commit()
+    game_id = played.json()["id"]
+    swapped = api.put(
+        f"/parties/{game_id}/participations",
+        json={
+            "participations": [
+                {"player": {"me": True}, "deck": {"deck_id": other.id}}
+            ]
+        },
+    )
+    assert swapped.status_code == 200, swapped.text
+    back = api.put(
+        f"/parties/{game_id}/participations",
+        json={
+            "participations": [{"player": {"me": True}, "deck": DECK(proxied)}]
+        },
+    )
+    assert back.status_code == 200, back.text
+
+
+def test_d22_the_same_game_is_refused_for_a_running_or_coming_tournament(
+    api, db, proxied, monkeypatch
+):
+    set_today(monkeypatch, date(2026, 12, 10))
+    running = tournament(api, "grand_prix", start="2026-12-09", end="2026-12-11")
+    assert play(api, running, proxied.deck_id).status_code == 409
+    coming = tournament(api, "national_championship", start="2026-12-20")
+    assert play(api, coming, proxied.deck_id).status_code == 409
+
+
+def test_d22_the_last_day_itself_is_still_judged(api, db, proxied, monkeypatch):
+    """Le dernier jour est « aujourd'hui » : le tournoi n'est pas terminé. Sans
+    `end_date`, c'est `start_date`."""
+    set_today(monkeypatch, date(2026, 12, 10))
+    one_day = tournament(api, "continental_championship", start="2026-12-10")
+    assert play(api, one_day, proxied.deck_id).status_code == 409
+    set_today(monkeypatch, date(2026, 12, 11))
+    other = tournament(api, "continental_championship", start="2026-12-10")
+    assert play(api, other, proxied.deck_id).status_code == 201
+
+
+def test_d22_raising_a_finished_tournament_is_not_judged(
+    api, db, proxied, monkeypatch
+):
+    set_today(monkeypatch, date(2026, 12, 12))
+    past = tournament(api, "standard", start="2026-12-10", end="2026-12-11")
+    assert play(api, past, proxied.deck_id).status_code == 201
+    raised = api.patch(f"/tournois/{past}", json={"event_tier": "grand_prix"})
+    assert raised.status_code == 200, raised.text
+
+
+def test_d22_d12_keeps_its_exact_control_on_a_finished_tournament(
+    api, db, world, monkeypatch
+):
+    """D12 se juge sur l'historique des retours : un prêt depuis le deck qui
+    couvrait un Grand Prix terminé est toujours refusé (C9, C10)."""
+    set_today(monkeypatch, date(2026, 12, 20))
+    finished = tournament(api, "grand_prix", start="2026-12-09", end="2026-12-10")
+    assert play(api, finished, world.deck_id).status_code == 201
+    lent = lend(world, line(world, 1, deck=DECK(world)), lent_on="2026-12-09")
+    assert outcomes(send(api, lent)) == ["rejected:conflict"]
+
+
+# --------------------------------------------------------------------------
+# C26 et C27 : la paire (deck de ma ligne, tournoi) décide du contrôle
+# --------------------------------------------------------------------------
+
+
+def test_c26_a_game_moved_to_a_championship_or_given_a_proxy_deck_is_judged(
+    api, db, proxied
+):
+    standard = tournament(api, "standard")
+    played = play(api, standard, proxied.deck_id)
+    assert played.status_code == 201
+    game_id = played.json()["id"]
+    grand_prix = tournament(api, "grand_prix")
+    moved = api.patch(
+        f"/parties/{game_id}", json={"tournament": {"tournament_id": grand_prix}}
+    )
+    assert moved.status_code == 409
+    assert "proxy" in moved.text
+    # Un deck sans proxy y entre, puis le deck à proxies le remplace.
+    clean = make_deck(db, "Brujah")
+    db.commit()
+    clean_game = play(api, grand_prix, clean.id)
+    assert clean_game.status_code == 201
+    swapped = api.put(
+        f"/parties/{clean_game.json()['id']}/participations",
+        json={"participations": [{"player": {"me": True}, "deck": DECK(proxied)}]},
+    )
+    assert swapped.status_code == 409
+
+
+def test_c26_a_tournament_passing_from_a_championship_to_another_is_not_rejudged(
+    api, db, proxied
+):
+    """Un deck à proxies joue un tournoi passé en Grand Prix en base (l'état
+    qu'une partie d'avant D20 a pu laisser) : le faire passer à un autre
+    championnat ne rejuge pas, seule l'entrée dans les trois niveaux le fait."""
+    from app.models import Tournament
+
+    standard = tournament(api, "standard")
+    assert play(api, standard, proxied.deck_id).status_code == 201
+    db.expire_all()
+    db.get(Tournament, standard).event_tier = EventTier.GRAND_PRIX
+    db.commit()
+    moved = api.patch(
+        f"/tournois/{standard}", json={"event_tier": "national_championship"}
+    )
+    assert moved.status_code == 200, moved.text
+
+
+def test_c27_a_notes_correction_no_longer_rejudges_d12(api, db, world):
+    """C27 : D12 se juge avec D20, quand la paire est nouvelle. Un prêt posé
+    depuis le deck après une partie de Grand Prix déjà saisie est refusé à
+    rebours (C10) ; ici l'état est posé en base, et une correction de notes ne
+    le rejuge pas."""
+    grand_prix = tournament(api, "grand_prix")
+    played = play(api, grand_prix, world.deck_id)
+    assert played.status_code == 201
+    from_deck = line(world, 1, deck=DECK(world))
+    [created] = send(api, lend(world, from_deck, lent_on="2026-12-11"))
+    assert outcomes([created]) == ["applied"]  # prêt daté après le tournoi
+    deck_loan = db.scalars(
+        select(LoanLine).where(LoanLine.deck_id == world.deck_id)
+    ).one()
+    loan = db.get(Loan, deck_loan.loan_id)
+    loan.lent_on = date(2026, 12, 9)  # le prêt couvre maintenant le tournoi
+    db.commit()
+    notes = api.patch(f"/parties/{played.json()['id']}", json={"notes": "relu"})
+    assert notes.status_code == 200, notes.text
+
+
+# --------------------------------------------------------------------------
+# Routes en ligne, C20 à C23 : ce que la ligne du deck compte
+# --------------------------------------------------------------------------
+
+
+def test_online_a_served_borrowing_then_its_return_move_the_proxy(api, db, proxied):
+    created = api.post(
+        "/prets",
+        json={
+            "direction": "in",
+            "player": {"player_id": proxied.friend_id},
+            "lent_on": "2026-12-01",
+            "lines": [served(proxied, 1)],
+        },
+    )
+    assert created.status_code == 201, created.text
+    assert deck_line_of(db, proxied) == (3, 0)
+    returned = api.post(
+        f"/prets/{created.json()['id']}/retours",
+        json={"returned_on": "2026-12-02", "lines": [served(proxied, 1)]},
+    )
+    assert returned.status_code == 200, returned.text
+    assert deck_line_of(db, proxied) == (3, 1)
+    refused = api.post(
+        "/prets",
+        json={
+            "direction": "in",
+            "player": {"player_id": proxied.friend_id},
+            "lent_on": "2026-12-01",
+            "lines": [served(proxied, 2)],
+        },
+    )
+    assert refused.status_code == 409
+    assert deck_line_of(db, proxied) == (3, 1)
+
+
+def test_the_collection_entry_cannot_go_below_the_possessed_cards_of_decks(
+    api, db, proxied
+):
+    """Une carte empruntée ne prend rien à la collection : l'entrée ne doit
+    couvrir que les réels possédés (deux sur trois)."""
+    borrowed_into_deck(api, db, proxied)
+    url = f"/stock/{proxied.card.id}/EN/{proxied.printing.card_set_id}"
+    assert api.patch(url, json={"quantity_owned": 2}).status_code == 200
+    assert api.patch(url, json={"quantity_owned": 1}).status_code == 409
+
+
+def test_c23_changing_the_printing_of_a_line_holding_a_borrowed_card(api, db, proxied):
+    """Une ligne (3, 0) qui tient un emprunté change d'impression pour deux
+    réels : l'emprunté reste sur la ligne d'origine (un réel y reste) ; pour les
+    trois, il quitte le deck, et l'emprunt court."""
+    loan_id = borrowed_into_deck(api, db, proxied)
+    other = make_printing(db, proxied.card)
+    make_copy(db, proxied.card, "EN", quantity_owned=3, card_set_id=other.card_set_id)
+    db.commit()
+    url = (
+        f"/decks/{proxied.deck_id}/cartes/{proxied.card.id}/EN/"
+        f"{proxied.printing.card_set_id}/impression"
+    )
+    body = {
+        "language_code": "EN",
+        "card_set_id": other.card_set_id,
+        "proxy_quantity": 0,
+        "real_quantity": 2,
+    }
+    moved = api.post(url, json=body)
+    assert moved.status_code in (200, 201), moved.text
+    assert deck_line_of(db, proxied) == (1, 0)
+    assert loan_lines(db, loan_id) == [(1, None, proxied.deck_id, 0)]
+    body["real_quantity"] = 1
+    moved = api.post(url, json=body)
+    assert moved.status_code in (200, 201), moved.text
+    assert deck_line_of(db, proxied) is None
+    assert loan_lines(db, loan_id) == [(1, None, None, 0)]
+
+
+def test_c21_an_update_that_lowers_a_served_borrowing_never_fails_on_an_archive(
+    api, db, proxied
+):
+    loan_id = borrowed_into_deck(api, db, proxied)
+    assert api.patch(f"/decks/{proxied.deck_id}", json={"archived": True}).is_success
+    out = op(
+        "loan.update", loan={"loan_id": loan_id}, data={"lines": [line(proxied, 1)]}
+    )
+    assert outcomes(send(api, out)) == ["applied"]
+    assert deck_line_of(db, proxied) == (3, 1)
+    again = op(
+        "loan.update", loan={"loan_id": loan_id}, data={"lines": [served(proxied, 1)]}
+    )
+    assert outcomes(send(api, again)) == ["rejected:conflict"]

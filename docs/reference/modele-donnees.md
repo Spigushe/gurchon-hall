@@ -109,10 +109,12 @@ colonne) → en logique de service + tests :
   moins empruntés) ; l'entrée d'un emprunt baisse `proxy_quantity` d'autant, sa
   sortie la remonte ; une ligne qui baisse sous ses empruntés les fait passer
   sur une ligne du même emprunt sans deck, avant le déplacement de D14 ; un deck
-  qui joue un proxy ou tient une carte empruntée autorise les proxies (C22) ;
-  un deck qui joue un proxy ne se joue pas aux trois niveaux de championnat,
-  une carte empruntée présente tout le tournoi comptant comme réelle (D20,
-  [regles-vtes.md](regles-vtes.md)) ;
+  qui joue un proxy autorise les proxies, et la carte empruntée compte comme
+  réelle pour le retrait de l'autorisation du Lot 17 (D21, qui remplace C22) ;
+  le retour de la carte rend `proxy_allowed` d'office ; un deck qui joue un
+  proxy ne se joue pas aux trois niveaux de championnat tant que le tournoi
+  n'est pas terminé (D20, D22), une carte empruntée présente tout le tournoi
+  comptant comme réelle ([regles-vtes.md](regles-vtes.md)) ;
 - tournoi mono-deck → toutes mes participations pointent le même deck, « mes »
   désignant le joueur `is_me` du compte propriétaire du tournoi (Lot 6), les
   participations sans deck étant ignorées et un deck prêté à un adversaire n'entrant

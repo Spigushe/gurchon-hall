@@ -111,7 +111,9 @@ Continental Championship can choose to allow proxy cards in their event »
 championnat national, en Grand Prix et en championnat continental, aucun proxy
 (`PROXY_FORBIDDEN_TIERS`, constante à part de `MULTI_DECK_FORBIDDEN_TIERS`).
 Ailleurs, l'organisateur décide ; l'outil ne suit pas sa décision. Appliqué à
-la saisie d'une partie depuis le Lot 14b (D20, partie 2, « Prêts de cartes »).
+la saisie d'une partie depuis le Lot 14b (D20, partie 2, « Prêts de cartes »),
+sauf pour un tournoi déjà terminé : pas de contrôle rétroactif (D22, même
+section).
 
 ## Partie 2 : conventions de l'outil
 
@@ -159,10 +161,10 @@ foi. Le GW est refusé sous 2 VP ou sans VP (`game_win_issues`).
 - Deck à carte prêtée (Lot 14b, D12, depuis l'étape B1) : refusé en
   championnat national, en Grand Prix et en championnat continental tant qu'un
   de ses prêts court pendant le tournoi (section « Prêts de cartes »).
-- Deck qui joue un proxy (Lot 14b, D20, VEKN 4.5, posé à l'étape A2, servi à
-  l'étape B2) : refusé aux mêmes trois niveaux ; une carte empruntée qui tient
-  la place d'un proxy pendant tout le tournoi compte comme réelle (section
-  « Prêts de cartes »).
+- Deck qui joue un proxy (Lot 14b, D20, VEKN 4.5, depuis l'étape B2) : refusé
+  aux mêmes trois niveaux, tant que le tournoi n'est pas terminé (D22) ; une
+  carte empruntée qui tient la place d'un proxy pendant tout le tournoi compte
+  comme réelle (section « Prêts de cartes »).
 - Ces contrôles se rejouent à toute écriture qui peut les rompre.
 
 ### Proxies (Lot 4)
@@ -255,11 +257,21 @@ Ce qui en découle :
   v2.2 en envoie une en dernière opération : la règle serveur ayant déjà
   retiré l'autorisation, elle passe sans effet.
 
-Lot 14b (C22, proposition appliquée en attendant la réponse à Q3 du plan du
-lot) : pour cette règle et pour le refus de `proxy_allowed: false`, une carte
-empruntée qui tient la place d'un proxy compte comme un proxy, puisque son
-retour l'y remettra. Un deck rendu « Complet » par un emprunt garde donc son
-autorisation, et on ne la décoche pas tant qu'il tient une carte empruntée.
+Lot 14b (D21, décidé par l'utilisateur le 2026-12-23, qui remplace la
+proposition C22 du plan du lot) : une carte empruntée qui tient la place d'un
+proxy compte comme **réelle** pour cette règle. Un deck rendu « Complet » par un
+emprunt perd donc `proxy_allowed` comme n'importe quel deck complété : l'entrée
+de l'emprunt dans le deck passe par la même décision qu'une écriture de ligne
+(route de cartes ou `/sync`), et `proxy_allowed: false` reste refusé seulement
+tant qu'une ligne joue un proxy, une carte empruntée n'y comptant pas. Le retour
+de la carte, qui remet un proxy (retour, suppression de l'emprunt ou
+modification qui la fait sortir du deck), **rend `proxy_allowed` d'office**,
+sans jamais être refusé : un deck ne joue pas de proxy sans l'autoriser. Par
+`/sync`, la veille juge le résultat du lot : l'entrée puis le retour d'un même
+lot laissent le deck comme il était (« En préparation », autorisation gardée) ;
+le retour puis l'entrée, sur un deck « Complet » grâce à l'emprunt, le laissent
+« Complet » avec l'autorisation rendue par le retour, rien n'étant passé de « En
+préparation » à « Complet » sur le lot.
 
 Le client n'envoie plus de retrait de lui-même, la légalité n'étant calculée que
 par le serveur. Hors ligne, la case reste cochée jusqu'à la synchronisation,
@@ -415,11 +427,12 @@ l'autorisation de proxy ne bougent. Le changement est tout ou rien : refusé, il
 laisse la ligne d'origine telle qu'elle était ([sync.md](sync.md), « Lot 18 »).
 La checklist d'assemblage ne montre pas l'impression.
 
-### Prêts de cartes (Lot 14b, D2 à D20)
+### Prêts de cartes (Lot 14b, D2 à D22)
 
 Conventions posées à l'étape A1 (C5 à C10 de `docs/lots/14b-prets/plan.md`),
 appliquées par le service depuis l'étape B1 (`app.services.loans`), complétées
-à l'étape A2 (C19 à C27, D19 et D20) pour l'étape B2.
+à l'étape A2 (C19 à C27, D19 et D20) et appliquées à l'étape B2, avec les
+réponses de l'utilisateur du 2026-12-23 (D21, D22).
 
 **Prélèvement.** Une carte prêtée depuis un rangement y est prélevée comme par
 un deck : le libre d'une entrée est son possédé moins ce que prennent les decks
@@ -461,11 +474,14 @@ retour, qui ne fait que raccourcir un prêt. Refus en 409, `conflict` par
 `backend/tests/fixtures/lent_deck_cases.json`, jumelle TypeScript dans
 `frontend/src/offline/vtes/loanRules.ts`. L'utilisateur a tranché le 2026-12-17
 de juger sur la durée du tournoi plutôt que sur le jour de la partie (D15) et
-d'ignorer un deck prêté à un adversaire (D16). Proposition de l'étape A2 (C27) :
-pour une partie, D12 se juge avec D20, quand la paire (deck de ma ligne,
-tournoi) est nouvelle ; pour un tournoi et pour un prêt, rien ne change.
+d'ignorer un deck prêté à un adversaire (D16). Depuis l'étape B2 (C27), pour une
+partie, D12 se juge avec D20, quand la paire (deck de ma ligne, tournoi) est
+nouvelle : une correction de notes ou de VP qui garde le deck et le tournoi ne
+la rejoue plus ; pour un tournoi et pour un prêt, rien ne change. D12 garde son
+contrôle exact sur l'historique des retours, y compris pour un tournoi
+terminé (D22 ne le touche pas).
 
-**Une carte empruntée dans un deck (D19, étape A2).** Une ligne d'emprunt peut
+**Une carte empruntée dans un deck (D19, servi à l'étape B2).** Une ligne d'emprunt peut
 nommer un deck, jamais un rangement. La carte y tient la place de proxies de la
 **même impression** : à l'entrée, `proxy_quantity` de la ligne du deck baisse
 des exemplaires non rendus, et la ligne doit en avoir assez (409) ; le deck
@@ -480,9 +496,10 @@ depuis sa ligne de deck, par le même `loan.return`. Une ligne de deck qui baiss
 sous ses empruntés les laisse partir (l'emprunt court toujours, sans deck, et
 aucun proxy n'est remis), avant de faire passer ses prêtés sur « Non rangé »
 (D14) ; supprimer le deck les fait tous partir. Pour l'autorisation de proxy,
-voir « Autorisation de proxy et statut ».
+la carte empruntée compte comme réelle (D21) : voir « Autorisation de proxy et
+statut ».
 
-**Proxies en championnat (D20, VEKN 4.5, étape A2).** Un deck qui joue un proxy
+**Proxies en championnat (D20, VEKN 4.5, servi à l'étape B2).** Un deck qui joue un proxy
 ne se joue pas en championnat national, en Grand Prix ni en championnat
 continental (`PROXY_FORBIDDEN_TIERS`). Le nombre de proxies se lit par ligne :
 ses proxies d'aujourd'hui, plus les empruntés qu'elle tient encore, moins ceux
@@ -495,9 +512,15 @@ tournoi, en change ou change le deck de ma ligne, tournoi dont le niveau entre
 dans les trois championnats. Ni une correction qui garde la paire (notes, VP,
 table avec le même deck), ni un tournoi dont seules les dates changent, ni une
 écriture de prêt ou de deck ne rejugent rien. La règle lit l'état courant des
-lignes du deck : une partie saisie longtemps après, avec un deck qui a gagné
-des proxies depuis, est refusée (Q4 du plan). Refus en 409, `conflict` par
-`/sync`. Fonctions pures `borrowed_outstanding`, `borrowed_throughout`,
+lignes du deck. **Pas de contrôle rétroactif (D22, décidé le 2026-12-23, qui
+précise C26)** : l'état actuel d'un deck ne dit rien de ce qu'il était le jour
+du tournoi, donc une partie d'un tournoi déjà terminé ne contrôle pas D20, ni à
+la création, ni à la modification, ni au changement de niveau du tournoi. Un
+tournoi est terminé quand son dernier jour (`end_date`, à défaut `start_date`)
+est strictement avant le jour UTC du serveur ; le jour même du dernier jour, il
+est encore contrôlé. Pour un tournoi en cours ou à venir, une partie saisie avec
+un deck qui a gagné des proxies depuis reste refusée. Refus en 409, `conflict`
+par `/sync`. Fonctions pures `borrowed_outstanding`, `borrowed_throughout`,
 `tournament_proxy_count` et `proxy_deck_issues`, table de cas commune
 `backend/tests/fixtures/proxy_deck_cases.json`, jumelle TypeScript à l'étape C2
 du lot.

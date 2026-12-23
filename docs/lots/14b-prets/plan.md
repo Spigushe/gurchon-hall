@@ -404,6 +404,19 @@ rendre au retour, sans que l'utilisateur l'ait demandé.
 > **Remplacé par D21 (2026-12-23).** L'utilisateur retient la variante : la
 > carte empruntée compte comme réelle pour le retrait de l'autorisation (Lot 17,
 > P12), et le retour qui remet un proxy rend l'autorisation d'office.
+>
+> *Note de l'étape B2 (2026-12-23).* Appliqué ainsi : ni `_proxy_total` ni le
+> 409 de `update_deck` ne comptent les empruntés ; l'entrée d'un emprunt dans un
+> deck passe par `_status_before_write` et `_drop_proxy_on_completion` comme une
+> écriture de ligne, donc par la veille de `/sync` (`begin_proxy_watch`,
+> `settle_proxy_watch`) ; une sortie (retour, suppression, modification) rend
+> `proxy_allowed` d'office. Par `/sync`, l'enchaînement se juge sur le résultat
+> du lot : entrée puis retour de la même carte dans un lot laisse un deck « En
+> préparation » avec son autorisation ; retour puis entrée sur un deck « Complet »
+> grâce à l'emprunt le laisse « Complet » avec l'autorisation rendue par le
+> retour (aucun passage de « En préparation » à « Complet » sur le lot). Les cas
+> N21 (trois cas, dont deux par `/sync` et un en ligne) et R19 ont changé de
+> verdict en conséquence.
 
 **C23. Une ligne de deck qui baisse sous ses empruntés (symétrique de D14),
 et la suppression du deck.** Toute écriture qui baisse les réels d'une ligne
@@ -469,6 +482,14 @@ ne change pas.
 > **Précisé par D22 (2026-12-23).** Pas de contrôle rétroactif : une partie
 > d'un tournoi déjà terminé (dernier jour passé) ne contrôle pas D20. La limite
 > ci-dessus ne joue donc plus que pour un tournoi en cours ou à venir.
+>
+> *Note de l'étape B2 (2026-12-23).* Appliqué dans `loans.proxy_deck_problems`,
+> donc pour les trois déclencheurs (création, modification de partie, niveau du
+> tournoi) : un tournoi est terminé quand `end_date` (à défaut `start_date`) est
+> strictement avant le jour UTC du serveur (`loans._today`, remplaçable dans un
+> test). Le dernier jour lui-même, le tournoi est contrôlé. D12 n'est pas
+> concerné. C27 est appliqué : `games._is_new_pair` décide, pour les parties, du
+> contrôle conjoint de D12 et de D20.
 
 **C27. D12 sous le même déclencheur que D20, pour les parties.** B1 juge D12 à
 toute modification d'une partie de tournoi (`games._check_tournament` reçoit ma

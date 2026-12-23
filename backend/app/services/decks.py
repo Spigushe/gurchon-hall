@@ -746,7 +746,16 @@ def _check_allocation(
             f"L'acquisition porterait l'entrée de collection à {owned} "
             f"exemplaire(s), au-delà du plafond de {MAX_DB_INT}."
         )
-    real = quantity - proxy_quantity
+    # D19, C20 : une carte empruntée qui sert la ligne compte parmi ses réels
+    # sans les prendre à la collection ; seuls les réels possédés se contrôlent.
+    real = max(
+        quantity
+        - proxy_quantity
+        - loans.borrowed_in_deck(
+            db, user_id, deck_id, card_id, language_code, card_set_id
+        ),
+        0,
+    )
     allocated = stock.allocated_real(
         db,
         user_id,
@@ -941,8 +950,11 @@ def update_card(
             "de proxies que d'exemplaires dans le deck.",
             loc=("body", "proxy_quantity"),
         )
+    borrowed = loans.borrowed_in_deck(db, user_id, deck_id, card_id, code, card_set_id)
     _check_acquisition(
-        acquired, line.quantity - line.proxy_quantity, quantity - proxy_quantity
+        acquired,
+        max(line.quantity - line.proxy_quantity - borrowed, 0),
+        max(quantity - proxy_quantity - borrowed, 0),
     )
     copy = _deck_copy(db, deck, card_id, code, card_set_id)
     _check_allocation(

@@ -105,7 +105,7 @@ def get_tournament(tournament_id: PathId, db: DbSession, user: CurrentUser):
         "Grand Prix ou d'un championnat continental font jouer à ma ligne un "
         "deck dont une carte est prêtée pendant le tournoi (D12), ou si le "
         "niveau y passe alors qu'un de mes decks joués porte un proxy (D20, "
-        "VEKN 4.5)."
+        "VEKN 4.5 ; pas pour un tournoi déjà terminé, D22)."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )

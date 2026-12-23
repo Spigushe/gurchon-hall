@@ -30,6 +30,31 @@ Ce que ce module écrit, outre les six fonctions :
   tournoi, `tournaments` quand le niveau ou les dates changent, et ce module à
   toute écriture qui allonge un prêt depuis un deck (C10).
 
+**Étape B2 (D19, D20, D21, D22 ; C19 à C27 du plan).** Une ligne d'emprunt
+peut servir un deck (`loan_line.deck_id` sur une ligne `in`), à la place de
+proxies de la même impression :
+
+* `borrowed_in_deck(db, user_id, deck_id, card_id, language_code, card_set_id,
+  *, excluding_loan_id=None) -> int` : les exemplaires non rendus des lignes
+  d'emprunt qui servent cette ligne de deck ;
+* `borrowed_in_inventory_decks(db, user_id, inventory_id, card_id,
+  language_code, card_set_id, *, excluding_deck_id=None) -> int` : la même
+  somme sur les decks vivants qui puisent dans ce rangement, que
+  `stock.allocated_real` retire de ce que prennent les decks (C20) ;
+* `proxy_deck_problems(db, user_id, deck_ids, tournament) -> list[str]` : D20
+  pour les parties et les tournois, par `vtes_rules.proxy_deck_issues` (C25,
+  C26), sauf pour un tournoi déjà terminé (D22).
+
+L'entrée d'un emprunt dans un deck baisse `proxy_quantity` de la ligne du deck
+(`create_loan`, `update_loan`), sa sortie la remonte (`return_loan`,
+`update_loan`, `delete_loan`, jamais refusée) et rend `proxy_allowed` d'office
+(D21) ; `release_beyond_deck_line` fait d'abord sortir du deck les empruntés
+que la ligne ne tient plus (C23). La carte empruntée compte comme **réelle**
+pour le retrait de l'autorisation du Lot 17 (D21, qui remplace C22) : l'entrée
+passe par la même décision que toute écriture de ligne
+(`decks._status_before_write`, `_drop_proxy_on_completion`, donc la veille de
+`/sync`).
+
 Ailleurs : `stock.allocated_real` (C5), `players.delete_player` (409 tant qu'un
 prêt désigne le joueur, `loan_count` de `PlayerRead`), `inventories.delete_inventory`
 (les lignes prêtées depuis le rangement passent sur « Non rangé », comme ses
@@ -38,13 +63,15 @@ entrées, P6 du Lot 14), `account_export` (forme 5, `loans`, D10).
 Portée par compte : tout prend `user_id`, sans valeur par défaut. Le prêt d'un
 autre compte rend 404 avec le message d'un identifiant inconnu.
 
-Dépendances : `app.services.stock` importe ce module (C5) ; ce module n'en
-importe `stock` que dans la fonction qui contrôle le prélèvement, pour ne pas
-fermer le cycle à l'import. Il n'importe pas `play_checks`, qui l'importe.
+Dépendances : `app.services.stock` et `app.services.decks` importent ce module
+(C5) ; ce module n'importe `stock` et `decks` que dans les fonctions qui en ont
+besoin, pour ne pas fermer le cycle à l'import. Il n'importe pas
+`play_checks`, qui l'importe.
 """
 
+from collections import Counter
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, selectinload
@@ -54,6 +81,7 @@ from app.models import (
     CardCopy,
     Deck,
     DeckCard,
+    DeletedDeckCard,
     Game,
     Loan,
     LoanLine,
@@ -159,7 +187,7 @@ def lent_from_deck(
         card_id,
         language_code,
         card_set_id,
-        LoanLine.deck_id == deck_id,
+        and_(LoanLine.deck_id == deck_id, LoanLine.direction == LoanDirection.OUT),
         excluding_loan_id,
     )
 
@@ -217,6 +245,95 @@ def _move_to_inventory(
     db.flush()
 
 
+def _move_off_deck(db: Session, line: LoanLine, quantity: int) -> None:
+    """Passe `quantity` exemplaires non rendus d'une ligne d'emprunt qui sert un
+    deck sur la ligne du même emprunt sans deck, créée ou augmentée ; `line`
+    baisse d'autant et disparaît si elle ne garde rien (ses retours restent sur
+    elle, C23)."""
+    target = db.scalar(
+        select(LoanLine).where(
+            LoanLine.loan_id == line.loan_id,
+            LoanLine.user_id == line.user_id,
+            LoanLine.card_id == line.card_id,
+            LoanLine.language_code == line.language_code,
+            LoanLine.card_set_id == line.card_set_id,
+            LoanLine.inventory_id.is_(None),
+            LoanLine.deck_id.is_(None),
+        )
+    )
+    if target is None:
+        db.add(
+            LoanLine(
+                loan_id=line.loan_id,
+                user_id=line.user_id,
+                direction=line.direction,
+                card_id=line.card_id,
+                language_code=line.language_code,
+                card_set_id=line.card_set_id,
+                quantity=quantity,
+            )
+        )
+    else:
+        target.quantity += quantity
+    line.quantity -= quantity
+    if line.quantity == 0:
+        db.delete(line)
+    db.flush()
+
+
+def _recent_first(
+    db: Session,
+    user_id: int,
+    deck: Deck,
+    key: tuple[int, str, int],
+    direction: LoanDirection,
+) -> list[LoanLine]:
+    """Les lignes de prêt de ce sens qui touchent ce deck pour cette impression,
+    les plus récentes d'abord (date du prêt décroissante, puis identifiant)."""
+    return list(
+        db.scalars(
+            select(LoanLine)
+            .join(
+                Loan,
+                and_(Loan.id == LoanLine.loan_id, Loan.user_id == LoanLine.user_id),
+            )
+            .where(
+                *_key_conditions(user_id, *key),
+                LoanLine.deck_id == deck.id,
+                LoanLine.direction == direction,
+            )
+            .options(selectinload(LoanLine.returns))
+            .order_by(Loan.lent_on.desc(), Loan.id.desc(), LoanLine.id.desc())
+        ).all()
+    )
+
+
+def _release_surplus(
+    db: Session,
+    user_id: int,
+    deck: Deck,
+    key: tuple[int, str, int],
+    direction: LoanDirection,
+    surplus: int,
+) -> None:
+    """Fait partir `surplus` exemplaires non rendus des lignes de ce sens, les
+    plus récentes d'abord : sur le rangement du deck pour un prêt sortant
+    (D14), hors du deck pour un emprunt (C23)."""
+    for candidate in _recent_first(db, user_id, deck, key, direction):
+        if surplus == 0:
+            break
+        moved = min(_outstanding(candidate), surplus)
+        if moved == 0:
+            continue
+        loan_id = candidate.loan_id
+        if direction is LoanDirection.OUT:
+            _move_to_inventory(db, candidate, moved, deck.inventory_id)
+        else:
+            _move_off_deck(db, candidate, moved)
+        db.get(Loan, loan_id).updated_at = utcnow()
+        surplus -= moved
+
+
 def release_beyond_deck_line(
     db: Session,
     user_id: int,
@@ -225,17 +342,29 @@ def release_beyond_deck_line(
     language_code: str,
     card_set_id: int,
 ) -> None:
-    """Fait passer sur le rangement du deck les exemplaires prêtés que sa ligne
-    ne couvre plus (D14, C7).
+    """Fait partir de la ligne du deck les exemplaires empruntés puis prêtés
+    qu'elle ne couvre plus (C23, D14, C7).
 
     À appeler après la modification de la ligne (ou sa suppression) et avant le
-    commit : les lignes de prêt tirées de ce deck, pour cette impression,
-    cèdent le surplus, les plus récentes d'abord (date du prêt décroissante,
-    puis identifiant décroissant). Seuls les exemplaires non rendus se
-    déplacent. Ne valide pas.
+    commit. Deux passes, dans cet ordre, sur la ligne après l'écriture
+    (`real = quantity - proxy_quantity`, 0 si elle a disparu) :
+
+    1. les empruntés d'abord gardent leur place : si les exemplaires non rendus
+       des lignes d'emprunt qui servent cette ligne (`borrowed_in_deck`)
+       dépassent `real`, le surplus quitte le deck, sur une ligne du même
+       emprunt sans deck, créée ou augmentée, les emprunts les plus récents
+       d'abord ; ses retours restent sur la ligne d'origine. Aucun proxy n'est
+       remis : c'est la ligne du deck elle-même qui a baissé ;
+    2. puis D14, contre les réels **possédés** (`real - empruntés restants`) :
+       les lignes prêtées depuis le deck cèdent le surplus sur une ligne du même
+       prêt tirée du rangement du deck, les plus récentes d'abord.
+
+    Seuls les exemplaires non rendus se déplacent. Ne valide pas.
     """
-    lent = lent_from_deck(db, user_id, deck.id, card_id, language_code, card_set_id)
-    if lent == 0:
+    key = (card_id, language_code, card_set_id)
+    borrowed = borrowed_in_deck(db, user_id, deck.id, *key)
+    lent = lent_from_deck(db, user_id, deck.id, *key)
+    if borrowed == 0 and lent == 0:
         return
     db.flush()
     line = db.scalar(
@@ -248,31 +377,12 @@ def release_beyond_deck_line(
         )
     )
     real = 0 if line is None else line.quantity - line.proxy_quantity
-    surplus = lent - real
-    if surplus <= 0:
-        return
-    candidates = db.scalars(
-        select(LoanLine)
-        .join(
-            Loan, and_(Loan.id == LoanLine.loan_id, Loan.user_id == LoanLine.user_id)
-        )
-        .where(
-            *_key_conditions(user_id, card_id, language_code, card_set_id),
-            LoanLine.deck_id == deck.id,
-        )
-        .options(selectinload(LoanLine.returns))
-        .order_by(Loan.lent_on.desc(), Loan.id.desc(), LoanLine.id.desc())
-    ).all()
-    for candidate in candidates:
-        if surplus == 0:
-            break
-        moved = min(_outstanding(candidate), surplus)
-        if moved == 0:
-            continue
-        loan_id = candidate.loan_id
-        _move_to_inventory(db, candidate, moved, deck.inventory_id)
-        db.get(Loan, loan_id).updated_at = utcnow()
-        surplus -= moved
+    if borrowed > real:
+        _release_surplus(db, user_id, deck, key, LoanDirection.IN, borrowed - real)
+        borrowed = real
+    surplus = lent - (real - borrowed)
+    if surplus > 0:
+        _release_surplus(db, user_id, deck, key, LoanDirection.OUT, surplus)
 
 
 # --------------------------------------------------------------------------
@@ -287,13 +397,18 @@ def _outstanding(line: LoanLine) -> int:
 def _spans_by_deck(
     db: Session, user_id: int, deck_ids: set[int]
 ) -> dict[int, list[vtes_rules.LoanSpan]]:
-    """Les lignes de prêt tirées de ces decks, rendues ou non, comme durées."""
+    """Les lignes de prêt tirées de ces decks, rendues ou non, comme durées (les
+    emprunts qui servent un deck n'en font pas partie : D19)."""
     rows = db.execute(
         select(LoanLine, Loan.lent_on)
         .join(
             Loan, and_(Loan.id == LoanLine.loan_id, Loan.user_id == LoanLine.user_id)
         )
-        .where(LoanLine.user_id == user_id, LoanLine.deck_id.in_(deck_ids))
+        .where(
+            LoanLine.user_id == user_id,
+            LoanLine.deck_id.in_(deck_ids),
+            LoanLine.direction == LoanDirection.OUT,
+        )
         .options(selectinload(LoanLine.returns))
     )
     spans: dict[int, list[vtes_rules.LoanSpan]] = {ident: [] for ident in deck_ids}
@@ -310,6 +425,156 @@ def _deck_labels(db: Session, user_id: int, deck_ids: set[int]) -> dict[int, str
         select(Deck).where(Deck.user_id == user_id, Deck.id.in_(deck_ids))
     )
     return {deck.id: f"{deck.name}#{deck.discriminator}" for deck in decks}
+
+
+def borrowed_in_deck(
+    db: Session,
+    user_id: int,
+    deck_id: int,
+    card_id: int,
+    language_code: str,
+    card_set_id: int,
+    *,
+    excluding_loan_id: int | None = None,
+) -> int:
+    """Exemplaires non rendus des lignes d'emprunt qui servent la ligne de ce
+    deck pour cette impression (D19, C20) ; `excluding_loan_id` écarte un
+    emprunt qu'on s'apprête à réécrire.
+
+    La ligne du deck les compte parmi ses réels (`quantity - proxy_quantity`)
+    sans les prendre à la collection : ses réels possédés, ce qu'elle prélève
+    dans le rangement du deck et ce qu'elle peut prêter (C6), sont
+    `quantity - proxy_quantity - borrowed_in_deck`.
+    """
+    return _outstanding_sum(
+        db,
+        user_id,
+        card_id,
+        language_code,
+        card_set_id,
+        and_(LoanLine.deck_id == deck_id, LoanLine.direction == LoanDirection.IN),
+        excluding_loan_id,
+    )
+
+
+def borrowed_in_inventory_decks(
+    db: Session,
+    user_id: int,
+    inventory_id: int,
+    card_id: int,
+    language_code: str,
+    card_set_id: int,
+    *,
+    excluding_deck_id: int | None = None,
+) -> int:
+    """Exemplaires non rendus des lignes d'emprunt qui servent les decks vivants
+    du compte puisant dans ce rangement, pour cette impression (D19, C20).
+
+    `stock.allocated_real` les retire de la somme des réels des decks : une
+    carte empruntée ne prélève rien dans la collection. `excluding_deck_id`
+    suit celui de `allocated_real`.
+    """
+    stmt = (
+        select(func.coalesce(func.sum(LoanLine.quantity - _returned_quantity()), 0))
+        .select_from(LoanLine)
+        .join(
+            Deck,
+            and_(Deck.id == LoanLine.deck_id, Deck.user_id == LoanLine.user_id),
+        )
+        .where(
+            *_key_conditions(user_id, card_id, language_code, card_set_id),
+            LoanLine.direction == LoanDirection.IN,
+            Deck.inventory_id == inventory_id,
+        )
+    )
+    if excluding_deck_id is not None:
+        stmt = stmt.where(Deck.id != excluding_deck_id)
+    return int(db.scalar(stmt))
+
+
+def _today() -> date:
+    """Le jour UTC du serveur (D22) ; seule fonction à remplacer dans un test."""
+    return datetime.now(UTC).date()
+
+
+def _proxy_lines(
+    db: Session, user_id: int, deck: Deck
+) -> list[vtes_rules.DeckProxyLine]:
+    """Les lignes d'un deck pour D20, dans leur état courant : vivantes, ou
+    figées pour un deck supprimé, chacune avec les lignes d'emprunt, rendues ou
+    non, qui la servent ou l'ont servie (C25)."""
+    line_type = DeletedDeckCard if deck.deleted_at is not None else DeckCard
+    rows = db.execute(
+        select(LoanLine, Loan.lent_on)
+        .join(
+            Loan, and_(Loan.id == LoanLine.loan_id, Loan.user_id == LoanLine.user_id)
+        )
+        .where(
+            LoanLine.user_id == user_id,
+            LoanLine.deck_id == deck.id,
+            LoanLine.direction == LoanDirection.IN,
+        )
+        .options(selectinload(LoanLine.returns))
+    )
+    borrowed: dict[tuple, list[vtes_rules.BorrowedCopies]] = {}
+    for line, lent_on in rows:
+        copies = vtes_rules.BorrowedCopies(
+            lent_on,
+            line.quantity,
+            tuple((r.returned_on, r.quantity) for r in line.returns),
+        )
+        key = (line.card_id, line.language_code, line.card_set_id)
+        borrowed.setdefault(key, []).append(copies)
+    return [
+        vtes_rules.DeckProxyLine(
+            row.proxy_quantity,
+            tuple(borrowed.get((row.card_id, row.language_code, row.card_set_id), ())),
+        )
+        for row in db.scalars(select(line_type).where(line_type.deck_id == deck.id))
+    ]
+
+
+def tournament_is_over(tournament) -> bool:
+    """Un tournoi est terminé quand son dernier jour (`end_date`, à défaut
+    `start_date`) est strictement avant le jour UTC du serveur (D22)."""
+    last = tournament.end_date or tournament.start_date
+    return last < _today()
+
+
+def proxy_deck_problems(
+    db: Session, user_id: int, deck_ids, tournament
+) -> list[str]:
+    """D20 pour ces decks et ce tournoi (C25, C26) : un message par deck qui
+    joue un proxy pendant le tournoi, `[]` hors des trois niveaux de
+    championnat (`vtes_rules.PROXY_FORBIDDEN_TIERS`) et pour un tournoi déjà
+    terminé (D22 : pas de contrôle rétroactif, l'état actuel du deck ne dit rien
+    de ce qu'il était alors).
+
+    `tournament` porte `event_tier`, `start_date` et `end_date`, comme pour
+    `lent_deck_problems`. Chaque deck se lit dans son **état courant** : ses
+    lignes vivantes (figées dans `deleted_deck_card` pour un deck supprimé),
+    chacune en `vtes_rules.DeckProxyLine` avec ses lignes d'emprunt, rendues
+    ou non, de même deck et même impression (`BorrowedCopies` : `lent_on` du
+    prêt, quantité, retours). Les lignes d'emprunt qu'un deck supprimé a
+    laissées sur son deck d'origine (leurs retours) comptent comme les autres.
+    `play_checks.proxy_problems` l'appelle.
+    """
+    ids = {ident for ident in deck_ids if ident is not None}
+    if not ids or tournament.event_tier not in vtes_rules.PROXY_FORBIDDEN_TIERS:
+        return []
+    if tournament_is_over(tournament):
+        return []
+    decks = db.scalars(select(Deck).where(Deck.user_id == user_id, Deck.id.in_(ids)))
+    problems = []
+    for deck in sorted(decks, key=lambda found: found.id):
+        problems += vtes_rules.proxy_deck_issues(
+            tournament.event_tier,
+            tournament.start_date,
+            tournament.end_date,
+            _proxy_lines(db, user_id, deck),
+            f"{deck.name}#{deck.discriminator}",
+        )
+    return problems
 
 
 def lent_deck_problems(
@@ -373,10 +638,18 @@ def _championships_played(
 
 
 def _check_recorded_games(
-    db: Session, user_id: int, lent_on: date, lines: list[_Line]
+    db: Session,
+    user_id: int,
+    direction: LoanDirection,
+    lent_on: date,
+    lines: list[_Line],
 ) -> None:
     """D12 à rebours (C10) : aucune partie déjà enregistrée ne joue un deck
-    source en championnat pendant que sa ligne court. 409 sinon."""
+    source en championnat pendant que sa ligne court. 409 sinon. Un emprunt
+    n'a pas de deck source : il ne contrôle rien (C26, pas de contrôle de D20 à
+    rebours)."""
+    if direction is LoanDirection.IN:
+        return
     by_deck: dict[int, list[vtes_rules.LoanSpan]] = {}
     for line in lines:
         if line.deck_id is not None:
@@ -489,6 +762,35 @@ def _resolve_source(
     return inventory_id, None
 
 
+def _resolve_served_deck(
+    db: Session,
+    user_id: int,
+    line: LoanLineWrite,
+    index: int,
+    allow_client_ref: bool,
+) -> Deck | None:
+    """Le deck qu'une ligne d'emprunt sert (D19), résolu par compte (404), ou
+    `None`. Un rangement sur un emprunt : 422 (le schéma ne le voit pas à la
+    modification, le sens n'étant pas dans le corps). Que le deck soit
+    supprimé ou archivé ne se juge qu'à l'entrée d'exemplaires (C21)."""
+    where = ("body", "lines", index)
+    if line.inventory is not None:
+        raise InvalidRequestError(
+            f"ligne {index} : un emprunt ne se range dans aucun rangement ; il "
+            "peut seulement servir un deck.",
+            loc=(*where, "inventory"),
+        )
+    if line.deck is None:
+        return None
+    return refs.resolve_deck(
+        db,
+        user_id,
+        line.deck,
+        allow_client_ref=allow_client_ref,
+        loc=(*where, "deck"),
+    )
+
+
 def _resolve_lines(
     db: Session,
     user_id: int,
@@ -504,11 +806,14 @@ def _resolve_lines(
         code = catalog.normalize_language_code(line.language_code)
         catalog.get_language(db, code)
         catalog.get_printing(db, line.card_id, line.card_set_id)
-        inventory_id, deck = (
-            _resolve_source(db, user_id, line, index, allow_client_ref)
-            if direction is LoanDirection.OUT
-            else (None, None)
-        )
+        if direction is LoanDirection.OUT:
+            inventory_id, deck = _resolve_source(
+                db, user_id, line, index, allow_client_ref
+            )
+        else:
+            inventory_id, deck = None, _resolve_served_deck(
+                db, user_id, line, index, allow_client_ref
+            )
         item = _Line(
             line.card_id,
             code,
@@ -560,13 +865,21 @@ def _check_dates(lent_on: date, due_on: date | None, lines: list[_Line]) -> None
 
 
 def _check_draw(
-    db: Session, user_id: int, lines: list[_Line], loan_id: int | None
+    db: Session,
+    user_id: int,
+    direction: LoanDirection,
+    lines: list[_Line],
+    loan_id: int | None,
 ) -> None:
     """Le prélèvement sur l'état final (409), hors ce que ce prêt prélevait
-    avant : rangement source assez libre, ligne de deck assez de réels non
-    prêtés. Un emprunt ne prélève rien."""
+    avant : rangement source assez libre, ligne de deck assez de réels
+    possédés non prêtés (C20 : une carte empruntée ne se prête pas). Un
+    emprunt ne prélève rien dans la collection ; ce qu'il prend aux proxies d'un
+    deck se contrôle à part (`_check_borrowing`)."""
     from app.services import stock  # cycle : stock importe ce module (C5)
 
+    if direction is LoanDirection.IN:
+        return
     for line in lines:
         wanted = line.outstanding
         if wanted == 0:
@@ -587,17 +900,102 @@ def _check_draw(
                 )
         elif line.deck_id is not None:
             deck_line = db.get(DeckCard, (line.deck_id, *key))
-            real = 0
+            possessed = 0
             if deck_line is not None:
-                real = deck_line.quantity - deck_line.proxy_quantity
+                possessed = (
+                    deck_line.quantity
+                    - deck_line.proxy_quantity
+                    - borrowed_in_deck(db, user_id, line.deck_id, *key)
+                )
             already = lent_from_deck(
                 db, user_id, line.deck_id, *key, excluding_loan_id=loan_id
             )
-            if wanted + already > real:
+            if wanted + already > possessed:
                 raise ConflictError(
-                    f"Le deck n'a que {max(real - already, 0)} exemplaire(s) réel(s) "
-                    f"non prêté(s) de cette carte : {wanted} demandé(s)."
+                    f"Le deck n'a que {max(possessed - already, 0)} exemplaire(s) "
+                    "réel(s) possédé(s) non prêté(s) de cette carte (une carte "
+                    f"empruntée ne se prête pas) : {wanted} demandé(s)."
                 )
+
+
+# --------------------------------------------------------------------------
+# D19, D21 : une carte empruntée tient la place d'un proxy dans un deck
+# --------------------------------------------------------------------------
+
+_DeckKey = tuple[int, int, str, int]  # (deck, carte, langue, extension)
+
+
+def _borrowing_changes(
+    direction: LoanDirection, old: list[_Line], new: list[_Line]
+) -> dict[_DeckKey, int]:
+    """Par ligne de deck, ce que l'écriture change aux exemplaires non rendus
+    servis : positif à l'entrée (les proxies baissent), négatif à la sortie (ils
+    remontent). Vide pour un prêt sortant."""
+    if direction is LoanDirection.OUT:
+        return {}
+    delta: Counter = Counter()
+    for sign, lines in ((1, new), (-1, old)):
+        for line in lines:
+            if line.deck_id is not None:
+                key = (line.deck_id, line.card_id, line.language_code, line.card_set_id)
+                delta[key] += sign * line.outstanding
+    return {key: change for key, change in delta.items() if change}
+
+
+def _check_borrowing(db: Session, user_id: int, changes: dict[_DeckKey, int]) -> None:
+    """409 si une entrée n'a pas où se poser (C19) : deck supprimé ou archivé,
+    impression absente du deck, ou moins de proxies que d'exemplaires. Une
+    sortie n'est jamais refusée (C21)."""
+    for (deck_id, *key), change in changes.items():
+        if change <= 0:
+            continue
+        deck = db.get(Deck, deck_id)
+        name = f"{deck.name}#{deck.discriminator}"
+        if deck.deleted_at is not None:
+            raise ConflictError(f"Le deck {name} est supprimé : il ne sert plus.")
+        if deck.archived_at is not None:
+            raise ConflictError(
+                f"Le deck {name} est archivé : le désarchiver avant d'y mettre "
+                "une carte empruntée."
+            )
+        deck_line = db.get(DeckCard, (deck_id, *key))
+        proxies = 0 if deck_line is None else deck_line.proxy_quantity
+        if change > proxies:
+            raise ConflictError(
+                f"Le deck {name} n'a que {proxies} proxy(s) de cette impression "
+                f"à remplacer : {change} carte(s) empruntée(s) demandée(s)."
+            )
+
+
+def _apply_borrowing(
+    db: Session, user_id: int, changes: dict[_DeckKey, int]
+) -> None:
+    """Baisse ou remonte `proxy_quantity` des lignes de deck touchées, une
+    décision par deck (C20, C21, D21).
+
+    L'entrée d'un emprunt passe par la décision du Lot 17 comme toute écriture
+    de ligne : la carte empruntée compte comme réelle, un deck rendu « Complet »
+    perd `proxy_allowed` (hors ligne de `/sync`, c'est `settle_proxy_watch` qui
+    tranche, sur le résultat du lot). Une sortie, qui remet un proxy, rend
+    `proxy_allowed` d'office, sans refus. Aucun commit.
+    """
+    from app.services import decks  # cycle : decks importe ce module
+
+    by_deck: dict[int, list[tuple[tuple, int]]] = {}
+    for (deck_id, *key), change in changes.items():
+        by_deck.setdefault(deck_id, []).append((tuple(key), change))
+    for deck_id, items in by_deck.items():
+        deck = db.get(Deck, deck_id)
+        before = decks._status_before_write(db, deck)
+        for key, change in items:
+            deck_line = db.get(DeckCard, (deck_id, *key))
+            if deck_line is None:
+                continue
+            deck_line.proxy_quantity -= change
+            if change < 0:
+                deck.proxy_allowed = True
+        deck.updated_at = utcnow()
+        decks._drop_proxy_on_completion(db, deck, before)
 
 
 # --------------------------------------------------------------------------
@@ -749,14 +1147,28 @@ def create_loan(
 
     Puis écrit le prêt, ses lignes (`user_id` et `direction` recopiés) et
     leurs retours, valide (`commit_or_conflict`) et rend le prêt relu.
+
+    **Étape B2 (D19, C19, C20).** Une ligne d'emprunt peut désigner un deck
+    (`deck`) : au point 3, deck résolu par compte (404), puis ni supprimé ni
+    archivé (409) ; au point 4, la ligne du deck de la même impression existe
+    et ses `proxy_quantity` couvrent les exemplaires non rendus de la ligne
+    d'emprunt, toutes lignes du prêt confondues pour ce deck et cette
+    impression (409 sinon). À l'écriture, `proxy_quantity` de la ligne du deck
+    baisse d'autant et `deck.updated_at` change ; la carte empruntée compte
+    comme réelle, donc le deck que l'entrée rend « Complet » perd
+    `proxy_allowed` comme tout deck complété (D21, qui remplace C22 ; dans un lot
+    `/sync`, `settle_proxy_watch` décide en fin de lot). Aucun contrôle de D20
+    (C26).
     """
     player = _resolve_player(db, user_id, payload.player, allow_client_ref)
     lines = _resolve_lines(
         db, user_id, payload.direction, payload.lines, allow_client_ref
     )
     _check_dates(payload.lent_on, payload.due_on, lines)
-    _check_draw(db, user_id, lines, None)
-    _check_recorded_games(db, user_id, payload.lent_on, lines)
+    _check_draw(db, user_id, payload.direction, lines, None)
+    changes = _borrowing_changes(payload.direction, [], lines)
+    _check_borrowing(db, user_id, changes)
+    _check_recorded_games(db, user_id, payload.direction, payload.lent_on, lines)
 
     loan = Loan(
         user_id=user_id,
@@ -769,6 +1181,7 @@ def create_loan(
     db.add(loan)
     db.flush()
     _add_lines(db, loan, lines, direction=payload.direction)
+    _apply_borrowing(db, user_id, changes)
     commit_or_conflict(db, _WRITE_CONFLICT)
     return get_loan(db, user_id, loan.id)
 
@@ -787,7 +1200,16 @@ def update_loan(
     est fourni, chaque ligne et le prélèvement **hors ce que ce prêt prélevait
     avant** (`excluding_loan_id`), D12 compris. `lines` remplace toutes les
     lignes et leurs retours ; sans `lines`, seuls les champs du prêt changent,
-    mais un `lent_on` antidaté rejoue D12."""
+    mais un `lent_on` antidaté rejoue D12.
+
+    **Étape B2 (D19, C19, C21).** Sur un emprunt, un rangement sur une ligne :
+    422 (`InvalidRequestError`, le sens n'étant pas dans le corps). Par deck et
+    par impression, la différence entre les exemplaires non rendus que les
+    nouvelles lignes y mettent et ceux que les anciennes y tenaient : une
+    hausse se contrôle comme à la création (deck vivant et non archivé, assez
+    de proxies, 409) et baisse `proxy_quantity` ; une baisse la remonte,
+    jamais refusée, même sur un deck archivé, et rend `proxy_allowed` d'office
+    (D21)."""
     loan = _load(db, user_id, loan_id)
     fields = payload.model_fields_set
     player_id = loan.player_id
@@ -802,10 +1224,15 @@ def update_loan(
         else [_line_of_row(row) for row in loan.lines]
     )
     _check_dates(lent_on, due_on, lines)
+    changes: dict[_DeckKey, int] = {}
     if replaced:
-        _check_draw(db, user_id, lines, loan.id)
+        _check_draw(db, user_id, loan.direction, lines, loan.id)
+        changes = _borrowing_changes(
+            loan.direction, [_line_of_row(row) for row in loan.lines], lines
+        )
+        _check_borrowing(db, user_id, changes)
     if replaced or "lent_on" in fields:
-        _check_recorded_games(db, user_id, lent_on, lines)
+        _check_recorded_games(db, user_id, loan.direction, lent_on, lines)
 
     loan.player_id = player_id
     loan.lent_on = lent_on
@@ -817,6 +1244,7 @@ def update_loan(
             db.delete(old)
         db.flush()
         _add_lines(db, loan, lines, direction=loan.direction)
+        _apply_borrowing(db, user_id, changes)
     loan.updated_at = utcnow()
     commit_or_conflict(db, _WRITE_CONFLICT)
     return get_loan(db, user_id, loan_id)
@@ -881,7 +1309,14 @@ def return_loan(
     (« Non rangé » si omise sur un prêt sortant) : 404 si le prêt n'a pas
     cette ligne, 409 si la quantité dépasse ce qui court encore. Un retour du
     même jour sur la même ligne est augmenté, sinon créé. Aucun contrôle D12 :
-    un retour ne fait que raccourcir le prêt."""
+    un retour ne fait que raccourcir le prêt.
+
+    **Étape B2 (D19, C21, C24).** Une ligne d'emprunt qui sert un deck se
+    désigne par ce deck (`deck`), comme une ligne prêtée depuis un deck : c'est
+    le « Rendre » de la ligne du deck. Les exemplaires rendus y redeviennent des
+    proxies (`proxy_quantity` remonte d'autant, `deck.updated_at` change), sur
+    un deck archivé comme sur un autre, et `proxy_allowed` est rendu d'office
+    (D21). Jamais d'autre refus, ni D12 ni D20."""
     loan = _load(db, user_id, loan_id)
     if payload.returned_on < loan.lent_on:
         raise InvalidRequestError(
@@ -898,8 +1333,13 @@ def return_loan(
                 f"à rendre sur cette ligne : {planned[line.id]} demandé(s)."
             )
         targets.append((line, row.quantity))
+    back: Counter = Counter()
     for line, count in targets:
         _add_return(line, payload.returned_on, count)
+        if line.deck_id is not None and line.direction is LoanDirection.IN:
+            slot = (line.deck_id, line.card_id, line.language_code, line.card_set_id)
+            back[slot] -= count
+    _apply_borrowing(db, user_id, dict(back))
     loan.updated_at = utcnow()
     commit_or_conflict(db, _WRITE_CONFLICT)
     return get_loan(db, user_id, loan_id)
@@ -916,7 +1356,18 @@ def _add_return(line: LoanLine, returned_on: date, quantity: int) -> None:
 
 def delete_loan(db: Session, user_id: int, loan_id: int) -> None:
     """Supprime le prêt, ses lignes et ses retours (D11) ; 404 sinon. Jamais
-    refusé pour une règle : ce qu'il prélevait redevient libre."""
+    refusé pour une règle : ce qu'il prélevait redevient libre.
+
+    **Étape B2 (D19, C21).** Les exemplaires non rendus d'une ligne d'emprunt
+    qui sert un deck y redeviennent des proxies, comme à un retour, et
+    `proxy_allowed` est rendu d'office (D21)."""
     loan = _load(db, user_id, loan_id)
+    _apply_borrowing(
+        db,
+        user_id,
+        _borrowing_changes(
+            loan.direction, [_line_of_row(row) for row in loan.lines], []
+        ),
+    )
     db.delete(loan)
     commit_or_conflict(db, _WRITE_CONFLICT)

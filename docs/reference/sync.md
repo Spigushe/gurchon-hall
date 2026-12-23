@@ -1337,13 +1337,22 @@ ligne par ce deck (le « Rendre » de la ligne du deck), et un retour, un
 `loan.delete` ou un `loan.update` qui fait sortir la carte du deck remonte
 `proxy_quantity` d'autant, sans jamais être refusé pour cela, même sur un deck
 archivé. Le verdict ne nomme que le prêt : le client relit les decks touchés.
-Ces opérations ne passent pas par la veille du Lot 17 (`begin_proxy_watch`) : la
-somme des proxies et des empruntés d'un deck n'y change pas, et pour le retrait
-de l'autorisation de proxy, un emprunté compte comme un proxy (C22).
+Pour le retrait de l'autorisation de proxy, la carte empruntée compte comme
+**réelle** (D21, décidé le 2026-12-23, qui remplace C22) : ces opérations
+passent par la veille du Lot 17 (`begin_proxy_watch`) comme une écriture de
+ligne, et un deck « En préparation » en début de lot que l'entrée d'un emprunt
+rend « Complet » perd `proxy_allowed` en fin de lot (`settle_proxy_watch`). Une
+sortie (`loan.return`, `loan.delete`, `loan.update`) rend `proxy_allowed`
+d'office. L'enchaînement dans un même lot ne se juge que sur le résultat : une
+entrée suivie du retour de la même carte, ou un retour suivi d'une entrée sur un
+deck déjà « Complet » (autorisation rendue par le retour), laissent le deck
+comme le lot l'a trouvé, aucun passage de « En préparation » à « Complet » ne se
+produisant sur le lot entier.
 `deck_card.upsert`, `deck_card.delete`, `deck_card.reprint` et `deck.delete` qui
 baissent une ligne sous ses empruntés les font passer sur une ligne du même
 emprunt sans deck, avant le déplacement de D14 ; `deck.update` qui retire
-`proxy_allowed` rend `conflict` tant que le deck tient une carte empruntée.
+`proxy_allowed` ne rend `conflict` que tant qu'une ligne joue un proxy, comme
+avant : une carte empruntée n'en est pas un (D21).
 
 **Effets sur les autres types (étape B1).** Le libre d'un rangement tient compte
 des prêts qui en sortent : `stock.upsert`, `stock.delete`, `stock.transfer`,
@@ -1356,7 +1365,8 @@ sous ses exemplaires prêtés déplacent le surplus sur une ligne du prêt tiré
 championnat national, en Grand Prix ou en championnat continental (D12). Depuis
 l'étape B2 (D20, VEKN 4.5), ils rendent aussi `conflict` quand le deck de ma
 ligne joue un proxy à ces niveaux, une carte empruntée présente tout le tournoi
-comptant comme réelle : `game.create`, `game.update` qui fait entrer la partie
+comptant comme réelle, sauf pour un tournoi déjà terminé (D22 : dernier jour,
+`end_date` à défaut `start_date`, strictement avant le jour UTC du serveur) : `game.create`, `game.update` qui fait entrer la partie
 dans un tournoi, en change ou change le deck de ma ligne, et `tournament.update`
 dont le niveau entre dans les trois championnats. Une `game.update` qui garde
 la paire (notes, VP par la table avec le même deck) ne rejuge ni D20 ni, depuis
@@ -1370,6 +1380,7 @@ rangé ».
 Tests : `backend/tests/test_lot14b_loans.py` (contrat et table de cas, numérotée
 comme le plan, verte depuis l'étape B1, avec les routes en ligne, D14, la
 suppression d'un rangement, D12 au rejeu et l'export ; cas N14 à N27 et R12 à
-R20 de l'étape A2, en échec attendu jusqu'à l'étape B2),
+R20 de l'étape A2, verts depuis l'étape B2, N21 et R19 selon D21, plus les cas
+de D22 et de C26 à C27),
 `backend/tests/test_vtes_rules_proxies.py` (D20),
 `backend/tests/test_migrations.py` (R22).

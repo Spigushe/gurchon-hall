@@ -195,6 +195,26 @@ def lent_problems(
     return loans.lent_deck_problems(db, user_id, deck_ids, state)
 
 
+def proxy_problems(
+    db: Session, user_id: int, state: TournamentState, rounds: list[Round]
+) -> list[str]:
+    """D20 (Lot 14b, VEKN 4.5, C25 et C26) : ma ligne ne joue pas, à un niveau
+    de championnat, un deck qui porte un proxy pendant le tournoi, une carte
+    empruntée qui couvre tout le tournoi comptant comme réelle (D19). Ma ligne
+    seule, comme D12 (D16).
+
+    Appelée avec D12, seulement quand la paire (deck de ma ligne, tournoi) est
+    nouvelle : création d'une partie de tournoi, modification qui fait entrer la
+    partie dans un tournoi ou en change, ou qui change le deck de ma ligne
+    (`games._check_tournament`) ; et pour un tournoi, quand son niveau entre
+    dans `PROXY_FORBIDDEN_TIERS` (`tournaments.update_tournament`). Une
+    modification qui ne touche ni le deck de ma ligne ni le tournoi de la
+    partie ne la contrôle pas (C26). Un tournoi déjà terminé n'est jamais
+    contrôlé (D22, `loans.proxy_deck_problems`)."""
+    deck_ids = {r.deck_id for r in rounds if r.deck_id is not None}
+    return loans.proxy_deck_problems(db, user_id, deck_ids, state)
+
+
 def admissible_decks(state: TournamentState, rounds: list[Round]) -> list[int] | None:
     """Decks que ma finale peut jouer, triés ; `None` quand rien n'est contrôlable
     (mono-deck compris)."""

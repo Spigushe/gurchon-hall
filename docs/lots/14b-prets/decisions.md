@@ -1,6 +1,6 @@
 # Décisions : Lot 14b, prêts de cartes (v2.5)
 
-> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code ; étape A1 (contrat, modèle, R22) faite le même jour, C1 à C18 dans le plan ; D17 à D20 décidés le 2026-12-21 à la relecture de D1 ; étape A2 faite le même jour, C19 à C29 dans le plan, Q3 et Q4 ouvertes
+> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code ; étape A1 (contrat, modèle, R22) faite le même jour, C1 à C18 dans le plan ; D17 à D20 décidés le 2026-12-21 à la relecture de D1 ; étape A2 faite le même jour, C19 à C29 dans le plan, Q3 et Q4 ouvertes puis tranchées le 2026-12-23 (D21, D22) ; étape B2 (service) faite le 2026-12-23
 > Lot : 14b (v2.5), point 22 de la feuille de route de la v2
 > Voir aussi : [plan.md](plan.md), [../../roadmap-v2.md](../../roadmap-v2.md), [../14-inventaires/decisions.md](../14-inventaires/decisions.md)
 
@@ -207,3 +207,29 @@ terminé quand son dernier jour (`end_date`, à défaut `start_date`) est passé
 jour de l'appareil hors ligne et au jour UTC du serveur. D12 garde son contrôle,
 qui se juge exactement sur l'historique des retours (C9). Cette réponse précise
 C26.
+
+## Étape B2, service (2026-12-23)
+
+Choix de l'agent backend-fastapi, là où le plan laissait la main :
+
+- **D21 appliqué sans règle propre.** Les empruntés ne sont ajoutés ni à
+  `_proxy_total` ni au 409 de `update_deck` : l'entrée d'un emprunt dans un deck
+  passe par la décision du Lot 17 comme une écriture de ligne, en ligne
+  (`_drop_proxy_on_completion`) comme par `/sync` (`settle_proxy_watch`). Une
+  sortie rend `proxy_allowed` d'office. Verdicts changés : N21 (les deux cas, et
+  un cas en ligne ajouté) et R19. Enchaînement par `/sync` dans un même lot :
+  l'entrée puis le retour laissent le deck comme avant ; le retour puis
+  l'entrée sur un deck « Complet » grâce à l'emprunt le laissent « Complet »,
+  autorisation rendue.
+- **D22 dans le service de D20.** Le test « tournoi terminé » est dans
+  `loans.proxy_deck_problems`, sur le jour UTC du serveur (`loans._today`). Les
+  tests de ce fichier fixent ce jour au 10 décembre 2026 par une fixture, sans
+  quoi la date réelle ferait passer leurs tournois pour terminés.
+- **Un emprunt ne contrôle ni D12 ni D20** (C19, C26) : seules les lignes
+  sortantes entrent dans les durées de D12, le contrôle de D12 à rebours ignore
+  les emprunts, et `lent_from_deck` ne compte que les prêts sortants.
+- **Deck supprimé ou archivé servi par un emprunt.** Le refus n'a lieu qu'à
+  l'entrée d'exemplaires : modifier la date d'un retour d'un emprunt qui sert un
+  deck archivé n'est pas refusé.
+- **C27 appliqué** : D12 des parties ne se rejoue plus sur une correction qui
+  garde la paire (deck de ma ligne, tournoi).

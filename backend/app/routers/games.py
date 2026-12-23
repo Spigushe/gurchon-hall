@@ -41,7 +41,9 @@ _WRITE_RULES = (
     "championnat national, en Grand Prix ou en championnat continental un deck "
     "de ma ligne dont une carte est prêtée pendant le tournoi (D12) ou qui joue "
     "un proxy (D20, VEKN 4.5 ; contrôle fait quand la partie entre dans le "
-    "tournoi ou que le deck de ma ligne change). 404 : une ressource "
+    "tournoi ou que le deck de ma ligne change, et pas pour un tournoi déjà "
+    "terminé, dont le dernier jour est avant le jour UTC du serveur : D22). "
+    "404 : une ressource "
     "désignée est inconnue ou d'un autre compte."
 )
 
