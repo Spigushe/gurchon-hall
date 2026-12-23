@@ -121,6 +121,7 @@ const deck: LocalDeck = {
   vdbDeckId: null,
   inventoryKey: "id:1",
   lentCount: 0,
+  borrowedCount: 0,
   pending: false,
 };
 

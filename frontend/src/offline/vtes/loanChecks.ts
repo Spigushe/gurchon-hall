@@ -1,8 +1,9 @@
 import { findByKey, type Projection } from "./overlay";
 import { lentDeckIssues, type LoanSpan } from "./loanRules";
+import { proxyDeckIssues, tournamentIsOver, type BorrowedCopies, type DeckProxyLine } from "./proxyRules";
 import type { LoanInput, LoanLineInput, LoanReturnInput } from "./operations";
 import { canonicalInventory } from "./reprint";
-import { availableStock, lentFromDeck } from "./stockLines";
+import { availableStock, borrowedInDeck, lentFromDeck } from "./stockLines";
 import { deckKeyOf, type DeckKey, type EventTier, type InventoryKey, type ResourceKey } from "./types";
 
 /**
@@ -19,7 +20,13 @@ import { deckKeyOf, type DeckKey, type EventTier, type InventoryKey, type Resour
  *   de championnat déjà saisie avec ce deck (409) ;
  * - D12 : une partie de championnat jouée avec un deck dont une carte est
  *   prêtée pendant le tournoi (`lentDeckProblems`, appelé par les écritures de
- *   parties et de tournois).
+ *   parties et de tournois) ;
+ * - un emprunt pour un deck (D19, C19) : un rangement sur un emprunt (R14, 422),
+ *   un deck absent, supprimé ou archivé, ou sans assez de proxies de l'impression
+ *   (409). Une sortie n'est jamais refusée (C21) ;
+ * - D20 : une partie de championnat jouée avec un deck qui porte un proxy
+ *   pendant le tournoi (`proxyDeckProblems`, même appel), sauf pour un tournoi
+ *   déjà terminé au jour de l'appareil (D22).
  */
 
 /** Écriture de prêt refusée localement : rien n'a été mis en file. Les raisons sont en français, prêtes à afficher. */
@@ -42,6 +49,20 @@ export class LentDeckError extends Error {
   constructor(problems: readonly string[]) {
     super(problems.join(" "));
     this.name = "LentDeckError";
+    this.problems = [...problems];
+  }
+}
+
+/**
+ * D20 pour une partie ou un tournoi de championnat refusé localement : comme
+ * `LentDeckError`, rien n'a été mis en file. Les messages nomment le deck, le
+ * nombre de proxies et VEKN 4.5, comme ceux du serveur.
+ */
+export class ProxyDeckError extends Error {
+  readonly problems: string[];
+  constructor(problems: readonly string[]) {
+    super(problems.join(" "));
+    this.name = "ProxyDeckError";
     this.problems = [...problems];
   }
 }
@@ -103,10 +124,12 @@ function checkDraw(
     const real = (projection.deckCards.get(deckKey) ?? [])
       .filter((item) => item.cardId === line.cardId && item.languageCode === line.languageCode && item.cardSetId === line.cardSetId)
       .reduce((total, item) => total + item.quantity - item.proxyQuantity, 0);
+    // C20 : une carte empruntée est dans les réels de la ligne sans être possédée, et ne se prête pas.
+    const possessed = real - borrowedInDeck(projection.loans, deckKey, impression);
     const already = lentFromDeck(projection.loans, deckKey, impression, excludeLoanKey);
-    if (wanted + already > real) {
+    if (wanted + already > possessed) {
       return [
-        `Le deck n'a que ${Math.max(real - already, 0)} exemplaire(s) réel(s) non prêté(s) de cette carte : ${wanted} demandé(s).`,
+        `Le deck n'a que ${Math.max(possessed - already, 0)} exemplaire(s) réel(s) possédé(s) non prêté(s) de cette carte (une carte empruntée ne se prête pas) : ${wanted} demandé(s).`,
       ];
     }
     return [];
@@ -119,6 +142,69 @@ function checkDraw(
     return [`Exemplaires libres insuffisants : ${wanted} à prêter, ${free} libre(s) dans ce rangement.`];
   }
   return [];
+}
+
+/** Le nom d'un deck dans un message : `nom#discriminant`, « Ce deck » s'il n'est pas connu. */
+function deckLabel(decks: Projection["decks"], deckKey: DeckKey): string {
+  const deck = decks.find((item) => item.key === deckKey);
+  return deck ? `${deck.name}${deck.discriminator ? `#${deck.discriminator}` : ""}` : "Ce deck";
+}
+
+/**
+ * Un emprunt pour un deck (D19, C19) : refusé comme le serveur le refuse (409),
+ * sur la différence entre les exemplaires non rendus que les lignes voulues y
+ * mettent et ceux que le prêt modifié y tenait (`loanKey`). Seule une hausse se
+ * contrôle : deck présent, non archivé, et assez de proxies de la même impression
+ * (la projection compte déjà ce que le prêt tient, comme le serveur). Un
+ * rangement sur une ligne d'emprunt est refusé d'avance (R14, 422).
+ */
+function checkBorrowing(
+  projection: Pick<Projection, "decks" | "deckCards" | "loans">,
+  direction: LoanInput["direction"],
+  lines: readonly LoanWriteLine[],
+  loanKey: string | undefined,
+): string[] {
+  if (direction !== "in") return [];
+  const reasons: string[] = [];
+  if (lines.some((line) => line.inventory != null)) {
+    reasons.push("Un emprunt ne se range dans aucun rangement : il peut seulement servir un deck.");
+  }
+  const changes = new Map<string, { deckKey: DeckKey; line: LoanWriteLine; change: number }>();
+  const note = (deckKey: DeckKey, line: Pick<LoanWriteLine, "cardId" | "languageCode" | "cardSetId">, count: number) => {
+    const slot = `${deckKey}|${line.cardId}|${line.languageCode}|${line.cardSetId}`;
+    const found = changes.get(slot);
+    if (found) found.change += count;
+    else changes.set(slot, { deckKey, line: line as LoanWriteLine, change: count });
+  };
+  for (const line of lines) {
+    if (line.deck == null) continue;
+    const deckKey = canonicalDeck(projection.decks, line.deck);
+    if (deckKey === undefined) {
+      reasons.push("Ce deck n'est pas sur cet appareil (supprimé ?) : il ne peut pas recevoir de carte empruntée.");
+      continue;
+    }
+    note(deckKey, line, outstanding(line));
+  }
+  const before = loanKey === undefined ? undefined : findByKey(projection.loans, loanKey as ResourceKey);
+  for (const line of before?.lines ?? []) if (line.deckKey !== null) note(line.deckKey, line, -line.outstanding);
+  for (const { deckKey, line, change } of changes.values()) {
+    if (change <= 0) continue;
+    const deck = projection.decks.find((item) => item.key === deckKey)!;
+    const name = deckLabel(projection.decks, deckKey);
+    if (deck.archivedAt !== null) {
+      reasons.push(`Le deck ${name} est archivé : le désarchiver avant d'y mettre une carte empruntée.`);
+      continue;
+    }
+    const proxies = (projection.deckCards.get(deckKey) ?? [])
+      .filter((item) => item.cardId === line.cardId && item.languageCode === line.languageCode && item.cardSetId === line.cardSetId)
+      .reduce((total, item) => total + item.proxyQuantity, 0);
+    if (change > proxies) {
+      reasons.push(
+        `Le deck ${name} n'a que ${proxies} proxy(s) de cette impression à remplacer : ${change} carte(s) empruntée(s) demandée(s).`,
+      );
+    }
+  }
+  return reasons;
 }
 
 /**
@@ -186,6 +272,7 @@ export function checkLoanWrite(
   if (scope === "full") {
     reasons.push(...input.lines.flatMap((line) => checkDraw(projection, line, input.direction, loanKey)));
   }
+  if (scope === "full") reasons.push(...checkBorrowing(projection, input.direction, input.lines, loanKey));
   if (scope === "full" && input.direction === "out") {
     reasons.push(
       ...checkRecordedGames(
@@ -220,12 +307,14 @@ export function checkLoanReturn(
         : given.inventory == null
           ? projection.unsortedKey
           : canonicalInventory(projection.inventories, given.inventory);
+    // Un emprunt se désigne par le deck qu'il sert (C24), jamais par un rangement ; un prêt, par sa source.
     const line = loan.lines.find(
       (item) =>
         item.cardId === given.cardId &&
         item.languageCode === given.languageCode &&
         item.cardSetId === given.cardSetId &&
-        (loan.direction === "in" || (item.deckKey === deckKey && item.inventoryKey === inventoryKey)),
+        item.deckKey === deckKey &&
+        (loan.direction === "in" || item.inventoryKey === inventoryKey),
     );
     if (!line) reasons.push("Cette ligne n'est pas dans le prêt.");
     else if (given.quantity > line.outstanding) {
@@ -256,9 +345,65 @@ export function lentDeckProblems(
         if (line.deckKey === deckKey) spans.push({ lentOn: loan.lentOn, closedOn: line.closedOn });
       }
     }
-    const deck = projection.decks.find((item) => item.key === deckKey);
-    const label = deck ? `${deck.name}${deck.discriminator ? `#${deck.discriminator}` : ""}` : "Ce deck";
+    const label = deckLabel(projection.decks, deckKey);
     problems.push(...lentDeckIssues(tournament.eventTier, tournament.startDate, tournament.endDate, spans, label));
   }
   return problems;
+}
+
+/**
+ * D20 pour une partie ou un tournoi (C25, C26, D22) : un message par deck de **ma
+ * ligne** qui joue un proxy pendant le tournoi, `[]` hors des trois niveaux de
+ * championnat et pour un tournoi terminé au jour de l'appareil `today` (D22, pas de
+ * contrôle rétroactif). Chaque deck se lit dans son **état projeté** (file comprise) :
+ * ses lignes, leurs proxies d'aujourd'hui et les lignes d'emprunt, rendues ou non,
+ * qui les servent. Un deck inconnu de l'appareil (supprimé) n'est pas contrôlé : ses
+ * lignes figées sont au serveur, qui le juge au rejeu.
+ */
+export function proxyDeckProblems(
+  projection: Pick<Projection, "loans" | "decks" | "deckCards">,
+  decks: Iterable<DeckKey | null>,
+  tournament: { eventTier: EventTier; startDate: string; endDate: string | null },
+  today: string,
+): string[] {
+  if (tournamentIsOver(tournament, today)) return [];
+  const problems: string[] = [];
+  for (const deckKey of new Set(decks)) {
+    if (deckKey === null || !projection.decks.some((item) => item.key === deckKey)) continue;
+    const lines: DeckProxyLine[] = (projection.deckCards.get(deckKey) ?? []).map((line) => ({
+      proxyQuantity: line.proxyQuantity,
+      borrowed: borrowedCopiesOf(projection.loans, deckKey, line),
+    }));
+    problems.push(
+      ...proxyDeckIssues(tournament.eventTier, tournament.startDate, tournament.endDate, lines, deckLabel(projection.decks, deckKey)),
+    );
+  }
+  return problems;
+}
+
+/** Les lignes d'emprunt, rendues ou non, qui servent la ligne d'un deck (`BorrowedCopies` de D20). */
+function borrowedCopiesOf(
+  loans: Projection["loans"],
+  deckKey: DeckKey,
+  line: Pick<LoanWriteLine, "cardId" | "languageCode" | "cardSetId">,
+): BorrowedCopies[] {
+  const copies: BorrowedCopies[] = [];
+  for (const loan of loans) {
+    if (loan.direction !== "in") continue;
+    for (const item of loan.lines) {
+      if (
+        item.deckKey === deckKey &&
+        item.cardId === line.cardId &&
+        item.languageCode === line.languageCode &&
+        item.cardSetId === line.cardSetId
+      ) {
+        copies.push({
+          lentOn: loan.lentOn,
+          quantity: item.quantity,
+          returns: item.returns.map((given) => [given.returnedOn, given.quantity] as const),
+        });
+      }
+    }
+  }
+  return copies;
 }

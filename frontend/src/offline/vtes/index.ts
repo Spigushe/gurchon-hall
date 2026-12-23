@@ -90,12 +90,23 @@ export type { LoanSpan } from "./loanRules";
 export {
   LentDeckError,
   LoanRefusedError,
+  ProxyDeckError,
   canonicalDeck,
   checkLoanReturn,
   checkLoanWrite,
   lentDeckProblems,
+  proxyDeckProblems,
 } from "./loanChecks";
 export type { LoanWriteLine } from "./loanChecks";
+export {
+  PROXY_FORBIDDEN_TIERS,
+  borrowedOutstanding,
+  borrowedThroughout,
+  proxyDeckIssues,
+  tournamentIsOver,
+  tournamentProxyCount,
+} from "./proxyRules";
+export type { BorrowedCopies, DeckProxyLine } from "./proxyRules";
 export {
   CREATION_BINDINGS,
   REFERENCE_FIELDS,
@@ -175,6 +186,7 @@ export {
   availableStock,
   COMPUTED_ZONE_SOURCES,
   deckZoneSource,
+  borrowedInDeck,
   lentFromDeck,
   lentFromInventory,
   loanZoneSource,
@@ -334,6 +346,7 @@ export {
   refreshCardSets,
   refreshCatalog,
   refreshDecks,
+  refreshDecksAndLoans,
   refreshDeckVersions,
   refreshGames,
   refreshLanguages,

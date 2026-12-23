@@ -70,6 +70,53 @@ describe("libellés des opérations de prêt", () => {
   });
 });
 
+describe("libellés d'un emprunt qui sert un deck (Lot 14b, C2)", () => {
+  const served = { ...line, deck: "id:1" as const };
+
+  it("loan.create : un emprunt dit le deck qu'il sert, un prêt le deck d'où il part", () => {
+    const borrow = describeOperation(
+      ops.loanCreate(clock, "r", { direction: "in", player: "id:2", lentOn: "2026-12-17", lines: [served] }),
+      ctx,
+    );
+    expect(borrow).toBe("Emprunt du 17/12 : 2 exemplaires, joueur « Marc », pour le deck « Banu »");
+    const lend = describeOperation(
+      ops.loanCreate(clock, "r", { direction: "out", player: "id:2", lentOn: "2026-12-17", lines: [served] }),
+      ctx,
+    );
+    expect(lend).toBe("Prêt du 17/12 : 2 exemplaires, joueur « Marc », depuis le deck « Banu »");
+    // Sans deck, le libellé d'avant le lot ne change pas.
+    expect(
+      describeOperation(ops.loanCreate(clock, "r", { direction: "in", player: "id:2", lentOn: "2026-12-17", lines: [line] }), ctx),
+    ).toBe("Emprunt du 17/12 : 2 exemplaires, joueur « Marc »");
+  });
+
+  it("deux decks nommés une fois chacun", () => {
+    const two = describeOperation(
+      ops.loanCreate(clock, "r", {
+        direction: "in",
+        player: "id:2",
+        lentOn: "2026-12-17",
+        lines: [served, { ...line, cardId: 2, deck: "id:2" as const }, { ...line, cardId: 3, deck: "id:1" as const }],
+      }),
+      { ...ctx, deck: (ref) => (ref.deck_id === 2 ? "deck « Nosferatu »" : "deck « Banu »") },
+    );
+    expect(two).toContain("pour le deck « Banu » et le deck « Nosferatu »");
+  });
+
+  it("loan.return : rendre depuis la ligne du deck", () => {
+    const ret = describeOperation(ops.loanReturn(clock, "id:4", { returnedOn: "2026-12-20", lines: [served] }), ctx);
+    expect(ret).toBe("Prêt du 17/12, joueur « Marc » : retour de 2 exemplaires le 20/12, depuis le deck « Banu »");
+    expect(describeOperation(ops.loanReturn(clock, "id:4", { returnedOn: "2026-12-20", lines: [line] }), ctx)).not.toContain("deck");
+  });
+
+  it("loan.update : les cartes et retours nomment le deck", () => {
+    const update = describeOperation(ops.loanUpdate(clock, "id:4", { lines: [served] }), ctx);
+    expect(update).toContain("cartes et retours (deck « Banu »)");
+    expect(describeOperation(ops.loanUpdate(clock, "id:4", { lines: [line] }), ctx)).toContain("cartes et retours");
+    expect(describeOperation(ops.loanUpdate(clock, "id:4", { lines: [line] }), ctx)).not.toContain("(");
+  });
+});
+
 describe("libellés d'un prêt cité par une opération", () => {
   it("un prêt connu, avec ou sans personne retrouvée", () => {
     expect(loanLabel({ direction: "out", lentOn: "2026-12-17" }, "Marc")).toBe("prêt du 17/12, joueur « Marc »");

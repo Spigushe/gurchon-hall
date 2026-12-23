@@ -35,10 +35,19 @@ import type {
  *
  * - `moveInventory` : la suppression d'un rangement fait passer ses lignes
  *   prêtées sur « Non rangé », comme ses entrées (P6 du Lot 14) ;
- * - `releaseBeyondDeckLines` : une ligne de deck qui baisse sous ses exemplaires
- *   prêtés (D14, C7) en passe le surplus sur une ligne tirée du rangement d'où le
- *   deck puise, les prêts les plus récents d'abord, seuls les exemplaires non
- *   rendus se déplaçant (les retours restent sur la ligne d'origine).
+ * - `releaseBeyondDeckLines` : une ligne de deck qui baisse en passe le surplus
+ *   hors du deck, les prêts les plus récents d'abord, seuls les exemplaires non
+ *   rendus se déplaçant (les retours restent sur la ligne d'origine). D'abord les
+ *   empruntés (C23) : ils passent sur une ligne du même emprunt sans deck, et
+ *   aucun proxy n'est remis. Puis les prêtés (D14, C7), contre les réels
+ *   **possédés** qui restent : ils passent sur une ligne tirée du rangement d'où
+ *   le deck puise.
+ *
+ * Un emprunt peut servir un deck (D19, C19) : sa ligne garde alors son `deck_id`,
+ * et l'entrée ou la sortie de ses exemplaires remplace un proxy de la ligne du
+ * deck par une carte, ou l'inverse (C20, C21). La projection des prêts ne touche
+ * pas aux decks : elle rend ces variations à `LoanDeps.decks.borrow`, que la
+ * surcouche des decks applique à `proxy_quantity` et à `proxy_allowed`.
  */
 
 /** Un retour d'une ligne : un jour `AAAA-MM-JJ` et une quantité. */
@@ -64,7 +73,11 @@ export interface LocalLoanLine {
   closedOn: string | null;
   /** Rangement source d'une ligne sortante tirée d'un rangement (« Non rangé » compris), nul sinon. */
   inventoryKey: InventoryKey | null;
-  /** Deck source d'une ligne sortante tirée d'un deck (D12), nul sinon : la ligne du deck garde ces exemplaires. */
+  /**
+   * Prêt sortant : le deck d'où la ligne est tirée (D12), nul sinon ; la ligne du
+   * deck garde ces exemplaires. Emprunt : le deck que la ligne sert (D19, C19), nul
+   * sinon ; la ligne du deck les compte parmi ses réels, à la place de proxies.
+   */
   deckKey: DeckKey | null;
 }
 
@@ -112,6 +125,13 @@ export interface LoanDeps {
     keyOfId(id: number): DeckKey | undefined;
     /** Le deck désigné, s'il existe encore dans la surcouche des decks (supprimé : `undefined`). */
     resolve(ref: DeckRefLike): DeckKey | undefined;
+    /**
+     * Ce qu'une opération de prêt change aux exemplaires empruntés qui servent la
+     * ligne `pair` du deck : positif à l'entrée (les proxies baissent), négatif à
+     * la sortie (ils remontent, `proxy_allowed` est rendu, D21). `pending` : la
+     * file n'a pas encore tranché l'opération.
+     */
+    borrow(deckKey: DeckKey, pair: string, change: number, pending: boolean): void;
   };
   players: {
     keyOfId(id: number): ResourceKey;
@@ -140,10 +160,16 @@ export interface LoanProjector {
   ): void;
   /** Les lignes prêtées depuis un rangement supprimé passent sur « Non rangé » (P6). */
   moveInventory(from: InventoryKey, to: InventoryKey): void;
-  /** D14 : le surplus d'une ligne de deck sous ses exemplaires prêtés passe sur le rangement du deck. */
+  /**
+   * C23 puis D14 : le surplus d'une ligne de deck sous ses exemplaires empruntés
+   * quitte le deck (ligne du même emprunt sans deck), puis celui qui reste sous ses
+   * exemplaires prêtés passe sur le rangement du deck.
+   */
   releaseBeyondDeckLines(floor: DeckFloor): void;
   /** Exemplaires non rendus prêtés depuis une ligne de deck, par `<deck>|<carte|langue|extension>`. */
   lentByDeckLine(): Map<string, number>;
+  /** Exemplaires non rendus empruntés qui servent une ligne de deck (C19), par la même clé. */
+  borrowedByDeckLine(): Map<string, number>;
   finish(): LocalLoan[];
 }
 
@@ -250,14 +276,22 @@ export function createLoanProjector(
 
   /**
    * La source d'une ligne écrite : rangement ou deck pour un prêt sortant
-   * (« Non rangé » si rien n'est désigné), aucune pour un emprunt. `null` quand
-   * la désignation ne mène à rien : le serveur refuserait l'opération entière.
+   * (« Non rangé » si rien n'est désigné) ; pour un emprunt, le deck qu'elle sert
+   * ou rien, jamais un rangement (R14, 422). `null` quand la désignation ne mène
+   * à rien : le serveur refuserait l'opération entière. `returning` : une ligne de
+   * retour, où le serveur ignore le rangement d'un emprunt (`_find_line`).
    */
   const sourceOf = (
     direction: LoanDirection,
     source: { inventory?: LineWrite["inventory"]; deck?: DeckRefLike | null },
+    returning = false,
   ): Pick<LocalLoanLine, "inventoryKey" | "deckKey"> | null => {
-    if (direction === "in") return { inventoryKey: null, deckKey: null };
+    if (direction === "in") {
+      if (!returning && source.inventory != null) return null;
+      if (!source.deck) return { inventoryKey: null, deckKey: null };
+      const served = deps.decks.resolve(source.deck);
+      return served === undefined ? null : { inventoryKey: null, deckKey: served };
+    }
     if (source.deck) {
       const deckKey = deps.decks.resolve(source.deck);
       return deckKey === undefined ? null : { inventoryKey: null, deckKey };
@@ -353,7 +387,7 @@ export function createLoanProjector(
     const { returned_on: returnedOn, lines: given } = operation.data;
     const lines = loan.lines.map((line) => ({ ...line, returns: [...line.returns] }));
     for (const write of given) {
-      const source = sourceOf(loan.direction, write);
+      const source = sourceOf(loan.direction, write, true);
       const impression = { cardId: write.card_id, languageCode: write.language_code, cardSetId: write.card_set_id };
       const target = source && lines.find((line) => sameImpression(line, impression) && sameSource(line, source));
       const running = target ? target.quantity - target.returns.reduce((total, item) => total + item.quantity, 0) : 0;
@@ -373,8 +407,12 @@ export function createLoanProjector(
   const replaceLines = (loan: LocalLoan, lines: LocalLoanLine[]) =>
     loans.items.set(loan.key, withTotals({ ...loan, lines }));
 
-  /** Ajoute `count` exemplaires non rendus à la ligne du rangement `to`, créée au besoin. */
-  const credit = (lines: LocalLoanLine[], origin: LocalLoanLine, count: number, to: InventoryKey) => {
+  /**
+   * Ajoute `count` exemplaires non rendus à la ligne du même prêt qui reçoit ce que
+   * la ligne `origin` laisse partir, créée au besoin : celle du rangement `to` pour
+   * un prêté (D14), celle sans deck ni rangement pour un emprunté (C23, `to` nul).
+   */
+  const credit = (lines: LocalLoanLine[], origin: LocalLoanLine, count: number, to: InventoryKey | null) => {
     const target = lines.find(
       (line) => sameImpression(line, origin) && line.inventoryKey === to && line.deckKey === null,
     );
@@ -386,27 +424,108 @@ export function createLoanProjector(
     }
   };
 
-  const lentFromDeck = (deckKey: DeckKey, pair: string) =>
-    [...loans.items.values()].reduce(
-      (total, loan) =>
-        total +
-        loan.lines
-          .filter((line) => line.deckKey === deckKey && lineKeyOf(line) === pair)
-          .reduce((sum, line) => sum + line.outstanding, 0),
-      0,
-    );
+  /** Exemplaires non rendus des lignes d'un sens qui touchent la ligne `pair` du deck. */
+  const outstandingOnDeckLine = (direction: LoanDirection, deckKey: DeckKey, pair: string) =>
+    [...loans.items.values()]
+      .filter((loan) => loan.direction === direction)
+      .reduce(
+        (total, loan) =>
+          total +
+          loan.lines
+            .filter((line) => line.deckKey === deckKey && lineKeyOf(line) === pair)
+            .reduce((sum, line) => sum + line.outstanding, 0),
+        0,
+      );
+
+  /**
+   * Fait partir `surplus` exemplaires non rendus des lignes d'un sens qui touchent la
+   * ligne du deck, les prêts les plus récents d'abord (date décroissante, puis
+   * identifiant décroissant) : sur le rangement `to` pour un prêt sortant, hors du
+   * deck pour un emprunt (`to` nul).
+   */
+  const releaseSurplus = (
+    direction: LoanDirection,
+    deckKey: DeckKey,
+    pair: string,
+    surplus: number,
+    to: InventoryKey | null,
+  ) => {
+    const candidates = [...loans.items.values()]
+      .filter(
+        (loan) =>
+          loan.direction === direction &&
+          loan.lines.some((line) => line.deckKey === deckKey && lineKeyOf(line) === pair && line.outstanding > 0),
+      )
+      .sort((a, b) => (a.lentOn !== b.lentOn ? (a.lentOn < b.lentOn ? 1 : -1) : newestFirst(a, b)));
+    for (const loan of candidates) {
+      if (surplus <= 0) break;
+      const lines = [...loan.lines];
+      for (let index = lines.length - 1; index >= 0 && surplus > 0; index--) {
+        const line = lines[index];
+        if (line.deckKey !== deckKey || lineKeyOf(line) !== pair || line.outstanding === 0) continue;
+        const moved = Math.min(line.outstanding, surplus);
+        credit(lines, line, moved, to);
+        const remaining = derived({ ...line, quantity: line.quantity - moved });
+        if (remaining.quantity === 0) lines.splice(index, 1);
+        else lines[index] = remaining;
+        surplus -= moved;
+      }
+      replaceLines(loan, lines);
+    }
+  };
+
+  /** Exemplaires empruntés encore tenus par un prêt, par ligne de deck servie. */
+  const heldOf = (loan: LocalLoan | undefined) => {
+    const held = new Map<string, { deckKey: DeckKey; pair: string; count: number }>();
+    if (!loan || loan.direction !== "in") return held;
+    for (const line of loan.lines) {
+      if (line.deckKey === null || line.outstanding === 0) continue;
+      const pair = lineKeyOf(line);
+      const key = deckLineKey(line.deckKey, pair);
+      held.set(key, { deckKey: line.deckKey, pair, count: (held.get(key)?.count ?? 0) + line.outstanding });
+    }
+    return held;
+  };
+
+  const sumByDeckLine = (direction: LoanDirection) => {
+    const sums = new Map<string, number>();
+    for (const loan of loans.items.values()) {
+      if (loan.direction !== direction) continue;
+      for (const line of loan.lines) {
+        if (line.deckKey === null || line.outstanding === 0) continue;
+        const key = deckLineKey(line.deckKey, lineKeyOf(line));
+        sums.set(key, (sums.get(key) ?? 0) + line.outstanding);
+      }
+    }
+    return sums;
+  };
+
+  const run = (operation: Parameters<LoanProjector["apply"]>[0], pending: boolean) => {
+    switch (operation.type) {
+      case "loan.create":
+        return create(operation, pending);
+      case "loan.update":
+        return update(operation, pending);
+      case "loan.return":
+        return giveBack(operation, pending);
+      case "loan.delete":
+        return remove(operation);
+    }
+  };
 
   return {
     apply(operation, pending) {
-      switch (operation.type) {
-        case "loan.create":
-          return create(operation, pending);
-        case "loan.update":
-          return update(operation, pending);
-        case "loan.return":
-          return giveBack(operation, pending);
-        case "loan.delete":
-          return remove(operation);
+      const key: ResourceKey | undefined =
+        operation.type === "loan.create" ? (`ref:${operation.client_ref}` as ResourceKey) : keyOf(operation.loan);
+      const before = heldOf(key === undefined ? undefined : loans.items.get(key));
+      run(operation, pending);
+      const after = heldOf(key === undefined ? undefined : loans.items.get(key));
+      // Ce que l'opération a changé aux emprunts qui servent un deck : le serveur
+      // baisse ou remonte `proxy_quantity` dans le même temps (C20, C21).
+      for (const slot of new Set([...before.keys(), ...after.keys()])) {
+        const change = (after.get(slot)?.count ?? 0) - (before.get(slot)?.count ?? 0);
+        const { deckKey, pair } = (after.get(slot) ?? before.get(slot))!;
+        if (change !== 0) deps.decks.borrow(deckKey, pair, change, pending);
       }
     },
 
@@ -444,42 +563,19 @@ export function createLoanProjector(
       }
       for (const { deckKey, pair } of groups.values()) {
         if (!floor.handles(deckKey)) continue;
-        let surplus = lentFromDeck(deckKey, pair) - floor.realOf(deckKey, pair);
-        if (surplus <= 0) continue;
-        const to = floor.inventoryOf(deckKey);
-        // Les prêts les plus récents cèdent d'abord (date décroissante, puis identifiant décroissant).
-        const candidates = [...loans.items.values()]
-          .filter((loan) => loan.lines.some((line) => line.deckKey === deckKey && lineKeyOf(line) === pair && line.outstanding > 0))
-          .sort((a, b) => (a.lentOn !== b.lentOn ? (a.lentOn < b.lentOn ? 1 : -1) : newestFirst(a, b)));
-        for (const loan of candidates) {
-          if (surplus <= 0) break;
-          const lines = [...loan.lines];
-          for (let index = lines.length - 1; index >= 0 && surplus > 0; index--) {
-            const line = lines[index];
-            if (line.deckKey !== deckKey || lineKeyOf(line) !== pair || line.outstanding === 0) continue;
-            const moved = Math.min(line.outstanding, surplus);
-            credit(lines, line, moved, to);
-            const remaining = derived({ ...line, quantity: line.quantity - moved });
-            if (remaining.quantity === 0) lines.splice(index, 1);
-            else lines[index] = remaining;
-            surplus -= moved;
-          }
-          replaceLines(loan, lines);
-        }
+        const real = floor.realOf(deckKey, pair);
+        // C23 : les empruntés gardent leur place avant les prêtés (ils sont dans le deck, les prêtés n'y sont pas).
+        const borrowed = outstandingOnDeckLine("in", deckKey, pair);
+        if (borrowed > real) releaseSurplus("in", deckKey, pair, borrowed - real, null);
+        // D14, contre les réels possédés : les réels moins les empruntés qui restent.
+        const possessed = real - Math.min(borrowed, real);
+        const surplus = outstandingOnDeckLine("out", deckKey, pair) - possessed;
+        if (surplus > 0) releaseSurplus("out", deckKey, pair, surplus, floor.inventoryOf(deckKey));
       }
     },
 
-    lentByDeckLine() {
-      const lent = new Map<string, number>();
-      for (const loan of loans.items.values()) {
-        for (const line of loan.lines) {
-          if (line.deckKey === null || line.outstanding === 0) continue;
-          const key = deckLineKey(line.deckKey, lineKeyOf(line));
-          lent.set(key, (lent.get(key) ?? 0) + line.outstanding);
-        }
-      }
-      return lent;
-    },
+    lentByDeckLine: () => sumByDeckLine("out"),
+    borrowedByDeckLine: () => sumByDeckLine("in"),
 
     finish() {
       return [...loans.items.values()].sort(compareLoans);

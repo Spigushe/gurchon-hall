@@ -4,7 +4,7 @@ import type { CardRow, DeckCardRow, DeckRow, LoanLineRow, LoanRow, PlayerRow, St
 import * as ops from "../../../src/offline/vtes/operations";
 import { availableStock, findByKey, project, type LocalLoan, type Snapshot } from "../../../src/offline/vtes/overlay";
 import { overdueLoans } from "../../../src/offline/vtes/reads";
-import { projectStockLines, type LoansZone } from "../../../src/offline/vtes/stockLines";
+import { borrowedInDeck, lentFromDeck, projectStockLines, type LoansZone } from "../../../src/offline/vtes/stockLines";
 import type { VtesOperation } from "../../../src/offline/vtes/types";
 import { inventoryRow, UNSORTED_ROW } from "./helpers";
 
@@ -379,8 +379,13 @@ describe("les opérations de prêt dans la file", () => {
     expect(lineOf(base([]), [toMe, ghost, unknownInventory, unknownDeck]).projection.loans).toEqual([]);
   });
 
-  it("un emprunt n'a pas de source : celles qu'on lui donnerait sont ignorées", () => {
+  it("un emprunt n'est jamais rangé : un rangement sur sa ligne le rend inapplicable (R14, C2)", () => {
     const op = ops.loanCreate(clock, "ref-in", { direction: "in", player: "id:2", lentOn: "2026-12-10", lines: [line(2, { inventory: "id:2" })] });
+    expect(lineOf(base([]), [op]).projection.loans).toEqual([]);
+  });
+
+  it("un emprunt sans deck garde ses lignes sans source (avant le lot : la forme de toute file déjà en attente)", () => {
+    const op = ops.loanCreate(clock, "ref-in", { direction: "in", player: "id:2", lentOn: "2026-12-10", lines: [line(2)] });
     const { projection } = lineOf(base([]), [op]);
     expect(projection.loans[0].lines[0]).toMatchObject({ inventoryKey: null, deckKey: null });
   });
@@ -613,5 +618,205 @@ describe("le carnet", () => {
       ["Marc", 1],
       ["Zoé", 0],
     ]);
+  });
+});
+
+/**
+ * Lot 14b, C2 : un emprunt qui sert un deck (D19, C19 à C23). Départ commun de l'étape
+ * A2 : trois exemplaires dans « Non rangé », un deck qui joue la carte en trois, dont un
+ * proxy, d'où un libre, et un deck qui autorise les proxies.
+ */
+describe("un emprunt qui sert un deck", () => {
+  const impression = { cardId: 1, languageCode: "FR", cardSetId: 9 };
+  const proxied = (loans: LoanRow[] = [], extra: Partial<Snapshot> = {}) =>
+    snapshot({
+      stock: [stockRow(1, 1, 3)],
+      decks: [{ ...deckRow(1, "Banu"), proxyAllowed: false }],
+      deckCards: [deckCardRow(1, 1, 3, 1)],
+      loans,
+      ...extra,
+    });
+  const borrow = (extra: Partial<ops.LoanInput> = {}, source: Partial<ops.LoanLineInput> = { deck: "id:1" }) =>
+    ops.loanCreate(clock, "ref-loan-1", {
+      direction: "in",
+      player: "id:2",
+      lentOn: "2026-12-10",
+      lines: [{ ...impression, quantity: 1, ...source }],
+      ...extra,
+    });
+  const give = (day = "2026-12-12", source: Partial<ops.LoanReturnLineInput> = { deck: "id:1" }) =>
+    ops.loanReturn(clock, "ref:ref-loan-1", { returnedOn: day, lines: [{ ...impression, quantity: 1, ...source }] });
+  const cardOf = (projection: ReturnType<typeof project>) => projection.deckCards.get("id:1")![0];
+
+  it("N14 : la ligne du deck compte la carte parmi ses réels, un proxy en moins, le libre inchangé", () => {
+    const { projection, line } = lineOf(proxied(), [borrow()]);
+    expect(projection.loans[0].lines[0]).toMatchObject({ deckKey: "id:1", inventoryKey: null, outstanding: 1 });
+    expect(cardOf(projection)).toMatchObject({ quantity: 3, proxyQuantity: 0, borrowedQuantity: 1, pending: true });
+    expect(projection.decks[0]).toMatchObject({ borrowedCount: 1, lentCount: 0, pending: true });
+    expect(availableStock(projection, impression)).toBe(1);
+    // La zone du deck ne compte que ses réels possédés ; l'emprunté reste dans « Mes prêts ».
+    expect(line).toMatchObject({ owned: 3, borrowed: 1 });
+    expect(line.zones.find((zone) => zone.kind === "deck")).toMatchObject({ count: 2 });
+    expect(loansZone(line)).toMatchObject({ count: 1, lent: 0, borrowed: 1 });
+    expect(sum(line)).toBe(4);
+  });
+
+  it("D21 : à l'entrée, l'appareil garde l'autorisation et le statut du serveur jusqu'à la synchronisation", () => {
+    const snap = proxied([], { decks: [{ ...deckRow(1, "Banu"), proxyAllowed: true }] });
+    const { projection } = lineOf(snap, [borrow()]);
+    expect(projection.decks[0]).toMatchObject({ proxyAllowed: true, status: "draft" });
+  });
+
+  it("N15 : rendre depuis la ligne du deck remet le proxy et rend l'autorisation d'office (D21)", () => {
+    const { projection } = lineOf(proxied(), [borrow(), give()]);
+    expect(cardOf(projection)).toMatchObject({ quantity: 3, proxyQuantity: 1 });
+    expect(cardOf(projection).borrowedQuantity).toBeUndefined();
+    expect(projection.decks[0]).toMatchObject({ proxyAllowed: true, borrowedCount: 0 });
+    expect(projection.loans[0]).toMatchObject({ outstanding: 0, running: false });
+  });
+
+  it("un retour partiel ne remet qu'un proxy par exemplaire rendu", () => {
+    const two = borrow({ lines: [{ ...impression, quantity: 2, deck: "id:1" }] });
+    const snap = proxied([], { deckCards: [deckCardRow(1, 1, 3, 2)] });
+    const { projection } = lineOf(snap, [two, give()]);
+    expect(cardOf(projection)).toMatchObject({ proxyQuantity: 1, borrowedQuantity: 1 });
+  });
+
+  it("N16 : la suppression de l'emprunt remet le proxy, même rendu en partie", () => {
+    const { projection } = lineOf(proxied(), [borrow(), ops.loanDelete(clock, "ref:ref-loan-1")]);
+    expect(cardOf(projection)).toMatchObject({ proxyQuantity: 1 });
+    expect(projection.decks[0].proxyAllowed).toBe(true);
+    const rendu = lineOf(proxied(), [borrow(), give(), ops.loanDelete(clock, "ref:ref-loan-1")]);
+    expect(cardOf(rendu.projection)).toMatchObject({ proxyQuantity: 1 });
+  });
+
+  it("N17 : un emprunt en cours qui passe dans le deck par loan.update, puis en sort", () => {
+    const plain = borrow({}, {});
+    const into = ops.loanUpdate(clock, "ref:ref-loan-1", { lines: [{ ...impression, quantity: 1, deck: "id:1" }] });
+    const out = ops.loanUpdate(clock, "ref:ref-loan-1", { lines: [{ ...impression, quantity: 1 }] });
+    expect(cardOf(lineOf(proxied(), [plain]).projection)).toMatchObject({ proxyQuantity: 1 });
+    expect(cardOf(lineOf(proxied(), [plain, into]).projection)).toMatchObject({ proxyQuantity: 0, borrowedQuantity: 1 });
+    const back = lineOf(proxied(), [plain, into, out]).projection;
+    expect(cardOf(back)).toMatchObject({ proxyQuantity: 1 });
+    expect(back.decks[0].proxyAllowed).toBe(true);
+  });
+
+  it("une modification qui laisse le même exemplaire dans le deck ne change aucun proxy", () => {
+    const rename = ops.loanUpdate(clock, "ref:ref-loan-1", { notes: "x", lines: [{ ...impression, quantity: 1, deck: "id:1" }] });
+    expect(cardOf(lineOf(proxied(), [borrow(), rename]).projection)).toMatchObject({ proxyQuantity: 0, borrowedQuantity: 1 });
+  });
+
+  it("un deck qui n'a pas la ligne ne change pas, et l'autorisation n'est pas rendue (le serveur ne touche à rien)", () => {
+    const snap = proxied([], { deckCards: [] });
+    const { projection } = lineOf(snap, [borrow(), give()]);
+    expect(projection.deckCards.get("id:1")).toBeUndefined();
+    expect(projection.decks[0]).toMatchObject({ proxyAllowed: false, pending: false });
+  });
+
+  it("R14 et deck inconnu : l'opération est inapplicable, aucun proxy ne bouge", () => {
+    const toInventory = borrow({}, { inventory: "id:1" });
+    const toGhost = ops.loanCreate(clock, "ref-ghost", {
+      direction: "in",
+      player: "id:2",
+      lentOn: "2026-12-10",
+      lines: [{ ...impression, quantity: 1, deck: "ref:deck-refuse" }],
+    });
+    const { projection } = lineOf(proxied(), [toInventory, toGhost]);
+    expect(projection.loans).toEqual([]);
+    expect(cardOf(projection)).toMatchObject({ proxyQuantity: 1 });
+  });
+
+  it("le miroir qui contient déjà l'emprunt fait foi : la création tranchée ne baisse pas les proxies une seconde fois", () => {
+    // Le serveur a déjà baissé les proxies (3, 0) et rend l'emprunt ; la création tranchée reste dans `settled`.
+    const snap = proxied([loanRow(12, [lineRow(1, 1, { deckId: 1 })], { direction: "in" })], {
+      deckCards: [deckCardRow(1, 1, 3, 0)],
+      refs: [{ ref: "ref-loan-1", id: 12, boundAt: "2026-12-17T10:00:00Z", kind: "loan" }],
+    });
+    const projection = project(snap, [], [borrow()]);
+    expect(cardOf(projection)).toMatchObject({ proxyQuantity: 0, borrowedQuantity: 1 });
+    expect(projection.loans).toHaveLength(1);
+  });
+
+  it("une opération tranchée dont le miroir n'est pas à jour s'applique, puis le miroir la reprend sans double effet", () => {
+    const settledOnly = project(proxied(), [], [borrow()]);
+    expect(cardOf(settledOnly)).toMatchObject({ proxyQuantity: 0 });
+    expect(settledOnly.loans[0].pending).toBe(false);
+    expect(settledOnly.decks[0].pending).toBe(false);
+  });
+
+  it("une ligne de deck écrite plus bas dans la file l'emporte : la quantité de proxies est absolue", () => {
+    const write = ops.deckCardUpsert(clock, "id:1", { ...impression, quantity: 3, proxyQuantity: 1 });
+    const { projection } = lineOf(proxied(), [borrow(), write]);
+    // Les réels (2) couvrent l'emprunté (1) : il reste dans le deck.
+    expect(cardOf(projection)).toMatchObject({ quantity: 3, proxyQuantity: 1, borrowedQuantity: 1 });
+  });
+
+  it("N18 (C23) : une ligne qui baisse sous son emprunté le laisse partir, sans proxy remis", () => {
+    const allProxies = ops.deckCardUpsert(clock, "id:1", { ...impression, quantity: 3, proxyQuantity: 3 });
+    const { projection } = lineOf(proxied(), [borrow(), allProxies]);
+    expect(projection.loans[0]).toMatchObject({ running: true, outstanding: 1 });
+    expect(projection.loans[0].lines).toEqual([expect.objectContaining({ deckKey: null, inventoryKey: null, quantity: 1, outstanding: 1 })]);
+    expect(cardOf(projection)).toMatchObject({ quantity: 3, proxyQuantity: 3 });
+    expect(projection.decks[0].borrowedCount).toBe(0);
+    // Il reste dans « Mes prêts », seulement emprunté.
+    expect(loansZone(lineOf(proxied(), [borrow(), allProxies]).line)).toMatchObject({ borrowed: 1 });
+  });
+
+  it("N19 (C23, D14) : l'emprunté garde sa place avant le prêté, qui passe sur « Non rangé »", () => {
+    const loans = [
+      loanRow(5, [lineRow(1, 1, { deckId: 1 })], { direction: "in" }),
+      loanRow(6, [lineRow(1, 1, { deckId: 1 })]),
+    ];
+    // Le deck joue 3 réels, dont l'emprunté ; le prêté est l'un des 2 possédés.
+    const snap = proxied(loans, { deckCards: [deckCardRow(1, 1, 3, 0)] });
+    const lower = ops.deckCardUpsert(clock, "id:1", { ...impression, quantity: 1, proxyQuantity: 0 });
+    const { projection } = lineOf(snap, [lower]);
+    const lent = projection.loans.find((loan) => loan.id === 6)!;
+    const borrowedLoan = projection.loans.find((loan) => loan.id === 5)!;
+    expect(borrowedLoan.lines).toEqual([expect.objectContaining({ deckKey: "id:1", outstanding: 1 })]);
+    expect(lent.lines).toEqual([expect.objectContaining({ deckKey: null, inventoryKey: "id:1", outstanding: 1 })]);
+    expect(cardOf(projection)).toMatchObject({ borrowedQuantity: 1 });
+    expect(cardOf(projection).lentQuantity).toBeUndefined();
+  });
+
+  it("C23 : les emprunts les plus récents quittent le deck d'abord, leurs retours restent sur la ligne d'origine", () => {
+    const older = loanRow(5, [lineRow(1, 1, { deckId: 1 })], { direction: "in", lentOn: "2026-12-01" });
+    const newer = loanRow(6, [lineRow(1, 2, { deckId: 1, returns: [{ returnedOn: "2026-12-11", quantity: 1 }] })], {
+      direction: "in",
+      lentOn: "2026-12-08",
+    });
+    // Deux exemplaires non rendus (1 + 1) pour un seul réel : le plus récent cède.
+    const snap = proxied([older, newer], { deckCards: [deckCardRow(1, 1, 1, 0)] });
+    const { projection } = lineOf(snap);
+    const byId = (id: number) => projection.loans.find((loan) => loan.id === id)!;
+    expect(byId(6).lines).toEqual([
+      expect.objectContaining({ deckKey: "id:1", quantity: 1, returns: [{ returnedOn: "2026-12-11", quantity: 1 }], outstanding: 0 }),
+      expect.objectContaining({ deckKey: null, inventoryKey: null, quantity: 1, returns: [], outstanding: 1 }),
+    ]);
+    expect(byId(5).lines).toEqual([expect.objectContaining({ deckKey: "id:1", quantity: 1 })]);
+  });
+
+  it("N20 : la suppression du deck laisse courir l'emprunt, sans deck, et passe les prêtés sur « Non rangé »", () => {
+    const loans = [
+      loanRow(5, [lineRow(1, 1, { deckId: 1 })], { direction: "in" }),
+      loanRow(6, [lineRow(1, 1, { deckId: 1 })]),
+    ];
+    const { projection } = lineOf(proxied(loans, { deckCards: [deckCardRow(1, 1, 3, 0)] }), [ops.deckDelete(clock, "id:1")]);
+    expect(projection.decks).toEqual([]);
+    expect(projection.loans.find((loan) => loan.id === 5)!.lines).toEqual([
+      expect.objectContaining({ deckKey: null, inventoryKey: null, outstanding: 1 }),
+    ]);
+    expect(projection.loans.find((loan) => loan.id === 6)!.lines).toEqual([
+      expect.objectContaining({ deckKey: null, inventoryKey: "id:1", outstanding: 1 }),
+    ]);
+  });
+
+  it("C20 : une carte empruntée ne prélève rien dans le rangement du deck, ni ne se prête", () => {
+    const { projection, line } = lineOf(proxied([loanRow(5, [lineRow(1, 1, { deckId: 1 })], { direction: "in" })], { deckCards: [deckCardRow(1, 1, 3, 0)] }));
+    // 3 possédés : le deck en prélève 2 (ses réels possédés), 1 est libre.
+    expect(availableStock(projection, impression)).toBe(1);
+    expect(line.zones.find((zone) => zone.kind === "inventory")).toMatchObject({ count: 1 });
+    expect(lentFromDeck(projection.loans, "id:1", impression)).toBe(0);
+    expect(borrowedInDeck(projection.loans, "id:1", impression)).toBe(1);
   });
 });

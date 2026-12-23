@@ -914,7 +914,9 @@ export interface LoanLineReturnInput {
 /**
  * Une ligne d'un prêt : une impression et sa quantité. Pour un prêt **sortant**,
  * sa source : un rangement (`inventory`) ou un deck (`deck`), exclusifs ; les deux
- * omis, « Non rangé ». Un emprunt n'a pas de source (D5, D13).
+ * omis, « Non rangé ». Un emprunt n'est jamais rangé : sa ligne peut seulement nommer le
+ * deck qu'elle sert (`deck`, D19), à la place de proxies de la même impression ; un
+ * rangement y est refusé (R14).
  */
 export interface LoanLineInput {
   cardId: number;

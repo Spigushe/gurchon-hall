@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createVtesOffline, type VtesOfflineRuntime } from "../../../src/offline/vtes/runtime";
-import { LentDeckError, LoanRefusedError } from "../../../src/offline/vtes/loanChecks";
+import { LentDeckError, LoanRefusedError, ProxyDeckError } from "../../../src/offline/vtes/loanChecks";
+import { systemClock } from "../../../src/offline/vtes/operations";
 import { readDeck, readDeckCards, readLoan, readLoans, readOverdueLoans, readPlayers, readStockLines } from "../../../src/offline/vtes/reads";
 import { refreshLoans, refreshPlayers } from "../../../src/offline/vtes/refresh";
 import { CARD_SET_ID, createFakeServer, type FakeServer } from "./fakeServer";
@@ -23,12 +24,14 @@ afterEach(async () => {
   restoreNavigatorOnLine();
 });
 
-async function boot(server: FakeServer = createFakeServer()) {
+/** `today` : le jour de l'appareil (D22), par une horloge injectée ; l'horloge du système sinon. */
+async function boot(server: FakeServer = createFakeServer(), today?: string) {
   const clock = manualTimers();
   const runtime = createVtesOffline({
     client: server.client,
     dbName: freshDbName("loans"),
     autoRefresh: false,
+    ...(today === undefined ? {} : { clock: { newId: systemClock.newId, now: () => `${today}T10:00:00.000+01:00` } }),
     engine: { isOnline: () => true, lockName: null, timers: clock.timers, backoff: { jitter: 0 } },
   });
   runtimes.push(runtime);
@@ -297,7 +300,7 @@ describe("les refus hors ligne : rien n'est mis en file", () => {
     await runtime.refresh();
     await expect(
       runtime.actions.createLoan({ direction: "out", player: "id:2", lentOn: "2026-12-17", lines: [line(3, { deck: "id:1" })] }),
-    ).rejects.toThrow(/n'a que 2 exemplaire\(s\) réel\(s\) non prêté\(s\)/);
+    ).rejects.toThrow(/n'a que 2 exemplaire\(s\) réel\(s\) possédé\(s\) non prêté\(s\)/);
     await runtime.actions.createLoan({ direction: "out", player: "id:2", lentOn: "2026-12-17", lines: [line(2, { deck: "id:1" })] });
     await expect(
       runtime.actions.createLoan({ direction: "out", player: "id:2", lentOn: "2026-12-17", lines: [line(1, { deck: "id:1" })] }),
@@ -564,5 +567,339 @@ describe("le rejeu d'une file de prêts vers /sync", () => {
     expect(await readLoans(runtime.db)).toEqual([]);
     const [stock] = await readStockLines(runtime.db);
     expect(stock.zones.some((zone) => zone.kind === "loans")).toBe(false);
+  });
+});
+
+/**
+ * Lot 14b, C2 : un emprunt qui sert un deck, D20 et D12 à leur déclencheur (C26, C27), D22
+ * au jour de l'appareil, le rafraîchissement atomique des decks et des prêts.
+ */
+describe("un emprunt pour un deck : refus locaux (C19)", () => {
+  /** Un deck qui autorise les proxies et en joue un : ligne (3, 1), un libre dans « Non rangé ». */
+  async function proxied(today?: string) {
+    const booted = await boot(createFakeServer(), today);
+    const { server, runtime } = booted;
+    stockOf(server, 1, 3);
+    server.state.decks.push({ id: 1, name: "Grinder", discriminator: "0002", client_ref: null, proxy_allowed: true, archived_at: null });
+    server.state.deckCards.push({ deck_id: 1, card_id: 1, language_code: "FR", card_set_id: CARD_SET_ID, quantity: 3, proxy_quantity: 1 });
+    server.state.players.push({ id: 2, name: "Marc", is_me: false });
+    await runtime.refresh();
+    const borrow = (extra: object = {}, lines = [line(1, { deck: "id:1" })]) =>
+      runtime.actions.createLoan({ direction: "in", player: "id:2", lentOn: "2026-12-10", lines, ...extra });
+    return { ...booted, borrow };
+  }
+
+  it("N14 : un emprunt pour le deck est mis en file, les proxies de la ligne baissent aussitôt", async () => {
+    const { runtime, borrow } = await proxied();
+    await borrow();
+    expect(await queued(runtime)).toEqual(["loan.create"]);
+    expect((await readDeckCards(runtime.db, "id:1"))[0]).toMatchObject({ quantity: 3, proxyQuantity: 0, borrowedQuantity: 1 });
+    expect((await readDeck(runtime.db, "id:1"))?.borrowedCount).toBe(1);
+  });
+
+  it("R12 : sans assez de proxies de l'impression, ou une impression absente du deck, rien en file", async () => {
+    const { runtime, borrow } = await proxied();
+    await expect(borrow({}, [line(2, { deck: "id:1" })])).rejects.toThrow(/n'a que 1 proxy\(s\) de cette impression à remplacer : 2 carte\(s\) empruntée\(s\) demandée\(s\)/);
+    await expect(borrow({}, [{ ...line(1, { deck: "id:1" }), cardId: 9 }])).rejects.toBeInstanceOf(LoanRefusedError);
+    await borrow();
+    // Le proxy est pris par le premier emprunt : un second n'a plus rien à remplacer.
+    await expect(borrow()).rejects.toThrow(/n'a que 0 proxy\(s\)/);
+    expect(await queued(runtime)).toEqual(["loan.create"]);
+  });
+
+  it("R13 : pour un deck archivé ou inconnu de l'appareil, refusé", async () => {
+    const { server, runtime, borrow } = await proxied();
+    server.state.decks[0] = { ...server.state.decks[0], archived_at: "2026-12-01T10:00:00Z" };
+    await runtime.refresh();
+    await expect(borrow()).rejects.toThrow(/Grinder#0002 est archivé/);
+    await expect(borrow({}, [line(1, { deck: "id:77" })])).rejects.toThrow(/n'est pas sur cet appareil/);
+    expect(await queued(runtime)).toEqual([]);
+  });
+
+  it("R14 : un rangement sur une ligne d'emprunt est refusé, à la saisie comme à la modification", async () => {
+    const { runtime, borrow } = await proxied();
+    await expect(borrow({}, [line(1, { inventory: "id:1" })])).rejects.toThrow(/ne se range dans aucun rangement/);
+    const { key } = await borrow({}, [line(1)]);
+    await expect(runtime.actions.updateLoan(key, { lines: [line(1, { inventory: "id:1" })] })).rejects.toBeInstanceOf(LoanRefusedError);
+  });
+
+  it("N17 : la modification qui fait entrer un emprunt dans le deck se contrôle sur la différence ; les sorties ne sont jamais refusées", async () => {
+    const { server, runtime, borrow } = await proxied();
+    const { key } = await borrow({}, [line(1)]);
+    await runtime.actions.updateLoan(key, { lines: [line(1, { deck: "id:1" })] });
+    expect((await readDeckCards(runtime.db, "id:1"))[0]).toMatchObject({ proxyQuantity: 0 });
+    // Même état voulu : la différence est nulle, aucun proxy n'est redemandé.
+    await runtime.actions.updateLoan(key, { notes: "x", lines: [line(1, { deck: "id:1" })] });
+    // Deck archivé depuis : la sortie (retour, modification, suppression) passe toujours.
+    server.state.decks[0] = { ...server.state.decks[0], archived_at: "2026-12-01T10:00:00Z" };
+    await runtime.refresh();
+    await expect(runtime.actions.returnLoan(key, { returnedOn: "2026-12-12", lines: [line(1, { deck: "id:1" })] })).resolves.toBeDefined();
+    await expect(runtime.actions.deleteLoan(key)).resolves.toBeDefined();
+    expect((await readDeckCards(runtime.db, "id:1"))[0]).toMatchObject({ proxyQuantity: 1 });
+  });
+
+  it("C24 : rendre depuis la ligne du deck désigne le deck ; une ligne sans deck ne répond pas à ce retour", async () => {
+    const { runtime, borrow } = await proxied();
+    const { key } = await borrow();
+    await expect(runtime.actions.returnLoan(key, { returnedOn: "2026-12-12", lines: [line(1)] })).rejects.toThrow(/pas dans le prêt/);
+    await runtime.actions.returnLoan(key, { returnedOn: "2026-12-12", lines: [line(1, { deck: "id:1" })] });
+    expect((await readDeckCards(runtime.db, "id:1"))[0]).toMatchObject({ proxyQuantity: 1 });
+    expect((await readDeck(runtime.db, "id:1"))?.proxyAllowed).toBe(true);
+  });
+
+  it("une file d'avant la mise à jour (emprunt sans deck) se rejoue sans perte", async () => {
+    const { server, runtime } = await proxied();
+    // La forme écrite par la v2.4 de ce lot : un emprunt, ses lignes sans source.
+    const first = await runtime.actions.createLoan({ direction: "in", player: "id:2", lentOn: "2026-12-10", lines: [line(2)] });
+    await runtime.actions.returnLoan(first.key, { returnedOn: "2026-12-12", lines: [line(1)] });
+    expect(await runtime.engine.flush()).toMatchObject({ result: "drained", sent: 2, applied: 2, rejected: 0 });
+    expect(server.state.deckCards[0].proxy_quantity).toBe(1);
+    await runtime.refresh();
+    expect((await readLoan(runtime.db, first.key))?.outstanding).toBe(1);
+  });
+});
+
+describe("rafraîchissement : les decks et les prêts se remplacent d'un seul tenant (C2)", () => {
+  async function booked() {
+    const booted = await boot();
+    const { server, runtime } = booted;
+    stockOf(server, 1, 3);
+    server.state.decks.push({ id: 1, name: "Grinder", discriminator: "0002", client_ref: null, proxy_allowed: false, archived_at: null });
+    server.state.deckCards.push({ deck_id: 1, card_id: 1, language_code: "FR", card_set_id: CARD_SET_ID, quantity: 3, proxy_quantity: 1 });
+    server.state.players.push({ id: 2, name: "Marc", is_me: false });
+    await runtime.refresh();
+    return booted;
+  }
+
+  it("après le rejeu, l'opération tranchée reste projetée sans double effet, puis le miroir la reprend", async () => {
+    const { server, runtime } = await booked();
+    const created = await runtime.actions.createLoan({ direction: "in", player: "id:2", lentOn: "2026-12-10", lines: [line(1, { deck: "id:1" })] });
+    await runtime.engine.flush();
+    // Le serveur a baissé le proxy ; avant la relecture, la projection n'ajoute rien de plus.
+    expect(server.state.deckCards[0].proxy_quantity).toBe(0);
+    expect((await readDeckCards(runtime.db, "id:1"))[0]).toMatchObject({ proxyQuantity: 0, borrowedQuantity: 1 });
+    expect(await runtime.db.settled.count()).toBe(1);
+
+    const report = await runtime.refresh();
+    expect(report).toMatchObject({ complete: true, errors: [] });
+    expect(report.refreshed.indexOf("decks")).toBeLessThan(report.refreshed.indexOf("loans"));
+    expect(await runtime.db.settled.count()).toBe(0);
+    expect((await runtime.db.deckCards.toArray())[0].proxyQuantity).toBe(0);
+    expect((await readDeckCards(runtime.db, "id:1"))[0]).toMatchObject({ proxyQuantity: 0, borrowedQuantity: 1 });
+    expect((await readLoan(runtime.db, created.key))?.lines[0]).toMatchObject({ deckKey: "id:1", outstanding: 1 });
+  });
+
+  it("le retour rejoué remonte le proxy et l'autorisation : les decks touchés sont relus (D21)", async () => {
+    const { server, runtime } = await booked();
+    const created = await runtime.actions.createLoan({ direction: "in", player: "id:2", lentOn: "2026-12-10", lines: [line(1, { deck: "id:1" })] });
+    await runtime.engine.flush();
+    await runtime.refresh();
+    await runtime.actions.returnLoan(created.key, { returnedOn: "2026-12-12", lines: [line(1, { deck: "id:1" })] });
+    // Avant le rejeu, la projection a déjà remonté le proxy et rendu l'autorisation.
+    expect((await readDeck(runtime.db, "id:1"))?.proxyAllowed).toBe(true);
+    await runtime.engine.flush();
+    expect(server.state.deckCards[0].proxy_quantity).toBe(1);
+    expect(server.state.decks[0].proxy_allowed).toBe(true);
+    await runtime.refresh();
+    expect((await runtime.db.deckCards.toArray())[0].proxyQuantity).toBe(1);
+    expect((await runtime.db.decks.toArray())[0].proxyAllowed).toBe(true);
+    expect((await readDeckCards(runtime.db, "id:1"))[0]).toMatchObject({ proxyQuantity: 1 });
+    expect(await runtime.db.settled.count()).toBe(0);
+  });
+
+  it("un échec de GET /prets laisse le miroir des prêts, remplace les decks, et rapporte l'erreur sous « loans »", async () => {
+    const { server, runtime } = await booked();
+    await runtime.db.loans.put({
+      id: 1,
+      direction: "in",
+      playerId: 2,
+      lentOn: "2026-12-10",
+      dueOn: null,
+      notes: null,
+      lines: [],
+      createdAt: "t",
+      updatedAt: "t",
+    });
+    server.state.deckCards[0] = { ...server.state.deckCards[0], proxy_quantity: 0 };
+    server.next.getStatus = 500;
+    server.next.getStatusOn = "/prets";
+    const report = await runtime.refresh();
+    expect(report.complete).toBe(false);
+    expect(report.refreshed).toContain("decks");
+    expect(report.refreshed).not.toContain("loans");
+    expect(report.errors.join(" ")).toMatch(/loans : GET \/prets : HTTP 500/);
+    expect(await runtime.db.loans.count()).toBe(1);
+  });
+
+  it("un échec de GET /decks ne touche ni les decks ni les prêts, et les deux pas le disent", async () => {
+    const { server, runtime } = await booked();
+    const before = await runtime.db.deckCards.toArray();
+    server.state.deckCards[0] = { ...server.state.deckCards[0], proxy_quantity: 0 };
+    server.next.getStatus = 500;
+    const report = await runtime.refresh();
+    expect(report.complete).toBe(false);
+    expect(report.refreshed).not.toContain("decks");
+    expect(report.refreshed).not.toContain("loans");
+    expect(await runtime.db.deckCards.toArray()).toEqual(before);
+  });
+});
+
+describe("D20 : une partie de championnat avec un deck qui porte un proxy", () => {
+  /** Un deck qui joue un proxy (3, 1), autorisé ; un prêt n'y change rien. `today` : le jour de l'appareil. */
+  async function withProxy(today = "2026-12-05") {
+    const booted = await boot(createFakeServer(), today);
+    const { server, runtime } = booted;
+    stockOf(server, 1, 3);
+    server.state.decks.push({ id: 1, name: "Grinder", discriminator: "0002", client_ref: null, proxy_allowed: true, archived_at: null });
+    server.state.decks.push({ id: 3, name: "Autre", discriminator: "0003", client_ref: null, proxy_allowed: false, archived_at: null });
+    server.state.deckCards.push({ deck_id: 1, card_id: 1, language_code: "FR", card_set_id: CARD_SET_ID, quantity: 3, proxy_quantity: 1 });
+    server.state.players.push({ id: 2, name: "Marc", is_me: false });
+    await runtime.refresh();
+    const a = runtime.actions;
+    const tournament = (tier: "standard" | "grand_prix" | "national_championship" | "continental_championship", extra: object = {}) =>
+      a.createTournament({ name: `Tournoi ${tier}`, startDate: "2026-12-10", eventTier: tier, ...extra });
+    const game = (tournamentKey: string | null, deck: string | null = "id:1", extra: object = {}) =>
+      a.createGame({
+        playedAt: "2026-12-10T19:00:00+01:00",
+        ...(tournamentKey === null ? {} : { tournament: tournamentKey as never, roundType: "preliminary" as const, roundNumber: 1 }),
+        playerCount: 4,
+        participations: [{ player: "me", deck: deck as never, seat: 1 }, { player: "id:2", seat: 2 }],
+        ...extra,
+      });
+    return { ...booted, tournament, game };
+  }
+
+  it("R15 : refusée en championnat national, en Grand Prix et en championnat continental, rien en file", async () => {
+    const { runtime, tournament, game } = await withProxy();
+    for (const tier of ["grand_prix", "national_championship", "continental_championship"] as const) {
+      const { key } = await tournament(tier);
+      const before = (await runtime.outbox.list()).length;
+      await expect(game(key)).rejects.toBeInstanceOf(ProxyDeckError);
+      await expect(game(key)).rejects.toThrow(/Grinder#0002 joue 1 proxy\(s\) pendant le tournoi.*VEKN 4\.5/);
+      expect((await runtime.outbox.list()).length).toBe(before);
+    }
+  });
+
+  it("N22, N25 : acceptée en tournoi standard, hors tournoi, sans deck, avec un deck sans proxy", async () => {
+    const { runtime, tournament, game } = await withProxy();
+    const standard = await tournament("standard");
+    await expect(game(standard.key)).resolves.toBeDefined();
+    await expect(game(null)).resolves.toBeDefined();
+    const gp = await tournament("grand_prix");
+    await expect(game(gp.key, null)).resolves.toBeDefined();
+    await expect(game(gp.key, "id:3")).resolves.toBeDefined();
+    expect(await queued(runtime)).toContain("game.create");
+  });
+
+  it("N23 : un proxy remplacé par une carte empruntée qui couvre tout le tournoi compte comme réel", async () => {
+    const { runtime, tournament, game } = await withProxy();
+    const gp = await tournament("grand_prix", { endDate: "2026-12-11" });
+    // Emprunté avant le premier jour : la ligne passe à (3, 0) dans la projection.
+    const borrowed = await runtime.actions.createLoan({
+      direction: "in",
+      player: "id:2",
+      lentOn: "2026-12-01",
+      lines: [line(1, { deck: "id:1" })],
+    });
+    await expect(game(gp.key)).resolves.toBeDefined();
+    // Rendue après le tournoi : elle y était du premier au dernier jour, le deck reste accepté.
+    await runtime.actions.returnLoan(borrowed.key, { returnedOn: "2026-12-12", lines: [line(1, { deck: "id:1" })] });
+    const later = await tournament("national_championship", { name: "Après coup" });
+    await expect(game(later.key)).resolves.toBeDefined();
+    // Rendue le jour même d'un tournoi d'un jour : elle en est partie ce jour-là, le deck porte de nouveau un proxy.
+    await runtime.actions.updateLoan(borrowed.key, {
+      lines: [line(1, { deck: "id:1", returns: [{ returnedOn: "2026-12-10", quantity: 1 }] })],
+    });
+    const back = await tournament("continental_championship", { name: "Rendue le jour même" });
+    await expect(game(back.key)).rejects.toBeInstanceOf(ProxyDeckError);
+  });
+
+  it("R16 : une carte empruntée le second jour d'un Grand Prix de deux jours ne couvre pas le tournoi ; un Grand Prix d'un jour, si", async () => {
+    const { runtime, tournament, game } = await withProxy();
+    const twoDays = await tournament("grand_prix", { endDate: "2026-12-11" });
+    const oneDay = await tournament("grand_prix", { name: "GP d'un jour", startDate: "2026-12-11" });
+    await runtime.actions.createLoan({ direction: "in", player: "id:2", lentOn: "2026-12-11", lines: [line(1, { deck: "id:1" })] });
+    await expect(game(twoDays.key)).rejects.toThrow(/joue 1 proxy/);
+    await expect(game(oneDay.key, "id:1", { playedAt: "2026-12-11T19:00:00+01:00" })).resolves.toBeDefined();
+  });
+
+  it("D22 : un tournoi dont le dernier jour est avant le jour de l'appareil n'est pas contrôlé ; le dernier jour lui-même, si", async () => {
+    const lateDay = await withProxy("2026-12-11");
+    const over = await lateDay.tournament("grand_prix");
+    await expect(lateDay.game(over.key)).resolves.toBeDefined();
+    const lastDay = await withProxy("2026-12-10");
+    const current = await lastDay.tournament("grand_prix");
+    await expect(lastDay.game(current.key)).rejects.toBeInstanceOf(ProxyDeckError);
+    const multi = await withProxy("2026-12-11");
+    const ongoing = await multi.tournament("grand_prix", { endDate: "2026-12-11" });
+    await expect(multi.game(ongoing.key)).rejects.toBeInstanceOf(ProxyDeckError);
+  });
+
+  it("D12 reste exact après D22 : un tournoi passé garde son contrôle des prêts", async () => {
+    const { runtime, tournament, game } = await withProxy("2026-12-20");
+    await runtime.actions.createLoan({ direction: "out", player: "id:2", lentOn: "2026-12-01", lines: [line(1, { deck: "id:1" })] });
+    const past = await tournament("grand_prix");
+    await expect(game(past.key)).rejects.toBeInstanceOf(LentDeckError);
+  });
+
+  it("D12 et D20 qui refusent ensemble : une seule erreur, avec les deux messages", async () => {
+    const { runtime, tournament, game } = await withProxy();
+    await runtime.actions.createLoan({ direction: "out", player: "id:2", lentOn: "2026-12-01", lines: [line(1, { deck: "id:1" })] });
+    const gp = await tournament("grand_prix");
+    const refusal = await game(gp.key).catch((error: unknown) => error);
+    expect(refusal).toBeInstanceOf(LentDeckError);
+    expect((refusal as LentDeckError).problems).toHaveLength(2);
+    expect((refusal as LentDeckError).message).toMatch(/carte prêtée.*joue 1 proxy/);
+  });
+
+  describe("C26 et C27 : le déclencheur est la paire (deck de ma ligne, tournoi)", () => {
+    it("une modification qui garde la paire ne rejuge rien, même si le deck a gagné un proxy depuis (N24)", async () => {
+      const { server, runtime, tournament, game } = await withProxy();
+      server.state.deckCards[0] = { ...server.state.deckCards[0], proxy_quantity: 0 };
+      await runtime.refresh();
+      const gp = await tournament("grand_prix");
+      const played = await game(gp.key);
+      server.state.deckCards[0] = { ...server.state.deckCards[0], proxy_quantity: 1 };
+      await runtime.refresh();
+      await expect(runtime.actions.updateGame(played.key, { fields: { notes: "x" } })).resolves.toBeDefined();
+      await expect(
+        runtime.actions.updateGame(played.key, { table: [{ player: "me", deck: "id:1", victoryPoints: 2 }, { player: "id:2" }] }),
+      ).resolves.toBeDefined();
+      await expect(runtime.actions.updateTournament(gp.key, { endDate: "2026-12-11" })).resolves.toBeDefined();
+    });
+
+    it("l'entrée dans un tournoi, le changement de tournoi et le changement du deck de ma ligne se jugent", async () => {
+      const { runtime, tournament, game } = await withProxy();
+      const standard = await tournament("standard");
+      const gp = await tournament("grand_prix");
+      const played = await game(standard.key);
+      await expect(runtime.actions.updateGame(played.key, { fields: { tournament: gp.key } })).rejects.toBeInstanceOf(ProxyDeckError);
+      const free = await game(null);
+      await expect(runtime.actions.updateGame(free.key, { fields: { tournament: gp.key } })).rejects.toBeInstanceOf(ProxyDeckError);
+      const other = await game(gp.key, "id:3");
+      await expect(
+        runtime.actions.updateGame(other.key, { table: [{ player: "me", deck: "id:1" }, { player: "id:2" }] }),
+      ).rejects.toBeInstanceOf(ProxyDeckError);
+    });
+
+    it("un tournoi qui entre dans les trois championnats rejuge mes parties ; passer de l'un à l'autre, ou changer les dates, non", async () => {
+      const { runtime, tournament, game } = await withProxy();
+      const standard = await tournament("standard");
+      await game(standard.key);
+      await expect(runtime.actions.updateTournament(standard.key, { eventTier: "grand_prix" })).rejects.toBeInstanceOf(ProxyDeckError);
+      await expect(runtime.actions.updateTournament(standard.key, { name: "Renommé", startDate: "2026-12-09" })).resolves.toBeDefined();
+      // Un tournoi déjà en championnat, saisi avant que le deck ne porte un proxy : ni les dates ni le niveau voisin ne rejugent.
+      const gp = await tournament("grand_prix", { name: "GP vide" });
+      await expect(runtime.actions.updateTournament(gp.key, { eventTier: "national_championship" })).resolves.toBeDefined();
+      await expect(runtime.actions.updateTournament(gp.key, { endDate: "2026-12-12" })).resolves.toBeDefined();
+      await expect(runtime.actions.updateTournament(gp.key, { eventTier: "standard" })).resolves.toBeDefined();
+    });
+
+    it("un tournoi qui entre en championnat n'est pas contrôlé une fois terminé (D22)", async () => {
+      const { runtime, tournament, game } = await withProxy("2026-12-20");
+      const standard = await tournament("standard");
+      await game(standard.key);
+      await expect(runtime.actions.updateTournament(standard.key, { eventTier: "grand_prix" })).resolves.toBeDefined();
+    });
   });
 });

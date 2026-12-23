@@ -221,8 +221,13 @@ export async function refreshStock(client: ApiClient, db: VtesOfflineDb): Promis
   return rows.length;
 }
 
-export async function refreshDecks(client: ApiClient, db: VtesOfflineDb): Promise<number> {
-  const settledUpTo = await lastSettledSeq(db);
+interface DeckTables {
+  decks: DeckRow[];
+  deckCards: DeckCardRow[];
+}
+
+/** Lit la liste des decks puis le détail de chacun (la composition n'est servie que par le détail). */
+async function readDecks(client: ApiClient): Promise<DeckTables> {
   const listed = unwrap(
     await client.GET("/decks", { params: { query: { state: "all" } } }),
     "GET /decks",
@@ -263,18 +268,61 @@ export async function refreshDecks(client: ApiClient, db: VtesOfflineDb): Promis
       cardName: line.card?.name ?? null,
     })),
   );
-  await db.transaction("rw", db.decks, db.deckCards, db.settled, async () => {
-    await db.decks.clear();
-    await db.deckCards.clear();
-    await db.decks.bulkPut(decks);
-    await db.deckCards.bulkPut(deckCards);
-    await pruneSettled(
-      db,
-      settledUpTo,
-      (type, entry) => isDeckOperation(type) && !acquires(entry),
-    );
+  return { decks, deckCards };
+}
+
+/** Remplace les decks et leurs lignes, et retire de `settled` les opérations de decks jusqu'au curseur. */
+async function replaceDecks(db: VtesOfflineDb, { decks, deckCards }: DeckTables, settledUpTo: number): Promise<void> {
+  await db.decks.clear();
+  await db.deckCards.clear();
+  await db.decks.bulkPut(decks);
+  await db.deckCards.bulkPut(deckCards);
+  await pruneSettled(db, settledUpTo, (type, entry) => isDeckOperation(type) && !acquires(entry));
+}
+
+export async function refreshDecks(client: ApiClient, db: VtesOfflineDb): Promise<number> {
+  const settledUpTo = await lastSettledSeq(db);
+  const tables = await readDecks(client);
+  await db.transaction("rw", db.decks, db.deckCards, db.settled, () => replaceDecks(db, tables, settledUpTo));
+  return tables.decks.length;
+}
+
+/**
+ * Decks et prêts **en une seule transaction** (Lot 14b, C2). Un emprunt qui sert un
+ * deck change `proxy_quantity` de sa ligne : la projection applique les opérations
+ * `loan.*` tranchées sur l'instantané des decks pour les y reporter. Si les deux
+ * miroirs se remplaçaient l'un après l'autre, l'opération tranchée serait appliquée
+ * deux fois (le miroir des decks la contient déjà) entre les deux transactions. Ici
+ * ils sortent de `settled` ensemble, comme le stock et les rangements (`refreshStock`).
+ *
+ * `GET /decks` est lu d'abord, puis `GET /prets` : si ce dernier échoue (serveur
+ * sans prêts, réseau), les decks sont quand même remplacés, comme avant le lot, et
+ * l'erreur est levée ensuite pour que le rapport la porte ; le miroir des prêts garde
+ * alors son état. Rend le nombre de decks et celui de prêts (nul si les prêts n'ont
+ * pas pu être lus).
+ */
+export async function refreshDecksAndLoans(
+  client: ApiClient,
+  db: VtesOfflineDb,
+): Promise<{ decks: number; loans: number; loansError: unknown }> {
+  const settledUpTo = await lastSettledSeq(db);
+  const tables = await readDecks(client);
+  let loanRows: LoanRow[] | null = null;
+  let loansError: unknown = null;
+  try {
+    loanRows = unwrap(await client.GET("/prets"), "GET /prets").map(loanRowOf);
+  } catch (error) {
+    loansError = error;
+  }
+  await db.transaction("rw", db.decks, db.deckCards, db.loans, db.settled, async () => {
+    await replaceDecks(db, tables, settledUpTo);
+    if (loanRows !== null) {
+      await db.loans.clear();
+      await db.loans.bulkPut(loanRows);
+      await pruneSettled(db, settledUpTo, isLoanOperation);
+    }
   });
-  return decks.length;
+  return { decks: tables.decks.length, loans: loanRows?.length ?? 0, loansError };
 }
 
 type CardSearchItem = Schemas["CardSearchItem"];

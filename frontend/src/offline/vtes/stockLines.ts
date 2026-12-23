@@ -35,7 +35,9 @@ import type { CardCategory, DeckKey, InventoryKey } from "./types";
  *   ligne du deck qui les marque « prêtés » (`LocalDeckCard.lentQuantity`) ;
  * - un **emprunt** ne prélève dans aucun rangement (la carte n'est pas
  *   possédée) : il s'ajoute à la zone, sans rien retirer au libre ni aux decks
- *   (D5, D13). Une carte seulement empruntée a une ligne de zéro possédé.
+ *   (D5, D13), y compris quand il sert un deck (D19) : la zone du deck ne compte
+ *   que ses réels possédés. Une carte seulement empruntée a une ligne de zéro
+ *   possédé.
  *
  * La somme des nombres des zones vaut donc le total possédé plus les emprunts
  * (`LocalStockLine.borrowed`).
@@ -151,13 +153,16 @@ const decksByName = (decks: readonly LocalDeck[]) =>
  * Source des decks : chaque ligne de deck qui joue des exemplaires réels
  * prélève, dans le rangement du deck, `quantity - proxy_quantity`, moins les
  * exemplaires qu'elle a prêtés (Lot 14b, D12) : ceux-là sont comptés dans
- * « Mes prêts », et la somme reste celle des réels de la ligne.
+ * « Mes prêts », et la somme reste celle des réels de la ligne. Les cartes
+ * empruntées qui servent la ligne (D19, C20) comptent parmi ses réels sans être
+ * possédées : elles restent dans « Mes prêts » et ne prélèvent rien dans le
+ * rangement du deck, comme `stock.allocated_real` du serveur.
  */
 export const deckZoneSource: ComputedZoneSource = ({ decks, deckCards, unsortedKey }) => {
   const claims = new Map<string, ZoneClaim[]>();
   for (const deck of decksByName(decks)) {
     for (const line of deckCards.get(deck.key) ?? []) {
-      const count = realQuantity(line) - (line.lentQuantity ?? 0);
+      const count = realQuantity(line) - (line.lentQuantity ?? 0) - (line.borrowedQuantity ?? 0);
       if (count <= 0) continue;
       const key = pairKey(line.cardId, line.languageCode, line.cardSetId);
       const list = claims.get(key) ?? [];
@@ -242,16 +247,40 @@ export function lentFromInventory(
   return lent;
 }
 
-/** Exemplaires non rendus prêtés depuis la ligne d'un deck (Lot 14b, C6, D12) : le deck les garde comptés. */
+/**
+ * Exemplaires non rendus prêtés depuis la ligne d'un deck (Lot 14b, C6, D12) : le
+ * deck les garde comptés. Seuls les prêts sortants en font partie : une ligne
+ * d'emprunt qui sert le deck se compte à part (`borrowedInDeck`).
+ */
 export function lentFromDeck(
   loans: readonly LocalLoan[] | undefined,
   deckKey: DeckKey,
   selector: { cardId: number; languageCode: string; cardSetId: number },
   excludeLoanKey?: string,
 ): number {
+  return outstandingOnDeck(loans, "out", deckKey, selector, excludeLoanKey);
+}
+
+/** Exemplaires non rendus empruntés qui servent la ligne d'un deck (Lot 14b, D19, C20). */
+export function borrowedInDeck(
+  loans: readonly LocalLoan[] | undefined,
+  deckKey: DeckKey,
+  selector: { cardId: number; languageCode: string; cardSetId: number },
+  excludeLoanKey?: string,
+): number {
+  return outstandingOnDeck(loans, "in", deckKey, selector, excludeLoanKey);
+}
+
+function outstandingOnDeck(
+  loans: readonly LocalLoan[] | undefined,
+  direction: LocalLoan["direction"],
+  deckKey: DeckKey,
+  selector: { cardId: number; languageCode: string; cardSetId: number },
+  excludeLoanKey?: string,
+): number {
   let lent = 0;
   for (const loan of loans ?? []) {
-    if (loan.key === excludeLoanKey) continue;
+    if (loan.key === excludeLoanKey || loan.direction !== direction) continue;
     for (const line of loan.lines) {
       if (
         line.deckKey === deckKey &&
@@ -298,7 +327,8 @@ export function availableStock(
   for (const deck of projection.decks) {
     if (deck.key === excludeDeckKey || deck.inventoryKey !== where) continue;
     for (const line of projection.deckCards.get(deck.key) ?? []) {
-      if (same(line)) allocated += realQuantity(line);
+      // Une carte empruntée est dans les réels de la ligne sans prélever dans le rangement (C20).
+      if (same(line)) allocated += realQuantity(line) - (line.borrowedQuantity ?? 0);
     }
   }
   // Lot 14b (C5, D13) : une carte prêtée depuis ce rangement n'est plus libre ; une carte empruntée n'est jamais là.

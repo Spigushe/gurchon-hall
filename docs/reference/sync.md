@@ -1336,7 +1336,9 @@ impression baisse de ses exemplaires non rendus ; `loan.return` désigne la
 ligne par ce deck (le « Rendre » de la ligne du deck), et un retour, un
 `loan.delete` ou un `loan.update` qui fait sortir la carte du deck remonte
 `proxy_quantity` d'autant, sans jamais être refusé pour cela, même sur un deck
-archivé. Le verdict ne nomme que le prêt : le client relit les decks touchés.
+archivé. Le verdict ne nomme que le prêt : le client relit les decks touchés (depuis l'étape C2,
+les decks et les prêts d'un même rafraîchissement, dans une seule transaction du client, et la projection
+hors ligne reproduit ces variations de `proxy_quantity` sans recalculer le statut du deck).
 Pour le retrait de l'autorisation de proxy, la carte empruntée compte comme
 **réelle** (D21, décidé le 2026-12-23, qui remplace C22) : ces opérations
 passent par la veille du Lot 17 (`begin_proxy_watch`) comme une écriture de

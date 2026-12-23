@@ -1,6 +1,6 @@
 # Décisions : Lot 14b, prêts de cartes (v2.5)
 
-> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code ; étape A1 (contrat, modèle, R22) faite le même jour, C1 à C18 dans le plan ; D17 à D20 décidés le 2026-12-21 à la relecture de D1 ; étape A2 faite le même jour, C19 à C29 dans le plan, Q3 et Q4 ouvertes puis tranchées le 2026-12-23 (D21, D22) ; étape B2 (service) faite le 2026-12-23
+> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code ; étape A1 (contrat, modèle, R22) faite le même jour, C1 à C18 dans le plan ; D17 à D20 décidés le 2026-12-21 à la relecture de D1 ; étape A2 faite le même jour, C19 à C29 dans le plan, Q3 et Q4 ouvertes puis tranchées le 2026-12-23 (D21, D22) ; étape B2 (service) faite le 2026-12-23 ; étape C2 (hors ligne) faite le 2026-12-23
 > Lot : 14b (v2.5), point 22 de la feuille de route de la v2
 > Voir aussi : [plan.md](plan.md), [../../roadmap-v2.md](../../roadmap-v2.md), [../14-inventaires/decisions.md](../14-inventaires/decisions.md)
 
@@ -233,3 +233,78 @@ Choix de l'agent backend-fastapi, là où le plan laissait la main :
   deck archivé n'est pas refusé.
 - **C27 appliqué** : D12 des parties ne se rejoue plus sur une correction qui
   garde la paire (deck de ma ligne, tournoi).
+
+## Étape C2, hors ligne (2026-12-23)
+
+Choix de l'agent pwa-offline, là où le plan laissait la main. Aucun changement du contrat ni du
+serveur ; pas de version Dexie nouvelle (le magasin `loans` gardait `deckId` par ligne).
+
+- **Projection d'un emprunt qui sert un deck (C19 à C21).** La ligne d'emprunt garde son
+  `deck_id`. À l'entrée, `proxyQuantity` de la ligne du deck baisse des exemplaires non rendus,
+  à la sortie (retour, suppression, `loan.update`) il remonte, `quantity` ne change pas, et le
+  deck est marqué en attente (la jumelle de `updated_at`). La variation se calcule par
+  opération, sur le prêt touché, avant et après ; elle se joue à la position de l'opération
+  dans la file, de sorte qu'une ligne de deck réécrite plus bas (quantité de proxies absolue)
+  l'emporte, comme au serveur. Le prêt que le miroir contient déjà ne rebaisse rien. Une ligne
+  de deck absente ne bouge pas et ne rend pas l'autorisation, comme le serveur.
+- **Zone d'un deck et libres (C20).** `LocalDeckCard.borrowedQuantity` et
+  `LocalDeck.borrowedCount` (champ obligatoire, nul sans emprunt). La zone du deck, `availableStock`
+  et le prêt depuis un deck ne comptent que les réels possédés ; `lentFromDeck` ne compte plus que
+  les prêts sortants, `borrowedInDeck` les emprunts. Un correctif à la maquette de D1 :
+  `lendableFromDeck` retire aussi les empruntés, sans quoi l'écran proposait un exemplaire
+  que `checkLoanWrite` refuse.
+- **C23 avant D14.** `releaseBeyondDeckLines` a deux passes, empruntés d'abord (plus récents
+  d'abord, ligne du même emprunt sans deck, retours laissés sur la ligne d'origine, aucun proxy
+  remis), puis prêtés contre les réels possédés. La suppression d'un deck fait partir tous ses
+  empruntés.
+- **D21 hors ligne.** Sortie : `proxyAllowed` passe à vrai d'office, si la ligne existe. Entrée :
+  rien n'est retiré, le statut « Complet » étant calculé par le serveur (limite connue du Lot 17).
+  Ce qui reste jusqu'à la synchronisation : un deck que l'emprunt rend complet garde son statut
+  « En préparation » et son autorisation de proxy sur l'appareil ; `refreshDecks` les remplace par
+  ceux du serveur. Aucune perte, aucun refus en plus.
+- **Refus avant la file** (`LoanRefusedError`, mêmes messages que le serveur quand il y en a un) :
+  emprunt pour un deck archivé, supprimé ou inconnu de l'appareil, ou avec moins de proxies de la
+  même impression que d'exemplaires en plus (la différence avec ce que le prêt modifié y tenait,
+  comme `_borrowing_changes`) ; un rangement sur un emprunt (R14). Les sorties ne sont jamais
+  refusées. Le retour d'un emprunt désigne la ligne par son deck (C24).
+- **D20 (`proxyRules.ts`, `ProxyDeckError`).** Jumelle sur `proxy_deck_cases.json`, message identique
+  au serveur. Elle se nourrit de l'état projeté : les proxies d'aujourd'hui de chaque ligne du deck
+  et les lignes d'emprunt, rendues ou non, qui le servent. Déclencheur de C26 : création d'une
+  partie de tournoi, modification qui fait entrer la partie dans un tournoi, en change ou change le
+  deck de ma ligne, tournoi dont le niveau **entre** dans les trois championnats (alors toutes mes
+  parties du tournoi). D12 est aligné sur le même déclencheur pour les parties (C27) et ne juge plus,
+  pour une partie, que le deck de ma ligne dans cette partie (le serveur ne jugeait déjà que lui ; la
+  jumelle jugeait aussi les autres rondes) ; pour un tournoi il garde son déclencheur (niveau ou
+  dates) sur tous mes decks du tournoi. Si D12 et D20 refusent ensemble, `LentDeckError` porte les
+  deux séries de messages ; `ProxyDeckError` ne sert qu'à D20 seul.
+- **D22.** Un tournoi dont le dernier jour (`end_date`, à défaut `start_date`) est strictement avant
+  le jour de l'appareil n'est pas contrôlé par D20 ; le dernier jour lui-même, si. Le jour de
+  l'appareil est la date locale de l'horloge de la couche (`clock.now()`, injectable par
+  `options.clock`). D12 garde son contrôle exact. Un deck que l'appareil ne connaît plus (supprimé)
+  n'est pas jugé hors ligne : ses lignes figées sont au serveur.
+- **Rafraîchissement.** « Relire les decks touchés » : un rafraîchissement relit déjà tous les
+  decks après un rejeu, mais deux transactions séparées pour les decks et les prêts auraient fait
+  appliquer, un instant, une opération `loan.*` tranchée sur un instantané des decks qui la contient
+  déjà (le proxy baissé deux fois). `refreshDecksAndLoans` remplace donc les deux miroirs dans une
+  seule transaction et retire ensemble leurs opérations tranchées, comme `refreshStock` pour le
+  stock et les rangements. Le rapport garde les deux pas, « decks » puis « loans », après les
+  rangements, les joueurs et les lieux. Si `GET /prets` échoue, les decks sont remplacés quand même
+  et l'erreur est rapportée sous « loans » ; si `GET /decks` échoue, rien n'est écrit.
+- **Libellés de Synchronisation.** Un emprunt dit « pour le deck « X » », un prêt tiré d'un deck
+  « depuis le deck « X » », un retour « depuis le deck « X » », une modification « cartes et retours
+  (deck « X »)».
+- **Une file d'avant la mise à jour se rejoue.** Un emprunt sans deck, avec ses retours, se projette
+  et se rejoue comme avant (test de rejeu vers `/sync`) ; aucun type ni forme existants ne change.
+
+Limites : le statut et l'autorisation d'un deck que l'emprunt rend « Complet » (ci-dessus) ; D20 hors
+ligne ne juge pas un deck supprimé ; la liste figée d'un deck supprimé que le serveur compte comme
+réelle pour D20 (C23) n'existe pas côté client. Aucun écart du serveur rencontré.
+
+Pour D2 (interface) : `LocalDeckCard.borrowedQuantity` et `LocalDeck.borrowedCount` portent l'icône
+« empruntée » et son nombre ; `LocalLoanLine.deckKey` d'un emprunt dit le deck servi ; `createLoan`
+et `updateLoan` acceptent `deck` sur une ligne d'emprunt et refusent un rangement ;
+`returnLoan` désigne la ligne par son deck ; `ProxyDeckError.problems` se lit comme
+`LentDeckError.problems` (refus de la saisie d'une partie ou d'un tournoi) ; avant d'ouvrir le
+choix d'un deck pour une carte empruntée, lire les proxies de la ligne
+(`LocalDeckCard.proxyQuantity`), `checkLoanWrite` refuse sinon ; le changement d'impression des proxies
+est `deck_card.reprint`, à mettre en file avant le `loan.create`.

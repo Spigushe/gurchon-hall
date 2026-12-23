@@ -73,6 +73,12 @@ export interface LocalDeck {
    * mention « avec au moins une carte prêtée » (C18) ; zéro quand rien ne court.
    */
   lentCount: number;
+  /**
+   * Exemplaires empruntés qui servent ce deck, non rendus, toutes lignes (Lot 14b,
+   * D19) : la ligne du deck les compte parmi ses réels, à la place de proxies.
+   * Zéro quand aucun ne court.
+   */
+  borrowedCount: number;
   pending: boolean;
 }
 
@@ -92,6 +98,14 @@ export interface LocalDeckCard {
    * (listes partagées, versions) n'ont pas à le porter.
    */
   lentQuantity?: number;
+  /**
+   * Exemplaires de la ligne qui sont des cartes empruntées, non rendues (Lot 14b,
+   * D19) : déjà comptés dans `quantity` et dans les réels de la ligne
+   * (`quantity - proxyQuantity`), mais pas possédés : la ligne ne les prélève pas
+   * dans la collection et ne les prête pas. Absent quand rien n'est emprunté (lire
+   * `borrowedQuantity ?? 0`).
+   */
+  borrowedQuantity?: number;
   pending: boolean;
 }
 
@@ -196,6 +210,7 @@ export function project(
       vdbDeckId: row.vdbDeckId ?? null,
       inventoryKey: inventories.keyOfId(row.inventoryId),
       lentCount: 0,
+      borrowedCount: 0,
       pending: false,
     });
     keyByDeckId.set(row.id, key);
@@ -245,6 +260,31 @@ export function project(
     },
   );
 
+  /**
+   * Lot 14b, C20 et C21 : une carte empruntée qui entre dans une ligne de deck
+   * (`change` > 0) prend la place de proxies, une qui en sort (`change` < 0) les
+   * remet, avec `proxy_allowed` rendu d'office (D21). `quantity` ne change pas. Sans
+   * la ligne (retirée plus tôt dans la file), le serveur ne touche à rien. Le deck
+   * est marqué en attente, comme le serveur touche `updated_at`.
+   *
+   * Limite (Lot 17) : à l'entrée, le serveur retire l'autorisation de proxy d'un
+   * deck que l'emprunt rend « Complet » ; le statut étant calculé par le serveur et
+   * pas recalculé ici, l'appareil garde l'autorisation et le statut « En préparation »
+   * jusqu'à la synchronisation.
+   */
+  const borrowIntoDeck = (deckKey: DeckKey, pair: string, change: number, pending: boolean) => {
+    const deck = decks.get(deckKey);
+    const line = deckCards.get(deckKey)?.get(pair);
+    if (!deck || !line) return;
+    const proxyQuantity = Math.min(Math.max(line.proxyQuantity - change, 0), line.quantity);
+    deckCards.get(deckKey)?.set(pair, { ...line, proxyQuantity, pending: line.pending || pending });
+    decks.set(deckKey, {
+      ...deck,
+      proxyAllowed: change < 0 ? true : deck.proxyAllowed,
+      pending: deck.pending || pending,
+    });
+  };
+
   // Prêts (Lot 14b) : lisent les joueurs, les rangements et les decks déjà posés ci-dessus.
   const loanProjector = createLoanProjector(snapshot.loans ?? [], snapshot.refs, {
     cards: cardsById,
@@ -255,6 +295,7 @@ export function project(
         const key = resolveDeck(ref);
         return key !== undefined && decks.has(key) ? key : undefined;
       },
+      borrow: (deckKey, pair, change, pending) => borrowIntoDeck(deckKey, pair, change, pending),
     },
     players: { keyOfId: (id) => play.playerKeyOfId(id), lookup: (ref) => play.lookupPlayer(ref) },
   });
@@ -305,6 +346,7 @@ export function project(
       vdbDeckId: data.vdb_deck_id ?? null,
       inventoryKey: inventories.unsortedKey,
       lentCount: 0,
+      borrowedCount: 0,
       pending,
     });
     keyByRef.set(operation.client_ref, key);
@@ -495,22 +537,7 @@ export function project(
   // Ce que le miroir des prêts et celui des decks ne disent pas du même instant
   // se rejoint ici : aucune ligne de deck ne garde moins que ce qu'elle a prêté.
   loanProjector.releaseBeyondDeckLines(deckFloor());
-  const lent = loanProjector.lentByDeckLine();
-  const lentCountOf = new Map<DeckKey, number>();
-  for (const [lineKey, count] of lent) {
-    const deckKey = lineKey.slice(0, lineKey.indexOf("|")) as DeckKey;
-    lentCountOf.set(deckKey, (lentCountOf.get(deckKey) ?? 0) + count);
-  }
-  for (const [deckKey, cards] of deckCards) {
-    for (const [pair, line] of cards) {
-      const count = lent.get(deckLineKey(deckKey, pair));
-      if (count !== undefined) cards.set(pair, { ...line, lentQuantity: count });
-    }
-  }
-  for (const [deckKey, deck] of decks) {
-    const count = lentCountOf.get(deckKey);
-    if (count !== undefined) decks.set(deckKey, { ...deck, lentCount: count });
-  }
+  markLoans(decks, deckCards, loanProjector);
 
   const entries = stock.entries();
   const localDecks = [...decks.values()];
@@ -531,6 +558,48 @@ export function project(
       [...deckCards].map(([key, cards]) => [key, [...cards.values()]] as const),
     ),
   };
+}
+
+/**
+ * Écrit sur les lignes de deck et sur les decks ce que les prêts en disent (Lot 14b) :
+ * exemplaires prêtés depuis la ligne (`lentQuantity`, `lentCount`) et exemplaires empruntés
+ * qui la servent (`borrowedQuantity`, `borrowedCount`). Sans prêt ni emprunt, rien n'est écrit.
+ */
+function markLoans(
+  decks: Map<DeckKey, LocalDeck>,
+  deckCards: Map<DeckKey, Map<string, LocalDeckCard>>,
+  loans: Pick<ReturnType<typeof createLoanProjector>, "lentByDeckLine" | "borrowedByDeckLine">,
+): void {
+  const lent = loans.lentByDeckLine();
+  const borrowed = loans.borrowedByDeckLine();
+  const perDeck = (sums: Map<string, number>) => {
+    const totals = new Map<DeckKey, number>();
+    for (const [lineKey, count] of sums) {
+      const deckKey = lineKey.slice(0, lineKey.indexOf("|")) as DeckKey;
+      totals.set(deckKey, (totals.get(deckKey) ?? 0) + count);
+    }
+    return totals;
+  };
+  const lentCountOf = perDeck(lent);
+  const borrowedCountOf = perDeck(borrowed);
+  for (const [deckKey, cards] of deckCards) {
+    for (const [pair, line] of cards) {
+      const lentCount = lent.get(deckLineKey(deckKey, pair));
+      const borrowedCount = borrowed.get(deckLineKey(deckKey, pair));
+      if (lentCount === undefined && borrowedCount === undefined) continue;
+      cards.set(pair, {
+        ...line,
+        ...(lentCount !== undefined ? { lentQuantity: lentCount } : {}),
+        ...(borrowedCount !== undefined ? { borrowedQuantity: borrowedCount } : {}),
+      });
+    }
+  }
+  for (const [deckKey, deck] of decks) {
+    const lentCount = lentCountOf.get(deckKey);
+    const borrowedCount = borrowedCountOf.get(deckKey);
+    if (lentCount === undefined && borrowedCount === undefined) continue;
+    decks.set(deckKey, { ...deck, lentCount: lentCount ?? 0, borrowedCount: borrowedCount ?? 0 });
+  }
 }
 
 const NO_COUNTS: InventoryCounts = { entryCount: 0, copyCount: 0, deckCount: 0 };

@@ -35,10 +35,10 @@ export function lendableFromInventory(lines: readonly LocalStockLine[], key: Inv
   });
 }
 
-/** Les lignes d'un deck dont des exemplaires réels ne sont pas déjà prêtés. */
+/** Les lignes d'un deck dont des exemplaires réels possédés ne sont pas déjà prêtés (une carte empruntée ne se prête pas, C20). */
 export function lendableFromDeck(cards: readonly LocalDeckCard[]): Lendable[] {
   return cards.flatMap((card) => {
-    const available = card.quantity - card.proxyQuantity - (card.lentQuantity ?? 0);
+    const available = card.quantity - card.proxyQuantity - (card.lentQuantity ?? 0) - (card.borrowedQuantity ?? 0);
     if (available <= 0) return [];
     return [
       {

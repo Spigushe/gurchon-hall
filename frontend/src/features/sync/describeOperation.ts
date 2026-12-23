@@ -148,12 +148,26 @@ export function unknownLoanLabel(ref: LoanRef): string {
   return ref.loan_id != null ? `prêt n° ${ref.loan_id}` : "prêt introuvable localement (supprimé ?)";
 }
 
-function loanChanges(data: OperationOf<"loan.update">["data"]): string[] {
+/**
+ * Les decks que les lignes d'un prêt nomment, sans doublon, dans l'ordre : « deck « Banu » »,
+ * « deck « Banu » et le deck « Nosferatu » ». Un emprunt y sert un deck (D19), un prêt en est tiré
+ * (D12). Vide quand aucune ligne n'en nomme.
+ */
+function namedDecks(lines: ReadonlyArray<{ deck?: DeckRef | null }>, ctx: DescribeContext): string {
+  const names = new Set<string>();
+  for (const line of lines) if (line.deck) names.add(ctx.deck(line.deck));
+  return [...names].join(" et le ");
+}
+
+function loanChanges(data: OperationOf<"loan.update">["data"], ctx: DescribeContext): string[] {
   const changes: string[] = [];
   if (data.player !== undefined) changes.push("personne");
   if (data.lent_on !== undefined) changes.push("date du prêt");
   if (data.due_on !== undefined) changes.push("date de retour prévue");
-  if (data.lines !== undefined) changes.push("cartes et retours");
+  if (data.lines !== undefined) {
+    const decks = namedDecks(data.lines, ctx);
+    changes.push(decks ? `cartes et retours (${decks})` : "cartes et retours");
+  }
   if (data.notes !== undefined) changes.push("notes");
   return changes;
 }
@@ -220,11 +234,17 @@ const DESCRIBERS: Describers = {
   "tournament.update": (op, ctx) => changeSummary(ctx.tournament(op.tournament), tournamentChanges(op.data)),
   "tournament.delete": (op, ctx) => `Suppression du ${ctx.tournament(op.tournament)}`,
 
-  "loan.create": ({ data }, ctx) =>
-    `${data.direction === "in" ? "Emprunt" : "Prêt"} du ${dayMonth(data.lent_on)} : ${copies(data.lines)}, ${ctx.player(data.player)}`,
-  "loan.update": (op, ctx) => changeSummary(ctx.loan(op.loan), loanChanges(op.data)),
-  "loan.return": (op, ctx) =>
-    `${sentence(ctx.loan(op.loan))} : retour de ${copies(op.data.lines)} le ${dayMonth(op.data.returned_on)}`,
+  "loan.create": ({ data }, ctx) => {
+    const decks = namedDecks(data.lines, ctx);
+    // Un emprunt sert le deck (D19), un prêt en est tiré (D12).
+    const where = decks ? `, ${data.direction === "in" ? "pour" : "depuis"} le ${decks}` : "";
+    return `${data.direction === "in" ? "Emprunt" : "Prêt"} du ${dayMonth(data.lent_on)} : ${copies(data.lines)}, ${ctx.player(data.player)}${where}`;
+  },
+  "loan.update": (op, ctx) => changeSummary(ctx.loan(op.loan), loanChanges(op.data, ctx)),
+  "loan.return": (op, ctx) => {
+    const decks = namedDecks(op.data.lines, ctx);
+    return `${sentence(ctx.loan(op.loan))} : retour de ${copies(op.data.lines)} le ${dayMonth(op.data.returned_on)}${decks ? `, depuis le ${decks}` : ""}`;
+  },
   "loan.delete": (op, ctx) => `Suppression du ${ctx.loan(op.loan)}`,
 
   "game.create": ({ data }) => gameLabel(data),
