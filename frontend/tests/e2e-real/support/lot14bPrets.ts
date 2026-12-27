@@ -33,7 +33,13 @@ import { chooseDeck, goToGamesAt, localDay, waitForServiceWorkerControlAt } from
  *   proxy, « Rendre » depuis la ligne du deck la rend ;
  * - `borrowedServesDeck` : emprunt sans deck (D7, D13), mis dans un deck, phrase « le deck … retrouve
  *   N proxy(s) » au retour et à la suppression ;
- * - `borrowedLeavesDeck` : ligne de deck baissée puis retirée sous ses empruntés (C23) ;
+ * - `borrowedLeavesDeck` : « − » d'une ligne toute empruntée qui échange une carte contre un proxy (D23),
+ *   puis poubelle de la ligne, avis en tête (C23) ;
+ * - `borrowedLastOneSwaps` : « − » à 1 sur une ligne empruntée, échange puis retrait de la ligne (Q6) ;
+ * - `borrowedSwapRestoresAuthorization` : deck « Complet » par un emprunt, l'échange le remet « En préparation »
+ *   et rend l'autorisation (D21, D23) ;
+ * - `borrowedTrashKeepsAuthorization` : la poubelle de la ligne ne rend pas l'autorisation (Q7) ;
+ * - `offlineBorrowedSwap` : l'échange hors ligne, autorisation puis ligne en un lot au retour du réseau (C31) ;
  * - `reprintForBorrow` : emprunt pour un deck dont les proxies sont d'une autre impression (C19) ;
  * - `cardSheetAndHome` : « Emprunter » et « Prêter » depuis la fiche d'une carte (D17), bouton de
  *   l'accueil dans ses deux états (D18) ;
@@ -534,14 +540,25 @@ export async function borrowedLeavesDeck(f: Fixtures, nav: Lot14Nav): Promise<vo
   await expect(detailLine(page, awe.id).getByTestId("deck-card-borrowed")).toHaveAttribute("data-count", "2");
   await expect(page.getByTestId("deck-card-borrowed-hint")).toBeVisible();
 
-  // Baissée à un exemplaire : une carte empruntée quitte le deck, l'avis le dit sur la ligne, rien n'est refusé.
-  await page.getByRole("button", { name: /^Retirer un exemplaire de/ }).first().click();
-  await expect(cardRow(page, awe.id)).toHaveAttribute("data-quantity", "1");
-  await expect(page.getByTestId("deck-card-borrowed-leaving")).toContainText("emprunt");
+  // D23 : le « − » d'une ligne toute empruntée (2, 0) échange une carte contre un proxy, (2, 1), l'avis le dit sur la ligne.
+  await page.getByRole("button", { name: /^Remplacer par un proxy une carte empruntée de/ }).click();
+  await expect(cardRow(page, awe.id)).toHaveAttribute("data-quantity", "2");
+  await expect(detailLine(page, awe.id)).toHaveAttribute("data-proxy-quantity", "1");
+  await expect(page.getByTestId("deck-card-borrowed-leaving")).toContainText("1 carte empruntée quitte le deck, remplacée par un proxy");
+  await expect(page.getByTestId("deck-card-borrowed-leaving")).not.toContainText("autorise de nouveau");
   await expect(page.getByTestId("deck-removed-borrowed-notice")).toHaveCount(0);
+  await expectSynced(page);
+  await expect(syncStatus(page)).toHaveAttribute("data-rejected", "0");
+  const swapped = await api.get<DeckRead>(`/decks/${deckId}`);
+  expect(swapped.cards).toEqual([expect.objectContaining({ quantity: 2, proxy_quantity: 1 })]);
+  expect(swapped.proxy_allowed).toBe(true);
+  const [swappedLoan] = await loansOf(api);
+  expect(swappedLoan.lines.reduce((total, line) => total + line.quantity - line.returned_quantity, 0)).toBe(2);
+  expect(swappedLoan.lines.filter((line) => line.deck_id === null).reduce((total, line) => total + line.quantity, 0)).toBe(1);
+  expect(swappedLoan.lines.filter((line) => line.deck_id === deckId).reduce((total, line) => total + line.quantity, 0)).toBe(1);
 
-  // Retirée entièrement : la ligne disparaît, l'avis passe en tête de la composition.
-  await page.getByTestId("deck-card-detail-remove").first().click();
+  // La poubelle retire toute la ligne d'un coup : la ligne disparaît, l'avis passe en tête de la composition (C23).
+  await cardRow(page, awe.id).getByTestId("deck-card-line-remove").click();
   await expect(cardRow(page, awe.id)).toHaveCount(0);
   const notice = page.getByTestId("deck-removed-borrowed-notice");
   await expect(notice).toBeVisible();
@@ -561,6 +578,187 @@ export async function borrowedLeavesDeck(f: Fixtures, nav: Lot14Nav): Promise<vo
   await expect(loanRows(page)).toHaveCount(1);
   await expect(loanRows(page).getByTestId("loan-line-deck")).toHaveCount(0);
   await expect(loanRows(page).getByTestId("loan-line-remaining").first()).toContainText("/");
+}
+
+const remainingOf = (loan: LoanRead, deckId?: number | null) =>
+  loan.lines
+    .filter((line) => deckId === undefined || line.deck_id === deckId)
+    .reduce((total, line) => total + line.quantity - line.returned_quantity, 0);
+
+const swapButton = (page: Page) => page.getByRole("button", { name: /^Remplacer par un proxy une carte empruntée de/ });
+
+// --- 7b. Q6 : le « − » à 1 sur une ligne empruntée échange d'abord, puis retire la ligne ----------
+
+export async function borrowedLastOneSwaps(f: Fixtures, nav: Lot14Nav): Promise<void> {
+  const { page, api } = f;
+  const awe = await cardInfo(api, CARDS.awe);
+  const deckId = await newDeck(api, "Banu Princes", awe, 1, 1);
+  const marc = await api.post<{ id: number }>("/joueurs", { name: "Marc" }, 201);
+  await api.post(
+    "/prets",
+    { direction: "in", player: { player_id: marc.id }, lent_on: localDay(-1), lines: [{ ...printing(awe), quantity: 1, deck: { deck_id: deckId } }] },
+    201,
+  );
+
+  await openReady(nav, f);
+  await nav.openDeck(page, "Banu Princes");
+  await openDeckCardDetail(page, awe.id);
+  await expect(detailLine(page, awe.id).getByTestId("deck-card-borrowed")).toHaveAttribute("data-count", "1");
+  await expect(detailLine(page, awe.id)).toHaveAttribute("data-proxy-quantity", "0");
+
+  // Premier « − » : la carte empruntée sort, un proxy prend sa place, (1, 0) devient (1, 1), sans avis de tête.
+  await swapButton(page).click();
+  await expect(cardRow(page, awe.id)).toHaveAttribute("data-quantity", "1");
+  await expect(detailLine(page, awe.id)).toHaveAttribute("data-proxy-quantity", "1");
+  await expect(page.getByTestId("deck-card-borrowed-leaving")).toContainText("1 carte empruntée quitte le deck, remplacée par un proxy");
+  await expect(page.getByTestId("deck-removed-borrowed-notice")).toHaveCount(0);
+  await expectSynced(page);
+  await expect(syncStatus(page)).toHaveAttribute("data-rejected", "0");
+  expect((await api.get<DeckRead>(`/decks/${deckId}`)).cards).toEqual([expect.objectContaining({ quantity: 1, proxy_quantity: 1 })]);
+
+  // Second « − » : la ligne ne tient plus de carte empruntée, elle est retirée, sans avis.
+  await page.getByRole("button", { name: /^Retirer Awe \(EN\) du deck$/ }).click();
+  await expect(cardRow(page, awe.id)).toHaveCount(0);
+  await expect(page.getByTestId("deck-removed-borrowed-notice")).toHaveCount(0);
+  await expectSynced(page);
+  await expect(syncStatus(page)).toHaveAttribute("data-rejected", "0");
+
+  // Le serveur : le deck n'a plus la carte, l'emprunt court toujours sans deck.
+  expect((await api.get<DeckRead>(`/decks/${deckId}`)).cards).toEqual([]);
+  const [loan] = await loansOf(api);
+  expect(remainingOf(loan)).toBe(1);
+  expect(remainingOf(loan, null)).toBe(1);
+}
+
+// --- 7c. D21 et D23 : un deck « Complet » par un emprunt, l'échange rend l'autorisation -----------
+
+/** Un deck légal de taille réelle, « Complet » par une carte empruntée d'un seul exemplaire (autorisation retirée). */
+async function completeByBorrowing(f: Fixtures, nav: Lot14Nav) {
+  const { page, api } = f;
+  const byVekn = await vdbCatalog(api);
+  let single: number | null = null;
+  const deckId = await newFullDeck(api, byVekn, "Deck presque complet", {
+    proxyOf: (vekn, quantity) => {
+      if (single === null && quantity === 1) single = vekn;
+      return vekn === single ? 1 : 0;
+    },
+  });
+  const card = byVekn(single as unknown as number);
+  expect(await statusOf(api, deckId)).toBe("draft");
+
+  await openReady(nav, f, 75);
+  await nav.openDeck(page, "Deck presque complet");
+  await borrowFromDeckLine(page, card.id, "Marc");
+  await expect(detailLine(page, card.id).getByTestId("deck-card-borrowed")).toHaveAttribute("data-count", "1");
+  await expectSynced(page);
+  await expect(syncStatus(page)).toHaveAttribute("data-rejected", "0");
+  const deck = await api.get<DeckRead>(`/decks/${deckId}`);
+  expect(deck.status).toBe("active");
+  expect(deck.proxy_allowed).toBe(false);
+  expect(deck.cards.find((line) => line.card_id === card.id)).toMatchObject({ quantity: 1, proxy_quantity: 0 });
+  // L'appareil relit le deck : il sait l'autorisation retirée avant le geste.
+  await page.reload();
+  await expectSynced(page);
+  await nav.openDeck(page, "Deck presque complet");
+  await expect(page.getByTestId("deck-status")).toHaveAttribute("data-status", "active");
+  return { deckId, card };
+}
+
+export async function borrowedSwapRestoresAuthorization(f: Fixtures, nav: Lot14Nav): Promise<void> {
+  const { page, api } = f;
+  const { deckId, card } = await completeByBorrowing(f, nav);
+
+  await openDeckCardDetail(page, card.id);
+  await swapButton(page).click();
+  await expect(cardRow(page, card.id)).toHaveAttribute("data-quantity", "1");
+  await expect(detailLine(page, card.id)).toHaveAttribute("data-proxy-quantity", "1");
+  await expect(page.getByTestId("deck-card-borrowed-leaving")).toContainText("Le deck autorise de nouveau les proxies.");
+  await expect(page.getByTestId("deck-removed-borrowed-notice")).toHaveCount(0);
+  await expectSynced(page);
+  await expect(syncStatus(page)).toHaveAttribute("data-rejected", "0");
+
+  // Le serveur : « En préparation », autorisation rendue, la ligne joue un proxy, l'emprunt court sans deck.
+  const deck = await api.get<DeckRead>(`/decks/${deckId}`);
+  expect(deck.status).toBe("draft");
+  expect(deck.proxy_allowed).toBe(true);
+  expect(deck.cards.find((line) => line.card_id === card.id)).toMatchObject({ quantity: 1, proxy_quantity: 1 });
+  const [loan] = await loansOf(api);
+  expect(remainingOf(loan)).toBe(1);
+  expect(remainingOf(loan, null)).toBe(1);
+  await page.reload();
+  await expectSynced(page);
+  await nav.openDeck(page, "Deck presque complet");
+  await expect(page.getByTestId("deck-status")).toHaveAttribute("data-status", "draft");
+  await expect(page.getByTestId("deck-proxy-allowed")).toBeVisible();
+}
+
+// --- 7d. Q7 : la poubelle d'une ligne empruntée ne rend pas l'autorisation -------------------------
+
+export async function borrowedTrashKeepsAuthorization(f: Fixtures, nav: Lot14Nav): Promise<void> {
+  const { page, api } = f;
+  const { deckId, card } = await completeByBorrowing(f, nav);
+
+  await cardRow(page, card.id).getByTestId("deck-card-line-remove").click();
+  await expect(cardRow(page, card.id)).toHaveCount(0);
+  const notice = page.getByTestId("deck-removed-borrowed-notice");
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText("quitte");
+  await expect(notice).not.toContainText("autorise de nouveau");
+  await expectSynced(page);
+  await expect(syncStatus(page)).toHaveAttribute("data-rejected", "0");
+
+  const deck = await api.get<DeckRead>(`/decks/${deckId}`);
+  expect(deck.proxy_allowed).toBe(false);
+  expect(deck.cards.find((line) => line.card_id === card.id)).toBeUndefined();
+  const [loan] = await loansOf(api);
+  expect(remainingOf(loan)).toBe(1);
+  expect(remainingOf(loan, null)).toBe(1);
+  await expect(page.getByTestId("deck-proxy-allowed")).toHaveCount(0);
+}
+
+// --- 7e. D23 hors ligne : « − » sur une ligne empruntée, rechargement, rejeu en un lot ---------------
+
+export async function offlineBorrowedSwap(f: Fixtures, nav: Lot14Nav): Promise<void> {
+  const { page, context, api } = f;
+  const syncCalls = recordSyncRequests(page);
+  const { deckId, card } = await completeByBorrowing(f, nav);
+  const calls = syncCalls.length;
+
+  await context.setOffline(true);
+  await openDeckCardDetail(page, card.id);
+  await swapButton(page).click();
+  await expect(cardRow(page, card.id)).toHaveAttribute("data-quantity", "1");
+  await expect(detailLine(page, card.id)).toHaveAttribute("data-proxy-quantity", "1");
+  await expect(page.getByTestId("deck-card-borrowed-leaving")).toContainText("Le deck autorise de nouveau les proxies.");
+  await expectPending(page, 2);
+  // L'autorisation passe devant la ligne, dans la même transaction de la file.
+  const queued = (await readOutbox(page)).map((row) => row.type);
+  expect(queued).toEqual(["deck.update", "deck_card.upsert"]);
+  expect(syncCalls).toHaveLength(calls);
+  expect((await api.get<DeckRead>(`/decks/${deckId}`)).proxy_allowed).toBe(false);
+
+  // Le rechargement hors ligne garde la file et la ligne échangée.
+  await page.reload();
+  await expect(syncStatus(page)).toHaveAttribute("data-state", "offline");
+  await expectPending(page, 2);
+  await nav.openDeck(page, "Deck presque complet");
+  await expect(cardRow(page, card.id)).toHaveAttribute("data-quantity", "1");
+  await expect(cardRow(page, card.id)).toHaveCount(1);
+  expect(syncCalls).toHaveLength(calls);
+
+  // Le retour du réseau : un seul lot, aucun refus, l'état du serveur est juste.
+  await context.setOffline(false);
+  await expectSynced(page);
+  await expect(syncStatus(page)).toHaveAttribute("data-rejected", "0");
+  expect(syncCalls).toHaveLength(calls + 1);
+  expect(syncCalls[calls].operations.map((entry) => entry.type)).toEqual(queued);
+  const deck = await api.get<DeckRead>(`/decks/${deckId}`);
+  expect(deck.proxy_allowed).toBe(true);
+  expect(deck.status).toBe("draft");
+  expect(deck.cards.find((line) => line.card_id === card.id)).toMatchObject({ quantity: 1, proxy_quantity: 1 });
+  const [loan] = await loansOf(api);
+  expect(remainingOf(loan)).toBe(1);
+  expect(remainingOf(loan, null)).toBe(1);
 }
 
 // --- 8. C19 : un emprunt pour un deck dont les proxies sont d'une autre impression -----------

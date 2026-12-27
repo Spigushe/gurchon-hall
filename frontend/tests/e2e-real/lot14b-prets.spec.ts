@@ -2,13 +2,17 @@ import { test } from "./support/backend";
 import { MOBILE_LOT14 } from "./support/lot14";
 import {
   borrowedCompletesDeck,
+  borrowedLastOneSwaps,
   borrowedLeavesDeck,
   borrowedServesDeck,
+  borrowedSwapRestoresAuthorization,
+  borrowedTrashKeepsAuthorization,
   cardSheetAndHome,
   grandPrixLentDeck,
   grandPrixProxyDeck,
   lendFromDeck,
   lendFromInventory,
+  offlineBorrowedSwap,
   offlineLoans,
   reprintForBorrow,
   sortAndJournal,
@@ -40,8 +44,24 @@ test("un emprunt sans deck n'est pas prêtable ni pris au stock (D7, D13), puis 
   await borrowedServesDeck({ page, context, api }, MOBILE_LOT14);
 });
 
-test("une ligne de deck baissée puis retirée sous ses empruntés : avertissement sur la ligne, avis en tête de composition (C23)", async ({ page, context, api }) => {
+test("le « − » d'une ligne toute empruntée échange une carte contre un proxy (D23), la poubelle retire la ligne avec l'avis en tête (C23)", async ({ page, context, api }) => {
   await borrowedLeavesDeck({ page, context, api }, MOBILE_LOT14);
+});
+
+test("le « − » à 1 sur une ligne empruntée échange d'abord, puis retire la ligne sans avis (Q6)", async ({ page, context, api }) => {
+  await borrowedLastOneSwaps({ page, context, api }, MOBILE_LOT14);
+});
+
+test("deck « Complet » par un emprunt : le « − » qui échange le remet « En préparation » et lui rend l'autorisation de proxy (D21, D23)", async ({ page, context, api }) => {
+  await borrowedSwapRestoresAuthorization({ page, context, api }, MOBILE_LOT14);
+});
+
+test("la poubelle d'une ligne empruntée ne rend pas l'autorisation de proxy (Q7)", async ({ page, context, api }) => {
+  await borrowedTrashKeepsAuthorization({ page, context, api }, MOBILE_LOT14);
+});
+
+test("hors ligne : le « − » qui échange, rechargement, rejeu en un lot, autorisation puis ligne, sans refus (C31)", async ({ page, context, api }) => {
+  await offlineBorrowedSwap({ page, context, api }, MOBILE_LOT14);
 });
 
 test("un emprunt pour un deck dont les proxies sont d'une autre impression change leur impression d'abord (C19)", async ({ page, context, api }) => {

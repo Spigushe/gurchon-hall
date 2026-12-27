@@ -735,3 +735,48 @@ relit pendant qu'il est ouvert, comme le faisait le panneau « Rendre » avant s
 correction ; hors du lot, laissé tel quel. L'e2e de C23
 (`frontend/tests/e2e-real/support/lot14bPrets.ts`) vise encore l'ancien
 comportement : il est à reprendre à l'étape E2.
+
+## Étape E2, validation de D23 (2026-12-27)
+
+**e2e.** Contre le vrai back, aux deux largeurs, dans
+`frontend/tests/e2e-real/support/lot14bPrets.ts` : le scénario de C23 suit D23
+(le « − » d'une ligne toute empruntée donne (2, 1), autorisation gardée, emprunt
+réparti entre le deck et une ligne sans deck ; le retrait d'un coup passe par la
+poubelle, avec l'avis en tête). Quatre scénarios s'ajoutent : le « − » à 1 qui
+échange puis retire (Q6, N35), un deck rendu « Complet » par l'emprunt dont le
+« − » rend l'autorisation et le statut « En préparation » (D21, N32), la
+poubelle sur ce même deck, qui ne rend pas l'autorisation (Q7, N36), et le
+« − » hors ligne, rangé en `deck.update` puis `deck_card.upsert` et rejoué en
+un lot sans refus (C31). Les étapes (2, 2) puis (1, 1) de Q5 restent aux tests
+du client et du serveur. Les 30 tests du lot passent ; la suite e2e complète
+est laissée à la CI de la PR.
+
+**Défaut trouvé et corrigé : la composition rendue une fois avec des faits
+périmés.** Le scénario D21 de l'étape E1 échouait 4 fois sur 5 à 390 px : le
+bouton « Emprunter » d'un détail ouvert disparaissait sous le clic. Les traces
+Playwright montrent qu'au chargement d'un deck la composition rendait d'abord
+toutes ses cartes sous « Hors catalogue local », puis ses vrais groupes une
+centaine de millisecondes plus tard, ce qui remontait les rangées et refermait
+ce qu'on venait d'ouvrir. La cause : `useLiveQuery` garde l'ancien résultat
+quand sa requête change, et `useDeckCardFacts` rendait la table vide de la liste
+d'avant l'arrivée des lignes comme si c'était celle des vraies cartes. Le
+résultat porte désormais sa clé, et le hook rend `undefined` tant que la
+lecture de la liste courante n'a pas abouti
+(`frontend/src/features/decks/useDeckCardFacts.ts`, test
+`useDeckCardFacts.test.tsx`) ; la composition ne relaie plus les faits de la
+liste vide. Le défaut datait d'avant le lot ; l'étape D3, en alourdissant le
+rendu, avait élargi la fenêtre. Après la correction, le scénario passe 5 fois
+sur 5 à 390 px (un rejeu compté en échec par un `EPERM` au nettoyage de la base
+temporaire sous Windows, sans lien avec le test) et les 30 tests du lot passent.
+
+**À surveiller.** Les autres lecteurs de `useDeckCardFacts` (checklist
+d'assemblage, bilan, version jouée, « Prendre au stock », liste des decks)
+voient maintenant `undefined` un instant quand la liste change, au lieu d'un
+résultat périmé ; la suite vitest passe, et la recette regarde qu'ils ne
+clignotent pas. `useDeckStockAvailability` repose sur le même mécanisme et n'a
+pas été vérifié.
+
+**Comptes.** pytest : 3838 tests collectés (3836 verts attendus, plus les 2
+`xfail`) ; vitest : 3170 tests sur 197 fichiers, tous verts ; Playwright : 192
+tests (9 `chromium`, 97 `real-backend`, 4 `desktop`, 82
+`desktop-real-backend`) ; recensement : 1288 `data-testid`.

@@ -714,7 +714,11 @@ export function DeckComposition({
   const [returningLines, setReturningLines] = useState<ReadonlySet<string>>(new Set());
   const [borrowing, setBorrowing] = useState<{ line: LocalDeckCard; name: string } | null>(null);
   const cardIds = useMemo(() => (lines ?? []).map((line) => line.cardId), [lines]);
-  const facts = useLastDefined(useDeckCardFacts(cardIds));
+  // Les faits de la liste vide (avant l'arrivée des lignes) ne se gardent pas : relayés pendant la lecture des
+  // vraies cartes, ils rendraient tout « Hors catalogue local » un instant, puis remonteraient les détails ouverts.
+  const readFacts = useDeckCardFacts(cardIds);
+  const keptFacts = useLastDefined(cardIds.length > 0 ? readFacts : undefined);
+  const facts = cardIds.length > 0 ? keptFacts : readFacts;
   const stock = useLastDefined(useDeckStockAvailability(cardIds));
   const tables = useMemo(() => (lines && facts ? buildDeckTables(lines, facts) : null), [lines, facts]);
   const catalogLoading = useCatalogLoading();

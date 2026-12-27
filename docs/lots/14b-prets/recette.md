@@ -2,7 +2,7 @@
 
 > Statut : proposée le 2026-12-23, rien n'est encore joué ; à jouer par l'utilisateur sur `gurchon-staging.spigushe.com` (branche `lot-14b-prets`, une fois E1 commité et la PR ouverte, sa CI rejouant les e2e)
 > Lot : 14b, prêts de cartes (v2.5)
-> Voir aussi : [plan.md](plan.md) (table de cas, écritures du client), [decisions.md](decisions.md) (D1 à D22, C1 à C29), [../18-impression-proxy/recette.md](../18-impression-proxy/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md)
+> Voir aussi : [plan.md](plan.md) (table de cas, écritures du client), [decisions.md](decisions.md) (D1 à D23, C1 à C36), [../18-impression-proxy/recette.md](../18-impression-proxy/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md)
 
 Une révision, R22 (`d4b7e2a9c615`), qui crée trois tables (`loan`, `loan_line`,
 `loan_return`, 36 en tout) et recrée le journal `sync_operation` avec une
@@ -27,7 +27,7 @@ magasin `loans`. L'export du compte passe en forme 5. Ce qui change à l'usage :
 
 Rien ne s'écrit en production : tout se joue sur le staging. La colonne
 « Auto » de chaque test dit ce qu'un test automatique couvre déjà (e2e du lot :
-`frontend/tests/e2e-real/lot14b-prets.spec.ts` et son jumeau au bureau, onze
+`frontend/tests/e2e-real/lot14b-prets.spec.ts` et son jumeau au bureau, quinze
 scénarios par largeur). L'attention va à ce qu'ils ne voient pas : le rendu
 réel, le toucher, les vrais appareils, une vraie file d'attente, et les cas
 que l'e2e ne joue pas (championnat national et continental, D15, D16, retards,
@@ -70,7 +70,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
 | Classeur bleu | T1, T2, T16 | rangement, 3 Deflection libres |
 | Non rangé | T6, T16 | 2 Dodge libres, d'une autre impression que ceux du deck P1 |
 | P1 Prêteur | T3 à T5, T13, T14 | deck légal sans proxy, qui joue 2 Dodge réels et 3 Govern the Unaligned réels |
-| P2 Presque complet | T10, T14, T15 | deck légal qui autorise les proxies, un seul proxy (Bum's Rush), le reste réel |
+| P2 Presque complet | T10, T12b, T14, T15 | deck légal qui autorise les proxies, un seul proxy (Bum's Rush), le reste réel |
 | P3 Proxies | T7 à T9, T11, T14, T15, T22 | deck qui autorise les proxies : Blood Doll, 2 proxies EN ; Deflection, 2 proxies FR |
 | P4 Archivé | T7 | deck archivé, Blood Doll, 1 proxy |
 | P5 Retirer | T12 | deck qui autorise les proxies : Awe, 3 proxies |
@@ -205,19 +205,47 @@ mention ; les dates se lisent par rapport au jour de la recette.
   ligne du deck reprend ses proxies, sans refus (un retour n'est jamais refusé,
   même pour un deck archivé, cas couvert par pytest).
 
-- [ ] **T12. Baisser puis retirer une ligne sous ses empruntés** (auto : e2e
-  « une ligne de deck baissée puis retirée sous ses empruntés… (C23) »).
-  *Gestes* : emprunter 2 Awe pour P5 Retirer ; passer la ligne Awe de 3 à 2,
-  puis la retirer. Fermer l'avis. Remettre une ligne Awe d'1 proxy, y
-  emprunter 1 Awe, archiver P5, puis ouvrir la confirmation de suppression sans
+- [ ] **T12. Baisser puis retirer une ligne qui tient des cartes empruntées**
+  (auto : e2e de D23 et de C23 ; D23, Q5 à Q7, poubelle de ligne).
+  *Gestes* : emprunter 2 Awe pour P5 Retirer, qui prennent la place de 2 de
+  ses 3 proxies. Sur la ligne Awe, toucher « − » une fois, puis la poubelle au
+  bout de la rangée. Fermer l'avis. Remettre une ligne Awe d'un seul exemplaire
+  et y emprunter 1 Awe ; toucher « − » deux fois. Enfin, remettre 1 Awe
+  emprunté, archiver P5, puis ouvrir la confirmation de suppression sans
   confirmer.
-  *Attendu* : à la baisse, un avertissement dans la composition, à l'aplomb de
-  la ligne (« 1 carte empruntée quitte le deck : elle reste dans « Mes prêts »,
-  et aucun proxy ne la remplace. »), sans refus. Au retrait, l'avis en tête de
-  la composition (« La carte empruntée Awe quitte le deck… »), qui se ferme par
-  son bouton et disparaît à la navigation. L'emprunt court toujours, sans deck.
-  Un ajout par « Ajouter des cartes » n'efface pas l'avis (limite connue). La
-  confirmation de suppression dit que le deck a des cartes empruntées (D21).
+  *Attendu* :
+  - au premier « − », le bouton s'appelle « Remplacer par un proxy une carte
+    empruntée de Awe (…) » ; la ligne garde son total, avec un proxy de plus,
+    et l'avertissement à l'aplomb de la ligne dit « 1 carte empruntée quitte le
+    deck, remplacée par un proxy : elle reste dans « Mes prêts » jusqu'à son
+    retour. », sans refus ; la part qui tient l'emprunt s'intitule
+    « exemplaire réel » ;
+  - la poubelle (« Retirer toute la ligne Awe (…) du deck ») retire tout d'un
+    coup, sans proxy à la place : l'avis en tête de la composition (« La carte
+    empruntée Awe quitte le deck… ») se ferme par son bouton et disparaît à la
+    navigation ; un ajout par « Ajouter des cartes » ne l'efface pas (limite
+    connue) ;
+  - sur la ligne d'un seul exemplaire, le premier « − » met un proxy à la place
+    de la carte empruntée (Q6), sans avis en tête ; le second retire la ligne,
+    sans avis ;
+  - chaque fois, l'emprunt court toujours, sans deck, dans « Mes prêts » ;
+  - la confirmation de suppression dit que le deck a des cartes empruntées
+    (D21) ;
+  - au téléphone, la poubelle tient au bout de la rangée sans couper le nom ;
+    à regarder aussi sur une rangée de crypte chargée de disciplines (limite
+    notée à l'étape D3).
+
+- [ ] **T12b. Un « − » sur un deck rendu « Complet » par un emprunt** (auto :
+  e2e de D23, cas D21 ; D23, C34).
+  *Gestes* : refaire l'emprunt de T10 qui rend P2 Presque complet « Complet »
+  (l'autorisation de proxy lui est retirée), puis toucher « − » sur la ligne de
+  la carte empruntée.
+  *Attendu* : un proxy reprend la place de la carte ; l'avertissement de la
+  ligne finit par « Le deck autorise de nouveau les proxies. » ; le deck
+  redevient « En préparation », « proxies autorisés » ; l'emprunt court
+  toujours, sans deck. Hors ligne, le statut ne change qu'après la
+  synchronisation (limite connue), et la phrase sur l'autorisation manque si
+  l'appareil n'a pas relu le deck depuis l'emprunt.
 
 ### Championnats (D12, D15, D16, D20, D22)
 
@@ -322,6 +350,17 @@ mention ; les dates se lisent par rapport au jour de la recette.
   même champ que les autres listes ; « Rendre », « Modifier », « Supprimer » au
   bout de la ligne ; rien ne déborde.
 
+- [ ] **T21b. Ouvrir un deck chargé sans clignotement** (auto : vitest
+  `useDeckCardFacts.test.tsx`, e2e D21 à 390 px ; correction de l'étape E2).
+  *Gestes* : au téléphone, ouvrir un deck de taille réelle (P2), puis dès
+  l'affichage ouvrir le détail d'une carte en proxy et toucher « Emprunter ».
+  Ouvrir ensuite sa checklist d'assemblage, le bilan, une version jouée et
+  « Prendre au stock ».
+  *Attendu* : la composition s'affiche directement dans ses groupes, sans
+  passage par « Hors catalogue local » ; le détail ouvert reste ouvert et
+  « Emprunter » répond au premier toucher. Les quatre autres écrans ne
+  clignotent pas.
+
 ### Hors ligne et rejeu (critère offline-first, CLAUDE.md §3)
 
 - [ ] **T22. Saisie hors ligne, puis rejeu** (auto : e2e « hors ligne : prêt et
@@ -368,10 +407,10 @@ mention ; les dates se lisent par rapport au jour de la recette.
 
 ### Suites
 
-- [ ] **T24. Suites complètes**, par la CI de la PR. Chiffres de l'étape E1
-  (2026-12-23, en local) : pytest 3806 et 2 `xfail` sous couverture ; vitest
-  3123 sur 193 fichiers ; Playwright 184 (9 `chromium`, 93 `real-backend`,
-  4 `desktop`, 78 `desktop-real-backend`) ; ESLint, `tsc -p tsconfig.app.json`,
+- [ ] **T24. Suites complètes**, par la CI de la PR. Chiffres après l'étape E2
+  (2026-12-27, en local) : pytest 3838 tests collectés, dont 2 `xfail` ;
+  vitest 3170 sur 197 fichiers ; Playwright 192 (9 `chromium`, 97
+  `real-backend`, 4 `desktop`, 82 `desktop-real-backend`) ; ESLint, `tsc -p tsconfig.app.json`,
   `typecheck:tests` ; CRAP des deux couches sans hausse ; recensement des
   `data-testid` contre `docs/qa-baselines/testids-lot-14b.txt` ;
   `check-docs-links` et `check-pwa-installability`. Le run Playwright complet

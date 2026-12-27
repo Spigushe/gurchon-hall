@@ -14,6 +14,12 @@ import type { DeckCardFacts } from "./deckTablesModel";
  * incomplet) y est, avec `details: null`. Comme `useCardCategoriesById`, la
  * liste d'identifiants est réduite à une clé stable avant `useLiveQuery`, pour
  * qu'un tableau recréé à chaque rendu ne réabonne pas la lecture.
+ *
+ * Quand la clé change (les lignes d'un deck arrivent, une carte entre), `useLiveQuery`
+ * garde l'ancien résultat jusqu'à la nouvelle lecture : le résultat porte donc sa clé, et
+ * la lecture d'une autre liste n'est pas rendue pour celle-ci (`undefined`). Sans cela, la
+ * liste vide d'avant l'arrivée des lignes rendait tout « Hors catalogue local » un instant,
+ * puis les détails ouverts étaient remontés et perdaient leur état.
  */
 export function useDeckCardFacts(cardIds: readonly number[]): Map<number, DeckCardFacts> | undefined {
   const { db } = useVtesOffline();
@@ -24,9 +30,9 @@ export function useDeckCardFacts(cardIds: readonly number[]): Map<number, DeckCa
         .join(","),
     [cardIds],
   );
-  const querier = useCallback(async () => {
+  const querier = useCallback(async (): Promise<{ key: string; facts: Map<number, DeckCardFacts> }> => {
     const facts = new Map<number, DeckCardFacts>();
-    if (key === "") return facts;
+    if (key === "") return { key, facts };
     const ids = key.split(",").map(Number);
     return db.transaction("r", db.cards, db.cardDetails, async () => {
       const [cards, details] = await Promise.all([
@@ -35,8 +41,9 @@ export function useDeckCardFacts(cardIds: readonly number[]): Map<number, DeckCa
       ]);
       const detailsById = new Map(details.flatMap((row) => (row ? [[row.id, row] as const] : [])));
       for (const card of cards) facts.set(card.id, { card, details: detailsById.get(card.id) ?? null });
-      return facts;
+      return { key, facts };
     });
   }, [db, key]);
-  return useLiveQuery(querier);
+  const read = useLiveQuery(querier);
+  return read?.key === key ? read.facts : undefined;
 }
