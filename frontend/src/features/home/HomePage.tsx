@@ -33,7 +33,6 @@ import {
   type LocalTournament,
 } from "../../offline/vtes";
 import { CatalogPanel } from "../catalog/CatalogPanel";
-import { HelpLink } from "../help/HelpLink";
 import { useTour } from "../tour/TourContext";
 import { GameForm } from "../games/GameForm";
 import { lastRoundLine, nextRoundOf, roundsOf, tournamentInProgress } from "../games/tournamentModel";
@@ -559,7 +558,6 @@ function HomeHeader({
           {summary}
         </p>
       )}
-      <HelpLink topic="start" testId="help-link-home" />
     </div>
   );
 }

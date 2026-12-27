@@ -156,12 +156,28 @@ describe("entrées vers l'aide", () => {
     ["#/collection", "help-link-stock", "#/aide/ma-collection"],
     ["#/decks", "help-link-decks", "#/aide/mes-decks"],
     ["#/synchronisation", "help-link-sync", "#/aide/synchronisation-et-hors-ligne"],
-    ["", "help-link-home", "#/aide/premiers-pas"],
   ])("%s : lien contextuel vers l'article", async (hash, testId, href) => {
     await renderApp({ online: false, hash, account: ACCOUNT });
     const link = await screen.findByTestId(testId);
     expect(link).toHaveAttribute("href", href);
     expect(link).toHaveTextContent("Aide");
+  });
+
+  it("l'accueil n'a plus de lien « Aide » sous le titre : il est dans le menu du compte, au-dessus de « Raccourcis »", async () => {
+    await renderApp({ online: false, hash: "", account: ACCOUNT });
+    await screen.findByTestId("home-page");
+    expect(screen.queryByTestId("help-link-home")).not.toBeInTheDocument();
+
+    fireEvent.click(await screen.findByTestId("account-menu-toggle"));
+    const help = screen.getByTestId("account-menu-help");
+    expect(help).toHaveAttribute("href", "#/aide");
+    expect(help).toHaveTextContent("Aide");
+    const shortcuts = screen.getByTestId("account-menu-shortcuts");
+    expect(help.compareDocumentPosition(shortcuts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(help);
+    expect(screen.queryByTestId("account-menu-panel")).not.toBeInTheDocument();
+    expect(await screen.findByTestId("help-page")).toBeInTheDocument();
   });
 
   it("les ancrages des deux tutoriels existent dans l'interface", async () => {

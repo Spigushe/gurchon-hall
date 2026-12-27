@@ -37,7 +37,8 @@ sur 51 chemins. Version 11 du miroir Dexie (magasin `tutorialProgress`).
   `#/aide/<article>`, porte neuf articles en Markdown embarqués dans la PWA, donc
   lisibles hors ligne, classés en cinq catégories et recherchables. Une icône
   « ? » dans la barre du haut et du téléphone y mène, avec des liens
-  contextuels depuis l'accueil, la Collection, les Decks et la Synchronisation.
+  contextuels depuis la Collection, les Decks et la Synchronisation, et une entrée
+  « Aide » dans le menu du compte, au bureau.
 - Tutoriels (Lot 19). Deux parcours, « Découvrir l'application » et « Ajouter une
   carte à sa collection », qui mettent un élément en évidence et se pilotent au
   clavier ; ils n'enregistrent aucune donnée métier. L'accueil propose le tour au

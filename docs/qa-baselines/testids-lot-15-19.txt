@@ -9,6 +9,7 @@ static	account-export-error
 static	account-export-warning
 static	account-menu
 static	account-menu-account
+static	account-menu-help
 static	account-menu-link
 static	account-menu-logout
 static	account-menu-logout-cancel
@@ -1083,7 +1084,6 @@ prop	game-tournament-picker
 prop	game-venue-picker
 prop	help-article-tour
 prop	help-link-decks
-prop	help-link-home
 prop	help-link-stock
 prop	help-link-sync
 prop	home-recent-modified

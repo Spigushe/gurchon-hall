@@ -252,6 +252,14 @@ avec « Faire le tour » et « Plus tard ». Rien tant que la lecture n'a pas ab
 « quitté » et la proposition ne revient pas ; le tutoriel reste dans l'aide. Pas de
 démarrage automatique, pas de fenêtre modale.
 
+**I10 (2026-12-27). L'aide dans le menu du compte.** Le lien « Aide » de l'accueil, sous le
+titre, passe dans le menu déroulant du compte (bureau), en entrée « Aide » au-dessus de
+« Raccourcis » (`account-menu-help`, vers `#/aide`). Cela revient sur ce qu'I1 disait du menu
+(« pas d'entrée dans le menu du compte ») : l'icône « ? » de la barre reste l'accès que montre le
+tutoriel, le menu en est un second. `help-link-home` est retiré ; les liens des autres écrans
+(Collection, Decks, Synchronisation) restent. Au téléphone, le nom du compte est un lien vers
+l'écran Compte et non un menu : l'accès à l'aide y est l'icône « ? » de `.shell-bar`.
+
 ### Limites de cette livraison
 
 - Revenir d'une étape de la feuille d'ajout à l'étape du bouton laisse la feuille
