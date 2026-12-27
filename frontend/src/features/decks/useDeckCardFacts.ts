@@ -11,9 +11,9 @@ import type { DeckCardFacts } from "./deckTablesModel";
  *
  * `undefined` tant que la première lecture n'a pas abouti. Une carte absente
  * de `cards` n'est pas dans la table rendue ; une carte sans détails (miroir
- * incomplet) y est, avec `details: null`. Comme `useCardCategoriesById`, la
- * liste d'identifiants est réduite à une clé stable avant `useLiveQuery`, pour
- * qu'un tableau recréé à chaque rendu ne réabonne pas la lecture.
+ * incomplet) y est, avec `details: null`. La liste d'identifiants est réduite à
+ * une clé stable avant `useLiveQuery`, pour qu'un tableau recréé à chaque rendu
+ * ne réabonne pas la lecture.
  */
 export function useDeckCardFacts(cardIds: readonly number[]): Map<number, DeckCardFacts> | undefined {
   const { db } = useVtesOffline();
