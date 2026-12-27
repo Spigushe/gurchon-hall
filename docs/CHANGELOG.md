@@ -30,7 +30,8 @@ sur 51 chemins. Version 11 du miroir Dexie (magasin `tutorialProgress`).
   dernières parties un lien vers le bilan (D4, D5). L'accueil ne fait plus aucun
   appel serveur : la légalité d'un deck a une jumelle TypeScript, sur une table
   de cas commune avec le serveur (D2, D6). Le chiffre de la collection compte
-  les exemplaires possédés, et non les lignes.
+  les exemplaires possédés, et non les lignes. Les compteurs ne s'affichent que
+  non nuls, case par case, et la rangée disparaît sur un compte vide (D8).
 - Centre d'aide (Lot 19). La page `#/aide`, avec des liens profonds
   `#/aide/<article>`, porte neuf articles en Markdown embarqués dans la PWA, donc
   lisibles hors ligne, classés en cinq catégories et recherchables. Une icône

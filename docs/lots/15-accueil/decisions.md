@@ -52,3 +52,16 @@ disparaît. Plus d'étape « courante » ni d'état « à venir » : une étape 
 temps que les autres, au bureau comme au téléphone. Elles se cochent d'elles-mêmes
 sur les comptes du miroir local, comme avant. D7 remplace ce que D1 disait de
 « l'étape courante » et des trois états (faite, à faire maintenant, à venir).
+
+## Tranché le 2026-12-27
+
+**D8.** Les compteurs de l'accueil (« cartes en collection », « decks complets »,
+« en préparation », « N GW sur M parties ») n'existent que non nuls : une case
+dont le chiffre est zéro disparaît, et la rangée entière disparaît tant qu'il
+n'y a rien à compter. Un compte neuf n'en montre donc aucune, l'onboarding disant
+déjà où l'on en est, et chaque case apparaît d'elle-même à la première carte, au
+premier deck ou à la première partie. Les `data-testid` (`home-stock`,
+`home-decks`, `home-drafts`, `home-games`) sont inchangés, la rangée porte
+`home-stats`. Un test qui cherche une case sur un compte vide doit d'abord créer
+la donnée correspondante. Cette décision précise D1 : les étapes de mise en route
+ne sont plus doublées d'une rangée de zéros.

@@ -428,9 +428,10 @@ export async function renamedStatuses(f: Fixtures, nav: Lot14Nav): Promise<void>
   await expect(page).toHaveURL(/filtre=brouillons/);
   await capture(page, nav, "onglets-statuts");
 
-  // L'accueil : les deux compteurs (et, au bureau, le tableau des decks joués).
+  // L'accueil : le compteur « en préparation » (et, au bureau, le tableau des decks joués).
+  // D8 : « decks complets » n'a pas de case tant qu'aucun deck n'est complet.
   await page.getByTestId(nav.desktop ? "topnav-home" : "nav-home").click();
-  await expect(page.getByTestId("home-decks")).toContainText("decks complets");
+  await expect(page.getByTestId("home-decks")).toHaveCount(0);
   await expect(page.getByTestId("home-drafts")).toContainText("en préparation");
   await expect(page.getByTestId("home-drafts")).toContainText("1");
   await expect(page.getByText("brouillon", { exact: false })).toHaveCount(0);

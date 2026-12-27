@@ -245,13 +245,13 @@ describe("Atelier : symétrie mobile / bureau (Lot 5c, étape 5)", () => {
     expect(within(row).getByTestId("home-deck-row-status")).toHaveAttribute("data-status", "draft");
   });
 
-  it("les compteurs « decks actifs » et « brouillons » ouvrent l'onglet correspondant de Decks", async () => {
+  it("le compteur « en préparation » ouvre l'onglet correspondant de Decks", async () => {
     setViewportWidth(390);
     await withComposedDeck();
     expect(await screen.findByText("Joués")).toHaveClass("kicker");
     await waitFor(() => expect(screen.getByTestId("home-drafts")).toHaveTextContent("1en préparation"));
-    expect(screen.getByTestId("home-decks")).toHaveAttribute("href", "#/decks?filtre=actifs");
-    expect(screen.getByTestId("home-decks")).toHaveTextContent("decks complets");
+    // D8 : aucun deck complet, donc pas de case « decks complets ».
+    expect(screen.queryByTestId("home-decks")).not.toBeInTheDocument();
     expect(screen.getByTestId("home-drafts")).toHaveAttribute("href", "#/decks?filtre=brouillons");
 
     fireEvent.click(screen.getByTestId("home-drafts"));
@@ -305,6 +305,51 @@ describe("Atelier : symétrie mobile / bureau (Lot 5c, étape 5)", () => {
     await renderApp({ online: false, catalog: true, hash: "#/decks?action=nouveau" });
     expect(await screen.findByTestId("deck-form-sheet")).toBeInTheDocument();
     await waitFor(() => expect(window.location.hash).toBe("#/decks"));
+  });
+});
+
+describe("Accueil : les compteurs n'existent que non nuls (D8)", () => {
+  it.each([390, 1440])("à %ipx, compte vide : aucune rangée de compteurs, aucune case", async (width) => {
+    setViewportWidth(width);
+    await renderApp({ online: false, catalog: true });
+
+    await screen.findByTestId("home-onboarding");
+    await waitFor(() => expect(screen.queryByLabelText("Chargement en cours")).not.toBeInTheDocument());
+    expect(screen.queryByTestId("home-stats")).not.toBeInTheDocument();
+    for (const id of ["home-stock", "home-decks", "home-drafts", "home-games"]) {
+      expect(screen.queryByTestId(id)).not.toBeInTheDocument();
+    }
+  });
+
+  it("une carte en collection fait apparaître la rangée, avec cette seule case", async () => {
+    setViewportWidth(390);
+    const app = await renderApp({ online: false, catalog: true });
+    await app.runtime.actions.saveStock({ cardId: 1, languageCode: "EN", cardSetId: 9, quantityOwned: 2 });
+
+    const stock = await screen.findByTestId("home-stock");
+    expect(stock).toHaveTextContent("2cartes en collection");
+    expect(stock).toHaveAttribute("href", "#/collection");
+    expect(screen.getByTestId("home-stats")).toBeInTheDocument();
+    for (const id of ["home-decks", "home-drafts", "home-games"]) {
+      expect(screen.queryByTestId(id)).not.toBeInTheDocument();
+    }
+  });
+
+  it("une partie fait apparaître la case « GW » seule, sans les cases à zéro", async () => {
+    setViewportWidth(390);
+    const app = await renderApp({ online: false, catalog: true });
+    const { key } = await app.runtime.actions.createDeck({ name: "Gangrel" });
+    await app.runtime.actions.createGame({
+      playedAt: new Date().toISOString(),
+      playerCount: 4,
+      participations: [{ player: "me", deck: key, victoryPoints: 2 }],
+    });
+
+    expect(await screen.findByTestId("home-games")).toBeInTheDocument();
+    // Le deck créé est un brouillon : sa case existe aussi ; les cartes, à zéro, non.
+    expect(await screen.findByTestId("home-drafts")).toHaveTextContent("1en préparation");
+    expect(screen.queryByTestId("home-stock")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-decks")).not.toBeInTheDocument();
   });
 });
 
