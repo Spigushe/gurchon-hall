@@ -68,7 +68,7 @@ tombent sur « Reconnexion nécessaire » sans que ce soit un défaut, et passen
 ne répond (même `localhost:8000`, la valeur par défaut, joint ce back) ; il reconstruit `dist/` et `dist-real/` avant de lancer
 Playwright, alors qu'un `npx playwright test` seul tourne sur le dernier build, périmé
 si le code a changé depuis),
-`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-lot-18.txt`
+`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-lot-15-19.txt`
 (recensement des `data-testid`, échoue si un identifiant a disparu),
 `npx tsc --noEmit -p tsconfig.app.json` (le `tsconfig.json` racine ne liste aucun
 fichier : un `tsc --noEmit` sans `-p` ne vérifie rien),

@@ -188,7 +188,7 @@ test("n°7 : le picker mobile annonce « Dans le deck : N » pour la carte et la
   await expect(form.getByTestId("deck-card-form-in-deck")).toHaveText("Dans le deck : 2");
 });
 
-test("n°17b : la liste « Joués » de l'Atelier mobile porte les comptes crypte et bibliothèque", async ({
+test("n°17b : « Derniers modifiés » de l'accueil mobile liste les decks modifiés, un deck jamais joué n'est pas dans « Derniers joués » (D9)", async ({
   page,
   api,
 }) => {
@@ -203,8 +203,9 @@ test("n°17b : la liste « Joués » de l'Atelier mobile porte les comptes crypt
   await expectCatalogDownloaded(page);
   await expectSynced(page);
 
-  const counts = page.getByTestId("home-deck-counts");
-  await expect(counts).toHaveCount(2); // un par deck, y compris le deck vide
-  await expect(counts.filter({ hasText: "1 crypte · 3 bibliothèque" })).toHaveCount(1);
-  await expect(counts.filter({ hasText: "0 crypte · 0 bibliothèque" })).toHaveCount(1);
+  const rows = page.getByTestId("home-recent-modified").getByTestId("home-recent-row");
+  await expect(rows).toHaveCount(2); // un par deck, y compris le deck vide
+  await expect(rows.filter({ hasText: "Deck en cours" })).toHaveCount(1);
+  await expect(rows.filter({ hasText: "Deck vide" })).toHaveCount(1);
+  await expect(page.getByTestId("home-recent-played")).toHaveCount(0);
 });

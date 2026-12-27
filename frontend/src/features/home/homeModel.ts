@@ -5,6 +5,7 @@
  * mobile n'en fait aucun (voir `HomePage.tsx`).
  */
 import type { DeckKey, DeckLegalityResult, LocalDeck, LocalGame } from "../../offline/vtes";
+import { isoInstant } from "../../offline/vtes";
 import { formatTime, plural } from "../../labels";
 
 /** « Bonjour » jusqu'à 18 h, « Bonsoir » ensuite (heure locale de l'appareil). */
@@ -39,18 +40,6 @@ export function onboardingSteps(counts: {
 }
 
 /**
- * « Haqim's Law et Molly », « A, B et 2 autres » : les noms des decks en
- * préparation, pour dire lesquels attendent encore des cartes.
- */
-export function draftNames(drafts: readonly Pick<LocalDeck, "name">[], shown = 2): string {
-  const names = drafts.map((deck) => deck.name);
-  if (names.length <= shown) {
-    return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} et ${names.at(-1)}`;
-  }
-  return `${names.slice(0, shown).join(", ")} et ${plural(names.length - shown, "autre")}`;
-}
-
-/**
  * Le nombre de cartes de la collection : le total des exemplaires possédés, tous
  * rangements réunis, et non le nombre de lignes (carte × langue × extension). Trois
  * exemplaires d'une même carte comptent pour trois.
@@ -59,9 +48,31 @@ export function collectionTotal(lines: readonly { owned: number }[]): number {
   return lines.reduce((total, line) => total + line.owned, 0);
 }
 
-/** Parties notées et Game Wins, en nombres écrits (jamais de pourcentage, Lot 8). */
-export function winRecord(games: readonly Pick<LocalGame, "me">[]): { wins: number; total: number } {
-  return { wins: games.filter((game) => game.me.gameWin === true).length, total: games.length };
+/** Fenêtre du compteur « GW » de l'accueil, en mois (D9) : les parties plus anciennes n'y comptent pas. */
+export const WIN_RECORD_MONTHS = 3;
+
+/** Le jour d'il y a `months` mois, à la même heure ; le 31 d'un mois qui n'a que 30 jours retombe sur son dernier jour. */
+export function monthsBefore(now: Date, months: number): Date {
+  const since = new Date(now);
+  since.setDate(1);
+  since.setMonth(since.getMonth() - months);
+  const lastDay = new Date(since.getFullYear(), since.getMonth() + 1, 0).getDate();
+  since.setDate(Math.min(now.getDate(), lastDay));
+  return since;
+}
+
+/**
+ * Parties notées et Game Wins des `WIN_RECORD_MONTHS` derniers mois, en nombres écrits
+ * (jamais de pourcentage, Lot 8). Une partie sans date lisible n'est pas comptée.
+ */
+export function winRecord(
+  games: readonly Pick<LocalGame, "me" | "playedAt">[],
+  now: Date = new Date(),
+  months: number = WIN_RECORD_MONTHS,
+): { wins: number; total: number } {
+  const since = monthsBefore(now, months).getTime();
+  const inWindow = games.filter((game) => isoInstant(game.playedAt) >= since);
+  return { wins: inWindow.filter((game) => game.me.gameWin === true).length, total: inWindow.length };
 }
 
 /** Les `count` parties les plus récentes, la plus récente d'abord. */
@@ -158,43 +169,6 @@ export function legalityVerdict(legalities: LegalityMap | undefined, key: DeckKe
   return result?.available ? result : null;
 }
 
-export interface IllegalDeckTodo {
-  key: DeckKey;
-  name: string;
-  /** La première raison du verdict, telle que la jumelle la rend. */
-  reason: string;
-}
-
-export interface DeckTodos {
-  /** Decks illégaux, dans l'ordre de la liste. */
-  illegal: IllegalDeckTodo[];
-  /** Decks en préparation qui ne sont pas jugés illégaux : ils attendent des cartes. */
-  waiting: Pick<LocalDeck, "key" | "name">[];
-}
-
-/**
- * Les decks de la ligne « À faire ». Un deck illégal n'apparaît qu'une fois, sur
- * sa ligne à lui, et pas parmi ceux qui attendent des cartes. Sans verdict (carte
- * absente du catalogue local, lecture pas encore faite), un deck en préparation
- * reste parmi ceux qui attendent : on ne le dit jamais illégal sans preuve.
- */
-export function todoDecks(
-  decks: readonly Pick<LocalDeck, "key" | "name" | "status">[],
-  legalities: LegalityMap | undefined,
-): DeckTodos {
-  const illegal: IllegalDeckTodo[] = [];
-  const waiting: DeckTodos["waiting"] = [];
-  for (const deck of decks) {
-    const verdict = legalityVerdict(legalities, deck.key);
-    if (verdict !== null && !verdict.isLegal) {
-      illegal.push({ key: deck.key, name: deck.name, reason: verdict.issues[0] ?? "Deck illégal." });
-    } else if (deck.status === "draft") {
-      waiting.push({ key: deck.key, name: deck.name });
-    }
-  }
-  return { illegal, waiting };
-}
-
 export interface SyncTodo {
   title: string;
   /** Avec des refus : où les corriger. */
@@ -204,7 +178,7 @@ export interface SyncTodo {
 }
 
 /**
- * La ligne de synchronisation de « À faire » : rien tant que tout va bien, sinon
+ * La ligne de synchronisation de l'accueil : rien tant que tout va bien, sinon
  * les refus, l'attente hors ligne ou le dernier échec (comportement de l'ancienne
  * alerte de l'accueil).
  */
@@ -251,14 +225,49 @@ const DAY_MONTH_YEAR = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month:
 /**
  * « Joué aujourd'hui », « Joué hier », « Il y a 3 jours » (jusqu'à six jours),
  * puis « Le 28 novembre » (avec l'année si ce n'est pas l'année en cours). Jours
- * calendaires de l'appareil. Une date future vaut aujourd'hui.
+ * calendaires de l'appareil. Une date future vaut aujourd'hui. `verb` dit ce qui
+ * s'est passé : « Joué » pour une partie, « Modifié » pour un deck (D9).
  */
-export function playedLabel(playedAt: string, now: Date): string {
-  const played = new Date(playedAt);
-  const days = dayNumber(now) - dayNumber(played);
-  if (days <= 0) return "Joué aujourd'hui";
-  if (days === 1) return "Joué hier";
+export function dayLabel(iso: string, now: Date, verb: "Joué" | "Modifié"): string {
+  const date = new Date(isoInstant(iso));
+  const days = dayNumber(now) - dayNumber(date);
+  if (days <= 0) return `${verb} aujourd'hui`;
+  if (days === 1) return `${verb} hier`;
   if (days < 7) return `Il y a ${days} jours`;
-  const format = played.getFullYear() === now.getFullYear() ? DAY_MONTH : DAY_MONTH_YEAR;
-  return `Le ${format.format(played)}`;
+  const format = date.getFullYear() === now.getFullYear() ? DAY_MONTH : DAY_MONTH_YEAR;
+  return `Le ${format.format(date)}`;
+}
+
+export const playedLabel = (playedAt: string, now: Date): string => dayLabel(playedAt, now, "Joué");
+
+/** Nombre de decks de chaque liste de « Reprendre » (D9). */
+export const RECENT_DECK_LIMIT = 5;
+
+export interface RecentDeck {
+  deck: LocalDeck;
+  /** Instant ISO de la dernière modification, ou de la dernière partie, selon la liste. */
+  at: string;
+}
+
+/** Les decks les plus récemment modifiés, du plus récent au plus ancien ; un deck sans date de modification n'y figure pas. */
+export function recentlyModified(decks: readonly LocalDeck[], limit = RECENT_DECK_LIMIT): RecentDeck[] {
+  return decks
+    .flatMap((deck) => (deck.modifiedAt === null ? [] : [{ deck, at: deck.modifiedAt }]))
+    .sort((a, b) => isoInstant(b.at) - isoInstant(a.at) || a.deck.name.localeCompare(b.deck.name))
+    .slice(0, limit);
+}
+
+/** Les decks joués le plus récemment, du plus récent au plus ancien ; un deck jamais joué n'y figure pas. */
+export function recentlyPlayed(
+  decks: readonly LocalDeck[],
+  lastPlayed: ReadonlyMap<DeckKey, string>,
+  limit = RECENT_DECK_LIMIT,
+): RecentDeck[] {
+  return decks
+    .flatMap((deck) => {
+      const at = lastPlayed.get(deck.key);
+      return at === undefined ? [] : [{ deck, at }];
+    })
+    .sort((a, b) => isoInstant(b.at) - isoInstant(a.at) || a.deck.name.localeCompare(b.deck.name))
+    .slice(0, limit);
 }

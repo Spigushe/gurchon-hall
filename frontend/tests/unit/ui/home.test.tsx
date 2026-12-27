@@ -41,26 +41,20 @@ async function createLegalDeck(app: App, name: string) {
 }
 
 describe("Atelier : disposition mobile (inchangée, Lot 5)", () => {
-  it("garde la liste simple (nom, discriminant, statut, archétype), sans colonne ni appel de légalité", async () => {
+  it("« Reprendre » : un deck créé figure dans « Derniers modifiés », sans appel serveur", async () => {
     setViewportWidth(390);
-    const app = await renderApp({ online: true, catalog: true });
+    const app = await renderApp({ online: false, catalog: true });
     await app.runtime.actions.createDeck({ name: "Malkavien", archetype: "vote" });
-    await act(async () => {
-      await app.runtime.engine.whenIdle();
-      await app.runtime.refresh();
-    });
 
-    const name = await screen.findByText("Malkavien");
-    // Le code `vote` s'affiche par son libellé (Lot 8, P5).
-    expect(name.closest(".row")).toHaveTextContent("Vote");
+    const modified = await screen.findByTestId("home-recent-modified");
+    expect(within(modified).getByTestId("home-recent-row")).toHaveTextContent("Malkavien");
+    expect(within(modified).getByTestId("home-recent-when")).toHaveTextContent("Modifié aujourd'hui");
+    // Jamais joué : pas de liste « Derniers joués ».
+    expect(screen.queryByTestId("home-recent-played")).not.toBeInTheDocument();
     expect(screen.queryByTestId("home-deck-table")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("home-deck-row")).not.toBeInTheDocument();
-    // Aucune lecture de légalité par deck sur cette disposition : la colonne
-    // qui l'afficherait n'existe pas.
-    expect(app.ui.requests).toEqual([]);
   });
 
-  it("garde le badge Légal / Illégal et la date de la dernière partie dans la liste « Joués »", async () => {
+  it("« Derniers joués » : la date de la dernière partie et le badge Légal / Illégal", async () => {
     setViewportWidth(390);
     const app = await renderApp({ online: false, catalog: true });
     await seedLegalityDetails(app);
@@ -71,11 +65,12 @@ describe("Atelier : disposition mobile (inchangée, Lot 5)", () => {
       participations: [{ player: "me", deck: key, victoryPoints: 1 }],
     });
 
-    const badge = await screen.findByTestId("home-deck-legality", undefined, { timeout: 4000 });
-    expect(badge).toHaveTextContent("Légal");
+    const played = await screen.findByTestId("home-recent-played");
+    const badge = await within(played).findByTestId("home-recent-legality", undefined, { timeout: 4000 });
+    // Le verdict est « Illégal » le temps que les lignes du deck se lisent.
+    await waitFor(() => expect(badge).toHaveTextContent("Légal"), { timeout: 4000 });
     expect(badge).toHaveAttribute("data-legal", "true");
-    expect(await screen.findByTestId("home-deck-played", undefined, { timeout: 4000 })).toHaveTextContent("Il y a 3 jours");
-    expect(screen.queryByTestId("home-deck-row-legality")).not.toBeInTheDocument();
+    expect(within(played).getByTestId("home-recent-when")).toHaveTextContent("Il y a 3 jours");
     expect(app.ui.requests).toEqual([]);
   });
 
@@ -89,43 +84,36 @@ describe("Atelier : disposition mobile (inchangée, Lot 5)", () => {
   });
 });
 
-describe("Atelier : tableau « Joués » bureau (d08, Lot 5bis étape 5)", () => {
-  it("juge la légalité dans le miroir local : comptes et badge « Légal », sans aucun appel serveur", async () => {
+describe("Atelier : « Reprendre » (D9) : légalité locale et date", () => {
+  it("juge la légalité dans le miroir local : badge « Légal », sans aucun appel serveur", async () => {
     setViewportWidth(1440);
     const app = await renderApp({ online: true, catalog: true });
     await seedLegalityDetails(app);
     await createLegalDeck(app, "Ventrue");
 
-    const row = await screen.findByTestId("home-deck-row");
+    const row = await within(await screen.findByTestId("home-recent-modified")).findByTestId("home-recent-row");
     expect(row).toHaveTextContent("Ventrue");
-    await waitFor(() =>
-      expect(within(row).getByTestId("home-deck-row-counts")).toHaveTextContent("12 crypte · 60 bibliothèque"),
-    );
-    const badge = await within(row).findByTestId("home-deck-row-legality");
-    expect(badge).toHaveTextContent("Légal");
+    const badge = await within(row).findByTestId("home-recent-legality");
+    // Le verdict est « Illégal » le temps que les lignes du deck se lisent.
+    await waitFor(() => expect(badge).toHaveTextContent("Légal"));
     expect(badge).toHaveAttribute("data-legal", "true");
     expect(app.ui.requests).toEqual([]);
   });
 
-  it("badge « Illégal » pour un deck sous le minimum de crypte, et « À faire » le propose à corriger", async () => {
+  it("badge « Illégal » pour un deck sous le minimum de crypte, sans bloc « À faire » (D9)", async () => {
     setViewportWidth(1440);
     const app = await renderApp({ online: true, catalog: true });
     await seedLegalityDetails(app);
     const { key } = await app.runtime.actions.createDeck({ name: "Lasombra", proxyAllowed: true });
     await app.runtime.actions.saveDeckCard(key, { cardId: 3, languageCode: "EN", cardSetId: 9, quantity: 11, proxyQuantity: 11 });
 
-    const badge = await screen.findByTestId("home-deck-row-legality");
+    const badge = await screen.findByTestId("home-recent-legality");
     expect(badge).toHaveTextContent("Illégal");
     expect(badge).toHaveAttribute("data-legal", "false");
-    const todo = await screen.findByTestId("home-todo-illegal");
-    expect(todo).toHaveTextContent("Lasombra est illégal");
-    // La première raison du verdict de la jumelle, telle quelle.
-    await waitFor(() => expect(todo).toHaveTextContent("Crypt trop petite : 11 carte(s), 12 minimum."));
-    expect(todo).toHaveTextContent("Corriger le deck");
-    expect(todo.getAttribute("href")).toMatch(/^#\/decks\//);
-    expect(todo.getAttribute("href")).toContain(key.split(":")[1]);
-    // Un deck illégal n'apparaît qu'une fois : pas non plus parmi ceux qui attendent des cartes.
+    // « À faire » est retiré : le badge est le seul signal, et aucune ligne ne nomme le deck illégal.
+    expect(screen.queryByTestId("home-todo-illegal")).not.toBeInTheDocument();
     expect(screen.queryByTestId("home-todo-drafts")).not.toBeInTheDocument();
+    expect(screen.queryByText(/est illégal/)).not.toBeInTheDocument();
   });
 
   it("sans détails du catalogue, le verdict est indisponible : aucun badge, jamais « Légal » par défaut", async () => {
@@ -137,18 +125,14 @@ describe("Atelier : tableau « Joués » bureau (d08, Lot 5bis étape 5)", () =>
     });
     await createLegalDeck(app, "Tremere");
 
-    const row = await screen.findByTestId("home-deck-row");
-    await waitFor(() =>
-      expect(within(row).getByTestId("home-deck-row-counts")).toHaveTextContent("12 crypte · 60 bibliothèque"),
-    );
+    const row = await screen.findByTestId("home-recent-row");
+    expect(row).toHaveTextContent("Tremere");
     // Laisse la lecture de la légalité aboutir : elle reste « indisponible », sans badge.
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 100));
     });
-    expect(within(row).queryByTestId("home-deck-row-legality")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("home-todo-illegal")).not.toBeInTheDocument();
-    // Il reste un deck en préparation qui attend des cartes.
-    expect(await screen.findByTestId("home-todo-drafts")).toHaveTextContent("Tremere attend des cartes");
+    expect(within(row).queryByTestId("home-recent-legality")).not.toBeInTheDocument();
+    expect(screen.queryByText(/est illégal/)).not.toBeInTheDocument();
   });
 
   it("hors ligne, un deck jamais synchronisé a le même verdict qu'en ligne (plus d'« Indisponible hors ligne »)", async () => {
@@ -157,14 +141,14 @@ describe("Atelier : tableau « Joués » bureau (d08, Lot 5bis étape 5)", () =>
     await seedLegalityDetails(app);
     await createLegalDeck(app, "Gangrel");
 
-    const row = await screen.findByTestId("home-deck-row");
-    await waitFor(() => expect(within(row).getByTestId("home-deck-row-legality")).toHaveTextContent("Légal"));
+    const row = await screen.findByTestId("home-recent-row");
+    await waitFor(() => expect(within(row).getByTestId("home-recent-legality")).toHaveTextContent("Légal"));
     expect(row).not.toHaveTextContent("Indisponible hors ligne");
     expect(row).not.toHaveTextContent("En attente de synchronisation");
     expect(app.ui.requests).toEqual([]);
   });
 
-  it("date de la dernière partie du deck dans le tableau, rien si le deck n'a jamais été joué", async () => {
+  it("un deck jamais joué figure dans « Derniers modifiés » seulement, pas dans « Derniers joués »", async () => {
     setViewportWidth(1440);
     const app = await renderApp({ online: false, catalog: true });
     const played = await app.runtime.actions.createDeck({ name: "Joué" });
@@ -175,12 +159,13 @@ describe("Atelier : tableau « Joués » bureau (d08, Lot 5bis étape 5)", () =>
       participations: [{ player: "me", deck: played.key, victoryPoints: 2 }],
     });
 
-    await waitFor(() => expect(screen.getAllByTestId("home-deck-row")).toHaveLength(2));
-    const rows = screen.getAllByTestId("home-deck-row");
-    const playedRow = rows.find((row) => row.textContent?.includes("Joué") && !row.textContent.includes("Jamais"))!;
-    const neverRow = rows.find((row) => row.textContent?.includes("Jamais joué"))!;
-    await waitFor(() => expect(within(playedRow).getByTestId("home-deck-row-played")).toHaveTextContent("Joué aujourd'hui"));
-    expect(within(neverRow).getByTestId("home-deck-row-played")).toBeEmptyDOMElement();
+    const modified = await screen.findByTestId("home-recent-modified");
+    await waitFor(() => expect(within(modified).getAllByTestId("home-recent-row")).toHaveLength(2));
+    const playedList = await screen.findByTestId("home-recent-played");
+    const rows = within(playedList).getAllByTestId("home-recent-row");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent("Joué");
+    expect(within(rows[0]).getByTestId("home-recent-when")).toHaveTextContent("Joué aujourd'hui");
   });
 
   it("garde `.page--atelier` sur la coquille de page et expose les raccourcis vers Decks et Collection", async () => {
@@ -226,29 +211,10 @@ describe("Atelier : symétrie mobile / bureau (Lot 5c, étape 5)", () => {
     return app;
   }
 
-  it("mobile : la liste « Joués » affiche les comptes crypte / bibliothèque, calculés localement", async () => {
-    setViewportWidth(390);
-    const app = await withComposedDeck();
-    const counts = await screen.findByTestId("home-deck-counts");
-    await waitFor(() => expect(counts).toHaveTextContent("2 crypte · 3 bibliothèque"));
-    // Aucun verdict de légalité ni appel serveur : comptes purement locaux.
-    expect(screen.queryByTestId("home-deck-row-legality")).not.toBeInTheDocument();
-    expect(app.ui.requests).toEqual([]);
-  });
-
-  it("bureau : discriminant et statut sous le nom dans le tableau « Joués »", async () => {
-    setViewportWidth(1440);
-    await withComposedDeck();
-    const row = await screen.findByTestId("home-deck-row");
-    expect(within(row).getByTestId("home-deck-row-discriminator")).toHaveTextContent("numéro à l'attribution");
-    expect(within(row).getByTestId("home-deck-row-status")).toHaveTextContent("en préparation");
-    expect(within(row).getByTestId("home-deck-row-status")).toHaveAttribute("data-status", "draft");
-  });
-
   it("le compteur « en préparation » ouvre l'onglet correspondant de Decks", async () => {
     setViewportWidth(390);
     await withComposedDeck();
-    expect(await screen.findByText("Joués")).toHaveClass("kicker");
+    expect(await screen.findByTestId("home-recent")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId("home-drafts")).toHaveTextContent("1en préparation"));
     // D8 : aucun deck complet, donc pas de case « decks complets ».
     expect(screen.queryByTestId("home-decks")).not.toBeInTheDocument();
@@ -351,6 +317,99 @@ describe("Accueil : les compteurs n'existent que non nuls (D8)", () => {
     expect(screen.queryByTestId("home-stock")).not.toBeInTheDocument();
     expect(screen.queryByTestId("home-decks")).not.toBeInTheDocument();
   });
+
+  it("la case « GW » ne compte que les trois derniers mois : une vieille partie n'y figure pas", async () => {
+    setViewportWidth(390);
+    const app = await renderApp({ online: false, catalog: true });
+    const { key } = await app.runtime.actions.createDeck({ name: "Ventrue" });
+    await app.runtime.actions.createGame({
+      playedAt: new Date(Date.now() - 130 * 86_400_000).toISOString(),
+      playerCount: 4,
+      participations: [{ player: "me", deck: key, victoryPoints: 3, gameWin: true }],
+    });
+    await app.runtime.actions.createGame({
+      playedAt: new Date(Date.now() - 5 * 86_400_000).toISOString(),
+      playerCount: 4,
+      participations: [{ player: "me", deck: key, victoryPoints: 1, gameWin: false }],
+    });
+
+    const games = await screen.findByTestId("home-games");
+    expect(games).toHaveTextContent("0 GWsur 1 partie · 3 mois");
+  });
+
+  it("sans partie récente, la case « GW » n'existe pas, même avec de vieilles parties", async () => {
+    setViewportWidth(390);
+    const app = await renderApp({ online: false, catalog: true });
+    await app.runtime.actions.createGame({
+      playedAt: new Date(Date.now() - 200 * 86_400_000).toISOString(),
+      playerCount: 4,
+      participations: [{ player: "me", victoryPoints: 3, gameWin: true }],
+    });
+
+    await screen.findByTestId("home-recent-games");
+    expect(screen.queryByTestId("home-games")).not.toBeInTheDocument();
+  });
+});
+
+describe("Accueil : « Reprendre » (D9)", () => {
+  it.each([390, 1440])("à %ipx, compte vide : pas de bloc « Reprendre »", async (width) => {
+    setViewportWidth(width);
+    await renderApp({ online: false, catalog: true });
+    await screen.findByTestId("home-onboarding");
+    expect(screen.queryByTestId("home-recent")).not.toBeInTheDocument();
+  });
+
+  it("garde cinq decks au plus par liste, le plus récent d'abord", async () => {
+    setViewportWidth(390);
+    const app = await renderApp({ online: false, catalog: true });
+    const keys: string[] = [];
+    for (let index = 1; index <= 7; index += 1) {
+      const { key } = await app.runtime.actions.createDeck({ name: `Deck ${index}` });
+      keys.push(key);
+      await app.runtime.actions.createGame({
+        playedAt: new Date(Date.now() - (8 - index) * 86_400_000).toISOString(),
+        playerCount: 4,
+        participations: [{ player: "me", deck: key, victoryPoints: 1 }],
+      });
+    }
+
+    const played = await screen.findByTestId("home-recent-played");
+    // Deck 7 joué hier, Deck 6 il y a 2 jours… ; Decks 1 et 2 sortent de la liste.
+    await waitFor(() => {
+      const names = within(played)
+        .getAllByTestId("home-recent-row")
+        .map((row) => row.querySelector(".row__name")?.textContent);
+      expect(names).toEqual(["Deck 7", "Deck 6", "Deck 5", "Deck 4", "Deck 3"]);
+    });
+    expect(within(screen.getByTestId("home-recent-modified")).getAllByTestId("home-recent-row")).toHaveLength(5);
+  });
+
+  it("modifier la composition d'un deck le fait remonter en tête de « Derniers modifiés »", async () => {
+    setViewportWidth(390);
+    const app = await renderApp({ online: false, catalog: true });
+    const first = await app.runtime.actions.createDeck({ name: "Premier", proxyAllowed: true });
+    await app.runtime.actions.createDeck({ name: "Second" });
+    await app.runtime.actions.saveDeckCard(first.key, { cardId: 1, languageCode: "EN", cardSetId: 9, quantity: 1, proxyQuantity: 1 });
+
+    const modified = await screen.findByTestId("home-recent-modified");
+    await waitFor(() => {
+      const names = within(modified).getAllByTestId("home-recent-row").map((row) => row.querySelector(".row__name")?.textContent);
+      expect(names).toEqual(["Premier", "Second"]);
+    });
+  });
+
+  it("un deck archivé n'est dans aucune liste", async () => {
+    setViewportWidth(390);
+    const app = await renderApp({ online: false, catalog: true });
+    const { key } = await app.runtime.actions.createDeck({ name: "Ancien" });
+    await app.runtime.actions.createDeck({ name: "Actuel" });
+    await app.runtime.actions.updateDeck(key, { archived: true });
+
+    const modified = await screen.findByTestId("home-recent-modified");
+    await waitFor(() => expect(within(modified).getAllByTestId("home-recent-row")).toHaveLength(1));
+    expect(modified).toHaveTextContent("Actuel");
+    expect(modified).not.toHaveTextContent("Ancien");
+  });
 });
 
 describe("Accueil : mention du Dark Pack", () => {
@@ -371,7 +430,7 @@ describe("Accueil : mention du Dark Pack", () => {
   });
 });
 
-describe("Accueil guidé : mise en route, « À faire », bonjour", () => {
+describe("Accueil guidé : mise en route et bonjour", () => {
   it.each([390, 1440])("à %ipx, compte vide : les trois étapes sont à faire en même temps, chacune avec son bouton (D7)", async (width) => {
     setViewportWidth(width);
     await renderApp({ online: false });
@@ -390,7 +449,7 @@ describe("Accueil guidé : mise en route, « À faire », bonjour", () => {
     }
     expect(within(onboarding).getAllByRole("link")).toHaveLength(3);
     expect(screen.getByTestId("home-greeting")).toHaveTextContent(/^Bon(jour|soir)/);
-    expect(screen.queryByTestId("home-todo")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-sync")).not.toBeInTheDocument();
     expect(screen.queryByTestId("home-summary")).not.toBeInTheDocument();
   });
 
@@ -410,15 +469,14 @@ describe("Accueil guidé : mise en route, « À faire », bonjour", () => {
     expect(screen.getByTestId("home-onboarding-progress")).toHaveTextContent("1 étape faite sur 3");
   });
 
-  it("un deck légal en préparation : l'étape deck est faite, « À faire » le nomme et mène à l'onglet", async () => {
+  it("un deck légal en préparation : l'étape deck est faite, le compteur mène à l'onglet", async () => {
     setViewportWidth(390);
     const app = await renderApp({ online: false, catalog: true });
     await seedLegalityDetails(app);
     await createLegalDeck(app, "Molly");
 
-    const drafts = await screen.findByTestId("home-todo-drafts");
-    expect(drafts).toHaveTextContent("1 deck en préparation");
-    expect(drafts).toHaveTextContent("Molly attend des cartes avant d'être complet.");
+    const drafts = await screen.findByTestId("home-drafts");
+    expect(drafts).toHaveTextContent("1en préparation");
     expect(drafts).toHaveAttribute("href", "#/decks?filtre=brouillons");
     expect(screen.getByTestId("home-summary")).toHaveTextContent("Un deck attend encore des cartes.");
     await waitFor(() => expect(screen.getByTestId("home-onboarding-deck")).toHaveAttribute("data-state", "done"));
@@ -453,37 +511,32 @@ describe("Accueil : mise en route en tableau au bureau (D1)", () => {
   });
 });
 
-describe("Accueil : « À faire » (D2) et « Dernières parties » (D3, D5)", () => {
-  it.each([390, 1440])("à %ipx : « À faire » n'est pas rendu quand il est vide", async (width) => {
+describe("Accueil : alerte de synchronisation (D2, D9) et « Dernières parties » (D3, D5)", () => {
+  it.each([390, 1440])("à %ipx : aucune alerte quand tout va bien", async (width) => {
     setViewportWidth(width);
     await renderApp({ online: true, catalog: true });
     await screen.findByTestId("home-page");
-    expect(screen.queryByTestId("home-todo")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-sync")).not.toBeInTheDocument();
     expect(screen.queryByTestId("sync-alert")).not.toBeInTheDocument();
   });
 
-  it("range les decks illégaux, puis les decks qui attendent des cartes, puis la synchronisation", async () => {
+  it("hors ligne : l'alerte dit les saisies en attente, sans « Synchroniser maintenant », et rien sur les decks", async () => {
     setViewportWidth(390);
     const app = await renderApp({ online: false, catalog: true });
     await seedLegalityDetails(app);
-    await createLegalDeck(app, "Légal en préparation");
     const { key } = await app.runtime.actions.createDeck({ name: "Trop court", proxyAllowed: true });
     await app.runtime.actions.saveDeckCard(key, { cardId: 3, languageCode: "EN", cardSetId: 9, quantity: 2, proxyQuantity: 2 });
 
-    const todo = await screen.findByTestId("home-todo");
-    await waitFor(() => expect(within(todo).getByTestId("sync-alert")).toHaveTextContent(/^Hors ligne : \d+ opérations? en attente/));
-    const order = within(todo)
-      .getAllByRole("listitem")
-      .map((item) => item.querySelector("[data-testid]")?.getAttribute("data-testid"));
-    expect(order).toEqual(["home-todo-illegal", "home-todo-drafts", "sync-alert"]);
-    expect(within(todo).getByTestId("home-todo-illegal")).toHaveTextContent("Trop court est illégal");
-    expect(within(todo).getByTestId("home-todo-drafts")).toHaveTextContent("1 deck en préparation");
-    expect(within(todo).getByTestId("home-todo-drafts")).toHaveTextContent("Légal en préparation attend des cartes");
-    // Hors ligne : pas de « Synchroniser maintenant ».
-    expect(within(todo).queryByTestId("sync-flush")).not.toBeInTheDocument();
+    const alert = await screen.findByTestId("sync-alert");
+    await waitFor(() => expect(alert).toHaveTextContent(/^Hors ligne : \d+ opérations? en attente/));
+    expect(within(alert).queryByTestId("sync-flush")).not.toBeInTheDocument();
+    // « À faire » est retiré (D9) : un deck illégal ou en préparation n'a plus de ligne à lui.
+    expect(screen.queryByTestId("home-todo")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-todo-illegal")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-todo-drafts")).not.toBeInTheDocument();
   });
 
-  it("la synchronisation seule suffit à faire apparaître « À faire », avec « Synchroniser maintenant » en ligne", async () => {
+  it("la synchronisation en échec propose « Synchroniser maintenant » en ligne", async () => {
     setViewportWidth(1440);
     const app = await renderApp({ online: true, catalog: true });
     app.server.next.networkFailure = true;
@@ -493,7 +546,7 @@ describe("Accueil : « À faire » (D2) et « Dernières parties » (D3, D5)", (
     });
 
     const alert = await screen.findByTestId("sync-alert");
-    expect(screen.getByTestId("home-todo")).toContainElement(alert);
+    expect(screen.getByTestId("home-sync")).toContainElement(alert);
     expect(alert).toHaveTextContent("1 opération en attente : serveur injoignable");
     expect(within(alert).getByTestId("sync-flush")).toHaveTextContent("Synchroniser maintenant");
   });

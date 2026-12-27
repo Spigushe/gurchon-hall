@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { DeckKey, DeckLegalityResult } from "../../../../src/offline/vtes";
 import {
   collectionTotal,
-  draftNames,
   gameResult,
   greetingFor,
   lastPlayedByDeck,
@@ -14,13 +13,16 @@ import {
   roundTrack,
   summaryLine,
   syncTodo,
-  todoDecks,
+  dayLabel,
+  monthsBefore,
+  recentlyModified,
+  recentlyPlayed,
   winRecord,
   type LegalityMap,
 } from "../../../../src/features/home/homeModel";
 
-function me(victoryPoints: number | null, gameWin: boolean | null) {
-  return { me: { victoryPoints, gameWin } } as never;
+function me(victoryPoints: number | null, gameWin: boolean | null, playedAt = "2026-12-10T20:00:00Z") {
+  return { me: { victoryPoints, gameWin }, playedAt } as never;
 }
 
 describe("greetingFor", () => {
@@ -48,16 +50,6 @@ describe("onboardingSteps", () => {
   });
 });
 
-describe("draftNames", () => {
-  it("nomme un, deux ou plusieurs decks", () => {
-    expect(draftNames([])).toBe("");
-    expect(draftNames([{ name: "Molly" }])).toBe("Molly");
-    expect(draftNames([{ name: "SSH Tunnel" }, { name: "Molly" }])).toBe("SSH Tunnel et Molly");
-    expect(draftNames([{ name: "A" }, { name: "B" }, { name: "C" }])).toBe("A, B et 1 autre");
-    expect(draftNames([{ name: "A" }, { name: "B" }, { name: "C" }, { name: "D" }])).toBe("A, B et 2 autres");
-  });
-});
-
 describe("collection", () => {
   it("compte les exemplaires possédés, pas les lignes", () => {
     expect(collectionTotal([{ owned: 3 }, { owned: 1 }, { owned: 0 }, { owned: 5 }])).toBe(9);
@@ -70,7 +62,24 @@ describe("collection", () => {
 
 describe("résultats", () => {
   it("compte les GW sur les parties notées", () => {
-    expect(winRecord([me(3, true), me(1, false), me(null, null)])).toEqual({ wins: 1, total: 3 });
+    expect(winRecord([me(3, true), me(1, false), me(null, null)], new Date(2026, 11, 27))).toEqual({ wins: 1, total: 3 });
+  });
+
+  it("ne compte que les trois derniers mois, la borne comprise", () => {
+    const now = new Date(2026, 11, 27, 12, 0);
+    const games = [
+      me(3, true, new Date(2026, 11, 20, 20, 0).toISOString()),
+      me(2, true, new Date(2026, 8, 27, 12, 0).toISOString()), // pile il y a trois mois
+      me(1, true, new Date(2026, 8, 26, 20, 0).toISOString()), // la veille de la borne : hors fenêtre
+      me(0, false, new Date(2026, 0, 3, 20, 0).toISOString()),
+    ];
+    expect(winRecord(games, now)).toEqual({ wins: 2, total: 2 });
+    expect(winRecord([me(1, true, new Date(2026, 8, 26, 20, 0).toISOString())], now)).toEqual({ wins: 0, total: 0 });
+  });
+
+  it("le 31 d'un mois remonte au dernier jour du mois plus court", () => {
+    expect(monthsBefore(new Date(2026, 11, 31, 10, 0), 3).getTime()).toBe(new Date(2026, 8, 30, 10, 0).getTime());
+    expect(monthsBefore(new Date(2026, 4, 31, 10, 0), 3).getTime()).toBe(new Date(2026, 1, 28, 10, 0).getTime());
   });
 
   it("écrit VP et GW, ou un tiret quand rien n'est saisi", () => {
@@ -147,7 +156,6 @@ describe("roundTrack", () => {
 });
 
 const key = (id: number) => `id:${id}` as DeckKey;
-const deck = (id: number, name: string, status: "draft" | "active" = "draft") => ({ key: key(id), name, status });
 const verdict = (isLegal: boolean, issues: string[] = []): DeckLegalityResult => ({
   available: true,
   evaluatedOn: "2026-12-19",
@@ -179,38 +187,6 @@ describe("legalityVerdict", () => {
     expect(legalityVerdict(map, key(2))).toBeNull();
     expect(legalityVerdict(map, key(3))).toBeNull();
     expect(legalityVerdict(undefined, key(1))).toBeNull();
-  });
-});
-
-describe("todoDecks", () => {
-  it("met les decks illégaux d'abord, la première raison en sous-titre, et ne les compte qu'une fois", () => {
-    const map: LegalityMap = new Map([
-      [key(1), verdict(false, ["Crypt trop petite : 8 carte(s), 12 minimum.", "Library trop petite : 10 carte(s), 60 minimum."])],
-      [key(2), verdict(true)],
-      [key(3), verdict(false, ["Carte(s) bannie(s) : Nom."])],
-    ]);
-    const todos = todoDecks([deck(1, "A"), deck(2, "B"), deck(3, "C", "active")], map);
-    expect(todos.illegal).toEqual([
-      { key: key(1), name: "A", reason: "Crypt trop petite : 8 carte(s), 12 minimum." },
-      { key: key(3), name: "C", reason: "Carte(s) bannie(s) : Nom." },
-    ]);
-    expect(todos.waiting).toEqual([{ key: key(2), name: "B" }]);
-  });
-
-  it("ne dit jamais illégal sans verdict : un deck en préparation sans verdict attend des cartes", () => {
-    const map: LegalityMap = new Map([[key(1), UNAVAILABLE]]);
-    expect(todoDecks([deck(1, "A"), deck(2, "B")], map)).toEqual({
-      illegal: [],
-      waiting: [
-        { key: key(1), name: "A" },
-        { key: key(2), name: "B" },
-      ],
-    });
-    expect(todoDecks([deck(1, "A")], undefined).waiting).toHaveLength(1);
-  });
-
-  it("ignore un deck complet et légal", () => {
-    expect(todoDecks([deck(1, "A", "active")], new Map([[key(1), verdict(true)]]))).toEqual({ illegal: [], waiting: [] });
   });
 });
 
@@ -286,5 +262,60 @@ describe("playedLabel", () => {
 
   it("traite une date future comme aujourd'hui", () => {
     expect(playedLabel(at(11, 25), now)).toBe("Joué aujourd'hui");
+  });
+});
+
+describe("dayLabel", () => {
+  const now = new Date(2026, 11, 27, 15, 0);
+  it("dit le verbe aujourd'hui et hier, puis les jours, puis la date", () => {
+    expect(dayLabel(new Date(2026, 11, 27, 9, 0).toISOString(), now, "Modifié")).toBe("Modifié aujourd'hui");
+    expect(dayLabel(new Date(2026, 11, 26, 23, 0).toISOString(), now, "Joué")).toBe("Joué hier");
+    expect(dayLabel(new Date(2026, 11, 24, 20, 0).toISOString(), now, "Modifié")).toBe("Il y a 3 jours");
+    expect(dayLabel(new Date(2026, 10, 28, 20, 0).toISOString(), now, "Joué")).toBe("Le 28 novembre");
+    expect(dayLabel(new Date(2025, 10, 28, 20, 0).toISOString(), now, "Joué")).toBe("Le 28 novembre 2025");
+  });
+
+  it("lit un horodatage du serveur, UTC sans suffixe, comme de l'UTC", () => {
+    // Lu en heure locale, l'écart avec `now` changerait avec le fuseau ; lu en UTC, il vaut un jour partout.
+    expect(dayLabel("2026-12-26T12:00:00.123456", new Date("2026-12-27T12:00:00Z"), "Modifié")).toBe("Modifié hier");
+  });
+});
+
+describe("recentlyModified et recentlyPlayed", () => {
+  const decks = (specs: Array<[number, string, string | null]>) =>
+    specs.map(([id, name, modifiedAt]) => ({ key: key(id), name, modifiedAt })) as never[];
+
+  it("trie par date de modification décroissante, écarte un deck sans date et plafonne", () => {
+    const list = decks([
+      [1, "A", "2026-12-01T10:00:00Z"],
+      [2, "B", "2026-12-20T10:00:00Z"],
+      [3, "C", null],
+      [4, "D", "2026-12-10T10:00:00"],
+      [5, "E", "2026-12-15T10:00:00Z"],
+    ]);
+    expect(recentlyModified(list, 3).map((entry) => entry.deck.name)).toEqual(["B", "E", "D"]);
+    expect(recentlyModified(list).map((entry) => entry.deck.name)).toEqual(["B", "E", "D", "A"]);
+  });
+
+  it("garde cinq decks par défaut, et départage deux dates égales par le nom", () => {
+    const same = "2026-12-20T10:00:00Z";
+    const list = decks(Array.from({ length: 7 }, (_, index) => [index + 1, `Deck ${7 - index}`, same] as [number, string, string]));
+    expect(recentlyModified(list).map((entry) => entry.deck.name)).toEqual(["Deck 1", "Deck 2", "Deck 3", "Deck 4", "Deck 5"]);
+  });
+
+  it("recentlyPlayed ne garde que les decks qui ont une partie, la plus récente d'abord", () => {
+    const list = decks([
+      [1, "A", null],
+      [2, "B", null],
+      [3, "C", null],
+    ]);
+    const played = new Map<DeckKey, string>([
+      [key(3), "2026-12-25T20:00:00Z"],
+      [key(1), "2026-12-26T20:00:00Z"],
+    ]);
+    expect(recentlyPlayed(list, played).map((entry) => [entry.deck.name, entry.at])).toEqual([
+      ["A", "2026-12-26T20:00:00Z"],
+      ["C", "2026-12-25T20:00:00Z"],
+    ]);
   });
 });

@@ -24,14 +24,15 @@ sur 51 chemins. Version 11 du miroir Dexie (magasin `tutorialProgress`).
 - Accueil (Lot 15, aucun changement de données). La mise en route se fait dans
   l'accueil, en tableau au bureau et en liste au téléphone ; ses trois étapes
   sont concurrentes, « Faite » ou « À faire », avec un bouton sur chaque étape
-  non faite (D1, D7). « À faire » réunit les decks illégaux, les decks en
-  préparation et la synchronisation, et disparaît quand il est vide (D2). Les
-  decks joués montrent la date de la dernière partie et un badge de légalité, les
-  dernières parties un lien vers le bilan (D4, D5). L'accueil ne fait plus aucun
+  non faite (D1, D7). Deux listes de cinq decks au plus, « Derniers modifiés » et
+  « Derniers joués », montrent quand et un badge de légalité (D9) ; le bloc « À
+  faire » est retiré, l'alerte de synchronisation reste seule. Les dernières
+  parties ont un lien vers le bilan (D5). L'accueil ne fait plus aucun
   appel serveur : la légalité d'un deck a une jumelle TypeScript, sur une table
   de cas commune avec le serveur (D2, D6). Le chiffre de la collection compte
   les exemplaires possédés, et non les lignes. Les compteurs ne s'affichent que
-  non nuls, case par case, et la rangée disparaît sur un compte vide (D8).
+  non nuls, case par case, la rangée disparaît sur un compte vide (D8), et la
+  case « GW » ne compte que les trois derniers mois (D9).
 - Centre d'aide (Lot 19). La page `#/aide`, avec des liens profonds
   `#/aide/<article>`, porte neuf articles en Markdown embarqués dans la PWA, donc
   lisibles hors ligne, classés en cinq catégories et recherchables. Une icône

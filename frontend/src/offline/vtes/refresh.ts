@@ -243,6 +243,7 @@ export async function refreshDecks(client: ApiClient, db: VtesOfflineDb): Promis
     foldedName: foldText(deck.name),
     discriminator: deck.discriminator,
     createdOn: deck.created_on,
+    updatedAt: deck.updated_at,
     status: deck.status,
     archetype: deck.archetype,
     notes: deck.notes,

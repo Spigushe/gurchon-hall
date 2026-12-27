@@ -65,3 +65,38 @@ premier deck ou à la première partie. Les `data-testid` (`home-stock`,
 `home-stats`. Un test qui cherche une case sur un compte vide doit d'abord créer
 la donnée correspondante. Cette décision précise D1 : les étapes de mise en route
 ne sont plus doublées d'une rangée de zéros.
+
+**D9.** Trois changements de l'accueil, demandés le 2026-12-27 :
+
+1. **« À faire » est retiré**, avec ses lignes sur les decks illégaux et sur les
+   decks en préparation (D2). Seule l'alerte de synchronisation reste, sans
+   titre, avec ses `data-testid` (`sync-alert`, `sync-alert-hint`, `sync-flush`) :
+   c'est la seule alerte d'une saisie refusée ou en attente sur l'accueil, et
+   elle ne doit pas disparaître avec le reste. Les decks en préparation restent
+   comptés par la case « en préparation » (D8).
+2. **La liste « Joués » est remplacée** par deux listes d'au plus cinq decks non
+   archivés, sans titre commun : « Derniers modifiés » et « Derniers joués »,
+   côte à côte au bureau et l'une sous l'autre au téléphone, la même ligne aux
+   deux largeurs (nom, quand, badge Légal ou Illégal de la jumelle de D2). Une
+   liste vide n'apparaît pas, et rien ne s'affiche sur un compte neuf. Le tableau
+   du bureau, ses comptes crypte et bibliothèque, le discriminant et le statut
+   sont retirés : ils sont dans la page du deck. Cela remplace D4 et D6 pour
+   cette liste ; la jumelle de légalité reste, pour le badge. La date de
+   modification est `updated_at` du serveur (carte ajoutée, retirée, changée ou
+   réimprimée), avancée par les opérations de la file pour un deck modifié hors
+   ligne ; aucun changement de contrat ni de données.
+3. **La case « GW » compte les trois derniers mois**, « N GW sur M parties · 3
+   mois », et n'existe pas sans partie dans la fenêtre. « Dernières parties »,
+   le bilan et l'étape de mise en route (une partie, quelle que soit sa date)
+   ne changent pas.
+
+`data-testid` retirés : `home-deck-table`, `home-deck-row` et ses suffixes
+(`-meta`, `-discriminator`, `-status`, `-counts`, `-played`, `-legality`),
+`home-deck-counts`, `home-deck-played`, `home-deck-legality`, `home-todo`,
+`home-todo-illegal`, `home-todo-drafts`. Ajoutés : `home-recent`,
+`home-recent-modified`, `home-recent-played`, `home-recent-row`,
+`home-recent-when`, `home-recent-legality`, `home-sync`.
+
+Le recensement des `data-testid` a une nouvelle référence, `docs/qa-baselines/testids-lot-15-19.txt`
+(1214 lignes), qui remplace `testids-lot-18.txt` pour `--check` : les identifiants retirés
+ci-dessus le seraient sinon à tort.

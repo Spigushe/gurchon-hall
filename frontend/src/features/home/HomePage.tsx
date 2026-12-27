@@ -7,7 +7,6 @@ import {
   DatabaseIcon,
   PlusIcon,
   TrophyIcon,
-  WarningIcon,
 } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
 import { DarkPackNotice } from "../../components/DarkPackNotice";
@@ -16,14 +15,12 @@ import { useGuardedAction } from "../../components/useGuardedAction";
 import { Kbd } from "../../components/Kbd";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { isInteractiveTarget, useKeyboardShortcuts } from "../../components/useKeyboardShortcuts";
-import { CATEGORY_LABELS, DECK_STATUS_LABELS, plural } from "../../labels";
+import { plural } from "../../labels";
 import { useFlush, useLiveQuery, useSyncStatus } from "../../offline/react";
 import {
-  DECK_ARCHETYPE_LABELS,
   DISCOVER_TUTORIAL_KEY,
   readLocalAccount,
   useShouldProposeDiscovery,
-  useLocalDeckCards,
   useLocalDecks,
   useLocalGames,
   useLocalStockLines,
@@ -40,10 +37,9 @@ import { HelpLink } from "../help/HelpLink";
 import { useTour } from "../tour/TourContext";
 import { GameForm } from "../games/GameForm";
 import { lastRoundLine, nextRoundOf, roundsOf, tournamentInProgress } from "../games/tournamentModel";
-import { useLocalDeckCounts } from "../decks/useLocalDeckCounts";
 import {
   collectionTotal,
-  draftNames,
+  dayLabel,
   gameResult,
   greetingFor,
   lastPlayedByDeck,
@@ -51,14 +47,14 @@ import {
   onboardingSteps,
   onboardingState,
   ONBOARDING_STATE_LABELS,
-  playedLabel,
+  recentlyModified,
+  recentlyPlayed,
   recentGames,
   roundTrack,
   summaryLine,
   syncTodo,
-  todoDecks,
   winRecord,
-  type DeckTodos,
+  type RecentDeck,
   type LegalityMap,
   type OnboardingStep,
   type SyncTodo,
@@ -82,109 +78,31 @@ function legalityBadge(verdict: DeckLegalityVerdict) {
   };
 }
 
-/** Comptes crypte / bibliothèque lus dans le miroir local, « — » tant qu'ils ne le sont pas. */
-function countsLabel(counts: { crypt: number; library: number } | null): string {
-  return counts === null
-    ? "—"
-    : `${counts.crypt} ${CATEGORY_LABELS.crypt.toLowerCase()} · ${counts.library} ${CATEGORY_LABELS.library.toLowerCase()}`;
-}
-
-/** Discriminant et statut sous le nom d'un deck (Lot 5c, étape 5). */
-function deckIdentity(deck: LocalDeck): string {
-  return `${deck.discriminator ? `#${deck.discriminator}` : "numéro à l'attribution"} · ${DECK_STATUS_LABELS[deck.status].toLowerCase()}`;
-}
-
-interface DeckRowProps {
+interface RecentRowProps {
   deck: LocalDeck;
+  /** Quand : « Modifié hier », « Joué aujourd'hui », « Le 28 novembre ». */
+  when: string;
   /** Verdict de la jumelle locale, `null` s'il est indisponible. */
   verdict: DeckLegalityVerdict | null;
-  /** Dernière partie jouée avec ce deck, déjà en mots (« Joué aujourd'hui »), `null` si jamais joué. */
-  played: string | null;
 }
 
-/**
- * Ligne du tableau « Joués » bureau (d08) : nom, comptes, dernière partie,
- * légalité, flèche. Comptes et verdict viennent du miroir local (Lot 15, D6) :
- * aucun appel serveur, même ligne en ligne et hors ligne.
- */
-function HomeDeckTableRow({ deck, verdict, played }: DeckRowProps) {
-  const lines = useLocalDeckCards(deck.key);
-  const counts = useLocalDeckCounts(lines);
-
+/** Une ligne de « Reprendre » : le nom, quand, et le badge Légal / Illégal. Même ligne aux deux largeurs. */
+function RecentDeckRow({ deck, when, verdict }: RecentRowProps) {
   return (
-    <Link to={{ name: "deck", key: deck.key }} className="home-deck-row" data-testid="home-deck-row">
-      <span className="home-deck-row__name">
-        {deck.name}
-        {/* Discriminant et statut sous le nom (Lot 5c, étape 5), comme la liste mobile. */}
-        <span className="home-deck-row__meta" data-testid="home-deck-row-meta">
-          <span data-testid="home-deck-row-discriminator">
-            {deck.discriminator ? `#${deck.discriminator}` : "numéro à l'attribution"}
-          </span>
-          {" · "}
-          <span data-testid="home-deck-row-status" data-status={deck.status}>
-            {DECK_STATUS_LABELS[deck.status].toLowerCase()}
-          </span>
-        </span>
-      </span>
-      <span className="home-deck-row__counts" data-testid="home-deck-row-counts">
-        {countsLabel(counts)}
-      </span>
-      <span className="home-deck-row__played" data-testid="home-deck-row-played">
-        {played}
-      </span>
-      <span className="home-deck-row__legality">
-        {verdict !== null && (
-          <span
-            className={legalityBadge(verdict).className}
-            data-legal={verdict.isLegal}
-            data-testid="home-deck-row-legality"
-          >
-            {legalityBadge(verdict).label}
-          </span>
-        )}
-      </span>
-      <ArrowUpRightIcon size={18} className="home-deck-row__arrow" />
-    </Link>
-  );
-}
-
-/**
- * Ligne de la liste « Joués » mobile : nom, puis discriminant, statut,
- * archétype et comptes crypte / bibliothèque (Lot 5c, étape 5), la date de la
- * dernière partie, et le badge Légal / Illégal à droite (Lot 15, D4).
- */
-function HomeDeckListItem({ deck, verdict, played }: DeckRowProps) {
-  const lines = useLocalDeckCards(deck.key);
-  const counts = useLocalDeckCounts(lines);
-
-  return (
-    <li className="row" key={deck.key}>
+    <li className="row" data-testid="home-recent-row">
       <Link to={{ name: "deck", key: deck.key }} className="row__link">
         <span>
           <span className="row__name">{deck.name}</span>
-          <p className="row__meta">
-            {deckIdentity(deck)}
-            {deck.archetype ? ` · ${DECK_ARCHETYPE_LABELS[deck.archetype]}` : ""}
-            {counts && (
-              <span data-testid="home-deck-counts">
-                {" · "}
-                {counts.crypt} {CATEGORY_LABELS.crypt.toLowerCase()} · {counts.library}{" "}
-                {CATEGORY_LABELS.library.toLowerCase()}
-              </span>
-            )}
-          </p>
-          {played !== null && (
-            <span className="row__meta" data-testid="home-deck-played">
-              {played}
-            </span>
-          )}
+          <span className="row__meta" data-testid="home-recent-when">
+            {when}
+          </span>
         </span>
         <span className="home-deck-side">
           {verdict !== null && (
             <span
               className={legalityBadge(verdict).className}
               data-legal={verdict.isLegal}
-              data-testid="home-deck-legality"
+              data-testid="home-recent-legality"
             >
               {legalityBadge(verdict).label}
             </span>
@@ -193,6 +111,64 @@ function HomeDeckListItem({ deck, verdict, played }: DeckRowProps) {
         </span>
       </Link>
     </li>
+  );
+}
+
+interface RecentListProps {
+  title: string;
+  testId: string;
+  verb: "Joué" | "Modifié";
+  items: RecentDeck[];
+  legalities: LegalityMap | undefined;
+  now: Date;
+}
+
+function RecentList({ title, testId, verb, items, legalities, now }: RecentListProps) {
+  return (
+    <section className="home-recent__list" aria-label={title} data-testid={testId}>
+      <h3 className="kicker">{title}</h3>
+      <ul className="list">
+        {items.map(({ deck, at }) => (
+          <RecentDeckRow key={deck.key} deck={deck} when={dayLabel(at, now, verb)} verdict={legalityVerdict(legalities, deck.key)} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * Decks récents (D9) : les cinq decks modifiés le plus récemment et les cinq joués le plus
+ * récemment, côte à côte au bureau et l'un sous l'autre au téléphone. Une liste vide
+ * n'apparaît pas, et le bloc entier disparaît quand les deux le sont : sur un compte neuf,
+ * l'onboarding occupe la place. Tout vient du miroir local, sans appel serveur.
+ */
+function RecentDecks({
+  decks,
+  games,
+  legalities,
+}: {
+  decks: readonly LocalDeck[];
+  games: readonly LocalGame[];
+  legalities: LegalityMap | undefined;
+}) {
+  const now = new Date();
+  const modified = recentlyModified(decks);
+  const played = useMemo(
+    () => recentlyPlayed(decks, lastPlayedByDeck(games)),
+    [decks, games],
+  );
+  if (modified.length === 0 && played.length === 0) return null;
+  return (
+    <section className="home-recent" aria-label="Decks récents" data-testid="home-recent">
+      <div className="home-recent__grid">
+        {modified.length > 0 && (
+          <RecentList title="Derniers modifiés" testId="home-recent-modified" verb="Modifié" items={modified} legalities={legalities} now={now} />
+        )}
+        {played.length > 0 && (
+          <RecentList title="Derniers joués" testId="home-recent-played" verb="Joué" items={played} legalities={legalities} now={now} />
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -439,7 +415,7 @@ function TourProposal() {
   );
 }
 
-/** Ligne « À faire » de synchronisation : refus, attente hors ligne ou échec, et « Synchroniser maintenant ». */
+/** Ligne de synchronisation : refus, attente hors ligne ou échec, et « Synchroniser maintenant ». */
 function SyncTodoRow({ todo, running }: { todo: SyncTodo; running: boolean }) {
   const flush = useFlush();
   const action = useGuardedAction();
@@ -479,70 +455,19 @@ function SyncTodoRow({ todo, running }: { todo: SyncTodo; running: boolean }) {
   );
 }
 
-function IllegalDeckRow({ deck }: { deck: DeckTodos["illegal"][number] }) {
-  return (
-    <li className="row">
-      <Link to={{ name: "deck", key: deck.key }} className="row__link todo-item" data-testid="home-todo-illegal">
-        <span className="todo-item__icon" aria-hidden="true">
-          <WarningIcon size={18} />
-        </span>
-        <span className="todo-item__body">
-          <span className="row__name">{deck.name} est illégal</span>
-          <span className="row__meta">{deck.reason}</span>
-          <span className="todo-item__action">Corriger le deck</span>
-        </span>
-        <ArrowUpRightIcon size={18} className="row__arrow" />
-      </Link>
-    </li>
-  );
-}
-
-function WaitingDecksRow({ drafts }: { drafts: DeckTodos["waiting"] }) {
-  return (
-    <li className="row">
-      <Link to={{ name: "decks", filter: "draft" }} className="row__link todo-item" data-testid="home-todo-drafts">
-        <span className="todo-item__icon" aria-hidden="true">
-          <CardsIcon size={18} />
-        </span>
-        <span className="todo-item__body">
-          <span className="row__name">
-            {drafts.length === 1 ? "1 deck en préparation" : `${drafts.length} decks en préparation`}
-          </span>
-          <span className="row__meta">
-            {draftNames(drafts)} {drafts.length === 1 ? "attend" : "attendent"} des cartes avant d'être complet
-            {drafts.length === 1 ? "" : "s"}.
-          </span>
-        </span>
-        <ArrowUpRightIcon size={18} className="row__arrow" />
-      </Link>
-    </li>
-  );
-}
-
 /**
- * « À faire » (Lot 15, D2) : ce qui attend une action, avec sa raison, dans cet
- * ordre : decks illégaux (un par ligne), decks en préparation légaux qui
- * attendent des cartes, puis la synchronisation (saisies en attente ou
- * refusées). Rien n'est rendu quand tout est vide.
+ * Alerte de synchronisation (saisies en attente ou refusées) : rien tant que tout va bien. Seule
+ * ligne qui reste de l'ancien bloc « À faire » (D2), retiré par D9 : un refus ne doit pas passer
+ * inaperçu.
  */
-function TodoList({ decks, legalities }: { decks: LocalDeck[]; legalities: LegalityMap | undefined }) {
+function SyncAlert() {
   const status = useSyncStatus();
-  const { illegal, waiting } = todoDecks(decks, legalities);
   const sync = syncTodo(status);
-  if (illegal.length === 0 && waiting.length === 0 && sync === null) return null;
+  if (sync === null) return null;
   return (
-    <section aria-labelledby="home-todo-title" data-testid="home-todo">
-      <h3 id="home-todo-title" className="kicker">
-        À faire
-      </h3>
-      <ul className="list">
-        {illegal.map((deck) => (
-          <IllegalDeckRow key={deck.key} deck={deck} />
-        ))}
-        {waiting.length > 0 && <WaitingDecksRow drafts={waiting} />}
-        {sync !== null && <SyncTodoRow todo={sync} running={status.running} />}
-      </ul>
-    </section>
+    <ul className="list" data-testid="home-sync">
+      <SyncTodoRow todo={sync} running={status.running} />
+    </ul>
   );
 }
 
@@ -657,16 +582,6 @@ export function HomePage() {
   const drafts = decks?.filter((deck) => deck.status === "draft") ?? [];
   // Légalité jugée dans le miroir local (D2, D6) : aucun appel serveur sur l'accueil.
   const legalities = useDeckLegalities();
-  const lastPlayed = useMemo(() => lastPlayedByDeck(games ?? []), [games]);
-  const now = new Date();
-  const rowProps = (deck: LocalDeck): DeckRowProps => {
-    const playedAt = lastPlayed.get(deck.key);
-    return {
-      deck,
-      verdict: legalityVerdict(legalities, deck.key),
-      played: playedAt === undefined ? null : playedLabel(playedAt, now),
-    };
-  };
   const steps = onboardingSteps({ stock: stock?.length, decks: decks?.length, games: games?.length });
   const record = winRecord(games ?? []);
 
@@ -726,7 +641,7 @@ export function HomePage() {
                 {record.total > 0 && (
                   <Link to={{ name: "games" }} className="stat" data-testid="home-games">
                     <span className="stat__value">{record.wins} GW</span>
-                    <span className="stat__label">sur {plural(record.total, "partie")}</span>
+                    <span className="stat__label">sur {plural(record.total, "partie")} · 3 mois</span>
                   </Link>
                 )}
               </div>
@@ -735,26 +650,9 @@ export function HomePage() {
 
           {isDesktop && tournamentCard && <div className="home-tournament-slot">{tournamentCard}</div>}
 
-          <TodoList decks={decks ?? []} legalities={legalities} />
+          <SyncAlert />
 
-          {decks !== undefined && decks.length > 0 && (
-            <div>
-              <p className="kicker">Joués</p>
-              {isDesktop ? (
-                <div className="home-deck-table" data-testid="home-deck-table">
-                  {decks.map((deck) => (
-                    <HomeDeckTableRow key={deck.key} {...rowProps(deck)} />
-                  ))}
-                </div>
-              ) : (
-                <ul className="list">
-                  {decks.map((deck) => (
-                    <HomeDeckListItem key={deck.key} {...rowProps(deck)} />
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
+          {decks !== undefined && <RecentDecks decks={decks} games={games ?? []} legalities={legalities} />}
         </div>
 
         {/*

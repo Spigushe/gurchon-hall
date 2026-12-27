@@ -123,22 +123,22 @@ test("n°12 : « Changer » du picker bureau efface la carte choisie et rend la 
   await expect(picker.getByTestId("deck-card-form-selected")).toContainText(CARDS.awe);
 });
 
-test("n°17c : le tableau « Joués » de l'Atelier bureau montre discriminant et statut de chaque deck", async ({
+test("n°17c : « Derniers modifiés » de l'accueil bureau porte le deck créé, modifié aujourd'hui, sans le tableau d'avant (D9)", async ({
   page,
   api,
 }) => {
-  const created = await api.post<{ discriminator: string }>("/decks", { name: "Table en préparation" }, 201);
+  await api.post("/decks", { name: "Table en préparation" }, 201);
 
   await openAppDesktop(page);
   await expectCatalogDownloaded(page);
   await expectSynced(page);
 
-  const row = page.getByTestId("home-deck-row").filter({ hasText: "Table en préparation" });
+  const row = page.getByTestId("home-recent-modified").getByTestId("home-recent-row").filter({ hasText: "Table en préparation" });
   await expect(row).toBeVisible();
-  await expect(row.getByTestId("home-deck-row-discriminator")).toHaveText(`#${created.discriminator}`);
-  await expect(row.getByTestId("home-deck-row-discriminator")).toHaveText(/^#\d{4}$/);
-  await expect(row.getByTestId("home-deck-row-status")).toHaveText("en préparation");
-  await expect(row.getByTestId("home-deck-row-status")).toHaveAttribute("data-status", "draft");
+  await expect(row.getByTestId("home-recent-when")).toHaveText("Modifié aujourd'hui");
+  // Jamais joué : pas de liste « Derniers joués », ni de tableau.
+  await expect(page.getByTestId("home-recent-played")).toHaveCount(0);
+  await expect(page.getByTestId("home-deck-table")).toHaveCount(0);
 });
 
 test.describe("D2 : les raccourcis de l'Atelier ouvrent la feuille annoncée", () => {

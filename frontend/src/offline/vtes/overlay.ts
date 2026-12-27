@@ -12,6 +12,7 @@ import type {
   TutorialProgressRow,
   VenueRow,
 } from "./db";
+import { laterIso } from "./isoInstant";
 import { createTutorialProjector, isTutorialOp, type LocalTutorial } from "./overlayTutorial";
 import {
   createInventoryProjector,
@@ -52,6 +53,8 @@ export interface LocalDeck {
   /** Tiré par le serveur : `null` tant que le deck n'existe pas côté serveur. */
   discriminator: string | null;
   createdOn: string | null;
+  /** Dernière modification : `updated_at` du serveur, avancée par les opérations de la file (Lot 15, D9). */
+  modifiedAt: string | null;
   status: DeckStatus;
   /** Un des six archétypes (Lot 8, P5), ou rien. */
   archetype: DeckArchetype | null;
@@ -169,6 +172,7 @@ export function project(
       name: row.name,
       discriminator: row.discriminator,
       createdOn: row.createdOn,
+      modifiedAt: row.updatedAt ?? null,
       status: row.status,
       archetype: row.archetype,
       notes: row.notes,
@@ -245,6 +249,7 @@ export function project(
       name: data.name,
       discriminator: null,
       createdOn: data.created_on ?? null,
+      modifiedAt: operation.recorded_at,
       // Lot 17 (P11) : le statut est calculé par le serveur. Un deck créé hors
       // ligne est en préparation jusqu'au rafraîchissement ; un `status` porté par
       // une opération d'avant la v2.3 est ignoré.
@@ -284,6 +289,7 @@ export function project(
       ...deck,
       name: data.name ?? deck.name,
       createdOn: data.created_on !== undefined ? data.created_on : deck.createdOn,
+      modifiedAt: laterIso(deck.modifiedAt, operation.recorded_at),
       // Lot 17 (P11) : `data.status` d'une ancienne opération en file est ignoré,
       // l'appareil garde le dernier statut connu du serveur.
       status: deck.status,
@@ -326,7 +332,7 @@ export function project(
       pending,
     });
     deckCards.set(key, cards);
-    decks.set(key, { ...deck, pending: deck.pending || pending });
+    decks.set(key, { ...deck, modifiedAt: laterIso(deck.modifiedAt, operation.recorded_at), pending: deck.pending || pending });
     // Lot 4b : l'acquisition entre en collection avec la ligne, dans le rangement du deck.
     if (acquired !== undefined && acquired > 0) {
       stock.acquire(operation.data, acquired, deck.inventoryKey, pending);
@@ -338,7 +344,7 @@ export function project(
     if (!target) return;
     const { key, deck } = target;
     deckCards.get(key)?.delete(pairKey(operation.card_id, operation.language_code, operation.card_set_id));
-    decks.set(key, { ...deck, pending: deck.pending || pending });
+    decks.set(key, { ...deck, modifiedAt: laterIso(deck.modifiedAt, operation.recorded_at), pending: deck.pending || pending });
   };
 
   /**
@@ -373,7 +379,11 @@ export function project(
       cardName: merged?.cardName ?? source.cardName,
       pending,
     });
-    decks.set(target.key, { ...target.deck, pending: target.deck.pending || pending });
+    decks.set(target.key, {
+      ...target.deck,
+      modifiedAt: laterIso(target.deck.modifiedAt, operation.recorded_at),
+      pending: target.deck.pending || pending,
+    });
   };
 
   const tutorials = createTutorialProjector(snapshot.tutorialProgress ?? []);

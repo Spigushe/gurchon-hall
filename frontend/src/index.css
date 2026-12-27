@@ -1912,69 +1912,37 @@ fieldset:disabled .chip {
   width: 100%;
 }
 
-/* Tableau « Joués » (bureau uniquement, cf. `HomePage.tsx`) : nom, comptes, légalité, flèche. */
-.home-deck-table {
+/*
+ * « Reprendre » (Lot 15, D9) : les decks modifiés et les decks joués le plus récemment. Une
+ * colonne au téléphone, deux côte à côte au bureau, avec la même ligne `.row` aux deux largeurs.
+ */
+.home-recent {
   display: flex;
   flex-direction: column;
+  gap: 12px;
 }
 
-.home-deck-row {
+.home-recent__grid {
   display: grid;
-  grid-template-columns: 1fr 168px 132px 72px 20px;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 0;
-  border-top: 1px solid var(--color-divider);
-  color: inherit;
-  text-decoration: none;
-  transition: background-color 140ms ease-out;
+  gap: 22px;
 }
 
-.home-deck-row:first-child {
-  border-top: none;
+@media (min-width: 1024px) {
+  .home-recent__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
 }
 
-.home-deck-row:hover {
-  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+.home-recent__list > .kicker {
+  margin-bottom: 4px;
 }
 
-.home-deck-row__name {
-  font-size: 18px;
-  font-family: var(--font-heading);
-  font-weight: var(--font-heading-weight);
-}
-
-/* Discriminant et statut sous le nom (Lot 5c, étape 5). */
-.home-deck-row__meta {
-  display: block;
-  margin-top: 2px;
-  font-family: var(--font-body);
-  font-weight: 400;
-  font-size: 12px;
-  color: var(--color-neutral-500);
-}
-
-.home-deck-row__counts,
-.home-deck-row__played {
-  font-size: 12px;
-  color: var(--color-neutral-400);
-}
-
-/* Badge Légal / Illégal : le `.legality-tag` de Nocturne, calé à gauche de sa colonne (Lot 15, D4). */
-.home-deck-row__legality {
-  justify-self: start;
-}
-
-/* Liste « Joués » mobile : badge et flèche à droite de la ligne. */
+/* Badge et flèche à droite de la ligne. */
 .home-deck-side {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  flex: none;
-}
-
-.home-deck-row__arrow {
-  color: var(--color-accent);
   flex: none;
 }
 

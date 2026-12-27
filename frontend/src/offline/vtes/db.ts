@@ -68,6 +68,12 @@ export interface DeckRow {
   foldedName: string;
   discriminator: string;
   createdOn: string | null;
+  /**
+   * Dernière modification côté serveur (`updated_at`, UTC sans suffixe) : carte ajoutée,
+   * retirée, changée ou réimprimée. Champ non indexé, donc sans version Dexie : une ligne
+   * lue avant le lot ne l'a pas et se lit « jamais modifié » jusqu'au rafraîchissement.
+   */
+  updatedAt?: string | null;
   status: DeckStatus;
   /** Un des six archétypes (Lot 8, P5), ou rien. */
   archetype: DeckArchetypeCode | null;
