@@ -143,6 +143,14 @@ est refusée, avant toute modification, dès qu'une progression existe ou qu'un
 rend le journal de R21 au caractère près et supprime la table. Essayée le
 2026-12-19 sur une copie de base de recette par `scripts/compare_db.py` (montée,
 descente, relevés identiques, `integrity_check` et `foreign_key_check` propres).
+Essayée de nouveau le 2026-12-27 sur une copie de la sauvegarde de production de la nuit
+(`vtes-20261227T033001Z.db`, rapatriée par `ops/fetch_backups.sh`, base en `c18e5a7d3f20`,
+33 tables, 9 comptes, 13 decks, 1 051 exemplaires, 983 opérations au journal) : la montée
+ne change aucune ligne des 33 tables (relevés identiques par `compare_db.py`) et ajoute
+`tutorial_progress`, vide ; la descente rend un relevé identique à celui de départ, puis la
+remontée repasse ; `integrity_check` et `foreign_key_check` propres à chaque étape. La copie
+de travail et les relevés ont été supprimés. Restent à faire la mise en service sur le
+staging (l'API contre la base migrée, les scénarios d'écriture) puis la production.
 
 ## Réalisé côté interface (2026-12-20)
 
