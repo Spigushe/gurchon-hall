@@ -742,8 +742,8 @@ def import_catalog(
             created = card is None
             if created:
                 card = existing[raw["id"]] = Card(vekn_id=raw["id"])
-            for field, value in _card_fields(raw, refs).items():
-                setattr(card, field, value)
+            for attr, value in _card_fields(raw, refs).items():
+                setattr(card, attr, value)
             if created:
                 # Ajoutée une fois ses colonnes obligatoires renseignées : un
                 # flush automatique ne doit jamais voir une carte sans nom.
