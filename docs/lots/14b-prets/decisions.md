@@ -685,3 +685,53 @@ ligne garde C23.
 
 **Q7.** Une ligne retirée qui tenait des cartes empruntées ne rend pas
 l'autorisation de proxy, aucun proxy n'entrant. Proposition retenue.
+
+## Étapes C3 et D3, hors ligne et interface de D23 (2026-12-23 et 2026-12-24)
+
+**C3, hors ligne (commit `0fc7332`).** Aucun écart : `saveDeckCard` range déjà
+`deck.update { proxy_allowed: true }` devant une ligne dont les proxies montent,
+dans la même transaction de la file (C31). L'échange de D23 en hérite, et
+l'interface n'a qu'à écrire la ligne avec un proxy de plus par carte empruntée
+qui sort. `removeDeckCard` ne range qu'un `deck_card.delete`, sans autorisation
+(Q7). Une file d'avant D23 se rejoue sans refus. Tests dans
+`frontend/tests/unit/offline/loansD23.test.ts`. Le serveur factice des tests
+refusait toute baisse de ligne sans acquisition, défaut que le vrai serveur n'a
+pas : corrigé. Il ne modélise toujours pas la sortie d'une carte empruntée,
+vérifiée par la projection locale et par les tests du serveur.
+
+**D3, interface.** La fonction pure `keepBorrowedPlaces(line, next)`
+(`features/decks/deckTablesModel.ts`) ajoute un exemplaire et un proxy par carte
+empruntée qui sortirait, et ne rend `null` que s'il ne reste aucun exemplaire.
+Ses tests suivent la table commune et vérifient que le geste de la table est
+bien celui que calculent `lowerLine` et `partWrite`. Elle s'applique au « − »
+de la ligne, au « − » d'une part et au retrait de la part des exemplaires réels.
+Le « − » qui échange s'appelle « Remplacer par un proxy une carte empruntée de
+X (EN) ». L'avis sous la ligne dit « 1 carte empruntée quitte le deck,
+remplacée par un proxy : elle reste dans « Mes prêts » jusqu'à son retour. »
+(accordé au pluriel), suivi de « Le deck autorise de nouveau les proxies. »
+quand l'appareil savait le deck sans autorisation. L'aide de la ligne dit
+désormais « … : en dessous, chaque carte empruntée qui sort est remplacée par un
+proxy. »
+
+**Poubelle de ligne, décidée par l'utilisateur à la relecture de D3.** La
+poubelle retire toute la ligne d'un coup ; les steppers passent par toutes les
+étapes de D23. La poubelle (`deck-card-line-remove`, « Retirer toute la ligne X
+(EN) du deck ») suit C23 : exemplaires réels, empruntés et proxies partent
+ensemble, les cartes empruntées sans proxy à leur place, avec l'avis en tête de
+composition, et sans rendre l'autorisation (Q7). Elle est la seule voie vers cet
+avis. Une par ligne de deck, toujours visible : au bout de la rangée du tableau
+pour une carte à une ligne, à côté du stepper de chaque ligne dans le détail
+pour une carte à plusieurs lignes. Les retraits de part (`deck-card-detail-remove`)
+gardent « Retirer du deck », en texte seul, pour ne pas se confondre avec elle.
+Une part qui tient au moins une carte empruntée s'intitule « exemplaire réel »
+(« exemplaires réels ») au lieu de « possédé » ; sans emprunt, rien ne change.
+Recensement des `data-testid` : 1288, un identifiant ajouté.
+
+**Limites.** La marge réservée à la poubelle prend 24 px au nom sur une rangée
+au téléphone ; non vérifiée sur une rangée de crypte chargée de disciplines, à
+regarder à la recette. Le panneau « Changer l'impression » d'une ligne
+(`reprinting`, dans `DetailLine`) se referme encore quand la composition se
+relit pendant qu'il est ouvert, comme le faisait le panneau « Rendre » avant sa
+correction ; hors du lot, laissé tel quel. L'e2e de C23
+(`frontend/tests/e2e-real/support/lot14bPrets.ts`) vise encore l'ancien
+comportement : il est à reprendre à l'étape E2.

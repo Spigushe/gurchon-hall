@@ -199,9 +199,16 @@ export function borrowedLeaving(
   return Math.max(0, borrowed - real);
 }
 
-/** L'avertissement d'une écriture de ligne qui fait sortir des empruntés du deck (C23). */
-export const borrowedLeavingNotice = (count: number): string =>
-  `${count > 1 ? `${count} cartes empruntées quittent` : "1 carte empruntée quitte"} le deck : ${count > 1 ? "elles restent" : "elle reste"} dans « Mes prêts », et aucun proxy ne ${count > 1 ? "les" : "la"} remplace.`;
+/**
+ * L'avis d'une écriture de ligne qui fait sortir des empruntés du deck, un proxy à leur place (D23,
+ * C35) ; `restored` ajoute que le deck autorise de nouveau les proxies (l'appareil le savait sans).
+ */
+export const borrowedLeavingNotice = (count: number, restored = false): string =>
+  `${
+    count > 1
+      ? `${count} cartes empruntées quittent le deck, remplacées par ${count} proxies : elles restent dans « Mes prêts » jusqu'à leur retour.`
+      : "1 carte empruntée quitte le deck, remplacée par un proxy : elle reste dans « Mes prêts » jusqu'à son retour."
+  }${restored ? " Le deck autorise de nouveau les proxies." : ""}`;
 
 /** Des cartes empruntées qui quittent le deck avec la ligne retirée : le nom de la carte et leur nombre. */
 export interface RemovedBorrowed {

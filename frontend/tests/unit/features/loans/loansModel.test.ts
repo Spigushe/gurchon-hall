@@ -201,10 +201,20 @@ describe("Carnet : la suppression d'une personne qui a des prêts (C13)", () => 
 });
 
 describe("borrowedLeavingNotice : l'accord", () => {
-  it("au singulier, « elle reste » et « ne la remplace »", () => {
-    expect(borrowedLeavingNotice(1)).toBe("1 carte empruntée quitte le deck : elle reste dans « Mes prêts », et aucun proxy ne la remplace.");
+  it("au singulier, un proxy remplace la carte et elle reste jusqu'à son retour (D23, C35)", () => {
+    expect(borrowedLeavingNotice(1)).toBe(
+      "1 carte empruntée quitte le deck, remplacée par un proxy : elle reste dans « Mes prêts » jusqu'à son retour.",
+    );
   });
-  it("au pluriel, « elles restent » et « ne les remplace »", () => {
-    expect(borrowedLeavingNotice(2)).toBe("2 cartes empruntées quittent le deck : elles restent dans « Mes prêts », et aucun proxy ne les remplace.");
+  it("au pluriel, N proxies remplacent les cartes, « elles restent » et « leur retour »", () => {
+    expect(borrowedLeavingNotice(2)).toBe(
+      "2 cartes empruntées quittent le deck, remplacées par 2 proxies : elles restent dans « Mes prêts » jusqu'à leur retour.",
+    );
+  });
+  it("ajoute que le deck autorise de nouveau les proxies quand l'autorisation est rendue", () => {
+    expect(borrowedLeavingNotice(1, true)).toBe(
+      "1 carte empruntée quitte le deck, remplacée par un proxy : elle reste dans « Mes prêts » jusqu'à son retour. Le deck autorise de nouveau les proxies.",
+    );
+    expect(borrowedLeavingNotice(3, true)).toMatch(/ jusqu'à leur retour\. Le deck autorise de nouveau les proxies\.$/);
   });
 });

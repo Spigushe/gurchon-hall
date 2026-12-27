@@ -239,17 +239,20 @@ for (const width of [
       await shot("15-d21-aide-feuille-du-deck");
       await page.keyboard.press("Escape");
 
-      // C23 : retirer la ligne fait sortir la carte empruntée du deck, avertissement à l'appui.
+      // D23 : le « − » d'une ligne qui tient des cartes empruntées en remplace une par un proxy, avis à l'appui.
       await go("#/decks");
       await nav.openDeck(page, "Banu Princes");
       await page.getByTestId("deck-card").first().getByTestId("deck-card-open").click();
-      await page.getByRole("button", { name: /^Retirer un exemplaire de/ }).first().click();
+      await page.getByRole("button", { name: /^Remplacer par un proxy une carte empruntée de/ }).first().click();
       await expect(page.getByTestId("deck-card-borrowed-leaving")).toBeVisible();
       await page.waitForTimeout(300);
-      await shot("16-c23-avertissement-carte-empruntee-quitte-le-deck", true);
+      // Capture du viewport, la ligne en haut : en pleine page, la barre fixe du téléphone masquerait ses rangées.
+      await page.getByTestId("deck-card").first().evaluate((element) => element.scrollIntoView({ block: "start" }));
+      await page.waitForTimeout(300);
+      await shot("16-c23-avertissement-carte-empruntee-quitte-le-deck");
 
-      // C23 : la ligne retirée entièrement, l'avis passe en tête de la composition.
-      await page.getByRole("button", { name: /^Retirer .* du deck$/ }).first().click();
+      // C23 : la ligne mixte (une empruntée, un proxy) retirée d'un coup par sa poubelle ; l'avis passe en tête de la composition.
+      await page.getByTestId("deck-card-line-remove").first().click();
       await expect(page.getByTestId("deck-removed-borrowed-notice")).toBeVisible();
       await page.waitForTimeout(300);
       await shot("17-c23-ligne-retiree-avis-en-tete", true);

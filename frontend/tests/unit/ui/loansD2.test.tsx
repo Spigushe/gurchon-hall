@@ -357,13 +357,20 @@ describe("deckbuilder : une carte empruntée remplace un proxy (D19)", () => {
       return { app, deck };
     }
     const detail = await openCardDetail(deck.key);
-    expect(await within(detail).findByTestId("deck-card-borrowed-hint", {}, LOADED)).toHaveTextContent("les cartes empruntées sortent du deck");
+    expect(await within(detail).findByTestId("deck-card-borrowed-hint", {}, LOADED)).toHaveTextContent("chaque carte empruntée qui sort est remplacée par un proxy");
     return { app, deck };
   }
 
+  /** La poubelle de la ligne d'Élan vital, au bout de sa rangée : la rangée se remonte à chaque relecture, le clic se rejoue. */
+  const TRASH = "Retirer toute la ligne Élan vital (FR) du deck";
+  const removeLine = () =>
+    waitFor(() => {
+      fireEvent.click(screen.getByRole("button", { name: TRASH }));
+    }, LOADED);
+
   it("retirer la ligne entière avertit en tête de la composition, la carte nommée, sans avis sur une ligne disparue (C23)", async () => {
     await deckBorrowing(1);
-    fireEvent.click(screen.getByRole("button", { name: /Retirer Élan vital \(FR\) du deck/ }));
+    await removeLine();
     const notice = await screen.findByTestId("deck-removed-borrowed-notice", {}, LOADED);
     expect(notice).toHaveTextContent("La carte empruntée Élan vital quitte le deck : elle reste dans « Mes prêts ».");
     expect(notice).toHaveAttribute("role", "status");
@@ -377,7 +384,7 @@ describe("deckbuilder : une carte empruntée remplace un proxy (D19)", () => {
     await deckBorrowing(2);
     // Le détail se remonte à chaque relecture locale : le clic se rejoue tant que l'avis n'est pas là.
     await waitFor(() => {
-      const remove = screen.queryByTestId("deck-card-detail-remove");
+      const remove = screen.queryByRole("button", { name: TRASH });
       if (remove) fireEvent.click(remove);
       expect(screen.getByTestId("deck-removed-borrowed-notice")).toBeInTheDocument();
     }, LOADED);
@@ -389,25 +396,200 @@ describe("deckbuilder : une carte empruntée remplace un proxy (D19)", () => {
 
   it("l'avis de tête s'efface à la modification suivante du deck", async () => {
     await deckBorrowing(1, true);
-    fireEvent.click(screen.getByRole("button", { name: /Retirer Élan vital \(FR\) du deck/ }));
+    const elan = (await screen.findAllByTestId("deck-card", {}, LOADED)).find((card) => /Élan vital/.test(card.textContent ?? ""));
+    fireEvent.click(within(elan as HTMLElement).getByTestId("deck-card-open"));
+    await screen.findByTestId("deck-card-detail", {}, LOADED);
+    await removeLine();
     await screen.findByTestId("deck-removed-borrowed-notice", {}, LOADED);
     // La relecture locale qui suit le retrait remonte la composition : attendre qu'elle soit faite,
     // sans quoi le clic suivant peut tomber sur un bouton aussitôt remplacé.
-    await waitFor(
-      () => expect(screen.queryByRole("button", { name: /Retirer Élan vital \(FR\) du deck/ })).not.toBeInTheDocument(),
-      LOADED,
-    );
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Élan vital \(FR\)/ })).not.toBeInTheDocument(), LOADED);
     fireEvent.click(await screen.findByRole("button", { name: /Retirer Theo Bell \(FR\) du deck/ }));
     await waitFor(() => expect(screen.queryByTestId("deck-removed-borrowed-notice")).not.toBeInTheDocument(), LOADED);
   });
 
-  it("avertit sur la ligne, sans avis de tête, quand on baisse la ligne sans la retirer (C23)", async () => {
-    await deckBorrowing(2);
-    fireEvent.click(screen.getByRole("button", { name: /Retirer un exemplaire de Élan vital \(FR\)/ }));
+  /** Les lignes écrites de la file, dans l'ordre : le type et les quantités. */
+  const written = async (app: App) =>
+    (await operations(app))
+      .filter((operation) => operation.type === "deck_card.upsert" || operation.type === "deck_card.delete" || operation.type === "deck.update")
+      .map((operation) =>
+        operation.type === "deck.update"
+          ? `update:${String(operation.data?.proxy_allowed)}`
+          : operation.type === "deck_card.delete"
+            ? "delete"
+            : `${String(operation.data?.quantity)},${String(operation.data?.proxy_quantity)}`,
+      );
+
+  const lineQuantity = () => within(screen.getByTestId("deck-card")).getByTestId("deck-card-quantity");
+
+  it("D23 : « − » sur une ligne (2, 0) toute empruntée la garde à 2 avec un proxy, l'avis dit l'échange, sans avis de tête", async () => {
+    const { app } = await deckBorrowing(2);
+    fireEvent.click(screen.getByRole("button", { name: "Remplacer par un proxy une carte empruntée de Élan vital (FR)" }));
     const notice = await screen.findByTestId("deck-card-borrowed-leaving", {}, LOADED);
-    expect(notice).toHaveTextContent("1 carte empruntée quitte le deck");
-    expect(notice).toHaveTextContent("aucun proxy ne la remplace");
-    expect(notice).toHaveTextContent("Mes prêts");
+    expect(notice).toHaveTextContent(
+      "1 carte empruntée quitte le deck, remplacée par un proxy : elle reste dans « Mes prêts » jusqu'à son retour.",
+    );
+    expect(notice).not.toHaveTextContent("aucun proxy ne la remplace");
+    expect(notice).not.toHaveTextContent("autorise de nouveau");
+    expect(screen.queryByTestId("deck-removed-borrowed-notice")).not.toBeInTheDocument();
+    await waitFor(() => expect(lineQuantity()).toHaveTextContent("2"));
+    const line = await screen.findByTestId("deck-card-line", {}, LOADED);
+    await waitFor(() => expect(line).toHaveAttribute("data-proxy-quantity", "1"));
+    expect(await written(app)).toContain("2,1");
+    expect(await written(app)).not.toContain("delete");
+  });
+
+  it("D23 : « − » suivant, la ligne (2, 1) passe toute en proxy, et « − » encore la baisse sans carte empruntée", async () => {
+    const { app } = await deckBorrowing(2);
+    const swap = "Remplacer par un proxy une carte empruntée de Élan vital (FR)";
+    fireEvent.click(screen.getByRole("button", { name: swap }));
+    await waitFor(() => expect(screen.getAllByTestId("deck-card-borrowed")[0]).toHaveAttribute("data-count", "1"), LOADED);
+    fireEvent.click(await screen.findByRole("button", { name: swap }));
+    const notice = await screen.findByTestId("deck-card-borrowed-leaving", {}, LOADED);
+    await waitFor(() => expect(screen.queryAllByTestId("deck-card-borrowed")).toHaveLength(0), LOADED);
+    expect(await written(app)).toContain("2,2");
+    expect(notice).toBeInTheDocument();
+    // Plus aucune carte empruntée : le « − » baisse le total, sans avis.
+    fireEvent.click(await screen.findByRole("button", { name: "Retirer un exemplaire de Élan vital (FR)" }));
+    await waitFor(() => expect(lineQuantity()).toHaveTextContent("1"), LOADED);
+    expect(screen.queryByTestId("deck-card-borrowed-leaving")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("deck-removed-borrowed-notice")).not.toBeInTheDocument();
+  });
+
+  it("D23, Q6 : « − » à 1 sur (1, 0) empruntée échange, puis « − » retire la ligne sans avis", async () => {
+    const { app } = await deckBorrowing(1);
+    fireEvent.click(screen.getByRole("button", { name: "Remplacer par un proxy une carte empruntée de Élan vital (FR)" }));
+    const notice = await screen.findByTestId("deck-card-borrowed-leaving", {}, LOADED);
+    expect(notice).toHaveTextContent("1 carte empruntée quitte le deck, remplacée par un proxy");
+    expect(screen.queryByTestId("deck-removed-borrowed-notice")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryAllByTestId("deck-card-borrowed")).toHaveLength(0), LOADED);
+    expect(lineQuantity()).toHaveTextContent("1");
+    expect(await written(app)).not.toContain("delete");
+    // Sans carte empruntée, le « − » à 1 retire la ligne : son nom le dit, aucun avis.
+    fireEvent.click((await screen.findAllByRole("button", { name: "Retirer Élan vital (FR) du deck" }))[0]);
+    expect(await screen.findByTestId("deck-cards-empty", {}, LOADED)).toBeInTheDocument();
+    expect(screen.queryByTestId("deck-removed-borrowed-notice")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("deck-card-borrowed-leaving")).not.toBeInTheDocument();
+    expect((await written(app)).filter((item) => item === "delete")).toHaveLength(1);
+  });
+
+  it("D23 : sur un deck qui avait perdu l'autorisation de proxy, elle est rendue et l'avis le dit", async () => {
+    setViewportWidth(1440);
+    const app = await renderApp({ online: false, hash: "#/decks", catalog: true });
+    const deck = await app.runtime.actions.createDeck({ name: "Banu Princes", proxyAllowed: true });
+    await app.runtime.actions.saveDeckCard(deck.key, { ...FR, quantity: 2, proxyQuantity: 2 });
+    await app.runtime.actions.createLoan({ direction: "in", player: { name: "Marc" }, lentOn: "2026-12-01", lines: [{ ...FR, quantity: 2, deck: deck.key }] });
+    await app.runtime.actions.updateDeck(deck.key, { proxyAllowed: false });
+    await go({ name: "deck", key: deck.key });
+    await screen.findByTestId("deck-page");
+    fireEvent.click(await screen.findByRole("button", { name: "Remplacer par un proxy une carte empruntée de Élan vital (FR)" }));
+    const notice = await screen.findByTestId("deck-card-borrowed-leaving", {}, LOADED);
+    expect(notice).toHaveTextContent("remplacée par un proxy : elle reste dans « Mes prêts » jusqu'à son retour. Le deck autorise de nouveau les proxies.");
+    const sent = await written(app);
+    expect(sent.slice(-2)).toEqual(["update:true", "2,1"]);
+  });
+
+  it("D23 : « − » d'une ligne (1, 0) qui ne tient pas d'emprunt garde « Retirer … du deck » et ne remplace rien", async () => {
+    setViewportWidth(1440);
+    const app = await renderApp({ online: false, hash: "#/decks", catalog: true });
+    const deck = await app.runtime.actions.createDeck({ name: "Banu Princes", proxyAllowed: true });
+    await app.runtime.actions.saveDeckCard(deck.key, { ...FR, quantity: 1, proxyQuantity: 1 });
+    await go({ name: "deck", key: deck.key });
+    await screen.findByTestId("deck-page");
+    expect(await screen.findByRole("button", { name: "Retirer Élan vital (FR) du deck" }, LOADED)).not.toHaveAttribute("title");
+    expect(screen.queryByRole("button", { name: /Remplacer par un proxy/ })).not.toBeInTheDocument();
+  });
+
+  it("Q7 : le bouton « Retirer du deck » de la ligne garde C23, sans proxy et sans rendre l'autorisation, avec l'avis de tête", async () => {
+    setViewportWidth(1440);
+    const app = await renderApp({ online: false, hash: "#/decks", catalog: true });
+    const deck = await app.runtime.actions.createDeck({ name: "Banu Princes", proxyAllowed: true });
+    await app.runtime.actions.saveDeckCard(deck.key, { ...FR, quantity: 2, proxyQuantity: 2 });
+    await app.runtime.actions.createLoan({ direction: "in", player: { name: "Marc" }, lentOn: "2026-12-01", lines: [{ ...FR, quantity: 2, deck: deck.key }] });
+    await app.runtime.actions.updateDeck(deck.key, { proxyAllowed: false });
+    await openCardDetail(deck.key);
+    await within(screen.getByTestId("deck-card-detail")).findByTestId("deck-card-borrowed-hint", {}, LOADED);
+    const before = (await written(app)).length;
+    await removeLine();
+    const notice = await screen.findByTestId("deck-removed-borrowed-notice", {}, LOADED);
+    expect(notice).toHaveTextContent("2 cartes empruntées (Élan vital) quittent le deck : elles restent dans « Mes prêts ».");
+    expect((await written(app)).slice(before)).toEqual(["delete"]);
+    expect(screen.queryByTestId("deck-card-borrowed-leaving")).not.toBeInTheDocument();
+  });
+
+  /** Une ligne mixte : (2, 1) dont une carte empruntée, d'un deck qui n'autorise plus les proxies. */
+  async function mixedLine() {
+    setViewportWidth(1440);
+    const app = await renderApp({ online: false, hash: "#/decks", catalog: true });
+    const deck = await app.runtime.actions.createDeck({ name: "Banu Princes", proxyAllowed: true });
+    await app.runtime.actions.saveDeckCard(deck.key, { ...FR, quantity: 2, proxyQuantity: 2 });
+    await app.runtime.actions.createLoan({ direction: "in", player: { name: "Marc" }, lentOn: "2026-12-01", lines: [{ ...FR, quantity: 1, deck: deck.key }] });
+    await app.runtime.actions.updateDeck(deck.key, { proxyAllowed: false });
+    const detail = await openCardDetail(deck.key);
+    await within(detail).findAllByTestId("deck-card-line-part", {}, LOADED);
+    return { app, deck };
+  }
+
+  it("la poubelle d'une ligne mixte (1 empruntée + 1 proxy) la retire d'un coup : C23, avis de tête, autorisation inchangée", async () => {
+    const { app } = await mixedLine();
+    // Une seule poubelle par ligne : au bout de la rangée du tableau, pas dans le détail ; son nom n'est pas celui du « − » à 1.
+    const trash = screen.getByTestId("deck-card-line-remove");
+    expect(within(screen.getByTestId("deck-card-detail")).queryByTestId("deck-card-line-remove")).not.toBeInTheDocument();
+    expect(within(screen.getByTestId("deck-card")).getByTestId("deck-card-line-remove")).toBe(trash);
+    expect(trash).toHaveAttribute("aria-label", "Retirer toute la ligne Élan vital (FR) du deck");
+    expect(trash).toHaveAttribute("title", "Retirer toute la ligne Élan vital (FR) du deck");
+    // Les retraits de part : du texte seul, et « réel » plutôt que « possédé » pour la part qui tient l'emprunt.
+    const parts = within(screen.getByTestId("deck-card-detail")).getAllByTestId("deck-card-line-part");
+    expect(parts[0]).toHaveTextContent("exemplaire réel");
+    expect(parts[0]).not.toHaveTextContent("possédé");
+    const partRemove = within(parts[0]).getByTestId("deck-card-detail-remove");
+    expect(partRemove).toHaveAttribute("aria-label", "Retirer du deck les exemplaires réels de Élan vital (FR)");
+    expect(partRemove.querySelector("svg")).toBeNull();
+    const before = (await written(app)).length;
+    await removeLine();
+    const notice = await screen.findByTestId("deck-removed-borrowed-notice", {}, LOADED);
+    expect(notice).toHaveTextContent("La carte empruntée Élan vital quitte le deck : elle reste dans « Mes prêts ».");
+    expect((await written(app)).slice(before)).toEqual(["delete"]);
+    expect(screen.queryByTestId("deck-card-borrowed-leaving")).not.toBeInTheDocument();
+  });
+
+  it("une carte à deux lignes : la poubelle est dans le détail, à côté du stepper de chaque ligne, pas sur la rangée", async () => {
+    setViewportWidth(1440);
+    const app = await renderApp({ online: false, hash: "#/decks", catalog: true });
+    const deck = await app.runtime.actions.createDeck({ name: "Banu Princes", proxyAllowed: true });
+    await app.runtime.actions.saveDeckCard(deck.key, { ...FR, quantity: 1, proxyQuantity: 1 });
+    await app.runtime.actions.saveDeckCard(deck.key, { ...EN, quantity: 1, proxyQuantity: 1 });
+    const detail = await openCardDetail(deck.key);
+    await waitFor(() => expect(within(detail).getAllByTestId("deck-card-line")).toHaveLength(2), LOADED);
+    const trashes = within(detail).getAllByTestId("deck-card-line-remove");
+    expect(trashes.map((trash) => trash.getAttribute("aria-label")).sort()).toEqual([
+      "Retirer toute la ligne Élan vital (EN) du deck",
+      "Retirer toute la ligne Élan vital (FR) du deck",
+    ]);
+    expect(screen.getAllByTestId("deck-card-line-remove")).toHaveLength(2);
+  });
+
+  it("la part possédée garde « possédé » quand rien n'est emprunté", async () => {
+    setViewportWidth(1440);
+    const app = await renderApp({ online: false, hash: "#/decks", catalog: true });
+    const deck = await app.runtime.actions.createDeck({ name: "Banu Princes", proxyAllowed: true });
+    await app.runtime.actions.saveDeckCard(deck.key, { ...FR, quantity: 2, proxyQuantity: 1 });
+    const detail = await openCardDetail(deck.key);
+    const parts = await within(detail).findAllByTestId("deck-card-line-part", {}, LOADED);
+    expect(parts[0]).toHaveTextContent("exemplaire possédé");
+  });
+
+  it("les steppers d'une ligne mixte gardent D23 : échange, puis baisse sans emprunt, puis retrait de la ligne", async () => {
+    const { app } = await mixedLine();
+    // « − » du stepper : la carte empruntée est échangée, la ligne reste à 2 et passe toute en proxy.
+    fireEvent.click(screen.getByRole("button", { name: "Remplacer par un proxy une carte empruntée de Élan vital (FR)" }));
+    await screen.findByTestId("deck-card-borrowed-leaving", {}, LOADED);
+    await waitFor(() => expect(screen.queryAllByTestId("deck-card-borrowed")).toHaveLength(0), LOADED);
+    expect(await written(app)).toContain("2,2");
+    fireEvent.click(await screen.findByRole("button", { name: "Retirer un exemplaire de Élan vital (FR)" }));
+    await waitFor(() => expect(lineQuantity()).toHaveTextContent("1"), LOADED);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Retirer Élan vital (FR) du deck" }))[0]);
+    expect(await screen.findByTestId("deck-cards-empty", {}, LOADED)).toBeInTheDocument();
     expect(screen.queryByTestId("deck-removed-borrowed-notice")).not.toBeInTheDocument();
   });
 

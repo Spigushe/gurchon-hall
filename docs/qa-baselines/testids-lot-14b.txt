@@ -231,6 +231,7 @@ static	deck-card-form-submit
 static	deck-card-lent
 static	deck-card-line
 static	deck-card-line-part
+static	deck-card-line-remove
 static	deck-card-merged
 static	deck-card-name
 static	deck-card-open
