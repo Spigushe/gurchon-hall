@@ -259,11 +259,18 @@ démarrage automatique, pas de fenêtre modale.
   suffit, rien ne bloque ; fermer la feuille au passage demanderait de la piloter
   depuis le tutoriel.
 - Le rendu à 390 et 1440 px (position de la carte, de l'icône d'aide dans la barre
-  du téléphone, anneau de mise en évidence) n'a pas été vu dans un navigateur : le
-  CSS est écrit sur les gabarits existants, les tests jsdom ne mettent rien en page.
-  À regarder à la recette. Les deux e2e Playwright de la page d'aide hors ligne
-  (`tests/e2e/aide-hors-ligne.spec.ts`, `tests/e2e-desktop/aide-hors-ligne.spec.ts`)
-  sont écrits, pas lancés.
+  du téléphone, anneau de mise en évidence) a été vu dans Chromium le 2026-12-27,
+  sur un compte neuf : l'accueil, la page et un article d'aide, les sept étapes de
+  « Découvrir l'application » et les six de « Ajouter une carte à sa collection », sans
+  erreur de console. La carte se range en haut ou en bas selon la cible, l'anneau
+  est posé sur la bonne cible et l'icône « ? » tient dans la barre du téléphone.
+  Captures : [lot15-19-accueil-aide](../../qa-baselines/lot15-19-accueil-aide/README.md).
+  Au bureau, la carte de la dernière étape recouvre une partie des chiffres de
+  l'accueil, sans rien bloquer. Restent à voir la recette sur un vrai téléphone et
+  le service worker (relevé fait sans). Les deux e2e Playwright de la page d'aide
+  hors ligne (`tests/e2e/aide-hors-ligne.spec.ts`,
+  `tests/e2e-desktop/aide-hors-ligne.spec.ts`) sont écrits ; leur exécution est celle
+  de la CI.
 - La carte de proposition s'ajoute à l'accueil d'un compte sans issue : un e2e qui
   suppose un accueil à une hauteur ou à un nombre d'éléments précis peut avoir bougé.
 
