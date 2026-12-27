@@ -268,7 +268,7 @@ export interface DeckListSummary {
 /**
  * Ce que la ligne d'un deck affiche dans la liste (P7) : comptes crypte et
  * bibliothèque, clans de la crypte. Une carte absente du miroir ne compte
- * nulle part, comme dans `useLocalDeckCounts`.
+ * nulle part.
  */
 export function deckListSummary(
   lines: readonly LocalDeckCard[],
