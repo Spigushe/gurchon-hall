@@ -573,7 +573,8 @@ export async function illegalDeckKeepsProxyPermission(f: Fixtures, nav: Lot14Nav
   await expect(page.getByTestId("deck-proxy-allowed")).toBeVisible();
   await context.setOffline(true);
   const line = page.locator(`[data-testid="deck-card"][data-card-id="${awe.id}"]`);
-  await line.getByRole("button", { name: /^Retirer .* du deck$/ }).click();
+  // Le « − » du stepper, pas la poubelle de ligne du Lot 14b (« Retirer toute la ligne … du deck »).
+  await line.getByRole("button", { name: /^Retirer (?!toute la ligne ).* du deck$/ }).click();
   await expect(line).toHaveCount(0);
   await context.setOffline(false);
   await expectSynced(page);

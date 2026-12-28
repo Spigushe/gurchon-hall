@@ -404,8 +404,11 @@ convention du §10 ou un piège à connaître avant de coder, comme ceux-ci :
   navigation du service worker, d'où `API_ROUTE_PREFIXES`.
 - `openapi-typescript` tourne avec `--default-non-nullable false`, sans quoi un champ
   de requête à valeur par défaut devient obligatoire côté TypeScript.
-- Sous OneDrive, `UV_LINK_MODE=copy`, et un run Playwright n'est vert qu'avec le bon
-  nombre de tests (des fichiers non réécrits localement sont ignorés sans prévenir).
+- Le dépôt n'est plus sous OneDrive : le Bureau est hors du dossier synchronisé
+  (vérifié le 2026-12-28). Les précautions du Lot 4 ne valent que s'il y revient :
+  `UV_LINK_MODE=copy`, et un run Playwright n'y est vert qu'avec le bon nombre de
+  tests, des fichiers non réécrits localement étant ignorés sans prévenir
+  (`docs/lots/04-inventaire/decisions.md`).
 - Mise en service : les scénarios d'écriture (créer, couper, partager, purger) se
   jouent sur `gurchon-staging.spigushe.com` ; en production, seulement des relevés
   en lecture seule et les saisies réelles de l'utilisateur (`docs/reference/deploiement.md`).
