@@ -139,6 +139,12 @@ n'utilise jamais 404 ni 409 : un refus est un verdict dans le corps d'une 200, e
 (`ErrorResponse` + en-tête `Retry-After`, exposé en CORS) signale que rien n'a été
 appliqué faute d'avoir obtenu le verrou d'écriture ; le lot se renvoie alors à l'identique.
 
+Depuis la v2.5.1, en préparation (D25, C49 et C53 de `docs/lots/14d-suites-prets/plan.md`),
+un 409 qui a plusieurs motifs, comme les contrôles d'une partie ou d'un tournoi, sépare
+ses motifs par un saut de ligne (`\n`) dans `detail`, un motif par ligne ; le `message`
+d'un refus de `/sync` suit la même règle. Un motif peut compter plusieurs phrases. Le
+client s'en sert pour afficher chaque motif sur sa ligne, sans champ structuré.
+
 ## Conventions de contrat
 
 Valables pour toute ressource :

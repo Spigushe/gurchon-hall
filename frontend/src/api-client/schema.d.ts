@@ -2779,7 +2779,7 @@ export interface components {
         ErrorResponse: {
             /**
              * Detail
-             * @description Explication lisible de l'échec.
+             * @description Explication lisible de l'échec. Un refus qui a plusieurs motifs (contrôles d'une partie ou d'un tournoi, D12 et D20 ensemble, D12 à rebours d'un prêt) les sépare par un saut de ligne (`\n`), un motif par ligne ; un motif peut compter plusieurs phrases (v2.5.1, D25).
              */
             detail: string;
         };
@@ -5289,7 +5289,10 @@ export interface components {
          */
         SyncOperationError: {
             code: components["schemas"]["SyncErrorCode"];
-            /** Message */
+            /**
+             * Message
+             * @description Texte du refus, le même que le `detail` de la route en ligne : plusieurs motifs se séparent par un saut de ligne (`\n`), un motif par ligne (v2.5.1, D25).
+             */
             message: string;
         };
         /**

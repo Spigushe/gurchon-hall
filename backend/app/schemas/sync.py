@@ -789,7 +789,13 @@ class SyncOperationError(ReadModel):
     """
 
     code: SyncErrorCode
-    message: str
+    message: str = Field(
+        description=(
+            "Texte du refus, le même que le `detail` de la route en ligne : "
+            "plusieurs motifs se séparent par un saut de ligne (`\\n`), un motif "
+            "par ligne (v2.5.1, D25)."
+        )
+    )
 
 
 class SyncResourceRef(ReadModel):

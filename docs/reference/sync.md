@@ -57,6 +57,7 @@ ne touche pas `/sync` n'ajoute rien.
 | v2.3.0 | Lot 17 | aucune forme changée ; `status` de `deck.create` et `deck.update` déprécié, accepté et sans effet (statut calculé à la lecture) ; plus aucun refus pour illégalité | « Lot 17 » |
 | v2.4.0 | Lot 18 | un type de plus, `deck_card.reprint` (changer l'impression d'une part d'une ligne, d'un bloc), vingt-cinq en tout ; aucune forme existante changée ; CHECK du journal élargi par R21 | « Lot 18 » |
 | v2.5.0 | Lot 14b | quatre types de plus (`loan.create`, `loan.update`, `loan.return`, `loan.delete`), vingt-neuf en tout, genre `loan` et colonne `loan_id` au journal (R22) ; aucune forme existante changée ; D12 et D20 ajoutent un motif de `conflict` à `game.*` et `tournament.update` ; une ligne d'emprunt peut nommer un deck (D19) ; le « − » d'une ligne qui tient des cartes empruntées y écrit un proxy, l'autorisation devant, sans forme nouvelle (D23) | « Lot 14b » |
+| v2.5.1, en préparation | suites des prêts | aucune forme ni type changés ; une carte empruntée entre dans un deck par une ligne en proxy puis un `loan.update`, en dernier dans la transaction (D24) ; les motifs d'un refus se séparent par un saut de ligne, et D12 et D20 disent leur nombre de cartes (D25) | « v2.5.1 » |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 
@@ -1410,3 +1411,45 @@ R20 de l'étape A2, verts depuis l'étape B2, N21 et R19 selon D21, plus les cas
 de D22 et de C26 à C27),
 `backend/tests/test_vtes_rules_proxies.py` (D20),
 `backend/tests/test_migrations.py` (R22).
+
+## v2.5.1 (en préparation) : une carte empruntée entre dans un deck, des refus lisibles
+
+La v2.5.1 (`docs/lots/14d-suites-prets/plan.md`, « Conception de l'étape A »,
+C37 à C53) n'ajoute ni type, ni forme, ni code de refus : une file écrite par
+la v2.5.0 se rejoue telle quelle, empreintes comprises.
+
+**L'ordre d'une transaction qui met une carte empruntée dans un deck (D24).**
+Le picker, le `+` d'un tableau, « Prendre au stock », l'import et la mise à
+jour depuis VDB rangent, dans une seule transaction de la file, les écritures
+de la section « Lot Import VDB » (autorisation devant la première ligne en
+proxy, lignes où la carte empruntée est écrite en proxy, transferts, prises),
+puis un `loan.update` par emprunt touché, qui affecte au deck la part choisie
+de la ligne d'emprunt (ligne coupée, les retours restant sur la part sans
+deck). Le `loan.update` vient en dernier sur sa ligne de deck : une prise
+rangée après lui, à quantité de proxies absolue, ferait revenir le proxy et
+rendre au stock un exemplaire possédé. Il désigne un deck importé par sa
+référence client. Si le deck n'autorisait pas les proxies avant le geste et
+que rien ne reste en proxy, une `deck.update` `proxy_allowed: false` ferme la
+transaction (proposition de la question Q8 du lot).
+
+**Ce que le serveur fait des refus.** Rien de nouveau. Un emprunt refusé
+(`conflict` faute de proxies, deck archivé ou supprimé ; `not_found` pour un
+emprunt supprimé ailleurs ; `unresolved_client_ref` pour le deck d'un import
+refusé) laisse la ligne en proxy et l'emprunt sans deck ; la fermeture de
+l'autorisation est alors refusée elle aussi, un proxy restant. Une transaction
+coupée en deux lots (200 opérations, bissection d'un 422) garde son ordre et
+son résultat : la veille du Lot 17 retire l'autorisation d'un deck que
+l'emprunt rend « Complet » à la fin du lot qui porte l'emprunt (D21).
+`loan.update` reste un état complet : rejoué après un retour saisi sur un autre
+appareil, il l'écrase, comme toute modification d'un prêt.
+
+**Le texte des refus (D25).** Les motifs d'un `conflict` (et du `detail` d'un
+409 en ligne) se séparent par un saut de ligne (`\n`), un motif par ligne, D12
+avant D20 : `game.create`, `game.update`, `tournament.update` et les `loan.*`
+qui jugent D12 à rebours. `tournament.update` dont le niveau entre dans les
+trois championnats rend D12 et D20 dans un même refus, là où il ne rendait que
+D12. D12 dit « a N cartes prêtées pendant le tournoi », D20 « joue N cartes
+proxy pendant le tournoi », au singulier pour une carte. Un refus enregistré
+par une v2.5.0, joint par une espace, garde son texte. Descriptions de
+`SyncOperationError.message` et `ErrorResponse.detail` mises à jour dans
+`contracts/openapi.json`.
