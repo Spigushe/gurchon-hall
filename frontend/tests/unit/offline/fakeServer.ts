@@ -159,8 +159,9 @@ export interface FakeServer {
      * `GET /prets` (Lot 14b) : vide par défaut, les tests y posent leurs prêts dans la
      * forme de `LoanRead`. `POST /sync` range les `loan.*` sans en tenir la
      * comptabilité (la règle est celle du serveur, testée côté back) : une création
-     * y ajoute un prêt, une suppression le retire, `loan.update` et `loan.return`
-     * sont acceptés tels quels.
+     * y ajoute un prêt, une suppression le retire, `loan.return` est accepté tel
+     * quel, et `loan.update` d'un emprunt tient les proxies des decks qu'il sert
+     * (refus compris, `updateBorrowedLines`).
      */
     loans: Json[];
     players: FakePlayer[];
@@ -354,6 +355,53 @@ export function createFakeServer(): FakeServer {
     if (change < 0) deck.proxy_allowed = true;
   }
 
+  /** Exemplaires empruntés tenus par des lignes relues, par deck et impression. */
+  function servedBy(lines: Json[]): Map<string, { line: Json; count: number }> {
+    const served = new Map<string, { line: Json; count: number }>();
+    for (const line of lines) {
+      if (line.deck_id == null) continue;
+      const slot = `${line.deck_id}|${line.card_id}|${line.language_code}|${line.card_set_id}`;
+      served.set(slot, { line, count: (served.get(slot)?.count ?? 0) + outstandingOf(line) });
+    }
+    return served;
+  }
+
+  /**
+   * `loan.update` des lignes d'un emprunt, comme le serveur (`_borrowing_changes`,
+   * `_check_borrowing`) : la différence par deck et impression, une entrée refusée
+   * sur un deck archivé ou sans assez de proxies, rien d'écrit en cas de refus.
+   */
+  function updateBorrowedLines(found: Json, writes: Json[]): { code: string; message: string } | null {
+    if (writes.some((line) => line.deck && !resolveDeck(line.deck as Json))) {
+      return { code: "unresolved_client_ref", message: "Aucun deck n'a été créé sous cette référence client." };
+    }
+    const before = servedBy(found.lines as Json[]);
+    const lines = writes.map((line) => loanLineRead(line, "in"));
+    const after = servedBy(lines);
+    const changes = [...new Set([...before.keys(), ...after.keys()])].map((slot) => ({
+      line: (after.get(slot) ?? before.get(slot))!.line,
+      change: (after.get(slot)?.count ?? 0) - (before.get(slot)?.count ?? 0),
+    }));
+    for (const { line, change } of changes) {
+      if (change <= 0) continue;
+      const deck = state.decks.find((item) => item.id === line.deck_id)!;
+      if (deck.archived_at !== null) return { code: "conflict", message: "deck archivé" };
+      const proxies = state.deckCards
+        .filter(
+          (item) =>
+            item.deck_id === line.deck_id &&
+            item.card_id === line.card_id &&
+            item.language_code === line.language_code &&
+            item.card_set_id === line.card_set_id,
+        )
+        .reduce((sum, item) => sum + item.proxy_quantity, 0);
+      if (change > proxies) return { code: "conflict", message: "pas assez de proxies à remplacer" };
+    }
+    found.lines = lines;
+    for (const { line, change } of changes) if (change !== 0) borrowInto(line.deck_id, line, change);
+    return null;
+  }
+
   const outstandingOf = (line: Json) =>
     (line.quantity as number) - ((line.returned_quantity as number | undefined) ?? 0);
 
@@ -399,7 +447,12 @@ export function createFakeServer(): FakeServer {
     if (op.type === "loan.update") {
       if (data.player !== undefined) found.player_id = resolveRef("player", data.player as Json);
       for (const field of ["lent_on", "due_on", "notes"]) if (data[field] !== undefined) found[field] = data[field];
-      if (data.lines !== undefined) found.lines = (data.lines as Json[]).map((line) => loanLineRead(line, found.direction));
+      if (data.lines !== undefined && found.direction === "in") {
+        const error = updateBorrowedLines(found, data.lines as Json[]);
+        if (error) return refuse(error.code, error.message);
+      } else if (data.lines !== undefined) {
+        found.lines = (data.lines as Json[]).map((line) => loanLineRead(line, found.direction));
+      }
     } else {
       // loan.return : un delta, ajouté au retour du même jour.
       for (const given of data.lines as Json[]) {
@@ -767,6 +820,7 @@ export function createFakeServer(): FakeServer {
       case "deck_card.upsert": {
         const deck = resolveDeck(op.deck as Json);
         if (!deck) return refuse("unresolved_client_ref", "deck introuvable");
+        if (deck.archived_at !== null) return refuse("conflict", "deck archivé");
         const cardSetId = (data.card_set_id as number | undefined) ?? CARD_SET_ID;
         const stockId = stockKey(data.card_id, data.language_code, cardSetId);
         const owned = state.stock.get(stockId);

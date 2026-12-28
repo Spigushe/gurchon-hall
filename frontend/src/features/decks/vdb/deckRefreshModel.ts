@@ -19,20 +19,31 @@ export const CHANGE_KIND_LABELS: Readonly<Record<CardChangeKind, string>> = {
   removed: "Retirée",
 };
 
-/** Ce qui entre : en proxy, pris à la collection, ou les deux (lot Import VDB, formulaire de service). */
-function incoming(count: number, taken: number, proxyWords: [string, string]): string {
-  if (taken <= 0) return plural(count, ...proxyWords);
-  if (taken >= count) return `${plural(count, "exemplaire")} de la collection`;
-  return `${taken} de la collection, ${plural(count - taken, ...proxyWords)}`;
+/** Ce qui entre : en proxy, pris à la collection, emprunté, ou un mélange (formulaire de service). */
+function incoming(count: number, taken: number, borrowed: number, proxyWords: [string, string]): string {
+  if (taken <= 0 && borrowed <= 0) return plural(count, ...proxyWords);
+  if (borrowed <= 0 && taken >= count) return `${plural(count, "exemplaire")} de la collection`;
+  const rest = count - taken - borrowed;
+  return [
+    taken > 0 ? `${taken} de la collection` : null,
+    borrowed > 0 ? plural(borrowed, "empruntée", "empruntées") : null,
+    rest > 0 ? plural(rest, ...proxyWords) : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 
-const DETAILS: Readonly<Record<CardChangeKind, (change: CardChange, taken: number) => string>> = {
-  added: (change, taken) =>
-    taken > 0 && taken < change.after
-      ? `${plural(change.after, "exemplaire")} : ${incoming(change.after, taken, ["proxy", "proxies"])}`
-      : incoming(change.after, taken, ["proxy", "proxies"]),
-  increased: (change, taken) =>
-    `${change.before} → ${change.after}, ${incoming(change.after - change.before, taken, ["proxy ajouté", "proxies ajoutés"])}`,
+/** « 3 exemplaires : … » devant une carte ajoutée dont une part seulement n'est plus en proxy. */
+function addedDetail(after: number, taken: number, borrowed: number): string {
+  const what = incoming(after, taken, borrowed, ["proxy", "proxies"]);
+  const real = taken + borrowed;
+  return real > 0 && real < after ? `${plural(after, "exemplaire")} : ${what}` : what;
+}
+
+const DETAILS: Readonly<Record<CardChangeKind, (change: CardChange, taken: number, borrowed: number) => string>> = {
+  added: (change, taken, borrowed) => addedDetail(change.after, taken, borrowed),
+  increased: (change, taken, borrowed) =>
+    `${change.before} → ${change.after}, ${incoming(change.after - change.before, taken, borrowed, ["proxy ajouté", "proxies ajoutés"])}`,
   decreased: (change) => `${change.before} → ${change.after}`,
   // Le message du plan commence par le libellé de la carte, déjà affiché devant.
   remade: (change, taken) => {
@@ -48,10 +59,11 @@ const DETAILS: Readonly<Record<CardChangeKind, (change: CardChange, taken: numbe
  * Le détail d'un changement : « 2 → 3, 1 proxy ajouté », ou le message d'une
  * carte refaite. `taken` : exemplaires que le formulaire de service prend à la
  * collection pour cette carte (0 par défaut), pour que la liste ne dise pas
- * « 2 proxies » quand le formulaire en sert un.
+ * « 2 proxies » quand le formulaire en sert un. `borrowed` : de même pour les
+ * cartes empruntées (D24).
  */
-export function changeDetail(change: CardChange, taken = 0): string {
-  return DETAILS[change.kind](change, taken);
+export function changeDetail(change: CardChange, taken = 0, borrowed = 0): string {
+  return DETAILS[change.kind](change, taken, borrowed);
 }
 
 /**

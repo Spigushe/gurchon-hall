@@ -1,5 +1,5 @@
 import { findByKey, type Projection } from "./overlay";
-import { lentDeckIssues, type LoanSpan } from "./loanRules";
+import { lentDeckIssues, type LentCopies } from "./loanRules";
 import { proxyDeckIssues, tournamentIsOver, type BorrowedCopies, type DeckProxyLine } from "./proxyRules";
 import type { LoanInput, LoanLineInput, LoanReturnInput } from "./operations";
 import { canonicalInventory } from "./reprint";
@@ -29,11 +29,15 @@ import { deckKeyOf, type DeckKey, type EventTier, type InventoryKey, type Resour
  *   déjà terminé au jour de l'appareil (D22).
  */
 
-/** Écriture de prêt refusée localement : rien n'a été mis en file. Les raisons sont en français, prêtes à afficher. */
+/**
+ * Écriture de prêt refusée localement : rien n'a été mis en file. Les raisons sont
+ * en français, prêtes à afficher ; le message les sépare par un saut de ligne
+ * (C49), comme ceux des deux classes suivantes (`refusalLines` le découpe).
+ */
 export class LoanRefusedError extends Error {
   readonly reasons: string[];
   constructor(reasons: readonly string[]) {
-    super(reasons.join(" "));
+    super(reasons.join("\n"));
     this.name = "LoanRefusedError";
     this.reasons = [...reasons];
   }
@@ -47,7 +51,7 @@ export class LoanRefusedError extends Error {
 export class LentDeckError extends Error {
   readonly problems: string[];
   constructor(problems: readonly string[]) {
-    super(problems.join(" "));
+    super(problems.join("\n"));
     this.name = "LentDeckError";
     this.problems = [...problems];
   }
@@ -61,7 +65,7 @@ export class LentDeckError extends Error {
 export class ProxyDeckError extends Error {
   readonly problems: string[];
   constructor(problems: readonly string[]) {
-    super(problems.join(" "));
+    super(problems.join("\n"));
     this.name = "ProxyDeckError";
     this.problems = [...problems];
   }
@@ -207,48 +211,64 @@ function checkBorrowing(
   return reasons;
 }
 
+/** Les retours d'une ligne écrite, au format des règles : `[jour, exemplaires]`. */
+const returnPairs = (line: LoanWriteLine) =>
+  (line.returns ?? []).map((item) => [item.returnedOn, item.quantity] as const);
+
+/** Les lignes d'un prêt écrit, par deck source ; celles d'un rangement ou d'un deck inconnu n'y sont pas. */
+function lentByDeck(
+  decks: Projection["decks"],
+  lentOn: string,
+  lines: readonly LoanWriteLine[],
+): Map<DeckKey, LentCopies[]> {
+  const byDeck = new Map<DeckKey, LentCopies[]>();
+  for (const line of lines) {
+    if (line.deck == null) continue;
+    const deckKey = canonicalDeck(decks, line.deck);
+    if (deckKey === undefined) continue;
+    const copies = byDeck.get(deckKey) ?? [];
+    copies.push({ lentOn, quantity: line.quantity, returns: returnPairs(line) });
+    byDeck.set(deckKey, copies);
+  }
+  return byDeck;
+}
+
+/** Les tournois où ma ligne joue ce deck, chacun une fois. */
+function tournamentsPlayed(
+  projection: Pick<Projection, "games" | "tournaments">,
+  deckKey: DeckKey,
+): Projection["tournaments"] {
+  const played = new Map<ResourceKey, Projection["tournaments"][number]>();
+  for (const game of projection.games) {
+    if (game.tournamentKey === null || game.me.deckKey !== deckKey) continue;
+    const tournament = findByKey(projection.tournaments, game.tournamentKey);
+    if (tournament) played.set(tournament.key, tournament);
+  }
+  return [...played.values()];
+}
+
 /**
  * D12 à rebours (C10) : aucune partie déjà saisie avec ce deck, dans un
- * tournoi de championnat, ne tombe pendant que la ligne court. Un retour,
- * qui ne fait que raccourcir un prêt, ne contrôle rien : seul un prêt qui
- * s'écrit ou s'allonge passe ici.
+ * tournoi de championnat, ne tombe pendant que ses lignes courent. Un motif par
+ * deck et par tournoi, qui compte les seules lignes du prêt écrit (C52), comme au
+ * serveur. Un retour, qui ne fait que raccourcir un prêt, ne contrôle rien : seul
+ * un prêt qui s'écrit ou s'allonge passe ici.
  */
 function checkRecordedGames(
   projection: Pick<Projection, "decks" | "games" | "tournaments">,
   lentOn: string,
-  lines: readonly (LoanWriteLine & { closedOn: string | null })[],
+  lines: readonly LoanWriteLine[],
 ): string[] {
   const reasons: string[] = [];
-  for (const line of lines) {
-    if (line.deck == null) continue;
-    const deckKey = canonicalDeck(projection.decks, line.deck);
-    if (deckKey === undefined) continue;
-    const deck = projection.decks.find((item) => item.key === deckKey);
-    const label = deck ? `${deck.name}${deck.discriminator ? `#${deck.discriminator}` : ""}` : "Ce deck";
-    const seen = new Set<ResourceKey>();
-    for (const game of projection.games) {
-      if (game.tournamentKey === null || game.me.deckKey !== deckKey) continue;
-      const tournament = findByKey(projection.tournaments, game.tournamentKey);
-      if (!tournament || seen.has(tournament.key)) continue;
-      seen.add(tournament.key);
-      const span: LoanSpan = { lentOn, closedOn: line.closedOn };
-      for (const issue of lentDeckIssues(tournament.eventTier, tournament.startDate, tournament.endDate, [span], label)) {
+  for (const [deckKey, copies] of lentByDeck(projection.decks, lentOn, lines)) {
+    const label = deckLabel(projection.decks, deckKey);
+    for (const tournament of tournamentsPlayed(projection, deckKey)) {
+      for (const issue of lentDeckIssues(tournament.eventTier, tournament.startDate, tournament.endDate, copies, label)) {
         reasons.push(`Tournoi « ${tournament.name} » : ${issue}`);
       }
     }
   }
   return reasons;
-}
-
-/** Le jour où une ligne écrite est soldée (nul tant qu'elle court). */
-function closedOnOf(line: LoanWriteLine): string | null {
-  let remaining = line.quantity;
-  const ordered = [...(line.returns ?? [])].sort((a, b) => (a.returnedOn < b.returnedOn ? -1 : 1));
-  for (const item of ordered) {
-    remaining -= item.quantity;
-    if (remaining <= 0) return item.returnedOn;
-  }
-  return null;
 }
 
 /**
@@ -274,13 +294,7 @@ export function checkLoanWrite(
   }
   if (scope === "full") reasons.push(...checkBorrowing(projection, input.direction, input.lines, loanKey));
   if (scope === "full" && input.direction === "out") {
-    reasons.push(
-      ...checkRecordedGames(
-        projection,
-        input.lentOn,
-        input.lines.map((line) => ({ ...line, closedOn: closedOnOf(line) })),
-      ),
-    );
+    reasons.push(...checkRecordedGames(projection, input.lentOn, input.lines));
   }
   if (reasons.length > 0) throw new LoanRefusedError(reasons);
 }
@@ -338,17 +352,26 @@ export function lentDeckProblems(
   const problems: string[] = [];
   for (const deckKey of new Set(decks)) {
     if (deckKey === null) continue;
-    const spans: LoanSpan[] = [];
-    for (const loan of projection.loans) {
-      if (loan.direction !== "out") continue;
-      for (const line of loan.lines) {
-        if (line.deckKey === deckKey) spans.push({ lentOn: loan.lentOn, closedOn: line.closedOn });
-      }
-    }
+    const copies = lentCopiesOf(projection.loans, deckKey);
     const label = deckLabel(projection.decks, deckKey);
-    problems.push(...lentDeckIssues(tournament.eventTier, tournament.startDate, tournament.endDate, spans, label));
+    problems.push(...lentDeckIssues(tournament.eventTier, tournament.startDate, tournament.endDate, copies, label));
   }
   return problems;
+}
+
+/** Les lignes de prêt tirées d'un deck, rendues ou non (`LentCopies` de D12). */
+function lentCopiesOf(loans: Projection["loans"], deckKey: DeckKey): LentCopies[] {
+  return loans
+    .filter((loan) => loan.direction === "out")
+    .flatMap((loan) =>
+      loan.lines
+        .filter((line) => line.deckKey === deckKey)
+        .map((line) => ({
+          lentOn: loan.lentOn,
+          quantity: line.quantity,
+          returns: line.returns.map((given) => [given.returnedOn, given.quantity] as const),
+        })),
+    );
 }
 
 /**

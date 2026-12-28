@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from "react";
 import { navigate } from "../../../app/routes";
 import { LanguageChips } from "../../../components/LanguageChips";
 import { LoadingState } from "../../../components/Loading";
+import { RefusalMessage } from "../../../components/RefusalMessage";
 import { cardLabel } from "../../../labels";
 import { useGuardedAction } from "../../../components/useGuardedAction";
 import { useVtesOffline, type DeckArchetype, type DeckKey } from "../../../offline/vtes";
@@ -139,7 +140,7 @@ export function ImportPreviewStep({
       {plan.lines.length > 0 && <PreviewTables lines={served?.lines ?? plan.lines} />}
       {action.error && (
         <p className="error-text" role="alert" data-testid="deck-import-create-error">
-          {action.error}
+          <RefusalMessage message={action.error} />
         </p>
       )}
       <ImportFooter

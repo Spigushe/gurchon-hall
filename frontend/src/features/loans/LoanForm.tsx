@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { cardSetLabelById } from "../../labels";
 import { LoadingState } from "../../components/Loading";
 import { Pill } from "../../components/Pill";
+import { RefusalMessage } from "../../components/RefusalMessage";
 import { Sheet, SheetFooter } from "../../components/Sheet";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import {
@@ -162,13 +163,15 @@ function LoanFormBody({
         {submission.problems.length > 0 && (
           <ul className="error-text loan-form__problems" role="alert" data-testid="loan-form-problems">
             {submission.problems.map((problem) => (
-              <li key={problem}>{problem}</li>
+              <li key={problem}>
+                <RefusalMessage message={problem} />
+              </li>
             ))}
           </ul>
         )}
         {submission.error && (
           <p className="error-text" role="alert" data-testid="loan-form-error">
-            {submission.error}
+            <RefusalMessage message={submission.error} />
           </p>
         )}
 

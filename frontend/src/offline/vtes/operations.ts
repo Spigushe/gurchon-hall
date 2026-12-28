@@ -375,6 +375,21 @@ export function deckCardDelete(
   };
 }
 
+/**
+ * Des exemplaires empruntés à mettre dans un deck (D24, C41) : l'emprunt,
+ * l'impression et le nombre. La couche calcule les lignes du `loan.update`.
+ */
+export interface BorrowIntent {
+  loan: ResourceTarget;
+  cardId: number;
+  languageCode: string;
+  cardSetId: number;
+  quantity: number;
+}
+
+/** L'écriture d'une ligne par `saveDeckCard` : avec `borrows`, `proxyQuantity` compte les exemplaires empruntés. */
+export type DeckCardSaveInput = DeckCardInput & { borrows?: readonly BorrowIntent[] };
+
 /** Une ligne de deck désignée par sa clé carte × langue × extension. */
 export interface DeckCardKey {
   cardId: number;
@@ -443,6 +458,12 @@ export type StockTransferLine = Omit<StockTransferInput, "destination">;
  * `deck.update`), même si le miroir la dit déjà donnée.
  */
 export interface DeckStockServe {
+  /**
+   * Cartes empruntées sans deck à faire entrer (D24, v2.5.1) : un `loan.update`
+   * par emprunt touché, rangé après toutes les autres écritures. Les lignes du
+   * deck (`lines`, `saved`, `takes`) comptent ces exemplaires **en proxy**.
+   */
+  borrows?: readonly BorrowIntent[];
   /**
    * Lignes d'origine remplacées en entier (lot Import VDB) : un `deck_card.delete`
    * rangé à l'étape 3, après les lignes écrites, pas avec les retraits de

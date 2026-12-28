@@ -5,7 +5,8 @@ import type { EventTier } from "./types";
  * championnat national, en Grand Prix ni en championnat continental tant que le
  * prêt court. Jumelle TypeScript des fonctions pures de
  * `backend/app/services/vtes_rules.py` (`LENT_DECK_FORBIDDEN_TIERS`, `LoanSpan`,
- * `loan_line_closed_on`, `loan_runs_during`, `lent_deck_issues`), vérifiée sur la
+ * `loan_line_closed_on`, `loan_runs_during`, `LentCopies`, `lent_copies_during`,
+ * `tournament_lent_count`, `lent_deck_issues`), vérifiée sur la
  * même table de cas (`backend/tests/fixtures/lent_deck_cases.json`) : une
  * évolution de la règle touche les deux implémentations et la table.
  *
@@ -71,25 +72,64 @@ export function loanRunsDuring(span: LoanSpan, start: string, end: string | null
   return span.closedOn === null || span.closedOn > first;
 }
 
+/** Une ligne de prêt depuis un deck (D12) : jour du prêt, exemplaires, retours `[jour, exemplaires]`. */
+export interface LentCopies {
+  lentOn: string;
+  quantity: number;
+  returns: ReadonlyArray<readonly [string, number]>;
+}
+
+/**
+ * Exemplaires de la ligne dehors au moins un jour du tournoi, de `start` à `end`
+ * inclus (`end` nul ou avant `start` : un seul jour). Une carte ne revient jamais
+ * d'elle-même sur une ligne : c'est le nombre dehors au premier jour commun à la
+ * ligne et au tournoi. Zéro si la ligne est prêtée après le dernier jour ; sinon
+ * la quantité moins les retours faits au plus tard ce premier jour, jamais sous
+ * zéro (C47).
+ */
+export function lentCopiesDuring(copies: LentCopies, start: string, end: string | null): number {
+  const last = end === null || end < start ? start : end;
+  const first = copies.lentOn > start ? copies.lentOn : start;
+  if (first > last) return 0;
+  const returned = copies.returns.reduce((total, [day, count]) => (day <= first ? total + count : total), 0);
+  return Math.max(copies.quantity - returned, 0);
+}
+
+/**
+ * Cartes prêtées depuis le deck pendant le tournoi : la somme de ses lignes. Un
+ * exemplaire rendu puis reprêté pendant un même tournoi, sur deux lignes, compte
+ * deux fois (C47).
+ */
+export function tournamentLentCount(lines: Iterable<LentCopies>, start: string, end: string | null): number {
+  let total = 0;
+  for (const line of lines) total += lentCopiesDuring(line, start, end);
+  return total;
+}
+
 /**
  * D12 : un deck dont une carte prêtée court pendant le tournoi ne s'y joue pas,
- * à trois niveaux de championnat. `spans` : les lignes de prêt **depuis ce
+ * à trois niveaux de championnat. `lines` : les lignes de prêt **depuis ce
  * deck**, rendues ou non (une ligne prêtée depuis un rangement n'en fait pas
- * partie). `label` nomme le deck dans le message.
+ * partie). `label` nomme le deck dans le message, identique à celui du serveur.
  */
 export function lentDeckIssues(
   eventTier: EventTier,
   start: string,
   end: string | null,
-  spans: Iterable<LoanSpan>,
+  lines: Iterable<LentCopies>,
   label = "Ce deck",
 ): string[] {
   if (!LENT_DECK_FORBIDDEN_TIERS.has(eventTier)) return [];
-  if (![...spans].some((span) => loanRunsDuring(span, start, end))) return [];
+  const count = tournamentLentCount(lines, start, end);
+  if (count === 0) return [];
+  const [cards, held, standIn] =
+    count === 1
+      ? ["carte prêtée", "qu'elle est prêtée", "un proxy à sa place, il"]
+      : ["cartes prêtées", "qu'elles sont prêtées", "des proxies à leur place, il"];
   return [
-    `${label} a une carte prêtée pendant le tournoi : il ne se joue pas en ` +
+    `${label} a ${count} ${cards} pendant le tournoi : il ne se joue pas en ` +
       "championnat national, en Grand Prix ni en championnat continental tant " +
-      "que le prêt court (avec un proxy, il ne serait pas admis).",
+      `${held} (avec ${standIn} ne serait pas admis).`,
   ];
 }
 

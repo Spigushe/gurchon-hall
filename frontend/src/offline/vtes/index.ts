@@ -81,12 +81,16 @@ export type { RoundResult, TournamentTally } from "./playRules";
 export {
   LENT_DECK_FORBIDDEN_TIERS,
   isLoanOverdue,
+  lentCopiesDuring,
   lentDeckIssues,
   loanLineClosedOn,
   loanRunsDuring,
   todayLocal,
+  tournamentLentCount,
 } from "./loanRules";
-export type { LoanSpan } from "./loanRules";
+export type { LentCopies, LoanSpan } from "./loanRules";
+export { refusalLines } from "./refusalLines";
+export type { RefusalLine, RefusalSegment } from "./refusalLines";
 export {
   LentDeckError,
   LoanRefusedError,
@@ -146,7 +150,11 @@ export type {
   ReprintTransfer,
 } from "./reprint";
 export type { DeckWriteParts } from "./deckWrites";
+export { borrowedSources, splitIntoDeck, unservedLines } from "./loanDeck";
+export type { BorrowedSource } from "./loanDeck";
 export type {
+  BorrowIntent,
+  DeckCardSaveInput,
   DeckCardInput,
   DeckCardKey,
   DeckCardReprintInput,

@@ -1,11 +1,18 @@
 import { useMemo, useState } from "react";
 import {
   useLocalDeckCards,
-  type DeckCardInput,
+  type DeckCardSaveInput,
   type LocalDeck,
   type LocalDeckCard,
 } from "../../offline/vtes";
 import { useAvailableStock } from "./useAvailableStock";
+import {
+  allocateBorrows,
+  availableBorrowed,
+  borrowedSentence,
+  printingOptions,
+  useBorrowedChoice,
+} from "../loans/borrowedPick";
 
 export const MAX_INT = 2_147_483_647;
 
@@ -53,6 +60,26 @@ export function computeAddedLine(state: AddLineState): {
 }
 
 /**
+ * Le partage des copies ajoutées (D24, C45) : les possédées d'abord, les empruntées
+ * ensuite, le reste en proxy. Sans autorisation de proxy, ce qui n'est pas
+ * emprunté est possédé (C42).
+ */
+export function splitCopies(input: {
+  copies: number;
+  owned: number;
+  lent: number;
+  /** Exemplaires empruntés sans deck de l'impression choisie. */
+  lendable: number;
+  proxyAllowed: boolean;
+}): { possessed: number; borrowed: number; proxies: number } {
+  const { copies, owned, lent, lendable, proxyAllowed } = input;
+  const kept = proxyAllowed ? Math.min(Math.max(owned, 0), copies) : 0;
+  const borrowed = Math.max(0, Math.min(lent, lendable, copies - kept));
+  const possessed = proxyAllowed ? kept : copies - borrowed;
+  return { possessed, borrowed, proxies: copies - possessed - borrowed };
+}
+
+/**
  * Logique d'ajout d'une ligne de deck, sans présentation : copies, compteur
  * « déjà possédées », proxies, stock disponible (`useAvailableStock`, même
  * comptabilité que le serveur), extension, et l'écriture à envoyer. Extraite
@@ -69,14 +96,23 @@ export function useAddDeckCard(deck: LocalDeck, card: AddCardTarget | null) {
   const [cardSetId, setCardSetId] = useState<number | null>(null);
   const [copies, setCopies] = useState(1);
   const [owned, setOwned] = useState(0);
+  const borrowedChoice = useBorrowedChoice(card?.cardId ?? null);
 
   const effectiveCardSetId = cardSetId ?? card?.latestCardSetId ?? null;
   const available = useAvailableStock(card?.cardId ?? null, languageCode, effectiveCardSetId, deck.key);
   // D2a : tant que rien n'est possédé, l'extension ne se demande pas (dernière
   // version prise sans poser la question) ; sans autorisation de proxy, tout
-  // est possédé, donc toujours demandée.
-  const askExtension = card !== null && (deck.proxyAllowed ? owned > 0 : true);
-  const possessed = deck.proxyAllowed ? Math.min(Math.max(owned, 0), copies) : copies;
+  // est possédé, donc toujours demandée. Une carte empruntée fixe aussi l'impression.
+  const lendable = printingOptions(borrowedChoice.options, { languageCode, cardSetId: effectiveCardSetId ?? -1 });
+  const split = splitCopies({
+    copies,
+    owned,
+    lent: borrowedChoice.lent,
+    lendable: availableBorrowed(lendable),
+    proxyAllowed: deck.proxyAllowed,
+  });
+  const { possessed, borrowed } = split;
+  const askExtension = card !== null && (deck.proxyAllowed ? owned > 0 || borrowed > 0 : true);
 
   // Ligne déjà présente dans ce deck pour ce triplet exact : sert à l'affichage
   // (« dans le deck N ») et à l'état complet envoyé, l'ajout s'y additionnant.
@@ -92,7 +128,7 @@ export function useAddDeckCard(deck: LocalDeck, card: AddCardTarget | null) {
   const inDeck = existing?.quantity ?? 0;
 
   const line = computeAddedLine({ copies, possessed, available, existing });
-  const proxyQuantity = copies - possessed;
+  const proxyQuantity = split.proxies;
   const acquired = line.acquiredQuantity;
 
   const changeCopies = (next: number) => {
@@ -106,6 +142,7 @@ export function useAddDeckCard(deck: LocalDeck, card: AddCardTarget | null) {
     setCardSetId(null);
     setCopies(1);
     setOwned(0);
+    borrowedChoice.setLent(0);
   };
 
   /** Motif de refus local, ou `null` si l'écriture peut partir. */
@@ -119,7 +156,7 @@ export function useAddDeckCard(deck: LocalDeck, card: AddCardTarget | null) {
   };
 
   /** Écriture à passer à `actions.saveDeckCard`, `null` sans carte ou sans extension. */
-  const input = (): DeckCardInput | null => {
+  const input = (): DeckCardSaveInput | null => {
     if (!card || effectiveCardSetId === null) return null;
     return {
       cardId: card.cardId,
@@ -128,8 +165,14 @@ export function useAddDeckCard(deck: LocalDeck, card: AddCardTarget | null) {
       quantity: line.quantity,
       proxyQuantity: line.proxyQuantity,
       acquiredQuantity: line.acquiredQuantity,
+      // `proxyQuantity` compte les empruntées : l'emprunt les remplace dans la même transaction.
+      ...(borrowed > 0 ? { borrows: allocateBorrows(lendable, borrowed).borrows } : {}),
     };
   };
+
+  /** Ce que le geste dira des cartes empruntées qu'il fait entrer, `null` sans emprunt. */
+  const borrowedNotice = () =>
+    borrowed > 0 ? borrowedSentence(allocateBorrows(lendable, borrowed).lenders) : null;
 
   return {
     languageCode,
@@ -142,6 +185,11 @@ export function useAddDeckCard(deck: LocalDeck, card: AddCardTarget | null) {
     changeCopies,
     possessed,
     setOwned,
+    borrowed,
+    borrowedOptions: borrowedChoice.options,
+    lendable: availableBorrowed(lendable),
+    setBorrowed: borrowedChoice.setLent,
+    borrowedNotice,
     proxyQuantity,
     acquired,
     available,

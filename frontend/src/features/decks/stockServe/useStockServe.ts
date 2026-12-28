@@ -4,14 +4,24 @@ import {
   INVENTORY_KIND_ORDER,
   UNSORTED_INVENTORY_NAME,
   availableStock,
+  borrowedSources,
   readCardSets,
   readProjection,
   useVtesOffline,
+  type Projection,
   type VtesOfflineDb,
 } from "../../../offline/vtes";
+import { personName } from "../../loans/loansModel";
 import { planStockServe } from "./stockServePlan";
 import { takeAllUnsorted } from "./stockServeSources";
-import type { StockChoices, StockNeed, StockServePlan, StockSnapshot, StockSource } from "./stockServeTypes";
+import type {
+  BorrowedStockSource,
+  StockChoices,
+  StockNeed,
+  StockServePlan,
+  StockSnapshot,
+  StockSource,
+} from "./stockServeTypes";
 
 /**
  * Lit les exemplaires libres des cartes données dans **tous** les rangements
@@ -19,8 +29,21 @@ import type { StockChoices, StockNeed, StockServePlan, StockSnapshot, StockSourc
  * rangements), sur le miroir local file comprise, comme `useDeckStockAvailability`
  * mais sans le filtre sur le rangement du deck. « Libres » = possédés dans le
  * rangement moins ce que les decks qui y puisent allouent (`availableStock`).
- * Hors ligne, rien d'autre n'est requis.
+ * Hors ligne, rien d'autre n'est requis. S'y ajoutent, à part des libres, les
+ * cartes empruntées sans deck (D24).
  */
+const borrowedOf = (projection: Projection, ids: ReadonlySet<number>): BorrowedStockSource[] =>
+  borrowedSources(projection.loans)
+    .filter((source) => ids.has(source.cardId))
+    .map((source) => ({
+      cardId: source.cardId,
+      languageCode: source.languageCode,
+      cardSetId: source.cardSetId,
+      loan: source.loan,
+      lender: personName(projection.players, source),
+      available: source.quantity,
+    }));
+
 export async function readStockSnapshot(db: VtesOfflineDb, cardIds: readonly number[]): Promise<StockSnapshot> {
   const ids = new Set(cardIds);
   const projection = await readProjection(db);
@@ -46,6 +69,7 @@ export async function readStockSnapshot(db: VtesOfflineDb, cardIds: readonly num
   return {
     unsorted: { key: projection.unsortedKey, name: unsorted?.name ?? UNSORTED_INVENTORY_NAME },
     sources: sources.sort((a, b) => a.inventoryRank - b.inventoryRank || (a.inventoryName < b.inventoryName ? -1 : 1)),
+    borrowed: borrowedOf(projection, ids),
     releasedOn: new Map(sets.map((set) => [set.id, set.releaseDate])),
   };
 }
@@ -53,14 +77,16 @@ export async function readStockSnapshot(db: VtesOfflineDb, cardIds: readonly num
 /**
  * Exemplaires libres d'une carte, tous rangements confondus, sur le miroir
  * local (P10 : le bouton « Prendre au stock » du détail d'une carte n'apparaît
- * que s'il y a quelque chose à prendre). `undefined` tant que rien n'est lu.
+ * que s'il y a quelque chose à prendre), et exemplaires empruntés sans deck,
+ * qui le font apparaître aussi (D24). `undefined` tant que rien n'est lu.
  */
-export function useFreeCopies(cardId: number): number | undefined {
+export function useFreeCopies(cardId: number): { free: number; borrowed: number } | undefined {
   const { db } = useVtesOffline();
-  const read = useCallback(
-    async () => (await readStockSnapshot(db, [cardId])).sources.reduce((sum, source) => sum + source.available, 0),
-    [db, cardId],
-  );
+  const read = useCallback(async () => {
+    const snapshot = await readStockSnapshot(db, [cardId]);
+    const total = (sources: readonly { available: number }[]) => sources.reduce((sum, source) => sum + source.available, 0);
+    return { free: total(snapshot.sources), borrowed: total(snapshot.borrowed ?? []) };
+  }, [db, cardId]);
   return useLiveQuery(read);
 }
 

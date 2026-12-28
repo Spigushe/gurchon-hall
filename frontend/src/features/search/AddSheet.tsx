@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { LanguageChips } from "../../components/LanguageChips";
+import { RefusalMessage } from "../../components/RefusalMessage";
 import { Sheet, SheetHeader } from "../../components/Sheet";
 import { Stepper } from "../../components/Stepper";
 import { useGuardedAction } from "../../components/useGuardedAction";
@@ -19,6 +20,9 @@ import { useAvailableStock } from "../decks/useAvailableStock";
 import { InventoryField } from "../stock/InventoryField";
 import { useInventoryChoice, type InventoryChoice } from "../stock/useInventoryChoice";
 import { useLanguageOptions } from "../stock/useLanguageOptions";
+import { splitCopies } from "../decks/useAddDeckCard";
+import { BorrowedField } from "../loans/BorrowedField";
+import { availableBorrowed, printingOptions, useBorrowedChoice } from "../loans/borrowedPick";
 import { buildAddOperation, stockFreeFor, type AddChoice, type AddPlan } from "./addOperation";
 import type { SearchPageModel } from "./useSearchPage";
 
@@ -81,7 +85,7 @@ function EffectBlock({ plan, error }: { plan: AddPlan; error: string | null }) {
     return (
       <p className="add-error" role="alert" data-testid="search-add-error">
         <WarningCircleIcon size={16} aria-hidden="true" />
-        {error ?? (plan.ok ? "" : plan.error)}
+        <RefusalMessage message={error ?? (plan.ok ? "" : plan.error)} />
       </p>
     );
   }
@@ -111,6 +115,7 @@ function useAddSheet(page: SearchPageModel, item: SearchableCard) {
   const [printing, setPrinting] = useState<{ languageCode: string; cardSetId: number } | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [possessed, setPossessed] = useState(0);
+  const borrowed = useBorrowedChoice(item.card.id);
 
   const copies = usage?.copies ?? [];
   const { languageCode, cardSetId } = printing ?? initialPrinting(item, copies);
@@ -130,9 +135,10 @@ function useAddSheet(page: SearchPageModel, item: SearchableCard) {
   const ready =
     decks !== undefined && usage !== undefined && entries !== undefined && (choice === "collection" || available !== undefined);
   const deckContext = deck ? { key: deck.key, proxyAllowed: deck.proxyAllowed } : null;
+  const lendable = printingOptions(borrowed.options, { languageCode, cardSetId });
   const plan = buildAddOperation(
     choice,
-    { cardId: item.card.id, languageCode, cardSetId, quantity, possessed, available, owned, inventory: inventoryArg, existing, deck: deckContext },
+    { cardId: item.card.id, languageCode, cardSetId, quantity, possessed, lent: borrowed.lent, lendable, available, owned, inventory: inventoryArg, existing, deck: deckContext },
     where,
   );
 
@@ -154,6 +160,8 @@ function useAddSheet(page: SearchPageModel, item: SearchableCard) {
     },
     possessed,
     setPossessed,
+    borrowed,
+    lendable: availableBorrowed(lendable),
     available,
     stockFree: stockFreeFor({ available, existing }),
     existing,
@@ -219,6 +227,32 @@ function quantityHelp(model: AddModel): string {
   return helps[model.choice]();
 }
 
+/** « Dont empruntées » (D34), pour « Deck » seulement : une acquisition ou la collection n'empruntent rien. */
+function BorrowedSection({ model, page }: { model: AddModel; page: SearchPageModel }) {
+  if (model.choice !== "deck" || !model.deck) return null;
+  const { borrowed, lendable, quantity, stockFree, deck } = model;
+  const split = splitCopies({
+    copies: quantity,
+    owned: Math.min(model.possessed, stockFree),
+    lent: borrowed.lent,
+    lendable,
+    proxyAllowed: deck.proxyAllowed,
+  });
+  return (
+    <BorrowedField
+      testId="search-add-borrowed"
+      options={borrowed.options}
+      value={split.borrowed}
+      max={Math.min(lendable, quantity)}
+      onChange={borrowed.setLent}
+      languageCode={model.languageCode}
+      cardSetId={model.cardSetId}
+      setName={(id) => page.setsById.get(id)?.fullName || page.setsById.get(id)?.abbrev || `Extension n° ${id}`}
+      onPick={(option) => model.choosePrinting({ languageCode: option.languageCode, cardSetId: option.cardSetId })}
+    />
+  );
+}
+
 function QuantityFields({ model }: { model: AddModel }) {
   const { quantity, possessed, stockFree } = model;
   const askPossessed = model.choice === "deck" && model.deck?.proxyAllowed === true;
@@ -265,7 +299,8 @@ export function AddSheet({
     if (!done) return;
     const destination = choice === "collection" ? "à la collection" : `au deck ${model.deck?.name ?? ""}`.trim();
     const both = choice === "both" ? " et à la collection" : "";
-    onAdded({ cardId: item.card.id, added: plan.added, message: `${cardLabel(item.card)} : +${plan.added} ${destination}${both}.` });
+    const added = `${cardLabel(item.card)} : +${plan.added} ${destination}${both}.`;
+    onAdded({ cardId: item.card.id, added: plan.added, message: [added, plan.notice].filter(Boolean).join(" ") });
     onClose();
   };
 
@@ -277,6 +312,7 @@ export function AddSheet({
       <InventorySection choice={model.inventory} show={choice === "collection"} />
       <PrintingFields model={model} page={page} item={item} />
       <QuantityFields model={model} />
+      <BorrowedSection model={model} page={page} />
       {ready ? (
         <EffectBlock plan={plan} error={action.error} />
       ) : (
