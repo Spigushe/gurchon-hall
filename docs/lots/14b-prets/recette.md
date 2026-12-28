@@ -1,6 +1,6 @@
 # Lot 14b : recette sur le staging et mise en service
 
-> Statut : proposée le 2026-12-23, rien n'est encore joué ; à jouer par l'utilisateur sur `gurchon-staging.spigushe.com` (branche `lot-14b-prets`, une fois E1 commité et la PR ouverte, sa CI rejouant les e2e)
+> Statut : proposée le 2026-12-23, jouée le 2026-12-28 sur `gurchon-staging.spigushe.com` (branche `lot-14b-prets`, `622243e`, compte `recette-lot14b`, et `recette-lot18` pour T23) : T1 à T24, T12b et T21b conformes ; suites reportées aux issues #100 à #103. Mise en service à venir
 > Lot : 14b, prêts de cartes (v2.5)
 > Voir aussi : [plan.md](plan.md) (table de cas, écritures du client), [decisions.md](decisions.md) (D1 à D23, C1 à C36), [../18-impression-proxy/recette.md](../18-impression-proxy/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md)
 
@@ -80,7 +80,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
 
 ### Prêter
 
-- [ ] **T1. Prêter depuis un rangement, à une personne nouvelle** (auto : e2e
+- [X] **T1. Prêter depuis un rangement, à une personne nouvelle** (auto : e2e
   « prêt depuis un rangement, retour partiel puis complet… », aux deux
   largeurs ; vitest de la saisie).
   *Gestes* : Collection, feuille « Rangements », « Mes prêts » (juste sous
@@ -94,7 +94,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
   plus qu'1 libre ; le détail de la ligne de collection montre une zone « Mes
   prêts » de 2 (D2, D8). La puce « Mes prêts × » ramène à la Collection.
 
-- [ ] **T2. Retour partiel, puis complet, puis le journal** (auto : même e2e).
+- [X] **T2. Retour partiel, puis complet, puis le journal** (auto : même e2e).
   *Gestes* : sur le prêt de T1, « Rendre » 1 exemplaire à la date proposée ;
   puis « Rendre » le dernier en changeant la date : d'abord il y a quatre jours,
   puis hier. Ouvrir « Journal des prêts ».
@@ -105,7 +105,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
   du, au, notes tronquées), le plus récemment clos d'abord. Le compteur et le
   bouton de l'accueil ne le comptent plus. Le journal ne rouvre pas un prêt.
 
-- [ ] **T3. Prêter depuis un deck** (auto : e2e « prêt depuis un deck : icône et
+- [X] **T3. Prêter depuis un deck** (auto : e2e « prêt depuis un deck : icône et
   mention sur le deck… »).
   *Gestes* : « Prêter » à « Alice », source « P1 Prêteur », 2 Dodge ; puis
   essayer d'en prêter un troisième depuis le même deck.
@@ -116,7 +116,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
   de son statut, dans la liste, la page du deck, l'aperçu du bureau et
   l'accueil (D2, D12). Le statut du deck ne change pas.
 
-- [ ] **T4. Baisser la ligne sous ses prêtés** (auto : même e2e ; D14).
+- [X] **T4. Baisser la ligne sous ses prêtés** (auto : même e2e ; D14).
   *Gestes* : dans P1 Prêteur, passer Dodge de 2 à 1, puis à 0.
   *Attendu* : aucun refus. Dans « Mes prêts », le prêt d'Alice garde ses
   2 Dodge, l'un puis les deux sur une ligne tirée de « Non rangé » ; l'icône
@@ -124,7 +124,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
   de carte prêtée. Rendre ce prêt (pour la suite) libère les Dodge dans « Non
   rangé ».
 
-- [ ] **T5. Un prêt en retard** (auto : vitest `loansModel.test.ts` et
+- [X] **T5. Un prêt en retard** (auto : vitest `loansModel.test.ts` et
   `loans.test.tsx` ; pas d'e2e ; D9).
   *Gestes* : prêter 1 Govern the Unaligned depuis P1 Prêteur à « Alice »,
   daté d'il y a dix jours, retour prévu hier. Ouvrir l'accueil, puis le prêt.
@@ -136,7 +136,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
 
 ### Emprunter
 
-- [ ] **T6. Un emprunt sans deck n'est proposé nulle part** (auto : e2e « un
+- [x] **T6. Un emprunt sans deck n'est proposé nulle part** (auto : e2e « un
   emprunt sans deck n'est pas prêtable ni pris au stock (D7, D13)… »).
   *Gestes* : « Emprunter » à « Marc », 2 Raven Spy (carte absente de la
   collection), sans deck. Puis chercher Raven Spy dans le picker d'un deck,
@@ -146,8 +146,12 @@ mention ; les dates se lisent par rapport au jour de la recette.
   Raven Spy à zéro possédé, sous « Toutes » et pas sous « Proxy », avec la zone
   « Mes prêts » de 2. Aucun des cinq chemins ne la propose (D13) : l'import VDB
   ne la prend pas sur l'emprunt.
+  *Résultat (2026-12-28)* : conforme. À l'usage, le chemin pour jouer une carte
+  empruntée dans un deck (l'ajouter en proxy, puis lui affecter l'emprunt) ne
+  se devine pas depuis le picker : la simplification est reportée à l'issue
+  [#100](https://github.com/Spigushe/gurchon-hall/issues/100) (D24 proposée).
 
-- [ ] **T7. Emprunter pour un deck, même impression** (auto : e2e « …puis sert
+- [X] **T7. Emprunter pour un deck, même impression** (auto : e2e « …puis sert
   un deck » ; D19, C19, C20).
   *Gestes* : « Emprunter » à « Marc », 1 Blood Doll EN, « Pour un deck ».
   *Attendu* : le menu propose P3 Proxies (servi tel quel) et les decks qui
@@ -159,7 +163,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
   dans « Mes prêts ». Depuis P3, essayer de prêter ce Blood Doll : refusé (une
   carte empruntée ne se prête pas).
 
-- [ ] **T8. Emprunter pour un deck dont les proxies sont d'une autre impression**
+- [X] **T8. Emprunter pour un deck dont les proxies sont d'une autre impression**
   (auto : e2e « un emprunt pour un deck dont les proxies sont d'une autre
   impression change leur impression d'abord (C19) »).
   *Gestes* : « Emprunter » à « Marc », 1 Deflection EN, « Pour un deck », P3
@@ -169,7 +173,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
   proxies puis l'emprunt, dans cet ordre, sans refus ; P3 a une ligne
   Deflection EN (1 exemplaire, emprunté) et une ligne FR d'1 proxy.
 
-- [ ] **T9. Depuis le deckbuilder : « Remplacer par une carte empruntée »**
+- [X] **T9. Depuis le deckbuilder : « Remplacer par une carte empruntée »**
   (auto : vitest `loansD2.test.tsx` ; l'e2e « …puis sert un deck » met un
   emprunt en cours dans un deck).
   *Gestes* : « Emprunter » à « Marc » 2 Blood Doll EN, sans deck. Puis P3
@@ -181,7 +185,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
   et la ligne du deck n'a plus de proxy. « Emprunter une carte » ouvre la
   saisie préremplie, P3 choisi. Une ligne sans proxy n'a pas ce bloc.
 
-- [ ] **T10. Un deck rendu « Complet » par un emprunt, puis « Rendre » depuis la
+- [X] **T10. Un deck rendu « Complet » par un emprunt, puis « Rendre » depuis la
   ligne** (auto : e2e « un emprunt rend le deck « Complet »… (D21) » ; D21, C24).
   *Gestes* : « Emprunter » à « Marc », 1 Bum's Rush pour P2 Presque complet.
   Ouvrir la feuille de modification du deck. Puis, dans la ligne Bum's Rush,
@@ -196,7 +200,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
   « En préparation » et l'autorisation jusqu'à la synchronisation (limite
   connue, voir decisions.md).
 
-- [ ] **T11. Clore ou supprimer un emprunt qui sert un deck** (auto : e2e « …« le
+- [X] **T11. Clore ou supprimer un emprunt qui sert un deck** (auto : e2e « …« le
   deck retrouve N proxies » » ; C21).
   *Gestes* : depuis « Mes prêts », « Rendre » tout l'emprunt de T7 ; refaire un
   emprunt pour P3, puis le supprimer.
@@ -205,7 +209,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
   ligne du deck reprend ses proxies, sans refus (un retour n'est jamais refusé,
   même pour un deck archivé, cas couvert par pytest).
 
-- [ ] **T12. Baisser puis retirer une ligne qui tient des cartes empruntées**
+- [X] **T12. Baisser puis retirer une ligne qui tient des cartes empruntées**
   (auto : e2e de D23 et de C23 ; D23, Q5 à Q7, poubelle de ligne).
   *Gestes* : emprunter 2 Awe pour P5 Retirer, qui prennent la place de 2 de
   ses 3 proxies. Sur la ligne Awe, toucher « − » une fois, puis la poubelle au
@@ -235,7 +239,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
     à regarder aussi sur une rangée de crypte chargée de disciplines (limite
     notée à l'étape D3).
 
-- [ ] **T12b. Un « − » sur un deck rendu « Complet » par un emprunt** (auto :
+- [X] **T12b. Un « − » sur un deck rendu « Complet » par un emprunt** (auto :
   e2e de D23, cas D21 ; D23, C34).
   *Gestes* : refaire l'emprunt de T10 qui rend P2 Presque complet « Complet »
   (l'autorisation de proxy lui est retirée), puis toucher « − » sur la ligne de
@@ -249,7 +253,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
 
 ### Championnats (D12, D15, D16, D20, D22)
 
-- [ ] **T13. Un deck qui a une carte prêtée** (auto : e2e « partie de Grand Prix
+- [X] **T13. Un deck qui a une carte prêtée** (auto : e2e « partie de Grand Prix
   refusée tant qu'une carte du deck est prêtée (D12)… », Grand Prix seulement ;
   pytest et vitest sur `lent_deck_cases.json`).
   *Gestes* : avec le prêt de T5 en cours, saisir une partie de P1 Prêteur dans
@@ -269,7 +273,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
   le retour daté d'avant-hier. L'adversaire qui joue P1 n'est pas contrôlé
   (D16).
 
-- [ ] **T14. Un deck qui joue un proxy** (auto : e2e « partie de Grand Prix
+- [x] **T14. Un deck qui joue un proxy** (auto : e2e « partie de Grand Prix
   refusée pour un deck à proxies (D20)… », Grand Prix seulement ; pytest et
   vitest sur `proxy_deck_cases.json`).
   *Gestes* : saisir une partie de P3 Proxies dans « GP du jour », « National »,
@@ -285,8 +289,16 @@ mention ; les dates se lisent par rapport au jour de la recette.
   accepte. P2 est refusé avec son proxy, puis accepté quand la carte empruntée
   le remplace depuis la veille (elle compte comme réelle, D20). Quand D12 et
   D20 refusent ensemble, les deux phrases s'affichent.
+  *Résultat (2026-12-28)* : conforme, joué avec « GP T14 » et « Standard T14 »
+  à la place de « GP du jour » et « Standard ». T13 avait enregistré P1 dans ces
+  deux tournois, en mono-deck : un autre deck y aurait été refusé pour le
+  mono-deck (données de recette à séparer). Quand D12 et D20 refusent
+  ensemble, les deux phrases se suivent dans un même paragraphe : un retour à
+  la ligne et les quantités en gras (« x cartes prêtées », « x cartes proxy »)
+  sont reportés à l'issue
+  [#101](https://github.com/Spigushe/gurchon-hall/issues/101).
 
-- [ ] **T15. Un tournoi terminé, une correction qui garde la paire** (auto : e2e,
+- [X] **T15. Un tournoi terminé, une correction qui garde la paire** (auto : e2e,
   même test, « tournoi terminé non contrôlé » ; D22, C26, C27).
   *Gestes* : saisir une partie de P3 Proxies dans « GP terminé ». Puis rendre
   le Bum's Rush emprunté pour P2 en T14 (le proxy revient), et corriger la note
@@ -298,15 +310,19 @@ mention ; les dates se lisent par rapport au jour de la recette.
 
 ### Raccourcis et écrans
 
-- [ ] **T16. La fiche d'une carte** (auto : e2e « fiche d'une carte : « Emprunter »
+- [x] **T16. La fiche d'une carte** (auto : e2e « fiche d'une carte : « Emprunter »
   et « Prêter » préremplis (D17)… »).
   *Gestes* : Collection, ligne Deflection, puis une ligne sans aucun libre.
   *Attendu* : la feuille de la ligne propose « Emprunter » toujours, « Prêter »
   seulement s'il y a des libres. Chacun ouvre la saisie préremplie (carte,
   langue, extension ; en prêt, la source est le premier bloc qui a des libres).
   Fermer la saisie revient à la fiche.
+  *Résultat (2026-12-28)* : conforme. Les boutons de la fiche n'ont ni les
+  icônes, ni l'ordre, ni le style de ceux de « Mes prêts » ; leur
+  harmonisation est reportée à l'issue
+  [#102](https://github.com/Spigushe/gurchon-hall/issues/102).
 
-- [ ] **T17. Le bouton de l'accueil** (auto : même e2e ; D18).
+- [X] **T17. Le bouton de l'accueil** (auto : même e2e ; D18).
   *Gestes* : accueil d'un compte sans prêt en cours (après avoir rendu ou
   supprimé tous ceux du compte de recette, ou un autre compte), puis avec un
   prêt en cours ; au téléphone et au bureau.
@@ -316,7 +332,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
   colonne de droite, sous « Verser un produit », même style ; au téléphone, il
   suit « Nouvelle partie ».
 
-- [ ] **T18. Trier, garder la vue, supprimer depuis le journal** (auto : e2e « menu
+- [X] **T18. Trier, garder la vue, supprimer depuis le journal** (auto : e2e « menu
   « Trier par »… » ; vitest `loansModel.test.ts`).
   *Gestes* : dans « Mes prêts », « Trier par » chaque option ; recharger ;
   ouvrir le journal, trier, recharger ; supprimer une ligne du journal.
@@ -327,7 +343,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
   demande confirmation, comme dans « Mes prêts ». Le bouton « Rangements »
   n'apparaît pas dans ces deux vues.
 
-- [ ] **T19. Le Carnet** (auto : vitest du Carnet ; pas d'e2e du lot sur
+- [x] **T19. Le Carnet** (auto : vitest du Carnet ; pas d'e2e du lot sur
   l'ajout direct).
   *Gestes* : ajouter une personne « Denis » et un lieu « Club du jeudi » par le
   champ en tête de chaque liste ; refaire « denis » ; supprimer « Alice ».
@@ -335,14 +351,25 @@ mention ; les dates se lisent par rapport au jour de la recette.
   (doublon, casse et accents ignorés). Le compteur d'usage d'Alice compte ses
   prêts, et sa suppression est refusée avec le nombre de prêts et un renvoi à
   « Mes prêts » (C13).
+  *Résultat (2026-12-28)* : conforme, rejeu hors ligne compris. Au téléphone,
+  les boutons « Renommer » et « Supprimer » d'un adversaire passent sur une
+  ligne sous le nom (mise en page du Lot 7, que le compteur de prêts allonge) :
+  reporté à l'issue [#103](https://github.com/Spigushe/gurchon-hall/issues/103).
 
-- [ ] **T20. L'export du compte** (auto : pytest de l'export ; D10).
+- [x] **T20. L'export du compte** (auto : pytest de l'export ; D10).
   *Gestes* : écran Compte, export.
   *Attendu* : `format_version` vaut 5 ; `loans` liste chaque prêt avec ses
   lignes et leurs retours ; une ligne prêtée depuis un rangement le nomme, une
   ligne liée à un deck porte son `deck_id`, emprunt compris.
+  *Résultat (2026-12-28)* : conforme. Export de 14:49 UTC : `format_version`
+  5, `schema_revision` `d4b7e2a9c615` ; `loans` compte 11 prêts, les mêmes que
+  la base du staging (le n°8, supprimé du journal en T18, n'y est plus), avec
+  leurs retours, partiels compris (Wake with Evening's Freshness, 1 rendu sur
+  3). Les lignes prêtées depuis un rangement le nomment (« Classeur bleu »,
+  « Non rangé ») ; celles liées à un deck portent son `deck_id`, prêt sortant
+  (Govern, P1) comme emprunts (Blood Doll, P3 ; Bum's Rush, P2).
 
-- [ ] **T21. Au bureau** (auto : projet `desktop-real-backend`, mêmes scénarios
+- [x] **T21. Au bureau** (auto : projet `desktop-real-backend`, mêmes scénarios
   que T1 à T18 ; captures `docs/qa-baselines/lot14b-d2/`).
   *Gestes* : refaire T1, T2, T10 et T18 sur un écran de 1440 px.
   *Attendu* : colonnes de « Mes prêts » et du journal alignées sur leurs
@@ -350,7 +377,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
   même champ que les autres listes ; « Rendre », « Modifier », « Supprimer » au
   bout de la ligne ; rien ne déborde.
 
-- [ ] **T21b. Ouvrir un deck chargé sans clignotement** (auto : vitest
+- [X] **T21b. Ouvrir un deck chargé sans clignotement** (auto : vitest
   `useDeckCardFacts.test.tsx`, e2e D21 à 390 px ; correction de l'étape E2).
   *Gestes* : au téléphone, ouvrir un deck de taille réelle (P2), puis dès
   l'affichage ouvrir le détail d'une carte en proxy et toucher « Emprunter ».
@@ -363,7 +390,7 @@ mention ; les dates se lisent par rapport au jour de la recette.
 
 ### Hors ligne et rejeu (critère offline-first, CLAUDE.md §3)
 
-- [ ] **T22. Saisie hors ligne, puis rejeu** (auto : e2e « hors ligne : prêt et
+- [X] **T22. Saisie hors ligne, puis rejeu** (auto : e2e « hors ligne : prêt et
   emprunt pour un deck, rechargement, rejeu sans refus… » ; pas de vrai
   appareil).
   *Gestes* : sur le téléphone, mode avion ; prêter depuis un rangement, emprunter
@@ -377,8 +404,17 @@ mention ; les dates se lisent par rapport au jour de la recette.
   avec la phrase de VEKN 4.5. Au retour du réseau, la file se vide sans refus,
   et les decks comme les prêts sont à jour ; un deck que l'emprunt rend
   « Complet » ne le devient qu'à ce moment.
+  *Résultat (2026-12-28)* : conforme, en deux files. La première, rejouée à
+  14:54 UTC (`size 5, applied 5, rejected 0`), porte un prêt depuis un
+  rangement à une personne créée à la volée, un emprunt pour un deck dont les
+  proxies changent d'impression d'abord (`deck_card.reprint` puis
+  `loan.create`, C19) et une personne ajoutée au Carnet ; la partie de Grand
+  Prix avec P3 n'y entre pas. La seconde, rejouée à 14:56 UTC (`size 4,
+  applied 4, rejected 0`), porte quatre retours : deux partiels (1 sur 2 d'un
+  prêt, 1 sur 2 de l'emprunt qui sert P3) et deux complets, un dans chaque
+  sens.
 
-- [ ] **T23. Une file écrite par la v2.4 se rejoue sans perte** (auto : vitest
+- [x] **T23. Une file écrite par la v2.4 se rejoue sans perte** (auto : vitest
   `vtesLot14bDb` et rejeu vers `/sync` des formes de la v2.4 ; pas d'e2e
   d'appareil réel).
   *Préparation, staging encore en v2.4.0* : sur le téléphone, ouvrir le
@@ -404,10 +440,20 @@ mention ; les dates se lisent par rapport au jour de la recette.
   onglet resté ouvert sur l'ancienne coquille s'il en reste un (DevTools,
   Network, Offline), sinon sur les tests automatiques et sur
   `scripts/sync_report.py` après la mise en production.
+  *Résultat (2026-12-28)* : le staging, qui servait encore la v2.3.0, a d'abord
+  été redéployé sur le tag `v2.4.0` (API démarrée à 13:25 UTC). La file a été
+  saisie sur le téléphone avec le compte `recette-lot18`, entre 13:30 et
+  13:32 UTC, puis `lot-14b-prets` (`622243e`) a été déployée (13:33 UTC, base à
+  `d4b7e2a9c615`). Au retour du réseau, une seule ligne `sync.batch` (13:40 UTC) :
+  `size 7, applied 7, replayed 0, rejected 0`. Le journal `sync_operation`, lu
+  en lecture seule, y range `game.create`, `deck.update` et `deck_card.upsert`,
+  `deck_card.reprint` et trois `stock.transfer`, tous `applied`. Sur le
+  téléphone, relevés par l'utilisateur : les quatre saisies sont là, « Mes
+  prêts » s'ouvre vide, la base IndexedDB est à 110.
 
 ### Suites
 
-- [ ] **T24. Suites complètes**, par la CI de la PR. Chiffres après l'étape E2
+- [x] **T24. Suites complètes**, par la CI de la PR. Chiffres après l'étape E2
   (2026-12-27, en local) : pytest 3838 tests collectés, dont 2 `xfail` ;
   vitest 3170 sur 197 fichiers ; Playwright 192 (9 `chromium`, 97
   `real-backend`, 4 `desktop`, 82 `desktop-real-backend`) ; ESLint, `tsc -p tsconfig.app.json`,
@@ -417,6 +463,13 @@ mention ; les dates se lisent par rapport au jour de la recette.
   n'a pas été refait après la correction des cinq assertions périmées : la CI
   de la PR en tient lieu. À refaire sur la tête de la branche si elle bouge
   encore.
+  *Résultat (2026-12-28)* : la CI de la PR #99 sur `622243e` est verte
+  (Documentation, Backend, Frontend : vitest 3170 sur 197 fichiers, Playwright
+  192 sur 192). Le premier run, sur `e23672a`, avait deux échecs, le même test
+  du Lot 17 aux deux largeurs : son sélecteur `/^Retirer .* du deck$/`
+  trouvait à la fois le « − » et la poubelle de ligne de D3. Le sélecteur
+  écarte désormais la poubelle (`frontend/tests/e2e-real/support/lot17.ts`) ;
+  aucun code de l'application n'a changé.
 
 ## Mise en service
 
