@@ -129,7 +129,7 @@ describe("registerServiceWorker", () => {
     setServiceWorkerSupport(true);
     vi.spyOn(console, "info").mockImplementation(() => {});
     const store = new AppUpdateStore();
-    const notes = { tag: "v2.1.0", name: null, publishedAt: null, body: "## Prêts" };
+    const notes = { tag: "v2.1.0", releases: [{ tag: "v2.1.0", name: null, publishedAt: null, body: "## Prêts" }] };
     let resolve: (value: typeof notes) => void = () => {};
     const loadReleaseNotes = vi.fn(() => new Promise<typeof notes>((r) => (resolve = r)));
     registerServiceWorker(store, () => {}, undefined, loadReleaseNotes);

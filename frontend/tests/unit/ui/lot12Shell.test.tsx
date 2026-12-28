@@ -100,6 +100,19 @@ describe("popup « nouvelle version » (P5)", () => {
     expect(screen.getByTestId("app-update-apply")).toBeEnabled();
   });
 
+  it("au-delà de deux versions seulement, la hauteur des notes est bornée", async () => {
+    const releases = ["v2.3.0", "v2.2.0", "v2.1.0"].map((tag) => ({ tag, name: null, publishedAt: null, body: tag }));
+    const { store } = setup();
+    act(() => store.offer(async () => {}, { tag: "v2.3.0", releases: releases.slice(0, 2) }));
+    await screen.findByTestId("app-update-notes");
+    const content = () => document.querySelector(".app-update-dialog__content");
+    expect(content()).not.toHaveClass("app-update-dialog__content--bounded");
+
+    act(() => store.offer(async () => {}, { tag: "v2.3.0", releases }));
+    expect(content()).toHaveClass("app-update-dialog__content--bounded");
+    expect(screen.getAllByTestId("app-update-release")).toHaveLength(3);
+  });
+
   it("le contenu de la release, puis « Mettre à jour » en dessous", async () => {
     const { store } = setup();
     const body = [
@@ -112,12 +125,13 @@ describe("popup « nouvelle version » (P5)", () => {
       "",
       "**Historique complet** : https://github.com/o/r/compare/v2.0.0...v2.1.0",
     ].join("\n");
-    act(() => store.offer(async () => {}, { tag: "v2.1.0", name: "Prêts de cartes", publishedAt: null, body }));
+    const release = { tag: "v2.1.0", name: "Prêts de cartes", publishedAt: null, body };
+    act(() => store.offer(async () => {}, { tag: "v2.1.0", releases: [release] }));
 
     const dialog = await screen.findByRole("dialog", { name: "Nouvelle version 2.1.0" });
     expect(dialog).toHaveTextContent("Prêts de cartes");
     const notes = within(dialog).getByTestId("app-update-notes");
-    expect(within(notes).getByRole("heading", { name: "Prêts", level: 3 })).toBeInTheDocument();
+    expect(within(notes).getByRole("heading", { name: "Prêts", level: 4 })).toBeInTheDocument();
     expect(within(notes).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Prêter une carte à un ami ;",
       "la reprendre.",

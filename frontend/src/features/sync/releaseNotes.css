@@ -1,0 +1,68 @@
+/* Blocs de releases (D29), communs à la popup « nouvelle version » et au
+   journal des versions. Le Markdown de chaque bloc est stylé par
+   `.release-notes` (`index.css`). */
+.release-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.release-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.release-block + .release-block {
+  padding-top: 18px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.release-block__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.release-block__title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.release-block__subtitle {
+  margin: 0;
+  color: var(--color-neutral-500);
+}
+
+.release-block h4.release-notes__heading {
+  font-size: 16px;
+}
+
+.release-block h5.release-notes__heading {
+  margin-bottom: 0;
+  font-size: 15px;
+}
+
+.app-update-dialog__content--bounded {
+  max-height: min(52vh, 460px);
+}
+
+.release-journal .release-list {
+  max-width: 680px;
+  line-height: 1.5;
+}
+
+.account-versions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+}
+
+.account-versions__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+}
