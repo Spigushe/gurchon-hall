@@ -258,13 +258,15 @@ rapport au jour de la recette.
 
 ### Suites
 
-- [ ] **T22. Suites complètes**, en local puis par la CI de la PR. Suite
-  locale du 2026-12-28 (`scripts/run.ps1 test`) : à reporter ici. Elle couvre
-  #104 (aucun rejet non géré dans vitest) et #105 (aucune section « warnings
-  summary » dans pytest, `TestClient` avec `httpx2` et Starlette 1.11.2), le
-  CRAP sans hausse et le recensement des `data-testid` contre
+- [x] **T22. Suites complètes**, par la CI de la PR #107 sur `e6deeb0`, le
+  2026-12-28, verte : pytest 3867 verts et 2 `xfail`, sans section
+  « warnings summary » (#105, `TestClient` avec `httpx2` et Starlette 1.11.2) ;
+  vitest 3266 sur 202 fichiers, sans rejet non géré (#104) ; Playwright 200 ;
+  CRAP sans hausse (back 657 fonctions, pire 21 ; front 5547, pire 29). Le
+  recensement des `data-testid`, hors CI, passe contre
   `docs/qa-baselines/testids-v2.5.1.txt` (contre celle du Lot 14b, trois
-  identifiants changent seulement de famille, voir `decisions.md`).
+  identifiants changent seulement de famille, voir `decisions.md`). La suite
+  locale, plus lente, a été arrêtée après le back, vert lui aussi.
 
 ## Mise en service
 
