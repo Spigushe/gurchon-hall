@@ -222,7 +222,7 @@ def test_create_player_trims_the_name_and_rejects_is_me(api_me):
     created = api.post("/joueurs", json={"name": "  Marc  "})
     assert created.status_code == 201
     assert created.json() == {"id": created.json()["id"], "name": "Marc",
-                              "is_me": False, "game_count": 0}
+                              "is_me": False, "game_count": 0, "loan_count": 0}
     forged = api.post("/joueurs", json={"name": "Autre moi", "is_me": True})
     assert forged.status_code == 422
     assert api.post("/joueurs", json={"name": "   "}).status_code == 422

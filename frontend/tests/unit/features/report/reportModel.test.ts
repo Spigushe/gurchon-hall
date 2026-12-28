@@ -121,6 +121,8 @@ const deck: LocalDeck = {
   archivedAt: null,
   vdbDeckId: null,
   inventoryKey: "id:1",
+  lentCount: 0,
+  borrowedCount: 0,
   pending: false,
 };
 
@@ -133,6 +135,7 @@ const marc: LocalPlayer = {
   name: "Marc",
   isMe: false,
   gameCount: 1,
+  loanCount: 0,
 };
 
 const currentList: LocalDeckCard[] = [

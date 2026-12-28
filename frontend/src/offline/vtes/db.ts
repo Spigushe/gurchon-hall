@@ -185,6 +185,12 @@ export interface PlayerRow {
   foldedName: string;
   isMe: boolean;
   gameCount: number;
+  /**
+   * Prêts, en cours ou rendus, qui désignent ce joueur (Lot 14b) : un joueur qui
+   * en a un ne se supprime pas. Absent d'une ligne écrite avant la version 11 :
+   * la lecture le tient pour nul jusqu'au rafraîchissement suivant.
+   */
+  loanCount?: number;
 }
 
 /** Lieu (miroir de `GET /lieux`), privé au compte. */
@@ -526,6 +532,45 @@ export const VTES_STORES_V9 = {
   stock: "[inventoryId+cardId+languageCode+cardSetId], cardId, foldedName",
 } as const;
 
+// --- Prêts de cartes (Lot 14b) ----------------------------------------------
+
+/** Un retour d'une ligne de prêt : un jour (`AAAA-MM-JJ`) et une quantité. */
+export interface LoanReturnRow {
+  returnedOn: string;
+  quantity: number;
+}
+
+/**
+ * Ligne d'un prêt (`LoanLineRead`). Une ligne d'un prêt sortant porte l'un de
+ * `inventoryId` ou `deckId` ; une ligne d'emprunt, aucun.
+ */
+export interface LoanLineRow {
+  cardId: number;
+  languageCode: string;
+  cardSetId: number;
+  quantity: number;
+  inventoryId: number | null;
+  deckId: number | null;
+  /** Retours par date croissante. */
+  returns: LoanReturnRow[];
+  cardName: string | null;
+  category: CardCategory | null;
+}
+
+/** Prêt (miroir de `GET /prets`), lignes et retours compris : une seule lecture les rend tous. */
+export interface LoanRow {
+  id: number;
+  direction: Schemas["LoanDirection"];
+  playerId: number;
+  /** Dates locales `AAAA-MM-JJ`. */
+  lentOn: string;
+  dueOn: string | null;
+  notes: string | null;
+  lines: LoanLineRow[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 // --- Progression des tutoriels (Lot 19) -------------------------------------
 
 /**
@@ -543,14 +588,26 @@ export interface TutorialProgressRow {
 }
 
 /**
- * Lot 19, cran unique (déclaré en version 11 de la base) : le miroir
+ * Lot 14b, cran unique (déclaré en version 11 de la base) : le miroir des prêts.
+ * Ajout d'un magasin seulement, aucune clé existante ne change et aucun `upgrade`
+ * ne vide rien : la file (`outbox`), les opérations tranchées, les
+ * correspondances et tous les miroirs restent tels quels, et une file saisie
+ * avant la mise à jour se rejoue sans perte. Le miroir est vide jusqu'à la
+ * première lecture de `GET /prets`.
+ */
+export const VTES_STORES_V10 = {
+  loans: "id",
+} as const;
+
+/**
+ * Lot 19, cran unique (déclaré en version 12 de la base) : le miroir
  * `tutorialProgress`. Ajout d'un magasin seulement, aucune clé ne change, aucun
  * `upgrade` : la file (`outbox`), les opérations tranchées (`settled`), les
  * correspondances et les autres miroirs ne sont pas touchés, si bien qu'une file
  * en attente sur un téléphone se rejoue sans perte après la montée. Le miroir
  * est vide jusqu'au premier rafraîchissement.
  */
-export const VTES_STORES_V10 = {
+export const VTES_STORES_V11 = {
   tutorialProgress: "tutorialKey",
 } as const;
 
@@ -571,6 +628,7 @@ export class VtesOfflineDb extends OfflineCoreDb {
   declare cardDetails: Table<CardDetailRow, number>;
   declare deckVersions: Table<DeckVersionRow, number>;
   declare reportVersions: Table<ReportVersionRow, string>;
+  declare loans: Table<LoanRow, number>;
   declare tutorialProgress: Table<TutorialProgressRow, string>;
 
   constructor(name: string = DEFAULT_DB_NAME) {
@@ -627,9 +685,12 @@ export class VtesOfflineDb extends OfflineCoreDb {
       .upgrade(async (tx) => {
         await tx.table("decks").clear();
       });
-    // Version 11 (Lot 19) : le miroir `tutorialProgress` (`VTES_STORES_V10`).
+    // Version 11 (Lot 14b) : le miroir des prêts (`VTES_STORES_V10`). Ajout d'un
+    // magasin seulement : rien n'est vidé, une file en attente se rejoue après la montée.
+    this.version(11).stores({ ...VTES_STORES_V10 });
+    // Version 12 (Lot 19) : le miroir `tutorialProgress` (`VTES_STORES_V11`).
     // Ajout d'un magasin seulement, sans `upgrade` : rien n'est vidé, la file
     // survit à la montée comme à la version 8.
-    this.version(11).stores({ ...VTES_STORES_V10 });
+    this.version(12).stores({ ...VTES_STORES_V11 });
   }
 }

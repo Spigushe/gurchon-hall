@@ -101,6 +101,7 @@ from app.services import (
     catalog,
     deck_versions,
     inventories,
+    loans,
     shares,
     stock,
     vtes_rules,
@@ -633,7 +634,8 @@ def delete_deck(db: Session, user_id: int, deck_id: int) -> None:
         raise ConflictError(
             f"Le deck {deck_id} n'est pas archivé : l'archiver avant de le supprimer."
         )
-    for line in db.scalars(select(DeckCard).where(DeckCard.deck_id == deck_id)):
+    lines = db.scalars(select(DeckCard).where(DeckCard.deck_id == deck_id)).all()
+    for line in lines:
         db.add(
             DeletedDeckCard(
                 deck_id=deck_id,
@@ -645,6 +647,10 @@ def delete_deck(db: Session, user_id: int, deck_id: int) -> None:
             )
         )
         db.delete(line)
+        # D14 : les exemplaires prêtés depuis ce deck passent sur son rangement.
+        loans.release_beyond_deck_line(
+            db, user_id, deck, line.card_id, line.language_code, line.card_set_id
+        )
     deck.deleted_at = utcnow()
     # Un deck supprimé ne puise plus dans aucun rangement (Lot 14, A3).
     deck.inventory_id = None
@@ -740,7 +746,16 @@ def _check_allocation(
             f"L'acquisition porterait l'entrée de collection à {owned} "
             f"exemplaire(s), au-delà du plafond de {MAX_DB_INT}."
         )
-    real = quantity - proxy_quantity
+    # D19, C20 : une carte empruntée qui sert la ligne compte parmi ses réels
+    # sans les prendre à la collection ; seuls les réels possédés se contrôlent.
+    real = max(
+        quantity
+        - proxy_quantity
+        - loans.borrowed_in_deck(
+            db, user_id, deck_id, card_id, language_code, card_set_id
+        ),
+        0,
+    )
     allocated = stock.allocated_real(
         db,
         user_id,
@@ -935,8 +950,11 @@ def update_card(
             "de proxies que d'exemplaires dans le deck.",
             loc=("body", "proxy_quantity"),
         )
+    borrowed = loans.borrowed_in_deck(db, user_id, deck_id, card_id, code, card_set_id)
     _check_acquisition(
-        acquired, line.quantity - line.proxy_quantity, quantity - proxy_quantity
+        acquired,
+        max(line.quantity - line.proxy_quantity - borrowed, 0),
+        max(quantity - proxy_quantity - borrowed, 0),
     )
     copy = _deck_copy(db, deck, card_id, code, card_set_id)
     _check_allocation(
@@ -957,6 +975,7 @@ def update_card(
     _acquire(db, user_id, deck.inventory_id, copy, card_id, code, card_set_id, acquired)
     line.quantity = quantity
     line.proxy_quantity = proxy_quantity
+    loans.release_beyond_deck_line(db, user_id, deck, card_id, code, card_set_id)
     deck.updated_at = utcnow()
     _drop_proxy_on_completion(db, deck, before)
     _commit(db)
@@ -982,6 +1001,9 @@ def remove_card(
     )
     before = _status_before_write(db, deck)
     db.delete(line)
+    loans.release_beyond_deck_line(
+        db, user_id, deck, line.card_id, line.language_code, line.card_set_id
+    )
     deck.updated_at = utcnow()
     _drop_proxy_on_completion(db, deck, before)
     db.commit()
@@ -1065,6 +1087,7 @@ def reprint_card(
 
     before = _status_before_write(db, deck)
     _write_reprint(db, user_id, deck_id, line, existing, target_code, payload)
+    loans.release_beyond_deck_line(db, user_id, deck, card_id, code, card_set_id)
     deck.updated_at = utcnow()
     _drop_proxy_on_completion(db, deck, before)
     _commit(db)

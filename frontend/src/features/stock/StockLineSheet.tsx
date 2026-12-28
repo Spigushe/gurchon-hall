@@ -12,11 +12,13 @@ import {
   useLocalStockLines,
   useVtesOffline,
   type InventoryKey,
+  type LoanDirection,
   type LocalInventory,
   type LocalStockLine,
   type StockInput,
 } from "../../offline/vtes";
 import { ChosenCardImage } from "../catalog/ChosenCardImage";
+import { LoanForm } from "../loans/LoanForm";
 import { NotesField } from "./NotesField";
 import { MobileTitle, SheetActions, SheetHeading } from "./StockFormParts";
 import { StockTransferForm } from "./StockTransferForm";
@@ -423,6 +425,7 @@ export function StockLineSheet({
   const [moving, setMoving] = useState<InventoryKey | null>(null);
   const [invalid, setInvalid] = useState<string | null>(null);
   const [poolAdded, setPoolAdded] = useState(0);
+  const [loaning, setLoaning] = useState<LoanDirection | null>(null);
 
   const blocks = lineBlocks(line, context.inventories);
   const view = pooled ? poolView(blocks, context.inventories, drafts, extras, poolAdded) : null;
@@ -450,6 +453,25 @@ export function StockLineSheet({
           const left = unsortedAfter(blocks, context.inventories, { source: moving, ...moved });
           if (left <= 0) onDone();
         }}
+      />
+    );
+  }
+
+  // D17 : la saisie d'un prêt s'ouvre sur la carte de cette fiche, et ramène à la fiche.
+  if (loaning !== null) {
+    const lendable = blocks.find((block) => block.free > 0);
+    return (
+      <LoanForm
+        direction={loaning}
+        backLabel={name}
+        prefill={{
+          cardId: line.cardId,
+          cardName: line.cardName ?? name,
+          languageCode: line.languageCode,
+          cardSetId: line.cardSetId,
+          source: loaning === "out" && lendable ? { kind: "inventory", key: lendable.key } : null,
+        }}
+        onClose={() => setLoaning(null)}
       />
     );
   }
@@ -683,6 +705,33 @@ export function StockLineSheet({
         )}
 
         <DecksSection decks={decks} />
+
+        <section className="stock-line-loans" aria-label="Prêts et emprunts" data-testid="stock-line-loans">
+          <h3 className="stock-line-block__name">Prêts</h3>
+          <div className="stock-line-block__actions">
+            <button
+              type="button"
+              className="chip-action"
+              disabled={action.pending}
+              data-testid="stock-line-borrow"
+              onClick={() => setLoaning("in")}
+            >
+              Emprunter
+            </button>
+            {blocks.some((block) => block.free > 0) && (
+              <button
+                type="button"
+                className="chip-action"
+                disabled={action.pending}
+                data-testid="stock-line-lend"
+                onClick={() => setLoaning("out")}
+              >
+                Prêter
+              </button>
+            )}
+          </div>
+          <p className="hint">Emprunter ou prêter cette carte, dans cette langue et cette extension.</p>
+        </section>
 
         {invalid && (
           <p className="error-text" role="alert" data-testid="stock-form-error">

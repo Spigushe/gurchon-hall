@@ -925,9 +925,9 @@ exemplaire ne sort du total.
 `count` égale `owned`. Une zone `inventory` porte le **disponible** du rangement
 (`owned` de l'entrée moins ce que les zones calculées y prélèvent) ; une zone calculée
 (aujourd'hui le deck, `{ kind: "deck", deckKey, takesFrom, count }`) porte son alloué
-réel. Les zones calculées viennent de `ComputedZoneSource` : un prêt (Lot 14b) s'ajoutera
-en déclarant une source de plus (`COMPUTED_ZONE_SOURCES`) et une variante de
-`ComputedZoneId`, sans toucher à la répartition. Un prélèvement qui dépasserait le
+réel. Les zones calculées viennent de `ComputedZoneSource` : les prêts du Lot 14b s'y
+sont ajoutés en déclarant une source de plus (`COMPUTED_ZONE_SOURCES`) et une variante de
+`ComputedZoneId`, sans toucher à la répartition (zone `{ kind: "loans" }`, plus bas). Un prélèvement qui dépasserait le
 rangement (saisie en file que le serveur refusera) est ramené à ce qui reste.
 
 **Écritures.** `saveStock`, `removeStock` et `depositBundle` prennent un rangement
@@ -937,10 +937,121 @@ ne change pas) ; `createInventory`, `updateInventory`, `deleteInventory` et
 groupée de la Collection, après la v2.0.1) met en file, en une seule transaction,
 une suite de `stock.delete` et de `stock.upsert` : aucun type nouveau.
 
+## Prêts de cartes (Lot 14b, étape C1)
+
+**Schéma.** Version 11 de la base : un magasin `loans` (`VTES_STORES_V10`, clé `id`),
+ajouté sans `upgrade` ni changement de clé. Rien n'est vidé : la file, les opérations
+tranchées, les correspondances et les autres miroirs sont intacts, et une file saisie
+avant la mise à jour (sans opération de prêt) se rejoue telle quelle après la montée
+(`tests/unit/offline/vtesLot14bDb.test.ts`). Le miroir est rempli par une seule lecture
+de `GET /prets` (`refreshLoans`, lu avec les decks depuis l'étape C2 : voir plus bas) ;
+`PlayerRow.loanCount` vient de `PlayerRead.loan_count`. Une ancienne version du serveur
+sans `/prets` fait échouer ce seul rafraîchissement : le serveur se déploie avant le client.
+
+**Écritures** (`runtime.actions`, file seule, jamais d'appel réseau) : `createLoan`
+(personne par clé ou `{ name }`, un `player.create` rangé dans la même transaction si le
+nom est inconnu ; rend `{ clientRef, key, entry, entries }`), `updateLoan`,
+`returnLoan` (un delta daté), `deleteLoan`. Leurs constructeurs sont `loanCreate`,
+`loanUpdate`, `loanReturn`, `loanDelete` (`operations.ts`). La clé d'un prêt créé hors
+ligne reste `ref:<uuid>` après le rejeu.
+
+**Refus hors ligne** (`LoanRefusedError`, `LentDeckError`, rien n'est mis en file) :
+« Moi » comme personne, dates incohérentes, prélèvement au-delà des libres d'un
+rangement ou des réels non prêtés d'un deck, retour au-delà de ce qui court. D12 est
+jugée par la jumelle `loanRules.ts` (cas communs `backend/tests/fixtures/lent_deck_cases.json`)
+à `createGame`, `updateGame` (table ou tournoi changés), `updateTournament`
+(palier ou dates) et à l'écriture d'un prêt depuis un deck (D15 : tout le tournoi ;
+D16 : ma ligne seule). Le serveur reste l'autorité.
+
+**Projection.** `Projection.loans` (`LocalLoan`, lignes, retours, `outstanding`,
+`running`) ; `LocalDeck.lentCount` et `LocalDeckCard.lentQuantity` (exemplaires du deck
+prêtés, toujours comptés dans le deck) ; un prélèvement depuis un rangement quitte son
+libre ; D14 déplace le surplus d'une ligne de deck baissée sous ses prêtés sur « Non
+rangé » ; la suppression d'un rangement y reporte ses lignes prêtées. Dans
+`projectStockLines`, une zone `{ kind: "loans" }` (« Mes prêts », `lent` + `borrowed`) ;
+`LocalStockLine.borrowed` compte les emprunts, jamais proposés à un deck ; la somme des
+zones vaut possédés + empruntés.
+
+**Lectures pour l'écran** : `useLocalLoans`, `useLocalLoan`, `useOverdueLoans`
+(`readOverdueLoans`, `overdueLoans`, date locale par `todayLocal`, D9 : échéance strictement
+passée et exemplaires encore dehors).
+
+### Étape C2 : un emprunt qui sert un deck, D20 et D12 aux parties
+
+Sans version Dexie nouvelle : le magasin `loans` gardait déjà `deckId` par ligne, et une
+file d'avant la mise à jour (un emprunt sans deck) se rejoue telle quelle.
+
+**Un emprunt peut nommer un deck** (D19, C19 à C21). Sa ligne garde son `deckKey` ; un
+rangement sur une ligne d'emprunt rend l'opération inapplicable (R14). La projection des
+prêts ne touche pas aux decks : elle rend à `overlay.ts` la variation des exemplaires
+empruntés par ligne de deck (`LoanDeps.decks.borrow`), qui baisse `proxyQuantity` à l'entrée
+et le remonte à la sortie (retour, suppression, modification), à la position de l'opération
+dans la file, sans toucher à `quantity`. La sortie rend `proxyAllowed` d'office (D21), à
+condition que la ligne existe encore ; le deck est marqué en attente, comme le serveur touche
+son `updated_at`. Un prêt que le miroir contient déjà ne baisse pas les proxies une seconde
+fois (« le miroir fait foi »). `LocalDeckCard.borrowedQuantity` et
+`LocalDeck.borrowedCount` disent combien d'exemplaires sont empruntés ; la zone d'un deck
+dans `projectStockLines`, `availableStock` et les prêts depuis un deck ne comptent que les
+réels **possédés** (`quantity - proxyQuantity - borrowedQuantity`), les empruntés restant dans
+« Mes prêts » (C20). `borrowedInDeck` et `lentFromDeck` (prêts sortants seulement) les
+comptent.
+
+**C23, avant D14.** `releaseBeyondDeckLines` fait d'abord sortir du deck les empruntés que la
+ligne ne tient plus (sur une ligne du même emprunt sans deck, les plus récents d'abord, les
+retours restant sur la ligne d'origine, aucun proxy remis), puis déplace les prêtés contre les
+réels possédés qui restent.
+
+**D23 (étape A3, 2026-12-23).** Une carte empruntée qui quitte une ligne gardée dans le deck y
+laisse un proxy. La couche n'a pas de règle à elle pour cela : c'est l'écriture de l'interface
+qui porte le proxy (le geste, plus un exemplaire et un proxy par carte empruntée qui sort, étape
+D3, le « − » à 1 compris, qui écrit (1, 1) au lieu de retirer la ligne), et `saveDeckCard` range déjà `deck.update { proxyAllowed: true }` devant toute ligne qui
+ajoute des proxies, dans la même transaction. La projection applique l'autorisation, puis la
+ligne, puis la passe C23 ci-dessus, qui fait sortir la carte comme le serveur. Un
+`deck_card.delete` (retrait explicite) d'une ligne qui tient des cartes empruntées garde l'effet
+de C23, sans toucher à `proxyAllowed`. Table de cas commune `backend/tests/fixtures/borrowed_swap_cases.json`.
+
+**Limite (Lot 17).** À l'entrée d'un emprunt, le serveur retire `proxy_allowed` d'un deck que
+la carte rend « Complet » (D21). Le statut étant calculé par le serveur et pas recalculé
+hors ligne, l'appareil garde le statut « En préparation » et l'autorisation jusqu'à la
+synchronisation, comme pour toute écriture de ligne ; la sortie, elle, rend l'autorisation
+tout de suite.
+
+**Refus hors ligne** (`LoanRefusedError`, avant la file) : un emprunt pour un deck archivé,
+supprimé ou absent de l'appareil, ou sans assez de proxies de l'impression (la différence
+entre les exemplaires voulus et ceux que le prêt modifié y tenait) ; un rangement sur un
+emprunt. Une sortie n'est jamais refusée. `checkLoanReturn` désigne la ligne d'un emprunt par
+son deck.
+
+**D20 et D12 à leur déclencheur** (`guardChampionship`, `ProxyDeckError` / `LentDeckError`).
+La jumelle de D20 est `proxyRules.ts`, sur la table commune
+`backend/tests/fixtures/proxy_deck_cases.json` ; `proxyDeckProblems` la nourrit de l'état
+**projeté** du deck (ses proxies d'aujourd'hui, les lignes d'emprunt rendues ou non qui le
+servent). Seul le deck de ma ligne (D16), à la création d'une partie de tournoi et à la
+modification qui fait entrer la partie dans un tournoi, en change, ou change le deck de ma
+ligne (C26) ; D12 suit le même déclencheur pour les parties (C27), et le sien pour les
+tournois (niveau ou dates), tandis que D20 ne rejuge un tournoi que quand son niveau **entre**
+dans les trois championnats. Si les deux refusent, `LentDeckError` porte les deux messages.
+D22 : D20 ne contrôle pas un tournoi dont le dernier jour est strictement avant le jour de
+l'appareil (`clock.now()`, injectable par `options.clock`) ; D12 reste exact. Un deck inconnu de
+l'appareil (supprimé) n'est pas jugé : le serveur le juge sur ses lignes figées au rejeu.
+
+**Rafraîchissement.** Les decks et les prêts se lisent et se remplacent **dans une seule
+transaction** (`refreshDecksAndLoans`, deux pas du rapport, « decks » puis « loans », après
+les rangements, les joueurs et les lieux), avec le retrait des opérations `deck.*` et `loan.*`
+tranchées : un emprunt qui sert un deck change `proxy_quantity`, et deux transactions
+auraient fait appliquer deux fois, un instant, une opération tranchée sur un instantané qui la
+contient. Si `GET /prets` échoue, les decks sont remplacés quand même et l'erreur est
+rapportée sous « loans », le miroir des prêts gardant son état.
+
+**Écran Synchronisation** : `describeOperation` nomme le deck d'un emprunt (« pour le deck
+« Banu » »), d'un prêt tiré d'un deck (« depuis le deck … »), d'un retour depuis la ligne du
+deck et des cartes et retours d'un `loan.update`.
+
 ## Versionnage du schéma IndexedDB
 
 Une base IndexedDB a un seul numéro de version pour toutes ses tables. Le schéma
-actuel est la version 11 (les versions 7 à 11 sont décrites plus bas) ; jusqu'à la 6 : la 1 (`CORE_STORES_V1` plus `VTES_STORES_V1`), la 2 qui
+actuel est la version 12 (les versions 7 à 12 sont décrites plus bas ; la 11, au Lot 14b,
+ajoute `loans`) ; jusqu'à la 6 : la 1 (`CORE_STORES_V1` plus `VTES_STORES_V1`), la 2 qui
 ajoute `settled` (`CORE_STORES_V2`), les 3 et 4 du Lot 4 (`VTES_STORES_V2`,
 `VTES_STORES_V3`), la 5 du Lot 7 (`VTES_STORES_V4` : `players`, `venues`,
 `tournaments`, `games`, un ajout de magasins sans changement de clé, donc un seul
@@ -967,7 +1078,7 @@ rouvre la base à la version installée, lit sa file comme avant, mais ne peut p
 réécrire `stock` sous l'ancienne clé (l'écriture est refusée) : il ne peut pas écraser un
 rangement par un autre.
 
-**Version 11 (Lot 19).** `tutorialProgress` (`VTES_STORES_V10`, clé `tutorialKey`) : un ajout de
+**Version 12 (Lot 19).** `tutorialProgress` (`VTES_STORES_V11`, clé `tutorialKey`) : un ajout de
 magasin, sans `upgrade`. Rien n'est vidé, ni miroir ni file : une file en attente sur un
 téléphone se rejoue sans perte après la montée, et le miroir des tutoriels est vide jusqu'au
 premier rafraîchissement (`tests/unit/offline/vtesLot19Tutorials.test.tsx`).

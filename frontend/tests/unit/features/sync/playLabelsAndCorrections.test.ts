@@ -27,6 +27,7 @@ const ctx: DescribeContext = {
   tournament: () => "tournoi « Locaux »",
   game: () => "partie du 24/10, ronde 2",
   inventory: () => "rangement « Classeur »",
+  loan: () => "prêt",
 };
 
 describe("libellés des douze types", () => {

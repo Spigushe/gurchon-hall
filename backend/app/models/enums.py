@@ -230,6 +230,23 @@ class InventoryColor(StrEnum):
     BROWN = "brown"
 
 
+class LoanDirection(StrEnum):
+    """Sens d'un prêt de cartes (Lot 14b, v2.5, C1 de l'étape A1).
+
+    `OUT` : je prête des cartes de ma collection, prises dans un rangement ou
+    dans un deck (D4) ; elles sortent temporairement de la collection et
+    entrent dans « Mes prêts » jusqu'à leur retour (D2). `IN` : on me prête
+    des cartes ; elles entrent dans « Mes prêts » sans entrer dans la
+    collection (D5), et peuvent tenir dans un deck la place d'un proxy jusqu'à
+    leur retour (D19). Le sens d'un prêt ne change jamais : il est recopié sur
+    chacune de ses lignes, dont il décide la source (`loan_line`, CHECK
+    `source_by_direction`).
+    """
+
+    OUT = "out"
+    IN = "in"
+
+
 class TutorialStatus(StrEnum):
     """Issue d'un tutoriel pour un compte (Lot 19, D4).
 
@@ -401,8 +418,15 @@ class SyncOperationType(StrEnum):
     # Entré dans la contrainte par R21 (`c18e5a7d3f20`) ; aucun genre nouveau,
     # l'opération touche une ligne de deck (`deck_card`).
     DECK_CARD_REPRINT = "deck_card.reprint"
+    # Lot 14b (v2.5, A1) : les prêts de cartes (D7). Entrés dans la contrainte
+    # par R22 (`d4b7e2a9c615`), avec le genre `loan` et la colonne `loan_id`
+    # du journal. Appliqués par `/sync` depuis l'étape B1 (`app.services.loans`).
+    LOAN_CREATE = "loan.create"
+    LOAN_UPDATE = "loan.update"
+    LOAN_RETURN = "loan.return"
+    LOAN_DELETE = "loan.delete"
     # Lot 19 (D4) : la progression d'un tutoriel, par compte. Entré dans la
-    # contrainte par R22 (`d4b7e2a91c6f`), avec le genre `tutorial`.
+    # contrainte par R23 (`e5c9a1f37b24`), avec le genre `tutorial`.
     TUTORIAL_RECORD = "tutorial.record"
 
 
@@ -449,6 +473,8 @@ class SyncResourceKind(StrEnum):
     GAME = "game"
     # Lot 14 (A7) : `inventory.*` ; un transfert touche une entrée, `card_copy`.
     INVENTORY = "inventory"
-    # Lot 19 (D4, R22) : `tutorial.record`. Aucune colonne d'identifiant au
+    # Lot 14b (A1) : `loan.*` touchent un prêt, lignes et retours compris.
+    LOAN = "loan"
+    # Lot 19 (D4, R23) : `tutorial.record`. Aucune colonne d'identifiant au
     # journal : le tutoriel se désigne par la clé que le client a envoyée.
     TUTORIAL = "tutorial"

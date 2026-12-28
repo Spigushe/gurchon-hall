@@ -14,6 +14,7 @@ import {
   VTES_STORES_V7,
   VTES_STORES_V8,
   VTES_STORES_V9,
+  VTES_STORES_V10,
   type TutorialProgressRow,
 } from "../../../src/offline/vtes/db";
 import { isTutorialOperation, operationFamily } from "../../../src/offline/vtes/families";
@@ -548,10 +549,11 @@ class Lot18Db extends OfflineCoreDb {
     this.version(8).stores({ ...VTES_STORES_V7 });
     this.version(9).stores({ ...VTES_STORES_V8 });
     this.version(10).stores({ ...VTES_STORES_V9 });
+    this.version(11).stores({ ...VTES_STORES_V10 });
   }
 }
 
-/** Un téléphone de la v2.4 : miroirs remplis, file saisie hors ligne (dont une refusée), une opération tranchée, une correspondance. */
+/** Un téléphone de la v2.5 : miroirs remplis, file saisie hors ligne (dont une refusée), une opération tranchée, une correspondance. */
 async function seedLot18(name: string) {
   const before = new Lot18Db(name);
   const outbox = new Outbox<VtesOperation>(before, { retainSettled: true });
@@ -585,6 +587,10 @@ async function seedLot18(name: string) {
     operation: ops.stockUpsert(clock, { cardId: 1, languageCode: "ES", cardSetId: CARD_SET_ID, quantityOwned: 1 }) as never,
     settledAt: "2026-12-19T09:59:00.000+01:00",
   });
+  await before.table("loans").put({
+    id: 1, direction: "out", playerId: 2, lentOn: "2026-12-01", dueOn: null, notes: null, lines: [],
+    createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z",
+  });
   await before.refs.put({ ref: "r-deck", id: 4, boundAt: "2026-12-01T00:00:00Z" });
   const queued = await outbox.list();
   expect(queued.map((entry) => entry.operationId)).toEqual([stock, created, refused].map((entry) => entry.operationId));
@@ -593,7 +599,7 @@ async function seedLot18(name: string) {
   return { queued };
 }
 
-describe("montée de la version 10 à la version 11 (Lot 19)", () => {
+describe("montée de la version 11 à la version 12 (Lot 19)", () => {
   it("ajoute `tutorialProgress` sans rien vider : file, refusées, tranchées, correspondances et miroirs restent", async () => {
     const name = freshDbName("lot19-upgrade");
     const { queued } = await seedLot18(name);
@@ -601,8 +607,9 @@ describe("montée de la version 10 à la version 11 (Lot 19)", () => {
     const after = new VtesOfflineDb(name);
     try {
       await after.open();
-      expect(after.verno).toBe(11);
+      expect(after.verno).toBe(12);
       expect(await after.tutorialProgress.count()).toBe(0);
+      expect(await after.loans.count()).toBe(1);
       // Aucun `upgrade` : tous les miroirs gardent leurs lignes (contrairement aux versions 4, 7 et 10).
       expect(await after.inventories.count()).toBe(1);
       expect(await after.stock.count()).toBe(1);

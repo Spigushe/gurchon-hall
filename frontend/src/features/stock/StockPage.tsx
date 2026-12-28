@@ -8,6 +8,7 @@ import { plural } from "../../labels";
 import type { LocalInventory, LocalStockLine } from "../../offline/vtes";
 import { useCatalog } from "../catalog/catalogContext";
 import { CatalogPanel } from "../catalog/CatalogPanel";
+import { LoansView } from "../loans/LoansView";
 import { HelpLink } from "../help/HelpLink";
 import { ActiveFilterChips } from "./ActiveFilterChips";
 import { BundleDeposit } from "./BundleDeposit";
@@ -43,7 +44,7 @@ export function StockPage({
   const isDesktop = useIsDesktop();
   const filters = useStockFilters(inventory);
   const collection = useStockCollection(filters);
-  const sheets = useStockSheets(intent, inventory);
+  const sheets = useStockSheets(intent, inventory, collection.where !== "loans");
   const { rows, scope } = collection;
   const bulk = useBulkSelection(rows);
   const editedLine = sheets.editing
@@ -72,6 +73,16 @@ export function StockPage({
       owned: () => filters.setOwnedFilter("all"),
     },
   });
+
+  // « Mes prêts » (Lot 14b, D8) : un rangement fictif, qui montre des prêts et non des lignes de stock.
+  if (collection.where === "loans") {
+    return (
+      <div className="page page--stock" data-testid="stock-page" data-view="loans">
+        <ActiveFilterChips chips={chips.filter((chip) => chip.key === "where")} />
+        <LoansView />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -133,7 +144,11 @@ export function StockPage({
         filtered={collection.isFiltered}
         contentFiltered={collection.isContentFiltered}
         scope={scope}
-        zoneContext={{ ...collection.zoneContext, onShowInventory: filters.changeWhere }}
+        zoneContext={{
+          ...collection.zoneContext,
+          onShowInventory: filters.changeWhere,
+          onShowLoans: () => filters.changeWhere("loans"),
+        }}
         sortColumn={filters.sort.column}
         sortDir={filters.sort.dir}
         onToggleSort={filters.toggleSort}
@@ -190,6 +205,7 @@ export function StockPage({
         <InventoriesSheet
           onClose={() => sheets.setInventoriesOpen(false)}
           onShow={(key) => filters.changeWhere(key)}
+          onShowLoans={() => filters.changeWhere("loans")}
         />
       )}
 

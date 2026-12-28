@@ -22,8 +22,10 @@ ne touche pas `/sync` n'ajoute rien.
   écriture de la collection, des rangements, des decks et de la pratique :
   tableau du Lot 3 ci-dessous pour les huit premiers, tableau de la section
   « Lot 7 » pour les douze suivants, section « Lot 14 » pour les quatre
-  suivants, section « Lot 18 » pour `deck_card.reprint`. Sur
-  `feat/accueil-guide`, pas encore en production : 26 types avec
+  suivants, section « Lot 18 » pour `deck_card.reprint`. Le Lot 14b, en
+  préparation sur la branche `lot-14b-prets`, en ajoute quatre (`loan.*`,
+  29 en tout, 10 genres de ressource) : section « Lot 14b ». Sur
+  `feat/accueil-guide`, pas encore en production : 30 types avec
   `tutorial.record` (section « Lot 19 »).
 - 3 issues (`applied`, `replayed`, `rejected`) et **5 codes de refus**
   (`not_found`, `conflict`, `invalid`, `unresolved_client_ref`,
@@ -56,7 +58,8 @@ ne touche pas `/sync` n'ajoute rien.
 | v2.2.0 | Import VDB | aucune forme changée ; ordre d'écriture en six étapes de l'import, de la mise à jour depuis VDB et de « Prendre au stock » | « Lot Import VDB » |
 | v2.3.0 | Lot 17 | aucune forme changée ; `status` de `deck.create` et `deck.update` déprécié, accepté et sans effet (statut calculé à la lecture) ; plus aucun refus pour illégalité | « Lot 17 » |
 | v2.4.0 | Lot 18 | un type de plus, `deck_card.reprint` (changer l'impression d'une part d'une ligne, d'un bloc), vingt-cinq en tout ; aucune forme existante changée ; CHECK du journal élargi par R21 | « Lot 18 » |
-| à fixer | Lot 19 | un type de plus, `tutorial.record` (issue d'un tutoriel, par compte), vingt-six en tout, et un genre, `tutorial` ; aucune forme existante changée ; CHECK du journal élargis par R22 | « Lot 19 » |
+| v2.5 (en préparation) | Lot 14b | quatre types de plus (`loan.create`, `loan.update`, `loan.return`, `loan.delete`), vingt-neuf en tout, genre `loan` et colonne `loan_id` au journal (R22) ; aucune forme existante changée ; D12 et D20 ajoutent un motif de `conflict` à `game.*` et `tournament.update` ; une ligne d'emprunt peut nommer un deck (D19) ; le « − » d'une ligne qui tient des cartes empruntées y écrit un proxy, l'autorisation devant, sans forme nouvelle (D23) | « Lot 14b » |
+| à fixer | Lot 19 | un type de plus, `tutorial.record` (issue d'un tutoriel, par compte), trente en tout, et un genre, `tutorial` ; aucune forme existante changée ; CHECK du journal élargis par R23 | « Lot 19 » |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 
@@ -1272,12 +1275,151 @@ sauvegarde, le garantit (D4).
 Tests : `backend/tests/test_lot18_reprint.py` (contrat et table de cas, numérotée
 comme le plan), `backend/tests/test_migrations.py` (R21).
 
+## Lot 14b (v2.5, en préparation) : prêts de cartes
+
+Le Lot 14b (`docs/lots/14b-prets/plan.md`, C11) ajoute quatre types, du
+vingt-sixième au vingt-neuvième, entrés dans le CHECK du journal par R22
+(`d4b7e2a9c615`), avec le genre `loan` et la colonne `loan_id`. Contrat posé à
+l'étape A1 ; le service est livré à l'étape B1 (`backend/app/services/loans.py`)
+et la file du client est livrée à l'étape C1 (`frontend/src/offline/vtes/`, voir le README de la couche offline). Aucune forme
+existante ne change : une file écrite par la v2.4 se rejoue telle quelle,
+empreintes comprises. Une file v2.5 qui porte un de ces types, envoyée à un
+serveur v2.4, reçoit un 422 du lot, que la bissection du client isole.
+
+| Type | Charge utile | Équivalent en ligne |
+| --- | --- | --- |
+| `loan.create` | `client_ref`, `data: LoanCreate` | `POST /prets` (`createLoan`) |
+| `loan.update` | `loan: LoanRef`, `data: LoanUpdate` | `PATCH /prets/{loan_id}` (`updateLoan`) |
+| `loan.return` | `loan: LoanRef`, `data: LoanReturnCreate` | `POST /prets/{loan_id}/retours` (`returnLoan`) |
+| `loan.delete` | `loan: LoanRef` | `DELETE /prets/{loan_id}` (`deleteLoan`) |
+
+`LoanRef` vaut `{"loan_id": n}` ou `{"client_ref": "…"}`, cette dernière
+résolue par la colonne `loan_id` du journal. Dans `LoanCreate`, la personne est
+une `PlayerRef` (un `player.create` de la même file, D3), et la source d'une
+ligne une `InventoryRef` ou une `DeckRef`, références client comprises ; un
+`loan.create` n'a pas d'upsert, sa `client_ref` doit être libre.
+
+**Un état, un delta.** `loan.update` avec `lines` remplace toutes les lignes du
+prêt et leurs retours : c'est ainsi qu'on corrige un retour. `loan.return` est un
+delta, « ces exemplaires reviennent ce jour-là » : chaque ligne désignée (par
+son impression et sa source, une ligne créée hors ligne n'ayant pas
+d'identifiant) reçoit un retour, ajouté à celui du même jour s'il existe. Deux
+retours saisis sur deux appareils s'additionnent ; la clé d'idempotence empêche
+d'en compter un deux fois.
+
+**Ce que le verdict rend.** `resource.kind = "loan"`, avec `loan_id`, pour les
+quatre types.
+
+**Les refus.** Rien n'est écrit.
+
+| Cas | Verdict |
+| --- | --- |
+| prêt, personne, rangement ou deck d'un autre compte, ou identifiant inconnu | `not_found` |
+| référence client jamais créée (prêt, personne, rangement, deck) | `unresolved_client_ref` |
+| `client_ref` d'un `loan.create` déjà prise | `conflict` |
+| impression ou langue inconnue, ligne absente du prêt (`loan.return`) | `not_found` |
+| prêt à « Moi », date prévue ou retour avant le jour du prêt | `invalid` |
+| deck source supprimé | `conflict` |
+| libres du rangement source, ou réels non prêtés du deck source, insuffisants | `conflict` |
+| retour au-delà de ce qui court encore | `conflict` |
+| prêt depuis un deck qui couvrirait une partie de championnat déjà saisie (D12) | `conflict` |
+| emprunt qui sert un deck archivé, supprimé, ou dont la ligne de la même impression n'a pas assez de proxies (D19, étape B2) | `conflict` |
+| rangement sur une ligne d'emprunt, par `loan.update` (D19, étape B2) | `invalid` |
+
+Forme refusée par le schéma, donc 422 du lot entier : deux sources sur une
+ligne, un rangement sur une ligne d'emprunt (une ligne d'emprunt peut nommer un
+deck depuis l'étape A2), deux lignes de même impression et de même source, deux
+retours le même jour sur une ligne, plus de retours que la ligne n'a
+d'exemplaires, aucune ligne.
+
+**Une carte empruntée dans un deck (D19, étapes A2 et B2).** Sans type ni forme
+nouvelle : une ligne d'emprunt de `loan.create` ou `loan.update` nomme le deck
+qu'elle sert (`deck`), et `proxy_quantity` de la ligne du deck de même
+impression baisse de ses exemplaires non rendus ; `loan.return` désigne la
+ligne par ce deck (le « Rendre » de la ligne du deck), et un retour, un
+`loan.delete` ou un `loan.update` qui fait sortir la carte du deck remonte
+`proxy_quantity` d'autant, sans jamais être refusé pour cela, même sur un deck
+archivé. Le verdict ne nomme que le prêt : le client relit les decks touchés (depuis l'étape C2,
+les decks et les prêts d'un même rafraîchissement, dans une seule transaction du client, et la projection
+hors ligne reproduit ces variations de `proxy_quantity` sans recalculer le statut du deck).
+Pour le retrait de l'autorisation de proxy, la carte empruntée compte comme
+**réelle** (D21, décidé le 2026-12-23, qui remplace C22) : ces opérations
+passent par la veille du Lot 17 (`begin_proxy_watch`) comme une écriture de
+ligne, et un deck « En préparation » en début de lot que l'entrée d'un emprunt
+rend « Complet » perd `proxy_allowed` en fin de lot (`settle_proxy_watch`). Une
+sortie (`loan.return`, `loan.delete`, `loan.update`) rend `proxy_allowed`
+d'office. L'enchaînement dans un même lot ne se juge que sur le résultat : une
+entrée suivie du retour de la même carte, ou un retour suivi d'une entrée sur un
+deck déjà « Complet » (autorisation rendue par le retour), laissent le deck
+comme le lot l'a trouvé, aucun passage de « En préparation » à « Complet » ne se
+produisant sur le lot entier.
+`deck_card.upsert`, `deck_card.delete`, `deck_card.reprint` et `deck.delete` qui
+baissent une ligne sous ses empruntés les font passer sur une ligne du même
+emprunt sans deck, avant le déplacement de D14 ; `deck.update` qui retire
+`proxy_allowed` ne rend `conflict` que tant qu'une ligne joue un proxy, comme
+avant : une carte empruntée n'en est pas un (D21).
+
+**Le « − » d'une ligne qui tient des cartes empruntées (D23, étape A3,
+2026-12-23).** Sans type, forme ni code de refus nouveau, et sans règle
+nouvelle au serveur : depuis D23, une carte empruntée qui quitte une ligne
+gardée dans le deck y laisse un proxy, et c'est le client qui l'écrit. Il
+range, dans une seule transaction de la file, la `deck.update`
+`proxy_allowed: true` qu'il envoie déjà devant toute ligne qui ajoute des
+proxies (section « Lot Import VDB », « Ce que le client doit faire »), puis la
+`deck_card.upsert` du geste augmentée d'un exemplaire et d'un proxy par carte
+empruntée qui sort : un « − » sur une ligne (2, 0) toute empruntée envoie
+(2, 1), et non (1, 0), et le « − » à 1 d'une ligne (1, 0) empruntée envoie
+(1, 1), et non `deck_card.delete` (Q6). Le serveur applique la ligne telle quelle et fait sortir
+la carte comme ci-dessus ; le lot finit avec un proxy, la veille du Lot 17 ne
+retire donc pas l'autorisation, et le deck repasse « En préparation ». La ligne
+seule, sans l'autorisation devant, sur un deck qui l'a perdue (D21), rend
+`conflict`, comme tout proxy sur un deck sans autorisation. L'autorisation
+appliquée sans la ligne (ligne refusée, file coupée à 200 opérations entre les
+deux) laisse un deck autorisé sans proxy de plus. La même opération rejouée
+rend `replayed`, et les mêmes valeurs sous une autre clé ne font sortir aucune
+autre carte (état voulu). Le retrait explicite d'une ligne reste un
+`deck_card.delete`, sans proxy ni autorisation (C23, Q7). Une file rangée avant D23 se rejoue telle quelle,
+avec l'effet de C23. Cas N28 à N36 et R21 de
+`backend/tests/test_lot14b_loans.py`, table commune
+`backend/tests/fixtures/borrowed_swap_cases.json`.
+
+**Effets sur les autres types (étape B1).** Le libre d'un rangement tient compte
+des prêts qui en sortent : `stock.upsert`, `stock.delete`, `stock.transfer`,
+`deck_card.upsert`, `bundle.deposit` et `deck_card.reprint` peuvent rendre
+`conflict` à cause d'un prêt, comme à cause d'un deck. `deck_card.upsert`,
+`deck_card.delete`, `deck_card.reprint` et `deck.delete` qui baissent une ligne
+sous ses exemplaires prêtés déplacent le surplus sur une ligne du prêt tirée de
+« Non rangé » (D14), sans refus. `game.create`, `game.update` et
+`tournament.update` rendent `conflict` quand un deck à carte prêtée jouerait en
+championnat national, en Grand Prix ou en championnat continental (D12). Depuis
+l'étape B2 (D20, VEKN 4.5), ils rendent aussi `conflict` quand le deck de ma
+ligne joue un proxy à ces niveaux, une carte empruntée présente tout le tournoi
+comptant comme réelle, sauf pour un tournoi déjà terminé (D22 : dernier jour,
+`end_date` à défaut `start_date`, strictement avant le jour UTC du serveur) : `game.create`, `game.update` qui fait entrer la partie
+dans un tournoi, en change ou change le deck de ma ligne, et `tournament.update`
+dont le niveau entre dans les trois championnats. Une `game.update` qui garde
+la paire (notes, VP par la table avec le même deck) ne rejuge ni D20 ni, depuis
+B2, D12 (C27). Une partie de championnat jouée avec un deck à proxies, saisie
+hors ligne en v2.4 et encore en file à la mise à jour, serait refusée au rejeu
+et resterait visible dans Synchronisation : cas improbable, accepté (C28).
+`player.delete` rend `conflict` pour une personne qui a un prêt.
+`inventory.delete` fait passer les lignes prêtées du rangement sur « Non
+rangé ».
+
+Tests : `backend/tests/test_lot14b_loans.py` (contrat et table de cas, numérotée
+comme le plan, verte depuis l'étape B1, avec les routes en ligne, D14, la
+suppression d'un rangement, D12 au rejeu et l'export ; cas N14 à N27 et R12 à
+R20 de l'étape A2, verts depuis l'étape B2, N21 et R19 selon D21, plus les cas
+de D22 et de C26 à C27),
+`backend/tests/test_vtes_rules_proxies.py` (D20),
+`backend/tests/test_migrations.py` (R22).
+
 ## Lot 19 : l'issue d'un tutoriel, par compte
 
 Le Lot 19 (`docs/lots/19-aide-utilisateur/decisions.md`, D4 et A1 à A10) ajoute
-un type, le vingt-sixième, et un genre, `tutorial`, entrés dans les CHECK du
-journal par R22 (`d4b7e2a91c6f`). Aucune forme existante ne change : une file
-écrite par la v2.4 se rejoue telle quelle. Une file qui porte ce type, envoyée à
+un type, le trentième, et un genre, `tutorial`, entrés dans les CHECK du
+journal par R23 (`e5c9a1f37b24`). Aucune forme existante ne change : une file
+écrite par la v2.5 se rejoue telle quelle. Une file qui porte ce type, envoyée à
 un serveur qui ne le connaît pas, reçoit un 422 du lot, que la bissection du
 client isole ; back et front se déploient ensemble, comme au Lot 18.
 
@@ -1311,4 +1453,4 @@ l'opération en file. Le miroir se remplit par `GET /moi/tutoriels` et se vide
 avec la base locale à la déconnexion.
 
 Tests : `backend/tests/test_lot19_tutorials.py` (contrat, service, route et
-`/sync`), `backend/tests/test_migrations.py` (R22).
+`/sync`), `backend/tests/test_migrations.py` (R23).

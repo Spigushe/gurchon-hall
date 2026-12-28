@@ -167,7 +167,7 @@ export async function rebuildAsDexieV5(page: Page, options: { dropCard?: string 
 
   const result = await page.evaluate(
     async ({ dbName, dropCard }) => {
-      const LATER_STORES = ["cardDetails", "deckVersions", "reportVersions", "inventories", "tutorialProgress"];
+      const LATER_STORES = ["cardDetails", "deckVersions", "reportVersions", "inventories", "loans", "tutorialProgress"];
       // La clé de `stock` d'avant le Lot 14 (version 4) : le rangement n'y est pas encore.
       const V5_STOCK_KEY = ["cardId", "languageCode", "cardSetId"];
       const settle = <T,>(request: IDBRequest<T>) =>

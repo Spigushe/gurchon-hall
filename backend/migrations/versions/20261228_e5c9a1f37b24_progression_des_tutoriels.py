@@ -1,6 +1,6 @@
 """Progression des tutoriels
 
-Vingt-deuxième révision, seule du Lot 19 (`docs/lots/19-aide-utilisateur/`,
+Vingt-troisième révision, seule du Lot 19 (`docs/lots/19-aide-utilisateur/`,
 D4 et A1 à A8 de `decisions.md`). Deux changements :
 
 * la table `tutorial_progress`, une ligne par compte et par tutoriel dont
@@ -14,29 +14,34 @@ D4 et A1 à A8 de `decisions.md`). Deux changements :
   `tutorial.record` et le genre `tutorial`. Aucune colonne nouvelle : le
   tutoriel se désigne par la clé que le client a envoyée.
 
-Le modèle passe à 34 tables et vingt-deux révisions.
+Elle suit R22 (`d4b7e2a9c615`, prêts de cartes) : le journal est repris sous sa
+forme de R22, `loan_id`, types et genre des prêts compris. Écrite d'abord en R22
+sous l'identifiant `d4b7e2a91c6f`, à côté des prêts, elle a été renumérotée à la
+fusion du Lot 14b, avant toute mise en production.
 
-**Recréation du journal à la main, pas de mode batch**, comme R7 à R21 (cf.
+Le modèle passe à 37 tables et vingt-trois révisions.
+
+**Recréation du journal à la main, pas de mode batch**, comme R7 à R22 (cf.
 `c18e5a7d3f20`) : supprimer les deux index nommés, renommer la table
 (`sync_operation_avant_d4b7e2a91c6f`), créer la nouvelle avec le DDL fixe de
-R21 (seules les listes des types et des genres changent), recopier les lignes
+R22 (seules les listes des types et des genres changent), recopier les lignes
 (`INSERT … SELECT`, toutes les colonnes, identifiants compris), supprimer
 l'ancienne. Aucune table ne vise le journal.
 
 **Hors ligne.** La montée n'a pas de garde et ne lit rien : elle se rend hors
-ligne (`upgrade c18e5a7d3f20:d4b7e2a91c6f --sql`).
+ligne (`upgrade d4b7e2a9c615:e5c9a1f37b24 --sql`).
 
 **Descente** : refusée (`RuntimeError`, avant toute modification, nombres à
 l'appui) dès qu'une progression existe ou qu'une opération `tutorial.record`
 figure au journal. La première est une saisie de l'utilisateur, que rien ne
-reconstruirait (patron de R16 et R17) ; la seconde, le CHECK de R21 ne sait pas
+reconstruirait (patron de R16 et R17) ; la seconde, le CHECK de R22 ne sait pas
 la représenter (patron de R21). Sinon, la table est supprimée et le journal
-recréé sous sa forme de R21, au caractère près, lignes recopiées à l'identique.
+recréé sous sa forme de R22, au caractère près, lignes recopiées à l'identique.
 Elle ne se rend pas hors ligne : sa garde lit les données.
 
-Revision ID: d4b7e2a91c6f
-Revises: c18e5a7d3f20
-Create Date: 2026-12-19 10:00:00.000000
+Revision ID: e5c9a1f37b24
+Revises: d4b7e2a9c615
+Create Date: 2026-12-28 17:00:00.000000
 
 """
 
@@ -46,12 +51,12 @@ import sqlalchemy as sa
 from alembic import context, op
 
 # Identifiants de révision utilisés par Alembic.
-revision: str = 'd4b7e2a91c6f'
-down_revision: str | Sequence[str] | None = 'c18e5a7d3f20'
+revision: str = 'e5c9a1f37b24'
+down_revision: str | Sequence[str] | None = 'd4b7e2a9c615'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-OLD_SUFFIX = '_avant_d4b7e2a91c6f'
+OLD_SUFFIX = '_avant_e5c9a1f37b24'
 
 APPLIED_CLIENT_REF = sa.text("client_ref IS NOT NULL AND status = 'applied'")
 
@@ -84,6 +89,12 @@ SYNC_OPERATION_TYPES_R21 = (
     'stock.transfer',
     'deck_card.reprint',
 )
+SYNC_OPERATION_TYPES_R22 = SYNC_OPERATION_TYPES_R21 + (
+    'loan.create',
+    'loan.update',
+    'loan.return',
+    'loan.delete',
+)
 SYNC_OPERATION_TYPES_LOT19 = ('tutorial.record',)
 SYNC_RESOURCE_KINDS_R21 = (
     'card_copy',
@@ -96,6 +107,7 @@ SYNC_RESOURCE_KINDS_R21 = (
     'game',
     'inventory',
 )
+SYNC_RESOURCE_KINDS_R22 = SYNC_RESOURCE_KINDS_R21 + ('loan',)
 SYNC_RESOURCE_KINDS_LOT19 = ('tutorial',)
 SYNC_ERROR_CODES = (
     'not_found',
@@ -127,6 +139,7 @@ SYNC_OPERATION_COLUMNS = (
     'tournament_id',
     'game_id',
     'inventory_id',
+    'loan_id',
     'recorded_at',
     'processed_at',
 )
@@ -188,11 +201,11 @@ def _create_tutorial_progress() -> None:
 
 
 def _create_sync_operation(*, lot19: bool) -> None:
-    """Le journal sous sa forme de R21, aux listes des types et des genres près."""
-    operation_types = SYNC_OPERATION_TYPES_R21 + (
+    """Le journal sous sa forme de R22, aux listes des types et des genres près."""
+    operation_types = SYNC_OPERATION_TYPES_R22 + (
         SYNC_OPERATION_TYPES_LOT19 if lot19 else ()
     )
-    resource_kinds = SYNC_RESOURCE_KINDS_R21 + (
+    resource_kinds = SYNC_RESOURCE_KINDS_R22 + (
         SYNC_RESOURCE_KINDS_LOT19 if lot19 else ()
     )
     op.create_table(
@@ -234,6 +247,7 @@ def _create_sync_operation(*, lot19: bool) -> None:
         sa.Column('tournament_id', sa.Integer(), nullable=True),
         sa.Column('game_id', sa.Integer(), nullable=True),
         sa.Column('inventory_id', sa.Integer(), nullable=True),
+        sa.Column('loan_id', sa.Integer(), nullable=True),
         sa.Column('recorded_at', sa.DateTime(), nullable=False),
         sa.Column('processed_at', sa.DateTime(), nullable=False),
         sa.CheckConstraint(
@@ -293,12 +307,12 @@ def _require_no_tutorial_data() -> None:
     """Refuse la descente dès qu'une progression ou une opération du lot existe.
 
     Une progression est une saisie de l'utilisateur ; une opération
-    `tutorial.record`, le CHECK de R21 ne la sait pas représenter. La garde
+    `tutorial.record`, le CHECK de R22 ne la sait pas représenter. La garde
     précède toute modification.
     """
     if context.is_offline_mode():
         raise RuntimeError(
-            'Migration d4b7e2a91c6f (downgrade) : ce sens ne se rend pas hors '
+            'Migration e5c9a1f37b24 (downgrade) : ce sens ne se rend pas hors '
             "ligne (`--sql`). Il doit d'abord vérifier qu'aucune progression de "
             "tutoriel n'existe ni n'est journalisée. Redescendez sur une "
             'connexion réelle. La montée, elle, se rend hors ligne.'
@@ -313,7 +327,7 @@ def _require_no_tutorial_data() -> None:
         return
     detail = ', '.join(f'{label} : {count}' for label, count in found.items())
     raise RuntimeError(
-        'Migration d4b7e2a91c6f (downgrade) interrompue avant toute '
+        'Migration e5c9a1f37b24 (downgrade) interrompue avant toute '
         f'modification : la base contient des données du Lot 19 ({detail}). '
         "Le schéma d'avant ne sait pas les représenter, et les supprimer "
         "perdrait des saisies de l'utilisateur."

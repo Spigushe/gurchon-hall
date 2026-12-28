@@ -131,7 +131,7 @@ FastAPI. Limites de débit annoncées : 600 requêtes par minute par client sur
 joignable depuis l'environnement de relecture.*
 
 Un autre usage que la synchronisation d'un tournoi : élargir le corpus des
-suggestions de decklists du Lot 15b (v3, après PostgreSQL, V22). La TWDA de
+suggestions de decklists du Lot 15b (v3, après PostgreSQL, V23). La TWDA de
 krcg (`static.krcg.org/data/v5/twda.json`) ne contient que des decks gagnants ;
 Archon pourrait y ajouter les finalistes.
 
@@ -143,7 +143,7 @@ catalogue ; il n'y a ni archétype ni nom de joueur, seulement des uid.
 
 **Accès.** Le jeton d'application (`client_credentials`, `api:read`) suffit
 pour des decks publics ; le jeton d'un membre n'est pas nécessaire. Le client
-vit dans le back actuel, sans le service Identity, retardé (V22). Le rôle DEV
+vit dans le back actuel, sans le service Identity, retardé (V23). Le rôle DEV
 reste le préalable.
 
 **Constituer le corpus.** Le relevé ne montre pas de route qui liste les decks

@@ -26,7 +26,7 @@ const EXPECTED_SLUGS = [
   "compte-et-connexion",
 ];
 
-/** Ce que l'aide ne décrit pas encore : retardé, hors de cette livraison (V22). */
+/** Ce que l'aide ne décrit pas encore : retardé, hors de cette livraison (V23). */
 const FORBIDDEN = [/\bSSO\b/i, /identity/i, /\bArchon\b/i, /\bPostgre/i];
 
 /** Tous les liens d'un article : texte du lien et adresse. */

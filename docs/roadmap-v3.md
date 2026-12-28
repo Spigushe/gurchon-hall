@@ -1,6 +1,6 @@
 # Roadmap v3 — Ouverture à la communauté et internationalisation
 
-> Statut : pilotage, en préparation ; premiers arbitrages le 2026-12-17 (V22), reprise des Lots 15 et 19 en parallèle le 2026-12-19 (V23), le reste du périmètre à arbitrer
+> Statut : pilotage, en préparation ; premiers arbitrages le 2026-12-17 (V23), reprise des Lots 15 et 19 en parallèle le 2026-12-19 (V24), livraison en v2.6.0 le 2026-12-28 (V25), le reste du périmètre à arbitrer
 > Lot : v3 — Lots 15, 15b et 19, commentaires, Archon conditionnel ; reprend les points 20, 21, 23, 26 et 28 de la v2
 > Voir aussi : [feuille de route](roadmap.md), [roadmap-v2.md](roadmap-v2.md), [vision architecturale de l'écosystème](reference/vision-architecturale-ecosysteme.md), [proposition de découpage modulaire](reference/proposition-decoupage-modulaire-et-microservices.md), [plan du Lot 19 — aide utilisateur](lots/19-aide-utilisateur/plan.md), [première réflexion sur l'aide](lots/a-venir/aide-plan.md), [brief Archon](lots/a-venir/brief-archon.md)
 
@@ -22,8 +22,8 @@ Axes de la v3 :
   l'accessibilité, les états vides et les parcours principaux à partir de tests
   avec des joueurs qui ne connaissent pas encore l'application.
 - **Accueil et suggestions** : le Lot 15, refonte de l'accueil, est passé en v3
-  (V22), puis repris le 2026-12-19 avec le Lot 19, pour l'accueil et
-  l'onboarding, dans une livraison dont le numéro reste à fixer (V23) ; sa
+  (V23), puis repris le 2026-12-19 avec le Lot 19, pour l'accueil et
+  l'onboarding, dans une livraison dont le numéro reste à fixer (V24) ; sa
   branche `feat/accueil-guide` n'est pas encore fusionnée. Le
   Lot 15b, suggestions de decklists et inventaire d'un deck (issue #49), passe
   aussi en v3, après la migration PostgreSQL.
@@ -32,12 +32,12 @@ Axes de la v3 :
   migration, sauvegardes, restauration, supervision et validation de la
   concurrence et de la synchronisation.
 - **Domaine dédié** : `gurchon-hall.org` (V19), un sous-domaine par service
-  (V22), et le changement d'origine de la PWA installée qu'il entraîne.
-- **Documentation** : centre d'aide web autonome (Lot 19, V22), publication
+  (V23), et le changement d'origine de la PWA installée qu'il entraîne.
+- **Documentation** : centre d'aide web autonome (Lot 19, V23), publication
   versionnée et optimisation/réduction obligatoire du format actuel. Prévoir
   l'organisation des contenus par langue et les règles d'accès aux documents
   privés.
-- **Identité partagée, retardée (V22)** : le service Identity externe et le SSO
+- **Identité partagée, retardée (V23)** : le service Identity externe et le SSO
   sortent du chemin de la v3.0.0, qui garde l'authentification par cookie de
   session du Lot 6. Le cadrage du §6 reste pour le moment où ils reviendront.
 - **Protection des données et RGPD** : cartographier les données personnelles
@@ -73,7 +73,7 @@ Les décisions de la v3 suivent la numérotation de celles de la v2
 
 ### Décision du 2026-12-17
 
-**V22. Premiers arbitrages de la v3**, sur décision de l'utilisateur, après une
+**V23. Premiers arbitrages de la v3**, sur décision de l'utilisateur, après une
 relecture de cette feuille de route :
 
 1. **Les Lots 15 et 15b passent en v3**, le Lot 15b après la migration
@@ -100,11 +100,11 @@ relecture de cette feuille de route :
 
 ### Décision du 2026-12-19
 
-**V23. Reprise du Lot 15 et du Lot 19 en parallèle**, sur décision de
+**V24. Reprise du Lot 15 et du Lot 19 en parallèle**, sur décision de
 l'utilisateur, pour améliorer l'accueil et l'onboarding :
 
 1. **Le Lot 15 est repris** sur sa branche `feat/accueil-guide` (accueil
-   guidé, plan et décisions D1 à D6), qui sort de la pause de V22.
+   guidé, plan et décisions D1 à D6), qui sort de la pause de V23.
 2. **Le Lot 19 est repris en même temps** ([plan](lots/19-aide-utilisateur/plan.md)).
    Son périmètre ne change pas ; cette livraison n'en aborde que les éléments
    dont l'aide et les tutoriels ont besoin. Les deux lots visent la même
@@ -114,12 +114,23 @@ l'utilisateur, pour améliorer l'accueil et l'onboarding :
    Le « v2.5 » du Lot 15 est abandonné ; la livraison sera numérotée selon ce
    qu'elle embarque, quand son contenu sera connu.
 4. **Les éléments du Lot 19 dont l'aide et les tutoriels n'ont pas besoin**
-   ne sont pas abordés dans cette livraison et gardent leur place (V19, V22).
+   ne sont pas abordés dans cette livraison et gardent leur place (V19, V23).
    Le tri se fait au plan du lot, à l'ouverture du travail. Ce que devient la
-   v3.0.0 de V19 et V22, qui portait le centre d'aide, est à revoir une fois la
-   livraison numérotée. Le Lot 15b reste après la migration PostgreSQL (V22),
+   v3.0.0 de V19 et V23, qui portait le centre d'aide, est à revoir une fois la
+   livraison numérotée. Le Lot 15b reste après la migration PostgreSQL (V23),
    et le Lot 14b et le Lot 16 gardent leur place en v2 (V21) ; leurs numéros
    (v2.6 pour le Lot 14b) sont à revoir de même.
+
+### Décision du 2026-12-28
+
+**V25. La branche `feat/accueil-guide` sort en v2.6.0**, sur décision de
+l'utilisateur, à la fusion du Lot 14b (v2.5.0) dans la branche. Le Lot 15 et les
+éléments du Lot 19 repris par V24 sont livrés sous ce numéro. Les décisions
+prises sur la branche sont renumérotées, la V22 publiée sur `main` gardant le
+sien : les anciennes V22 et V23 de la branche sont V23 et V24. V22
+([roadmap-v2.md](roadmap-v2.md)) place le Lot 15b en v2.6 et V23 en v3 : ce
+point reste à confirmer. La révision des tutoriels devient R23
+(`e5c9a1f37b24`) et la base IndexedDB passe en version 12.
 
 ## 1. Intention
 
@@ -136,7 +147,7 @@ Cette ouverture ne se résume pas à traduire les libellés. Elle suppose de ren
 1. **Ouvrir l'application à davantage de joueurs** : réduire les obstacles à la découverte, à la prise en main et à l'utilisation régulière.
 2. **Internationaliser le produit** : permettre plusieurs langues sans dupliquer l'application ni disperser les textes dans le code.
 3. **Renforcer la fiabilité** : remplacer SQLite par PostgreSQL pour le backend partagé, avec migrations, sauvegardes, restauration et exploitation maîtrisées.
-4. **Préparer un écosystème cohérent** : séparer les responsabilités de Gurchon Hall et de ses services, chacun sur son sous-domaine ; le service d'identité partagé est retardé (V22).
+4. **Préparer un écosystème cohérent** : séparer les responsabilités de Gurchon Hall et de ses services, chacun sur son sous-domaine ; le service d'identité partagé est retardé (V23).
 5. **Améliorer l'accompagnement** : fournir une documentation web claire, accessible et à jour, ainsi que des parcours d'aide dans l'application.
 6. **Évaluer l'intégration à Archon** : étudier puis, si les prérequis sont obtenus et le cas d'usage validé, connecter Gurchon Hall à l'API Archon.
 7. **Préserver les acquis** : maintenir les parcours existants et le fonctionnement PWA offline-first.
@@ -234,7 +245,7 @@ Les améliorations de l'expérience doivent rester compatibles avec la vision de
 
 ## 5. Fiabilisation de la base de données : SQLite vers PostgreSQL
 
-Le remplacement de SQLite par PostgreSQL est retenu (V22) pour lever les contraintes de SQLite et accompagner l'ouverture à davantage d'utilisateurs.
+Le remplacement de SQLite par PostgreSQL est retenu (V23) pour lever les contraintes de SQLite et accompagner l'ouverture à davantage d'utilisateurs.
 
 ### 5.1 Contraintes de SQLite à lever
 
@@ -266,9 +277,9 @@ La base applicative Gurchon Hall et la base du service Identity doivent rester s
 
 Le dimensionnement et le niveau de haute disponibilité devront correspondre à l'usage attendu ; il ne faut pas présumer qu'un cluster complexe est nécessaire pour le lancement communautaire.
 
-## 6. Identité partagée et écosystème (retardée, V22)
+## 6. Identité partagée et écosystème (retardée, V23)
 
-**Le SSO est retardé (V22).** La v3.0.0 garde l'authentification par cookie de session du Lot 6 ([reference/contrat-api.md](reference/contrat-api.md)). Ce qui suit est le cadrage à reprendre quand le service Identity reviendra ; sa place dans la feuille de route n'est pas fixée. D'ici là, le Lot 19 ne crée pas de service Identity, et la synchronisation Archon, que V20 rattachait au futur support des comptes, doit trouver sa place sans lui (§13).
+**Le SSO est retardé (V23).** La v3.0.0 garde l'authentification par cookie de session du Lot 6 ([reference/contrat-api.md](reference/contrat-api.md)). Ce qui suit est le cadrage à reprendre quand le service Identity reviendra ; sa place dans la feuille de route n'est pas fixée. D'ici là, le Lot 19 ne crée pas de service Identity, et la synchronisation Archon, que V20 rattachait au futur support des comptes, doit trouver sa place sans lui (§13).
 
 Le service Identity, quand il reviendra, sera un service autonome, extérieur au backend métier de Gurchon Hall, afin de permettre à plusieurs produits de partager l'authentification.
 
@@ -317,22 +328,22 @@ Si les accès ou les cas d'usage ne sont pas validés, le lot Archon reste hors 
 En résumé :
 
 - `/v1/decks?tournament=…` ne sert les decks d'un tournoi qu'une fois celui-ci terminé, selon son `decklists_mode` (vainqueur seul, finalistes ou tous), et jamais un deck rendu privé ;
-- un jeton d'application (`client_credentials`, portée `api:read`) suffit, appelé depuis le back : cette piste ne dépend pas du service Identity retardé (V22), seulement du rôle DEV ;
+- un jeton d'application (`client_credentials`, portée `api:read`) suffit, appelé depuis le back : cette piste ne dépend pas du service Identity retardé (V23), seulement du rôle DEV ;
 - les decks seraient gardés comme une donnée commune, sans identifiant de joueur ;
 - ordre proposé : le Lot 15b sur la TWDA d'abord, Archon ensuite comme seconde source, une fois le rôle DEV obtenu et un essai fait.
 
 ## 8. Documentation web et domaine dédié
 
-### 8.1 Un sous-domaine par service (V22)
+### 8.1 Un sous-domaine par service (V23)
 
-L'outil quitte `spigushe.com` pour un domaine propre, `gurchon-hall.org` (V19). Chaque service y a son sous-domaine (V22). V19 envisageait :
+L'outil quitte `spigushe.com` pour un domaine propre, `gurchon-hall.org` (V19). Chaque service y a son sous-domaine (V23). V19 envisageait :
 
 | Service | Sous-domaine | Statut |
 | --- | --- | --- |
 | Application | `gurchon-hall.org` | V19 |
 | Centre d'aide | `wiki.gurchon-hall.org` | V19, Lot 19 |
 | Pages publiques (listes partagées, comptes-rendus) | `share.gurchon-hall.org` | « peut-être » dans V19, à confirmer |
-| Comptes | `account.gurchon-hall.org` | V19 ; retardé avec le SSO (V22) |
+| Comptes | `account.gurchon-hall.org` | V19 ; retardé avec le SSO (V23) |
 | API | à choisir | servie aujourd'hui sous `api-gurchon.spigushe.com` |
 
 Points à traiter avec le changement de domaine :
@@ -462,11 +473,11 @@ L'ordre exact dépendra des audits et des ressources disponibles. La séquence s
 | Étape | Chantier | Résultat / condition de passage |
 | --- | --- | --- |
 | 0 | Cadrage v3 et audit | Périmètre, public cible, langues, usages, état technique et critères de réussite validés |
-| 1 | Refonte de l'accueil (Lot 15, V22) | Reprise de la branche `feat/accueil-guide`, sans changement de données |
+| 1 | Refonte de l'accueil (Lot 15, V23) | Reprise de la branche `feat/accueil-guide`, sans changement de données |
 | 2 | Architecture et modularisation | Frontières Collection / Deck building / Results, place des tournois et des comptes-rendus, contrats et responsabilités transverses clarifiés |
 | 3 | Socle de données PostgreSQL (Lot 19) | Migration testée, sauvegarde/restauration éprouvées, concurrence et /sync validés, files en attente rejouées sans perte |
-| 3b | Suggestions de decklists et inventaire d'un deck (Lot 15b, V22) | Après PostgreSQL : import de la TWDA, suggestions, choix et changement de l'inventaire d'un deck ; issue #49 fermée |
-| 4 | Domaine dédié et sous-domaines (Lot 19, V19, V22) | Un sous-domaine par service, redirections, cookie et CORS revus, réinstallation de la PWA après rejeu des files |
+| 3b | Suggestions de decklists et inventaire d'un deck (Lot 15b, V23) | Après PostgreSQL : import de la TWDA, suggestions, choix et changement de l'inventaire d'un deck ; issue #49 fermée |
+| 4 | Domaine dédié et sous-domaines (Lot 19, V19, V23) | Un sous-domaine par service, redirections, cookie et CORS revus, réinstallation de la PWA après rejeu des files |
 | 5 | Fondations i18n | Bibliothèque, ressources, gestion des locales, formats, pluriels, fallback et tests intégrés |
 | 6 | Cadrage RGPD et confidentialité des partages | Cartographie et exigences du §9.4 produites ; valeurs par défaut des partages publics revues (§9.3) ; prérequis à toute diffusion élargie |
 | 7 | Traduction et localisation de l'expérience | Parcours prioritaires traduits, terminologie relue, documentation et tutoriels alignés |
@@ -475,7 +486,7 @@ L'ordre exact dépendra des audits et des ressources disponibles. La séquence s
 | 10 | Commentaires (point 23 de la v2) | Décisions du §10 prises, permissions côté serveur, intégration à la cartographie RGPD |
 | 11 | Archon — si prérequis remplis | Faisabilité et accès confirmés, cas d'usage validé, connecteur sécurisé livré ou explicitement reporté |
 | 12 | Préparation de diffusion | Tests multi-langues, migration de production, sauvegardes, monitoring, documentation et support de lancement |
-| — | Identité partagée et SSO (retardés, V22) | Hors de la séquence ; place à fixer. Service externe, base dédiée, SSO et politique offline définis et testés |
+| — | Identité partagée et SSO (retardés, V23) | Hors de la séquence ; place à fixer. Service externe, base dédiée, SSO et politique offline définis et testés |
 
 Certaines étapes peuvent être préparées en parallèle. L'i18n peut être introduite sur les fondations frontend pendant les chantiers d'infrastructure, mais la traduction complète doit suivre une interface et une terminologie stabilisées.
 
@@ -522,14 +533,14 @@ La v3 ne doit pas être considérée comme prête à être diffusée si les migr
 3. Choisir les langues à livrer, et confirmer ou non l'anglais comme première langue supplémentaire.
 4. Définir le niveau de traduction attendu : interface entière, aide, tutoriels, documentation et contenus publics.
 5. Auditer le frontend et choisir la solution technique i18n.
-6. ~~Confirmer la migration PostgreSQL~~ : retenue (V22) ; reste son calendrier.
-7. ~~Définir le service Identity et le SSO~~ : retardés (V22) ; leur place reste à fixer.
+6. ~~Confirmer la migration PostgreSQL~~ : retenue (V23) ; reste son calendrier.
+7. ~~Définir le service Identity et le SSO~~ : retardés (V23) ; leur place reste à fixer.
 8. Confirmer les exigences de publication et de protection de la documentation.
 9. Confirmer l'accès développeur Archon et les cas d'usage avant de l'inclure dans le périmètre engagé ; dire où vit son client OAuth2 tant qu'Identity est retardé (V20 le rattachait au futur support des comptes).
 10. Définir les indicateurs de préparation à la diffusion : qualité, performance, accessibilité, retours utilisateurs et capacité de support.
 11. Dire où se rangent les tournois et les comptes-rendus dans le découpage Collection / Deck building / Results : la vision ([reference/vision-architecturale-ecosysteme.md](reference/vision-architecturale-ecosysteme.md), §5.3) exclut l'organisation des tournois de Results, alors que l'outil les gère.
 12. Choisir le sous-domaine de l'API et confirmer `share.gurchon-hall.org`.
-13. ~~Placer le Lot 15b par rapport à la migration PostgreSQL~~ : après (V22).
+13. ~~Placer le Lot 15b par rapport à la migration PostgreSQL~~ : après (V23).
 14. Décider si les decklists des finalistes d'Archon entrent dans le corpus du Lot 15b (§7.1), après lecture des conditions d'utilisation d'Archon et un essai avec le rôle DEV.
 15. Fixer les numéros de version : V19 place le centre d'aide et le domaine dédié en v3.0.0 ; la place des autres étapes du §11 (v3.0.0 ou v3.x) reste à décider.
 
@@ -548,4 +559,4 @@ Sauf décision spécifique, cette proposition ne suppose pas :
 
 ---
 
-**Synthèse :** la v3 doit être préparée comme une version d'ouverture communautaire. L'i18n est un chantier de fondation prioritaire, au même titre que la fiabilisation PostgreSQL et du rejeu hors ligne ; l'identité partagée est retardée (V22). L'amélioration de l'expérience et la documentation facilitent l'adoption. Archon reste une intégration conditionnelle, à confirmer avant de l'engager. L'offline-first demeure un acquis non négociable.
+**Synthèse :** la v3 doit être préparée comme une version d'ouverture communautaire. L'i18n est un chantier de fondation prioritaire, au même titre que la fiabilisation PostgreSQL et du rejeu hors ligne ; l'identité partagée est retardée (V23). L'amélioration de l'expérience et la documentation facilitent l'adoption. Archon reste une intégration conditionnelle, à confirmer avant de l'engager. L'offline-first demeure un acquis non négociable.

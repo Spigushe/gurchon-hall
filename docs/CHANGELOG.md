@@ -9,17 +9,17 @@ production ; la release GitHub porte sa propre date de publication, parfois le
 lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
 version est dans les notes de sa release et dans le `decisions.md` du lot.
 
-## En cours, numéro à fixer (après la v2.4.0)
+## En cours, v2.6.0
 
-Lots 15 et 19 repris en parallèle le 2026-12-19 (V23 de
+Lots 15 et 19 repris en parallèle le 2026-12-19 (V24 de
 [roadmap-v3.md](roadmap-v3.md)), pour l'accueil et l'onboarding, sur la branche
-`feat/accueil-guide`. Pas encore en production, et pas encore de numéro : la
-livraison sera numérotée selon ce qu'elle embarque. Une révision, R22
-(`d4b7e2a91c6f`) : une table nouvelle, `tutorial_progress` (34 tables), et le
+`feat/accueil-guide`, à livrer en v2.6.0 (V25). Pas encore en production. Une
+révision, R23 (`e5c9a1f37b24`), après celle des prêts : une table nouvelle,
+`tutorial_progress` (37 tables), et le
 journal `sync_operation` recréé pour élargir ses deux CHECK. Un type `/sync`
-nouveau, `tutorial.record` (26 types, 10 genres de ressource), et deux routes,
-`GET /moi/tutoriels` et `PUT /moi/tutoriels/{tutorial_key}` : 80 opérations
-sur 51 chemins. Version 11 du miroir Dexie (magasin `tutorialProgress`).
+nouveau, `tutorial.record` (30 types, 11 genres de ressource), et deux routes,
+`GET /moi/tutoriels` et `PUT /moi/tutoriels/{tutorial_key}` : 86 opérations
+sur 54 chemins. Version 12 du miroir Dexie (magasin `tutorialProgress`).
 
 - Accueil (Lot 15, aucun changement de données). La mise en route se fait dans
   l'accueil, en tableau au bureau et en liste au téléphone ; ses trois étapes
@@ -55,9 +55,9 @@ sur 51 chemins. Version 11 du miroir Dexie (magasin `tutorialProgress`).
 - Dépendances : mise à jour des groupes Dependabot du front (9 paquets, dont
   `vite` 8.4.3 et `@playwright/test` 1.66.0) et du back (`fastapi` 0.168.1,
   `ruff` 0.17.7).
-- Une file écrite par la v2.4 se rejoue telle quelle après la montée du miroir.
-  Une file qui porte un `tutorial.record`, envoyée à un serveur v2.4, y est
-  refusée : back et front se déploient ensemble. Le `downgrade` de R22 est
+- Une file écrite par la v2.5 se rejoue telle quelle après la montée du miroir.
+  Une file qui porte un `tutorial.record`, envoyée à un serveur v2.5, y est
+  refusée : back et front se déploient ensemble. Le `downgrade` de R23 est
   refusé dès qu'une progression ou une opération `tutorial.record` existe. La
   révision s'essaie sur une copie de la base servie avant la mise en service.
 

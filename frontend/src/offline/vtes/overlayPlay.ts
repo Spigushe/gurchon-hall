@@ -73,6 +73,12 @@ export interface LocalPlayer extends LocalResource {
   name: string;
   isMe: boolean;
   gameCount: number;
+  /**
+   * Prêts, en cours ou rendus, qui désignent ce joueur (Lot 14b), tels que le
+   * serveur les comptait au dernier rafraîchissement : il ne suit pas la file,
+   * comme `gameCount`. Un joueur qui en a un ne se supprime pas (409).
+   */
+  loanCount: number;
 }
 
 export interface LocalVenue extends LocalResource {
@@ -327,6 +333,19 @@ export interface PlayInput {
 export interface PlayProjector {
   apply(operation: PlayOperation, pending: boolean): void;
   finish(): PlayProjection;
+  /**
+   * Clé de surcouche d'un joueur du miroir par son identifiant (Lot 14b : les
+   * prêts désignent une personne du carnet) ; `id:<n>` si le miroir ne le connaît pas.
+   */
+  playerKeyOfId(id: number): ResourceKey;
+  /**
+   * Le joueur qu'une désignation vise, tel que la file l'a laissé jusqu'ici ;
+   * `undefined` si rien ne le désigne (création refusée, joueur supprimé).
+   */
+  lookupPlayer(ref: {
+    player_id?: number | null;
+    client_ref?: string | null;
+  }): { key: ResourceKey; isMe: boolean } | undefined;
 }
 
 /** Clé de « moi » quand le miroir des joueurs n'a pas encore été lu (la ligne reste marquée `isMe`). */
@@ -350,6 +369,7 @@ export function createPlayProjector(input: PlayInput, decks: DeckLookup): PlayPr
     name: row.name,
     isMe: row.isMe,
     gameCount: row.gameCount,
+    loanCount: row.loanCount ?? 0,
   }));
   venues.seed(input.venues, (row, base) => ({
     ...base,
@@ -603,6 +623,7 @@ export function createPlayProjector(input: PlayInput, decks: DeckLookup): PlayPr
           name,
           isMe: false,
           gameCount: 0,
+          loanCount: 0,
         });
         return;
       }
@@ -878,6 +899,14 @@ export function createPlayProjector(input: PlayInput, decks: DeckLookup): PlayPr
   }
 
   return {
+    playerKeyOfId: (id) => playerKeyOfId(id) as ResourceKey,
+    lookupPlayer(ref) {
+      const key = players.resolve(ref.player_id, ref.client_ref);
+      const item = key === undefined ? undefined : players.items.get(key);
+      if (item) return { key: item.key, isMe: item.isMe };
+      // Un joueur du miroir que les lectures n'ont pas (liste des joueurs non relue) reste désignable par son identifiant.
+      return ref.player_id != null && key === undefined ? { key: `id:${ref.player_id}`, isMe: false } : undefined;
+    },
     apply(operation, pending) {
       switch (operation.type) {
         case "player.create":

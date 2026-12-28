@@ -1,15 +1,19 @@
 # Décisions : Lot 19, centre d'aide et tutoriels (livraison de l'accueil guidé)
 
-> Statut : ouvert le 2026-12-19 à la reprise du lot (V23), D1 à D4 décidés par l'utilisateur, A1 à A10 posés par l'architecte le même jour pour la donnée de D4 ; numéro de livraison à fixer
-> Lot : 19 (v3 selon V22), repris en parallèle du Lot 15 pour l'accueil et l'onboarding ; cette livraison ne traite que ce dont l'aide et les tutoriels ont besoin
+> Statut : ouvert le 2026-12-19 à la reprise du lot (V24), D1 à D4 décidés par l'utilisateur, A1 à A10 posés par l'architecte le même jour pour la donnée de D4 ; numéro de livraison à fixer
+> Lot : 19 (v3 selon V23), repris en parallèle du Lot 15 pour l'accueil et l'onboarding ; cette livraison ne traite que ce dont l'aide et les tutoriels ont besoin
 > Voir aussi : [plan.md](plan.md), [../15-accueil/plan.md](../15-accueil/plan.md), [../../roadmap-v3.md](../../roadmap-v3.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/modele-donnees.md](../../reference/modele-donnees.md)
 
 Le plan cadre tout le Lot 19 (PostgreSQL, identity, site documentaire, domaine,
 Archon). Cette livraison n'en prend que le centre d'aide et les deux premiers
-tutoriels ; le reste garde sa place dans la feuille de route (V19, V22). Ce qui
-vaut aujourd'hui est dans `docs/reference/` : la table et la révision R22 dans
+tutoriels ; le reste garde sa place dans la feuille de route (V19, V23). Ce qui
+vaut aujourd'hui est dans `docs/reference/` : la table et la révision R23 dans
 `modele-donnees.md`, les deux routes dans `contrat-api.md` et `routes.md`,
 l'opération `tutorial.record` dans `sync.md`.
+
+> Renuméroté le 2026-12-28 à la fusion du Lot 14b (V25) : la révision, écrite en
+> R22 `d4b7e2a91c6f`, est devenue R23 `e5c9a1f37b24` ; la base IndexedDB passe en
+> version 12 ; les comptes du contrat incluent ceux des prêts.
 
 ## Décidé par l'utilisateur (2026-12-19)
 
@@ -99,7 +103,7 @@ ce qu'un client défaillant pourrait écrire. Il ne joue que pour une clé nouve
 route en ligne `PUT /moi/tutoriels/{tutorial_key}` (`recordTutorialProgress`),
 qui rend l'état après fusion. Verdict : `resource.kind = "tutorial"`, sans
 identifiant (aucune colonne nouvelle au journal : la clé est dans l'opération que
-le client garde). Le type et le genre entrent dans les CHECK du journal par R22,
+le client garde). Le type et le genre entrent dans les CHECK du journal par R23,
 qui recrée `sync_operation` comme R21. Vingt-six types, dix genres. Refus : `conflict`
 (plafond, A6) ; une clé mal formée rend le 422 du lot, comme toute charge utile
 hors bornes.
@@ -108,7 +112,7 @@ hors bornes.
 sous session, rend toutes les lignes du compte par clé croissante. Le préfixe
 `/moi` est déjà dans `API_ROUTE_PREFIXES`. Il n'y a pas de 404 à rendre : le
 propriétaire vient de la session, et aucune clé ne désigne la ligne d'un autre
-compte. Le contrat passe à 80 opérations sur 51 chemins.
+compte. Le contrat passe à 86 opérations sur 54 chemins.
 
 **A9. Le miroir côté client (à faire par `pwa-offline`).** Une table Dexie
 `tutorialProgress`, clé `tutorialKey`, remplie par `GET /moi/tutoriels` au
@@ -122,7 +126,7 @@ première synchronisation d'un appareil neuf, le miroir est vide et la propositi
 peut s'afficher une fois de trop ; elle ne lance rien (D3).
 
 **A9, réalisé (2026-12-19).** La couche locale suit A9 sans l'écarter : table Dexie
-`tutorialProgress` (clé `tutorialKey`, statut, `createdAt`, `updatedAt`) en **version 11** de la
+`tutorialProgress` (clé `tutorialKey`, statut, `createdAt`, `updatedAt`) en **version 12** de la
 base, sans `upgrade`, si bien que la file, `settled`, les correspondances et les autres miroirs
 passent la montée intacts ; `refreshTutorialProgress` en dernière étape de `refresh`, qui reprend
 les `tutorial.record` tranchés ; `purge()` supprime la base entière, progression comprise ;
@@ -136,7 +140,7 @@ celui du serveur au rafraîchissement suivant. Signatures et tests : `frontend/s
 `frontend/tests/unit/offline/vtesLot19Tutorials.test.tsx`, et le rejeu contre un vrai back,
 `frontend/tests/e2e-real/lot19-tutoriels-sync.spec.ts` (écrit, pas encore lancé).
 
-**A10. La révision R22 (`d4b7e2a91c6f`).** Crée `tutorial_progress` (vide) et
+**A10. La révision R23 (`e5c9a1f37b24`).** Crée `tutorial_progress` (vide) et
 recrée le journal ; la montée n'a pas de garde et se rend hors ligne. La descente
 est refusée, avant toute modification, dès qu'une progression existe ou qu'un
 `tutorial.record` est au journal, sur le patron de R16, R17 et R21 ; sinon elle
@@ -316,5 +320,5 @@ l'écran Compte et non un menu : l'accès à l'aide y est l'icône « ? » de `.
 
 ### Points laissés ouverts
 
-- **Le compte de la livraison** : la version qui embarquera R22 n'est pas fixée
-  (V23). Les fichiers de référence disent « Lot 19 » sans numéro de version.
+- **Le compte de la livraison** : la version qui embarquera R23 n'est pas fixée
+  (V24). Les fichiers de référence disent « Lot 19 » sans numéro de version.

@@ -182,6 +182,13 @@ EXPECTED_OPERATIONS = {
     ("patch", "/inventaires/{inventory_id}"): "updateInventory",
     ("delete", "/inventaires/{inventory_id}"): "deleteInventory",
     ("post", "/stock/transferts"): "transferStock",
+    # Lot 14b, étape A1 : prêts de cartes (C11).
+    ("get", "/prets"): "listLoans",
+    ("post", "/prets"): "createLoan",
+    ("get", "/prets/{loan_id}"): "getLoan",
+    ("patch", "/prets/{loan_id}"): "updateLoan",
+    ("delete", "/prets/{loan_id}"): "deleteLoan",
+    ("post", "/prets/{loan_id}/retours"): "returnLoan",
     # Lot 19 (A7, A8) : progression des tutoriels.
     ("get", "/moi/tutoriels"): "listTutorialProgress",
     ("put", "/moi/tutoriels/{tutorial_key}"): "recordTutorialProgress",

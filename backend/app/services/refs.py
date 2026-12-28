@@ -29,6 +29,7 @@ from app.schemas.refs import (
     DeckRef,
     GameRef,
     InventoryRef,
+    LoanRef,
     ParticipantRef,
     PlayerRef,
     TournamentRef,
@@ -44,6 +45,7 @@ _JOURNAL_COLUMN = {
     SyncResourceKind.TOURNAMENT: SyncOperation.tournament_id,
     SyncResourceKind.GAME: SyncOperation.game_id,
     SyncResourceKind.INVENTORY: SyncOperation.inventory_id,
+    SyncResourceKind.LOAN: SyncOperation.loan_id,
 }
 
 _NOUN = {
@@ -53,6 +55,7 @@ _NOUN = {
     SyncResourceKind.TOURNAMENT: "tournoi",
     SyncResourceKind.GAME: "partie",
     SyncResourceKind.INVENTORY: "rangement",
+    SyncResourceKind.LOAN: "prêt",
 }
 
 
@@ -275,6 +278,28 @@ def inventory_id_of(
         user_id,
         SyncResourceKind.INVENTORY,
         ref.inventory_id,
+        ref.client_ref,
+        allow_client_ref,
+        loc,
+    )
+
+
+def resolve_loan_id(
+    db: Session,
+    user_id: int,
+    ref: LoanRef,
+    *,
+    allow_client_ref: bool = False,
+    loc: tuple[str, ...] = ("body", "loan"),
+) -> int:
+    """Identifiant du prêt désigné (Lot 14b, A1), sur le patron de
+    `resolve_game_id` : l'existence et l'appartenance au compte sont vérifiées
+    par le service des prêts, qui le charge pour le compte (404 sinon)."""
+    return _id_of(
+        db,
+        user_id,
+        SyncResourceKind.LOAN,
+        ref.loan_id,
         ref.client_ref,
         allow_client_ref,
         loc,

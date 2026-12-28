@@ -1,15 +1,15 @@
 # Lots 15 et 19 : recette sur le staging et mise en service
 
-> Statut : proposée le 2026-12-27, pas encore jouée (branche `feat/accueil-guide`, PR #97) ; numéro de livraison à fixer (V23)
+> Statut : proposée le 2026-12-27, pas encore jouée (branche `feat/accueil-guide`, PR #97) ; numéro de livraison à fixer (V24)
 > Lots : 15, refonte de l'accueil, et 19, centre d'aide et tutoriels
 > Voir aussi : [plan.md](plan.md), [decisions.md](decisions.md) (D1 à D6, A1 à A10, I1 à I10), [../15-accueil/decisions.md](../15-accueil/decisions.md) (D1 à D9), [../18-impression-proxy/recette.md](../18-impression-proxy/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md), [captures à 390 et 1440 px](../../qa-baselines/lot15-19-accueil-aide/README.md)
 
-Une révision, R22 (`d4b7e2a91c6f`), qui crée `tutorial_progress` (vide) et recrée
+Une révision, R23 (`e5c9a1f37b24`), qui crée `tutorial_progress` (vide) et recrée
 le journal `sync_operation` pour élargir ses CHECK. Un type `/sync` nouveau,
 `tutorial.record`, une route de lecture, `GET /moi/tutoriels`, et une route
-d'écriture, `PUT /moi/tutoriels/{tutorial_key}` : 80 opérations sur 51 chemins,
-34 tables. Côté client, un magasin Dexie de plus, `tutorialProgress` (version 11,
-soit 110 pour Dexie, sans `upgrade`), et un champ `updatedAt` sur les decks du
+d'écriture, `PUT /moi/tutoriels/{tutorial_key}` : 86 opérations sur 54 chemins,
+37 tables. Côté client, un magasin Dexie de plus, `tutorialProgress` (version 12,
+soit 120 côté IndexedDB, sans `upgrade`), et un champ `updatedAt` sur les decks du
 miroir. Ce qui change à l'usage :
 
 - l'accueil : trois étapes de mise en route, concurrentes, « Faite » ou « À faire » ;
@@ -29,6 +29,10 @@ de chaque test dit ce qu'un test automatique couvre déjà ; l'attention va à c
 qu'il ne voit pas : le rendu réel, le toucher, la carte du tutoriel posée sur la
 vraie page, le service worker, un deuxième appareil, une vraie file d'attente.
 
+> Renuméroté le 2026-12-28 à la fusion du Lot 14b (V25) : la révision, écrite en
+> R22 `d4b7e2a91c6f`, est devenue R23 `e5c9a1f37b24` ; la base IndexedDB passe en
+> version 12 ; les comptes du contrat incluent ceux des prêts.
+
 ## Ce que l'essai sur la copie de production annonce
 
 Essai le 2026-12-27 sur une copie de la sauvegarde de 03:30 UTC
@@ -37,7 +41,8 @@ Essai le 2026-12-27 sur une copie de la sauvegarde de 03:30 UTC
 `ops/fetch_backups.sh` et travaillée sur une copie de la copie ; la sauvegarde et
 la copie ont été supprimées après l'essai :
 
-- `alembic upgrade head` passe R22 ;
+- `alembic upgrade head` passait la révision des tutoriels sous son ancienne forme
+  (`d4b7e2a91c6f`, avant les prêts) ;
 - `compare_db.py diff` avant et après : les 33 tables d'origine identiques,
   journal compris, `tutorial_progress` nouvelle et vide, `integrity_check` ok,
   aucun écart de clé étrangère ;
@@ -45,14 +50,15 @@ la copie ont été supprimées après l'essai :
   repasse (la descente n'est permise que tant qu'aucune progression de tutoriel
   ni aucun `tutorial.record` n'existe).
 
-À refaire sur la copie de la veille de la mise en service (mise en service,
+Cet essai ne vaut plus pour R23 (`e5c9a1f37b24`), écrite par-dessus les prêts :
+à refaire sur la copie de la veille de la mise en service (mise en service,
 étape 2).
 
 ## Avant de commencer
 
-L'ordre compte pour une seule chose : T14 (rejeu d'une file écrite par la v2.4)
-se prépare **pendant que le staging sert encore la v2.4.0**. Si le staging sert
-déjà la branche, R22 y est passée et la v2.4 n'y redémarre plus (l'API refuse une
+L'ordre compte pour une seule chose : T14 (rejeu d'une file écrite par la v2.5)
+se prépare **pendant que le staging sert encore la v2.5.0**. Si le staging sert
+déjà la branche, R23 y est passée et la v2.5 n'y redémarre plus (l'API refuse une
 base qui n'est pas à la tête de ses scripts).
 
 ### Comptes et données à préparer sur le staging
@@ -216,16 +222,16 @@ test dans l'ordre voulu.
 
 ### Hors ligne et rejeu (critère offline-first, CLAUDE.md §3)
 
-- [ ] **T14. Une file écrite par la v2.4 se rejoue sans perte** (auto : vitest sur
+- [ ] **T14. Une file écrite par la v2.5 se rejoue sans perte** (auto : vitest sur
   la montée de la base locale ; pas d'e2e d'appareil réel).
-  *Préparation, staging encore en v2.4.0* : sur le téléphone, ouvrir le staging,
-  vérifier que la coquille est la v2.4 (pas d'icône « ? » dans la barre), mode
+  *Préparation, staging encore en v2.5.0* : sur le téléphone, ouvrir le staging,
+  vérifier que la coquille est la v2.5 (pas d'icône « ? » dans la barre), mode
   avion, puis saisir : une partie ; une carte ajoutée à un deck ; un changement
   d'impression ; un transfert entre deux rangements. Ne pas rétablir le réseau, ne
   pas fermer l'application.
   *Déploiement* : depuis `ops/`, dans WSL,
   `ansible-playbook gurchon_hall.yml -e deploy_env=staging -e gurchon_git_branch=feat/accueil-guide`
-  (le rôle passe R22 par `alembic upgrade head`).
+  (le rôle passe R23 par `alembic upgrade head`).
   *Gestes* : rétablir le réseau, ouvrir Synchronisation, attendre la fin,
   accepter « Mettre à jour », rouvrir.
   *Attendu* : la file se vide sans refus ; les quatre saisies sont là ; la ligne
@@ -233,8 +239,8 @@ test dans l'ordre voulu.
   (`journalctl -u gurchon-api-staging -o cat --since "10 min ago" | grep sync.batch`)
   ne porte aucun refus ; la base IndexedDB passe de la version 100 à 110 sans rien
   perdre de la file, des correspondances ni des autres miroirs.
-  *Variante, staging déjà sur la branche* : la v2.4 n'y redémarre qu'après
-  `uv run alembic downgrade c18e5a7d3f20`, refusé dès qu'une progression de
+  *Variante, staging déjà sur la branche* : la v2.5 n'y redémarre qu'après
+  `uv run alembic downgrade d4b7e2a9c615`, refusé dès qu'une progression de
   tutoriel existe. Se rabattre sur un onglet resté ouvert sur l'ancienne coquille
   s'il en reste un, sinon sur les tests automatiques et sur
   `scripts/sync_report.py` après la mise en production.
@@ -262,20 +268,20 @@ test dans l'ordre voulu.
 ## Mise en service
 
 1. [ ] Commits restants (cette recette, les documents de clôture), CI verte,
-   numéro de livraison fixé (V23), `chore(release): vX.Y.Z` (versions de
+   numéro de livraison fixé (V24), `chore(release): vX.Y.Z` (versions de
    `pyproject.toml`, `uv.lock`, `openapi.json`, `package.json`,
    `package-lock.json`), PR sortie du brouillon, fusion.
 2. [ ] Avant la release : `ops/fetch_backups.sh` pour la copie de la veille, puis
-   refaire l'essai de R22 dessus (`compare_db.py snapshot`, `upgrade head` avec
+   refaire l'essai de R23 dessus (`compare_db.py snapshot`, `upgrade head` avec
    `DATABASE_URL` pointé sur une copie de travail, `snapshot`, `diff`, descente
    puis remontée) : toutes les tables identiques, intégrité ok. Supprimer la
    copie ensuite.
 3. [ ] Release sur `main`, notes pour l'utilisateur (l'accueil refait, le centre
    d'aide et les deux tutoriels), puis `ansible-playbook gurchon_hall.yml`. Le
-   rôle sauvegarde la base avant de passer R22.
+   rôle sauvegarde la base avant de passer R23.
 4. [ ] Relevés en lecture seule : `/health` rend la nouvelle version ; l'écran
    Compte dit « Application … · Serveur … » ; `alembic current` sur le VPS rend
-   `d4b7e2a91c6f` ; après la première issue de tutoriel réelle, une ligne
+   `e5c9a1f37b24` ; après la première issue de tutoriel réelle, une ligne
    `sync.batch` porte un `tutorial.record`.
 5. [ ] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md` (révisions,
    tables, opérations, nombre de tests), statut des lots dans `docs/roadmap.md`
@@ -286,13 +292,13 @@ test dans l'ordre voulu.
 
 ### Retour arrière
 
-Le rôle ne fait que monter (`alembic upgrade head`) : redéployer la v2.4.0 sur
-une base à `d4b7e2a91c6f` échoue, la v2.4 ne connaît pas cette révision. Il
+Le rôle ne fait que monter (`alembic upgrade head`) : redéployer la v2.5.0 sur
+une base à `e5c9a1f37b24` échoue, la v2.5 ne connaît pas cette révision. Il
 faut d'abord redescendre, sur le VPS, depuis le code de la nouvelle version :
-`uv run alembic downgrade c18e5a7d3f20`. La descente est refusée, avant toute
+`uv run alembic downgrade d4b7e2a9c615`. La descente est refusée, avant toute
 modification, dès qu'une progression de tutoriel existe ou qu'un
 `tutorial.record` est au journal, c'est-à-dire dès la première issue de tutoriel
 synchronisée (« Plus tard » compris). Dans ce cas, restaurer la copie d'avant
 déploiement (tout ce qui a été saisi depuis est perdu), puis redéployer la
-v2.4.0. Un `tutorial.record` resté en file sur un appareil serait refusé en 422
-par la v2.4 et isolé par la bissection : le refaire après la remontée.
+v2.5.0. Un `tutorial.record` resté en file sur un appareil serait refusé en 422
+par la v2.5 et isolé par la bissection : le refaire après la remontée.

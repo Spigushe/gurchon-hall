@@ -33,6 +33,9 @@ import {
   type LocalTournament,
 } from "../../offline/vtes";
 import { CatalogPanel } from "../catalog/CatalogPanel";
+import { LentDeckNote } from "../loans/LentMark";
+import { HomeLoansButton } from "../loans/HomeLoansButton";
+import { OverdueLoansAlert } from "../loans/OverdueLoansAlert";
 import { useTour } from "../tour/TourContext";
 import { GameForm } from "../games/GameForm";
 import { lastRoundLine, nextRoundOf, roundsOf, tournamentInProgress } from "../games/tournamentModel";
@@ -95,6 +98,7 @@ function RecentDeckRow({ deck, when, verdict }: RecentRowProps) {
           <span className="row__meta" data-testid="home-recent-when">
             {when}
           </span>
+          <LentDeckNote deck={deck} />
         </span>
         <span className="home-deck-side">
           {verdict !== null && (
@@ -604,11 +608,15 @@ export function HomePage() {
 
           {steps && <Onboarding steps={steps} isDesktop={isDesktop} />}
 
+          {/* Mobile : « Nouvelle partie » et le bouton des prêts côte à côte, une moitié chacun (2026-12-23). */}
           {!isDesktop && (
-            <Link to={{ name: "games", intent: "new" }} className="home-new-game" data-testid="home-shortcut-game">
-              <TrophyIcon size={18} />
-              Nouvelle partie
-            </Link>
+            <div className="home-actions">
+              <Link to={{ name: "games", intent: "new" }} className="home-new-game" data-testid="home-shortcut-game">
+                <TrophyIcon size={18} aria-hidden="true" />
+                Nouvelle partie
+              </Link>
+              <HomeLoansButton className="home-new-game home-loans-follow" />
+            </div>
           )}
 
           {stock === undefined || decks === undefined ? (
@@ -649,6 +657,8 @@ export function HomePage() {
           {isDesktop && tournamentCard && <div className="home-tournament-slot">{tournamentCard}</div>}
 
           <SyncAlert />
+
+          <OverdueLoansAlert />
 
           {decks !== undefined && <RecentDecks decks={decks} games={games ?? []} legalities={legalities} />}
         </div>
@@ -700,6 +710,7 @@ export function HomePage() {
               <DatabaseIcon size={18} />
               Verser un produit
             </Link>
+            {isDesktop && <HomeLoansButton className="btn btn-secondary home-shortcuts__item" />}
           </div>
 
           {games !== undefined && allDecks !== undefined && <RecentGames games={games} decks={allDecks} />}
