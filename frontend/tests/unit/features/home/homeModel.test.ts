@@ -34,19 +34,21 @@ describe("greetingFor", () => {
 });
 
 describe("onboardingSteps", () => {
-  it("attend que les trois comptes soient lus", () => {
-    expect(onboardingSteps({ stock: undefined, decks: 0, games: 0 })).toBeNull();
-    expect(onboardingSteps({ stock: 0, decks: undefined, games: 0 })).toBeNull();
-    expect(onboardingSteps({ stock: 0, decks: 0, games: undefined })).toBeNull();
+  it("attend que les quatre comptes soient lus", () => {
+    expect(onboardingSteps({ stock: undefined, decks: 0, games: 0, loans: 0 })).toBeNull();
+    expect(onboardingSteps({ stock: 0, decks: undefined, games: 0, loans: 0 })).toBeNull();
+    expect(onboardingSteps({ stock: 0, decks: 0, games: undefined, loans: 0 })).toBeNull();
+    expect(onboardingSteps({ stock: 0, decks: 0, games: 0, loans: undefined })).toBeNull();
   });
 
-  it("liste les trois étapes tant qu'une manque, et disparaît quand toutes sont faites", () => {
-    expect(onboardingSteps({ stock: 12, decks: 0, games: 0 })).toEqual([
+  it("liste les quatre étapes tant qu'une manque, et disparaît quand toutes sont faites", () => {
+    expect(onboardingSteps({ stock: 12, decks: 0, games: 0, loans: 0 })).toEqual([
       { id: "stock", done: true },
       { id: "deck", done: false },
       { id: "game", done: false },
+      { id: "loan", done: false },
     ]);
-    expect(onboardingSteps({ stock: 1, decks: 1, games: 1 })).toBeNull();
+    expect(onboardingSteps({ stock: 1, decks: 1, games: 1, loans: 1 })).toBeNull();
   });
 });
 
@@ -171,9 +173,9 @@ const UNAVAILABLE: DeckLegalityResult = { available: false, evaluatedOn: "2026-1
 
 describe("onboardingState", () => {
   it("une étape est faite ou à faire : les étapes sont concurrentes, aucune n'attend l'autre", () => {
-    const states = (onboardingSteps({ stock: 0, decks: 2, games: 0 }) ?? []).map(onboardingState);
-    expect(states).toEqual(["todo", "done", "todo"]);
-    expect((onboardingSteps({ stock: 0, decks: 0, games: 0 }) ?? []).map(onboardingState)).toEqual(["todo", "todo", "todo"]);
+    const states = (onboardingSteps({ stock: 0, decks: 2, games: 0, loans: 0 }) ?? []).map(onboardingState);
+    expect(states).toEqual(["todo", "done", "todo", "todo"]);
+    expect((onboardingSteps({ stock: 0, decks: 0, games: 0, loans: 0 }) ?? []).map(onboardingState)).toEqual(["todo", "todo", "todo", "todo"]);
   });
 });
 

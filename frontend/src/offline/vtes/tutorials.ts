@@ -36,6 +36,13 @@ import type { TutorialStatus } from "./types";
 export const DISCOVER_TUTORIAL_KEY = "decouvrir-l-application";
 export const ADD_CARD_TUTORIAL_KEY = "ajouter-une-carte";
 
+/**
+ * La mise en route de l'accueil, masquée par le joueur (Lot 15, D12). Ce n'est pas un tutoriel :
+ * la clé réemploie la progression par compte (`tutorial.record`, statut `dismissed`), sans donnée
+ * ni type `/sync` nouveaux. Hors de `TUTORIAL_KEYS`, que la page d'aide liste.
+ */
+export const ONBOARDING_HIDDEN_KEY = "mise-en-route";
+
 /** Les tutoriels que ce client connaît. */
 export const TUTORIAL_KEYS = [DISCOVER_TUTORIAL_KEY, ADD_CARD_TUTORIAL_KEY] as const;
 

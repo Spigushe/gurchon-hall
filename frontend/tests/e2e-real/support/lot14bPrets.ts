@@ -829,7 +829,7 @@ export async function cardSheetAndHome(f: Fixtures, nav: Lot14Nav): Promise<void
   await goHash(page, "#/");
   const button = page.getByTestId("home-loans-follow");
   await expect(button).toHaveAttribute("data-mode", "lend");
-  await expect(button).toHaveText("Prêter une carte");
+  await expect(button).toHaveText(/^Prêter( une carte)?$/);
   await button.click();
   await expect(loanForm(page)).toHaveAttribute("data-direction", "out");
   await page.keyboard.press("Escape");
@@ -866,7 +866,7 @@ export async function cardSheetAndHome(f: Fixtures, nav: Lot14Nav): Promise<void
   await expect(page.getByTestId("stock-form-sheet")).toHaveCount(0);
   await goHash(page, "#/");
   await expect(button).toHaveAttribute("data-mode", "follow");
-  await expect(button).toHaveText("Suivre mes prêts");
+  await expect(button).toHaveText(/^(Suivre mes prêts|Prêts)$/);
   await button.click();
   await expect(page.getByTestId("loans-view")).toBeVisible();
   expect(page.url()).toContain("rangement=prets");

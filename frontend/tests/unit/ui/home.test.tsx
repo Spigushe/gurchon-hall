@@ -334,7 +334,7 @@ describe("Accueil : les compteurs n'existent que non nuls (D8)", () => {
     });
 
     const games = await screen.findByTestId("home-games");
-    expect(games).toHaveTextContent("0 GWsur 1 partie · 3 mois");
+    expect(games).toHaveTextContent("0 GWsur 1 partie");
   });
 
   it("sans partie récente, la case « GW » n'existe pas, même avec de vieilles parties", async () => {
@@ -431,23 +431,24 @@ describe("Accueil : mention du Dark Pack", () => {
 });
 
 describe("Accueil guidé : mise en route et bonjour", () => {
-  it.each([390, 1440])("à %ipx, compte vide : les trois étapes sont à faire en même temps, chacune avec son bouton (D7)", async (width) => {
+  it.each([390, 1440])("à %ipx, compte vide : les quatre étapes sont à faire en même temps, chacune avec son bouton (D7)", async (width) => {
     setViewportWidth(width);
     await renderApp({ online: false });
 
     const onboarding = await screen.findByTestId("home-onboarding");
-    expect(within(onboarding).getByTestId("home-onboarding-progress")).toHaveTextContent("0 étape faite sur 3");
+    expect(within(onboarding).getByTestId("home-onboarding-progress")).toHaveTextContent("0 étape faite sur 4");
     const expected: Array<[string, string, string]> = [
       ["stock", "Ajouter une carte", "#/collection?action=ajouter"],
       ["deck", "Nouveau deck", "#/decks?action=nouveau"],
       ["game", "Nouvelle partie", "#/parties?action=nouvelle"],
+      ["loan", "Mes prêts", "#/collection?rangement=prets"],
     ];
     for (const [id, label, href] of expected) {
       const step = within(onboarding).getByTestId(`home-onboarding-${id}`);
       expect(step).toHaveAttribute("data-state", "todo");
       expect(within(step).getByRole("link", { name: label })).toHaveAttribute("href", href);
     }
-    expect(within(onboarding).getAllByRole("link")).toHaveLength(3);
+    expect(within(onboarding).getAllByRole("link")).toHaveLength(4);
     expect(screen.getByTestId("home-greeting")).toHaveTextContent(/^Bon(jour|soir)/);
     expect(screen.queryByTestId("home-sync")).not.toBeInTheDocument();
     expect(screen.queryByTestId("home-summary")).not.toBeInTheDocument();
@@ -465,8 +466,8 @@ describe("Accueil guidé : mise en route et bonjour", () => {
     expect(within(screen.getByTestId("home-onboarding-stock")).getByRole("link")).toBeInTheDocument();
     expect(screen.getByTestId("home-onboarding-game")).toHaveAttribute("data-state", "todo");
     expect(within(screen.getByTestId("home-onboarding-game")).getByRole("link", { name: "Nouvelle partie" })).toBeInTheDocument();
-    expect(within(screen.getByTestId("home-onboarding")).getAllByRole("link")).toHaveLength(2);
-    expect(screen.getByTestId("home-onboarding-progress")).toHaveTextContent("1 étape faite sur 3");
+    expect(within(screen.getByTestId("home-onboarding")).getAllByRole("link")).toHaveLength(3);
+    expect(screen.getByTestId("home-onboarding-progress")).toHaveTextContent("1 étape faite sur 4");
   });
 
   it("un deck légal en préparation : l'étape deck est faite, le compteur mène à l'onglet", async () => {
@@ -484,6 +485,19 @@ describe("Accueil guidé : mise en route et bonjour", () => {
   });
 });
 
+describe("Accueil : masquer la mise en route (D12)", () => {
+  it.each([390, 1440])("à %ipx : « Masquer » retire le bloc, pour le compte, hors ligne compris", async (width) => {
+    setViewportWidth(width);
+    const app = await renderApp({ online: false });
+    fireEvent.click(await screen.findByTestId("home-onboarding-hide"));
+    await waitFor(() => expect(screen.queryByTestId("home-onboarding")).not.toBeInTheDocument());
+    const queued = await app.runtime.db.outbox.toArray();
+    expect(queued.map((entry) => entry.operation)).toEqual([
+      expect.objectContaining({ type: "tutorial.record", tutorial_key: "mise-en-route", data: { status: "dismissed" } }),
+    ]);
+  });
+});
+
 describe("Accueil : mise en route en tableau au bureau (D1)", () => {
   it("bureau : une ligne par étape, avec l'état en mots « Faite » ou « À faire »", async () => {
     setViewportWidth(1440);
@@ -491,7 +505,7 @@ describe("Accueil : mise en route en tableau au bureau (D1)", () => {
     await app.runtime.actions.createDeck({ name: "Premier" });
 
     const table = await screen.findByTestId("home-onboarding-table");
-    expect(within(table).getAllByRole("row")).toHaveLength(4); // en-tête masquée + trois étapes
+    expect(within(table).getAllByRole("row")).toHaveLength(5); // en-tête masquée + quatre étapes
     const stock = within(table).getByTestId("home-onboarding-stock");
     expect(stock).toHaveAttribute("data-state", "todo");
     expect(stock).toHaveTextContent("À faire");
@@ -500,7 +514,7 @@ describe("Accueil : mise en route en tableau au bureau (D1)", () => {
     expect(within(table).getByTestId("home-onboarding-game")).toHaveTextContent("À faire");
     expect(within(table).queryByText("À venir")).not.toBeInTheDocument();
     expect(within(table).queryByText("À faire maintenant")).not.toBeInTheDocument();
-    expect(screen.getByTestId("home-onboarding-progress")).toHaveTextContent("1 étape faite sur 3");
+    expect(screen.getByTestId("home-onboarding-progress")).toHaveTextContent("1 étape faite sur 4");
   });
 
   it("téléphone : la liste, pas de tableau", async () => {

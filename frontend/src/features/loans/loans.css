@@ -279,28 +279,27 @@
   color: var(--color-neutral-300);
 }
 
-/* D18 : le bouton « Suivre mes prêts » de l'accueil. */
 /*
- * Mobile : « Nouvelle partie » (`.home-new-game`, index.css) et le bouton des prêts partagent la forme
- * de pilule et se placent côte à côte, 50 % chacun ; sous deux fois 140 px, ils passent l'un sous
- * l'autre. Le bouton des prêts est un `<button>` ou un lien : on le ramène à l'aspect du lien.
+ * Accueil au téléphone (Lot 15, D11) : « Nouvelle partie » est l'action principale et prend la
+ * largeur ; le bouton des prêts (D18), secondaire, ne prend que celle de son libellé.
  */
 .home-actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
 }
 
-.home-actions > .home-new-game {
-  flex: 1 1 140px;
-  min-width: 0;
-  padding: 0 10px;
+.home-actions > * {
+  justify-content: center;
+  min-height: 44px;
   white-space: nowrap;
 }
 
-button.home-loans-follow {
-  background: transparent;
-  cursor: pointer;
+.home-actions__main {
+  flex: 1 1 auto;
+}
+
+.home-actions__side {
+  flex: 0 0 auto;
 }
 
 /* Icône « empruntée » d'une ligne de deck (D19) : même teinte que « prêtée », la flèche dit le sens. */

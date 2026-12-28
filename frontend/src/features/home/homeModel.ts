@@ -14,7 +14,7 @@ export function greetingFor(now: Date): string {
 }
 
 export interface OnboardingStep {
-  id: "stock" | "deck" | "game";
+  id: "stock" | "deck" | "game" | "loan";
   done: boolean;
 }
 
@@ -29,12 +29,16 @@ export function onboardingSteps(counts: {
   stock: number | undefined;
   decks: number | undefined;
   games: number | undefined;
+  /** Prêts et emprunts, en cours ou rendus (Lot 15, D10). */
+  loans: number | undefined;
 }): OnboardingStep[] | null {
   if (counts.stock === undefined || counts.decks === undefined || counts.games === undefined) return null;
+  if (counts.loans === undefined) return null;
   const steps: OnboardingStep[] = [
     { id: "stock", done: counts.stock > 0 },
     { id: "deck", done: counts.decks > 0 },
     { id: "game", done: counts.games > 0 },
+    { id: "loan", done: counts.loans > 0 },
   ];
   return steps.every((step) => step.done) ? null : steps;
 }

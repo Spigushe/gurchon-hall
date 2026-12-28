@@ -4599,6 +4599,17 @@ select option {
   gap: 6px;
 }
 
+.onboarding__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.onboarding__head .btn-text {
+  min-height: 44px;
+}
+
 .onboarding__title {
   font-size: 22px;
 }

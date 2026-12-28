@@ -19,10 +19,13 @@ import { plural } from "../../labels";
 import { useFlush, useLiveQuery, useSyncStatus } from "../../offline/react";
 import {
   DISCOVER_TUTORIAL_KEY,
+  ONBOARDING_HIDDEN_KEY,
   readLocalAccount,
   useShouldProposeDiscovery,
+  useTutorialProgress,
   useLocalDecks,
   useLocalGames,
+  useLocalLoans,
   useLocalStockLines,
   useDeckLegalities,
   useLocalTournaments,
@@ -281,22 +284,43 @@ const ONBOARDING_COPY: Record<
     action: "Nouvelle partie",
     route: { name: "games", intent: "new" },
   },
+  loan: {
+    title: "Prêter ou emprunter une carte",
+    text: "Note qui a tes cartes et celles qu'on te prête, jusqu'à leur retour.",
+    action: "Mes prêts",
+    route: { name: "stock", inventory: "loans" },
+  },
 };
 
 /**
- * Mise en route (refonte de l'accueil, D1, D7) : les trois étapes tant qu'une
+ * Mise en route (refonte de l'accueil, D1, D7) : les quatre étapes tant qu'une
  * manque. Elles sont concurrentes : chaque étape non faite porte son bouton, en
  * même temps que les autres, dans l'ordre de l'écran. Au bureau, un tableau (une
  * ligne par étape : état « Faite » ou « À faire », titre, phrase, bouton) ; au
- * téléphone, une liste.
+ * téléphone, une liste. « Masquer » retire le bloc pour le compte (D12) ; rien ne s'affiche
+ * tant que ce choix n'a pas été lu.
  */
 function Onboarding({ steps, isDesktop }: { steps: OnboardingStep[]; isDesktop: boolean }) {
+  const progress = useTutorialProgress();
+  const { actions } = useVtesOffline();
+  if (progress === undefined || progress.has(ONBOARDING_HIDDEN_KEY)) return null;
   const done = steps.filter((step) => step.done).length;
   return (
     <section className="onboarding" aria-labelledby="home-onboarding-title" data-testid="home-onboarding">
-      <p className="kicker">Bienvenue</p>
+      <div className="onboarding__head">
+        <p className="kicker">Bienvenue</p>
+        <button
+          type="button"
+          className="btn-text"
+          data-testid="home-onboarding-hide"
+          aria-label="Masquer la mise en route"
+          onClick={() => void actions.recordTutorial(ONBOARDING_HIDDEN_KEY, "dismissed").catch(() => null)}
+        >
+          Masquer
+        </button>
+      </div>
       <h3 id="home-onboarding-title" className="onboarding__title">
-        Trois étapes pour démarrer
+        Quatre étapes pour démarrer
       </h3>
       <p className="hint" data-testid="home-onboarding-progress">
         {plural(done, "étape faite", "étapes faites")} sur {steps.length}
@@ -584,7 +608,8 @@ export function HomePage() {
   const drafts = decks?.filter((deck) => deck.status === "draft") ?? [];
   // Légalité jugée dans le miroir local (D2, D6) : aucun appel serveur sur l'accueil.
   const legalities = useDeckLegalities();
-  const steps = onboardingSteps({ stock: stock?.length, decks: decks?.length, games: games?.length });
+  const loans = useLocalLoans();
+  const steps = onboardingSteps({ stock: stock?.length, decks: decks?.length, games: games?.length, loans: loans?.length });
   const record = winRecord(games ?? []);
 
   return (
@@ -608,16 +633,18 @@ export function HomePage() {
 
           {steps && <Onboarding steps={steps} isDesktop={isDesktop} />}
 
-          {/* Mobile : « Nouvelle partie » et le bouton des prêts côte à côte, une moitié chacun (2026-12-23). */}
+          {/* Mobile : « Nouvelle partie », action principale, et les prêts en action secondaire (Lot 15, D11). */}
           {!isDesktop && (
             <div className="home-actions">
-              <Link to={{ name: "games", intent: "new" }} className="home-new-game" data-testid="home-shortcut-game">
+              <Link to={{ name: "games", intent: "new" }} className="btn btn-primary btn--pill home-actions__main" data-testid="home-shortcut-game">
                 <TrophyIcon size={18} aria-hidden="true" />
                 Nouvelle partie
               </Link>
-              <HomeLoansButton className="home-new-game home-loans-follow" />
+              <HomeLoansButton short className="btn btn-secondary btn--pill home-actions__side" />
             </div>
           )}
+
+          <OverdueLoansAlert />
 
           {stock === undefined || decks === undefined ? (
             <LoadingState />
@@ -647,7 +674,7 @@ export function HomePage() {
                 {record.total > 0 && (
                   <Link to={{ name: "games" }} className="stat" data-testid="home-games">
                     <span className="stat__value">{record.wins} GW</span>
-                    <span className="stat__label">sur {plural(record.total, "partie")} · 3 mois</span>
+                    <span className="stat__label">sur {plural(record.total, "partie")}</span>
                   </Link>
                 )}
               </div>
@@ -657,8 +684,6 @@ export function HomePage() {
           {isDesktop && tournamentCard && <div className="home-tournament-slot">{tournamentCard}</div>}
 
           <SyncAlert />
-
-          <OverdueLoansAlert />
 
           {decks !== undefined && <RecentDecks decks={decks} games={games ?? []} legalities={legalities} />}
         </div>
@@ -702,6 +727,7 @@ export function HomePage() {
               <PlusIcon size={18} />
               Ajouter une carte
             </Link>
+            {isDesktop && <HomeLoansButton className="btn btn-secondary home-shortcuts__item" />}
             <Link
               to={{ name: "stock", intent: "bundle" }}
               className="btn btn-secondary home-shortcuts__item"
@@ -710,7 +736,6 @@ export function HomePage() {
               <DatabaseIcon size={18} />
               Verser un produit
             </Link>
-            {isDesktop && <HomeLoansButton className="btn btn-secondary home-shortcuts__item" />}
           </div>
 
           {games !== undefined && allDecks !== undefined && <RecentGames games={games} decks={allDecks} />}

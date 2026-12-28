@@ -100,3 +100,25 @@ ne sont plus doublées d'une rangée de zéros.
 Le recensement des `data-testid` a une nouvelle référence, `docs/qa-baselines/testids-lot-15-19.txt`
 (1214 lignes), qui remplace `testids-lot-18.txt` pour `--check` : les identifiants retirés
 ci-dessus le seraient sinon à tort.
+
+## Après la fusion du Lot 14b (2026-12-28)
+
+Décidé par l'utilisateur, sur maquettes, pour placer les prêts dans l'accueil refondu.
+
+**D10.** La mise en route compte une quatrième étape, « Prêter ou emprunter une
+carte », faite dès qu'un prêt ou un emprunt existe, en cours ou rendu. Elle est
+obligatoire : le bloc réapparaît chez les joueurs déjà installés tant qu'ils
+n'ont ni prêté ni emprunté. Elle complète D1 et D7.
+
+**D11.** Le bouton des prêts est une action secondaire. Au téléphone, « Nouvelle
+partie » est le bouton principal et les prêts tiennent à côté sous un libellé
+court (« Prêter » ou « Prêts ») ; au bureau, il se range avec les ajouts, après
+« Ajouter une carte ». Les prêts en retard passent au-dessus des chiffres.
+
+**D12.** Un bouton « Masquer » retire le bloc de mise en route pour le compte,
+sur tous ses appareils, hors ligne compris. Il réemploie la progression des
+tutoriels (clé `mise-en-route`, statut `dismissed`) : ni table, ni migration, ni
+type `/sync` nouveaux. Rien ne permet de le faire revenir.
+
+**D13.** La case « GW » ne porte plus la mention « 3 mois ». La fenêtre de trois
+mois de D9 reste appliquée au calcul.
