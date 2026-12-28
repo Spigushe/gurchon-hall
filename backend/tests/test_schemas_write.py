@@ -694,7 +694,9 @@ def test_create_defaults():
     copy = CardCopyCreate(card_id=1, language_code="EN", card_set_id=1)
     assert (copy.quantity_owned, copy.notes) == (0, None)
     deck = DeckCreate(name="D")
-    assert deck.status is DeckStatus.DRAFT
+    # `status` est déprécié depuis le Lot 17 : le lire avertit, et le test l'attend.
+    with pytest.warns(DeprecationWarning):
+        assert deck.status is DeckStatus.DRAFT
     assert deck.proxy_allowed is False
     line = DeckCardCreate(card_id=1, language_code="EN", card_set_id=1, quantity=2)
     assert line.proxy_quantity == 0
@@ -754,8 +756,6 @@ def test_create_defaults_match_the_model_defaults(db):
 @pytest.mark.parametrize(
     ("schema", "field", "enum"),
     [
-        (DeckCreate, "status", DeckStatus),
-        (DeckUpdate, "status", DeckStatus),
         (GameCreate, "round_type", RoundType),
         (GameUpdate, "round_type", RoundType),
         (TournamentCreate, "deck_policy", DeckPolicy),
@@ -783,11 +783,28 @@ def test_enum_fields_accept_every_value_and_refuse_others(schema, field, enum):
         assert excinfo.value.errors()[0]["type"] == "enum"
 
 
+@pytest.mark.parametrize("schema", [DeckCreate, DeckUpdate])
+def test_deprecated_status_field_accepts_every_value_and_refuses_others(schema):
+    """`status` à part du test générique : déprécié (Lot 17), le lire avertit."""
+    base = MINIMAL_CREATE.get(schema, {})
+    for member in DeckStatus:
+        deck = schema.model_validate({**base, "status": member.value})
+        with pytest.warns(DeprecationWarning):
+            assert deck.status is member
+    for bogus in ("bogus", "", "ACTIVE_"):
+        with pytest.raises(ValidationError) as excinfo:
+            schema.model_validate({**base, "status": bogus})
+        assert error_locations(excinfo) == {("status",)}
+        assert excinfo.value.errors()[0]["type"] == "enum"
+
+
 def test_enum_member_names_are_not_accepted_only_values():
     """Le contrat parle en valeurs (« active »), pas en noms de membre (« ACTIVE »)."""
     with pytest.raises(ValidationError):
         DeckCreate(name="D", status="ACTIVE")
-    assert DeckCreate(name="D", status="active").status is DeckStatus.ACTIVE
+    deck = DeckCreate(name="D", status="active")
+    with pytest.warns(DeprecationWarning):
+        assert deck.status is DeckStatus.ACTIVE
 
 
 def test_deck_list_state_has_exactly_three_values():
