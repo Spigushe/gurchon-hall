@@ -46,7 +46,7 @@ export const DISCOVER_TOUR: TourDefinition = {
     {
       id: "welcome",
       title: "Bienvenue dans Gurchon Hall",
-      text: "Ce tour montre où se trouvent les rubriques, en sept étapes. Il n'enregistre rien et se quitte à tout moment.",
+      text: "Ce tour montre où se trouvent les rubriques, en huit étapes. Il n'enregistre rien et se quitte à tout moment.",
     },
     {
       id: "stock",
@@ -54,6 +54,14 @@ export const DISCOVER_TOUR: TourDefinition = {
       text: "Vos cartes, comptées par langue et par extension. C'est ici que vous les ajoutez et que vous les rangez.",
       target: "nav-stock",
       targetLabel: "l'onglet « Collection »",
+    },
+    {
+      id: "loans",
+      title: "Prêts et emprunts",
+      text: "« Mes prêts » suit les cartes que vous prêtez et celles qu'on vous prête. Il s'ouvre depuis les rangements de la Collection.",
+      target: "stock-inventories",
+      targetLabel: "le bouton « Rangements »",
+      route: { name: "stock" },
     },
     {
       id: "decks",

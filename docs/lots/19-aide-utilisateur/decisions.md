@@ -322,3 +322,10 @@ l'écran Compte et non un menu : l'accès à l'aide y est l'icône « ? » de `.
 
 - **Le compte de la livraison** : la version qui embarquera R23 n'est pas fixée
   (V24). Les fichiers de référence disent « Lot 19 » sans numéro de version.
+
+## Les prêts dans l'aide (2026-12-28)
+
+Demandé par l'utilisateur après la fusion du Lot 14b : un dixième article,
+« Prêts et emprunts », lié depuis « Mes prêts », et une huitième étape au tour
+« Découvrir l'application », sur le bouton « Rangements » de la Collection. Qui a
+déjà terminé ou quitté le tour ne le revoit pas.

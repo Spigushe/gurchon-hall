@@ -22,11 +22,12 @@ Votre nom, en haut de l'écran, ouvre le compte (au bureau, un menu y mène) : m
 
 ## Pour commencer
 
-L'accueil propose trois étapes tant qu'elles ne sont pas faites : remplir sa collection, créer un premier deck, noter une partie. Vous pouvez les faire dans l'ordre qui vous convient.
+L'accueil propose quatre étapes tant qu'elles ne sont pas faites : remplir sa collection, créer un premier deck, noter une partie, prêter ou emprunter une carte. Vous pouvez les faire dans l'ordre qui vous convient.
 
 1. Ajoutez quelques cartes à votre collection.
 2. Créez un deck, ou importez-en un depuis VDB.
 3. Notez une partie : deck, nombre de joueurs, vos VP.
+4. Notez un prêt ou un emprunt. Voir [Prêts et emprunts](#/aide/prets-et-emprunts).
 
 ## Le tour guidé
 

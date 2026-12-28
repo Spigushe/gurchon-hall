@@ -34,5 +34,6 @@ Le champ **Chercher dans ma collection** filtre la liste. Les onglets séparent 
 
 ## Pour aller plus loin
 
+- Suivre les cartes prêtées ou empruntées : [Prêts et emprunts](#/aide/prets-et-emprunts).
 - Ranger ses cartes dans des classeurs ou des boîtes : [Mes rangements](#/aide/mes-rangements).
 - Utiliser ses cartes dans un deck : [Mes decks](#/aide/mes-decks).

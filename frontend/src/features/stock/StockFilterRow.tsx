@@ -104,6 +104,7 @@ function InventoriesButton({ isDesktop, onOpen }: { isDesktop: boolean; onOpen: 
       className={isDesktop ? "btn btn-secondary" : "round-btn round-btn--flat"}
       aria-label="Rangements"
       data-testid="stock-inventories-open"
+      data-tour="stock-inventories"
       onClick={onOpen}
     >
       {isDesktop ? (

@@ -8,6 +8,7 @@
 export const HELP_TOPICS = {
   start: { article: "premiers-pas", title: "Premiers pas" },
   collection: { article: "ma-collection", title: "Ma collection" },
+  loans: { article: "prets-et-emprunts", title: "Prêts et emprunts" },
   decks: { article: "mes-decks", title: "Mes decks" },
   sync: { article: "synchronisation-et-hors-ligne", title: "Synchronisation et hors ligne" },
 } as const;

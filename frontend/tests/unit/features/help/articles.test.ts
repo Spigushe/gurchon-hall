@@ -18,6 +18,7 @@ const EXPECTED_SLUGS = [
   "premiers-pas",
   "ma-collection",
   "mes-rangements",
+  "prets-et-emprunts",
   "mes-decks",
   "importer-depuis-vdb",
   "enregistrer-une-partie",
@@ -38,7 +39,7 @@ function linksOf(body: string): Array<{ text: string; href: string }> {
 }
 
 describe("les articles livrés", () => {
-  it("sont les neuf du plan, un fichier chacun", () => {
+  it("sont les neuf du plan et celui des prêts, un fichier chacun", () => {
     expect(HELP_ARTICLES.map((article) => article.slug).sort()).toEqual([...EXPECTED_SLUGS].sort());
   });
 
