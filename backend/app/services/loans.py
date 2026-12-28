@@ -394,11 +394,11 @@ def _outstanding(line: LoanLine) -> int:
     return line.quantity - sum(returned.quantity for returned in line.returns)
 
 
-def _spans_by_deck(
+def _lent_copies_by_deck(
     db: Session, user_id: int, deck_ids: set[int]
-) -> dict[int, list[vtes_rules.LoanSpan]]:
-    """Les lignes de prêt tirées de ces decks, rendues ou non, comme durées (les
-    emprunts qui servent un deck n'en font pas partie : D19)."""
+) -> dict[int, list[vtes_rules.LentCopies]]:
+    """Les lignes de prêt tirées de ces decks, rendues ou non, avec leurs
+    retours (les emprunts qui servent un deck n'en font pas partie : D19)."""
     rows = db.execute(
         select(LoanLine, Loan.lent_on)
         .join(
@@ -411,13 +411,16 @@ def _spans_by_deck(
         )
         .options(selectinload(LoanLine.returns))
     )
-    spans: dict[int, list[vtes_rules.LoanSpan]] = {ident: [] for ident in deck_ids}
+    lent: dict[int, list[vtes_rules.LentCopies]] = {ident: [] for ident in deck_ids}
     for line, lent_on in rows:
-        closed_on = vtes_rules.loan_line_closed_on(
-            line.quantity, [(r.returned_on, r.quantity) for r in line.returns]
+        lent[line.deck_id].append(
+            vtes_rules.LentCopies(
+                lent_on,
+                line.quantity,
+                tuple((r.returned_on, r.quantity) for r in line.returns),
+            )
         )
-        spans[line.deck_id].append(vtes_rules.LoanSpan(lent_on, closed_on))
-    return spans
+    return lent
 
 
 def _deck_labels(db: Session, user_id: int, deck_ids: set[int]) -> dict[int, str]:
@@ -589,7 +592,7 @@ def lent_deck_problems(
     ids = {ident for ident in deck_ids if ident is not None}
     if not ids or tournament.event_tier not in vtes_rules.LENT_DECK_FORBIDDEN_TIERS:
         return []
-    spans = _spans_by_deck(db, user_id, ids)
+    lent = _lent_copies_by_deck(db, user_id, ids)
     labels = _deck_labels(db, user_id, ids)
     problems = []
     for deck_id in sorted(ids):
@@ -597,7 +600,7 @@ def lent_deck_problems(
             tournament.event_tier,
             tournament.start_date,
             tournament.end_date,
-            spans[deck_id],
+            lent[deck_id],
             labels.get(deck_id, f"Le deck {deck_id}"),
         )
     return problems
@@ -645,22 +648,24 @@ def _check_recorded_games(
     lines: list[_Line],
 ) -> None:
     """D12 à rebours (C10) : aucune partie déjà enregistrée ne joue un deck
-    source en championnat pendant que sa ligne court. 409 sinon. Un emprunt
+    source en championnat pendant que sa ligne court. 409 sinon, un motif par
+    deck et par tournoi, qui compte les seules lignes du prêt écrit (C52). Un
+    emprunt
     n'a pas de deck source : il ne contrôle rien (C26, pas de contrôle de D20 à
     rebours)."""
     if direction is LoanDirection.IN:
         return
-    by_deck: dict[int, list[vtes_rules.LoanSpan]] = {}
+    by_deck: dict[int, list[vtes_rules.LentCopies]] = {}
     for line in lines:
         if line.deck_id is not None:
             by_deck.setdefault(line.deck_id, []).append(
-                vtes_rules.LoanSpan(lent_on, line.closed_on)
+                vtes_rules.LentCopies(lent_on, line.quantity, line.returns)
             )
     if not by_deck:
         return
     labels = _deck_labels(db, user_id, set(by_deck))
     problems = []
-    for deck_id, spans in by_deck.items():
+    for deck_id, copies in by_deck.items():
         for tournament in _championships_played(db, user_id, deck_id):
             problems += [
                 f"Tournoi « {tournament.name} » : {issue}"
@@ -668,12 +673,12 @@ def _check_recorded_games(
                     tournament.event_tier,
                     tournament.start_date,
                     tournament.end_date,
-                    spans,
+                    copies,
                     labels.get(deck_id, f"Le deck {deck_id}"),
                 )
             ]
     if problems:
-        raise ConflictError(" ".join(problems))
+        raise ConflictError("\n".join(problems))
 
 
 # --------------------------------------------------------------------------
@@ -700,10 +705,6 @@ class _Line:
     @property
     def outstanding(self) -> int:
         return self.quantity - self.returned
-
-    @property
-    def closed_on(self) -> date | None:
-        return vtes_rules.loan_line_closed_on(self.quantity, self.returns)
 
     @property
     def identity(self) -> tuple:
