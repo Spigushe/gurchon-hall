@@ -179,6 +179,12 @@ export interface PlayerRow {
   foldedName: string;
   isMe: boolean;
   gameCount: number;
+  /**
+   * Prêts, en cours ou rendus, qui désignent ce joueur (Lot 14b) : un joueur qui
+   * en a un ne se supprime pas. Absent d'une ligne écrite avant la version 11 :
+   * la lecture le tient pour nul jusqu'au rafraîchissement suivant.
+   */
+  loanCount?: number;
 }
 
 /** Lieu (miroir de `GET /lieux`), privé au compte. */
@@ -520,6 +526,57 @@ export const VTES_STORES_V9 = {
   stock: "[inventoryId+cardId+languageCode+cardSetId], cardId, foldedName",
 } as const;
 
+// --- Prêts de cartes (Lot 14b) ----------------------------------------------
+
+/** Un retour d'une ligne de prêt : un jour (`AAAA-MM-JJ`) et une quantité. */
+export interface LoanReturnRow {
+  returnedOn: string;
+  quantity: number;
+}
+
+/**
+ * Ligne d'un prêt (`LoanLineRead`). Une ligne d'un prêt sortant porte l'un de
+ * `inventoryId` ou `deckId` ; une ligne d'emprunt, aucun.
+ */
+export interface LoanLineRow {
+  cardId: number;
+  languageCode: string;
+  cardSetId: number;
+  quantity: number;
+  inventoryId: number | null;
+  deckId: number | null;
+  /** Retours par date croissante. */
+  returns: LoanReturnRow[];
+  cardName: string | null;
+  category: CardCategory | null;
+}
+
+/** Prêt (miroir de `GET /prets`), lignes et retours compris : une seule lecture les rend tous. */
+export interface LoanRow {
+  id: number;
+  direction: Schemas["LoanDirection"];
+  playerId: number;
+  /** Dates locales `AAAA-MM-JJ`. */
+  lentOn: string;
+  dueOn: string | null;
+  notes: string | null;
+  lines: LoanLineRow[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Lot 14b, cran unique (déclaré en version 11 de la base) : le miroir des prêts.
+ * Ajout d'un magasin seulement, aucune clé existante ne change et aucun `upgrade`
+ * ne vide rien : la file (`outbox`), les opérations tranchées, les
+ * correspondances et tous les miroirs restent tels quels, et une file saisie
+ * avant la mise à jour se rejoue sans perte. Le miroir est vide jusqu'à la
+ * première lecture de `GET /prets`.
+ */
+export const VTES_STORES_V10 = {
+  loans: "id",
+} as const;
+
 export const DEFAULT_DB_NAME = "gurchon-hall-offline";
 
 export class VtesOfflineDb extends OfflineCoreDb {
@@ -537,6 +594,7 @@ export class VtesOfflineDb extends OfflineCoreDb {
   declare cardDetails: Table<CardDetailRow, number>;
   declare deckVersions: Table<DeckVersionRow, number>;
   declare reportVersions: Table<ReportVersionRow, string>;
+  declare loans: Table<LoanRow, number>;
 
   constructor(name: string = DEFAULT_DB_NAME) {
     super(name);
@@ -592,5 +650,8 @@ export class VtesOfflineDb extends OfflineCoreDb {
       .upgrade(async (tx) => {
         await tx.table("decks").clear();
       });
+    // Version 11 (Lot 14b) : le miroir des prêts (`VTES_STORES_V10`). Ajout d'un
+    // magasin seulement : rien n'est vidé, une file en attente se rejoue après la montée.
+    this.version(11).stores({ ...VTES_STORES_V10 });
   }
 }

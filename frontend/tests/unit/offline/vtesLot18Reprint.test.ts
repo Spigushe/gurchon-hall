@@ -379,6 +379,7 @@ describe("libellé de l'écran Synchronisation", () => {
     tournament: () => "tournoi",
     game: () => "partie",
     inventory: () => "rangement",
+    loan: () => "prêt",
   };
 
   it("dit la carte, les parts, l'impression d'origine et la nouvelle", () => {

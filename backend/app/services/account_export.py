@@ -38,6 +38,7 @@ from app.models.collection import (
     DeletedDeckCard,
 )
 from app.models.inventory import Inventory
+from app.models.loan import Loan, LoanLine
 from app.models.play import (
     Game,
     Participation,
@@ -61,6 +62,9 @@ from app.schemas.account_export import (
     ExportedDeckVersionCard,
     ExportedGame,
     ExportedInventory,
+    ExportedLoan,
+    ExportedLoanLine,
+    ExportedLoanReturn,
     ExportedParticipation,
     ExportedPlayer,
     ExportedTournament,
@@ -468,6 +472,55 @@ def export_tournament_reports(
     ]
 
 
+# --- Prêts (forme 5) ---------------------------------------------------------
+
+
+def _loan_line(row: LoanLine, vekn_id: int, name: str, abbrev: str, inventory):
+    return ExportedLoanLine(
+        vekn_id=vekn_id,
+        card_name=name,
+        language_code=row.language_code,
+        card_set_abbrev=abbrev,
+        quantity=row.quantity,
+        inventory=inventory,
+        deck_id=row.deck_id,
+        returns=[
+            ExportedLoanReturn(returned_on=r.returned_on, quantity=r.quantity)
+            for r in row.returns
+        ],
+    )
+
+
+def export_loans(db: Session, *, user_id: int) -> list[ExportedLoan]:
+    """Les prêts du compte, en cours et rendus (Lot 14b, D10), par identifiant ;
+    les lignes dans l'ordre de leur création. Une ligne nomme son rangement
+    source par son nom et son deck par son identifiant dans le fichier."""
+    rows = db.execute(
+        select(LoanLine, Card.vekn_id, Card.name, CardSet.abbrev, Inventory.name)
+        .join(Card, Card.id == LoanLine.card_id)
+        .join(CardSet, CardSet.id == LoanLine.card_set_id)
+        .outerjoin(
+            Inventory,
+            (Inventory.id == LoanLine.inventory_id)
+            & (Inventory.user_id == LoanLine.user_id),
+        )
+        .where(LoanLine.user_id == user_id)
+        .options(selectinload(LoanLine.returns))
+        .order_by(LoanLine.loan_id, LoanLine.id)
+    )
+    lines: dict[int, list[ExportedLoanLine]] = defaultdict(list)
+    for row, vekn_id, name, abbrev, inventory in rows:
+        lines[row.loan_id].append(_loan_line(row, vekn_id, name, abbrev, inventory))
+    loans = db.scalars(select(Loan).where(Loan.user_id == user_id).order_by(Loan.id))
+    return [
+        ExportedLoan(
+            **_scalar_fields(loan, ExportedLoan, "lines"),
+            lines=lines.get(loan.id, []),
+        )
+        for loan in loans
+    ]
+
+
 # --- Assemblage --------------------------------------------------------------
 
 
@@ -490,6 +543,7 @@ def export_account(
         games=export_games(db, user_id=user_id),
         shares=export_shares(db, user_id=user_id),
         tournament_reports=export_tournament_reports(db, user_id=user_id),
+        loans=export_loans(db, user_id=user_id),
     )
 
 

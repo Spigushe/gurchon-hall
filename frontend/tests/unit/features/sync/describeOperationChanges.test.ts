@@ -18,6 +18,7 @@ const ctx: DescribeContext = {
   tournament: () => "tournoi « Coupe »",
   game: () => "partie du 24/10",
   inventory: () => "rangement « Classeur »",
+  loan: () => "prêt",
 };
 
 const op = (value: unknown) => value as VtesOperation;

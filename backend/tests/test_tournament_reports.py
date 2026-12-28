@@ -723,7 +723,7 @@ def test_the_export_carries_the_reports_but_never_their_token(shared):
     response = shared.api.get("/moi/export")
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["format_version"] == 4
+    assert body["format_version"] == 5
     assert shared.token not in response.text
     (report,) = body["tournament_reports"]
     assert report["tournament_id"] == shared.tournament
@@ -737,7 +737,7 @@ def test_the_export_carries_the_reports_but_never_their_token(shared):
 def test_the_export_carries_an_excluded_my_notes_setting(shared):
     _update(shared, shared.tournament, include_my_notes=False)
     body = shared.api.get("/moi/export").json()
-    assert body["format_version"] == 4  # champ ajouté : la forme ne change pas
+    assert body["format_version"] == 5  # champ ajouté : la forme ne change pas
     (report,) = body["tournament_reports"]
     assert report["include_my_notes"] is False
 
@@ -765,14 +765,15 @@ def test_the_my_notes_setting_is_optional_and_nullable_in_the_request():
     assert component["required"] == ["action"]
 
 
-def test_the_contract_has_seventy_eight_operations_on_49_paths():
+def test_the_contract_has_eighty_four_operations_on_52_paths():
     """70 au lot Compte-rendu, plus `PATCH /moi` (v1.2.2, A10), plus six
     opérations sur trois chemins au Lot 14 (A1), plus `reprintDeckCard` sur un
-    chemin neuf au Lot 18 (A1)."""
+    chemin neuf au Lot 18 (A1), plus six opérations sur trois chemins pour les
+    prêts au Lot 14b (A1)."""
     paths = app.openapi()["paths"]
     methods = {"get", "post", "put", "patch", "delete"}
     count = sum(1 for item in paths.values() for method in item if method in methods)
-    assert (count, len(paths)) == (78, 49)
+    assert (count, len(paths)) == (84, 52)
 # --------------------------------------------------------------------------
 # Nom à afficher dans l'instantané (v1.2.2, A11)
 # --------------------------------------------------------------------------

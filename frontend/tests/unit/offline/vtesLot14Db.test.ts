@@ -143,7 +143,7 @@ describe("montée de la version 8 à la version 10 (Lot 14)", () => {
     const after = new VtesOfflineDb(name);
     try {
       await after.open();
-      expect(after.verno).toBe(10);
+      expect(after.verno).toBe(11);
       // Miroirs vidés : `stock` change de clé primaire, `decks` gagne le rangement.
       expect(await after.stock.count()).toBe(0);
       expect(await after.decks.count()).toBe(0);

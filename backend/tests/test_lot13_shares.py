@@ -668,7 +668,7 @@ def test_the_export_carries_the_shares_but_never_their_token(db, me_api, deck):
     response = me_api.get("/moi/export")
     body = response.json()
 
-    assert body["format_version"] == 4  # 4 depuis le Lot 14 (A9)
+    assert body["format_version"] == 5  # 4 au Lot 14 (A9), 5 au Lot 14b (C14)
     assert live["token"] not in response.text
     assert frozen["token"] not in response.text
     assert "token" not in str(body["shares"])

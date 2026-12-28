@@ -27,6 +27,7 @@ const ctx: DescribeContext = {
   game: () => "partie",
   inventory: (ref) =>
     ref.inventory_id === 1 ? "rangement « Non rangé »" : `rangement « Classeur ${ref.inventory_id ?? ref.client_ref} »`,
+  loan: () => "prêt",
 };
 
 const line = { cardId: 1, languageCode: "FR", cardSetId: 9 };

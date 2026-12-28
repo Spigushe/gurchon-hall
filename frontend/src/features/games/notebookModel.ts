@@ -61,10 +61,26 @@ export function venueUsageLabel(usage: VenueUsage): string {
   return parts.length > 0 ? parts.join(" · ") : "aucune partie";
 }
 
-/** Motif de refus de la suppression d'un adversaire, `null` s'il n'est à aucune table. */
-export function playerDeleteRefusal(name: string, tables: number): string | null {
-  if (tables === 0) return null;
-  return `${name} figure à ${plural(tables, "table")} : retirez-le d'abord de ${tables > 1 ? "ces parties" : "cette partie"} pour le supprimer.`;
+/**
+ * Motif de refus de la suppression d'un adversaire, `null` s'il n'est à aucune table et n'a
+ * aucun prêt (Lot 14b, C13 : une personne qui a un prêt, en cours ou rendu, ne se supprime
+ * pas, on supprime d'abord ses prêts).
+ */
+export function playerDeleteRefusal(name: string, tables: number, loans = 0): string | null {
+  if (tables === 0 && loans === 0) return null;
+  if (loans === 0) {
+    return `${name} figure à ${plural(tables, "table")} : retirez-le d'abord de ${tables > 1 ? "ces parties" : "cette partie"} pour le supprimer.`;
+  }
+  const owed = `${plural(loans, "prêt")}`;
+  const loanStep = `supprimez d'abord ${loans > 1 ? "ses prêts" : "son prêt"} dans « Mes prêts »`;
+  if (tables === 0) return `${name} a ${owed}, en cours ou rendu : ${loanStep} pour le supprimer.`;
+  const gameStep = `retirez-le de ${tables > 1 ? "ces parties" : "cette partie"}`;
+  return `${name} figure à ${plural(tables, "table")} et a ${owed} : ${gameStep}, puis ${loanStep}, pour le supprimer.`;
+}
+
+/** « 2 prêts », « 1 prêt » : à la suite de l'usage d'une personne, vide sans prêt. */
+export function loansLabel(loans: number): string {
+  return loans === 0 ? "" : plural(loans, "prêt");
 }
 
 /** Motif de refus de la suppression d'un lieu, `null` s'il ne sert à rien. */

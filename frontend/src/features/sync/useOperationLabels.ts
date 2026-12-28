@@ -4,9 +4,11 @@ import { useLiveQuery } from "../../offline/react";
 import type { OutboxEntry } from "../../offline/core";
 import {
   bindingsOfKind,
+  findByKey,
   useLocalDecks,
   useLocalGames,
   useLocalInventories,
+  useLocalLoans,
   useLocalPlayers,
   useLocalTournaments,
   useLocalVenues,
@@ -15,7 +17,15 @@ import {
 } from "../../offline/vtes";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
 import { inventoryNameFromQueue } from "./inventoryNames";
-import { describeOperation, gameLabel, quote, type DescribeContext } from "./describeOperation";
+import {
+  describeOperation,
+  gameLabel,
+  loanLabel,
+  queuedLoanLabel,
+  quote,
+  unknownLoanLabel,
+  type DescribeContext,
+} from "./describeOperation";
 
 type Entry = OutboxEntry<VtesOperation>;
 
@@ -36,6 +46,7 @@ export function useOperationDescriber(entries: readonly Entry[]) {
   const tournaments = useLocalTournaments();
   const games = useLocalGames();
   const inventories = useLocalInventories();
+  const loans = useLocalLoans();
   const cardSets = useCardSetOptions();
 
   const cardIds = useMemo(() => {
@@ -170,9 +181,17 @@ export function useOperationDescriber(entries: readonly Entry[]) {
           if (queued) return `rangement ${quote(queued)}`;
           return ref.inventory_id != null ? "rangement supprimé" : "rangement introuvable localement (supprimé ?)";
         },
+        loan: (ref) => {
+          const found = known(loans, { id: ref.loan_id, clientRef: ref.client_ref });
+          if (found) return loanLabel(found, findByKey(players ?? [], found.playerKey)?.name);
+          const op = refused("loan.create", ref.client_ref);
+          if (op?.type === "loan.create") return queuedLoanLabel(op.data, context.player(op.data.player));
+          return unknownLoanLabel(ref);
+        },
+
       };
       return describeOperation(operation, context);
     },
-    [cardNames, cardSets.byId, decks, entries, games, inventories, inventoryBindings, players, tournaments, venues],
+    [cardNames, cardSets.byId, decks, entries, games, inventories, inventoryBindings, loans, players, tournaments, venues],
   );
 }

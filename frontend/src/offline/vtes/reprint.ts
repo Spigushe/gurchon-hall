@@ -67,7 +67,7 @@ export function canonicalInventory(
 
 /** Ce que la ligne de la nouvelle impression compterait de libres dans un rangement (decks de la file compris). */
 export function freeCopies(
-  projection: Pick<Projection, "stock" | "decks" | "deckCards" | "unsortedKey">,
+  projection: Pick<Projection, "stock" | "decks" | "deckCards" | "unsortedKey" | "loans">,
   cardId: number,
   printing: Printing,
   inventory: InventoryKey,

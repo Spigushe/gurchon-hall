@@ -20,6 +20,9 @@ import {
   type LocalTournament,
 } from "../../offline/vtes";
 import { CatalogPanel } from "../catalog/CatalogPanel";
+import { LentDeckNote } from "../loans/LentMark";
+import { HomeLoansButton } from "../loans/HomeLoansButton";
+import { OverdueLoansAlert } from "../loans/OverdueLoansAlert";
 import { GameForm } from "../games/GameForm";
 import { lastRoundLine, nextRoundOf, roundsOf, tournamentInProgress } from "../games/tournamentModel";
 import { deckLegalityVersion } from "../decks/deckLegalityVersion";
@@ -138,6 +141,7 @@ function HomeDeckTableRow({ deck }: { deck: LocalDeck }) {
           <span data-testid="home-deck-row-status" data-status={deck.status}>
             {DECK_STATUS_LABELS[deck.status].toLowerCase()}
           </span>
+          <LentDeckNote deck={deck} />
         </span>
       </span>
       <span className="home-deck-row__counts" data-testid="home-deck-row-counts">
@@ -174,6 +178,7 @@ function HomeDeckListItem({ deck }: { deck: LocalDeck }) {
           <p className="row__meta">
             {deck.discriminator ? `#${deck.discriminator}` : "numéro à l'attribution"} ·{" "}
             {DECK_STATUS_LABELS[deck.status].toLowerCase()}
+            <LentDeckNote deck={deck} />
             {deck.archetype ? ` · ${DECK_ARCHETYPE_LABELS[deck.archetype]}` : ""}
             {counts && (
               <span data-testid="home-deck-counts">
@@ -291,11 +296,15 @@ export function HomePage() {
 
           {!isDesktop && tournamentCard}
 
+          {/* Mobile : « Nouvelle partie » et le bouton des prêts côte à côte, une moitié chacun (2026-12-23). */}
           {!isDesktop && (
-            <Link to={{ name: "games", intent: "new" }} className="home-new-game" data-testid="home-shortcut-game">
-              <TrophyIcon size={18} />
-              Nouvelle partie
-            </Link>
+            <div className="home-actions">
+              <Link to={{ name: "games", intent: "new" }} className="home-new-game" data-testid="home-shortcut-game">
+                <TrophyIcon size={18} aria-hidden="true" />
+                Nouvelle partie
+              </Link>
+              <HomeLoansButton className="home-new-game home-loans-follow" />
+            </div>
           )}
 
           {stock === undefined || decks === undefined ? (
@@ -320,6 +329,8 @@ export function HomePage() {
           {isDesktop && tournamentCard && <div className="home-tournament-slot">{tournamentCard}</div>}
 
           <SyncAlert />
+
+          <OverdueLoansAlert />
 
           {decks !== undefined && decks.length > 0 && (
             <div>
@@ -388,6 +399,7 @@ export function HomePage() {
               <DatabaseIcon size={18} />
               Verser un produit
             </Link>
+            {isDesktop && <HomeLoansButton className="btn btn-secondary home-shortcuts__item" />}
           </div>
 
           <hr className="rule--faded" />

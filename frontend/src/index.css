@@ -2141,6 +2141,24 @@ fieldset:disabled .chip {
   grid-template-columns: var(--qty-col) minmax(0, 1fr) auto 28px 28px 24px;
 }
 
+/*
+ * Lot 14b, D23 : la poubelle de la ligne tient tout au bout à droite, hors des colonnes. La rangée réserve
+ * sa marge (en-têtes compris, pour que les colonnes restent alignées) et la pose en absolu.
+ */
+.deck-table__row--has-end,
+.deck-table__body--editable .deck-table__labels {
+  position: relative;
+  padding-right: calc(var(--space-4) + 28px);
+}
+
+.deck-table__row-end {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  transform: translateY(-50%);
+  display: inline-flex;
+}
+
 /* Colonnes de disciplines de la crypte, alignées d'une ligne à l'autre (P5). */
 .deck-table__disc-grid {
   display: grid;
@@ -2309,6 +2327,13 @@ fieldset:disabled .chip {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--space-4);
+}
+
+/* Lot 14b, D23 : la poubelle qui retire la ligne entière, une cible de toucher confortable dans la rangée. */
+.deck-card-detail__trash {
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
 }
 
 /* Lot Import VDB, P10 : « Prendre au stock » pour la carte seule, en tête du détail. */
@@ -2505,6 +2530,14 @@ fieldset:disabled .chip {
   .deck-table__row {
     gap: var(--space-2);
     padding: var(--space-1) var(--space-3);
+  }
+
+  .deck-table__row--has-end {
+    padding-right: calc(var(--space-3) + 24px);
+  }
+
+  .deck-table__row-end {
+    right: var(--space-1);
   }
 
   .deck-table__row--crypt,
@@ -4480,6 +4513,25 @@ select option {
   border-radius: var(--radius-sm);
   background: var(--color-accent-900);
   color: var(--color-accent-200);
+}
+
+/* Lot 14b : ajout direct d'un nom, en tête de liste ; l'erreur passe à la ligne. */
+.notebook-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0 10px;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.notebook-add .underline-field {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.notebook-add .notebook-refusal {
+  flex-basis: 100%;
 }
 
 .notebook-rename {
@@ -9526,7 +9578,8 @@ button.revision-search__result:focus-visible {
   line-height: 0;
 }
 
-.inventory-symbol--deck {
+.inventory-symbol--deck,
+.inventory-symbol--loans {
   color: var(--color-neutral-400);
 }
 

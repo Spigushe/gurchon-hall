@@ -736,7 +736,9 @@ READ_PAIRS = [
     pytest.param(
         DeckCard, DeckCardRead, {"deck_id", "user_id"}, set(), id="DeckCard"
     ),
-    pytest.param(Player, PlayerRead, {"user_id"}, {"game_count"}, id="Player"),
+    pytest.param(
+        Player, PlayerRead, {"user_id"}, {"game_count", "loan_count"}, id="Player"
+    ),
     # Lot 7 : `me` et `tournament_name` sont des propriétés de navigation du
     # modèle, `is_me` aussi ; `my_summary` est calculé par le service (A12).
     pytest.param(
@@ -873,7 +875,7 @@ def test_read_schemas_ignore_orm_attributes_they_do_not_declare(db, world):
     dumped = PlayerRead.model_validate(
         columns_and(world.me, game_count=0)
     ).model_dump()
-    assert set(dumped) == {"id", "name", "is_me", "game_count"}
+    assert set(dumped) == {"id", "name", "is_me", "game_count", "loan_count"}
 
 
 def test_read_schema_fails_loudly_when_a_required_attribute_is_missing():

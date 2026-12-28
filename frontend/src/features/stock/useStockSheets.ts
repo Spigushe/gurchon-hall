@@ -41,6 +41,8 @@ export interface StockSheets {
 export function useStockSheets(
   intent: StockIntent | undefined,
   inventory: StockInventoryParam | undefined,
+  /** Faux sous « Mes prêts » (Lot 14b) : N, V et F visent les lignes de la Collection, absentes de cette vue. */
+  shortcuts = true,
 ): StockSheets {
   const [mode, setMode] = useState<StockSheets["mode"]>("closed");
   const [editing, setEditing] = useState<LocalStockLine | null>(null);
@@ -74,7 +76,7 @@ export function useStockSheets(
       { keys: ["v"], onTrigger: () => setBundleOpen(true), legend: "Verser un produit" },
       { keys: ["f"], onTrigger: () => setFiltersOpen(true), legend: "Filtres" },
     ],
-    { enabled: mode === "closed" && !bundleOpen && !filtersOpen && !inventoriesOpen },
+    { enabled: shortcuts && mode === "closed" && !bundleOpen && !filtersOpen && !inventoriesOpen },
   );
 
   return {

@@ -1,4 +1,5 @@
 import type { CardDetailRow, CardRow, LocalDeckCard } from "../../offline/vtes";
+import { borrowedLeaving } from "../loans/loansModel";
 import { compareLibraryTypeGroups, libraryTypeGroup, type LibraryTypeGroup } from "./libraryTypeOrder";
 
 /**
@@ -335,6 +336,25 @@ export function lowerLine(
 ): { quantity: number; proxyQuantity: number } | null {
   if (quantity <= 0) return null;
   return { quantity, proxyQuantity: Math.min(line.proxyQuantity, quantity) };
+}
+
+/**
+ * D23 (C30, Q6) : ce qu'on écrit quand un geste de baisse (`lowerLine`, `partWrite`) garde la ligne
+ * dans le deck et en ferait sortir des cartes empruntées. Chacune est remplacée par un proxy : un
+ * exemplaire et un proxy de plus par carte sortante, la ligne garde son total. `next` nul se lit
+ * (0, 0), si bien qu'une ligne (1, 0) empruntée écrit (1, 1) (Q6). Rend `null` seulement quand il
+ * ne reste aucun exemplaire, la ligne se retire alors (rien ne quitte le deck). `leaving` : le
+ * nombre de cartes empruntées qui sortent. Jamais pour le retrait explicite de la ligne (C23).
+ */
+export function keepBorrowedPlaces(
+  line: Pick<LocalDeckCard, "borrowedQuantity">,
+  next: { quantity: number; proxyQuantity: number } | null,
+): { quantity: number; proxyQuantity: number; leaving: number } | null {
+  const target = next ?? { quantity: 0, proxyQuantity: 0 };
+  const leaving = borrowedLeaving(line, target);
+  const quantity = target.quantity + leaving;
+  if (quantity <= 0) return null;
+  return { quantity, proxyQuantity: target.proxyQuantity + leaving, leaving };
 }
 
 /** Les deux parts d'une ligne de deck : exemplaires possédés, proxies. */

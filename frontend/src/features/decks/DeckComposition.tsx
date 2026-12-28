@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { PlusIcon, StackIcon, TrashIcon } from "@phosphor-icons/react";
+import { LeavingText, RemovedBorrowedNotice, type RemovedBorrowed } from "./RemovedBorrowedNotice";
+import { PlusIcon, StackIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react";
 import { LoadingState } from "../../components/Loading";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { cardSetLabelById, plural } from "../../labels";
@@ -21,6 +22,7 @@ import { DeckTables } from "./DeckTables";
 import {
   buildDeckTables,
   lineParts,
+  keepBorrowedPlaces,
   lowerLine,
   partWrite,
   plusDecision,
@@ -28,6 +30,10 @@ import {
   type LinePart,
   type StockAvailability,
 } from "./deckTablesModel";
+import { LoanForm } from "../loans/LoanForm";
+import { ReturnFromDeck } from "../loans/ReturnFromDeck";
+import { BorrowedMark, LentMark } from "../loans/LentMark";
+import { borrowedLeaving, borrowedLeavingNotice } from "../loans/loansModel";
 import { useDeckCardFacts } from "./useDeckCardFacts";
 import { useDeckStockAvailability } from "./useDeckStockAvailability";
 import { useLastDefined } from "./useLastDefined";
@@ -123,19 +129,31 @@ function useRowActions() {
   const inFlight = useRef(new Set<number>());
   const [pending, setPending] = useState<ReadonlySet<number>>(new Set());
   const [errors, setErrors] = useState<ReadonlyMap<number, string>>(new Map());
+  const [notices, setNotices] = useState<ReadonlyMap<number, string>>(new Map());
+  const [removed, setRemoved] = useState<RemovedBorrowed | null>(null);
 
-  const run = useCallback(async (cardId: number, task: () => Promise<unknown>) => {
+  /**
+   * `notice` : ce que l'écriture réussie doit dire (des empruntés sortent du deck, C23). Une ligne
+   * retirée n'a plus de place pour le dire : l'avis va en tête de la composition, jusqu'à la
+   * prochaine écriture de ligne ou à sa fermeture.
+   */
+  const run = useCallback(async (cardId: number, task: () => Promise<unknown>, notice?: LeavingNotice | null) => {
     if (inFlight.current.has(cardId)) return;
     inFlight.current.add(cardId);
     setPending(new Set(inFlight.current));
-    setErrors((current) => {
+    const forget = (current: ReadonlyMap<number, string>) => {
       if (!current.has(cardId)) return current;
       const next = new Map(current);
       next.delete(cardId);
       return next;
-    });
+    };
+    setErrors(forget);
+    setNotices(forget);
+    setRemoved(null);
     try {
       await task();
+      if (typeof notice === "string") setNotices((current) => new Map(current).set(cardId, notice));
+      else if (notice) setRemoved(notice.removed);
     } catch (failure) {
       const message = failure instanceof Error ? failure.message : String(failure);
       setErrors((current) => new Map(current).set(cardId, message));
@@ -145,10 +163,12 @@ function useRowActions() {
     }
   }, []);
 
-  return { run, pending, errors };
+  return { run, pending, errors, notices, removed, dismissRemoved: () => setRemoved(null) };
 }
 
 type RowActions = ReturnType<typeof useRowActions>;
+
+type LeavingNotice = string | { removed: RemovedBorrowed };
 
 interface EditContext {
   deck: LocalDeck;
@@ -162,9 +182,43 @@ interface EditContext {
   toggleDetail: (cardId: number) => void;
   /** Identifiant du détail ouvert d'une carte, `undefined` s'il est fermé. */
   openDetailId: (cardId: number) => string | undefined;
+  /** Ouvre la saisie d'un emprunt pour une ligne en proxy (D19) ; la feuille vit dans la composition. */
+  borrowFor: (line: LocalDeckCard, name: string) => void;
+  /**
+   * Le panneau « Rendre » d'une ligne est-il ouvert ? L'état vit dans la composition, comme celui des
+   * détails : une relecture qui remplace un instant les tableaux par le chargement démonte la ligne,
+   * et un état porté par elle se perdrait avec elle (le panneau se refermerait tout seul).
+   */
+  returningOf: (line: LocalDeckCard) => boolean;
+  toggleReturning: (line: LocalDeckCard, open?: boolean) => void;
 }
 
 const who = (row: DeckTableRow, line: LocalDeckCard) => `${row.name} (${line.languageCode})`;
+
+type Write = { quantity: number; proxyQuantity: number } | null;
+
+/** L'avis de tête de C23 : la ligne est retirée avec ses empruntés, sans proxy, `null` s'il n'y en a pas. */
+function removalNotice(name: string, line: LocalDeckCard): LeavingNotice | null {
+  const leaving = borrowedLeaving(line, null);
+  return leaving === 0 ? null : { removed: { name, count: leaving } };
+}
+
+/**
+ * Ce qu'un geste de baisse écrit (D23) : l'écriture où chaque carte empruntée qui sortirait est
+ * remplacée par un proxy, et l'avis sous la ligne. `write` nul : la ligne se retire, sans avis.
+ */
+function lowering(line: LocalDeckCard, next: Write, proxyAllowed: boolean): { write: Write; notice: LeavingNotice | null } {
+  const kept = keepBorrowedPlaces(line, next);
+  if (kept === null) return { write: null, notice: null };
+  const { leaving, ...write } = kept;
+  return { write, notice: leaving > 0 ? borrowedLeavingNotice(leaving, !proxyAllowed) : null };
+}
+
+/** Le nom du « − » : il échange une carte empruntée contre un proxy, retire la ligne à 1 ou un exemplaire. */
+function minusLabel(label: string, line: LocalDeckCard, next: Write, lastOne: boolean): string {
+  if ((keepBorrowedPlaces(line, next)?.leaving ?? 0) > 0) return `Remplacer par un proxy une carte empruntée de ${label}`;
+  return lastOne ? `Retirer ${label} du deck` : `Retirer un exemplaire de ${label}`;
+}
 
 /**
  * Stepper d'une ligne (langue × extension). `−` à 1 retire la ligne (P4) ;
@@ -178,23 +232,32 @@ function LineStepper({ row, line, context }: { row: DeckTableRow; line: LocalDec
   const label = who(row, line);
   const decision = plusDecision(line, stock.get(row.cardId) ?? [], deck.proxyAllowed);
 
-  const save = (quantity: number, proxyQuantity: number) =>
-    actions.run(row.cardId, () =>
-      offline.saveDeckCard(deck.key, {
-        cardId: line.cardId,
-        languageCode: line.languageCode,
-        cardSetId: line.cardSetId,
-        quantity,
-        proxyQuantity: Math.min(proxyQuantity, quantity),
-      }),
+  const save = (quantity: number, proxyQuantity: number, notice: LeavingNotice | null = null) =>
+    actions.run(
+      row.cardId,
+      () =>
+        offline.saveDeckCard(deck.key, {
+          cardId: line.cardId,
+          languageCode: line.languageCode,
+          cardSetId: line.cardSetId,
+          quantity,
+          proxyQuantity: Math.min(proxyQuantity, quantity),
+        }),
+      notice,
     );
 
-  const minus = () => {
-    const lowered = lowerLine(line, line.quantity - 1);
-    return lowered
-      ? save(lowered.quantity, lowered.proxyQuantity)
-      : actions.run(row.cardId, () => offline.removeDeckCard(deck.key, line.cardId, line.languageCode, line.cardSetId));
-  };
+  const lowerNext = lowerLine(line, line.quantity - 1);
+  const lowered = lowering(line, lowerNext, deck.proxyAllowed);
+  const minus = () =>
+    lowered.write
+      ? save(lowered.write.quantity, lowered.write.proxyQuantity, lowered.notice)
+      : actions.run(
+          row.cardId,
+          () => offline.removeDeckCard(deck.key, line.cardId, line.languageCode, line.cardSetId),
+          null,
+        );
+  const minusName = minusLabel(label, line, lowerNext, line.quantity <= 1);
+  const swaps = lowered.notice !== null;
 
   const plus = () => {
     if (decision.kind === "real") void save(line.quantity + 1, line.proxyQuantity);
@@ -216,7 +279,8 @@ function LineStepper({ row, line, context }: { row: DeckTableRow; line: LocalDec
       <button
         type="button"
         className="qty-stepper__btn"
-        aria-label={line.quantity <= 1 ? `Retirer ${label} du deck` : `Retirer un exemplaire de ${label}`}
+        aria-label={minusName}
+        title={swaps ? minusName : undefined}
         disabled={locked || busy}
         onClick={() => void minus()}
       >
@@ -265,21 +329,32 @@ function RowQuantity({ row, context }: { row: DeckTableRow; context: EditContext
   );
 }
 
-/** Écrit une ligne d'une carte, ou la retire quand il n'en reste rien (`null`). */
+/**
+ * Écrit une ligne d'une carte, ou la retire quand il n'en reste rien (`null`). Avec `lowers`, le
+ * geste est une baisse : une carte empruntée qui sortirait est remplacée par un proxy (D23). Sans,
+ * `null` est le retrait explicite de la ligne, qui garde C23 et son avis de tête.
+ */
 function useLineWriter(row: DeckTableRow, line: LocalDeckCard, context: EditContext) {
   const { actions: offline } = useVtesOffline();
   const { deck, actions } = context;
-  return (next: { quantity: number; proxyQuantity: number } | null) =>
-    actions.run(row.cardId, () =>
-      next
-        ? offline.saveDeckCard(deck.key, {
-            cardId: line.cardId,
-            languageCode: line.languageCode,
-            cardSetId: line.cardSetId,
-            ...next,
-          })
-        : offline.removeDeckCard(deck.key, line.cardId, line.languageCode, line.cardSetId),
+  return (wanted: Write, lowers = false) => {
+    const { write: next, notice } = lowers
+      ? lowering(line, wanted, deck.proxyAllowed)
+      : { write: wanted, notice: wanted === null ? removalNotice(row.name, line) : null };
+    return actions.run(
+      row.cardId,
+      () =>
+        next
+          ? offline.saveDeckCard(deck.key, {
+              cardId: line.cardId,
+              languageCode: line.languageCode,
+              cardSetId: line.cardSetId,
+              ...next,
+            })
+          : offline.removeDeckCard(deck.key, line.cardId, line.languageCode, line.cardSetId),
+      notice,
     );
+  };
 }
 
 const PART_WORDS: Readonly<Record<LinePart, [string, string]>> = {
@@ -287,7 +362,11 @@ const PART_WORDS: Readonly<Record<LinePart, [string, string]>> = {
   proxy: ["proxy", "proxies"],
 };
 
-const partWord = (part: LinePart, count: number) => PART_WORDS[part][count > 1 ? 1 : 0];
+/** « Possédé » devient « réel » quand la part tient une carte empruntée : ce n'est plus tout à fait un exemplaire à soi. */
+const BORROWED_OWNED_WORDS: readonly [string, string] = ["exemplaire réel", "exemplaires réels"];
+
+const partWord = (part: LinePart, count: number, borrowed = 0) =>
+  (part === "owned" && borrowed > 0 ? BORROWED_OWNED_WORDS : PART_WORDS[part])[count > 1 ? 1 : 0];
 
 /**
  * Stepper d'une part de ligne, quand la carte a plusieurs lignes (là où la
@@ -298,18 +377,21 @@ function PartStepper({ row, line, part, context }: { row: DeckTableRow; line: Lo
   const write = useLineWriter(row, line, context);
   const { deck, locked, actions, stock } = context;
   const busy = actions.pending.has(row.cardId);
-  const label = `${who(row, line)}, ${PART_WORDS[part][1]}`;
+  const label = `${who(row, line)}, ${partWord(part, 2, line.borrowedQuantity ?? 0)}`;
   const canAdd =
     part === "proxy" ? deck.proxyAllowed : plusDecision(line, stock.get(row.cardId) ?? [], false).kind === "real";
   const count = part === "proxy" ? line.proxyQuantity : line.quantity - line.proxyQuantity;
+  const lowered = partWrite(line, part, -1);
+  const minusName = minusLabel(label, line, lowered, false);
   return (
     <span className="qty-stepper" role="group" aria-label={`Quantité de ${label}`} data-testid="deck-card-part-stepper">
       <button
         type="button"
         className="qty-stepper__btn"
-        aria-label={`Retirer un exemplaire de ${label}`}
+        aria-label={minusName}
+        title={minusName.startsWith("Remplacer") ? minusName : undefined}
         disabled={locked || busy}
-        onClick={() => void write(partWrite(line, part, -1))}
+        onClick={() => void write(lowered, true)}
       >
         −
       </button>
@@ -328,6 +410,30 @@ function PartStepper({ row, line, part, context }: { row: DeckTableRow; line: Lo
 }
 
 /**
+ * La poubelle d'une ligne de deck : elle retire la ligne entière d'un coup, possédés, empruntés et proxies
+ * (C23). Les empruntés sortent sans proxy, l'avis de tête le dit et l'autorisation de proxy n'est pas rendue
+ * (Q7). Une seule fois par ligne : au bout de sa rangée du tableau quand la carte n'a qu'une ligne, à côté du
+ * stepper de la ligne dans le détail sinon. Son nom ne double pas celui du « − » à 1.
+ */
+function LineTrash({ row, line, context }: { row: DeckTableRow; line: LocalDeckCard; context: EditContext }) {
+  const write = useLineWriter(row, line, context);
+  const label = `Retirer toute la ligne ${who(row, line)} du deck`;
+  return (
+    <button
+      type="button"
+      className="btn-danger-text deck-card-detail__trash"
+      disabled={context.actions.pending.has(row.cardId)}
+      aria-label={label}
+      title={label}
+      data-testid="deck-card-line-remove"
+      onClick={() => void write(null)}
+    >
+      <TrashIcon size={18} aria-hidden="true" />
+    </button>
+  );
+}
+
+/**
  * Une ligne langue × extension du détail. Avec des exemplaires possédés et des
  * proxies, elle se lit en deux rangées (lot Import VDB, 2026-12-10), chacune
  * avec son nombre, son retrait et, pour les proxies, la conversion : « 2 × EN ·
@@ -340,7 +446,21 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
   const parts = lineParts(line);
   const many = row.lines.length > 1;
   const [reprinting, setReprinting] = useState(false);
+  const returning = context.returningOf(line);
   const reprintId = useId();
+  const borrowed = line.borrowedQuantity ?? 0;
+  const returnButton = borrowed > 0 && (
+    <button
+      type="button"
+      className="btn-text"
+      aria-expanded={returning}
+      aria-label={`Rendre une carte empruntée : ${who(row, line)}`}
+      data-testid="deck-card-return-toggle"
+      onClick={() => context.toggleReturning(line)}
+    >
+      Rendre
+    </button>
+  );
   const reprintButton = !locked && (
     <ReprintToggle who={who(row, line)} open={reprinting} panelId={reprintId} onToggle={() => setReprinting((open) => !open)} />
   );
@@ -350,7 +470,8 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
     </>
   );
   const pending = line.pending && " · en attente de synchronisation";
-  const remove = (aria: string, next: ReturnType<typeof partWrite>, part?: LinePart) =>
+  // Le retrait d'une part laisse les proxies et fait sortir les empruntés par un proxy (D23).
+  const removePart = (aria: string, next: ReturnType<typeof partWrite>, part: LinePart) =>
     !locked && (
       <button
         type="button"
@@ -359,12 +480,14 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
         aria-label={aria}
         data-testid="deck-card-detail-remove"
         data-part={part}
-        onClick={() => void write(next)}
+        onClick={() => void write(next, true)}
       >
-        <TrashIcon size={16} />
         Retirer du deck
       </button>
     );
+  // La poubelle d'une carte à plusieurs lignes est ici, à côté du stepper de sa ligne ; celle d'une carte à une
+  // seule ligne est au bout de sa rangée du tableau.
+  const removeLine = many && !locked && <LineTrash row={row} line={line} context={context} />;
 
   return (
     <li
@@ -383,11 +506,14 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
             {!many && `${line.quantity} × `}
             {where}
             {line.proxyQuantity > 0 && ` · ${plural(line.proxyQuantity, "proxy", "proxies")}`}
+            <LentMark count={line.lentQuantity ?? 0} />
+            <BorrowedMark count={borrowed} />
             {pending}
           </span>
           {many && <LineStepper row={row} line={line} context={context} />}
-          {remove(`Retirer toute la ligne ${who(row, line)} du deck`, null)}
           {reprintButton}
+          {returnButton}
+          {removeLine}
         </>
       ) : (
         parts.map(({ part, count }, index) => (
@@ -395,16 +521,26 @@ function DetailLine({ row, line, context }: { row: DeckTableRow; line: LocalDeck
             <span className="deck-card-detail__label">
               {!many && `${count} × `}
               {part === "owned" ? where : `${line.languageCode} · ${setLabel(line.cardSetId)}`}
-              {` · ${partWord(part, count)}`}
+              {` · ${partWord(part, count, borrowed)}`}
+              {part === "owned" && <LentMark count={line.lentQuantity ?? 0} />}
+              {part === "owned" && <BorrowedMark count={borrowed} />}
               {pending}
             </span>
             {many && <PartStepper row={row} line={line} part={part} context={context} />}
-            {remove(`Retirer du deck les ${PART_WORDS[part][1]} de ${who(row, line)}`, partWrite(line, part, "remove"), part)}
-            {/* Le bouton vaut pour toute la ligne : au bout de sa première rangée, sans rangée à lui (maquettes du 2026-12-13). */}
+            {removePart(`Retirer du deck les ${partWord(part, 2, borrowed)} de ${who(row, line)}`, partWrite(line, part, "remove"), part)}
+            {/* Ces boutons valent pour toute la ligne : au bout de sa première rangée, sans rangée à eux (maquettes du 2026-12-13). */}
             {index === 0 && reprintButton}
+            {index === 0 && returnButton}
+            {index === 0 && removeLine}
           </div>
         ))
       )}
+      {borrowed > 0 && !locked && (
+        <p className="hint" data-testid="deck-card-borrowed-hint">
+          {`La ligne compte ${plural(line.quantity - line.proxyQuantity, "exemplaire réel", "exemplaires réels")}, dont ${borrowed} emprunté${borrowed > 1 ? "s" : ""} : en dessous, chaque carte empruntée qui sort est remplacée par un proxy.`}
+        </p>
+      )}
+      {returning && <ReturnFromDeck deck={context.deck} line={line} who={who(row, line)} onDone={() => context.toggleReturning(line, false)} />}
       {reprinting && !locked && (
         <ReprintPanel
           id={reprintId}
@@ -543,6 +679,7 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
               busy={busy}
               chips={stockChips()}
               setLabel={setLabel}
+              onBorrow={(line) => context.borrowFor(line, row.name)}
               onClose={() => setReplaceOpen(false)}
             />
           )}
@@ -574,8 +711,14 @@ export function DeckComposition({
   const actions = useRowActions();
   const detailPrefix = useId();
   const [openCards, setOpenCards] = useState<ReadonlySet<number>>(new Set());
+  const [returningLines, setReturningLines] = useState<ReadonlySet<string>>(new Set());
+  const [borrowing, setBorrowing] = useState<{ line: LocalDeckCard; name: string } | null>(null);
   const cardIds = useMemo(() => (lines ?? []).map((line) => line.cardId), [lines]);
-  const facts = useLastDefined(useDeckCardFacts(cardIds));
+  // Les faits de la liste vide (avant l'arrivée des lignes) ne se gardent pas : relayés pendant la lecture des
+  // vraies cartes, ils rendraient tout « Hors catalogue local » un instant, puis remonteraient les détails ouverts.
+  const readFacts = useDeckCardFacts(cardIds);
+  const keptFacts = useLastDefined(cardIds.length > 0 ? readFacts : undefined);
+  const facts = cardIds.length > 0 ? keptFacts : readFacts;
   const stock = useLastDefined(useDeckStockAvailability(cardIds));
   const tables = useMemo(() => (lines && facts ? buildDeckTables(lines, facts) : null), [lines, facts]);
   const catalogLoading = useCatalogLoading();
@@ -590,9 +733,12 @@ export function DeckComposition({
   }
   if (lines.length === 0) {
     return (
-      <p className="empty-state__body" data-testid="deck-cards-empty">
-        Ce deck est vide. Ajoutez des cartes de votre collection.
-      </p>
+      <>
+        {actions.removed && <RemovedBorrowedNotice removed={actions.removed} onClose={actions.dismissRemoved} />}
+        <p className="empty-state__body" data-testid="deck-cards-empty">
+          Ce deck est vide. Ajoutez des cartes de votre collection.
+        </p>
+      </>
     );
   }
 
@@ -613,17 +759,30 @@ export function DeckComposition({
     openDetail: (cardId) => setOpenCards((current) => new Set(current).add(cardId)),
     toggleDetail: toggle,
     openDetailId: (cardId) => (openCards.has(cardId) ? `${detailPrefix}-${cardId}` : undefined),
+    borrowFor: (line, name) => setBorrowing({ line, name }),
+    returningOf: (line) => returningLines.has(lineKey(line)),
+    toggleReturning: (line, open) =>
+      setReturningLines((current) => {
+        const key = lineKey(line);
+        const next = new Set(current);
+        if (open ?? !next.has(key)) next.add(key);
+        else next.delete(key);
+        return next;
+      }),
   };
   const recentOf = (row: DeckTableRow) =>
     row.lines.reduce((sum, line) => sum + (recent.get(lineKey(line)) ?? 0), 0);
   const showProxies = deck.proxyAllowed || lines.some((line) => line.proxyQuantity > 0);
 
   return (
+    <>
+    {actions.removed && <RemovedBorrowedNotice removed={actions.removed} onClose={actions.dismissRemoved} />}
     <DeckTables
       tables={tables}
       editable={!locked}
       showProxies={showProxies}
       renderQuantity={locked ? undefined : (row) => <RowQuantity row={row} context={context} />}
+      renderRowEnd={locked ? undefined : (row) => (row.lines.length === 1 ? <LineTrash row={row} line={row.lines[0]} context={context} /> : null)}
       renderName={(row) => {
         const delta = isDesktop ? recentOf(row) : 0;
         return (
@@ -650,9 +809,32 @@ export function DeckComposition({
               {actions.errors.get(row.cardId)}
             </p>
           )}
+          {actions.notices.has(row.cardId) && (
+            <p className="deck-card-notice" role="status" data-testid="deck-card-borrowed-leaving">
+              <WarningIcon size={20} weight="fill" aria-hidden="true" className="deck-card-notice__icon" />
+              <span className="deck-card-notice__text">
+                <LeavingText text={actions.notices.get(row.cardId) ?? ""} />
+              </span>
+            </p>
+          )}
           {openCards.has(row.cardId) && <CardLinesDetail row={row} context={context} id={detailId(row)} />}
         </>
       )}
     />
+    {borrowing && (
+      <LoanForm
+        direction="in"
+        backLabel={deck.name}
+        prefill={{
+          cardId: borrowing.line.cardId,
+          cardName: borrowing.name,
+          languageCode: borrowing.line.languageCode,
+          cardSetId: borrowing.line.cardSetId,
+          source: { kind: "deck", key: deck.key },
+        }}
+        onClose={() => setBorrowing(null)}
+      />
+    )}
+    </>
   );
 }
