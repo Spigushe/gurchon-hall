@@ -1064,6 +1064,23 @@ body:has(.sheet) .page--stock .floating-actions {
   font-size: 18px;
 }
 
+/* La valeur saisissable d'un compteur en rangée se lit comme un nombre, sans cadre ni flèches (D36). */
+.stepper--row input.stepper__value {
+  width: 2.4rem;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--color-text);
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.stepper--row input.stepper__value::-webkit-outer-spin-button,
+.stepper--row input.stepper__value::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .stepper--form .stepper__btn {
   width: 48px;
   height: 48px;
@@ -2359,6 +2376,11 @@ fieldset:disabled .chip {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+}
+
+/* Le choix des cartes empruntées (D33) prend sa propre rangée sous les boutons. */
+.deck-card-detail__add > .deck-card-detail__add {
+  flex-basis: 100%;
 }
 
 /*
@@ -4504,6 +4526,32 @@ select option {
 
 .notebook-row__action-label {
   display: none;
+}
+
+/* v2.5.1 (D27) : au téléphone, les actions restent sur la ligne du nom, la mention d'usage dessous. */
+@media (max-width: 1023px) {
+  .notebook-row__line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "main actions"
+      "usage actions";
+    align-content: center;
+    gap: 0 12px;
+  }
+
+  .notebook-row__line > .notebook-row__main {
+    grid-area: main;
+    overflow-wrap: anywhere;
+  }
+
+  .notebook-row__line > .notebook-row__usage {
+    grid-area: usage;
+  }
+
+  .notebook-row__line > .notebook-row__actions {
+    grid-area: actions;
+  }
 }
 
 .notebook-badge {
@@ -9727,6 +9775,14 @@ button.revision-search__result:focus-visible {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+/* v2.5.1 (D26) : « Prêter » puis « Emprunter », côte à côte comme dans « Mes prêts ». */
+.stock-line-loans__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
 .stock-line-add {

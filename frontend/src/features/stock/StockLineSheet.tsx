@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from "react";
-import { TrashIcon } from "@phosphor-icons/react";
+import { HandArrowDownIcon, HandArrowUpIcon, TrashIcon } from "@phosphor-icons/react";
 import { DeckSymbol, InventorySymbol } from "../../components/InventorySymbol";
 import { LanguageChips } from "../../components/LanguageChips";
 import { Sheet } from "../../components/Sheet";
@@ -708,27 +708,29 @@ export function StockLineSheet({
 
         <section className="stock-line-loans" aria-label="Prêts et emprunts" data-testid="stock-line-loans">
           <h3 className="stock-line-block__name">Prêts</h3>
-          <div className="stock-line-block__actions">
-            <button
-              type="button"
-              className="chip-action"
-              disabled={action.pending}
-              data-testid="stock-line-borrow"
-              onClick={() => setLoaning("in")}
-            >
-              Emprunter
-            </button>
+          <div className="stock-line-loans__actions">
             {blocks.some((block) => block.free > 0) && (
               <button
                 type="button"
-                className="chip-action"
+                className="btn btn-primary"
                 disabled={action.pending}
                 data-testid="stock-line-lend"
                 onClick={() => setLoaning("out")}
               >
+                <HandArrowUpIcon size={18} aria-hidden="true" />
                 Prêter
               </button>
             )}
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={action.pending}
+              data-testid="stock-line-borrow"
+              onClick={() => setLoaning("in")}
+            >
+              <HandArrowDownIcon size={18} aria-hidden="true" />
+              Emprunter
+            </button>
           </div>
           <p className="hint">Emprunter ou prêter cette carte, dans cette langue et cette extension.</p>
         </section>
