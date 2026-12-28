@@ -4,24 +4,20 @@
 > modèle de données, le contrat d'API, les agents et les skills. À lire avant
 > toute intervention.
 
-**État actuel** : v2.4.0 en production depuis le 2026-12-14 (Lot 18 : changer
-l'impression d'une ligne de deck, proxies ou possédés, « Remplacer des proxies »
-replié, avec la relecture de la refonte d'apparence V16, PR #94, tag sur
-`d7f6ab7`), qui succède à la v2.3.0 du 2026-12-12 (Lot 17, manques et
-assemblage : checklist d'assemblage d'un deck, statut de deck calculé par le
-serveur, « Complet » ou « En préparation », PR #93, tag sur `a362a1a`) et à la
-v2.2.0 du 2026-12-10 (lot Import VDB : la collection sert les cartes d'un deck à
-l'import, à la mise à jour depuis VDB et par « Prendre au stock », PR #89, tag
-sur `a71a86e`). La v2 se termine avant la coupure vers la v3 (V21 et V22 de
-[`docs/roadmap-v2.md`](docs/roadmap-v2.md)) : restent à livrer, dans l'ordre, le
-Lot 14b (prêts, v2.5, ouvert le 2026-12-17 sur la branche `lot-14b-prets`,
-développé le 2026-12-23, recette sur le staging et mise en service à venir), le
-Lot 15 (refonte de l'accueil, en pause sur la branche `feat/accueil-guide`), le
-Lot 15b et le Lot 16 ; la feuille de route de la v3 sera importée
-plus tard. Le modèle compte 36 tables et vingt-deux
-révisions Alembic, toutes appliquées en production sauf la dernière, R22
-(`d4b7e2a9c615`, Lot 14b, pas encore en production) ; le contrat, 84 opérations
-sur 52 chemins (78 sur 49 en production, v2.4.0).
+**État actuel** : v2.5.0 en production depuis le 2026-12-28 (Lot 14b : prêts
+de cartes, « Mes prêts » et son journal, emprunts qui tiennent la place d'un
+proxy dans un deck, refus d'un deck à carte prêtée ou à proxy en championnat,
+PR #99, tag sur `ed713c1`), qui succède à la v2.4.0 du 2026-12-14 (Lot 18 :
+changer l'impression d'une ligne de deck, avec la relecture de la refonte
+d'apparence V16, PR #94, tag sur `d7f6ab7`) et à la v2.3.0 du 2026-12-12
+(Lot 17, manques et assemblage : checklist d'assemblage, statut de deck calculé
+par le serveur, PR #93, tag sur `a362a1a`). La v2 se termine avant la coupure
+vers la v3 (V21 et V22 de [`docs/roadmap-v2.md`](docs/roadmap-v2.md)) : restent
+à livrer, dans l'ordre, le Lot 15 (refonte de l'accueil, en pause sur la branche
+`feat/accueil-guide`), le Lot 15b et le Lot 16 ; la feuille de route de la v3
+sera importée plus tard. Le modèle compte 36 tables et vingt-deux révisions
+Alembic, toutes appliquées en production ; le contrat, 84 opérations sur
+52 chemins.
 
 Où lire le reste : [`docs/README.md`](docs/README.md) indexe toute la
 documentation ; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) dit ce que contient
@@ -110,8 +106,8 @@ catalogue : le code sur `main` lit `card_set.is_placeholder` (ajoutée par
 `scripts/import_catalog.py`. Remède : vider les trois tables (ou repartir d'une base
 neuve), puis `upgrade head` avant de relancer l'import.
 
-**Routes de l'API** : 84 opérations sur 52 chemins depuis le Lot 14b (78 sur 49
-en production, v2.4.0), suivies une à une dans
+**Routes de l'API** : 84 opérations sur 52 chemins depuis le Lot 14b (v2.5.0),
+suivies une à une dans
 [`docs/reference/routes.md`](docs/reference/routes.md). Une UI
 métier de consultation et de saisie existe pour la collection et ses rangements
 (`#/collection?rangement=<id>|ref:<uuid>|decks`, depuis le Lot 14), les prêts de
@@ -273,8 +269,8 @@ Ces règles relèvent de l'agent **architecte-contrat** (skill `regles-vtes`).
 
 Tables, invariants et révisions : [`docs/reference/modele-donnees.md`](docs/reference/modele-donnees.md).
 En bref : SQLAlchemy 2.0 (`backend/app/models/`), 36 tables, vingt-deux
-révisions Alembic de `a59a3613de12` à `d4b7e2a9c615` (R22, Lot 14b, pas encore
-en production), SQLite avec `PRAGMA foreign_keys = ON`
+révisions Alembic de `a59a3613de12` à `d4b7e2a9c615` (R22, Lot 14b, en production
+depuis le 2026-12-28), SQLite avec `PRAGMA foreign_keys = ON`
 sur chaque connexion. Chaque donnée privée porte un `user_id` ; le catalogue et les
 référentiels (sauf `venue`) sont partagés. Dates en UTC, enums fermés en CHECK
 nommés. Les règles qui portent sur plusieurs lignes (comptabilité du stock par
@@ -420,6 +416,9 @@ convention du §10 ou un piège à connaître avant de coder, comme ceux-ci :
   toute modification, dès qu'un prêt existe ou qu'une opération de prêt est au
   journal (type `loan.*`, genre `loan` ou `loan_id` renseigné), sur toute la
   base ; il ne se rend pas hors ligne (`--sql`), alors que la montée le peut.
+  En production, R22 est passée le 2026-12-28 et aucun prêt n'y existait
+  encore ce jour-là : la descente redevient impossible au premier prêt
+  synchronisé.
 
 ---
 
@@ -443,19 +442,19 @@ calculé « Complet » ou « En préparation », autorisation de proxy retirée 
 serveur au passage à « Complet », icône ADV), Lot 18 (v2.4.0 : changer
 l'impression d'une ligne de deck, proxies librement, possédés vers une
 impression qui a des libres, « Remplacer des proxies » replié, après la
-relecture de la refonte d'apparence V16). Le Lot 10 a été retiré le
-2026-11-17.
+relecture de la refonte d'apparence V16), Lot 14b (v2.5.0 : prêts de cartes,
+« Mes prêts » et son journal, emprunts qui tiennent la place d'un proxy dans un
+deck, refus d'un deck à carte prêtée ou à proxy en championnat national, Grand
+Prix et championnat continental, ajout direct au Carnet). Le Lot 10 a été
+retiré le 2026-11-17.
 
 La v2 se termine avant la coupure vers la v3 (V21). Restent à livrer en v2.x,
 dans cet ordre (V22) :
 
-1. Lot 14b, prêts (v2.5), ouvert le 2026-12-17 (`docs/lots/14b-prets/`),
-   développé le 2026-12-23 sur la branche `lot-14b-prets`, recette à jouer sur
-   le staging (`docs/lots/14b-prets/recette.md`), pas encore en production ;
-2. Lot 15, refonte de l'accueil (v2.6), ouvert le 2026-12-15 et en pause depuis
+1. Lot 15, refonte de l'accueil (v2.6), ouvert le 2026-12-15 et en pause depuis
    le 2026-12-16 sur la branche `feat/accueil-guide`, non fusionnée ;
-3. Lot 15b, suggestions de decklists et inventaire d'un deck (v2.6, issue #49) ;
-4. Lot 16, import d'une collection VDB, reporté jusque-là faute d'un export VDB
+2. Lot 15b, suggestions de decklists et inventaire d'un deck (v2.6, issue #49) ;
+3. Lot 16, import d'une collection VDB, reporté jusque-là faute d'un export VDB
    avec extension et langue.
 
 Hors de la v2, en v3 : les

@@ -1,7 +1,7 @@
 # Feuille de route de la v2
 
-> Statut : en cours, fait foi pour la portée et l'ordre des lots ; v2.0.0 en production le 2026-12-08, v2.4.0 le 2026-12-14 ; à terminer avant la coupure vers la v3 (V21)
-> Lot : livrés, Lot 14 à Lot 18 et lot Import VDB ; à livrer, dans l'ordre, Lots 14b (développé, recette et mise en service à venir), 15, 15b et 16 (V22)
+> Statut : en cours, fait foi pour la portée et l'ordre des lots ; v2.0.0 en production le 2026-12-08, v2.5.0 le 2026-12-28 ; à terminer avant la coupure vers la v3 (V21)
+> Lot : livrés, Lots 14, 14b, 17 et 18 et lot Import VDB ; à livrer, dans l'ordre, Lots 15, 15b et 16 (V22)
 > Voir aussi : [roadmap.md](roadmap.md), [roadmap-v1.md](roadmap-v1.md), [CHANGELOG.md](CHANGELOG.md), [lots/a-venir/inventaires-plan.md](lots/a-venir/inventaires-plan.md)
 
 Découpée de `docs/roadmap.md` le 2026-12-16 (V21), en vue de la coupure vers la v3, sans
@@ -167,8 +167,17 @@ changeant ; les lots suivants donnent des v2.x.
     en v2.4 le 2026-12-09 (V11), puis en v2.5 (V12), en v2.6 (V15), de nouveau
     en v2.5 le 2026-12-17 (V22) ; ouvert ce jour-là, plan, décisions D1 à D22
     et recette dans `docs/lots/14b-prets/` ; développé le 2026-12-23 (étapes A1
-    à E1, branche `lot-14b-prets`), recette sur le staging et mise en service à
-    venir.* Suivre ce qu'on
+    à E1, branche `lot-14b-prets`) ; livré le 2026-12-28, recette passée sur le
+    staging et mise en production le même jour (PR #99, tag `v2.5.0` sur
+    `ed713c1`).* Livré : « Mes prêts » et son journal dans la Collection,
+    prêter depuis un rangement ou un deck, rendre en partie, emprunter, avec
+    une carte empruntée qui tient la place d'un proxy de la même impression
+    dans un deck (D19, D23) ; refus d'un deck à carte prêtée (D12) ou à proxy
+    (D20, VEKN 4.5) en championnat national, Grand Prix et championnat
+    continental, sauf tournoi terminé (D22) ; « Emprunter » et « Prêter » sur
+    la fiche d'une carte, bouton et retards sur l'accueil, ajout direct au
+    Carnet ; R22 et quatre types `loan.*`. Suites aux issues #100 à #103. Le
+    texte qui suit est celui d'avant le lot. Suivre ce qu'on
     prête et ce qu'on nous prête : à qui ou de
     qui, date du prêt, détail, date de retour effective, commentaires, en
     version simple (un texte) ou détaillée (des cartes). Proposé sur le patron
@@ -871,7 +880,7 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 | v2.1.0 | suppression groupée dans la Collection, hors lot (V12) | Lot 14 | |
 | Import VDB | v2.2 : prise au stock à l'import, changements à la mise à jour, « Prendre au stock » ; proxy d'abord pour tout ajout pris au stock (V11, V12, P11 du lot) | Lot 14 | |
 | 17 | v2.3 : checklist d'assemblage, statut de deck calculé (« Complet », « En préparation »), autorisation de proxy retirée au passage à « Complet » (V12, P11 et P12 du lot) ; liste des manques abandonnée en cours de lot | Lot Import VDB | |
-| 14b | v2.5 : prêts, ajouté le 2026-11-29 (V11, V12, V15, V20) ; ouvert le 2026-12-17, à livrer en premier (V21, V22) ; développé le 2026-12-23, recette et mise en service à venir | Lot 14 | |
+| 14b | v2.5.0 : prêts, ajouté le 2026-11-29 (V11, V12, V15, V20) ; ouvert le 2026-12-17, livré en premier (V21, V22) le 2026-12-28 (`loan.*`, R22) | Lot 14 | |
 | 15 | v2.6 : refonte de l'accueil, sans changement de données ; un deck reste dans « Non rangé » (V11, V12, V15, V17) ; en pause, à livrer après le Lot 14b (V21, V22) | Lot 14 | |
 | 15b | v2.6 : suggestions de decklists (TWDA), choix et changement de l'inventaire d'un deck (V11, V12, V15, V17, V18) ; à livrer (V21, V22) | Lot 17 | #49 |
 | … | v3+ : commentaires sur un compte-rendu, puis sur une liste partagée (V14, V20) | lot Compte-rendu | suite de #68, fermée |

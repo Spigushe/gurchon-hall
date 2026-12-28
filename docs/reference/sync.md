@@ -16,15 +16,15 @@ un code d'erreur ou un effet de bord d'une opération ajoute une ligne au
 journal ci-dessous et, si besoin, une section en fin de fichier. Une release qui
 ne touche pas `/sync` n'ajoute rien.
 
-## État en v2.4.0
+## État en v2.5.0
 
-- 25 types d'opérations depuis la v2.4.0 (24 en v2.0.0, 20 en v1.2.2), un par
-  écriture de la collection, des rangements, des decks et de la pratique :
-  tableau du Lot 3 ci-dessous pour les huit premiers, tableau de la section
-  « Lot 7 » pour les douze suivants, section « Lot 14 » pour les quatre
-  suivants, section « Lot 18 » pour `deck_card.reprint`. Le Lot 14b, en
-  préparation sur la branche `lot-14b-prets`, en ajoute quatre (`loan.*`,
-  29 en tout, 10 genres de ressource) : section « Lot 14b ».
+- 29 types d'opérations depuis la v2.5.0 (25 en v2.4.0, 24 en v2.0.0, 20 en
+  v1.2.2), un par écriture de la collection, des rangements, des decks, des
+  prêts et de la pratique, sur 10 genres de ressource : tableau du Lot 3
+  ci-dessous pour les huit premiers, tableau de la section « Lot 7 » pour les
+  douze suivants, section « Lot 14 » pour les quatre suivants, section
+  « Lot 18 » pour `deck_card.reprint`, section « Lot 14b » pour les quatre
+  `loan.*`.
 - 3 issues (`applied`, `replayed`, `rejected`) et **5 codes de refus**
   (`not_found`, `conflict`, `invalid`, `unresolved_client_ref`,
   `mismatched_replay`), un verdict par opération dans une réponse 200.
@@ -56,7 +56,7 @@ ne touche pas `/sync` n'ajoute rien.
 | v2.2.0 | Import VDB | aucune forme changée ; ordre d'écriture en six étapes de l'import, de la mise à jour depuis VDB et de « Prendre au stock » | « Lot Import VDB » |
 | v2.3.0 | Lot 17 | aucune forme changée ; `status` de `deck.create` et `deck.update` déprécié, accepté et sans effet (statut calculé à la lecture) ; plus aucun refus pour illégalité | « Lot 17 » |
 | v2.4.0 | Lot 18 | un type de plus, `deck_card.reprint` (changer l'impression d'une part d'une ligne, d'un bloc), vingt-cinq en tout ; aucune forme existante changée ; CHECK du journal élargi par R21 | « Lot 18 » |
-| v2.5 (en préparation) | Lot 14b | quatre types de plus (`loan.create`, `loan.update`, `loan.return`, `loan.delete`), vingt-neuf en tout, genre `loan` et colonne `loan_id` au journal (R22) ; aucune forme existante changée ; D12 et D20 ajoutent un motif de `conflict` à `game.*` et `tournament.update` ; une ligne d'emprunt peut nommer un deck (D19) ; le « − » d'une ligne qui tient des cartes empruntées y écrit un proxy, l'autorisation devant, sans forme nouvelle (D23) | « Lot 14b » |
+| v2.5.0 | Lot 14b | quatre types de plus (`loan.create`, `loan.update`, `loan.return`, `loan.delete`), vingt-neuf en tout, genre `loan` et colonne `loan_id` au journal (R22) ; aucune forme existante changée ; D12 et D20 ajoutent un motif de `conflict` à `game.*` et `tournament.update` ; une ligne d'emprunt peut nommer un deck (D19) ; le « − » d'une ligne qui tient des cartes empruntées y écrit un proxy, l'autorisation devant, sans forme nouvelle (D23) | « Lot 14b » |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 
@@ -1272,7 +1272,7 @@ sauvegarde, le garantit (D4).
 Tests : `backend/tests/test_lot18_reprint.py` (contrat et table de cas, numérotée
 comme le plan), `backend/tests/test_migrations.py` (R21).
 
-## Lot 14b (v2.5, en préparation) : prêts de cartes
+## Lot 14b (v2.5.0) : prêts de cartes
 
 Le Lot 14b (`docs/lots/14b-prets/plan.md`, C11) ajoute quatre types, du
 vingt-sixième au vingt-neuvième, entrés dans le CHECK du journal par R22

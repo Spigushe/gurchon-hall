@@ -75,7 +75,15 @@ une IP glissée par le client dans l'en-tête est ignorée.
    `600`), sur le modèle de `token.txt.example`. Un jeton à grain fin limité à
    `Spigushe/gurchon-hall`, en lecture du contenu, suffit ; on peut aussi
    recopier celui de Barrin
-   (`barrins-project/ops/my-server/secrets/github/token.txt`).
+   (`barrins-project/ops/my-server/secrets/github/token.txt`). Le jeton
+   expire : celui du 2026-11-17 a cessé de servir le 2026-12-28, en pleine
+   mise en production de la v2.5.0. Ce jour-là, le rôle de l'API est passé
+   jusqu'au bout ; celui du front s'est arrêté à la lecture des notes de la
+   release (401, masqué par `no_log`), après la migration et le redémarrage
+   de l'API, si bien que
+   l'ancienne coquille parle au nouveau serveur jusqu'au passage suivant.
+   Remplacer le jeton et relancer le même `ansible-playbook` suffit. Vérifier
+   sa date d'expiration avant une mise en production.
 4. **Une release.** La production déploie la dernière release GitHub du dépôt,
    comme chez Barrin. Sans release, le rôle s'arrête avec un message. La
    première sera la v1 : la publier depuis le commit à mettre en ligne.
@@ -522,3 +530,21 @@ le 2026-12-14 à 17:38 UTC. Il faut donc restaurer la copie
 est perdu, voir « Restaurer une copie »), puis redéployer la v2.3.0. Un
 `deck_card.reprint` resté en file sur un appareil est refusé en 422 par la v2.3
 et isolé par la bissection : le refaire après la remontée.
+
+Retour arrière depuis la v2.5.0 : la v2.5 apporte R22 (`d4b7e2a9c615`), et le
+rôle ne fait que monter. Redéployer `-e gurchon_release_tag=v2.4.0` sur une
+base à `d4b7e2a9c615` échoue : la v2.4 ne connaît pas cette révision et l'API
+refuse de démarrer. Il faut d'abord redescendre, sur le VPS, depuis le code de
+la v2.5 : `uv run alembic downgrade c18e5a7d3f20`. La descente est refusée,
+avant toute modification, dès qu'un prêt existe ou qu'une opération de prêt
+est au journal (type `loan.*`, genre `loan` ou `loan_id` renseigné), donc dès
+le premier prêt synchronisé ; elle ne se rend pas non plus hors ligne
+(`--sql`). Au 2026-12-28, jour de la mise en production, aucun prêt n'existait
+encore. Passé le premier prêt, il faut restaurer la copie
+`vtes-avant-deploiement-20261228T154446Z.db` (tout ce qui a été saisi depuis
+est perdu, voir « Restaurer une copie »), puis redéployer la v2.4.0. Une
+opération `loan.*` restée en file sur un appareil est refusée en 422 par la
+v2.4 et isolée par la bissection : la refaire après la remontée. La coquille
+v2.4, qui déclare la version 10, ouvre une base IndexedDB déjà montée en
+version 11 sans `VersionError` et laisse le magasin `loans` intact (Dexie 4,
+vérifié au Lot 7, `frontend/src/offline/README.md`).

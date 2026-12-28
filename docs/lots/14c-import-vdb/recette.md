@@ -124,6 +124,9 @@ place de `vtes.db` (mode `0600`), relancer le service.
    répond `2.2.0`, déploiement validé par l'utilisateur ; `sync_report.py`
    depuis le 2026-12-01 : 242 opérations, aucun refus, aucune saisie encore
    faite sous la v2.2.0. À relire les jours suivants.
+   *Relu le 2026-12-28*, sur une copie de la sauvegarde de production de la
+   nuit : aucune saisie sous la v2.2.0 (10 et 11 décembre) ; depuis le
+   2026-12-12, 116 `deck_card.upsert` parmi 271 opérations, aucune refusée.
 4. [X] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md`, statut du lot
    dans `docs/roadmap.md` et `docs/README.md`, plan « Prendre au stock »
    (`docs/lots/a-venir/prendre-au-stock-plan.md`) marqué soldé, `decisions.md`

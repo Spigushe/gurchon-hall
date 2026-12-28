@@ -314,9 +314,14 @@ sur le staging lors d'une recette antérieure.
    dans `docs/roadmap.md` et `docs/README.md`, `decisions.md` du lot,
    `docs/reference/deploiement.md` (retour arrière ci-dessous).
    *Rédigée le 2026-12-14.*
-6. [ ] Facultatif : `scripts/sync_report.py` les jours suivants, sur le VPS ou
+6. [x] Facultatif : `scripts/sync_report.py` les jours suivants, sur le VPS ou
    sur une copie rapatriée par `ops/fetch_backups.sh` (pas de hausse des
    refus).
+   *Fait le 2026-12-28*, sur une copie de la sauvegarde de production de la
+   nuit (`vtes-20261228T033001Z.db`) : depuis le 2026-12-14, 271 opérations
+   appliquées sur quatre jours (14, 16, 17 et 18 décembre), aucune refusée,
+   dont 58 `deck_card.reprint` et 116 `deck_card.upsert`. Avant la v2.4.0,
+   712 opérations, aucune refusée non plus : pas de hausse.
 
 ### Retour arrière depuis la v2.4.0
 

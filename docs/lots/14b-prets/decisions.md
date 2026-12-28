@@ -1,6 +1,6 @@
 # Décisions : Lot 14b, prêts de cartes (v2.5)
 
-> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code ; étape A1 (contrat, modèle, R22) faite le même jour, C1 à C18 dans le plan ; D17 à D20 décidés le 2026-12-21 à la relecture de D1 ; étape A2 faite le même jour, C19 à C29 dans le plan, Q3 et Q4 ouvertes puis tranchées le 2026-12-23 (D21, D22) ; étape B2 (service) faite le 2026-12-23 ; étape C2 (hors ligne) faite le 2026-12-23 ; étape D2 (interface) faite le 2026-12-23 ; étape E1 (validation QA) faite le 2026-12-23 ; clôture préparée le 2026-12-23, recette sur le staging à jouer, pas en production ; D23 décidée après la clôture, le 2026-12-23, étape A3 faite le même jour (C30 à C36 dans le plan, contrat inchangé, aucun code du serveur), Q5 à Q7 tranchées le même jour ; C3, D3 et E2 à faire
+> Statut : ouvert le 2026-12-17 ; D1 à D14 décidés par l'utilisateur ce jour-là, avant tout code ; étape A1 (contrat, modèle, R22) faite le même jour, C1 à C18 dans le plan ; D17 à D20 décidés le 2026-12-21 à la relecture de D1 ; étape A2 faite le même jour, C19 à C29 dans le plan, Q3 et Q4 ouvertes puis tranchées le 2026-12-23 (D21, D22) ; étape B2 (service) faite le 2026-12-23 ; étape C2 (hors ligne) faite le 2026-12-23 ; étape D2 (interface) faite le 2026-12-23 ; étape E1 (validation QA) faite le 2026-12-23 ; clôture préparée le 2026-12-23, recette sur le staging à jouer, pas en production ; D23 décidée après la clôture, le 2026-12-23, étape A3 faite le même jour (C30 à C36 dans le plan, contrat inchangé, aucun code du serveur), Q5 à Q7 tranchées le même jour ; étapes C3 et D3 faites les 2026-12-23 et 24, E2 le 2026-12-27 ; recette passée sur le staging le 2026-12-28 ([recette.md](recette.md)), suites aux issues #100 à #103 ; complété à la clôture, v2.5.0 en production le 2026-12-28
 > Lot : 14b (v2.5), point 22 de la feuille de route de la v2
 > Voir aussi : [plan.md](plan.md), [recette.md](recette.md), [../../roadmap-v2.md](../../roadmap-v2.md), [../14-inventaires/decisions.md](../14-inventaires/decisions.md)
 
@@ -780,3 +780,106 @@ pas été vérifié.
 `xfail`) ; vitest : 3170 tests sur 197 fichiers, tous verts ; Playwright : 192
 tests (9 `chromium`, 97 `real-backend`, 4 `desktop`, 82
 `desktop-real-backend`) ; recensement : 1288 `data-testid`.
+
+## Recette sur le staging (2026-12-28)
+
+Recette ([recette.md](recette.md)) jouée le 2026-12-28 sur le staging, branche
+`lot-14b-prets` à `622243e`, avec le compte `recette-lot14b`, rempli par un
+script de préparation, et `recette-lot18` pour T23 : T1 à T24, T12b et T21b
+conformes. Les tests automatiques couvraient le reste ; la recette a regardé le
+rendu, le toucher, le téléphone et de vraies files. T22 a rejoué deux files
+saisies hors ligne sur le téléphone (5 opérations, dont un
+`deck_card.reprint` suivi d'un `loan.create`, C19, puis 4 retours), toutes
+appliquées. T23 a rejoué une file écrite par la v2.4.0 après le passage de la
+branche et de R22 (7 opérations, 7 appliquées), la base IndexedDB passée à 110
+sans perte.
+
+Les choix de l'étape D2 laissés à valider (« Pour un deck » en menu par ligne
+d'emprunt, le bloc du deckbuilder dans « Remplacer des proxies », le bouton de
+l'accueil, la note de C23) sont confirmés par T9, T12 et T17, sous la forme
+que leur ont donnée les retouches d'après la clôture et D23.
+
+Quatre suites, sans bloquer la release, sont reportées en issues :
+
+- #100 (T6) : le picker d'un deck ne propose pas une carte empruntée sans deck
+  (D13), et le chemin pour la jouer (l'ajouter en proxy, puis lui affecter
+  l'emprunt) ne se devine pas. Le besoin : l'ajouter au deck en un geste
+  (D24 proposée dans l'issue) ;
+- #101 (T14) : quand D12 et D20 refusent ensemble une partie, les deux messages
+  se suivent sans retour à la ligne ; les quantités (« x cartes prêtées »,
+  « x cartes proxy ») sont à mettre en gras ;
+- #102 (T16) : les boutons « Emprunter » et « Prêter » de la fiche d'une carte
+  n'ont pas l'aspect de ceux de « Mes prêts » ;
+- #103 (T19) : au téléphone, les boutons Renommer et Supprimer du Carnet
+  passent sous le nom.
+
+Le premier run de CI de la PR, sur `e23672a`, a échoué sur un test du Lot 17,
+« deck illégal à un proxy », aux deux largeurs : son sélecteur
+`/^Retirer .* du deck$/` trouvait à la fois le « − » et la poubelle de ligne
+de D3. Le sélecteur écarte désormais la poubelle
+(`frontend/tests/e2e-real/support/lot17.ts`), sans changer le code de
+l'application ; CI verte sur `622243e`.
+
+## Vérifié à la clôture (2026-12-28)
+
+CI de la PR #99 verte sur `622243e`, puis sur `5a97bd1`
+(`chore(release): v2.5.0`) : pytest 3836 verts et 2 `xfail` (3594 avant le
+lot), avec 15 avertissements ; vitest 3170 tests sur 197 fichiers (2818 sur
+180) ; Playwright 192 tests (162), soit 9 dans `chromium`, 97 dans
+`real-backend`, 4 dans `desktop` et 82 dans `desktop-real-backend` ; CRAP sans
+hausse aux deux couches ; recensement des `data-testid` contre
+`docs/qa-baselines/testids-lot-14b.txt` (1288 identifiants, aucun disparu).
+
+Le job Frontend de `5a97bd1` a d'abord échoué sur un rejet non géré,
+« window is not defined », levé par `CatalogProvider.tsx` après la fin de
+`tournamentReportVersions.test.tsx` : une course de fin de test, sans rapport
+avec le lot. Relancé, il est passé. La course est suivie en #104, et les
+15 avertissements de pytest en #105.
+
+## Mise en service (2026-12-28)
+
+Essai de R22 sur la sauvegarde de la nuit, `vtes-20261228T033001Z.db`, copiée
+dans un dossier temporaire : la montée laisse les 33 tables d'avant
+identiques, journal compris (983 lignes, `loan_id` nul partout), crée les
+trois tables vides, `integrity_check` ok, aucun écart de clé étrangère ; la
+descente puis la remontée redonnent le même état (détail dans
+[recette.md](recette.md)).
+
+Mise en production : PR #99 fusionnée (`ed713c1`) à 15:32 UTC, release
+`v2.5.0` publiée sur ce commit à 15:37, puis `ansible-playbook gurchon_hall.yml`.
+Le premier passage a sauvegardé la base
+(`vtes-avant-deploiement-20261228T154024Z.db`), passé R22 et redémarré l'API
+en 2.5.0, puis s'est arrêté sur le front, à la lecture des notes de la
+release : le jeton GitHub de `ops/secrets/github/token.txt`, créé le
+2026-11-17, avait expiré, et l'API de GitHub rendait 401. Pendant quelques
+minutes, la coquille v2.4 a donc parlé au serveur v2.5, ce que C16 prévoit.
+L'utilisateur a remplacé le jeton ; le second passage, sans échec, a repris
+une copie (`vtes-avant-deploiement-20261228T154446Z.db`) et construit le front
+à 15:46 UTC, avec les notes de la v2.5.0 dans `release-notes.json`. Le staging
+a été redéployé sur le tag `v2.5.0` dans la foulée.
+
+Relevés en lecture seule : `/health` rend `2.5.0` ; `alembic current` rend
+`d4b7e2a9c615` ; `GET /prets` rend 401 sans cookie ; le journal compte ses
+983 opérations, et aucun prêt n'existe encore. Restent à relever à la
+première saisie réelle : la ligne `sync.batch` sans refus, l'écran Compte
+(« Application 2.5.0 · Serveur 2.5.0 ») et la base IndexedDB à 110 sur chaque
+appareil, puis un `loan.create` au premier prêt. Le retour arrière est décrit
+dans [deploiement.md](../../reference/deploiement.md).
+
+Une demande est née pendant la mise en service : que la popup de mise à jour
+montre les notes de toutes les versions manquées, de la plus récente à la plus
+ancienne (#106).
+
+## Limites connues, à la mise en production
+
+Celles de la clôture (plus haut) restent vraies. S'y ajoutent :
+
+- une opération `loan.*` envoyée à un serveur v2.4 y est refusée en 422 et
+  isolée par la bissection : back et front se déploient ensemble, et un retour
+  arrière laisse ces saisies à refaire après la remontée ;
+- la descente de R22 est refusée dès le premier prêt synchronisé ; au-delà, un
+  retour vers la v2.4.0 passe par la restauration de la copie d'avant
+  déploiement ;
+- le jeton GitHub du playbook expire : une mise en production qui échoue à la
+  lecture des notes de la release laisse l'API à jour et le front à l'ancienne
+  version, jusqu'au passage suivant (`docs/reference/deploiement.md`).

@@ -9,6 +9,50 @@ production ; la release GitHub porte sa propre date de publication, parfois le
 lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
 version est dans les notes de sa release et dans le `decisions.md` du lot.
 
+## v2.5.0, 2026-12-28
+
+Lot 14b, prêts de cartes, PR #99, tag sur `ed713c1`. Une révision, R22
+(`d4b7e2a9c615`), qui crée `loan`, `loan_line` et `loan_return` (36 tables) et
+recrée le journal `sync_operation` avec une colonne `loan_id` ; aucune
+conversion de données. Quatre types `/sync` nouveaux (`loan.create`,
+`loan.update`, `loan.return`, `loan.delete`, vingt-neuf en tout) et six routes
+sous `/prets` : 84 opérations sur 52 chemins. Base IndexedDB en version 11
+(110 dans le panneau Application), avec un magasin `loans` ; export du compte
+en forme 5.
+
+- « Mes prêts », rangement fictif de la Collection sous « Non rangé », montre
+  les prêts en cours dans les deux sens ; son « Journal des prêts » garde les
+  prêts clos. Les deux se trient par échéance, retards d'abord, par date,
+  carte, quantité, personne, sens ou notes.
+- On prête depuis un rangement ou depuis un deck, à une personne du Carnet ou
+  créée à la volée, avec une date de retour prévue si on veut. Une carte
+  prêtée n'est plus libre ; prêtée depuis un deck, elle reste dans sa ligne
+  avec l'icône « prêtée ». Un prêt se rend en une ou plusieurs fois, se
+  modifie et se supprime.
+- Une carte empruntée entre dans « Mes prêts ». Elle peut servir un deck, où
+  elle prend la place d'un proxy de la même impression, par « Pour un deck » à
+  la saisie de l'emprunt ou par « Remplacer par une carte empruntée » dans le
+  détail de la ligne. Rendue, ou retirée de la ligne par le « − », elle laisse
+  de nouveau un proxy (D23). Un deck que l'emprunt rend complet perd son
+  autorisation de proxy et la retrouve au retour. Une carte empruntée qui ne
+  sert aucun deck n'est proposée nulle part.
+- En championnat national, en Grand Prix et en championnat continental, la
+  saisie d'une partie refuse un deck qui a une carte prêtée pendant le tournoi
+  (D12) ou qui joue un proxy (D20, règlement VEKN 4.5). Une carte empruntée y
+  compte comme réelle si elle est dans le deck du premier au dernier jour. Les
+  parties d'un tournoi déjà terminé ne sont pas contrôlées (D22).
+- « Emprunter » et « Prêter » sur la fiche d'une carte de la Collection ; sur
+  l'accueil, « Prêter une carte », qui devient « Suivre mes prêts » dès qu'un
+  prêt court, et les retards signalés.
+- Le Carnet ajoute directement une personne ou un lieu, par le champ en tête
+  de chaque liste ; une personne qui a un prêt ne se supprime pas.
+- Tout marche hors ligne, prêts et retours compris. Une file écrite par la
+  v2.4 se rejoue telle quelle ; une opération `loan.*` envoyée à un serveur
+  v2.4 y serait refusée en 422 : back et front se déploient ensemble.
+
+Décisions : [lots/14b-prets/decisions.md](lots/14b-prets/decisions.md),
+recette : [lots/14b-prets/recette.md](lots/14b-prets/recette.md).
+
 ## v2.4.0, 2026-12-14
 
 Lot 18, changer l'impression d'une ligne de deck, PR #94, tag sur `d7f6ab7`.
