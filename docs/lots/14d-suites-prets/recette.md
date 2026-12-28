@@ -263,7 +263,8 @@ rapport au jour de la recette.
   #104 (aucun rejet non géré dans vitest) et #105 (aucune section « warnings
   summary » dans pytest, `TestClient` avec `httpx2` et Starlette 1.11.2), le
   CRAP sans hausse et le recensement des `data-testid` contre
-  `docs/qa-baselines/testids-lot-14b.txt`.
+  `docs/qa-baselines/testids-v2.5.1.txt` (contre celle du Lot 14b, trois
+  identifiants changent seulement de famille, voir `decisions.md`).
 
 ## Mise en service
 

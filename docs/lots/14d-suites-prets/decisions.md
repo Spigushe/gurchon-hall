@@ -339,3 +339,22 @@ variante `row` prend le format de `CountStepper` : « − » cadré, le nombre s
 cadre ni fond, « + » d'accent ; l'intitulé, déjà dit par le nom de la carte à
 côté, ne se lit plus qu'au lecteur d'écran. La correction se fait dans
 `Stepper` et sa feuille de style, une fois pour toutes.
+
+## Recensement des `data-testid` (2026-12-28)
+
+Le contrôle contre `docs/qa-baselines/testids-lot-14b.txt` signalait trois
+disparitions : `deck-card-convert-count`, `deck-card-proxies-minus` et
+`deck-card-proxies-plus`. Aucune n'en est une. D32 a passé le compteur de
+« Remplacer par une carte empruntée » à `CountStepper`, qui reçoit ses trois
+identifiants dans une prop objet (`testIds={{ minus, plus, count }}`) au lieu
+de trois attributs `data-testid`. Les tests qui les visent passent toujours.
+
+Le recensement ne lisait pas cette forme : il manquait ces trois identifiants
+et les trois nouveaux de `BorrowForDeck` (`deck-card-borrow-*`). Il compte
+désormais chaque littéral d'une prop qui finit par `testIds`, dans la famille
+`prop` (`frontend/scripts/testid-census.mjs`, cas ajouté à
+`testidCensus.test.ts`). Les trois identifiants passent ainsi de `static` à
+`prop`, ce qu'une comparaison par famille lit comme une disparition. La
+référence de la v2.5.1, `docs/qa-baselines/testids-v2.5.1.txt` (1309
+identifiants), ne diffère de celle du Lot 14b que par ce changement de famille
+et par des ajouts.
