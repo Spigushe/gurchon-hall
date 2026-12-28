@@ -542,6 +542,7 @@ static	home-loans-follow
 static	home-loans-overdue
 static	home-loans-overdue-line
 static	home-onboarding
+static	home-onboarding-hide
 static	home-onboarding-progress
 static	home-onboarding-table
 static	home-page
@@ -1205,6 +1206,7 @@ prop	game-tournament-picker
 prop	game-venue-picker
 prop	help-article-tour
 prop	help-link-decks
+prop	help-link-loans
 prop	help-link-stock
 prop	help-link-sync
 prop	home-recent-modified

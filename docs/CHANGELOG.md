@@ -46,6 +46,9 @@ sur 54 chemins. Version 12 du miroir Dexie (magasin `tutorialProgress`).
   quitté, est mémorisée par compte : le statut le plus avancé l'emporte, dans
   la limite de 100 lignes par compte. Pas de remise à zéro (D5), et la
   progression reste hors de l'export du compte (D6).
+- Prêts dans la prise en main : une quatrième étape de mise en route, le bouton
+  des prêts en action secondaire sur l'accueil, un article d'aide « Prêts et
+  emprunts » (dix articles) et une huitième étape au tour guidé.
 - Checklist d'assemblage : les cases d'une carte qui ne tiennent pas sur une
   ligne passent sur une ligne supplémentaire, à l'écran et à l'impression.
 - « Cartes nouvellement acquises » : le stepper passe à gauche de la ligne.
