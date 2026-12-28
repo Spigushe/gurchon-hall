@@ -38,7 +38,7 @@ function Probe() {
   );
 }
 
-function mount(refresh: () => Promise<unknown>) {
+function mount(refresh: () => Promise<unknown>, child: ReactNode = <Probe />) {
   const runtime = createVtesOffline({
     client: createFakeServer().client,
     dbName: freshDbName("catalog"),
@@ -52,8 +52,10 @@ function mount(refresh: () => Promise<unknown>) {
       <CatalogProvider>{children}</CatalogProvider>
     </VtesOfflineProvider>
   );
-  return render(<Probe />, { wrapper });
+  return render(<>{child}</>, { wrapper });
 }
+
+type Deferred = { resolve: (value: unknown) => void; reject: (reason: unknown) => void };
 
 const click = async () => {
   await act(async () => {
@@ -111,5 +113,33 @@ describe("<CatalogProvider />", () => {
     expect(screen.getByTestId("status")).toHaveTextContent("loading");
     await act(async () => release({ refreshed: ["catalog"], errors: [], authRequired: false }));
     await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("idle"));
+  });
+
+  it.each([
+    ["réussie", (done: Deferred) => done.resolve({ refreshed: ["catalog"], errors: [], authRequired: false })],
+    ["refusée en 401", (done: Deferred) => done.resolve({ refreshed: [], errors: [], authRequired: true })],
+    ["en panne", (done: Deferred) => done.resolve({ refreshed: [], errors: ["serveur 500"], authRequired: false })],
+    ["rompue", (done: Deferred) => done.reject(new Error("coupure"))],
+  ])("démonté pendant une lecture %s : plus aucune mise à jour ni rejet (#104)", async (_, settle) => {
+    const done = {} as Deferred;
+    let update: () => Promise<void> = async () => {};
+    function Capture() {
+      update = useCatalog().update;
+      return null;
+    }
+    const view = mount(() => new Promise((resolve, reject) => Object.assign(done, { resolve, reject })), <Capture />);
+    let pending: Promise<void> = Promise.resolve();
+    act(() => {
+      pending = update();
+    });
+    view.unmount();
+    // Comme après la fin d'un fichier de test : sans `window`, un `setState` de React lève.
+    vi.stubGlobal("window", undefined);
+    try {
+      settle(done);
+      await expect(pending).resolves.toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
