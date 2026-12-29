@@ -773,14 +773,18 @@ deux colonnes voisines.
 - `npm run format:css:check` lance Prettier 3 sur `src/**/*.css`, et sur rien
   d'autre (`.prettierignore`). Le TypeScript reste en dehors : le formater
   aurait réécrit tout le front pour un gain nul.
-- Les deux contrôles tournent dans le job front de la CI et dans
-  `run.ps1 test` et `run.sh test`.
+- Les deux contrôles tournent dans le job « Style et débordement » de la CI et
+  dans `run.ps1 test` et `run.sh test`.
 - Le premier passage a trouvé neuf sélecteurs ou propriétés en double, fusionnés
   dans `e5619a1` (par exemple `.filter-chips`, `.seat-list__sub` et
   `.topbar__actions`, chacun écrit deux fois dans `index.css`). Les feuilles ont
   été formatées dans le même commit.
 
 ### Contrôle de débordement
+
+Le contrôle a ses deux projets Playwright, `overflow` et `desktop-overflow`,
+hors de `npm run test:e2e` : `npm run test:overflow` les lance, dans le job
+« Style et débordement » et dans `run.ps1 test` et `run.sh test`.
 
 `tests/e2e-real/overflow.spec.ts` (390 et 320 px) et
 `tests/e2e-desktop-real/overflow.spec.ts` (1440 px) remplissent un compte de
@@ -841,10 +845,21 @@ lieu de déborder, et les boutons et icônes qui le suivent gardent leur taille
 ### Comparaison avant et après
 
 Pour vérifier que ces corrections ne changent rien avec des données ordinaires,
-`tests/visual-baseline/v2-5-1-css.spec.ts` parcourt les mêmes écrans avec des
+`tests/visual-baseline/css-compare.spec.ts` parcourt les mêmes écrans avec des
 noms courants et compare les images du CSS d'avant à celles de l'arbre, aux
-trois largeurs. Le mode d'emploi est en tête du fichier. C'est une
-vérification qu'on fait une fois, hors CI, et ses images ne sont pas versionnées.
+trois largeurs (`npm run test:visual`, mode d'emploi en tête de
+`compare-css.mjs`). Les images ne sont pas versionnées.
+
+L'utilisateur a demandé le même jour d'en faire une étape de la CI, et de
+réunir les contrôles de style dans un quatrième job, « Style et débordement ».
+Sur une PR dont une feuille `src/**/*.css` diffère de la base commune, la CI
+prend les captures « avant » (le CSS de la base) puis « après » (la tête de la
+PR), avec le même code TSX, le même back et les mêmes données. Elle signale sans
+bloquer : tableau dans le résumé du job, avertissement et images en artefact.
+Elle n'échoue que si un build ou le parcours casse. Un pixel compte au-delà d'un
+écart de couleur de 0,02 (`threshold`), une image au-delà de 8 pixels
+(`maxDiffPixels`), pour laisser passer le bruit de rendu.
+
 Résultat sur 56 images, contre le CSS de `e5619a1` : 18 diffèrent, dont deux
 à 1440 px par le seul bruit de rendu (quelques pixels à 1/255 ou 4/255, qui
 changent d'un passage à l'autre). Les 16 autres sont voulues, toutes à 320 et
@@ -880,5 +895,7 @@ Node 24, est identique octet pour octet à celui d'avant, `sw.js` et ses
   le bilan, n'est pas contrôlé. Pour l'étendre, ajouter une visite au parcours.
 - Prettier ne formate pas le TypeScript, et Stylelint ne lit que les fichiers
   `.css` : un attribut `style` écrit dans un composant lui échappe.
-- La comparaison d'images reste un outil manuel, à relancer si une correction
-  de mise en page touche ces écrans.
+- La comparaison d'images ne voit que ce que le CSS change : un changement de
+  mise en page venu du TSX est le même des deux côtés. Un écran qui n'existe
+  qu'après la modification est hors de portée, le parcours échouant côté
+  « avant ».
