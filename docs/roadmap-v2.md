@@ -1,7 +1,7 @@
 # Feuille de route de la v2
 
 > Statut : en cours, fait foi pour la portée et l'ordre des lots ; v2.0.0 en production le 2026-12-08, v2.5.0 le 2026-12-28, v2.5.1 le 2026-12-29, v2.6.0 le 2026-12-30 ; à terminer avant la coupure vers la v3 (V21)
-> Lot : livrés, Lots 14, 14b, 15 (avec l'aide et les tutoriels du Lot 19, v2.6.0, V25 de [roadmap-v3.md](roadmap-v3.md)), 17 et 18 et lot Import VDB ; à livrer : Lot 15b (place à confirmer) et Lot 16
+> Lot : livrés, Lots 14, 14b, 15 (avec l'aide et les tutoriels du Lot 19, v2.6.0, V25 de [roadmap-v3.md](roadmap-v3.md)), 17 et 18 et lot Import VDB ; à livrer : Lot 16 ; Lot 15b passé en v3 (V26 de [roadmap-v3.md](roadmap-v3.md))
 > Voir aussi : [roadmap.md](roadmap.md), [roadmap-v1.md](roadmap-v1.md), [CHANGELOG.md](CHANGELOG.md), [lots/a-venir/inventaires-plan.md](lots/a-venir/inventaires-plan.md)
 
 Découpée de `docs/roadmap.md` le 2026-12-16 (V21), en vue de la coupure vers la v3, sans
@@ -148,9 +148,9 @@ changeant ; les lots suivants donnent des v2.x.
     la place du rangement, comme depuis le Lot 14. Le lot ne ferme plus #49,
     qui revient au point 21. Le choix de l'inventaire d'un deck, son ancien
     contenu, passe au Lot 15b (V18, 2026-12-15).
-21. **Lot 15b : Suggestions de decklists et inventaire d'un deck (v2.6,
-    V22)**, *place à confirmer : V23 de [roadmap-v3.md](roadmap-v3.md) le met en v3, après
-    la migration PostgreSQL ; V22 disait : à livrer avant la coupure vers la v3 (V21), après le Lot 15 ;
+21. **Lot 15b : Suggestions de decklists et inventaire d'un deck (v3,
+    V26)**, *passé en v3, après la migration
+    PostgreSQL (V23, confirmé par V26 de [roadmap-v3.md](roadmap-v3.md)) ; V22 disait : à livrer avant la coupure vers la v3 (V21), après le Lot 15 ;
     contenu à raffiner (V11), nommé Lot 15b le 2026-12-14 (V17),
     augmenté du choix de l'inventaire d'un deck le 2026-12-15 (V18).* Choisir
     l'inventaire d'un deck et le changer (A5, `carry_copies`) ; picker, `+`
@@ -209,8 +209,8 @@ changeant ; les lots suivants donnent des v2.x.
     et des boutons d'exemplaires du stock qui remplacent un proxy au lieu
     d'ajouter une carte quand la carte en joue.
 25. **Lot 16 : Import d'une collection VDB**, *reporté le 2026-12-09 (V11) ;
-    à livrer avant la coupure vers la v3 (V21), en dernier, après le Lot 15b
-    (V22), version attribuée à l'ouverture.* VDB n'exporte une collection que par nom de carte, sans extension
+    à livrer avant la coupure vers la v3 (V21), seul lot restant de
+    la v2 (V26), version attribuée à l'ouverture.* VDB n'exporte une collection que par nom de carte, sans extension
     ni langue, alors que l'outil compte le stock par impression et par langue :
     chaque entrée importée resterait à compléter à la main. Le reste tient
     toujours : un vrai export versé dans les fixtures avant toute ligne de code,
@@ -813,7 +813,7 @@ changement d'inventaire passera par `deck.update`, sans type `/sync` nouveau.
 
 #### Lot 16 : import d'une collection VDB
 
-*À livrer avant la coupure vers la v3 (V21), en dernier, après le Lot 15b (V22).*
+*À livrer avant la coupure vers la v3 (V21), seul lot restant de la v2 (V26).*
 
 L'étape B3 du plan, moins la TWDA (A10, P7). Un lot à part parce qu'il est
 bloqué par une donnée que seul l'utilisateur peut fournir : un vrai export de
@@ -852,7 +852,7 @@ le statut de deck calculé (`docs/lots/17-manques-assemblage/decisions.md`).
 
 #### Lot 15b : suggestions de decklists
 
-*À livrer avant la coupure vers la v3 (V21), après le Lot 15, en v2.6 (V22).*
+*Passé en v3, après la migration PostgreSQL (V26 de [roadmap-v3.md](roadmap-v3.md)).*
 
 L'étape B3 pour la TWDA, puis B4, D0 et D3 du plan existant : import rejouable
 de la TWDA de krcg, suggestions classées par cartes manquantes (P8, P9, A11),
@@ -891,13 +891,13 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 | 14b | v2.5.0 : prêts, ajouté le 2026-11-29 (V11, V12, V15, V20) ; ouvert le 2026-12-17, livré en premier (V21, V22) le 2026-12-28 (`loan.*`, R22) | Lot 14 | |
 | v2.5.1 | suites des prêts : carte empruntée dans un deck en un geste, refus de championnat lisibles, notes de toutes les versions, fusion ligne à ligne de `loan.update` (D37), débordements et job « Style et débordement » (D38) ; livré le 2026-12-29 | Lot 14b | #100 à #106 |
 | 15 | v2.6 : refonte de l'accueil, sans changement de données ; un deck reste dans « Non rangé » (V11, V12, V15, V17) ; livré le 2026-12-30 en v2.6.0, avec l'aide et les tutoriels du Lot 19 (V24, V25) | Lot 14 | |
-| 15b | v2.6 : suggestions de decklists (TWDA), choix et changement de l'inventaire d'un deck (V11, V12, V15, V17, V18) ; à livrer (V21, V22) | Lot 17 | #49 |
+| 15b | v2.6 : suggestions de decklists (TWDA), choix et changement de l'inventaire d'un deck (V11, V12, V15, V17, V18) ; passé en v3, après PostgreSQL (V26) | Lot 17 | #49 |
 | … | v3+ : commentaires sur un compte-rendu, puis sur une liste partagée (V14, V20) | lot Compte-rendu | suite de #68, fermée |
 | … | v3.0.0 : centre d'aide, pas à pas détaillés, domaine `gurchon-hall.org` et sous-domaines (V19) | rien | |
 | Import VDB | v2.2 : servir une ligne en proxy depuis la collection, sans la supprimer (V13, P10 du lot) | Lot 14 | |
 | … | entre v2.3 et v2.4 : relecture de la branche de refonte d'apparence (V16), livrée avec le Lot 18 | Lot 17 | |
 | 18 | v2.4 : changer l'impression d'une ligne de deck, proxies et possédés, d'un bloc (`deck_card.reprint`, R21) ; « Remplacer des proxies » replié (V13, V15, D15 du lot) | relecture de la refonte d'apparence (V16) | |
-| 16 | import d'une collection VDB, reporté (V11) ; à livrer en dernier, après le Lot 15b (V21, V22) | Lot 14, un export avec extension et langue | |
+| 16 | import d'une collection VDB, reporté (V11) ; à livrer en dernier, seul lot restant de la v2 (V21, V26) | Lot 14, un export avec extension et langue | |
 | … | Archon, en v3 (V20) | rôle DEV (V6), support des comptes de la v3 (V19) | conditionnel |
 
 ### Points ouverts, puis tranchés

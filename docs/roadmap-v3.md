@@ -1,6 +1,6 @@
 # Roadmap v3 — Ouverture à la communauté et internationalisation
 
-> Statut : pilotage, en préparation ; premiers arbitrages le 2026-12-17 (V23), reprise des Lots 15 et 19 en parallèle le 2026-12-19 (V24), livraison en v2.6.0 décidée le 2026-12-28 (V25) et en production le 2026-12-30, le reste du périmètre à arbitrer
+> Statut : pilotage, en préparation ; premiers arbitrages le 2026-12-17 (V23), reprise des Lots 15 et 19 en parallèle le 2026-12-19 (V24), livraison en v2.6.0 décidée le 2026-12-28 (V25) et en production le 2026-12-30, Lot 15b confirmé en v3 le même jour (V26), le reste du périmètre à arbitrer
 > Lot : v3 — Lots 15, 15b et 19, commentaires, Archon conditionnel ; reprend les points 20, 21, 23, 26 et 28 de la v2
 > Voir aussi : [feuille de route](roadmap.md), [roadmap-v2.md](roadmap-v2.md), [vision architecturale de l'écosystème](reference/vision-architecturale-ecosysteme.md), [proposition de découpage modulaire](reference/proposition-decoupage-modulaire-et-microservices.md), [plan du Lot 19 — aide utilisateur](lots/19-aide-utilisateur/plan.md), [première réflexion sur l'aide](lots/a-venir/aide-plan.md), [brief Archon](lots/a-venir/brief-archon.md)
 
@@ -131,6 +131,14 @@ sien : les anciennes V22 et V23 de la branche sont V23 et V24. V22
 ([roadmap-v2.md](roadmap-v2.md)) place le Lot 15b en v2.6 et V23 en v3 : ce
 point reste à confirmer. La révision des tutoriels devient R23
 (`e5c9a1f37b24`) et la base IndexedDB passe en version 12.
+
+### Décision du 2026-12-30
+
+**V26. Le Lot 15b est livré en v3**, après la migration PostgreSQL, sur
+décision de l'utilisateur. Elle confirme V23 et tranche le point que V25
+laissait ouvert ; V22, qui le plaçait en v2.6, ne vaut plus pour ce lot. Son
+contenu ne change pas (V17, V18) et il ferme toujours l'issue #49. Il ne reste
+que le Lot 16 à livrer avant la coupure vers la v3 (V21).
 
 ## 1. Intention
 
@@ -476,7 +484,7 @@ L'ordre exact dépendra des audits et des ressources disponibles. La séquence s
 | 1 | Refonte de l'accueil (Lot 15, V23) | Livré en v2.6.0 le 2026-12-30 (V24, V25), avec le centre d'aide et deux tutoriels du Lot 19 |
 | 2 | Architecture et modularisation | Frontières Collection / Deck building / Results, place des tournois et des comptes-rendus, contrats et responsabilités transverses clarifiés |
 | 3 | Socle de données PostgreSQL (Lot 19) | Migration testée, sauvegarde/restauration éprouvées, concurrence et /sync validés, files en attente rejouées sans perte |
-| 3b | Suggestions de decklists et inventaire d'un deck (Lot 15b, V23) | Après PostgreSQL : import de la TWDA, suggestions, choix et changement de l'inventaire d'un deck ; issue #49 fermée |
+| 3b | Suggestions de decklists et inventaire d'un deck (Lot 15b, V23, V26) | Après PostgreSQL : import de la TWDA, suggestions, choix et changement de l'inventaire d'un deck ; issue #49 fermée |
 | 4 | Domaine dédié et sous-domaines (Lot 19, V19, V23) | Un sous-domaine par service, redirections, cookie et CORS revus, réinstallation de la PWA après rejeu des files |
 | 5 | Fondations i18n | Bibliothèque, ressources, gestion des locales, formats, pluriels, fallback et tests intégrés |
 | 6 | Cadrage RGPD et confidentialité des partages | Cartographie et exigences du §9.4 produites ; valeurs par défaut des partages publics revues (§9.3) ; prérequis à toute diffusion élargie |
@@ -540,7 +548,7 @@ La v3 ne doit pas être considérée comme prête à être diffusée si les migr
 10. Définir les indicateurs de préparation à la diffusion : qualité, performance, accessibilité, retours utilisateurs et capacité de support.
 11. Dire où se rangent les tournois et les comptes-rendus dans le découpage Collection / Deck building / Results : la vision ([reference/vision-architecturale-ecosysteme.md](reference/vision-architecturale-ecosysteme.md), §5.3) exclut l'organisation des tournois de Results, alors que l'outil les gère.
 12. Choisir le sous-domaine de l'API et confirmer `share.gurchon-hall.org`.
-13. ~~Placer le Lot 15b par rapport à la migration PostgreSQL~~ : après (V23).
+13. ~~Placer le Lot 15b par rapport à la migration PostgreSQL~~ : après (V23, V26).
 14. Décider si les decklists des finalistes d'Archon entrent dans le corpus du Lot 15b (§7.1), après lecture des conditions d'utilisation d'Archon et un essai avec le rôle DEV.
 15. Fixer les numéros de version : V19 place le centre d'aide et le domaine dédié en v3.0.0 ; la place des autres étapes du §11 (v3.0.0 ou v3.x) reste à décider.
 

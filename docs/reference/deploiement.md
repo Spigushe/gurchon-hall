@@ -604,7 +604,8 @@ refuse de démarrer. Il faut d'abord redescendre, sur le VPS, depuis le code de
 la v2.6 : `uv run alembic downgrade d4b7e2a9c615`. La descente est refusée,
 avant toute modification, dès qu'une progression de tutoriel existe ou qu'un
 `tutorial.record` est au journal, donc dès le premier tutoriel terminé ou
-quitté, « Plus tard » et « Masquer » compris. Passé ce moment, il faut restaurer
+quitté, « Plus tard » et « Masquer » compris. C'est le cas en production depuis
+le 2026-12-29 à 23:39 UTC. Il faut donc restaurer
 la copie `vtes-avant-deploiement-20261229T233535Z.db` (tout ce qui a été saisi depuis est
 perdu, voir « Restaurer une copie »), puis redéployer la v2.5.1. Un
 `tutorial.record` resté en file sur un appareil est refusé en 422 par la v2.5 et

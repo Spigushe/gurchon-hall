@@ -301,7 +301,7 @@ disent « Modifié aujourd'hui » le jour de la préparation.
 3. [x] Release sur `main`, notes pour l'utilisateur (l'accueil refait, le centre
    d'aide et les deux tutoriels), puis `ansible-playbook gurchon_hall.yml`. Le
    rôle sauvegarde la base avant de passer R23.
-4. [ ] Relevés en lecture seule : `/health` rend la nouvelle version ; l'écran
+4. [x] Relevés en lecture seule : `/health` rend la nouvelle version ; l'écran
    Compte dit « Application … · Serveur … » ; `alembic current` sur le VPS rend
    `e5c9a1f37b24` ; après la première issue de tutoriel réelle, une ligne
    `sync.batch` porte un `tutorial.record`.
@@ -327,9 +327,10 @@ ok et aucune clé étrangère en défaut ; comptes, decks, exemplaires, parties 
 journal gardent leur nombre de lignes d'avant (9, 13, 1 051, 3 et 991) ; `GET
 /moi/tutoriels` sans session rend 401 ; `release-notes.json` porte la v2.6.0 en
 tête et 15 versions, jusqu'à la v1.0.0 ; le script principal passe de 179 à
-53 Ko compressé. Restent à relever, pour l'étape 4 : la version dite par l'écran
-Compte et le premier `tutorial.record` réel. Au déploiement, aucune progression
-n'existait : la descente de R23 restait possible.
+53 Ko compressé. Étape 4 confirmée par l'utilisateur
+le même jour. Premières issues réelles le 2026-12-29 à 23:39 UTC : « Masquer » et
+le tour de découverte écarté, deux `tutorial.record` appliqués sans refus. La
+descente de R23 n'est donc plus possible en production.
 
 ### Retour arrière
 

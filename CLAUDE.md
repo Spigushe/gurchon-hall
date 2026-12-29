@@ -17,7 +17,8 @@ prêtée ou à proxy en championnat, PR #99, tag sur `ed713c1`) et à la v2.4.0 
 2026-12-14 (Lot 18 : changer l'impression d'une ligne de deck, PR #94, tag sur
 `d7f6ab7`). La v2 se termine avant la coupure
 vers la v3 (V21 et V22 de [`docs/roadmap-v2.md`](docs/roadmap-v2.md)) : reste
-à livrer le Lot 16 ; la place du Lot 15b reste à confirmer. Le modèle compte
+à livrer le Lot 16, le Lot 15b passant en v3 (V26 de
+[`docs/roadmap-v3.md`](docs/roadmap-v3.md)). Le modèle compte
 37 tables et vingt-trois révisions Alembic, toutes appliquées en production (la
 dernière, R23 `e5c9a1f37b24`, porte la progression des tutoriels) ; le contrat,
 86 opérations sur 54 chemins.
@@ -433,7 +434,8 @@ convention du §10 ou un piège à connaître avant de coder, comme ceux-ci :
   impossible au premier prêt synchronisé.
   Celui de `e5c9a1f37b24` (R23) refuse de même dès qu'une progression de
   tutoriel ou un `tutorial.record` existe, « Masquer » et « Plus tard » compris.
-  En production, R23 est passée le 2026-12-30.
+  En production, R23 est passée le 2026-12-30 et la descente n'est plus possible :
+  deux `tutorial.record` y existent depuis ce jour-là.
 
 ---
 
@@ -468,17 +470,14 @@ d'aide lisible hors ligne, tutoriels « Découvrir l'application » et « Ajoute
 carte à sa collection »). Le Lot 10 a été
 retiré le 2026-11-17.
 
-La v2 se termine avant la coupure vers la v3 (V21). Restent à livrer en v2.x,
-dans cet ordre :
-
-1. Lot 15b, suggestions de decklists et inventaire d'un deck (issue #49), place
-   à confirmer (V22 le mettait en v2.6, V23 en v3) ;
-2. Lot 16, import d'une collection VDB, reporté jusque-là faute d'un export VDB
-   avec extension et langue.
+La v2 se termine avant la coupure vers la v3 (V21). Reste à livrer en v2.x le
+Lot 16, import d'une collection VDB, reporté jusque-là faute d'un export VDB
+avec extension et langue.
 
 Hors de la v2, en v3 ([`docs/roadmap-v3.md`](docs/roadmap-v3.md), en
 préparation) : le reste du Lot 19, domaine dédié `gurchon-hall.org`
-avec un sous-domaine par service, et PostgreSQL (V19, V23) ; les commentaires
+avec un sous-domaine par service, et PostgreSQL (V19, V23) ; le Lot 15b, suggestions de
+decklists et inventaire d'un deck (issue #49), après PostgreSQL (V26) ; les commentaires
 (V14) ; la synchronisation Archon (conditionnelle, V20). Le service Identity et le
 SSO sont retardés (V23).
 
