@@ -1,6 +1,6 @@
 # Roadmap v3 — Ouverture à la communauté et internationalisation
 
-> Statut : pilotage, en préparation ; premiers arbitrages le 2026-12-17 (V23), reprise des Lots 15 et 19 en parallèle le 2026-12-19 (V24), livraison en v2.6.0 le 2026-12-28 (V25), le reste du périmètre à arbitrer
+> Statut : pilotage, en préparation ; premiers arbitrages le 2026-12-17 (V23), reprise des Lots 15 et 19 en parallèle le 2026-12-19 (V24), livraison en v2.6.0 décidée le 2026-12-28 (V25) et en production le 2026-12-30, le reste du périmètre à arbitrer
 > Lot : v3 — Lots 15, 15b et 19, commentaires, Archon conditionnel ; reprend les points 20, 21, 23, 26 et 28 de la v2
 > Voir aussi : [feuille de route](roadmap.md), [roadmap-v2.md](roadmap-v2.md), [vision architecturale de l'écosystème](reference/vision-architecturale-ecosysteme.md), [proposition de découpage modulaire](reference/proposition-decoupage-modulaire-et-microservices.md), [plan du Lot 19 — aide utilisateur](lots/19-aide-utilisateur/plan.md), [première réflexion sur l'aide](lots/a-venir/aide-plan.md), [brief Archon](lots/a-venir/brief-archon.md)
 
@@ -23,8 +23,8 @@ Axes de la v3 :
   avec des joueurs qui ne connaissent pas encore l'application.
 - **Accueil et suggestions** : le Lot 15, refonte de l'accueil, est passé en v3
   (V23), puis repris le 2026-12-19 avec le Lot 19, pour l'accueil et
-  l'onboarding, dans une livraison dont le numéro reste à fixer (V24) ; sa
-  branche `feat/accueil-guide` n'est pas encore fusionnée. Le
+  l'onboarding (V24), et livré avec l'aide et les tutoriels en v2.6.0 le
+  2026-12-30 (V25). Le
   Lot 15b, suggestions de decklists et inventaire d'un deck (issue #49), passe
   aussi en v3, après la migration PostgreSQL.
 - **Fiabilité des données** : migration du backend de SQLite vers PostgreSQL,
@@ -473,7 +473,7 @@ L'ordre exact dépendra des audits et des ressources disponibles. La séquence s
 | Étape | Chantier | Résultat / condition de passage |
 | --- | --- | --- |
 | 0 | Cadrage v3 et audit | Périmètre, public cible, langues, usages, état technique et critères de réussite validés |
-| 1 | Refonte de l'accueil (Lot 15, V23) | Reprise de la branche `feat/accueil-guide`, sans changement de données |
+| 1 | Refonte de l'accueil (Lot 15, V23) | Livré en v2.6.0 le 2026-12-30 (V24, V25), avec le centre d'aide et deux tutoriels du Lot 19 |
 | 2 | Architecture et modularisation | Frontières Collection / Deck building / Results, place des tournois et des comptes-rendus, contrats et responsabilités transverses clarifiés |
 | 3 | Socle de données PostgreSQL (Lot 19) | Migration testée, sauvegarde/restauration éprouvées, concurrence et /sync validés, files en attente rejouées sans perte |
 | 3b | Suggestions de decklists et inventaire d'un deck (Lot 15b, V23) | Après PostgreSQL : import de la TWDA, suggestions, choix et changement de l'inventaire d'un deck ; issue #49 fermée |

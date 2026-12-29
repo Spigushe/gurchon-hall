@@ -5,7 +5,7 @@
 > Voir aussi : [contrat-api.md](contrat-api.md), [sync.md](sync.md), `contracts/openapi.json`
 
 Suivi global des routes, tiré de `contracts/openapi.json` (contrat 1.2.2)
-le 2026-11-28, puis complété au Lot 14 (contrat 2.0.0), au Lot 18 (v2.4.0) et à l'étape A1 du Lot 14b (v2.5.0). Le contrat fait foi ; ce fichier sert à voir d'un coup d'œil ce qui
+le 2026-11-28, puis complété au Lot 14 (contrat 2.0.0), au Lot 18 (v2.4.0), à l'étape A1 du Lot 14b (v2.5.0) et au Lot 19 (v2.6.0). Le contrat fait foi ; ce fichier sert à voir d'un coup d'œil ce qui
 existe, qui y accède et depuis quand. Le comportement de chaque route (règles,
 messages, en-têtes) est décrit dans [contrat-api.md](contrat-api.md) et, pour
 `POST /sync`, dans [sync.md](sync.md).
@@ -23,7 +23,7 @@ des prêts, sous le préfixe neuf `/prets` (section « Prêts »). L'étape A2
 (2026-12-21, D19 et D20) n'ajoute ni route ni code de réponse : elle change
 des descriptions.
 
-Sur `feat/accueil-guide` (Lot 19, pas encore en production) : **86 opérations
+Au Lot 19 (v2.6.0, en production depuis le 2026-12-30) : **86 opérations
 sur 54 chemins**, 73 sous session, avec `listTutorialProgress` et
 `recordTutorialProgress` sur deux chemins neufs sous `/moi`.
 

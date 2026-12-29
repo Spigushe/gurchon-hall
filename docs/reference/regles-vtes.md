@@ -1,6 +1,6 @@
 # Règles VtES du produit
 
-> Statut : référence, état en v2.5.1, en production depuis le 2026-12-29 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12 ; celles du Lot 14b, prêts de cartes, posées à l'étape A1 le 2026-12-17 et complétées à l'étape A2 le 2026-12-21 (D19, D20) puis le 2026-12-23 (D21, D22, interface de l'étape D2, puis D23 à l'étape A3), en production depuis la v2.5.0 ; D24 et D25, v2.5.1, en production depuis le 2026-12-29, conçues le 2026-12-28) ; jumelle TypeScript de la légalité d'un deck ajoutée au Lot 15 (branche `feat/accueil-guide`, non livrée) ; à tenir à jour quand une règle change
+> Statut : référence, état en v2.6.0, en production depuis le 2026-12-30 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12 ; celles du Lot 14b, prêts de cartes, posées à l'étape A1 le 2026-12-17 et complétées à l'étape A2 le 2026-12-21 (D19, D20) puis le 2026-12-23 (D21, D22, interface de l'étape D2, puis D23 à l'étape A3), en production depuis la v2.5.0 ; D24 et D25, v2.5.1, en production depuis le 2026-12-29, conçues le 2026-12-28) ; jumelle TypeScript de la légalité d'un deck ajoutée au Lot 15 (v2.6.0) ; à tenir à jour quand une règle change
 > Lot : règles VEKN relues au Lot 7, conventions décidées du Lot 2 au Lot 17
 > Voir aussi : [modele-donnees.md](modele-donnees.md), CLAUDE.md §5, `backend/app/services/vtes_rules.py`
 

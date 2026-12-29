@@ -596,3 +596,18 @@ v2.5.0 le refuse en 422, la bissection l'isole, le refus se voit dans
 Synchronisation et le geste se refait. Starlette redescend en 1.6.0 avec le
 `uv.lock` de la v2.5.0. Au 2026-12-29, la production n'avait encore aucun
 prêt : la descente de R22, pour revenir en v2.4, restait possible.
+
+Retour arrière depuis la v2.6.0 : la v2.6 apporte R23 (`e5c9a1f37b24`), et le
+rôle ne fait que monter. Redéployer `-e gurchon_release_tag=v2.5.1` sur une
+base à `e5c9a1f37b24` échoue : la v2.5 ne connaît pas cette révision et l'API
+refuse de démarrer. Il faut d'abord redescendre, sur le VPS, depuis le code de
+la v2.6 : `uv run alembic downgrade d4b7e2a9c615`. La descente est refusée,
+avant toute modification, dès qu'une progression de tutoriel existe ou qu'un
+`tutorial.record` est au journal, donc dès le premier tutoriel terminé ou
+quitté, « Plus tard » et « Masquer » compris. Passé ce moment, il faut restaurer
+la copie `vtes-avant-deploiement-20261229T233535Z.db` (tout ce qui a été saisi depuis est
+perdu, voir « Restaurer une copie »), puis redéployer la v2.5.1. Un
+`tutorial.record` resté en file sur un appareil est refusé en 422 par la v2.5 et
+isolé par la bissection : le refaire après la remontée. La compression nginx
+des fichiers du front vient du rôle et non du code : un retour arrière lancé
+depuis le dépôt à jour la garde.

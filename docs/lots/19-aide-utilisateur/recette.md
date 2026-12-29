@@ -1,6 +1,6 @@
 # Lots 15 et 19 : recette sur le staging et mise en service
 
-> Statut : proposée le 2026-12-27, pas encore jouée (branche `feat/accueil-guide`, PR #97) ; à livrer en v2.6.0 (V25)
+> Statut : proposée le 2026-12-27, jouée sur `gurchon-staging.spigushe.com` le 2026-12-29 (T1 à T16) ; mise en service de la v2.6.0 le 2026-12-30 (`93e74bb`, PR #97)
 > Lots : 15, refonte de l'accueil, et 19, centre d'aide et tutoriels
 > Voir aussi : [plan.md](plan.md), [decisions.md](decisions.md) (D1 à D6, A1 à A10, I1 à I10), [../15-accueil/decisions.md](../15-accueil/decisions.md) (D1 à D9), [../18-impression-proxy/recette.md](../18-impression-proxy/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md), [captures à 390 et 1440 px](../../qa-baselines/lot15-19-accueil-aide/README.md)
 
@@ -289,28 +289,47 @@ disent « Modifié aujourd'hui » le jour de la préparation.
 
 ## Mise en service
 
-1. [ ] Commits restants (cette recette, les documents de clôture), CI verte,
+1. [x] Commits restants (cette recette, les documents de clôture), CI verte,
    numéro de livraison fixé (V24), `chore(release): vX.Y.Z` (versions de
    `pyproject.toml`, `uv.lock`, `openapi.json`, `package.json`,
    `package-lock.json`), PR sortie du brouillon, fusion.
-2. [ ] Avant la release : `ops/fetch_backups.sh` pour la copie de la veille, puis
+2. [x] Avant la release : `ops/fetch_backups.sh` pour la copie de la veille, puis
    refaire l'essai de R23 dessus (`compare_db.py snapshot`, `upgrade head` avec
    `DATABASE_URL` pointé sur une copie de travail, `snapshot`, `diff`, descente
    puis remontée) : toutes les tables identiques, intégrité ok. Supprimer la
    copie ensuite.
-3. [ ] Release sur `main`, notes pour l'utilisateur (l'accueil refait, le centre
+3. [x] Release sur `main`, notes pour l'utilisateur (l'accueil refait, le centre
    d'aide et les deux tutoriels), puis `ansible-playbook gurchon_hall.yml`. Le
    rôle sauvegarde la base avant de passer R23.
 4. [ ] Relevés en lecture seule : `/health` rend la nouvelle version ; l'écran
    Compte dit « Application … · Serveur … » ; `alembic current` sur le VPS rend
    `e5c9a1f37b24` ; après la première issue de tutoriel réelle, une ligne
    `sync.batch` porte un `tutorial.record`.
-5. [ ] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md` (révisions,
+5. [x] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md` (révisions,
    tables, opérations, nombre de tests), statut des lots dans `docs/roadmap.md`
    et `docs/README.md`, `decisions.md` des deux lots,
    `docs/reference/deploiement.md`.
 6. [ ] Facultatif : `scripts/sync_report.py` les jours suivants, sur le VPS ou
    sur une copie rapatriée (pas de hausse des refus).
+
+*Le 2026-12-30* : PR #97 fusionnée le 2026-12-29 en `93e74bb`, release `v2.6.0`
+publiée le même jour à 17:50 UTC sur ce commit. Sa CI est tombée sur un test
+instable (`vtesLot19Tutorials.test.tsx`, une lecture du miroir non attendue) ;
+corrigé dans `9add8c1`, qui ne touche que ce test et dont les quatre jobs sont
+verts. Essai de R23 refait sur la copie de production du 2026-12-29 à 15:03 UTC :
+tables identiques, intégrité ok, descente et remontée sans écart.
+
+Staging déployé sur `93e74bb`, puis production déployée sur la release
+(`failed=0`, copie `vtes-avant-deploiement-20261229T233535Z.db`, API redémarrée
+le 2026-12-29 à 23:36 UTC, soit le 2026-12-30 à 00:36 à Paris). Relevés en
+lecture seule : `/health` rend `2.6.0`, la base est à `e5c9a1f37b24`, intégrité
+ok et aucune clé étrangère en défaut ; comptes, decks, exemplaires, parties et
+journal gardent leur nombre de lignes d'avant (9, 13, 1 051, 3 et 991) ; `GET
+/moi/tutoriels` sans session rend 401 ; `release-notes.json` porte la v2.6.0 en
+tête et 15 versions, jusqu'à la v1.0.0 ; le script principal passe de 179 à
+53 Ko compressé. Restent à relever, pour l'étape 4 : la version dite par l'écran
+Compte et le premier `tutorial.record` réel. Au déploiement, aucune progression
+n'existait : la descente de R23 restait possible.
 
 ### Retour arrière
 

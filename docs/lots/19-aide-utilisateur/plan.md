@@ -4,7 +4,7 @@
 >
 > Le 2026-12-17 (V23 de [la feuille de route de la v3](../../roadmap-v3.md)), le Lot 19 est placé en v3 et reprend le point 28 de la v2. Le service identity et le SSO (objectif 4, §1.2) sont retardés et sortent du lot ; chaque service a son propre sous-domaine.
 >
-> Le 2026-12-19 (V24), le Lot 19 est repris en parallèle du Lot 15 pour améliorer l'accueil et l'onboarding, sans changer son périmètre : cette livraison n'aborde que les éléments dont l'aide et les tutoriels ont besoin, et le tri se fait ici, à l'ouverture du travail. Les autres gardent leur place (V19, V23). Le numéro de la livraison reste à fixer.
+> Le 2026-12-19 (V24), le Lot 19 est repris en parallèle du Lot 15 pour améliorer l'accueil et l'onboarding, sans changer son périmètre : cette livraison n'aborde que les éléments dont l'aide et les tutoriels ont besoin, et le tri se fait ici, à l'ouverture du travail. Les autres gardent leur place (V19, V23). Livrée en v2.6.0 (V25), en production le 2026-12-30 : centre d'aide et deux tutoriels. Le reste du plan est à venir.
 >
 > Ce lot dépasse désormais la seule création d'un wiki et de tutoriels. Il inclut une évolution de l'infrastructure et prépare l'intégration de Gurchon Hall dans un écosystème d'applications.
 

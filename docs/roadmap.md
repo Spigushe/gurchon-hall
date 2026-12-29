@@ -27,8 +27,8 @@ dernières sont recopiées telles quelles, à leurs renvois mutuels près.
 | Version | Fichier | Statut |
 | --- | --- | --- |
 | v1 (v1.0.0 à v1.2.2) | [roadmap-v1.md](roadmap-v1.md) | close, points 1 à 16 |
-| v2 | [roadmap-v2.md](roadmap-v2.md) | en cours, fait foi : v2.0.0 à v2.5.1 livrées, puis Lots 15, 15b (place à confirmer) et 16 à livrer avant la coupure vers la v3 (V21, V22) ; points 17 à 28 et décisions V1 à V22 |
-| v3 | [roadmap-v3.md](roadmap-v3.md) | en préparation : Lot 19 (centre d'aide, domaine dédié, PostgreSQL), dont l'aide et les tutoriels sortent en v2.6.0 avec le Lot 15 (V24, V25), i18n, RGPD, commentaires, Archon conditionnel ; Identity et SSO retardés ; décisions à partir de V23 |
+| v2 | [roadmap-v2.md](roadmap-v2.md) | en cours, fait foi : v2.0.0 à v2.6.0 livrées, puis Lots 15b (place à confirmer) et 16 à livrer avant la coupure vers la v3 (V21, V22) ; points 17 à 28 et décisions V1 à V22 |
+| v3 | [roadmap-v3.md](roadmap-v3.md) | en préparation : Lot 19 (centre d'aide, domaine dédié, PostgreSQL), dont l'aide et les tutoriels sont livrés en v2.6.0 avec le Lot 15 (V24, V25), i18n, RGPD, commentaires, Archon conditionnel ; Identity et SSO retardés ; décisions à partir de V23 |
 
 Hors feuille de route, une réserve d'idées non décidées (filtres de VDB restants,
 inventaire partagé, historique des versions, statistiques de deck,

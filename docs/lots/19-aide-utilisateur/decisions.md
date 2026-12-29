@@ -1,6 +1,6 @@
 # Décisions : Lot 19, centre d'aide et tutoriels (livraison de l'accueil guidé)
 
-> Statut : ouvert le 2026-12-19 à la reprise du lot (V24), D1 à D4 décidés par l'utilisateur, A1 à A10 posés par l'architecte le même jour pour la donnée de D4 ; numéro de livraison à fixer
+> Statut : ouvert le 2026-12-19 à la reprise du lot (V24), D1 à D4 décidés par l'utilisateur, A1 à A10 posés par l'architecte le même jour pour la donnée de D4 ; livré en v2.6.0 (V25), en production le 2026-12-30 (PR #97)
 > Lot : 19 (v3 selon V23), repris en parallèle du Lot 15 pour l'accueil et l'onboarding ; cette livraison ne traite que ce dont l'aide et les tutoriels ont besoin
 > Voir aussi : [plan.md](plan.md), [../15-accueil/plan.md](../15-accueil/plan.md), [../../roadmap-v3.md](../../roadmap-v3.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/modele-donnees.md](../../reference/modele-donnees.md)
 
@@ -318,10 +318,10 @@ l'écran Compte et non un menu : l'accès à l'aide y est l'icône « ? » de `.
   (D5). Avec la fusion d'A4, elle aurait demandé un type de plus
   (`tutorial.reset`, suppression des lignes).
 
-### Points laissés ouverts
+### Point resté ouvert, puis soldé
 
-- **Le compte de la livraison** : la version qui embarquera R23 n'est pas fixée
-  (V24). Les fichiers de référence disent « Lot 19 » sans numéro de version.
+- **Le compte de la livraison** : R23 est livrée en v2.6.0 (V25), en production le
+  2026-12-30. Les fichiers de référence portent ce numéro depuis la clôture.
 
 ## Les prêts dans l'aide (2026-12-28)
 

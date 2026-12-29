@@ -4,25 +4,23 @@
 > modèle de données, le contrat d'API, les agents et les skills. À lire avant
 > toute intervention.
 
-**État actuel** : v2.5.1 en production depuis le 2026-12-29 (suites du
+**État actuel** : v2.6.0 en production depuis le 2026-12-30 (Lots 15 et 19 :
+accueil guidé, centre d'aide `#/aide` et ses deux tutoriels, PR #97 fusionnée en
+`93e74bb`), qui succède à la v2.5.1 du 2026-12-29 (suites du
 Lot 14b, issues #100 à #106 : carte empruntée dans un deck en un geste, refus
 de championnat lisibles, notes de toutes les versions et journal des versions,
 fusion ligne à ligne d'un `loan.update` rejoué, débordements corrigés et job CI
-« Style et débordement », PR #107 fusionnée en `98bc2d2`, tag sur le commit de clôture), qui succède à la v2.5.0
+« Style et débordement », PR #107 fusionnée en `98bc2d2`, tag sur le commit de clôture), à la v2.5.0
 du 2026-12-28 (Lot 14b : prêts de cartes, « Mes prêts » et son journal,
 emprunts qui tiennent la place d'un proxy dans un deck, refus d'un deck à carte
 prêtée ou à proxy en championnat, PR #99, tag sur `ed713c1`) et à la v2.4.0 du
 2026-12-14 (Lot 18 : changer l'impression d'une ligne de deck, PR #94, tag sur
 `d7f6ab7`). La v2 se termine avant la coupure
-vers la v3 (V21 et V22 de [`docs/roadmap-v2.md`](docs/roadmap-v2.md)) : restent
-à livrer le Lot 15 (refonte de l'accueil) avec le Lot 19 (centre d'aide et
-tutoriels), sur la branche `feat/accueil-guide`, en v2.6.0 (V25 de
-[`docs/roadmap-v3.md`](docs/roadmap-v3.md)), puis le Lot 16 ; la place du
-Lot 15b reste à confirmer. Le modèle compte 36 tables et vingt-deux révisions
-Alembic, toutes appliquées en production ; le contrat, 84 opérations sur
-52 chemins. La branche `feat/accueil-guide` y ajoute R23 (`e5c9a1f37b24`,
-progression des tutoriels du Lot 19) : 37 tables, vingt-trois révisions,
-86 opérations sur 54 chemins, pas encore en production.
+vers la v3 (V21 et V22 de [`docs/roadmap-v2.md`](docs/roadmap-v2.md)) : reste
+à livrer le Lot 16 ; la place du Lot 15b reste à confirmer. Le modèle compte
+37 tables et vingt-trois révisions Alembic, toutes appliquées en production (la
+dernière, R23 `e5c9a1f37b24`, porte la progression des tutoriels) ; le contrat,
+86 opérations sur 54 chemins.
 
 Où lire le reste : [`docs/README.md`](docs/README.md) indexe toute la
 documentation ; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) dit ce que contient
@@ -118,8 +116,7 @@ catalogue : le code sur `main` lit `card_set.is_placeholder` (ajoutée par
 `scripts/import_catalog.py`. Remède : vider les trois tables (ou repartir d'une base
 neuve), puis `upgrade head` avant de relancer l'import.
 
-**Routes de l'API** : 84 opérations sur 52 chemins depuis le Lot 14b (v2.5.0 ; 86 sur 54
-sur la branche `feat/accueil-guide`, Lot 19),
+**Routes de l'API** : 86 opérations sur 54 chemins depuis le Lot 19 (v2.6.0),
 suivies une à une dans
 [`docs/reference/routes.md`](docs/reference/routes.md). Une UI
 métier de consultation et de saisie existe pour la collection et ses rangements
@@ -140,6 +137,7 @@ défaut), la comparaison d'une liste partagée à un deck
 (`#/liste/<jeton>`, hors `AuthGate`, depuis le Lot 13), le compte-rendu d'un tournoi
 (`#/tournois/<clé>/compte-rendu`) et sa page publique (`#/compte-rendu/<jeton>`,
 depuis la v1.2.1), le journal des versions (`#/compte/versions`, depuis la v2.5.1),
+le centre d'aide (`#/aide` et `#/aide/<article>`, depuis la v2.6.0),
 la checklist d'assemblage d'un deck
 (`#/decks/<clé>/checklist`, depuis le Lot 17) (`frontend/src/features/`, routeur
 à hash `/#/...`), ainsi que les écrans de compte du Lot 6 (connexion, inscription,
@@ -282,10 +280,9 @@ Ces règles relèvent de l'agent **architecte-contrat** (skill `regles-vtes`).
 ## 6. Modèle de données (relationnel)
 
 Tables, invariants et révisions : [`docs/reference/modele-donnees.md`](docs/reference/modele-donnees.md).
-En bref : SQLAlchemy 2.0 (`backend/app/models/`), 36 tables, vingt-deux
-révisions Alembic de `a59a3613de12` à `d4b7e2a9c615` (R22, Lot 14b, en production
-depuis le 2026-12-28 ; 37 tables et vingt-trois révisions, jusqu'à
-`e5c9a1f37b24`, sur la branche `feat/accueil-guide`), SQLite avec `PRAGMA foreign_keys = ON`
+En bref : SQLAlchemy 2.0 (`backend/app/models/`), 37 tables, vingt-trois
+révisions Alembic de `a59a3613de12` à `e5c9a1f37b24` (R23, Lot 19, en production
+depuis le 2026-12-30), SQLite avec `PRAGMA foreign_keys = ON`
 sur chaque connexion. Chaque donnée privée porte un `user_id` ; le catalogue et les
 référentiels (sauf `venue`) sont partagés. Dates en UTC, enums fermés en CHECK
 nommés. Les règles qui portent sur plusieurs lignes (comptabilité du stock par
@@ -305,7 +302,7 @@ par l'agent **architecte-contrat** avant l'implémentation.
 - [`docs/reference/contrat-api.md`](docs/reference/contrat-api.md) : rôle de chaque
   route, authentification, erreurs, conventions de contrat ;
 - [`docs/reference/routes.md`](docs/reference/routes.md) : accès, codes et lot
-  d'origine de chacune des 84 opérations ;
+  d'origine de chacune des 86 opérations ;
 - [`docs/reference/sync.md`](docs/reference/sync.md) : `POST /sync`, tenu à chaque
   release.
 
@@ -435,7 +432,8 @@ convention du §10 ou un piège à connaître avant de coder, comme ceux-ci :
   encore le 2026-12-29, au déploiement de la v2.5.1 : la descente redevient
   impossible au premier prêt synchronisé.
   Celui de `e5c9a1f37b24` (R23) refuse de même dès qu'une progression de
-  tutoriel ou un `tutorial.record` existe.
+  tutoriel ou un `tutorial.record` existe, « Masquer » et « Plus tard » compris.
+  En production, R23 est passée le 2026-12-30.
 
 ---
 
@@ -465,21 +463,21 @@ deck, refus d'un deck à carte prêtée ou à proxy en championnat national, Gra
 Prix et championnat continental, ajout direct au Carnet), suites du Lot 14b
 (v2.5.1 : issues #100 à #106, carte empruntée dans un deck en un geste, notes
 de toutes les versions, fusion ligne à ligne de `loan.update`, débordements et
-job CI « Style et débordement »). Le Lot 10 a été
+job CI « Style et débordement »), Lots 15 et 19 (v2.6.0 : accueil guidé, centre
+d'aide lisible hors ligne, tutoriels « Découvrir l'application » et « Ajouter une
+carte à sa collection »). Le Lot 10 a été
 retiré le 2026-11-17.
 
 La v2 se termine avant la coupure vers la v3 (V21). Restent à livrer en v2.x,
 dans cet ordre :
 
-1. Lot 15, refonte de l'accueil, avec le Lot 19 (v2.6.0, V25), sur la branche
-   `feat/accueil-guide` ;
-2. Lot 15b, suggestions de decklists et inventaire d'un deck (issue #49), place
-   à confirmer (V22 le met en v2.6, V23 en v3) ;
-3. Lot 16, import d'une collection VDB, reporté jusque-là faute d'un export VDB
+1. Lot 15b, suggestions de decklists et inventaire d'un deck (issue #49), place
+   à confirmer (V22 le mettait en v2.6, V23 en v3) ;
+2. Lot 16, import d'une collection VDB, reporté jusque-là faute d'un export VDB
    avec extension et langue.
 
 Hors de la v2, en v3 ([`docs/roadmap-v3.md`](docs/roadmap-v3.md), en
-préparation) : le reste du Lot 19, centre d'aide, domaine dédié `gurchon-hall.org`
+préparation) : le reste du Lot 19, domaine dédié `gurchon-hall.org`
 avec un sous-domaine par service, et PostgreSQL (V19, V23) ; les commentaires
 (V14) ; la synchronisation Archon (conditionnelle, V20). Le service Identity et le
 SSO sont retardés (V23).

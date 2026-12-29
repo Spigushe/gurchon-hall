@@ -1,6 +1,6 @@
 # Modèle de données
 
-> Statut : référence, état en v2.5.0, en production depuis le 2026-12-28 (36 tables, 22 révisions, tête `d4b7e2a9c615`, posée à l'étape A1 du Lot 14b le 2026-12-17, un CHECK de `loan_line` repris sur place à l'étape A2 le 2026-12-21 ; 33 tables et tête `c18e5a7d3f20` en v2.4.0) ; sur `feat/accueil-guide`, Lot 19 : 37 tables, 23 révisions, tête `e5c9a1f37b24`, pas encore en production
+> Statut : référence, état en v2.6.0, en production depuis le 2026-12-30 (37 tables, 23 révisions, tête `e5c9a1f37b24`, Lot 19 ; 36 tables et tête `d4b7e2a9c615` en v2.5.0, posée à l'étape A1 du Lot 14b le 2026-12-17, un CHECK de `loan_line` repris sur place à l'étape A2 le 2026-12-21 ; 33 tables et tête `c18e5a7d3f20` en v2.4.0)
 > Lot : modèle livré au Lot 1, puis une révision par lot qui le change
 > Voir aussi : [regles-vtes.md](regles-vtes.md), [contrat-api.md](contrat-api.md), CLAUDE.md §6, `backend/app/models/`, `backend/migrations/versions/`
 
@@ -180,7 +180,7 @@ qu'on ait rejoué chaque garde.
 | R20 | `af86e280b054` | Lot 14 | `inventory` (33 tables), un « Non rangé » par compte ; `card_copy` recréée avec le rangement dans sa clé, toutes ses entrées dans « Non rangé » ; `deck` recréée avec `inventory_id` (« Non rangé » pour un deck non supprimé) ; journal recréé, CHECK élargis | oui | non | descente refusée dès qu'un rangement autre que « Non rangé », une entrée ou un deck rangés ailleurs, une opération de rangement au journal ou une note sur « Non rangé » existent | 2026-12-08 (v2.0.0) |
 | R21 | `c18e5a7d3f20` | Lot 18 | journal recréé, CHECK de type élargi à `deck_card.reprint` ; aucune table ni colonne | oui | non | descente refusée dès qu'un `deck_card.reprint` est au journal (le retirer ferait réappliquer son rejeu) | 2026-12-14 (v2.4.0) |
 | R22 | `d4b7e2a9c615` | Lot 14b | `loan`, `loan_line`, `loan_return` (36 tables) ; journal recréé avec `loan_id`, CHECK élargis aux quatre types `loan.*` et au genre `loan` ; aucune conversion ; CHECK `ck_loan_line_source_by_direction` repris sur place à l'étape A2 (2026-12-21), la révision n'étant pas encore en production | oui | non | descente refusée dès qu'un prêt existe ou qu'une opération de prêt est au journal | oui, 2026-12-28 (v2.5.0) |
-| R23 | `e5c9a1f37b24` | Lot 19 | `tutorial_progress` (37 tables) ; journal recréé, CHECK de type élargi à `tutorial.record` et de genre à `tutorial` | oui | non | descente refusée dès qu'une progression existe ou qu'un `tutorial.record` est au journal | pas encore |
+| R23 | `e5c9a1f37b24` | Lot 19 | `tutorial_progress` (37 tables) ; journal recréé, CHECK de type élargi à `tutorial.record` et de genre à `tutorial` | oui | non | descente refusée dès qu'une progression existe ou qu'un `tutorial.record` est au journal | oui, 2026-12-30 (v2.6.0) |
 
 (1) La montée de R13 appelle `fold_text` : elle se joue sur une connexion ouverte
 par l'application, pas dans le client `sqlite3` nu.

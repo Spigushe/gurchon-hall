@@ -1,7 +1,7 @@
 # Feuille de route de la v2
 
-> Statut : en cours, fait foi pour la portée et l'ordre des lots ; v2.0.0 en production le 2026-12-08, v2.5.0 le 2026-12-28, v2.5.1 le 2026-12-29 ; à terminer avant la coupure vers la v3 (V21)
-> Lot : livrés, Lots 14, 14b, 17 et 18 et lot Import VDB ; à livrer : Lot 15 avec le Lot 19 (v2.6.0, V25 de [roadmap-v3.md](roadmap-v3.md)), Lot 15b (place à confirmer) et Lot 16
+> Statut : en cours, fait foi pour la portée et l'ordre des lots ; v2.0.0 en production le 2026-12-08, v2.5.0 le 2026-12-28, v2.5.1 le 2026-12-29, v2.6.0 le 2026-12-30 ; à terminer avant la coupure vers la v3 (V21)
+> Lot : livrés, Lots 14, 14b, 15 (avec l'aide et les tutoriels du Lot 19, v2.6.0, V25 de [roadmap-v3.md](roadmap-v3.md)), 17 et 18 et lot Import VDB ; à livrer : Lot 15b (place à confirmer) et Lot 16
 > Voir aussi : [roadmap.md](roadmap.md), [roadmap-v1.md](roadmap-v1.md), [CHANGELOG.md](CHANGELOG.md), [lots/a-venir/inventaires-plan.md](lots/a-venir/inventaires-plan.md)
 
 Découpée de `docs/roadmap.md` le 2026-12-16 (V21), en vue de la coupure vers la v3, sans
@@ -135,9 +135,9 @@ changeant ; les lots suivants donnent des v2.x.
 20. **Lot 15 : Refonte de l'accueil (v2.6, V22)**, *à livrer avant la coupure
     vers la v3 (V21), après le Lot 14b (V22) ; ouvert le 2026-12-15, en pause
     du 2026-12-16 au 2026-12-19, repris avec le Lot 19 (V24), livré en v2.6.0
-    (V25).* Sa branche, `feat/accueil-guide`, non fusionnée, garde
-    l'accueil guidé repris de `7b19a34` et rebasé sur la v2.4.0 (`6b4f25b`),
-    puis le plan et les décisions D1 à D6 du lot (`9eb7276`) ; *redéfini le
+    le 2026-12-30 (V25, PR #97 fusionnée en `93e74bb`).* Sa branche,
+    `feat/accueil-guide`, partait de l'accueil guidé repris de `7b19a34` et rebasé sur la v2.4.0 (`6b4f25b`),
+    puis du plan et des décisions D1 à D6 du lot (`9eb7276`) ; *redéfini le
     2026-12-14 (V17), contenu à raffiner à l'ouverture.* Aucun changement de
     données. L'accueil suit le canevas « Gurchon Hall — Refonte de l'accueil »
     (https://claude.ai/artifact/Gqussd36cECbwcaiE6aHpD, design system
@@ -778,7 +778,8 @@ la collection principale les cartes qu'on veut jouer.
 
 #### Lot 15 : refonte de l'accueil (ancien « decks par inventaire »)
 
-*À livrer avant la coupure vers la v3 (V21), après le Lot 14b (V22), en v2.6 ; en pause depuis le 2026-12-16, branche `feat/accueil-guide`.*
+*Livré en v2.6.0 le 2026-12-30 (V25), avec l'aide et les tutoriels du Lot 19 ;
+décisions dans `docs/lots/15-accueil/decisions.md`.*
 
 *Redéfini le 2026-12-14 (V17)* : le Lot 15 intègre la refonte de l'accueil du
 canevas « Gurchon Hall — Refonte de l'accueil »
@@ -889,7 +890,7 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 | 17 | v2.3 : checklist d'assemblage, statut de deck calculé (« Complet », « En préparation »), autorisation de proxy retirée au passage à « Complet » (V12, P11 et P12 du lot) ; liste des manques abandonnée en cours de lot | Lot Import VDB | |
 | 14b | v2.5.0 : prêts, ajouté le 2026-11-29 (V11, V12, V15, V20) ; ouvert le 2026-12-17, livré en premier (V21, V22) le 2026-12-28 (`loan.*`, R22) | Lot 14 | |
 | v2.5.1 | suites des prêts : carte empruntée dans un deck en un geste, refus de championnat lisibles, notes de toutes les versions, fusion ligne à ligne de `loan.update` (D37), débordements et job « Style et débordement » (D38) ; livré le 2026-12-29 | Lot 14b | #100 à #106 |
-| 15 | v2.6 : refonte de l'accueil, sans changement de données ; un deck reste dans « Non rangé » (V11, V12, V15, V17) ; en pause, à livrer après le Lot 14b (V21, V22) | Lot 14 | |
+| 15 | v2.6 : refonte de l'accueil, sans changement de données ; un deck reste dans « Non rangé » (V11, V12, V15, V17) ; livré le 2026-12-30 en v2.6.0, avec l'aide et les tutoriels du Lot 19 (V24, V25) | Lot 14 | |
 | 15b | v2.6 : suggestions de decklists (TWDA), choix et changement de l'inventaire d'un deck (V11, V12, V15, V17, V18) ; à livrer (V21, V22) | Lot 17 | #49 |
 | … | v3+ : commentaires sur un compte-rendu, puis sur une liste partagée (V14, V20) | lot Compte-rendu | suite de #68, fermée |
 | … | v3.0.0 : centre d'aide, pas à pas détaillés, domaine `gurchon-hall.org` et sous-domaines (V19) | rien | |
