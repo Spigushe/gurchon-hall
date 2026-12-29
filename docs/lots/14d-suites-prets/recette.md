@@ -62,7 +62,7 @@ rapport au jour de la recette.
 
 ### Une carte empruntée dans un deck (D24, D30 à D35)
 
-- [ ] **T1. Le picker propose une carte empruntée** (auto : e2e
+- [x] **T1. Le picker propose une carte empruntée** (auto : e2e
   `borrowedByPickerThenStock`).
   *Gestes* : V3 Vide, picker, chercher Blood Doll ; choisir l'impression FR,
   puis « Prendre cette impression ».
@@ -72,14 +72,18 @@ rapport au jour de la recette.
   impression » sélectionne l'impression de l'emprunt. L'ajout fait entrer les
   cartes empruntées dans le deck : la ligne porte l'icône « empruntée » et son
   nombre, « Mes prêts » nomme V3 comme deck servi.
+  *Couvert* : e2e `borrowedByPickerThenStock`, vert dans la CI de la PR #107
+  (`e6deeb0`, 2026-12-28), à 390 et 1440 px.
 
-- [ ] **T2. Le `+` d'une ligne ne prend jamais d'office** (auto : vitest
+- [x] **T2. Le `+` d'une ligne ne prend jamais d'office** (auto : vitest
   `lot14dBorrow`, D31).
   *Gestes* : V1, détail de Govern the Unaligned (2 proxies), `+` du compteur.
   *Attendu* : « Remplacer des proxies » se déplie ; rien n'est écrit tant
   qu'on n'a pas choisi. La carte empruntée de Marie y figure avec son nom.
+  *Couvert* : vitest `lot14dBorrow` et `stockServeBorrowed` (D31), verts
+  dans la CI de la PR #107 (`e6deeb0`, 2026-12-28).
 
-- [ ] **T3. « + Une carte empruntée » remplace un proxy** (auto : e2e
+- [x] **T3. « + Une carte empruntée » remplace un proxy** (auto : e2e
   `borrowedAddButton`, D33).
   *Gestes* : V1, détail de Blood Doll, « + Une carte empruntée » (à côté de
   « + Un proxy ») ; puis de même sur Deflection, dont le proxy est FR et
@@ -89,8 +93,10 @@ rapport au jour de la recette.
   message nomme Paul. La quantité de la ligne ne change pas, un proxy de moins,
   y compris d'une impression à l'autre. Le bouton n'existe pas sur une carte
   sans proxy, où la rangée de puces « Cartes empruntées » suffit.
+  *Couvert* : e2e `borrowedAddButton`, vert dans la CI de la PR #107
+  (`e6deeb0`, 2026-12-28), à 390 et 1440 px.
 
-- [ ] **T4. « Remplacer par une carte empruntée » et son compteur** (auto :
+- [x] **T4. « Remplacer par une carte empruntée » et son compteur** (auto :
   vitest, captures `compteur-02-*`, D32, D36).
   *Gestes* : V1, Blood Doll, « Remplacer des proxies », la section
   « Remplacer par une carte empruntée » ; régler 2 au compteur, confirmer.
@@ -98,8 +104,11 @@ rapport au jour de la recette.
   acquises » (« − » cadré, le nombre sans cadre, « + » d'accent, 44 px au
   téléphone). Une seule entrée dans Synchronisation pour le geste. La ligne
   perd 2 proxies, sans « Impression » à refaire.
+  *Couvert* : vitest `lot14dBorrow` (D32) et `stockServeBorrowed` (un proxy
+  remplacé sans écrire la ligne), verts dans la CI de la PR #107 (`e6deeb0`,
+  2026-12-28) ; captures `compteur-02-*` aux deux largeurs.
 
-- [ ] **T5. « Prendre au stock » et le résumé par prêteur** (auto : e2e
+- [x] **T5. « Prendre au stock » et le résumé par prêteur** (auto : e2e
   `borrowedByPickerThenStock`, vitest `stockServeBorrowed`, D35).
   *Gestes* : V1, « Prendre au stock » ; regarder Govern the Unaligned, puis
   « Tout prendre dans Non rangé » ; ensuite prendre aussi les empruntées de
@@ -109,8 +118,11 @@ rapport au jour de la recette.
   Le résumé dit « N cartes empruntées (2 à Paul, 1 à Marie) entrent dans le
   deck à la place de proxies : elles restent dans « Mes prêts » jusqu'à leur
   retour. », le plus grand nombre d'abord.
+  *Couvert* : e2e `borrowedByPickerThenStock` (un prêteur) et vitest
+  `stockServeBorrowed` (plusieurs prêteurs, ordre), verts dans la CI de la
+  PR #107 (`e6deeb0`, 2026-12-28), à 390 et 1440 px.
 
-- [ ] **T6. Import d'une liste VDB** (pas d'e2e du lot ; vitest de
+- [x] **T6. Import d'une liste VDB** (pas d'e2e du lot ; vitest de
   `importSheetModel`).
   *Gestes* : Decks, « Importer », coller une liste TEXT qui contient 2 Blood
   Doll et 1 Deflection ; à l'aperçu, prendre les cartes empruntées.
@@ -119,15 +131,22 @@ rapport au jour de la recette.
   sans proxy pour elles. Si les emprunts servent déjà un deck (après T1 à T5),
   rendre d'abord l'un d'eux à « sans deck » par « Mes prêts », ou en saisir un
   nouveau.
+  *Couvert* : vitest `lot14dBorrow` (l'import propose la carte empruntée),
+  `vtesLot14dBorrow` (N40, N41, R24) et `stockServeBorrowed`, verts dans la
+  CI de la PR #107 (`e6deeb0`, 2026-12-28). Pas joué contre une vraie liste
+  VDB.
 
-- [ ] **T7. Mise à jour depuis VDB** (vitest de `deckRefreshModel` ; à jouer
+- [x] **T7. Mise à jour depuis VDB** (vitest de `deckRefreshModel` ; à jouer
   si le staging joint vdb.im).
   *Gestes* : un deck lié à VDB dont la nouvelle version ajoute une carte
   empruntée sans deck.
   *Attendu* : même groupe et même résumé qu'en T6. Une carte que la mise à jour
   fait sortir du deck n'est pas proposée (limite de l'étape A).
+  *Couvert* : vitest `deckRefreshModel` et `vtesLot14dBorrow`
+  (`refreshDeck`, carte sortie non reprise), verts dans la CI de la PR #107
+  (`e6deeb0`, 2026-12-28). Pas joué contre vdb.im.
 
-- [ ] **T8. Un deck « Complet »** (auto : e2e `borrowedIntoCompleteDeck`,
+- [x] **T8. Un deck « Complet »** (auto : e2e `borrowedIntoCompleteDeck`,
   D30).
   *Gestes* : V2 Complet, picker ou détail, ajouter une carte empruntée sans
   deck ; synchroniser.
@@ -135,25 +154,40 @@ rapport au jour de la recette.
   synchronisation, V2 reste « Complet » et n'autorise toujours pas les proxies.
   Si V2 est à 90 cartes de bibliothèque, prendre une carte de crypte : une
   91e carte de bibliothèque le rendrait illégal, donc « En préparation ».
+  *Couvert* : e2e `borrowedIntoCompleteDeck`, vert dans la CI de la PR #107
+  (`e6deeb0`, 2026-12-28), à 390 et 1440 px.
 
-- [ ] **T9. La feuille d'ajout de Chercher** (vitest, D34).
+- [x] **T9. La feuille d'ajout de Chercher** (vitest, D34).
   *Gestes* : Chercher, une carte empruntée sans deck, « Ajouter », choix
   « Deck », V3.
   *Attendu* : les cartes empruntées sont proposées avec le nom du prêteur,
   comme au picker ; pour les choix « Collection » ou « Rangement », elles ne le
   sont pas.
 
-- [ ] **T10. Un emprunt refusé au rejeu** (vitest de rejeu, C44 ; pas d'e2e).
+- [x] **T10. Un emprunt refusé au rejeu** (vitest de rejeu, C44 ; pas d'e2e).
   *Gestes* : deux appareils. Sur le téléphone, mode avion ; dans V1, faire
   entrer la carte empruntée de Marie à la place d'un proxy. Sur le bureau, en
   ligne, rendre cet emprunt en entier. Rétablir le réseau du téléphone.
   *Attendu* : Synchronisation montre le refus de l'emprunt, avec son motif ; la
   ligne de V1 garde son proxy et l'emprunt clos reste au journal des prêts.
   Rien d'autre n'est perdu.
+  *Joué le 2026-12-28, en échec* : le `loan.update` du téléphone (saisi à
+  23:42:56 UTC) est appliqué à 23:43:39, après le retour complet du bureau
+  (23:43:26) ; aucun refus, le retour est effacé et l'emprunt de Marie se
+  rouvre. C'est la limite héritée de C44 (dernière écriture gagnante), que
+  ce test contredisait. Décision du 2026-12-29 : la lever en v2.5.1 (D37),
+  puis rejouer T10.
+  *Rejoué le 2026-12-29, après D37*, branche déployée sur `91968e3`, compte
+  neuf `recette-v251b` : le `loan.update` du téléphone (saisi à 11:43:03
+  UTC) est refusé à 11:43:36 (`conflict`), après le retour complet du bureau
+  (11:43:27), avec « … Ligne qui a changé : Govern the Unaligned (EN · SV5),
+  sans deck. Rien n'est écrit : … ». L'emprunt de Marie reste clos, ses
+  retours intacts ; la ligne de V1 garde ses 2 proxies ; rien d'autre ne
+  bouge.
 
 ### Refus de championnat (D25)
 
-- [ ] **T11. D12 et D20 ensemble, au formulaire et au tournoi** (auto :
+- [x] **T11. D12 et D20 ensemble, au formulaire et au tournoi** (auto :
   pytest N37 à N43 et R22 à R28, vitest `refusalMessage`, tables
   « messages » ; C49, C51).
   *Gestes* : saisir une partie de « GP du jour » avec V4. Puis saisir une
@@ -166,8 +200,11 @@ rapport au jour de la recette.
   refus donne les deux phrases d'un coup, et plus seulement D12. Avec un seul
   exemplaire prêté ou un seul proxy, le singulier : « 1 carte prêtée »,
   « 1 carte proxy ».
+  *Couvert* : pytest N37 à N43 et R22 à R28, vitest `refusalMessage` et
+  `loansD2` (D12 et D20 ensemble), verts dans la CI de la PR #107
+  (`e6deeb0`, 2026-12-28).
 
-- [ ] **T12. D12 à rebours et Synchronisation** (C52).
+- [x] **T12. D12 à rebours et Synchronisation** (C52).
   *Gestes* : prêter à Alice, depuis V5, 2 Dodge datés d'hier, ce qui couvre la
   partie déjà saisie de « GP deux jours » ; puis le même geste saisi hors ligne
   sur le téléphone, rejoué au retour du réseau.
@@ -175,18 +212,26 @@ rapport au jour de la recette.
   Hors ligne, s'il passe la jumelle, le refus du serveur s'affiche dans
   Synchronisation sous la même forme ; le premier motif suit « Conflit : » sur
   la même ligne.
+  *Joué le 2026-12-29*, compte `recette-v251b` : le prêt est refusé en ligne
+  et hors ligne, chaque fois sur l'appareil, avant la file (jumelle de
+  C52) ; le journal du staging ne porte aucune opération ni aucun prêt nouveau.
+  Le refus du serveur au rejeu, et son affichage dans Synchronisation, ne se
+  sont donc pas présentés : couverts par pytest R28 et vitest
+  `refusalMessage`.
 
 ### Écrans (D26, D27, D36)
 
-- [ ] **T13. La fiche d'une carte** (auto : vitest `loansD2`, captures
+- [x] **T13. La fiche d'une carte** (auto : vitest `loansD2`, captures
   `01-fiche-*`, D26).
   *Gestes* : Collection, une carte qui a des libres, puis une carte sans libre.
   *Attendu* : « Prêter » d'abord, en bouton primaire, icône main vers le haut,
   puis « Emprunter », en secondaire, icône main vers le bas, 44 px. Sans libre,
   seul « Emprunter ». Sur l'accueil, « Suivre mes prêts » garde son icône
   double flèche.
+  *Couvert* : vitest `loansD2` (D26), verts dans la CI de la PR #107
+  (`e6deeb0`, 2026-12-28) ; captures `01-fiche-*` aux deux largeurs.
 
-- [ ] **T14. Le Carnet au téléphone** (auto : e2e `carnet-mise-en-page`,
+- [x] **T14. Le Carnet au téléphone** (auto : e2e `carnet-mise-en-page`,
   captures `02-` à `07-carnet-*`, D27).
   *Gestes* : Carnet à 390 px puis, si possible, à 320 px : un adversaire avec
   et sans prêt, « Renommer », un refus de suppression (« Paul » a un prêt), les
@@ -194,17 +239,20 @@ rapport au jour de la recette.
   *Attendu* : les boutons restent sur la ligne du nom, à droite, le compteur
   d'usage dessous ; rien ne déborde. La Collection et ses rangements ne
   changent pas.
+  *Couvert* : e2e `carnet-mise-en-page`, vert dans la CI de la PR #107
+  (`e6deeb0`, 2026-12-28), à 390 et 320 px.
 
-- [ ] **T15. Les compteurs des prêts** (captures `compteur-01-*`, D36).
+- [x] **T15. Les compteurs des prêts** (captures `compteur-01-*`, D36).
   *Gestes* : « Rendre les cartes » sur un prêt de plusieurs lignes ; la saisie
   d'un prêt (lignes) ; « Rendre » depuis une ligne de deck.
   *Attendu* : chaque compteur a la forme de T4, sans champ grisé ni intitulé
   au-dessus ; le nom de la carte suffit. Le nombre reste saisissable au
   clavier, au bureau.
+  *Joué le 2026-12-29* : conforme.
 
 ### Notes de version (D29)
 
-- [ ] **T16. Le journal des versions sur le staging** (auto : e2e
+- [x] **T16. Le journal des versions sur le staging** (auto : e2e
   `release-journal`, vitest `releaseNotesViews`).
   *Gestes* : Compte, lien « Journal des versions », retour ; puis mode avion,
   rouvrir l'application et la page.
@@ -212,24 +260,32 @@ rapport au jour de la recette.
   de `release-notes.json` : « Aucune note de version disponible. » En mode avion,
   sans copie gardée, « Le journal des versions se lit avec le réseau. » Le
   retour ramène au Compte.
+  *Couvert* : e2e `release-journal` (390 px) et vitest `releaseNotesViews`
+  (fichier absent, hors ligne sans copie, retour), verts dans la CI de la
+  PR #107 (`e6deeb0`, 2026-12-28) ; captures `journal-*` aux deux largeurs.
 
-- [ ] **T17. La popup à plusieurs versions, en local** (vitest, captures
+- [x] **T17. La popup à plusieurs versions, en local** (vitest, captures
   `popup-*`).
   *Gestes* : `scripts/run.ps1 dev -UpdateNote`, se connecter.
   *Attendu* : la popup montre trois blocs (v9.9.9, v9.9.8, v9.9.0), du plus
   récent au plus ancien, chacun sous son étiquette et sa date ; la hauteur est
   bornée et défile, au téléphone comme au bureau.
+  *Joué le 2026-12-28* : conforme.
 
-- [ ] **T18. La popup sur le staging** (e2e `lot12-compte`).
+- [x] **T18. La popup sur le staging** (e2e `lot12-compte`).
   *Gestes* : un appareil resté sur la coquille v2.5.0 au déploiement de la
   branche.
   *Attendu* : la popup s'ouvre sans notes (pas de fichier sur le staging), et
-  « Mettre à jour » installe la v2.5.1 ; l'écran Compte dit « Application 2.5.1
-  · Serveur 2.5.1 ».
+  « Mettre à jour » installe la branche. L'écran Compte dit « Application 2.5.0
+  · Serveur 2.5.0 » : les numéros ne passent à 2.5.1 qu'au commit de release,
+  et c'est le contenu (page « Journal des versions ») qui dit que la branche
+  est servie.
+  *Joué le 2026-12-28*, avec T20 : popup sans notes, « Mettre à jour »
+  installe la branche, Compte en 2.5.0 aux deux couches.
 
 ### Hors ligne et rejeu (critère offline-first, CLAUDE.md §3)
 
-- [ ] **T19. Les gestes de D24 hors ligne** (auto : vitest
+- [x] **T19. Les gestes de D24 hors ligne** (auto : vitest
   `vtesLot14dBorrow`, 18 cas, et e2e hors ligne de `lot14b-prets`).
   *Gestes* : téléphone en mode avion ; dans V1, une carte empruntée par le
   picker, une par « Prendre au stock » ; fermer et rouvrir l'application ;
@@ -238,8 +294,12 @@ rapport au jour de la recette.
   baissés). Au retour du réseau, la file se vide sans refus ; le journal
   `sync_operation`, lu en lecture seule, range pour chaque geste les écritures
   de ligne avant un seul `loan.update` par emprunt (C39, C40).
+  *Couvert* : vitest `vtesLot14dBorrow` (C39, C40 : lignes avant un seul
+  `loan.update` ; rejeu C44) et e2e hors ligne de `lot14b-prets`, verts dans
+  la CI de la PR #107 (`e6deeb0`, 2026-12-28). Le journal `sync_operation`
+  du staging n'a pas été relu.
 
-- [ ] **T20. Une file écrite par la v2.5.0 se rejoue sans perte** (pas d'e2e
+- [x] **T20. Une file écrite par la v2.5.0 se rejoue sans perte** (pas d'e2e
   d'appareil réel).
   *Préparation, staging encore en v2.5.0* : sur le téléphone, mode avion :
   un prêt depuis un rangement, un emprunt « Pour un deck », une partie, un
@@ -250,15 +310,27 @@ rapport au jour de la recette.
   (`journalctl -u gurchon-api-staging -o cat --since "10 min ago" | grep sync.batch`)
   ne porte aucun refus ; les saisies sont là ; la base IndexedDB reste à 110
   dans le panneau Application.
+  *Joué le 2026-12-28* : file préparée hors ligne sur la v2.5.0, rejouée après
+  le déploiement de la branche (`13bea79`) : `sync.batch` de 22:04:31 UTC,
+  8 opérations, 8 appliquées, 0 rejouée, 0 refusée. Les saisies sont là,
+  « Mettre à jour » acceptée, la base IndexedDB reste à 110.
 
-- [ ] **T21. Au bureau** (auto : projet `desktop-real-backend`).
+- [x] **T21. Au bureau** (auto : projet `desktop-real-backend`).
   *Gestes* : T1, T3, T5 et T11 à 1440 px.
   *Attendu* : mêmes résultats ; le détail d'une carte et « Prendre au stock »
   ne débordent pas avec des noms de prêteur et d'extension longs.
+  *Joué le 2026-12-29*, compte `recette-v251b`. Premier passage : dans « Mes
+  prêts », un prêteur au nom long sans espace débordait de la colonne « Qui
+  » (`white-space: nowrap` sur `.ledger__who`) ; au téléphone, la grille de
+  la ligne dépassait l'écran et sa quantité et ses boutons en sortaient.
+  Corrigé au commit `e4251bb` (`min-width: 0`, `overflow-wrap: anywhere`),
+  redéployé sur le staging, revu aux deux largeurs : conforme, comme T1, T3,
+  T5, T11, le détail d'une carte et « Prendre au stock ». Suite : un
+  contrôle de débordement e2e et Stylelint en CI (D38).
 
 ### Suites
 
-- [x] **T22. Suites complètes**, par la CI de la PR #107 sur `e6deeb0`, le
+- [ ] **T22. Suites complètes**, par la CI de la PR #107 sur `e6deeb0`, le
   2026-12-28, verte : pytest 3867 verts et 2 `xfail`, sans section
   « warnings summary » (#105, `TestClient` avec `httpx2` et Starlette 1.11.2) ;
   vitest 3266 sur 202 fichiers, sans rejet non géré (#104) ; Playwright 200 ;
@@ -267,6 +339,11 @@ rapport au jour de la recette.
   `docs/qa-baselines/testids-v2.5.1.txt` (contre celle du Lot 14b, trois
   identifiants changent seulement de famille, voir `decisions.md`). La suite
   locale, plus lente, a été arrêtée après le back, vert lui aussi.
+  *Le 2026-12-29* : CI verte sur `91968e3`, après D37 (pytest 3929 et 2
+  `xfail`, vitest 3305 sur 203 fichiers, Playwright 200, CRAP sans hausse,
+  back 664 fonctions, pire 21 ; front 5590, pire 29). À refaire sur la tête
+  de la branche, après la correction de T21 (`e4251bb`) et les contrôles de
+  style (D38).
 
 ## Mise en service
 
@@ -300,10 +377,12 @@ rapport au jour de la recette.
 
 ### Retour arrière depuis la v2.5.1 (prévu)
 
-Aucune révision, aucune version Dexie, aucune forme `/sync` :
-`-e gurchon_release_tag=v2.5.0` suffit. Une file écrite en v2.5.1 se rejoue
-sur la v2.5.0, les gestes de D24 n'écrivant que des `deck_card.upsert`, des
-`stock.*` et des `loan.update`, déjà acceptés. Les refus de championnat
+Aucune révision ni version Dexie : `-e gurchon_release_tag=v2.5.0` suffit.
+Une file écrite en v2.5.1 se rejoue sur la v2.5.0 sans perte, à une exception
+près : un `loan.update` qui porte `base_lines` (D37) reçoit un 422, que la
+bissection isole. Le geste de D24 laisse alors la ligne en proxy et l'emprunt
+sans deck (chemin de C44), une modification par le formulaire n'est pas
+écrite ; le refus se voit dans Synchronisation et le geste se refait. Les refus de championnat
 reprennent leur texte de la v2.5.0. La copie du journal des versions reste dans
 le `localStorage` sans être lue. Starlette redescend en 1.6.0 avec le
 `uv.lock` de la v2.5.0.
