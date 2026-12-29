@@ -11,8 +11,8 @@ version est dans les notes de sa release et dans le `decisions.md` du lot.
 
 ## v2.5.1, 2026-12-29
 
-Suites du Lot 14b et corrections, issues #100 à #106, PR #107, tag sur
-`98bc2d2`. Aucune révision ni version Dexie. Le contrat garde ses
+Suites du Lot 14b et corrections, issues #100 à #106, PR #107 fusionnée en
+`98bc2d2`, tag sur le commit de clôture, qui ne change que la documentation. Aucune révision ni version Dexie. Le contrat garde ses
 84 opérations : `LoanUpdate` gagne un champ facultatif, `base_lines` (D37), et
 deux descriptions d'erreur changent.
 

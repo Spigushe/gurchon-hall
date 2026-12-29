@@ -177,7 +177,7 @@ changeant ; les lots suivants donnent des v2.x.
     continental, sauf tournoi terminé (D22) ; « Emprunter » et « Prêter » sur
     la fiche d'une carte, bouton et retards sur l'accueil, ajout direct au
     Carnet ; R22 et quatre types `loan.*`. Suites aux issues #100 à #106,
-    livrées en v2.5.1 le 2026-12-29 (PR #107, tag sur `98bc2d2`,
+    livrées en v2.5.1 le 2026-12-29 (PR #107 fusionnée en `98bc2d2`, tag sur le commit de clôture,
     `docs/lots/14d-suites-prets/`). Le texte qui suit est celui d'avant le lot. Suivre ce qu'on
     prête et ce qu'on nous prête : à qui ou de
     qui, date du prêt, détail, date de retour effective, commentaires, en

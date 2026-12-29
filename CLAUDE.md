@@ -8,7 +8,7 @@
 Lot 14b, issues #100 à #106 : carte empruntée dans un deck en un geste, refus
 de championnat lisibles, notes de toutes les versions et journal des versions,
 fusion ligne à ligne d'un `loan.update` rejoué, débordements corrigés et job CI
-« Style et débordement », PR #107, tag sur `98bc2d2`), qui succède à la v2.5.0
+« Style et débordement », PR #107 fusionnée en `98bc2d2`, tag sur le commit de clôture), qui succède à la v2.5.0
 du 2026-12-28 (Lot 14b : prêts de cartes, « Mes prêts » et son journal,
 emprunts qui tiennent la place d'un proxy dans un deck, refus d'un deck à carte
 prêtée ou à proxy en championnat, PR #99, tag sur `ed713c1`) et à la v2.4.0 du

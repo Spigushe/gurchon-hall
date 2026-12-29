@@ -1,6 +1,6 @@
 # v2.5.1 : recette sur le staging et mise en service
 
-> Statut : proposée le 2026-12-28, jouée sur `gurchon-staging.spigushe.com` (branche `v2.5.1`) les 2026-12-28 et 2026-12-29 ; mise en service le 2026-12-29 (tag `v2.5.1` sur `98bc2d2`)
+> Statut : proposée le 2026-12-28, jouée sur `gurchon-staging.spigushe.com` (branche `v2.5.1`) les 2026-12-28 et 2026-12-29 ; mise en service le 2026-12-29 (`98bc2d2`, tag `v2.5.1` déplacé ensuite sur le commit de clôture)
 > Lot : suites du Lot 14b (v2.5.1), issues #100 à #106
 > Voir aussi : [plan.md](plan.md) (C37 à C53), [decisions.md](decisions.md) (D24 à D36), [../14b-prets/recette.md](../14b-prets/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md)
 
@@ -382,7 +382,8 @@ rapport au jour de la recette.
    des refus).
 
 *Le 2026-12-29* : CI verte sur `4d135b5` (T22), PR #107 fusionnée, release
-`v2.5.1` publiée à 15:02 UTC sur `98bc2d2`, déployée en production
+`v2.5.1` publiée à 15:02 UTC sur `98bc2d2`, déployée en production sur ce
+commit
 (`failed=0`, copie `vtes-avant-deploiement-20261229T150337Z.db`). `alembic
 heads` et la base rendent `d4b7e2a9c615` ; `/health` rend `2.5.1` ;
 `release-notes.json` porte la v2.5.1 en tête et 14 versions dans `releases`,
@@ -391,7 +392,9 @@ manquantes. Sur les appareils de l'utilisateur : notes de la v2.5.1 dans la
 popup, « Version de cet appareil » dans le Journal des versions, qui s'ouvre en
 mode avion ; premières saisies réelles à 15:44 et 15:45 UTC, appliquées sans
 refus. Le jeton GitHub, qui sert au clonage, expire le 2027-01-15. Les issues
-#100 à #106 sont fermées par la PR.
+#100 à #106 sont fermées par la PR. Le tag `v2.5.1` a ensuite été déplacé sur le commit
+de clôture, qui ne touche que la documentation : la production sert le code de
+`98bc2d2`, identique.
 
 ### Retour arrière depuis la v2.5.1
 
