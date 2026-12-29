@@ -14,7 +14,7 @@ import { expectNoHorizontalOverflow } from "./overflow";
  * remplis de données longues, et parcourus aux largeurs demandées par
  * `tests/e2e-real/overflow.spec.ts` (390 et 320 px) et `tests/e2e-desktop-real/overflow.spec.ts`
  * (1440 px). Le parcours (`walkScreens`) sert aussi à la comparaison d'images avec des données
- * ordinaires (`tests/visual-baseline/v2-5-1-css.spec.ts`).
+ * ordinaires (`tests/visual-baseline/css-compare.spec.ts`).
  */
 
 const execFileAsync = promisify(execFile);
