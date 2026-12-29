@@ -89,8 +89,8 @@ describe("<AccountMenu />", () => {
   });
 
   it.each([
-    ["avec les raccourcis", () => {}, ["account-menu-account", "account-menu-shortcuts", "account-menu-releases"]],
-    ["sans les raccourcis", undefined, ["account-menu-account", "account-menu-releases"]],
+    ["avec les raccourcis", () => {}, ["account-menu-account", "account-menu-help", "account-menu-shortcuts", "account-menu-releases"]],
+    ["sans les raccourcis", undefined, ["account-menu-account", "account-menu-help", "account-menu-releases"]],
   ])("au bureau, « Journal des versions » ferme la liste des entrées, %s", async (_case, onShowShortcuts, entries) => {
     const runtime = makeRuntime();
     await withAccount(runtime);
