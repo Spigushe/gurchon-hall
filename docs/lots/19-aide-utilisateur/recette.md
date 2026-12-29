@@ -12,15 +12,15 @@ d'écriture, `PUT /moi/tutoriels/{tutorial_key}` : 86 opérations sur 54 chemins
 soit 120 côté IndexedDB, sans `upgrade`), et un champ `updatedAt` sur les decks du
 miroir. Ce qui change à l'usage :
 
-- l'accueil : trois étapes de mise en route, concurrentes, « Faite » ou « À faire » ;
+- l'accueil : quatre étapes de mise en route, concurrentes, « Faite » ou « À faire » ;
   des compteurs qui n'existent que non nuls (D8) ; deux listes de cinq decks au
   plus, « Derniers modifiés » et « Derniers joués » ; plus de bloc « À faire », la
   seule alerte de synchronisation restant ; une case « GW » sur trois mois (D9) ;
-- le centre d'aide, `#/aide` et `#/aide/<article>`, neuf articles lisibles hors
+- le centre d'aide, `#/aide` et `#/aide/<article>`, dix articles lisibles hors
   ligne, avec recherche ; une icône « ? » dans la barre, des liens « Aide » dans
   la Collection, les Decks et la Synchronisation, et, au bureau, une entrée
   « Aide » dans le menu du compte, au-dessus de « Raccourcis » (I10) ;
-- deux tutoriels, « Découvrir l'application » (sept étapes) et « Ajouter une carte
+- deux tutoriels, « Découvrir l'application » (huit étapes) et « Ajouter une carte
   à sa collection » (six étapes), proposés une fois au premier lancement, dont
   l'issue (terminé ou quitté) est gardée par compte, hors ligne comme en ligne.
 
@@ -89,7 +89,7 @@ test dans l'ordre voulu.
   largeurs ; reste le rendu).
   *Gestes* : se connecter à `recette-lot19-neuf`, ouvrir l'accueil, à 390 puis à
   1440 px.
-  *Attendu* : trois étapes de mise en route, chacune « À faire » avec son bouton,
+  *Attendu* : quatre étapes de mise en route (D10), chacune « À faire » avec son bouton,
   toutes visibles en même temps. Aucune case de compteur, aucune liste de decks,
   aucun bloc « À faire », aucun titre « Reprendre ». La carte « Faire le tour de
   l'application » est proposée sous l'en-tête. Pas de lien « Aide » sous le titre.
@@ -100,7 +100,7 @@ test dans l'ordre voulu.
   deck, puis saisir une partie, en revenant à l'accueil après chacune.
   *Attendu* : l'étape correspondante passe à « Faite » d'elle-même. La case
   « cartes en collection » apparaît après la première carte, « en préparation »
-  après le premier deck, « N GW sur M parties · 3 mois » après la première
+  après le premier deck, « N GW sur M parties » après la première
   partie ; aucune case à zéro. Le chiffre de la collection compte les exemplaires
   possédés, pas les lignes.
 
@@ -123,21 +123,30 @@ test dans l'ordre voulu.
   réseau, il y reste, sans clignoter ni reculer (la date du serveur est lue en
   UTC, sans décalage d'heure d'été).
 
-- [ ] **T5. « GW » sur trois mois** (auto : vitest `homeModel.test.ts`, `winRecord`).
+- [x] **T5. « GW » sur trois mois** (auto : vitest `homeModel.test.ts`, `winRecord`).
   *Gestes* : sur le compte garni, relever les parties : la plus ancienne date de
   plus de trois mois.
-  *Attendu* : la case dit « N GW sur M parties · 3 mois », et M ne compte pas la
+  *Attendu* : la case dit « N GW sur M parties » (sans « 3 mois » depuis D13), et M ne compte pas la
   partie ancienne. « Dernières parties » et le bilan, eux, la montrent encore.
   Sur un compte dont toutes les parties ont plus de trois mois, la case n'existe
   pas.
+  *Coché sur tests automatiques (2026-12-29)* : fenêtre et borne dans
+  `homeModel.test.ts` ; case, partie ancienne écartée et case absente dans
+  `home.test.tsx`, où « Dernières parties » garde la partie de 200 jours ; période
+  de douze mois du bilan dans `bilanModel.test.ts`.
 
-- [ ] **T6. L'alerte de synchronisation, seule** (auto : vitest « alerte de
+- [x] **T6. L'alerte de synchronisation, seule** (auto : vitest « alerte de
   synchronisation » ; e2e `lot17.ts` pour la forme).
   *Gestes* : provoquer une saisie refusée (deux appareils, ou une carte retirée
   du stock sur l'autre) ; puis une saisie en attente, hors ligne.
   *Attendu* : l'accueil montre l'alerte, sans titre, avec son bouton de
   synchronisation, et aucun autre bloc d'à-faire. Elle disparaît quand la file est
   vide.
+  *Coché sur tests automatiques (2026-12-29)* : refus dans `sync.test.tsx`
+  (« les refus s'annoncent par une alerte sur l'Atelier »), attente hors ligne,
+  serveur injoignable avec le bouton et absence d'alerte dans `home.test.tsx`,
+  tous les états dans `homeModel.test.ts` (`syncTodo`). Le bouton n'existe qu'en
+  ligne, avec des saisies à envoyer.
 
 - [ ] **T7. Au bureau** (auto : projet `desktop-real-backend`).
   *Gestes* : refaire T1 et T3 à 1440 px.
@@ -162,7 +171,7 @@ test dans l'ordre voulu.
   *Gestes* : ouvrir `#/aide`, taper une recherche avec une faute d'accent
   (« collecton », puis « Gerer »), ouvrir un article, suivre un lien interne,
   puis ouvrir `#/aide/inexistant`.
-  *Attendu* : les neuf articles sont classés en cinq catégories ; la recherche
+  *Attendu* : les dix articles sont classés en cinq catégories ; la recherche
   ignore la casse et les accents et ne ressort que les articles qui portent tous
   les mots ; un article montre son fil d'Ariane, son résumé et les articles de sa
   catégorie ; au bureau, un sommaire accompagne la page. Un lien interne mène à
@@ -180,12 +189,12 @@ test dans l'ordre voulu.
 
 ### Les tutoriels (Lot 19)
 
-- [ ] **T11. Découvrir l'application** (auto : vitest `help`/`tour`, sept étapes ;
+- [ ] **T11. Découvrir l'application** (auto : vitest `help`/`tour`, huit étapes ;
   reste la carte sur la vraie page).
   *Gestes* : sur le compte neuf, « Faire le tour » depuis l'accueil (ou le bouton de
   l'article « Premiers pas »), puis avancer jusqu'au bout au toucher ; le refaire au clavier au bureau (→, ←, Entrée,
   Échap).
-  *Attendu* : sept étapes, « 2 sur 7 » en tête, l'anneau posé sur la bonne cible
+  *Attendu* : huit étapes, « 2 sur 8 » en tête, l'anneau posé sur la bonne cible
   (Collection, Decks, Parties, Chercher, compte, aide) et non sur une autre
   quand deux éléments portent le même ancrage au téléphone et au bureau. La carte
   se range en haut quand la cible est dans la moitié basse, en bas sinon, et ne
@@ -244,8 +253,12 @@ test dans l'ordre voulu.
   tutoriel existe. Se rabattre sur un onglet resté ouvert sur l'ancienne coquille
   s'il en reste un, sinon sur les tests automatiques et sur
   `scripts/sync_report.py` après la mise en production.
+  *Relevé du 2026-12-29* : huit opérations saisies hors ligne en v2.5.1
+  (`game.create`, `game.update`, `deck_card.upsert`, `deck_card.reprint`, deux
+  `inventory.create`, deux `stock.transfer`), rejouées à 16:45 UTC après R23,
+  huit appliquées, aucun refus. Reste à confirmer à l'écran.
 
-- [ ] **T15. Les issues de tutoriel saisies hors ligne** (auto : e2e
+- [x] **T15. Les issues de tutoriel saisies hors ligne** (auto : e2e
   `lot19-tutoriels-sync`, « issues de tutoriel saisies hors ligne… » et « un
   « quitté » saisi sur un appareil qui ne sait pas que le tutoriel est
   terminé… »).
@@ -256,6 +269,10 @@ test dans l'ordre voulu.
   les `tutorial.record` appliqués ; une issue « quitté » arrivée après un
   « terminé » est acceptée sans rien écrire. Sur le serveur, le compte n'a que
   deux lignes dans `tutorial_progress` (relevé en lecture seule sur le staging).
+  *Coché sur tests automatiques (2026-12-29)* : les deux e2e contre un vrai back
+  (file vidée, aucun refus, une ligne par tutoriel, « terminé » conservé), qui
+  posent les issues dans IndexedDB ; la saisie hors ligne par l'interface est dans
+  `tour.test.tsx`.
 
 ### Suites
 
