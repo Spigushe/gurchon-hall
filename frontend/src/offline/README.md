@@ -969,7 +969,7 @@ prêtés, toujours comptés dans le deck) ; un prélèvement depuis un rangement
 libre ; D14 déplace le surplus d'une ligne de deck baissée sous ses prêtés sur « Non
 rangé » ; la suppression d'un rangement y reporte ses lignes prêtées. Dans
 `projectStockLines`, une zone `{ kind: "loans" }` (« Mes prêts », `lent` + `borrowed`) ;
-`LocalStockLine.borrowed` compte les emprunts, jamais proposés à un deck ; la somme des
+`LocalStockLine.borrowed` compte les emprunts, jamais comptés dans les libres (proposés à un deck à part depuis D24, plus bas) ; la somme des
 zones vaut possédés + empruntés.
 
 **Lectures pour l'écran** : `useLocalLoans`, `useLocalLoan`, `useOverdueLoans`
@@ -1030,7 +1030,8 @@ servent). Seul le deck de ma ligne (D16), à la création d'une partie de tourno
 modification qui fait entrer la partie dans un tournoi, en change, ou change le deck de ma
 ligne (C26) ; D12 suit le même déclencheur pour les parties (C27), et le sien pour les
 tournois (niveau ou dates), tandis que D20 ne rejuge un tournoi que quand son niveau **entre**
-dans les trois championnats. Si les deux refusent, `LentDeckError` porte les deux messages.
+dans les trois championnats. Si les deux refusent, `LentDeckError` porte les deux messages,
+D12 d'abord (le texte et le compte : voir « Refus de championnat », plus bas).
 D22 : D20 ne contrôle pas un tournoi dont le dernier jour est strictement avant le jour de
 l'appareil (`clock.now()`, injectable par `options.clock`) ; D12 reste exact. Un deck inconnu de
 l'appareil (supprimé) n'est pas jugé : le serveur le juge sur ses lignes figées au rejeu.
@@ -1046,6 +1047,71 @@ rapportée sous « loans », le miroir des prêts gardant son état.
 **Écran Synchronisation** : `describeOperation` nomme le deck d'un emprunt (« pour le deck
 « Banu » »), d'un prêt tiré d'un deck (« depuis le deck … »), d'un retour depuis la ligne du
 deck et des cartes et retours d'un `loan.update`.
+
+## Cartes empruntées dans un deck en un geste (D24, v2.5.1)
+
+Une carte empruntée qui ne sert aucun deck y entre par une ligne en proxy, que
+l'emprunt remplace aussitôt (C19), dans **une seule transaction** de la file.
+Aucune version Dexie, aucun type `/sync` nouveau.
+
+**Lire ce qui se propose.** `borrowedSources(loans)` (pur, à nourrir de
+`useLocalLoans`) rend un `BorrowedSource` par emprunt et impression : `loan`,
+`cardId`, `languageCode`, `cardSetId`, `quantity` (sans deck), `playerKey`,
+`lentOn`, l'emprunt le plus ancien d'abord. `unservedLines(loans, cardId)` rend
+les mêmes exemplaires ligne par ligne, et `splitIntoDeck(loan, index, count,
+deck)` la liste des lignes d'un emprunt une fois coupé.
+
+**Écrire.** `borrows?: BorrowIntent[]` (`{ loan, cardId, languageCode,
+cardSetId, quantity }`) sur `importDeck`, `refreshDeck`, `serveDeckFromStock` et
+`saveDeckCard` (`DeckCardSaveInput`). La règle pour l'appelant : les lignes qu'il
+écrit (`lines`, `saved`, `takes`, ou la ligne de `saveDeckCard`) comptent les
+exemplaires empruntés **en proxy**. Un proxy déjà là se remplace sans écrire la
+ligne : `serveDeckFromStock(deck, { borrows })`.
+
+```ts
+// Un exemplaire emprunté de plus, ligne neuve.
+await actions.saveDeckCard(deck.key, {
+  cardId, languageCode, cardSetId, quantity: 1, proxyQuantity: 1,
+  borrows: [{ ...source, quantity: 1 }],
+});
+```
+
+**Ordre** (`appendBorrows`, `vtes/loanDeck.ts`) : les écritures du deck
+(autorisation, lignes en proxy, transferts, prises), puis un `loan.update` par
+emprunt, toutes coupes réunies, puis `deck.update { proxyAllowed: false }` si le
+deck n'autorisait pas les proxies avant le geste et n'en garde aucun. L'emprunt
+passe après la prise, qui écrit une quantité de proxies absolue.
+
+**Refus.** `LoanRefusedError`, rien en file : emprunt absent ou sortant, plus
+d'exemplaires que l'emprunt n'en a sans deck (lu sur la projection d'**avant** le
+geste), deck archivé ou absent, pas assez de proxies de l'impression (lu sur la
+projection augmentée des écritures qui précèdent, `readProjection(db, after)`).
+
+**Au rejeu**, chaque opération a son verdict : un emprunt refusé laisse la ligne
+en proxy et l'emprunt sans deck, à refaire depuis « Prendre au stock ». La file
+peut être coupée entre la ligne et l'emprunt sans changer le résultat.
+
+## Refus de championnat (D25, v2.5.1)
+
+Sans champ nouveau au contrat, ni version Dexie, ni forme `/sync`.
+
+**Compte de D12** (C47, `vtes/loanRules.ts`) : `LentCopies { lentOn, quantity,
+returns }`, `lentCopiesDuring`, `tournamentLentCount`, et `lentDeckIssues` qui
+prend des `LentCopies`. Une ligne compte sa quantité moins les retours faits au
+plus tard au premier jour commun à la ligne et au tournoi. À rebours (C52),
+`checkRecordedGames` rend un motif par deck et par tournoi, sur les seules lignes
+du prêt écrit.
+
+**Messages** (C48, C49) : « N carte(s) prêtée(s) » et « N carte(s) proxy »,
+identiques au serveur. Le `message` de `LoanRefusedError`, `LentDeckError` et
+`ProxyDeckError` sépare les motifs par `\n`, D12 avant D20 ; `reasons` et
+`problems` restent des listes.
+
+**Affichage** (C50) : `refusalLines(message)` (`vtes/refusalLines.ts`) rend un
+tableau de motifs (`RefusalLine`), chacun un tableau de `RefusalSegment
+{ text, strong }`. Il sert aux refus locaux (`error.message`) comme à ceux du
+serveur (`rejection-reason`). Les tests lisent la section « messages » des deux
+tables de cas.
 
 ## Versionnage du schéma IndexedDB
 
@@ -1132,7 +1198,12 @@ et le precache ne porte que les fichiers du build. Un test compare la liste à
 fonction qui l'installe et, quand `loadReleaseNotes` est fourni, les notes de la
 release servie (`releaseNotes.ts` : `GET /release-notes.json`, hors precache et hors
 cache HTTP, 5 s au plus, `null` sur tout échec ; le playbook écrit ce fichier au
-déploiement de production, `docs/reference/deploiement.md`) : `updateSW()` envoie `SKIP_WAITING` au service worker en
+déploiement de production, `docs/reference/deploiement.md`). `ReleaseNotes` vaut
+`{ tag, releases }` : les releases strictement plus récentes que la coquille et au
+plus égales à `tag`, comparées par leurs numéros. `loadReleaseJournal()` rend toutes
+les releases du fichier pour `#/compte/versions` ; la dernière copie lue reste en
+`localStorage` (`gurchon:release-notes`), hors Dexie, et sert quand la lecture
+échoue. À l'installation, `updateSW()` envoie `SKIP_WAITING` au service worker en
 attente, qui ne prend la main qu'à ce message (pas de `clientsClaim`). Quand il la
 prend, le plugin recharge **chaque onglet** qui l'avait vu attendre ; un filet recharge
 la page d'office après `RELOAD_FALLBACK_MS` (10 s) si rien ne l'a fait, pour qu'un

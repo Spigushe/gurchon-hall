@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { cardSetLabelById } from "../../labels";
 import { LoadingState } from "../../components/Loading";
 import { Pill } from "../../components/Pill";
+import { RefusalMessage } from "../../components/RefusalMessage";
 import { Sheet, SheetFooter } from "../../components/Sheet";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import {
@@ -86,14 +87,16 @@ function LoanFormBody({
   const decks = useLocalDecks({ state: "all" });
   const deckCards = useLocalDeckCardsByDeck();
   const cardSets = useCardSetOptions();
+  // D37 : le prêt d'où le brouillon part, gardé tel quel ; `loan` suit la projection pendant la saisie.
+  const [origin] = useState(loan);
   const [draft, setDraft] = useState<LoanDraft>(() =>
-    loan
-      ? draftOf(loan, players.find((player) => player.key === loan.playerKey || player.aliases.includes(loan.playerKey))?.name ?? "")
+    origin
+      ? draftOf(origin, players.find((player) => player.key === origin.playerKey || player.aliases.includes(origin.playerKey))?.name ?? "")
       : blankDraft(direction, todayLocal(), prefill),
   );
   const own = useMemo(() => ownOutstandingOf(loan), [loan]);
   const deckNames = useMemo(() => new Map((decks ?? []).map((deck) => [deck.key, deck.name] as const)), [decks]);
-  const submission = useLoanSubmit(loan, players, onClose);
+  const submission = useLoanSubmit(loan, players, onClose, origin);
   const change = (changes: Partial<LoanDraft>) => setDraft((current) => ({ ...current, ...changes }));
 
   const outgoing = draft.direction === "out";
@@ -162,13 +165,15 @@ function LoanFormBody({
         {submission.problems.length > 0 && (
           <ul className="error-text loan-form__problems" role="alert" data-testid="loan-form-problems">
             {submission.problems.map((problem) => (
-              <li key={problem}>{problem}</li>
+              <li key={problem}>
+                <RefusalMessage message={problem} />
+              </li>
             ))}
           </ul>
         )}
         {submission.error && (
           <p className="error-text" role="alert" data-testid="loan-form-error">
-            {submission.error}
+            <RefusalMessage message={submission.error} />
           </p>
         )}
 

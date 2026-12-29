@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useGuardedAction } from "../../components/useGuardedAction";
+import { RefusalMessage } from "../../components/RefusalMessage";
 import { REJECTION_LABELS, formatDateTime, plural } from "../../labels";
 import { useRejectedOperations } from "../../offline/react";
 import { groupCascades, type OutboxEntry } from "../../offline/core";
@@ -80,7 +81,8 @@ function RejectedItem({
             </p>
             <p className="error-text" data-testid="rejection-reason">
               {rejection ? REJECTION_LABELS[rejection.code] : "Opération refusée"}
-              {rejection?.message ? ` : ${rejection.message}` : ""}
+              {rejection?.message ? " : " : ""}
+              <RefusalMessage message={rejection?.message ?? ""} />
             </p>
             {cascadeOf && (
               <p className="row__meta" data-testid="rejected-cascade">
@@ -109,7 +111,8 @@ function RejectedItem({
       </p>
       <p className="error-text" data-testid="rejection-reason">
         {rejection ? REJECTION_LABELS[rejection.code] : "Opération refusée"}
-        {rejection?.message ? ` : ${rejection.message}` : ""}
+        {rejection?.message ? " : " : ""}
+        <RefusalMessage message={rejection?.message ?? ""} />
       </p>
       {cascadeOf && (
         <p className="row__meta" data-testid="rejected-cascade">
@@ -369,7 +372,8 @@ export function RejectedDetailPanel({
           </p>
           <p className="accent-block__detail error-text" data-testid="rejection-reason">
             {entry.rejection ? REJECTION_LABELS[entry.rejection.code] : "Opération refusée"}
-            {entry.rejection?.message ? ` : ${entry.rejection.message}` : ""}
+            {entry.rejection?.message ? " : " : ""}
+            <RefusalMessage message={entry.rejection?.message ?? ""} />
           </p>
         </div>
       )}

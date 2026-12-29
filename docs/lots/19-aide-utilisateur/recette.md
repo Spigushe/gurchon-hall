@@ -1,6 +1,6 @@
 # Lots 15 et 19 : recette sur le staging et mise en service
 
-> Statut : proposée le 2026-12-27, pas encore jouée (branche `feat/accueil-guide`, PR #97) ; numéro de livraison à fixer (V24)
+> Statut : proposée le 2026-12-27, pas encore jouée (branche `feat/accueil-guide`, PR #97) ; à livrer en v2.6.0 (V25)
 > Lots : 15, refonte de l'accueil, et 19, centre d'aide et tutoriels
 > Voir aussi : [plan.md](plan.md), [decisions.md](decisions.md) (D1 à D6, A1 à A10, I1 à I10), [../15-accueil/decisions.md](../15-accueil/decisions.md) (D1 à D9), [../18-impression-proxy/recette.md](../18-impression-proxy/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md), [captures à 390 et 1440 px](../../qa-baselines/lot15-19-accueil-aide/README.md)
 
@@ -57,7 +57,7 @@ Cet essai ne vaut plus pour R23 (`e5c9a1f37b24`), écrite par-dessus les prêts 
 ## Avant de commencer
 
 L'ordre compte pour une seule chose : T14 (rejeu d'une file écrite par la v2.5)
-se prépare **pendant que le staging sert encore la v2.5.0**. Si le staging sert
+se prépare **pendant que le staging sert encore la v2.5.1**. Si le staging sert
 déjà la branche, R23 y est passée et la v2.5 n'y redémarre plus (l'API refuse une
 base qui n'est pas à la tête de ses scripts).
 
@@ -224,7 +224,7 @@ test dans l'ordre voulu.
 
 - [ ] **T14. Une file écrite par la v2.5 se rejoue sans perte** (auto : vitest sur
   la montée de la base locale ; pas d'e2e d'appareil réel).
-  *Préparation, staging encore en v2.5.0* : sur le téléphone, ouvrir le staging,
+  *Préparation, staging encore en v2.5.1* : sur le téléphone, ouvrir le staging,
   vérifier que la coquille est la v2.5 (pas d'icône « ? » dans la barre), mode
   avion, puis saisir : une partie ; une carte ajoutée à un deck ; un changement
   d'impression ; un transfert entre deux rangements. Ne pas rétablir le réseau, ne
@@ -237,7 +237,7 @@ test dans l'ordre voulu.
   *Attendu* : la file se vide sans refus ; les quatre saisies sont là ; la ligne
   `sync.batch` du journal
   (`journalctl -u gurchon-api-staging -o cat --since "10 min ago" | grep sync.batch`)
-  ne porte aucun refus ; la base IndexedDB passe de la version 100 à 110 sans rien
+  ne porte aucun refus ; la base IndexedDB passe de la version 110 à 120 sans rien
   perdre de la file, des correspondances ni des autres miroirs.
   *Variante, staging déjà sur la branche* : la v2.5 n'y redémarre qu'après
   `uv run alembic downgrade d4b7e2a9c615`, refusé dès qu'une progression de
@@ -292,7 +292,7 @@ test dans l'ordre voulu.
 
 ### Retour arrière
 
-Le rôle ne fait que monter (`alembic upgrade head`) : redéployer la v2.5.0 sur
+Le rôle ne fait que monter (`alembic upgrade head`) : redéployer la v2.5.1 sur
 une base à `e5c9a1f37b24` échoue, la v2.5 ne connaît pas cette révision. Il
 faut d'abord redescendre, sur le VPS, depuis le code de la nouvelle version :
 `uv run alembic downgrade d4b7e2a9c615`. La descente est refusée, avant toute
@@ -300,5 +300,5 @@ modification, dès qu'une progression de tutoriel existe ou qu'un
 `tutorial.record` est au journal, c'est-à-dire dès la première issue de tutoriel
 synchronisée (« Plus tard » compris). Dans ce cas, restaurer la copie d'avant
 déploiement (tout ce qui a été saisi depuis est perdu), puis redéployer la
-v2.5.0. Un `tutorial.record` resté en file sur un appareil serait refusé en 422
+v2.5.1. Un `tutorial.record` resté en file sur un appareil serait refusé en 422
 par la v2.5 et isolé par la bissection : le refaire après la remontée.

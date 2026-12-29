@@ -1,12 +1,16 @@
 """Règle D12 du Lot 14b : un deck à carte prêtée ne se joue pas à trois niveaux.
 
 Fonctions pures de `app.services.vtes_rules`, sur la table de cas commune
-`tests/fixtures/lent_deck_cases.json`, que la jumelle TypeScript lira à
-l'étape C1 (`docs/lots/14b-prets/plan.md`, C9).
+`tests/fixtures/lent_deck_cases.json`, que lit aussi la jumelle TypeScript
+(`docs/lots/14b-prets/plan.md`, C9). La v2.5.1 y ajoute le compte des cartes
+dehors et le texte du refus (D25, C47 et C48 de
+`docs/lots/14d-suites-prets/plan.md`).
 """
 
 import json
-from datetime import date
+import re
+from datetime import date, timedelta
+from itertools import product
 from pathlib import Path
 
 import pytest
@@ -15,10 +19,13 @@ from app.models.enums import EventTier
 from app.services.vtes_rules import (
     LENT_DECK_FORBIDDEN_TIERS,
     MULTI_DECK_FORBIDDEN_TIERS,
+    LentCopies,
     LoanSpan,
+    lent_copies_during,
     lent_deck_issues,
     loan_line_closed_on,
     loan_runs_during,
+    tournament_lent_count,
 )
 
 CASES = json.loads(
@@ -28,8 +35,27 @@ CASES = json.loads(
 )
 
 
+BOLD = r"\d+ cartes? (?:prêtées?|proxy)(?= pendant le tournoi)"
+
+
 def _day(value: str | None) -> date | None:
     return None if value is None else date.fromisoformat(value)
+
+
+def _copies(raw: dict) -> LentCopies:
+    return LentCopies(
+        _day(raw["lent_on"]),
+        raw["quantity"],
+        tuple((date.fromisoformat(day), count) for day, count in raw["returns"]),
+    )
+
+
+def _copies_of_span(raw: dict) -> LentCopies:
+    """Une durée de la section « blocked » : une ligne d'un exemplaire, rendue
+    le jour de `closed_on`."""
+    closed_on = _day(raw["closed_on"])
+    returns = () if closed_on is None else ((closed_on, 1),)
+    return LentCopies(_day(raw["lent_on"]), 1, returns)
 
 
 @pytest.mark.parametrize("case", CASES["closed_on"], ids=lambda case: case["name"])
@@ -40,14 +66,50 @@ def test_closed_on_follows_the_case_table(case):
 
 @pytest.mark.parametrize("case", CASES["blocked"], ids=lambda case: case["name"])
 def test_lent_deck_issues_follows_the_case_table(case):
-    spans = [
-        LoanSpan(_day(span["lent_on"]), _day(span["closed_on"]))
-        for span in case["spans"]
-    ]
+    lines = [_copies_of_span(span) for span in case["spans"]]
     issues = lent_deck_issues(
-        EventTier(case["tier"]), _day(case["start"]), _day(case["end"]), spans
+        EventTier(case["tier"]), _day(case["start"]), _day(case["end"]), lines
     )
     assert bool(issues) is case["expected"]
+
+
+@pytest.mark.parametrize("case", CASES["count"], ids=lambda case: case["name"])
+def test_tournament_lent_count_follows_the_case_table(case):
+    lines = [_copies(line) for line in case["lines"]]
+    assert (
+        tournament_lent_count(lines, _day(case["start"]), _day(case["end"]))
+        == case["expected"]
+    )
+
+
+@pytest.mark.parametrize("case", CASES["messages"], ids=lambda case: case["name"])
+def test_the_lent_messages_follow_the_case_table(case):
+    [message] = lent_deck_issues(
+        EventTier(case["tier"]),
+        _day(case["start"]),
+        _day(case["end"]),
+        [_copies(line) for line in case["lines"]],
+        label=case["label"],
+    )
+    assert message == case["expected"]
+    # C50 : l'expression de l'écran ne trouve que la quantité.
+    assert re.findall(BOLD, message) == [case["strong"]]
+
+
+def test_a_count_is_positive_exactly_when_a_line_runs():
+    """C47 : D12 refuse exactement quand une ligne court pendant le tournoi."""
+    days = [date(2026, 12, 8) + timedelta(days=offset) for offset in range(5)]
+    returns = [(), *(((day, count),) for day in days for count in (1, 2))]
+    returns += [((a, 1), (b, 1)) for a, b in product(days, days) if a < b]
+    for lent_on, quantity, back, start, end in product(
+        days, (1, 2), returns, days, [None, *days]
+    ):
+        if any(day < lent_on for day, _ in back):
+            continue  # un retour ne précède jamais le prêt
+        copies = LentCopies(lent_on, quantity, back)
+        span = LoanSpan(lent_on, loan_line_closed_on(quantity, back))
+        running = loan_runs_during(span, start, end)
+        assert (lent_copies_during(copies, start, end) > 0) is running
 
 
 def test_the_table_covers_every_tier():
@@ -70,10 +132,10 @@ def test_the_message_names_the_deck_and_the_three_tiers():
         EventTier.GRAND_PRIX,
         date(2026, 12, 10),
         None,
-        [LoanSpan(date(2026, 12, 1), None)],
+        [LentCopies(date(2026, 12, 1), 1)],
         label="Grinder#0002",
     )
-    assert message.startswith("Grinder#0002 a une carte prêtée pendant le tournoi")
+    assert message.startswith("Grinder#0002 a 1 carte prêtée pendant le tournoi")
     for tier in ("championnat national", "Grand Prix", "championnat continental"):
         assert tier in message
 

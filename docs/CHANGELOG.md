@@ -34,7 +34,7 @@ sur 54 chemins. Version 12 du miroir Dexie (magasin `tutorialProgress`).
   non nuls, case par case, la rangée disparaît sur un compte vide (D8), et la
   case « GW » ne compte que les trois derniers mois (D9).
 - Centre d'aide (Lot 19). La page `#/aide`, avec des liens profonds
-  `#/aide/<article>`, porte neuf articles en Markdown embarqués dans la PWA, donc
+  `#/aide/<article>`, porte dix articles en Markdown embarqués dans la PWA, donc
   lisibles hors ligne, classés en cinq catégories et recherchables. Une icône
   « ? » dans la barre du haut et du téléphone y mène, avec des liens
   contextuels depuis la Collection, les Decks et la Synchronisation, et une entrée
@@ -48,7 +48,7 @@ sur 54 chemins. Version 12 du miroir Dexie (magasin `tutorialProgress`).
   progression reste hors de l'export du compte (D6).
 - Prêts dans la prise en main : une quatrième étape de mise en route, le bouton
   des prêts en action secondaire sur l'accueil, un article d'aide « Prêts et
-  emprunts » (dix articles) et une huitième étape au tour guidé.
+  emprunts » et une huitième étape au tour guidé.
 - Checklist d'assemblage : les cases d'une carte qui ne tiennent pas sur une
   ligne passent sur une ligne supplémentaire, à l'écran et à l'impression.
 - « Cartes nouvellement acquises » : le stepper passe à gauche de la ligne.
@@ -58,7 +58,7 @@ sur 54 chemins. Version 12 du miroir Dexie (magasin `tutorialProgress`).
 - Dépendances : mise à jour des groupes Dependabot du front (9 paquets, dont
   `vite` 8.4.3 et `@playwright/test` 1.66.0) et du back (`fastapi` 0.168.1,
   `ruff` 0.17.7).
-- Une file écrite par la v2.5 se rejoue telle quelle après la montée du miroir.
+- Une file écrite par la v2.5.1 se rejoue telle quelle après la montée du miroir.
   Une file qui porte un `tutorial.record`, envoyée à un serveur v2.5, y est
   refusée : back et front se déploient ensemble. Le `downgrade` de R23 est
   refusé dès qu'une progression ou une opération `tutorial.record` existe. La
@@ -66,6 +66,100 @@ sur 54 chemins. Version 12 du miroir Dexie (magasin `tutorialProgress`).
 
 Décisions : [lots/15-accueil/decisions.md](lots/15-accueil/decisions.md),
 [lots/19-aide-utilisateur/decisions.md](lots/19-aide-utilisateur/decisions.md).
+
+## v2.5.1, 2026-12-29
+
+Suites du Lot 14b et corrections, issues #100 à #106, PR #107 fusionnée en
+`98bc2d2`, tag sur le commit de clôture, qui ne change que la documentation. Aucune révision ni version Dexie. Le contrat garde ses
+84 opérations : `LoanUpdate` gagne un champ facultatif, `base_lines` (D37), et
+deux descriptions d'erreur changent.
+
+- Une carte empruntée qui ne sert aucun deck entre dans un deck en un geste,
+  par tous les chemins : picker, détail d'une carte, « Prendre au stock »,
+  import et mise à jour depuis VDB, ajout depuis Chercher. Les libres passent
+  d'abord, et le `+` d'une ligne ne prend jamais une carte empruntée d'office
+  (D24, D31, D34). « + Une carte empruntée », dans le détail d'une ligne,
+  remplace d'abord un proxy de la carte, même d'une autre impression (D33).
+  Un deck « Complet » en reçoit une : l'autorisation de proxy s'ouvre le temps
+  du geste (D30). Le résumé compte les cartes par prêteur (D35).
+- D12 compte les cartes prêtées pendant le tournoi, des deux côtés de la
+  jumelle. Les refus de championnat s'écrivent une phrase par ligne, avec les
+  nombres en gras, par un seul composant (#101) ; un tournoi qui passe en
+  championnat rend D12 et D20 dans le même 409.
+- Sur la fiche d'une carte, « Prêter » d'abord, puis « Emprunter », en 44 px
+  (D26) ; au téléphone, les boutons du Carnet restent sur la ligne du nom
+  (D27) ; les compteurs des prêts prennent le format de `CountStepper` (D32,
+  D36).
+- La popup de mise à jour montre les notes de toutes les versions parues
+  depuis celle de l'appareil (D29). Le « Journal des versions »
+  (`#/compte/versions`) les garde toutes et se lit hors ligne ; il s'ouvre
+  depuis l'écran Compte et, au bureau, depuis le menu du compte (D39).
+  `release-notes.json` porte une liste `releases`, lue sans jeton au
+  déploiement.
+- Un `loan.update` rejoué n'efface plus un retour saisi sur un autre appareil :
+  le serveur fusionne ligne à ligne contre `base_lines` et refuse en
+  `conflict`, sans rien écrire, une ligne touchée qui a changé (D37, recette
+  T10). Une ligne rendue qui nomme un deck supprimé n'empêche plus de modifier
+  le prêt.
+- Les noms longs ne débordent plus, à 390, 320 et 1440 px (D38, recette T21).
+  Sous 440 px, « Prêté à … » passe sur sa ligne dans « Mes prêts » et le
+  journal, et le nom d'une carte prend sa rangée dans la composition d'un deck,
+  où il disparaissait à 320 px.
+- La CI gagne un quatrième job, « Style et débordement » : Stylelint, Prettier
+  sur le CSS, un contrôle e2e de débordement et de chevauchement, et sur une
+  PR une comparaison d'images du CSS de la base et de la tête, qui signale
+  sans bloquer (D38). Sept vulnérabilités npm des outils de build sont
+  corrigées.
+- Technique : la fuite de `CatalogProvider` qui rendait la CI rouge par
+  intermittence est corrigée (#104) ; les avertissements de pytest sont traités
+  à la cause, avec Starlette 1.11.2 (#105).
+
+Décisions : [lots/14d-suites-prets/decisions.md](lots/14d-suites-prets/decisions.md),
+recette : [lots/14d-suites-prets/recette.md](lots/14d-suites-prets/recette.md).
+
+## v2.5.0, 2026-12-28
+
+Lot 14b, prêts de cartes, PR #99, tag sur `ed713c1`. Une révision, R22
+(`d4b7e2a9c615`), qui crée `loan`, `loan_line` et `loan_return` (36 tables) et
+recrée le journal `sync_operation` avec une colonne `loan_id` ; aucune
+conversion de données. Quatre types `/sync` nouveaux (`loan.create`,
+`loan.update`, `loan.return`, `loan.delete`, vingt-neuf en tout) et six routes
+sous `/prets` : 84 opérations sur 52 chemins. Base IndexedDB en version 11
+(110 dans le panneau Application), avec un magasin `loans` ; export du compte
+en forme 5.
+
+- « Mes prêts », rangement fictif de la Collection sous « Non rangé », montre
+  les prêts en cours dans les deux sens ; son « Journal des prêts » garde les
+  prêts clos. Les deux se trient par échéance, retards d'abord, par date,
+  carte, quantité, personne, sens ou notes.
+- On prête depuis un rangement ou depuis un deck, à une personne du Carnet ou
+  créée à la volée, avec une date de retour prévue si on veut. Une carte
+  prêtée n'est plus libre ; prêtée depuis un deck, elle reste dans sa ligne
+  avec l'icône « prêtée ». Un prêt se rend en une ou plusieurs fois, se
+  modifie et se supprime.
+- Une carte empruntée entre dans « Mes prêts ». Elle peut servir un deck, où
+  elle prend la place d'un proxy de la même impression, par « Pour un deck » à
+  la saisie de l'emprunt ou par « Remplacer par une carte empruntée » dans le
+  détail de la ligne. Rendue, ou retirée de la ligne par le « − », elle laisse
+  de nouveau un proxy (D23). Un deck que l'emprunt rend complet perd son
+  autorisation de proxy et la retrouve au retour. Une carte empruntée qui ne
+  sert aucun deck n'est proposée nulle part.
+- En championnat national, en Grand Prix et en championnat continental, la
+  saisie d'une partie refuse un deck qui a une carte prêtée pendant le tournoi
+  (D12) ou qui joue un proxy (D20, règlement VEKN 4.5). Une carte empruntée y
+  compte comme réelle si elle est dans le deck du premier au dernier jour. Les
+  parties d'un tournoi déjà terminé ne sont pas contrôlées (D22).
+- « Emprunter » et « Prêter » sur la fiche d'une carte de la Collection ; sur
+  l'accueil, « Prêter une carte », qui devient « Suivre mes prêts » dès qu'un
+  prêt court, et les retards signalés.
+- Le Carnet ajoute directement une personne ou un lieu, par le champ en tête
+  de chaque liste ; une personne qui a un prêt ne se supprime pas.
+- Tout marche hors ligne, prêts et retours compris. Une file écrite par la
+  v2.4 se rejoue telle quelle ; une opération `loan.*` envoyée à un serveur
+  v2.4 y serait refusée en 422 : back et front se déploient ensemble.
+
+Décisions : [lots/14b-prets/decisions.md](lots/14b-prets/decisions.md),
+recette : [lots/14b-prets/recette.md](lots/14b-prets/recette.md).
 
 ## v2.4.0, 2026-12-14
 

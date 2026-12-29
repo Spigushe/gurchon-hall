@@ -1,13 +1,15 @@
 """Règle D20 du Lot 14b : pas de proxy en championnat (VEKN 4.5).
 
 Fonctions pures de `app.services.vtes_rules`, sur la table de cas commune
-`tests/fixtures/proxy_deck_cases.json`, que la jumelle TypeScript lira à
-l'étape C2 (`docs/lots/14b-prets/plan.md`, C25). Une carte empruntée qui tient
+`tests/fixtures/proxy_deck_cases.json`, que lit aussi la jumelle TypeScript
+(`docs/lots/14b-prets/plan.md`, C25 ; section « messages » : C48 de
+`docs/lots/14d-suites-prets/plan.md`). Une carte empruntée qui tient
 la place d'un proxy compte comme réelle si elle est dans le deck du premier au
 dernier jour du tournoi (D19, D20).
 """
 
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -31,6 +33,9 @@ CASES = json.loads(
         encoding="utf-8"
     )
 )
+
+
+BOLD = r"\d+ cartes? (?:prêtées?|proxy)(?= pendant le tournoi)"
 
 
 def _day(value: str | None) -> date | None:
@@ -73,6 +78,20 @@ def test_tournament_proxy_count_follows_the_case_table(case):
     assert bool(issues) is refused
 
 
+@pytest.mark.parametrize("case", CASES["messages"], ids=lambda case: case["name"])
+def test_the_proxy_messages_follow_the_case_table(case):
+    [message] = proxy_deck_issues(
+        EventTier(case["tier"]),
+        _day(case["start"]),
+        _day(case["end"]),
+        _lines(case["lines"]),
+        label=case["label"],
+    )
+    assert message == case["expected"]
+    # C50 : l'expression de l'écran ne trouve que la quantité.
+    assert re.findall(BOLD, message) == [case["strong"]]
+
+
 def test_the_table_covers_every_tier():
     assert {case["tier"] for case in CASES["count"]} == {t.value for t in EventTier}
 
@@ -97,7 +116,7 @@ def test_the_message_names_the_deck_the_count_and_the_rule():
         [DeckProxyLine(2)],
         label="Grinder#0002",
     )
-    assert message.startswith("Grinder#0002 joue 2 proxy(s) pendant le tournoi")
+    assert message.startswith("Grinder#0002 joue 2 cartes proxy pendant le tournoi")
     for words in ("championnat national", "Grand Prix", "championnat continental"):
         assert words in message
     assert "VEKN 4.5" in message

@@ -18,3 +18,16 @@ describe("Stepper : intitulé et complément pour les lecteurs d'écran (Lot 14b
     expect(container.querySelector(".stepper-field__label")?.textContent).toBe("Exemplaires");
   });
 });
+
+describe("Stepper en rangée (D36)", () => {
+  it("garde le champ saisissable et ne montre pas l'intitulé, qui le nomme toujours", () => {
+    const { container } = render(<Stepper value={1} onChange={() => {}} label="Rendus : Awe (EN)" variant="row" />);
+    expect(screen.getByRole("spinbutton", { name: "Rendus : Awe (EN)" })).toBeTruthy();
+    expect(container.querySelector(".stepper-field__label")?.classList.contains("sr-only")).toBe(true);
+  });
+
+  it("la variante de formulaire garde l'intitulé visible", () => {
+    const { container } = render(<Stepper value={1} onChange={() => {}} label="Copies" />);
+    expect(container.querySelector(".stepper-field__label")?.classList.contains("sr-only")).toBe(false);
+  });
+});

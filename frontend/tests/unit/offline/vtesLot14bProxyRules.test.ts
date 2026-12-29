@@ -11,6 +11,7 @@ import {
   type BorrowedCopies,
   type DeckProxyLine,
 } from "../../../src/offline/vtes/proxyRules";
+import { refusalLines } from "../../../src/offline/vtes/refusalLines";
 import type { EventTier } from "../../../src/offline/vtes/types";
 
 /**
@@ -40,10 +41,15 @@ interface CountCase {
   lines: Array<{ proxy_quantity: number; borrowed: RawCopies[] }>;
   expected: number;
 }
+interface MessageCase extends Omit<CountCase, "expected"> {
+  label: string;
+  expected: string;
+  strong: string;
+}
 
 const CASES = JSON.parse(
   readFileSync(resolve(__dirname, "../../../../backend/tests/fixtures/proxy_deck_cases.json"), "utf-8"),
-) as { throughout: ThroughoutCase[]; count: CountCase[] };
+) as { throughout: ThroughoutCase[]; count: CountCase[]; messages: MessageCase[] };
 
 const copiesOf = (raw: RawCopies): BorrowedCopies => ({ lentOn: raw.lent_on, quantity: raw.quantity, returns: raw.returns });
 const linesOf = (raw: CountCase["lines"]): DeckProxyLine[] =>
@@ -78,7 +84,7 @@ describe("les niveaux refusés, le message et les bornes", () => {
   it("le message nomme le deck, le nombre de proxies et la règle, comme le serveur", () => {
     const [message] = proxyDeckIssues("grand_prix", "2026-12-10", null, [{ proxyQuantity: 2 }], "Grinder#0002");
     expect(message).toBe(
-      "Grinder#0002 joue 2 proxy(s) pendant le tournoi : les proxies ne sont pas admis en championnat " +
+      "Grinder#0002 joue 2 cartes proxy pendant le tournoi : les proxies ne sont pas admis en championnat " +
         "national, en Grand Prix ni en championnat continental (VEKN 4.5). Une carte empruntée ne compte " +
         "comme réelle que si elle est dans le deck du premier au dernier jour du tournoi.",
     );
@@ -98,5 +104,16 @@ describe("les niveaux refusés, le message et les bornes", () => {
     expect(tournamentIsOver({ startDate: "2026-12-10", endDate: null }, "2026-12-11")).toBe(true);
     expect(tournamentIsOver({ startDate: "2026-12-10", endDate: "2026-12-12" }, "2026-12-12")).toBe(false);
     expect(tournamentIsOver({ startDate: "2026-12-10", endDate: "2026-12-12" }, "2026-12-13")).toBe(true);
+  });
+});
+
+describe("le texte du refus D20 et sa quantité en gras (C48, C50)", () => {
+  it.each(CASES.messages)("$name", (item) => {
+    const messages = proxyDeckIssues(item.tier, item.start, item.end, linesOf(item.lines), item.label);
+    expect(messages).toEqual([item.expected]);
+    const [line, ...others] = refusalLines(messages[0]);
+    expect(others).toEqual([]);
+    expect(line.filter((segment) => segment.strong).map((segment) => segment.text)).toEqual([item.strong]);
+    expect(line.map((segment) => segment.text).join("")).toBe(item.expected);
   });
 });

@@ -145,6 +145,7 @@ const SCREEN_TITLES: Record<Route["name"], string> = {
   sync: "Synchronisation",
   account: "Compte",
   help: "Aide",
+  releases: "Journal des versions",
   search: "Chercher",
   "not-found": "Page introuvable",
 };

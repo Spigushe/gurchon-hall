@@ -5,7 +5,7 @@
 > Voir aussi : [contrat-api.md](contrat-api.md), [sync.md](sync.md), `contracts/openapi.json`
 
 Suivi global des routes, tiré de `contracts/openapi.json` (contrat 1.2.2)
-le 2026-11-28, puis complété au Lot 14 (contrat 2.0.0), au Lot 18 (v2.4.0) et à l'étape A1 du Lot 14b (v2.5, en préparation). Le contrat fait foi ; ce fichier sert à voir d'un coup d'œil ce qui
+le 2026-11-28, puis complété au Lot 14 (contrat 2.0.0), au Lot 18 (v2.4.0) et à l'étape A1 du Lot 14b (v2.5.0). Le contrat fait foi ; ce fichier sert à voir d'un coup d'œil ce qui
 existe, qui y accède et depuis quand. Le comportement de chaque route (règles,
 messages, en-têtes) est décrit dans [contrat-api.md](contrat-api.md) et, pour
 `POST /sync`, dans [sync.md](sync.md).
@@ -17,7 +17,7 @@ ajouté les six opérations de `/inventaires`, `/inventaires/{inventory_id}` et
 `POST /stock/transferts` (71 opérations sur 45 chemins en v1.2.2, 77 sur 48 en
 v2.0.0) ; le Lot 18, `reprintDeckCard` sur un chemin neuf.
 
-Au Lot 14b (v2.5, branche `lot-14b-prets`, pas encore en production), le contrat
+Au Lot 14b (v2.5.0, en production depuis le 2026-12-28), le contrat
 passe à **84 opérations sur 52 chemins**, 71 sous session : les six opérations
 des prêts, sous le préfixe neuf `/prets` (section « Prêts »). L'étape A2
 (2026-12-21, D19 et D20) n'ajoute ni route ni code de réponse : elle change
@@ -182,7 +182,7 @@ est archivé, supprimé ou sans assez de proxies de l'impression), et
 (`inventory.create`, `inventory.update`, `inventory.delete`, `stock.transfer`),
 24 en tout, appliqués depuis l'étape B2 ([sync.md](sync.md), « Lot 14 »).
 Lot 18 : `deck_card.reprint`, 25 en tout ([sync.md](sync.md), « Lot 18 »).
-Lot 14b (A1, en préparation) : `loan.create`, `loan.update`, `loan.return`,
+Lot 14b (A1, v2.5.0) : `loan.create`, `loan.update`, `loan.return`,
 `loan.delete`, 29 en tout ([sync.md](sync.md), « Lot 14b ») ; aucun de plus à
 l'étape A2.
 

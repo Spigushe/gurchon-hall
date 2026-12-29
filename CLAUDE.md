@@ -4,26 +4,25 @@
 > modèle de données, le contrat d'API, les agents et les skills. À lire avant
 > toute intervention.
 
-**État actuel** : v2.4.0 en production depuis le 2026-12-14 (Lot 18 : changer
-l'impression d'une ligne de deck, proxies ou possédés, « Remplacer des proxies »
-replié, avec la relecture de la refonte d'apparence V16, PR #94, tag sur
-`d7f6ab7`), qui succède à la v2.3.0 du 2026-12-12 (Lot 17, manques et
-assemblage : checklist d'assemblage d'un deck, statut de deck calculé par le
-serveur, « Complet » ou « En préparation », PR #93, tag sur `a362a1a`) et à la
-v2.2.0 du 2026-12-10 (lot Import VDB : la collection sert les cartes d'un deck à
-l'import, à la mise à jour depuis VDB et par « Prendre au stock », PR #89, tag
-sur `a71a86e`). La v2 se termine avant la coupure vers la v3 (V21 et V22 de
-[`docs/roadmap-v2.md`](docs/roadmap-v2.md)) : restent à livrer, dans l'ordre, le
-Lot 14b (prêts, v2.5, ouvert le 2026-12-17 sur la branche `lot-14b-prets`,
-fusionné par la PR #99) et le Lot 16. Le Lot 15 (refonte de l'accueil) et le
-Lot 19 (centre d'aide et tutoriels) sont repris en parallèle sur la branche
-`feat/accueil-guide`, à livrer en v2.6.0 (V25 de
-[`docs/roadmap-v3.md`](docs/roadmap-v3.md)) ; la place du Lot 15b reste à
-confirmer. Avec le Lot 14b, le modèle compte 36 tables et vingt-deux
-révisions Alembic (R22 `d4b7e2a9c615`), et le contrat 84 opérations sur 52
-chemins. La branche `feat/accueil-guide` y ajoute R23 (`e5c9a1f37b24`,
-progression des tutoriels du Lot 19) : 37 tables, vingt-trois révisions, 86
-opérations sur 54 chemins, pas encore en production.
+**État actuel** : v2.5.1 en production depuis le 2026-12-29 (suites du
+Lot 14b, issues #100 à #106 : carte empruntée dans un deck en un geste, refus
+de championnat lisibles, notes de toutes les versions et journal des versions,
+fusion ligne à ligne d'un `loan.update` rejoué, débordements corrigés et job CI
+« Style et débordement », PR #107 fusionnée en `98bc2d2`, tag sur le commit de clôture), qui succède à la v2.5.0
+du 2026-12-28 (Lot 14b : prêts de cartes, « Mes prêts » et son journal,
+emprunts qui tiennent la place d'un proxy dans un deck, refus d'un deck à carte
+prêtée ou à proxy en championnat, PR #99, tag sur `ed713c1`) et à la v2.4.0 du
+2026-12-14 (Lot 18 : changer l'impression d'une ligne de deck, PR #94, tag sur
+`d7f6ab7`). La v2 se termine avant la coupure
+vers la v3 (V21 et V22 de [`docs/roadmap-v2.md`](docs/roadmap-v2.md)) : restent
+à livrer le Lot 15 (refonte de l'accueil) avec le Lot 19 (centre d'aide et
+tutoriels), sur la branche `feat/accueil-guide`, en v2.6.0 (V25 de
+[`docs/roadmap-v3.md`](docs/roadmap-v3.md)), puis le Lot 16 ; la place du
+Lot 15b reste à confirmer. Le modèle compte 36 tables et vingt-deux révisions
+Alembic, toutes appliquées en production ; le contrat, 84 opérations sur
+52 chemins. La branche `feat/accueil-guide` y ajoute R23 (`e5c9a1f37b24`,
+progression des tutoriels du Lot 19) : 37 tables, vingt-trois révisions,
+86 opérations sur 54 chemins, pas encore en production.
 
 Où lire le reste : [`docs/README.md`](docs/README.md) indexe toute la
 documentation ; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) dit ce que contient
@@ -36,7 +35,7 @@ Commandes réelles : un seul script par plateforme, `scripts/run.ps1 <install|te
 (équivalent `scripts/run.sh`) ; `preview` refait le build puis lance le back et
 `vite preview` (port 4173, service worker compris), avec le CORS et le cookie réglés
 pour un téléphone sur le réseau local, comme `dev`. Back (depuis `backend/`, via uv) : `uv sync --extra dev`,
-`uv run pytest` (3836 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
+`uv run pytest` (3929 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
 `uv run ruff check .`, `uv run alembic upgrade head`,
 `uv run python scripts/import_catalog.py` (importe ou met à jour le catalogue krcg et
 les exigences de `vteslibmeta.csv` ;
@@ -54,11 +53,11 @@ le back lit ce dossier au lieu de joindre vdb.im, ce que font les e2e),
 (Lot 12 : refus `/sync` comptés par motif, par type et par jour, base ouverte en
 lecture seule, sur le VPS ou sur une copie).
 Front (depuis `frontend/`) : `npm run lint`, `npm run typecheck:tests` (contrôle de
-types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 3170 tests sur 197 fichiers, à lancer depuis PowerShell en
+types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 3307 tests sur 203 fichiers, à lancer depuis PowerShell en
 `C:\…` et non depuis Git Bash en `/c/…`, où chaque fichier échoue),
-`npm run test:e2e` (Playwright, 192 tests sur quatre projets : à 390 × 844, 9 dans
-`chromium` et 97 contre un vrai back sur base éphémère (projet `real-backend`, cf.
-`frontend/tests/e2e-real/`) ; à 1440 × 900, 4 dans `desktop` et 82 dans
+`npm run test:e2e` (Playwright, 200 tests sur quatre projets : à 390 × 844, 9 dans
+`chromium` et 102 contre un vrai back sur base éphémère (projet `real-backend`, cf.
+`frontend/tests/e2e-real/`) ; à 1440 × 900, 4 dans `desktop` et 85 dans
 `desktop-real-backend` ; si un back de développement tourne et que
 `frontend/.env.local` pointe dessus, comme après `run.ps1 preview`, trois tests du
 projet `desktop` (les deux de `navigation.spec.ts` et celui de `side-panel.spec.ts`)
@@ -67,7 +66,14 @@ tombent sur « Reconnexion nécessaire » sans que ce soit un défaut, et passen
 ne répond (même `localhost:8000`, la valeur par défaut, joint ce back) ; il reconstruit `dist/` et `dist-real/` avant de lancer
 Playwright, alors qu'un `npx playwright test` seul tourne sur le dernier build, périmé
 si le code a changé depuis),
-`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-lot-14b.txt`
+`npm run lint:css` (Stylelint, `stylelint.config.mjs`) et `npm run format:css:check`
+(Prettier sur le CSS seul ; `npm run format:css` reformate), `npm run test:overflow`
+(contrôle de débordement, 4 tests dans les projets Playwright `overflow` et
+`desktop-overflow`, hors de `test:e2e`, à 390, 320 et 1440 px), `npm run test:visual` (comparaison d'images du
+CSS du commit `VB_REF`, obligatoire, contre celui de l'arbre ; hors `run.ps1`), tous
+depuis la v2.5.1 et dans le job « Style et débordement » de la CI (D38,
+`docs/lots/14d-suites-prets/decisions.md`),
+`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.5.1.txt`
 et `…/testids-lot-15-19.txt`
 (recensement des `data-testid`, échoue si un identifiant a disparu),
 `npx tsc --noEmit -p tsconfig.app.json` (le `tsconfig.json` racine ne liste aucun
@@ -113,8 +119,9 @@ catalogue : le code sur `main` lit `card_set.is_placeholder` (ajoutée par
 `scripts/import_catalog.py`. Remède : vider les trois tables (ou repartir d'une base
 neuve), puis `upgrade head` avant de relancer l'import.
 
-**Routes de l'API** : 84 opérations sur 52 chemins depuis le Lot 14b (86 sur 54
-sur la branche `feat/accueil-guide`, Lot 19), suivies une à une dans
+**Routes de l'API** : 84 opérations sur 52 chemins depuis le Lot 14b (v2.5.0 ; 86 sur 54
+sur la branche `feat/accueil-guide`, Lot 19),
+suivies une à une dans
 [`docs/reference/routes.md`](docs/reference/routes.md). Une UI
 métier de consultation et de saisie existe pour la collection et ses rangements
 (`#/collection?rangement=<id>|ref:<uuid>|decks`, depuis le Lot 14), les prêts de
@@ -133,7 +140,8 @@ défaut), la comparaison d'une liste partagée à un deck
 (`#/decks/<clé>/comparer/<jeton>`) et la page publique d'une liste
 (`#/liste/<jeton>`, hors `AuthGate`, depuis le Lot 13), le compte-rendu d'un tournoi
 (`#/tournois/<clé>/compte-rendu`) et sa page publique (`#/compte-rendu/<jeton>`,
-depuis la v1.2.1), la checklist d'assemblage d'un deck
+depuis la v1.2.1), le journal des versions (`#/compte/versions`, depuis la v2.5.1),
+la checklist d'assemblage d'un deck
 (`#/decks/<clé>/checklist`, depuis le Lot 17) (`frontend/src/features/`, routeur
 à hash `/#/...`), ainsi que les écrans de compte du Lot 6 (connexion, inscription,
 compte, déconnexion) et l'écran Compte du Lot 12 (`#/compte` : mot de passe,
@@ -276,9 +284,9 @@ Ces règles relèvent de l'agent **architecte-contrat** (skill `regles-vtes`).
 
 Tables, invariants et révisions : [`docs/reference/modele-donnees.md`](docs/reference/modele-donnees.md).
 En bref : SQLAlchemy 2.0 (`backend/app/models/`), 36 tables, vingt-deux
-révisions Alembic de `a59a3613de12` à `d4b7e2a9c615` (37 tables et vingt-trois
-révisions, jusqu'à `e5c9a1f37b24`, sur la branche `feat/accueil-guide`), SQLite
-avec `PRAGMA foreign_keys = ON`
+révisions Alembic de `a59a3613de12` à `d4b7e2a9c615` (R22, Lot 14b, en production
+depuis le 2026-12-28 ; 37 tables et vingt-trois révisions, jusqu'à
+`e5c9a1f37b24`, sur la branche `feat/accueil-guide`), SQLite avec `PRAGMA foreign_keys = ON`
 sur chaque connexion. Chaque donnée privée porte un `user_id` ; le catalogue et les
 référentiels (sauf `venue`) sont partagés. Dates en UTC, enums fermés en CHECK
 nommés. Les règles qui portent sur plusieurs lignes (comptabilité du stock par
@@ -424,6 +432,9 @@ convention du §10 ou un piège à connaître avant de coder, comme ceux-ci :
   toute modification, dès qu'un prêt existe ou qu'une opération de prêt est au
   journal (type `loan.*`, genre `loan` ou `loan_id` renseigné), sur toute la
   base ; il ne se rend pas hors ligne (`--sql`), alors que la montée le peut.
+  En production, R22 est passée le 2026-12-28 et aucun prêt n'y existait
+  encore le 2026-12-29, au déploiement de la v2.5.1 : la descente redevient
+  impossible au premier prêt synchronisé.
   Celui de `e5c9a1f37b24` (R23) refuse de même dès qu'une progression de
   tutoriel ou un `tutorial.record` existe.
 
@@ -449,18 +460,23 @@ calculé « Complet » ou « En préparation », autorisation de proxy retirée 
 serveur au passage à « Complet », icône ADV), Lot 18 (v2.4.0 : changer
 l'impression d'une ligne de deck, proxies librement, possédés vers une
 impression qui a des libres, « Remplacer des proxies » replié, après la
-relecture de la refonte d'apparence V16). Le Lot 10 a été retiré le
-2026-11-17.
+relecture de la refonte d'apparence V16), Lot 14b (v2.5.0 : prêts de cartes,
+« Mes prêts » et son journal, emprunts qui tiennent la place d'un proxy dans un
+deck, refus d'un deck à carte prêtée ou à proxy en championnat national, Grand
+Prix et championnat continental, ajout direct au Carnet), suites du Lot 14b
+(v2.5.1 : issues #100 à #106, carte empruntée dans un deck en un geste, notes
+de toutes les versions, fusion ligne à ligne de `loan.update`, débordements et
+job CI « Style et débordement »). Le Lot 10 a été
+retiré le 2026-11-17.
 
 La v2 se termine avant la coupure vers la v3 (V21). Restent à livrer en v2.x,
 dans cet ordre :
 
-1. Lot 14b, prêts (v2.5), développé et fusionné (`docs/lots/14b-prets/`) ;
-2. Lot 15, refonte de l'accueil, avec le Lot 19 (v2.6.0, V25), sur la branche
+1. Lot 15, refonte de l'accueil, avec le Lot 19 (v2.6.0, V25), sur la branche
    `feat/accueil-guide` ;
-3. Lot 15b, suggestions de decklists et inventaire d'un deck (issue #49), place
+2. Lot 15b, suggestions de decklists et inventaire d'un deck (issue #49), place
    à confirmer (V22 le met en v2.6, V23 en v3) ;
-4. Lot 16, import d'une collection VDB, reporté jusque-là faute d'un export VDB
+3. Lot 16, import d'une collection VDB, reporté jusque-là faute d'un export VDB
    avec extension et langue.
 
 Hors de la v2, en v3 ([`docs/roadmap-v3.md`](docs/roadmap-v3.md), en

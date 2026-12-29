@@ -33,6 +33,10 @@ import { chooseDeck, goToGamesAt, localDay, waitForServiceWorkerControlAt } from
  *   proxy, « Rendre » depuis la ligne du deck la rend ;
  * - `borrowedServesDeck` : emprunt sans deck (D7, D13), mis dans un deck, phrase « le deck … retrouve
  *   N proxy(s) » au retour et à la suppression ;
+ * - `borrowedByPickerThenStock` : v2.5.1, D24, une carte empruntée entre dans un deck par le picker,
+ *   puis une seconde par « Prendre au stock » ;
+ * - `borrowedIntoCompleteDeck` : D30 et D31, le `+` d'un deck « Complet » fait choisir, la carte
+ *   empruntée y entre et le deck reste sans autorisation de proxy ;
  * - `borrowedLeavesDeck` : « − » d'une ligne toute empruntée qui échange une carte contre un proxy (D23),
  *   puis poubelle de la ligne, avis en tête (C23) ;
  * - `borrowedLastOneSwaps` : « − » à 1 sur une ligne empruntée, échange puis retrait de la ligne (Q6) ;
@@ -311,7 +315,7 @@ export async function grandPrixLentDeck(f: Fixtures, nav: Lot14Nav): Promise<voi
 
   await openReady(nav, f);
   await tryTournamentGame(page, nav, "Grand Prix de Lyon", "Banu Princes");
-  await expect(page.getByTestId("game-form-error")).toContainText("a une carte prêtée pendant le tournoi");
+  await expect(page.getByTestId("game-form-error")).toContainText("a 1 carte prêtée pendant le tournoi");
   await expectSynced(page); // rien n'est parti : le refus est local, avant la file
   expect(await readOutbox(page)).toEqual([]);
   await closeGameForm(page);
@@ -368,7 +372,7 @@ export async function grandPrixProxyDeck(f: Fixtures, nav: Lot14Nav): Promise<vo
 
   // D20 : le tournoi du jour refuse le même deck, deux proxies à l'appui.
   await tryTournamentGame(page, nav, "Grand Prix du jour", "Gangrel Proxies");
-  await expect(page.getByTestId("game-form-error")).toContainText("joue 2 proxy(s) pendant le tournoi");
+  await expect(page.getByTestId("game-form-error")).toContainText("joue 2 cartes proxy pendant le tournoi");
   await expect(page.getByTestId("game-form-error")).toContainText("VEKN 4.5");
   await closeGameForm(page);
   expect(await readOutbox(page)).toEqual([]);
@@ -484,7 +488,7 @@ export async function borrowedServesDeck(f: Fixtures, nav: Lot14Nav): Promise<vo
   await page.keyboard.press("Escape");
   await expect(loanForm(page)).toHaveCount(0);
 
-  // Dans le deck, aucun exemplaire n'est « pris au stock » : seul l'emprunt est proposé, et il y entre en partie.
+  // Dans le deck, aucun libre : la carte empruntée est proposée (D24), par « Prendre au stock » comme ici, et il en entre une partie.
   await nav.openDeck(page, "Gangrel Proxies");
   const toggle = page.getByTestId("deck-card-proxies-toggle");
   await expect(async () => {
@@ -492,7 +496,7 @@ export async function borrowedServesDeck(f: Fixtures, nav: Lot14Nav): Promise<vo
     if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
     await expect(page.getByTestId("deck-card-borrow-existing")).toBeVisible({ timeout: 1_500 });
   }).toPass({ timeout: 15_000 });
-  await expect(page.getByTestId("deck-card-take-stock")).toHaveCount(0);
+  await expect(page.getByTestId("deck-card-take-hint")).toContainText("2 cartes empruntées sans deck");
   await page.getByTestId("deck-card-borrow-put").click();
   await expect(detailLine(page, aura.id).getByTestId("deck-card-borrowed")).toHaveAttribute("data-count", "1");
   await expectSynced(page);
@@ -1051,4 +1055,132 @@ export async function offlineLoans(f: Fixtures, nav: Lot14Nav): Promise<void> {
   await openLoans(page);
   await expect(loanRows(page)).toHaveCount(3);
   await expect(page.getByTestId("pending-badge")).toHaveCount(0);
+}
+
+// --- D24 (v2.5.1) : une carte empruntée entre dans un deck en un geste -------------
+
+/** Un emprunt sans deck, saisi avant l'ouverture de l'application. */
+async function borrowUnassigned(api: Api, card: CardRef, quantity: number, language = "EN"): Promise<void> {
+  const marc = await api.post<{ id: number }>("/joueurs", { name: "Marc" }, 201);
+  await api.post(
+    "/prets",
+    { direction: "in", player: { player_id: marc.id }, lent_on: localDay(0), lines: [{ ...printing(card), language_code: language, quantity }] },
+    201,
+  );
+}
+
+export async function borrowedByPickerThenStock(f: Fixtures, nav: Lot14Nav): Promise<void> {
+  const { page, api } = f;
+  const aura = await cardInfo(api, CARDS.aura);
+  await borrowUnassigned(api, aura, 2);
+  const { id: deckId } = await api.post<{ id: number }>("/decks", { name: "Gangrel Emprunts", proxy_allowed: true }, 201);
+  const lineOf = async () => (await api.get<DeckRead>(`/decks/${deckId}`)).cards[0];
+
+  await openReady(nav, f);
+  await nav.openDeck(page, "Gangrel Emprunts");
+  if (!nav.desktop) await page.getByTestId("deck-card-add").click();
+  const form = page.getByTestId("deck-card-form");
+  await form.getByLabel("Rechercher une carte").fill("aura");
+  await form.getByTestId("card-picker-option").filter({ hasText: CARDS.aura }).first().click();
+  const lent = form.getByTestId("deck-card-form-borrowed");
+  await expect(lent.getByTestId("deck-card-form-borrowed-source")).toContainText("Empruntée à Marc : 2 en EN");
+  await lent.getByTestId("deck-card-form-borrowed-take").click();
+  await lent.getByRole("button", { name: "Ajouter : Dont empruntées" }).click();
+  await form.getByTestId("deck-card-form-submit").click();
+  await expect(form.getByTestId("deck-card-form-feedback")).toContainText("1 carte empruntée à Marc entre dans le deck");
+  if (!nav.desktop) {
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("deck-card-form-sheet")).toHaveCount(0);
+  }
+  await expectSynced(page);
+  await expect(syncStatus(page)).toHaveAttribute("data-rejected", "0");
+  expect(await lineOf()).toMatchObject({ quantity: 1, proxy_quantity: 0 });
+
+  // Un proxy de plus, puis « Prendre au stock » propose l'exemplaire emprunté qui reste.
+  await openDeckCardDetail(page, aura.id);
+  await expect(page.getByTestId("deck-card-borrowed-option")).toBeVisible(); // sans proxy : la puce nomme le prêteur
+  await page.getByTestId("deck-card-add-proxy").click();
+  await expect(cardRow(page, aura.id)).toHaveAttribute("data-proxy-quantity", "1");
+  await page.getByTestId("deck-take-stock").click();
+  const group = page.getByTestId("stock-serve-borrowed");
+  await expect(group.getByTestId("stock-serve-borrowed-source")).toContainText("Empruntée à Marc · EN");
+  await expect(page.getByTestId("deck-take-stock-apply")).toBeDisabled();
+  await group.getByTestId("stock-serve-plus").click();
+  await expect(page.getByTestId("stock-serve-summary")).toContainText("1 carte empruntée à Marc entre dans le deck");
+  await page.getByTestId("deck-take-stock-apply").click();
+  await expect(page.getByTestId("deck-take-stock-sheet")).toHaveCount(0);
+  await expectSynced(page);
+  await expect(syncStatus(page)).toHaveAttribute("data-rejected", "0");
+  expect(await lineOf()).toMatchObject({ quantity: 2, proxy_quantity: 0 });
+  const [loan] = await loansOf(api);
+  expect(loan.lines.map((line) => [line.quantity, line.deck_id])).toEqual([[2, deckId]]);
+}
+
+export async function borrowedIntoCompleteDeck(f: Fixtures, nav: Lot14Nav): Promise<void> {
+  const { page, api } = f;
+  const byVekn = await vdbCatalog(api);
+  // Un deck légal entièrement possédé : « Complet », sans autorisation de proxy, aucun libre.
+  let first: number | null = null;
+  const deckId = await newFullDeck(api, byVekn, "Deck complet", {
+    proxyOf: (vekn) => {
+      // Un vampire (VEKN 200000 et au-delà) : la crypte n'a pas de maximum, alors qu'une carte de
+      // bibliothèque de plus en ferait 91 et rendrait le deck illégal, donc « En préparation ».
+      if (vekn >= 200000) first ??= vekn;
+      return 0;
+    },
+  });
+  const card = byVekn(first as unknown as number);
+  const lineOf = async () => (await api.get<DeckRead>(`/decks/${deckId}`)).cards.find((line) => line.card_id === card.id);
+  const before = (await lineOf())?.quantity as number;
+  expect(await statusOf(api, deckId)).toBe("active");
+  await borrowUnassigned(api, card, 1);
+
+  await openReady(nav, f, 75);
+  await nav.openDeck(page, "Deck complet");
+  const plus = cardRow(page, card.id).getByRole("button", { name: /^Ajouter un exemplaire de/ });
+  await expect(plus).toHaveAttribute("data-plus", "choose");
+  await plus.click();
+  await expect(cardRow(page, card.id)).toHaveAttribute("data-quantity", String(before)); // rien pris d'office (D31)
+  const chip = page.getByTestId("deck-card-borrowed-option");
+  await expect(chip).toContainText("Empruntée à Marc · EN");
+  await chip.click();
+  await expect(page.getByTestId("deck-card-borrowed-entering")).toContainText("1 carte empruntée à Marc");
+  await expectSynced(page);
+  await expect(syncStatus(page)).toHaveAttribute("data-rejected", "0");
+  expect(await lineOf()).toMatchObject({ quantity: before + 1, proxy_quantity: 0 });
+  expect((await api.get<DeckRead>(`/decks/${deckId}`)).proxy_allowed).toBe(false);
+  expect(await statusOf(api, deckId)).toBe("active");
+}
+
+/**
+ * D32, D33 : avec des proxies, « + Une carte empruntée » en remplace un, ici d'une autre langue que
+ * l'emprunt ; le compteur de « Remplacer par une carte empruntée » est sans champ de saisie.
+ */
+export async function borrowedAddButton(f: Fixtures, nav: Lot14Nav): Promise<void> {
+  const { page, api } = f;
+  const aura = await cardInfo(api, CARDS.aura);
+  const deckId = await newDeck(api, "Gangrel Proxies", aura, 2, 2);
+  await borrowUnassigned(api, aura, 2, "FR");
+  const linesOf = async () =>
+    (await api.get<DeckRead>(`/decks/${deckId}`)).cards.map((line) => [line.language_code, line.quantity, line.proxy_quantity]).sort();
+
+  await openReady(nav, f);
+  await nav.openDeck(page, "Gangrel Proxies");
+  await openDeckCardDetail(page, aura.id);
+  await page.getByTestId("deck-card-add-borrowed").click();
+  await expect(page.getByTestId("deck-card-borrowed-entering")).toContainText("1 carte empruntée à Marc entre dans le deck à la place d'un proxy");
+  await expectSynced(page);
+  await expect(syncStatus(page)).toHaveAttribute("data-rejected", "0");
+  // La quantité ne change pas : un proxy EN devient l'exemplaire FR emprunté.
+  expect(await linesOf()).toEqual([["EN", 1, 1], ["FR", 1, 0]]);
+
+  const toggle = page.getByTestId("deck-card-proxies-toggle");
+  await expect(async () => {
+    await openDeckCardDetail(page, aura.id);
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+    await expect(page.getByTestId("deck-card-borrow-existing")).toBeVisible({ timeout: 1_500 });
+  }).toPass({ timeout: 15_000 });
+  const row = page.getByTestId("deck-card-borrow-existing");
+  await expect(row.getByRole("spinbutton")).toHaveCount(0);
+  await expect(row.getByTestId("deck-card-borrow-count")).toHaveText("1");
 }

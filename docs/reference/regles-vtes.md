@@ -1,6 +1,6 @@
 # Règles VtES du produit
 
-> Statut : référence, état en v2.4.0, en production depuis le 2026-12-14 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12 ; celles du Lot 14b, prêts de cartes, posées à l'étape A1 le 2026-12-17 et complétées à l'étape A2 le 2026-12-21 (D19, D20) puis le 2026-12-23 (D21, D22, interface de l'étape D2, puis D23 à l'étape A3), pas encore en production) ; jumelle TypeScript de la légalité d'un deck ajoutée au Lot 15 (branche `feat/accueil-guide`, non livrée) ; à tenir à jour quand une règle change
+> Statut : référence, état en v2.5.1, en production depuis le 2026-12-29 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12 ; celles du Lot 14b, prêts de cartes, posées à l'étape A1 le 2026-12-17 et complétées à l'étape A2 le 2026-12-21 (D19, D20) puis le 2026-12-23 (D21, D22, interface de l'étape D2, puis D23 à l'étape A3), en production depuis la v2.5.0 ; D24 et D25, v2.5.1, en production depuis le 2026-12-29, conçues le 2026-12-28) ; jumelle TypeScript de la légalité d'un deck ajoutée au Lot 15 (branche `feat/accueil-guide`, non livrée) ; à tenir à jour quand une règle change
 > Lot : règles VEKN relues au Lot 7, conventions décidées du Lot 2 au Lot 17
 > Voir aussi : [modele-donnees.md](modele-donnees.md), CLAUDE.md §5, `backend/app/services/vtes_rules.py`
 
@@ -477,8 +477,11 @@ passe le surplus sur une ligne du même prêt tirée du rangement d'où le deck
 puise (« Non rangé »), les lignes de prêt les plus récentes d'abord (D14). Une
 carte empruntée n'entre pas dans la collection (D5) ; elle apparaît dans « Mes
 prêts » tant qu'elle n'est pas rendue, et ne sert un deck que si sa ligne
-d'emprunt le nomme (D19, plus bas) : une carte empruntée sans deck n'est
-proposée à aucun deck (D13).
+d'emprunt le nomme (D19, plus bas). En v2.5.0, une carte empruntée sans deck
+n'était proposée à aucun deck (D13). **v2.5.1, en production depuis le 2026-12-29 (D24, qui amende
+D13)** : elle reste hors des libres (elle ne se prête pas, ne compte pas dans
+« Non rangé » et ne prélève rien), mais elle est proposée pour un deck, après
+les libres (section « Une carte empruntée entre dans un deck en un geste »).
 
 **Un deck à carte prêtée en championnat (D12).** Un deck dont une ligne prêtée
 court pendant un tournoi ne s'y joue pas en championnat national, en Grand Prix
@@ -493,6 +496,23 @@ de la règle VEKN sur les proxies, pas une règle du règlement. Dans le temps :
   retour qui la solde, exclu : une carte rendue un jour est revenue ce jour-là ;
 - un retour partiel ne solde pas la ligne ;
 - le deck est refusé si l'une de ses lignes court au moins un jour du tournoi.
+
+**v2.5.1, en production depuis le 2026-12-29 (D25, C47 et C48 du plan de la v2.5.1).** Le refus dit
+combien de cartes sont prêtées. Une ligne compte les exemplaires dehors au
+moins un jour du tournoi : zéro si elle est prêtée après le dernier jour, sinon
+sa quantité moins les retours faits au plus tard le premier jour où elle et le
+tournoi se recouvrent, jamais sous zéro ; le deck compte la somme de ses lignes,
+positive exactement quand l'une court pendant le tournoi. Un exemplaire rendu
+puis reprêté pendant un même tournoi compte deux fois. Le message : « {deck} a
+1 carte prêtée pendant le tournoi : il ne se joue pas en championnat national,
+en Grand Prix ni en championnat continental tant qu'elle est prêtée (avec un
+proxy à sa place, il ne serait pas admis). », et au pluriel « a N cartes
+prêtées … tant qu'elles sont prêtées (avec des proxies à leur place, il ne
+serait pas admis). ». Fonctions pures `lent_copies_during`,
+`tournament_lent_count` et `lent_deck_issues` (sur des `LentCopies`), sections
+« count » et « messages » de la table commune. Les motifs d'un même refus se
+séparent par un saut de ligne, D12 avant D20, et l'écran met en gras « N cartes
+prêtées » et « N cartes proxy ».
 
 Seul le deck de ma ligne est contrôlé, comme pour le mono-deck. Le contrôle se
 rejoue à toute écriture qui peut le rompre : partie de tournoi créée ou
@@ -552,6 +572,21 @@ tournoi terminé (D22). Table de cas commune
 Pour l'autorisation de proxy, la carte empruntée compte comme réelle (D21) :
 voir « Autorisation de proxy et statut ».
 
+**Une carte empruntée entre dans un deck en un geste (D24, v2.5.1, en
+préparation, C37 à C46 du plan de la v2.5.1).** Le picker, le `+` d'un tableau,
+« Prendre au stock », l'import et la mise à jour depuis VDB proposent les
+exemplaires empruntés qui ne servent aucun deck, après les libres de la
+collection et jamais choisis d'avance. Le geste écrit une ligne en proxy de
+l'impression de la carte empruntée, puis l'emprunt affecté au deck à la place
+de ce proxy (C19), dans une même transaction de la file et dans cet ordre,
+l'emprunt en dernier. Une ligne d'emprunt servie en partie est coupée, la part
+qui reste sans deck gardant les retours. Un deck qui n'autorisait pas les
+proxies les autorise le temps du geste, et les ferme ensuite si rien ne reste
+en proxy (proposition, question Q8 du lot). Le `+` ne prend jamais une carte
+empruntée d'office (proposition, Q9). Pour D21, D20 et D23, la carte se
+comporte comme toute carte empruntée d'un deck. Limite : D20 date la carte par
+le jour du prêt, pas par celui où elle entre dans le deck.
+
 **Proxies en championnat (D20, VEKN 4.5, servi à l'étape B2).** Un deck qui joue un proxy
 ne se joue pas en championnat national, en Grand Prix ni en championnat
 continental (`PROXY_FORBIDDEN_TIERS`). Le nombre de proxies se lit par ligne :
@@ -576,7 +611,11 @@ un deck qui a gagné des proxies depuis reste refusée. Refus en 409, `conflict`
 par `/sync`. Fonctions pures `borrowed_outstanding`, `borrowed_throughout`,
 `tournament_proxy_count` et `proxy_deck_issues`, table de cas commune
 `backend/tests/fixtures/proxy_deck_cases.json`, jumelle TypeScript dans
-`frontend/src/offline/vtes/proxyRules.ts` depuis l'étape C2. Hors ligne, la
+`frontend/src/offline/vtes/proxyRules.ts` depuis l'étape C2. **v2.5.1, en
+préparation (D25, C48).** Le message dit « {deck} joue 1 carte proxy pendant le
+tournoi », ou « joue N cartes proxy », au lieu de « joue N proxy(s) » ; la suite
+ne change pas. Un tournoi qui entre dans les trois championnats dit D12 et D20
+dans un même refus (C51). Hors ligne, la
 jumelle ne juge pas un deck que l'appareil ne connaît plus (supprimé) : le
 serveur le juge au rejeu.
 
@@ -610,7 +649,9 @@ l'appareil, cartes encore dehors) ; le Carnet ajoute directement une personne ou
 lieu, et refuse la suppression d'une personne qui a des prêts en disant où les
 supprimer. Le picker et le `+` des tableaux, « Prendre au stock », l'import VDB et la
 checklist lisent le libre de la projection : une carte prêtée n'y est plus libre, une
-carte empruntée n'y est jamais.
+carte empruntée n'y est jamais. En v2.5.1, en production depuis le 2026-12-29 (D24), les quatre premiers
+proposent en plus, à part, les cartes empruntées sans deck, avec l'icône
+d'« Emprunter » et « Empruntée à {personne} ».
 
 ### Checklist d'assemblage (Lot 17, P1 à P6)
 

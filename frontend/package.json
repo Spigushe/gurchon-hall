@@ -1,20 +1,25 @@
 {
   "name": "gurchon-hall-frontend",
   "private": true,
-  "version": "2.5.0",
+  "version": "2.5.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "lint": "eslint .",
+    "lint:css": "stylelint \"src/**/*.css\"",
+    "format:css": "prettier --write \"src/**/*.css\"",
+    "format:css:check": "prettier --check \"src/**/*.css\"",
     "typecheck:tests": "tsc --noEmit -p tsconfig.test.json",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:visual": "node tests/visual-baseline/compare-css.mjs",
     "crap": "node scripts/crap-report.mjs",
     "build:e2e": "vite build --mode e2e --outDir dist-real",
-    "test:e2e": "npm run build && npm run build:e2e && playwright test",
+    "test:e2e": "npm run build && npm run build:e2e && playwright test --project=chromium --project=real-backend --project=desktop --project=desktop-real-backend",
+    "test:overflow": "npm run build && npm run build:e2e && playwright test --project=overflow --project=desktop-overflow",
     "test:e2e:ui": "npm run build && npm run build:e2e && playwright test --ui",
     "generate:client": "openapi-typescript ../contracts/openapi.json -o ./src/api-client/schema.d.ts --default-non-nullable false"
   },
@@ -44,6 +49,9 @@
     "globals": "^17.15.1",
     "jsdom": "^31.3.0",
     "openapi-typescript": "^7.13.0",
+    "prettier": "^3.10.3",
+    "stylelint": "^18.3.0",
+    "stylelint-config-standard": "^41.1.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.5",
@@ -51,6 +59,9 @@
     "vitest": "^5.0.5"
   },
   "overrides": {
-    "glob": "^13.0.6"
+    "glob": {
+      ".": "14.0.9",
+      "minimatch": "11.0.12"
+    }
   }
 }

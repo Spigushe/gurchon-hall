@@ -140,6 +140,14 @@ function Invoke-TestCommand {
         Push-Location $frontendDir
         try { npm run lint } finally { Pop-Location }
     }
+    Invoke-Step "Frontend : lint CSS (stylelint)" {
+        Push-Location $frontendDir
+        try { npm run lint:css } finally { Pop-Location }
+    }
+    Invoke-Step "Frontend : format du CSS (prettier --check)" {
+        Push-Location $frontendDir
+        try { npm run format:css:check } finally { Pop-Location }
+    }
     # vitest et Playwright transpilent sans verifier les types : tsconfig.test.json
     # couvre tests/ (Lot 12, E).
     Invoke-Step "Frontend : types des tests (tsc -p tsconfig.test.json)" {
@@ -158,6 +166,11 @@ function Invoke-TestCommand {
             Invoke-Step "Frontend : tests e2e (npm run test:e2e)" {
                 Push-Location $frontendDir
                 try { npm run test:e2e } finally { Pop-Location }
+            }
+            # Le debordement a ses deux projets Playwright, hors de test:e2e (D38).
+            Invoke-Step "Frontend : controle de debordement (npm run test:overflow)" {
+                Push-Location $frontendDir
+                try { npm run test:overflow } finally { Pop-Location }
             }
         } else {
             Write-Warning "frontend/package.json n'a pas encore de script 'test:e2e' (Playwright) - etape ignoree."

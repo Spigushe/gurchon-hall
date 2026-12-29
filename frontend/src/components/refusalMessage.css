@@ -1,0 +1,5 @@
+/* Un motif par ligne, un espace entre les motifs (v2.5.1, C50). Le premier reste à la suite de ce qui le précède. */
+.refusal__line + .refusal__line {
+  display: block;
+  margin-top: 0.5em;
+}

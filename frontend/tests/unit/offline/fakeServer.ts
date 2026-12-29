@@ -1,5 +1,6 @@
 import createClient from "openapi-fetch";
 import type { paths } from "../../../src/api-client/schema.d.ts";
+import { mergeLoanLines, staleLoanMessage } from "../../../src/offline/vtes/loanDeck";
 import type { ApiClient } from "../../../src/offline/vtes/types";
 import { legacyListItem, searchItem, type CardSearchItem } from "./fixtures/syntheticCatalog";
 
@@ -167,8 +168,10 @@ export interface FakeServer {
      * `GET /prets` (Lot 14b) : vide par défaut, les tests y posent leurs prêts dans la
      * forme de `LoanRead`. `POST /sync` range les `loan.*` sans en tenir la
      * comptabilité (la règle est celle du serveur, testée côté back) : une création
-     * y ajoute un prêt, une suppression le retire, `loan.update` et `loan.return`
-     * sont acceptés tels quels.
+     * y ajoute un prêt, une suppression le retire, `loan.return` est accepté tel
+     * quel, et `loan.update` d'un emprunt tient les proxies des decks qu'il sert
+     * (refus compris, `updateBorrowedLines`). Avec `base_lines`, les lignes sont
+     * d'abord fusionnées (D37, `mergedWrites`).
      */
     loans: Json[];
     players: FakePlayer[];
@@ -323,6 +326,24 @@ export function createFakeServer(): FakeServer {
       : state.decks.find((deck) => deck.client_ref === ref.client_ref);
   }
 
+  /** Une référence client de deck que rien n'a liée (`unresolved_client_ref`). */
+  const unresolvedDeck = (line: Json) => {
+    const deck = line.deck as { deck_id?: number; client_ref?: string } | undefined;
+    return deck !== undefined && deck.deck_id === undefined && !resolveDeck(deck);
+  };
+
+  /**
+   * Un deck supprimé (absent des decks) ne prête plus de cartes (`_resolve_source`) ; une ligne
+   * entièrement rendue le garde.
+   */
+  const lendsFromDeletedDeck = (line: Json) => {
+    const deck = line.deck as { deck_id?: number; client_ref?: string } | undefined;
+    if (deck === undefined || resolveDeck(deck)) return false;
+    const returned = ((line.returns as Json[] | undefined) ?? []).reduce((sum, item) => sum + (item.quantity as number), 0);
+    return (line.quantity as number) > returned;
+  };
+  const DELETED_DECK = "Le deck est supprimé : il ne peut plus prêter de cartes.";
+
   const resolveRef = (kind: string, ref: Json | null | undefined): number | null => {
     if (!ref) return null;
     const idKey = `${kind}_id`;
@@ -345,7 +366,8 @@ export function createFakeServer(): FakeServer {
       quantity: line.quantity,
       inventory_id: direction === "out" && !deck ? (resolveRef("inventory", line.inventory as Json) ?? UNSORTED_ID) : null,
       // Une ligne sortante tirée d'un deck, ou une ligne d'emprunt qui sert un deck (Lot 14b, C19).
-      deck_id: deck ? (resolveDeck(deck)?.id ?? null) : null,
+      // Par identifiant, un deck supprimé se résout encore (`refs.resolve_deck`).
+      deck_id: deck ? (resolveDeck(deck)?.id ?? (deck.deck_id as number | undefined) ?? null) : null,
       returned_quantity: returns.reduce((sum, item) => sum + (item.quantity as number), 0),
       returns,
       card: cardSummary(line.card_id as number),
@@ -371,6 +393,75 @@ export function createFakeServer(): FakeServer {
     if (change < 0) deck.proxy_allowed = true;
   }
 
+  /** Exemplaires empruntés tenus par des lignes relues, par deck et impression. */
+  function servedBy(lines: Json[]): Map<string, { line: Json; count: number }> {
+    const served = new Map<string, { line: Json; count: number }>();
+    for (const line of lines) {
+      if (line.deck_id == null) continue;
+      const slot = `${line.deck_id}|${line.card_id}|${line.language_code}|${line.card_set_id}`;
+      served.set(slot, { line, count: (served.get(slot)?.count ?? 0) + outstandingOf(line) });
+    }
+    return served;
+  }
+
+  /**
+   * `loan.update` des lignes d'un emprunt, comme le serveur (`_borrowing_changes`,
+   * `_check_borrowing`) : la différence par deck et impression, une entrée refusée
+   * sur un deck archivé ou sans assez de proxies, rien d'écrit en cas de refus.
+   */
+  function updateBorrowedLines(found: Json, writes: Json[]): { code: string; message: string } | null {
+    if (writes.some(unresolvedDeck)) {
+      return { code: "unresolved_client_ref", message: "Aucun deck n'a été créé sous cette référence client." };
+    }
+    const before = servedBy(found.lines as Json[]);
+    const lines = writes.map((line) => loanLineRead(line, "in"));
+    const after = servedBy(lines);
+    const changes = [...new Set([...before.keys(), ...after.keys()])].map((slot) => ({
+      line: (after.get(slot) ?? before.get(slot))!.line,
+      change: (after.get(slot)?.count ?? 0) - (before.get(slot)?.count ?? 0),
+    }));
+    for (const { line, change } of changes) {
+      if (change <= 0) continue;
+      const deck = state.decks.find((item) => item.id === line.deck_id)!;
+      if (deck.archived_at !== null) return { code: "conflict", message: "deck archivé" };
+      const proxies = state.deckCards
+        .filter(
+          (item) =>
+            item.deck_id === line.deck_id &&
+            item.card_id === line.card_id &&
+            item.language_code === line.language_code &&
+            item.card_set_id === line.card_set_id,
+        )
+        .reduce((sum, item) => sum + item.proxy_quantity, 0);
+      if (change > proxies) return { code: "conflict", message: "pas assez de proxies à remplacer" };
+    }
+    found.lines = lines;
+    for (const { line, change } of changes) if (change !== 0) borrowInto(line.deck_id, line, change);
+    return null;
+  }
+
+  /** D37 : les lignes d'un `loan.update` à base, fusionnées avec celles du prêt ; `null` en cas de conflit. */
+  function mergedWrites(found: Json, data: Json): Json[] | null {
+    // La résolution de `lines` passe avant la fusion : un deck non résolu garde son refus (`unresolved_client_ref`).
+    if ((data.lines as Json[]).some(unresolvedDeck)) {
+      return data.lines as Json[];
+    }
+    const keyed = (line: Json) => ({
+      key: [line.card_id, line.language_code, line.card_set_id, line.inventory_id, line.deck_id].join("|"),
+      quantity: line.quantity as number,
+      returns: (line.returns as Json[]).map((item) => [item.returned_on as string, item.quantity as number] as const),
+      line,
+    });
+    const read = (writes: unknown) => (writes as Json[]).map((line) => keyed(loanLineRead(line, found.direction)));
+    const outcome = mergeLoanLines(read(data.base_lines), read(data.lines), (found.lines as Json[]).map(keyed));
+    if ("conflicts" in outcome) return null;
+    return outcome.merged.map(({ line }) => ({
+      ...line,
+      deck: line.deck_id === null ? undefined : { deck_id: line.deck_id },
+      inventory: line.inventory_id === null ? undefined : { inventory_id: line.inventory_id },
+    }));
+  }
+
   const outstandingOf = (line: Json) =>
     (line.quantity as number) - ((line.returned_quantity as number | undefined) ?? 0);
 
@@ -383,6 +474,9 @@ export function createFakeServer(): FakeServer {
     if (op.type === "loan.create") {
       const playerId = resolveRef("player", data.player as Json);
       if (playerId === null) return refuse("unresolved_client_ref", "Aucune personne n'a été créée sous cette référence client.");
+      if (data.direction === "out" && ((data.lines as Json[]) ?? []).some(lendsFromDeletedDeck)) {
+        return refuse("conflict", DELETED_DECK);
+      }
       const id = nextLoanId++;
       state.loans.push({
         id,
@@ -414,9 +508,20 @@ export function createFakeServer(): FakeServer {
       return ok({ kind: "loan", loan_id: id });
     }
     if (op.type === "loan.update") {
+      // La résolution de `lines` passe avant toute écriture et avant la fusion.
+      if (found.direction === "out" && ((data.lines as Json[] | undefined) ?? []).some(lendsFromDeletedDeck)) {
+        return refuse("conflict", DELETED_DECK);
+      }
       if (data.player !== undefined) found.player_id = resolveRef("player", data.player as Json);
       for (const field of ["lent_on", "due_on", "notes"]) if (data[field] !== undefined) found[field] = data[field];
-      if (data.lines !== undefined) found.lines = (data.lines as Json[]).map((line) => loanLineRead(line, found.direction));
+      const writes = data.base_lines === undefined ? (data.lines as Json[] | undefined) : mergedWrites(found, data);
+      if (writes === null) return refuse("conflict", staleLoanMessage(["une ligne"]));
+      if (writes !== undefined && found.direction === "in") {
+        const error = updateBorrowedLines(found, writes);
+        if (error) return refuse(error.code, error.message);
+      } else if (writes !== undefined) {
+        found.lines = writes.map((line) => loanLineRead(line, found.direction));
+      }
     } else {
       // loan.return : un delta, ajouté au retour du même jour.
       for (const given of data.lines as Json[]) {
@@ -784,6 +889,7 @@ export function createFakeServer(): FakeServer {
       case "deck_card.upsert": {
         const deck = resolveDeck(op.deck as Json);
         if (!deck) return refuse("unresolved_client_ref", "deck introuvable");
+        if (deck.archived_at !== null) return refuse("conflict", "deck archivé");
         const cardSetId = (data.card_set_id as number | undefined) ?? CARD_SET_ID;
         const stockId = stockKey(data.card_id, data.language_code, cardSetId);
         const owned = state.stock.get(stockId);

@@ -1,0 +1,202 @@
+{
+  "description": "v2.5.1, D37 : fusion ligne à ligne d'un `loan.update` qui porte `base_lines` (docs/lots/14d-suites-prets/decisions.md). Table commune à `merge_loan_lines` (backend/app/services/loans.py) et à sa jumelle `mergeLoanLines` (frontend/src/offline/vtes/loanDeck.ts). `base` : les lignes d'où le client est parti ; `target` : les lignes voulues (`lines`) ; `current` : les lignes du serveur. `key` désigne une ligne (impression et source), sans lien avec une base ; `returns` est une liste de [jour AAAA-MM-JJ, quantité], comparée sans ordre. `expected` vaut `{ merged }`, comparé sans ordre de lignes ni de retours, ou `{ conflicts }`, les clés en conflit dans l'ordre : première apparition dans `base`, puis dans `target`. M1 à M12 sont la table de D37 ; M13 à M15 fixent la comparaison des retours et l'ordre des conflits.",
+  "cases": [
+    {
+      "name": "M1 rien n'a bougé",
+      "base": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "target": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "current": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "expected": { "merged": [{ "key": "K", "quantity": 2, "returns": [] }] }
+    },
+    {
+      "name": "M2 ligne non touchée : le serveur gagne, retour compris",
+      "base": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "target": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "current": [{ "key": "K", "quantity": 2, "returns": [["2026-12-05", 1]] }],
+      "expected": {
+        "merged": [{ "key": "K", "quantity": 2, "returns": [["2026-12-05", 1]] }]
+      }
+    },
+    {
+      "name": "M3 ligne coupée vers un deck (D24)",
+      "base": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "target": [
+        { "key": "K", "quantity": 1, "returns": [] },
+        { "key": "K'", "quantity": 1, "returns": [] }
+      ],
+      "current": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "expected": {
+        "merged": [
+          { "key": "K", "quantity": 1, "returns": [] },
+          { "key": "K'", "quantity": 1, "returns": [] }
+        ]
+      }
+    },
+    {
+      "name": "M4 ligne coupée après un retour saisi ailleurs (T10)",
+      "base": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "target": [
+        { "key": "K", "quantity": 1, "returns": [] },
+        { "key": "K'", "quantity": 1, "returns": [] }
+      ],
+      "current": [{ "key": "K", "quantity": 2, "returns": [["2026-12-05", 2]] }],
+      "expected": { "conflicts": ["K"] }
+    },
+    {
+      "name": "M5 retour ailleurs sur une ligne non touchée",
+      "base": [
+        { "key": "K", "quantity": 2, "returns": [] },
+        { "key": "L", "quantity": 1, "returns": [] }
+      ],
+      "target": [
+        { "key": "K", "quantity": 1, "returns": [] },
+        { "key": "K'", "quantity": 1, "returns": [] },
+        { "key": "L", "quantity": 1, "returns": [] }
+      ],
+      "current": [
+        { "key": "K", "quantity": 2, "returns": [] },
+        { "key": "L", "quantity": 1, "returns": [["2026-12-05", 1]] }
+      ],
+      "expected": {
+        "merged": [
+          { "key": "K", "quantity": 1, "returns": [] },
+          { "key": "K'", "quantity": 1, "returns": [] },
+          { "key": "L", "quantity": 1, "returns": [["2026-12-05", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "M6 ligne ajoutée ailleurs, gardée",
+      "base": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "target": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "current": [
+        { "key": "K", "quantity": 2, "returns": [] },
+        { "key": "M", "quantity": 1, "returns": [] }
+      ],
+      "expected": {
+        "merged": [
+          { "key": "K", "quantity": 2, "returns": [] },
+          { "key": "M", "quantity": 1, "returns": [] }
+        ]
+      }
+    },
+    {
+      "name": "M7 ligne retirée par le client, changée ailleurs",
+      "base": [
+        { "key": "K", "quantity": 2, "returns": [] },
+        { "key": "L", "quantity": 1, "returns": [] }
+      ],
+      "target": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "current": [
+        { "key": "K", "quantity": 2, "returns": [] },
+        { "key": "L", "quantity": 1, "returns": [["2026-12-05", 1]] }
+      ],
+      "expected": { "conflicts": ["L"] }
+    },
+    {
+      "name": "M8 ligne retirée par le client, déjà retirée ailleurs",
+      "base": [
+        { "key": "K", "quantity": 2, "returns": [] },
+        { "key": "L", "quantity": 1, "returns": [] }
+      ],
+      "target": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "current": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "expected": { "merged": [{ "key": "K", "quantity": 2, "returns": [] }] }
+    },
+    {
+      "name": "M9 ligne ajoutée des deux côtés, autrement",
+      "base": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "target": [
+        { "key": "K", "quantity": 2, "returns": [] },
+        { "key": "K'", "quantity": 1, "returns": [] }
+      ],
+      "current": [
+        { "key": "K", "quantity": 2, "returns": [] },
+        { "key": "K'", "quantity": 2, "returns": [] }
+      ],
+      "expected": { "conflicts": ["K'"] }
+    },
+    {
+      "name": "M10 le même geste déjà appliqué",
+      "base": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "target": [
+        { "key": "K", "quantity": 1, "returns": [] },
+        { "key": "K'", "quantity": 1, "returns": [] }
+      ],
+      "current": [
+        { "key": "K", "quantity": 1, "returns": [] },
+        { "key": "K'", "quantity": 1, "returns": [] }
+      ],
+      "expected": {
+        "merged": [
+          { "key": "K", "quantity": 1, "returns": [] },
+          { "key": "K'", "quantity": 1, "returns": [] }
+        ]
+      }
+    },
+    {
+      "name": "M11 ligne non touchée, retirée ailleurs",
+      "base": [
+        { "key": "K", "quantity": 2, "returns": [] },
+        { "key": "L", "quantity": 1, "returns": [] }
+      ],
+      "target": [
+        { "key": "K", "quantity": 2, "returns": [] },
+        { "key": "L", "quantity": 1, "returns": [] }
+      ],
+      "current": [{ "key": "K", "quantity": 2, "returns": [] }],
+      "expected": { "merged": [{ "key": "K", "quantity": 2, "returns": [] }] }
+    },
+    {
+      "name": "M12 deux conflits, dans l'ordre de la base",
+      "base": [
+        { "key": "K", "quantity": 2, "returns": [] },
+        { "key": "L", "quantity": 1, "returns": [] }
+      ],
+      "target": [
+        { "key": "K", "quantity": 1, "returns": [] },
+        { "key": "K'", "quantity": 1, "returns": [] }
+      ],
+      "current": [
+        { "key": "K", "quantity": 2, "returns": [["2026-12-05", 1]] },
+        { "key": "L", "quantity": 1, "returns": [["2026-12-05", 1]] }
+      ],
+      "expected": { "conflicts": ["K", "L"] }
+    },
+    {
+      "name": "M13 les mêmes retours dans un autre ordre ne changent rien",
+      "base": [
+        { "key": "K", "quantity": 3, "returns": [["2026-12-05", 1], ["2026-12-06", 1]] }
+      ],
+      "target": [{ "key": "K", "quantity": 4, "returns": [["2026-12-06", 1], ["2026-12-05", 1]] }],
+      "current": [
+        { "key": "K", "quantity": 3, "returns": [["2026-12-06", 1], ["2026-12-05", 1]] }
+      ],
+      "expected": {
+        "merged": [
+          { "key": "K", "quantity": 4, "returns": [["2026-12-05", 1], ["2026-12-06", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "M14 même nombre rendu un autre jour : la ligne a changé",
+      "base": [{ "key": "K", "quantity": 2, "returns": [["2026-12-05", 1]] }],
+      "target": [{ "key": "K", "quantity": 3, "returns": [["2026-12-05", 1]] }],
+      "current": [{ "key": "K", "quantity": 2, "returns": [["2026-12-06", 1]] }],
+      "expected": { "conflicts": ["K"] }
+    },
+    {
+      "name": "M15 les clés de la base avant celles que seule la cible a",
+      "base": [{ "key": "L", "quantity": 1, "returns": [] }],
+      "target": [
+        { "key": "K", "quantity": 1, "returns": [] },
+        { "key": "L", "quantity": 2, "returns": [] }
+      ],
+      "current": [
+        { "key": "K", "quantity": 2, "returns": [] },
+        { "key": "L", "quantity": 1, "returns": [["2026-12-05", 1]] }
+      ],
+      "expected": { "conflicts": ["L", "K"] }
+    }
+  ]
+}

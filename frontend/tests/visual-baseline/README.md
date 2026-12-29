@@ -68,3 +68,11 @@ Comparer visuellement les cinq écrans ci-dessus, capturés à nouveau à la mê
 largeur (390×844) une fois l'implémentation bureau terminée, aux PNG de ce
 dossier. Tout écart doit être soit nul, soit un changement mobile **déclaré**
 au critère de non-régression du plan (ex. focus piégé de `Sheet`).
+
+# Comparaison d'images du CSS
+
+`compare-css.mjs` (`npm run test:visual`, avec `css-compare.spec.ts`,
+`playwright.css.config.ts` et `vite.before.config.ts`) est à part des captures
+ci-dessus : la CI le lance sur chaque pull request, dans le job « Style et
+débordement ». Son mode d'emploi est en tête du script. Aucune image n'est
+versionnée.

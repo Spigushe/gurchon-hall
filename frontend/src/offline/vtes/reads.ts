@@ -41,7 +41,15 @@ import {
  * mondes, « oe » ne trouve pas « Œuvre » dans aucun.
  */
 
-export async function readProjection(db: VtesOfflineDb): Promise<Projection> {
+/**
+ * La projection locale. `after` : des écritures pas encore rangées, appliquées à
+ * la suite de la file, pour contrôler un geste avant de l'y mettre (C41).
+ */
+
+export async function readProjection(
+  db: VtesOfflineDb,
+  after: readonly VtesOperation[] = [],
+): Promise<Projection> {
   return db.transaction(
     "r",
     [
@@ -113,7 +121,7 @@ export async function readProjection(db: VtesOfflineDb): Promise<Projection> {
         .map((entry) => entry.operation as VtesOperation);
       return project(
         snapshot,
-        operations,
+        [...operations, ...after],
         settled.map((entry) => entry.operation as VtesOperation),
       );
     },

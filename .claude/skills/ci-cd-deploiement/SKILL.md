@@ -6,22 +6,32 @@ description: Pipeline monorepo : lint + tests + build pour back et front, HTTPS 
 # CI/CD & déploiement
 
 ## Pipeline (à chaque changement)
-`.github/workflows/ci.yml`, sur push vers `main` et sur toute PR, deux jobs :
-1. **backend** : `uv sync --extra dev`, `uv run ruff check .`,
+`.github/workflows/ci.yml`, sur push vers `main` et sur toute PR, quatre jobs
+en parallèle :
+1. **docs** : `node scripts/check-docs-links.mjs` (liens relatifs et chemins
+   `docs/…`).
+2. **backend** : `uv sync --extra dev`, `uv run ruff check .`,
    `uv run coverage run -m pytest`, le score CRAP (`coverage json` puis
    `scripts/crap_report.py`), puis `uv run python scripts/export_openapi.py --check`.
-2. **frontend** (Node 22) : `npm ci`, `npm run lint`, build (`tsc -b && vite
-   build`), `scripts/check-pwa-installability.mjs`, `npm run test:coverage`,
-   `npm run crap`, puis
-   `npm run test:e2e` (Playwright, dont les projets contre un vrai back).
+3. **frontend** (Node 22) : `npm ci`, `npm run lint`, `npm run typecheck:tests`,
+   build (`tsc -b && vite build`), `scripts/check-pwa-installability.mjs`,
+   `npm run test:coverage`, `npm run crap`, puis `npm run test:e2e` (Playwright,
+   projets `chromium`, `real-backend`, `desktop` et `desktop-real-backend`).
+4. **style** (« Style et débordement », v2.5.1, D38) : `npm run lint:css`
+   (Stylelint, `frontend/stylelint.config.mjs`), `npm run format:css:check`
+   (Prettier sur le CSS seul), `npm run test:overflow` (projets `overflow` et
+   `desktop-overflow`, à 390, 320 et 1440 px). Sur une PR dont une feuille
+   `frontend/src/**/*.css` diffère de la base commune, `npm run test:visual`
+   compare les captures du CSS de la base à celles de la tête : tableau dans le
+   résumé du job, avertissement et artefact `comparaison-css`, sans bloquer
+   (`VB_BLOCKING`). Le job échoue si un build ou le parcours casse.
 Le score CRAP (`docs/reference/qa-crap.md`, propriétaire `qa-tests`) échoue sur une
 fonction nouvelle au-dessus de 30 ou sur un score en hausse par rapport aux
 références `docs/qa-baselines/crap/` ; ne jamais réécrire une référence pour
 débloquer un pipeline.
 Coûts Argon2 abaissés au niveau du workflow (`ARGON2_MEMORY_COST_KIB=8192`,
-`ARGON2_TIME_COST=1`), jamais en production. Un troisième job, `docs`, lance
-`node scripts/check-docs-links.mjs` (liens relatifs et chemins `docs/…`). Gate de
-merge : les trois jobs verts.
+`ARGON2_TIME_COST=1`), jamais en production. Gate de merge : les quatre jobs
+verts.
 En local, le même enchaînement passe par `scripts/run.ps1 test` / `run.sh test`
 et `build`.
 

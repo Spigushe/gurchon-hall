@@ -1,6 +1,6 @@
 # Lot 14b : recette sur le staging et mise en service
 
-> Statut : proposée le 2026-12-23, jouée le 2026-12-28 sur `gurchon-staging.spigushe.com` (branche `lot-14b-prets`, `622243e`, compte `recette-lot14b`, et `recette-lot18` pour T23) : T1 à T24, T12b et T21b conformes ; suites reportées aux issues #100 à #103. Mise en service à venir
+> Statut : proposée le 2026-12-23, jouée le 2026-12-28 sur `gurchon-staging.spigushe.com` (branche `lot-14b-prets`, `622243e`, compte `recette-lot14b`, et `recette-lot18` pour T23) : T1 à T24, T12b et T21b conformes ; suites reportées aux issues #100 à #103. Mise en production le 2026-12-28 (v2.5.0, PR #99, tag sur `ed713c1`)
 > Lot : 14b, prêts de cartes (v2.5)
 > Voir aussi : [plan.md](plan.md) (table de cas, écritures du client), [decisions.md](decisions.md) (D1 à D23, C1 à C36), [../18-impression-proxy/recette.md](../18-impression-proxy/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md)
 
@@ -35,8 +35,22 @@ export, Carnet).
 
 ## Essai sur une copie de la production
 
-Pas encore fait. À faire avant la release (mise en service, étape 2), sur la
-copie de la veille, comme pour R21 au Lot 18. Ce qu'on doit y lire :
+Fait le 2026-12-28 (mise en service, étape 2), sur la sauvegarde de la nuit
+même, `vtes-20261228T033001Z.db`, rapatriée par `ops/fetch_backups.sh` et
+recopiée par `compare_db.py backup` dans un dossier temporaire ; la sauvegarde
+d'origine et `backend/vtes.db` n'ont pas été ouvertes en écriture. Résultat,
+conforme à l'attendu ci-dessous :
+
+- `upgrade head` passe `c18e5a7d3f20 -> d4b7e2a9c615` ;
+- `diff` avant et après : les 33 tables d'avant identiques ligne à ligne, dont
+  `card_copy` (1051), `deck_card` (455) et `game` (2) ; le journal
+  `sync_operation` garde ses 983 lignes, seule la colonne `loan_id` est
+  signalée, nulle sur les 983 ; `loan`, `loan_line` et `loan_return` créées
+  vides ; `integrity_check` ok, aucun écart de clé étrangère ;
+- `downgrade c18e5a7d3f20` : identique à l'origine, table par table ; puis
+  `upgrade head` : identique au premier passage.
+
+Ce qu'on devait y lire :
 
 - `alembic upgrade head` passe R22 ;
 - `compare_db.py diff` avant et après : les 33 tables d'avant identiques,
@@ -473,23 +487,23 @@ mention ; les dates se lisent par rapport au jour de la recette.
 
 ## Mise en service
 
-1. [ ] Commits restants (E1, cette recette, les documents de clôture), CI verte,
+1. [X] Commits restants (E1, cette recette, les documents de clôture), CI verte,
    `chore(release): v2.5.0` (versions de `pyproject.toml`, `uv.lock`,
    `openapi.json`, `package.json`, `package-lock.json`), PR sortie du
    brouillon, fusion.
-2. [ ] Avant la release : `ops/fetch_backups.sh` pour la copie de la veille,
+2. [x] Avant la release : `ops/fetch_backups.sh` pour la copie de la veille,
    puis l'essai de R22 dessus (`compare_db.py backup` dans un dossier
    temporaire, `snapshot`, `upgrade head` avec `DATABASE_URL` pointé sur la
    copie, `snapshot`, `diff`, puis `downgrade c18e5a7d3f20` et `upgrade head`)
    : ce qu'annonce « Essai sur une copie de la production » plus haut. La
    sauvegarde d'origine et `backend/vtes.db` ne s'ouvrent jamais en écriture.
-3. [ ] Release `v2.5.0` sur `main`, notes pour l'utilisateur (« Mes prêts » et
+3. [X] Release `v2.5.0` sur `main`, notes pour l'utilisateur (« Mes prêts » et
    son journal, emprunter pour un deck, le refus des decks à carte prêtée ou à
    proxy en championnat, le bouton de l'accueil, l'ajout direct au Carnet),
    puis `ansible-playbook gurchon_hall.yml`. Le rôle sauvegarde la base avant
    de passer R22 ; le serveur se déploie avant le client, comme à chaque lot
    (C16).
-4. [ ] Relevés en lecture seule : `/health` rend `2.5.0` ; l'écran Compte dit
+4. [X] Relevés en lecture seule : `/health` rend `2.5.0` ; l'écran Compte dit
    « Application 2.5.0 · Serveur 2.5.0 » ; `alembic current` sur le VPS rend
    `d4b7e2a9c615` ;
    `curl -si https://api-gurchon.spigushe.com/prets` rend 401, sans
@@ -497,7 +511,15 @@ mention ; les dates se lisent par rapport au jour de la recette.
    refus (`sync.batch`), même partie d'une coquille v2.4 ; sur chaque appareil,
    une fois « Mettre à jour » accepté, la base IndexedDB est à 110 ; après un
    premier prêt réel, une ligne `sync.batch` porte un `loan.create`.
-5. [ ] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md`, statut du lot
+   *Relevé le 2026-12-28, après le second passage du playbook* (le premier
+   s'est arrêté sur le front, jeton GitHub expiré, voir
+   [decisions.md](decisions.md)) : `/health` rend `2.5.0`, `alembic current`
+   rend `d4b7e2a9c615`, `/prets` rend 401 sans `Set-Cookie`, front construit
+   à 15:46 UTC avec les notes de la v2.5.0 ; copies
+   `vtes-avant-deploiement-20261228T154024Z.db` et `…154446Z.db`. Le journal
+   compte 983 opérations, aucun prêt : la première saisie réelle, l'écran
+   Compte et la base IndexedDB des appareils restent à relever.
+5. [x] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md`, statut du lot
    dans `docs/roadmap-v2.md` et `docs/README.md`, `decisions.md` du lot,
    `docs/reference/deploiement.md` (retour arrière ci-dessous), en-têtes des
    fichiers de `docs/reference/`.

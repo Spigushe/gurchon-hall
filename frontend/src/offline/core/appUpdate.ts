@@ -12,13 +12,13 @@
  * mémoire, un rechargement ou un nouveau démarrage le remet à zéro, et la
  * version qui attend se représente.
  *
- * La version offerte peut venir avec ses notes de release (`ReleaseNotes`,
- * lues par `releaseNotes.ts`), que la popup affiche au-dessus de « Mettre à
- * jour ». Sans elles, la popup se contente d'annoncer la version.
+ * La version offerte peut venir avec les notes des releases qu'elle apporte
+ * (`ReleaseNotes`, lues par `releaseNotes.ts`), que la popup affiche au-dessus
+ * de « Mettre à jour ». Sans elles, la popup se contente d'annoncer la version.
  */
 
-/** Notes de la release servie, telles que le déploiement les a écrites. */
-export interface ReleaseNotes {
+/** Une release publiée, telle que le déploiement l'a écrite. */
+export interface ReleaseEntry {
   /** Étiquette de la release, `v2.1.0` par exemple. */
   tag: string;
   /** Titre de la release, s'il en a un. */
@@ -27,6 +27,14 @@ export interface ReleaseNotes {
   publishedAt: string | null;
   /** Corps de la release, en Markdown. */
   body: string;
+}
+
+/** Ce que la version qui attend apporte à cette coquille. */
+export interface ReleaseNotes {
+  /** Étiquette de la release qui s'installe. */
+  tag: string;
+  /** Releases postérieures à la coquille, de la plus récente à la plus ancienne. */
+  releases: ReleaseEntry[];
 }
 
 export interface AppUpdateSnapshot {

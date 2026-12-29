@@ -1,5 +1,6 @@
-import { computeAddedLine, MAX_INT } from "../decks/useAddDeckCard";
-import type { DeckCardInput, DeckKey, InventoryKey, StockInput } from "../../offline/vtes";
+import { computeAddedLine, MAX_INT, splitCopies } from "../decks/useAddDeckCard";
+import { allocateBorrows, availableBorrowed, borrowedSentence, type BorrowedOption } from "../loans/borrowedPick";
+import type { DeckCardSaveInput, DeckKey, InventoryKey, StockInput } from "../../offline/vtes";
 
 /**
  * Feuille d'ajout de Chercher (lot Chercher, D2, P10) : ce que l'ajout écrira,
@@ -34,6 +35,9 @@ export interface AddState {
   quantity: number;
   /** Deck : dont possédées (prises au stock). */
   possessed: number;
+  /** Deck : dont empruntées voulues (D34), et les emprunts sans deck de l'impression choisie. */
+  lent?: number;
+  lendable?: readonly BorrowedOption[];
   /** Exemplaires réels disponibles pour ce deck, autres decks déduits ; `undefined` tant que non lu. */
   available: number | undefined;
   /** Exemplaires de l'entrée de collection visée (projection, file comprise), dans le rangement `inventory`. */
@@ -50,7 +54,7 @@ export interface AddState {
 }
 
 export type AddOperation =
-  | { kind: "deck"; deckKey: DeckKey; input: DeckCardInput }
+  | { kind: "deck"; deckKey: DeckKey; input: DeckCardSaveInput }
   | { kind: "stock"; input: StockInput };
 
 export type AddPlan =
@@ -63,6 +67,8 @@ export type AddPlan =
       detail: string;
       /** Exemplaires ajoutés, pour la confirmation « +N à l'instant ». */
       added: number;
+      /** Ce que l'ajout dit des cartes empruntées qu'il fait entrer (C45). */
+      notice?: string;
     }
   | { ok: false; error: string };
 
@@ -80,22 +86,49 @@ function preconditionError(choice: AddChoice, state: AddState): string | null {
   return null;
 }
 
+/** Le refus d'un deck sans proxy quand le stock et les emprunts choisis ne couvrent pas les copies (C42). */
+function shortfallError(possessed: number, borrowed: number, stockFree: number): string {
+  const missing = possessed - stockFree;
+  const most = stockFree + borrowed;
+  const lower = most > 0 ? `Baissez les copies à ${most} ou ajoutez` : "Ajoutez";
+  return `Ce deck n'autorise pas les proxies : il manque ${plural(missing, "exemplaire")} au stock. ${lower}-les aussi à la collection (Les deux).`;
+}
+
+/** « 1 pris au stock · 1 empruntée · 1 en proxy ». */
+const deckEffect = (possessed: number, borrowed: number, inProxy: number) =>
+  [
+    possessed > 0 ? `${possessed} pris au stock` : "",
+    borrowed > 0 ? plural(borrowed, "empruntée", "empruntées") : "",
+    inProxy > 0 ? `${inProxy} en proxy` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+/** Les emprunts que l'ajout met dans le deck, et la phrase qui les nomme. */
+function borrowedPart(lendable: readonly BorrowedOption[], borrowed: number) {
+  if (borrowed === 0) return { input: {}, plan: {} };
+  const { borrows, lenders } = allocateBorrows(lendable, borrowed);
+  return { input: { borrows }, plan: { notice: borrowedSentence(lenders) } };
+}
+
 function planDeck(state: AddState, deck: AddDeckContext, cardSetId: number): AddPlan {
   const before = state.existing ?? { quantity: 0, proxyQuantity: 0 };
   const stockFree = stockFreeFor(state);
   const copies = state.quantity;
-  if (!deck.proxyAllowed && copies > stockFree) {
-    const missing = copies - stockFree;
-    const lower = stockFree > 0 ? `Baissez les copies à ${stockFree} ou ajoutez` : "Ajoutez";
-    return {
-      ok: false,
-      error: `Ce deck n'autorise pas les proxies : il manque ${plural(missing, "exemplaire")} au stock. ${lower}-les aussi à la collection (Les deux).`,
-    };
-  }
-  const possessed = deck.proxyAllowed ? Math.min(Math.max(state.possessed, 0), copies, stockFree) : copies;
+  const lendable = state.lendable ?? [];
+  const split = splitCopies({
+    copies,
+    owned: Math.min(state.possessed, stockFree),
+    lent: state.lent ?? 0,
+    lendable: availableBorrowed(lendable),
+    proxyAllowed: deck.proxyAllowed,
+  });
+  const { possessed, borrowed } = split;
+  if (possessed > stockFree) return { ok: false, error: shortfallError(possessed, borrowed, stockFree) };
+  // La ligne compte les empruntées en proxy : l'emprunt les remplace dans la même transaction.
   const line = computeAddedLine({ copies, possessed, available: state.available, existing: state.existing });
   if (line.quantity > MAX_INT) return { ok: false, error: "Le deck ne peut pas contenir autant d'exemplaires de cette carte." };
-  const parts = [possessed > 0 ? `${possessed} pris au stock` : "", copies - possessed > 0 ? `${copies - possessed} en proxy` : ""];
+  const lentPart = borrowedPart(lendable, borrowed);
   return {
     ok: true,
     operation: {
@@ -108,11 +141,13 @@ function planDeck(state: AddState, deck: AddDeckContext, cardSetId: number): Add
         quantity: line.quantity,
         proxyQuantity: line.proxyQuantity,
         acquiredQuantity: line.acquiredQuantity,
+        ...lentPart.input,
       },
     },
-    effect: parts.filter(Boolean).join(" · "),
-    detail: deckDetail(before.quantity, line.quantity, line.proxyQuantity),
+    effect: deckEffect(possessed, borrowed, split.proxies),
+    detail: deckDetail(before.quantity, line.quantity, line.proxyQuantity - borrowed),
     added: copies,
+    ...lentPart.plan,
   };
 }
 

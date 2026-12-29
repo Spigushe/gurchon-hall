@@ -289,6 +289,9 @@ libres intactes.
    « Application 2.3.0 · Serveur 2.3.0 » ; la liste des decks affiche « En
    préparation » sur les huit decks relevés ; `scripts/sync_report.py` les
    jours suivants (pas de hausse des refus de `deck.update`).
+   *Relu le 2026-12-28*, sur une copie de la sauvegarde de production de la
+   nuit : aucune saisie entre la v2.3.0 et la v2.4.0 (12 et 13 décembre) ;
+   depuis, 5 `deck.update` parmi 271 opérations, aucune refusée.
 5. [X] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md`, statut du lot
    dans `docs/roadmap.md` et `docs/README.md`, `decisions.md` du lot,
    `docs/reference/deploiement.md` (retour arrière : `-e gurchon_release_tag=v2.2.0`

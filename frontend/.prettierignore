@@ -1,0 +1,4 @@
+# Prettier ne formate que le CSS de src/ (v2.5.1) ; le TypeScript reste hors Prettier.
+**/*
+!**/
+!src/**/*.css

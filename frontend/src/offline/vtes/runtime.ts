@@ -8,12 +8,12 @@ import type { OfflineRuntime } from "../react/context";
 import { CatalogMemory } from "./catalogMemory";
 import { DEFAULT_DB_NAME, VtesOfflineDb } from "./db";
 import {
+  deckCardWrites,
   orderDeckWrites,
-  stockTakeWrites,
   type DeckLineState,
   type DeckWriteParts,
 } from "./deckWrites";
-import { findByKey, type LocalLoanLine, type Projection } from "./overlay";
+import { findByKey, type LocalLoan, type Projection } from "./overlay";
 import {
   LentDeckError,
   LoanRefusedError,
@@ -24,6 +24,7 @@ import {
   lentDeckProblems,
   proxyDeckProblems,
 } from "./loanChecks";
+import { appendBorrows, mergeLoanWrite, staleLoanMessage, writeLineOf, type BorrowEnv, type StaleLine } from "./loanDeck";
 import { LENT_DECK_FORBIDDEN_TIERS } from "./loanRules";
 import { PROXY_FORBIDDEN_TIERS } from "./proxyRules";
 import { PROVISIONAL_UNSORTED_KEY } from "./overlayInventory";
@@ -62,7 +63,9 @@ import {
   venueCreate,
   venueDelete,
   venueUpdate,
+  type BorrowIntent,
   type DeckCardInput,
+  type DeckCardSaveInput,
   type DeckImportInput,
   type DeckInput,
   type DeckPatch,
@@ -73,7 +76,6 @@ import {
   type InventoryInput,
   type InventoryPatch,
   type LoanInput,
-  type LoanLineInput,
   type LoanPatch,
   type LoanReturnInput,
   type OperationClock,
@@ -180,8 +182,13 @@ export interface VtesActions {
    * `deck.update { proxyAllowed: true }` passe avant la ligne quand elle ajoute des
    * proxies, même si le miroir dit le deck autorisé. Une prise
    * refusée au rejeu laisse la ligne en proxy. L'entrée rendue est la prise.
+   *
+   * Avec `borrows` (D24) : `proxyQuantity` compte les exemplaires empruntés, et
+   * un `loan.update` par emprunt suit dans la même transaction (voir
+   * `importDeck`, `appendBorrows`). L'entrée rendue est la dernière écriture.
+   * Lève `LoanRefusedError`, sans rien mettre en file.
    */
-  saveDeckCard(deck: DeckTarget, input: DeckCardInput): Promise<Entry>;
+  saveDeckCard(deck: DeckTarget, input: DeckCardSaveInput): Promise<Entry>;
   /**
    * Un proxy devient une vraie carte : `count` proxies de la ligne deviennent
    * des exemplaires acquis (`proxy_quantity` diminue de `count`, la collection
@@ -247,7 +254,10 @@ export interface VtesActions {
    * **en une seule transaction** de la file (`Outbox.enqueueAll`). Rien n'est
    * rangé si une opération est refusée à l'entrée. Le deck se lit aussitôt sous
    * la clé rendue. Avec `transfers` et `takes` : voir
-   * `DeckStockServe` ; sans eux, rien ne change.
+   * `DeckStockServe` ; sans eux, rien ne change. Avec `borrows` (D24), ici comme
+   * à `refreshDeck` et `serveDeckFromStock` : les lignes du `loan.update` sont
+   * calculées et contrôlées avant la file, et un refus (`LoanRefusedError`)
+   * refuse tout le geste.
    */
   importDeck(input: DeckImportInput): Promise<{ clientRef: string; key: DeckKey; entries: Entry[] }>;
   /**
@@ -344,9 +354,16 @@ export interface VtesActions {
    * Modifie un prêt (`loan.update`) : `lines`, s'il est fourni, est la liste
    * **complète** voulue, retours compris (la seule façon de corriger un retour).
    * Le sens ne se modifie pas. Les contrôles de prélèvement et de D12 ne se
-   * refont que si `lines` ou `lentOn` change.
+   * refont que si `lines` ou `lentOn` change. Avec `lines` part leur base
+   * (`baseLines`, D37 ; le prêt projeté à défaut) : une ligne changée des deux
+   * côtés lève `LoanRefusedError`, les autres changements faits depuis sont gardés.
    */
   updateLoan(loan: ResourceTarget, patch: LoanPatch): Promise<Entry>;
+  /**
+   * Le seul contrôle de D37 d'un `updateLoan`, sans rien écrire : pour un geste
+   * qui écrit autre chose avant le prêt (deck servi, personne nouvelle).
+   */
+  checkLoanBase(loan: ResourceTarget, patch: LoanPatch): Promise<void>;
   /** Rend tout ou partie des cartes d'un prêt à la date donnée (`loan.return`, un delta, D6). */
   returnLoan(loan: ResourceTarget, input: LoanReturnInput): Promise<Entry>;
   /** Supprime un prêt, en cours ou rendu (`loan.delete`, D11) : jamais refusé pour une règle. */
@@ -789,12 +806,21 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
   const unsortedTarget = async (parts: DeckWriteParts): Promise<ResourceTarget> =>
     parts.transfers?.length ? (await readProjection(db)).unsortedKey : PROVISIONAL_UNSORTED_KEY;
 
+  /** La projection augmentée des écritures du geste (C41). */
+  const borrowEnv: BorrowEnv = { clock, read: (after) => readProjection(db, after) };
+
+  const withBorrows = async (
+    deck: DeckTarget,
+    items: EnqueueItem<VtesOperation>[],
+    borrows: readonly BorrowIntent[] | undefined,
+  ) => appendBorrows(borrowEnv, deck, items, borrows && (await withLanguages(borrows)));
+
   /** Une transaction pour un deck existant : refus d'un deck inconnu ou archivé, rien en file si rien à écrire. */
   const rewriteDeck = async (deck: DeckTarget, input: DeckRefreshInput): Promise<Entry[]> => {
     await refreshableDeck(deck);
     const resolved = await resolvedParts({ ...input, patch: input.deck });
     const items = orderDeckWrites(clock, deck, resolved, await unsortedTarget(resolved));
-    return items.length === 0 ? [] : enqueueAll(items);
+    return enqueueAll(await withBorrows(deck, items, input.borrows));
   };
 
   /** L'écriture qui convertit `count` proxies d'une ligne, bornée par la ligne telle que la file la projette. */
@@ -831,26 +857,36 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
   const targetKey = (target: ResourceTarget): ResourceKey =>
     typeof target === "string" ? target : resourceKeyOf(target);
 
-  /** La ligne d'un prêt relue comme une ligne écrite : l'état de départ d'une modification. */
-  const writeLineOf = (line: LocalLoanLine): LoanLineInput => ({
-    cardId: line.cardId,
-    languageCode: line.languageCode,
-    cardSetId: line.cardSetId,
-    quantity: line.quantity,
-    ...(line.deckKey !== null
-      ? { deck: line.deckKey }
-      : line.inventoryKey !== null
-        ? { inventory: line.inventoryKey }
-        : {}),
-    returns: line.returns.map((item) => ({ returnedOn: item.returnedOn, quantity: item.quantity })),
-  });
-
   /** Le prêt tel que la file le projette ; refusé s'il n'est pas sur l'appareil. */
   const knownLoan = async (loan: ResourceTarget) => {
     const projection = await readProjection(db);
     const found = findByKey(projection.loans, targetKey(loan));
     if (!found) throw new LoanRefusedError(["Ce prêt n'est pas sur cet appareil."]);
     return { projection, found };
+  };
+
+  /** « carte (langue · extension), source » : une ligne en conflit, comme le serveur la nomme (D37). */
+  const staleLabel = async (line: StaleLine) => {
+    const name = line.cardName ?? (await db.cards.get(line.cardId))?.name ?? `carte ${line.cardId}`;
+    const set = (await db.cardSets.get(line.cardSetId))?.abbrev ?? `extension ${line.cardSetId}`;
+    return `${name} (${line.languageCode} · ${set}), ${line.source}`;
+  };
+
+  /**
+   * D37 : les lignes d'une modification et la base d'où elles sont parties (celle
+   * du prêt projeté à défaut), avec leur fusion sur ce prêt. Refuse avant la file
+   * une ligne touchée qui a changé depuis la base.
+   */
+  const mergedUpdate = async (projection: Projection, found: LocalLoan, patch: LoanPatch) => {
+    if (patch.lines === undefined) return undefined;
+    const lines = await withLanguages(patch.lines);
+    const baseLines = await withLanguages(patch.baseLines ?? found.lines.map(writeLineOf));
+    const outcome = mergeLoanWrite(projection, found, baseLines, lines);
+    if ("conflicts" in outcome) {
+      const labels = await Promise.all(outcome.conflicts.map(staleLabel));
+      throw new LoanRefusedError([staleLoanMessage(labels)]);
+    }
+    return { sent: { lines, baseLines }, merged: outcome.lines };
   };
 
   /** Le jour de l'appareil `AAAA-MM-JJ` : la date locale de l'horloge (D22). */
@@ -945,7 +981,8 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
       return enqueue(deckDelete(clock, deck));
     },
     async saveDeckCard(deck, input) {
-      const line = { ...input, languageCode: await language(input.languageCode) };
+      const { borrows, ...card } = input;
+      const line = { ...card, languageCode: await language(card.languageCode) };
       checkAcquiredFormat(line.acquiredQuantity);
       // État d'avant lu dans la projection, file comprise : borne de
       // l'acquisition, et exemplaires pris au stock (P11).
@@ -956,18 +993,12 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
           item.cardId === line.cardId && item.languageCode === line.languageCode && item.cardSetId === line.cardSetId,
       );
       checkAcquiredBound(before, line);
-      const proxyAllowed = decks.find((item) => item.key === key)?.proxyAllowed ?? false;
-      const steps = stockTakeWrites(before, line, proxyAllowed) ?? [line];
-      // Proxy d'abord, prise ensuite, en une transaction ; l'entrée rendue est la prise.
-      const items: EnqueueItem<VtesOperation>[] = steps.map((step) => ({
-        operation: deckCardUpsert(clock, deck, step),
-      }));
-      // L'écriture ajoute des proxies : l'autorisation passe juste avant la ligne, même si
-      // le miroir la dit donnée (le serveur peut la retirer à la fin d'un lot `/sync`).
-      if ((steps[0].proxyQuantity ?? 0) > (before?.proxyQuantity ?? 0)) {
-        items.unshift({ operation: deckUpdate(clock, deck, { proxyAllowed: true }) });
-      }
-      const entries = await enqueueAll(items);
+      const items = deckCardWrites(clock, deck, before, line, {
+        proxyAllowed: decks.find((item) => item.key === key)?.proxyAllowed ?? false,
+        borrowing: Boolean(borrows?.length),
+      });
+      // Proxy d'abord, prise, emprunts, en une transaction ; l'entrée rendue est la dernière.
+      const entries = await enqueueAll(await withBorrows(deck, items, borrows));
       return entries[entries.length - 1];
     },
     async convertProxies(deck, line, count) {
@@ -1012,9 +1043,8 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
         transfers: input.transfers,
         takes: input.takes,
       });
-      const entries = await enqueueAll(
-        orderDeckWrites(clock, { clientRef }, resolved, await unsortedTarget(resolved)),
-      );
+      const items = orderDeckWrites(clock, { clientRef }, resolved, await unsortedTarget(resolved));
+      const entries = await enqueueAll(await withBorrows({ clientRef }, items, input.borrows));
       return { clientRef, key: `ref:${clientRef}`, entries };
     },
     async refreshDeck(deck, input) {
@@ -1178,9 +1208,13 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
       const entries = await enqueueAll(items);
       return { clientRef, key: `ref:${clientRef}`, entry: entries[entries.length - 1], entries };
     },
+    async checkLoanBase(loan, patch) {
+      const { projection, found } = await knownLoan(loan);
+      await mergedUpdate(projection, found, patch);
+    },
     async updateLoan(loan, patch) {
       const { projection, found } = await knownLoan(loan);
-      const lines = patch.lines === undefined ? undefined : await withLanguages(patch.lines);
+      const written = await mergedUpdate(projection, found, patch);
       checkLoanWrite(
         projection,
         {
@@ -1188,12 +1222,13 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
           lentOn: patch.lentOn ?? found.lentOn,
           dueOn: patch.dueOn !== undefined ? patch.dueOn : found.dueOn,
           player: patch.player === undefined ? found.playerKey : targetKey(patch.player),
-          lines: lines ?? found.lines.map(writeLineOf),
+          lines: written?.merged ?? found.lines.map(writeLineOf),
         },
         found.key,
-        lines !== undefined || patch.lentOn !== undefined ? "full" : "light",
+        written !== undefined || patch.lentOn !== undefined ? "full" : "light",
       );
-      return enqueue(loanUpdate(clock, loan, { ...patch, ...(lines === undefined ? {} : { lines }) }));
+      // La base d'origine et le brouillon partent tels quels : le serveur refait la fusion.
+      return enqueue(loanUpdate(clock, loan, { ...patch, baseLines: undefined, ...written?.sent }));
     },
     async returnLoan(loan, input) {
       const { projection, found } = await knownLoan(loan);

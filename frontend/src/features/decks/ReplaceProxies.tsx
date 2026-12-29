@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useGuardedAction } from "../../components/useGuardedAction";
+import { CountStepper } from "../../components/CountStepper";
 import { useVtesOffline, type DeckKey, type LocalDeck, type LocalDeckCard } from "../../offline/vtes";
 import {
   REPLACE_ACQUIRED_HEADING,
@@ -59,6 +60,7 @@ function TakeCardControl({
   deck,
   cardId,
   free,
+  borrowed,
   busy,
   taking,
   setTaking,
@@ -66,6 +68,7 @@ function TakeCardControl({
   deck: LocalDeck;
   cardId: number;
   free: number;
+  borrowed: number;
   busy: boolean;
   taking: boolean;
   setTaking: (taking: boolean) => void;
@@ -82,14 +85,14 @@ function TakeCardControl({
         Prendre au stock
       </button>
       <p className="hint" data-testid="deck-card-take-hint">
-        {takeCardHint(free)}
+        {takeCardHint(free, borrowed)}
       </p>
       {taking && <TakeFromStockSheet deck={deck} cardId={cardId} onClose={() => setTaking(false)} />}
     </div>
   );
 }
 
-/** Le bloc « Depuis votre collection » : seulement quand des exemplaires sont libres. */
+/** Le bloc « Depuis votre collection » : quand des exemplaires sont libres, ou empruntés sans deck (D24). */
 function CollectionBlock({
   deck,
   cardId,
@@ -102,15 +105,16 @@ function CollectionBlock({
   /** Les boutons d'impressions du stock qui remplacent un proxy (`undefined` s'il n'y en a pas). */
   chips: ReactNode;
 }) {
-  const free = useFreeCopies(cardId) ?? 0;
+  const { free, borrowed } = useFreeCopies(cardId) ?? { free: 0, borrowed: 0 };
+  const takeable = free + borrowed > 0;
   // La feuille reste ouverte jusqu'à sa fermeture, même si la prise vide le stock libre.
   const [taking, setTaking] = useState(false);
-  if (free === 0 && !chips && !taking) return null;
+  if (!takeable && !chips && !taking) return null;
   return (
     <div className="deck-card-detail__way" data-testid="deck-card-proxies-stock">
       <p className="deck-card-detail__heading">{REPLACE_STOCK_HEADING}</p>
-      {(free > 0 || taking) && (
-        <TakeCardControl deck={deck} cardId={cardId} free={free} busy={busy} taking={taking} setTaking={setTaking} />
+      {(takeable || taking) && (
+        <TakeCardControl deck={deck} cardId={cardId} free={free} borrowed={borrowed} busy={busy} taking={taking} setTaking={setTaking} />
       )}
       {chips}
     </div>
@@ -179,31 +183,16 @@ function AcquiredBlock({
             data-language={line.languageCode}
             data-card-set-id={line.cardSetId}
           >
-            <div className="stepper stepper--row" role="group" aria-label={`Proxies à acquérir pour ${who}`}>
-              <button
-                type="button"
-                className="stepper__btn"
-                aria-label={`Retirer un proxy à acquérir pour ${who}`}
-                data-testid="deck-card-proxies-minus"
-                disabled={action.pending || count <= 0}
-                onClick={() => step(line, -1)}
-              >
-                −
-              </button>
-              <span className="stepper__value" data-testid="deck-card-convert-count">
-                {count}
-              </span>
-              <button
-                type="button"
-                className="stepper__btn stepper__btn--accent"
-                aria-label={`Ajouter un proxy à acquérir pour ${who}`}
-                data-testid="deck-card-proxies-plus"
-                disabled={action.pending || count >= line.proxyQuantity}
-                onClick={() => step(line, 1)}
-              >
-                +
-              </button>
-            </div>
+            <CountStepper
+              value={count}
+              max={line.proxyQuantity}
+              onChange={(next) => step(line, next > count ? 1 : -1)}
+              label={`Proxies à acquérir pour ${who}`}
+              decrementLabel={`Retirer un proxy à acquérir pour ${who}`}
+              incrementLabel={`Ajouter un proxy à acquérir pour ${who}`}
+              disabled={action.pending}
+              testIds={{ minus: "deck-card-proxies-minus", plus: "deck-card-proxies-plus", count: "deck-card-convert-count" }}
+            />
             <span className="deck-card-detail__label">
               {line.languageCode} · {setLabel(line.cardSetId)}
             </span>

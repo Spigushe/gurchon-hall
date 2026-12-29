@@ -1,0 +1,50 @@
+---
+# Release notes (optional, react_frontend_release_notes_file): the bodies of
+# the GitHub releases up to the one being deployed, written into the build as a
+# static JSON file the app reads to show what a new version brings. The repo is
+# public, so no token is sent. A failed read (network, 4xx, 5xx, rate limit)
+# never fails the deploy: the file is removed and the app shows no notes. Only
+# for release-tag deploys; a branch deploy removes any file left behind.
+
+- name: Read the notes of the releases up to the one being deployed
+  when: react_frontend_config.release_notes_file | length > 0 and react_frontend_config.use_release_tag
+  delegate_to: localhost
+  become: false
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ role_path }}/files/release_notes.py"
+      - "{{ react_frontend_config.repo }}"
+      - "{{ react_frontend_deploy_ref }}"
+  register: react_frontend_releases
+  failed_when: false
+  changed_when: false
+  # Read-only, so it also runs under --check.
+  check_mode: false
+
+- name: Write the release notes into the build
+  when: >-
+    react_frontend_config.release_notes_file | length > 0 and react_frontend_config.use_release_tag
+    and react_frontend_releases.rc == 0
+  ansible.builtin.copy:
+    dest: "{{ react_frontend_config.build_root }}/{{ react_frontend_config.release_notes_file }}"
+    mode: "0644"
+    content: "{{ react_frontend_releases.stdout }}"
+
+# A file left by an earlier deploy would describe the wrong version.
+- name: Remove release notes on a branch deploy or a failed read
+  when: >-
+    react_frontend_config.release_notes_file | length > 0
+    and (not react_frontend_config.use_release_tag or react_frontend_releases.rc != 0)
+  ansible.builtin.file:
+    path: "{{ react_frontend_config.build_root }}/{{ react_frontend_config.release_notes_file }}"
+    state: absent
+
+- name: Report that this deploy ships without release notes
+  when: >-
+    react_frontend_config.release_notes_file | length > 0 and react_frontend_config.use_release_tag
+    and react_frontend_releases.rc != 0
+  ansible.builtin.debug:
+    msg: >-
+      Release notes not read, the deploy goes on without them:
+      {{ (react_frontend_releases.stderr | default('')).splitlines() | last | default('unknown error') }}

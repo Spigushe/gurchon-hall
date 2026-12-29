@@ -242,10 +242,26 @@
 
   /* Aucun compteur ni pied de page, même si la feuille du compte-rendu (globale
      une fois chargée) en pose sur les `@page` sans nom. */
-  @top-left { content: none; border: none; padding: 0; margin: 0; }
-  @bottom-left { content: none; border: none; padding: 0; }
-  @bottom-center { content: none; border: none; }
-  @bottom-right { content: none; border: none; padding: 0; }
+  @top-left {
+    content: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
+  @bottom-left {
+    content: none;
+    border: none;
+    padding: 0;
+  }
+  @bottom-center {
+    content: none;
+    border: none;
+  }
+  @bottom-right {
+    content: none;
+    border: none;
+    padding: 0;
+  }
 }
 
 @media print {
@@ -319,6 +335,8 @@
   .ck-notes__text {
     font-size: 11px;
     color: #111111;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
 
   .ck-notes__hint {
@@ -371,11 +389,6 @@
     display: none;
   }
 
-  .ck-notes__text {
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-  }
-
   .ck-pod {
     font-size: 8px;
     color: #111111;
@@ -400,5 +413,4 @@
     border: 1.2px solid #555555;
     opacity: 1;
   }
-
 }

@@ -88,8 +88,9 @@ export function proxyDeckIssues(
   if (!PROXY_FORBIDDEN_TIERS.has(eventTier)) return [];
   const count = tournamentProxyCount(lines, start, end);
   if (count === 0) return [];
+  const cards = count === 1 ? "carte proxy" : "cartes proxy";
   return [
-    `${label} joue ${count} proxy(s) pendant le tournoi : les proxies ne sont ` +
+    `${label} joue ${count} ${cards} pendant le tournoi : les proxies ne sont ` +
       "pas admis en championnat national, en Grand Prix ni en championnat " +
       "continental (VEKN 4.5). Une carte empruntée ne compte comme réelle que " +
       "si elle est dans le deck du premier au dernier jour du tournoi.",

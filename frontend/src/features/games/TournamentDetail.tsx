@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ClockCountdownIcon, NotebookIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
 import { Kbd } from "../../components/Kbd";
+import { RefusalMessage } from "../../components/RefusalMessage";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { useKeyboardShortcuts } from "../../components/useKeyboardShortcuts";
@@ -198,7 +199,7 @@ function RankingSection({ tournament, final }: { tournament: LocalTournament; fi
       )}
       {action.error && (
         <p className="error-text" role="alert" data-testid="tournament-ranking-action-error">
-          {action.error}
+          <RefusalMessage message={action.error} />
         </p>
       )}
       {saved && !problem && (
@@ -361,7 +362,7 @@ export function TournamentDetail({
 
       {action.error && (
         <p className="error-text" role="alert">
-          {action.error}
+          <RefusalMessage message={action.error} />
         </p>
       )}
 

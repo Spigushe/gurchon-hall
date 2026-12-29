@@ -1,7 +1,10 @@
 import { test } from "./support/backend";
 import { MOBILE_LOT14 } from "./support/lot14";
 import {
+  borrowedAddButton,
+  borrowedByPickerThenStock,
   borrowedCompletesDeck,
+  borrowedIntoCompleteDeck,
   borrowedLastOneSwaps,
   borrowedLeavesDeck,
   borrowedServesDeck,
@@ -78,4 +81,16 @@ test("menu « Trier par » de « Mes prêts » et du journal, gardé dans l'adre
 
 test("hors ligne : prêt et emprunt pour un deck, rechargement, rejeu sans refus ; un refus hors ligne ne met rien en file", async ({ page, context, api }) => {
   await offlineLoans({ page, context, api }, MOBILE_LOT14);
+});
+
+test("carte empruntée dans un deck par le picker, puis par « Prendre au stock » (D24)", async ({ page, context, api }) => {
+  await borrowedByPickerThenStock({ page, context, api }, MOBILE_LOT14);
+});
+
+test("le « + » d'un deck « Complet » fait choisir : la carte empruntée y entre, sans autorisation de proxy (D30, D31)", async ({ page, context, api }) => {
+  await borrowedIntoCompleteDeck({ page, context, api }, MOBILE_LOT14);
+});
+
+test("« + Une carte empruntée » remplace un proxy d'une autre langue, compteur sans champ de saisie (D32, D33)", async ({ page, context, api }) => {
+  await borrowedAddButton({ page, context, api }, MOBILE_LOT14);
 });

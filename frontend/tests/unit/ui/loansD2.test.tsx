@@ -144,6 +144,16 @@ describe.each([
     expect(created?.data).toMatchObject({ direction: "in", lines: [{ card_id: 1, language_code: "FR", quantity: 1 }] });
   });
 
+  it("les boutons suivent « Mes prêts » : « Prêter » d'abord en primaire, puis « Emprunter » en secondaire (D26)", async () => {
+    await openSheet();
+    await open();
+    const buttons = within(screen.getByTestId("stock-line-loans")).getAllByRole("button");
+    expect(buttons.map((button) => button.textContent)).toEqual(["Prêter", "Emprunter"]);
+    expect(buttons[0]).toHaveClass("btn", "btn-primary");
+    expect(buttons[1]).toHaveClass("btn", "btn-secondary");
+    for (const button of buttons) expect(button.querySelector("svg")).toBeInTheDocument();
+  });
+
   it("« Prêter » n'est pas proposé quand rien n'est libre ; « Emprunter » l'est toujours", async () => {
     const app = await openSheet();
     await app.runtime.actions.createLoan({ direction: "out", player: { name: "Léa" }, lentOn: "2026-12-01", lines: [{ ...FR, quantity: 3 }] });
@@ -299,7 +309,7 @@ describe("deckbuilder : une carte empruntée remplace un proxy (D19)", () => {
     const loan = await app.runtime.actions.createLoan({ direction: "in", player: { name: "Marc" }, lentOn: "2026-12-01", lines: [{ ...FR, quantity: 2 }] });
     await openCardDetail(deck.key);
     const row = await inPanel("deck-card-borrow-existing");
-    await waitFor(() => expect(row).toHaveTextContent("Emprunté à Marc"));
+    await waitFor(() => expect(row).toHaveTextContent("Empruntée à Marc"));
     fireEvent.click(within(row).getByTestId("deck-card-borrow-put"));
 
     expect(await tableMark()).toHaveAttribute("data-count", "1");
@@ -697,7 +707,7 @@ describe("saisie d'une partie : D20, un deck qui joue un proxy en championnat", 
     const queued = (await app.runtime.outbox.list()).length;
     await fillGame();
     const error = await screen.findByTestId("game-form-error");
-    expect(error).toHaveTextContent("Banu Princes#0001 joue 1 proxy(s) pendant le tournoi");
+    expect(error).toHaveTextContent("Banu Princes#0001 joue 1 carte proxy pendant le tournoi");
     expect(error).toHaveTextContent("VEKN 4.5");
     expect(screen.getByTestId("game-form")).toBeInTheDocument();
     expect((await app.runtime.outbox.list()).length).toBe(queued);
@@ -723,8 +733,8 @@ describe("saisie d'une partie : D20, un deck qui joue un proxy en championnat", 
     });
     await fillGame();
     const error = await screen.findByTestId("game-form-error");
-    expect(error).toHaveTextContent("a une carte prêtée pendant le tournoi");
-    expect(error).toHaveTextContent("joue 1 proxy(s) pendant le tournoi");
+    expect(error).toHaveTextContent("a 1 carte prêtée pendant le tournoi");
+    expect(error).toHaveTextContent("joue 1 carte proxy pendant le tournoi");
   });
 });
 

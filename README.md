@@ -220,7 +220,7 @@ La sous-commande `test` lance, dans le même ordre que la CI : le lint backend
 garde-fou de contrat (`uv run python scripts/export_openapi.py --check`), le
 lint frontend (`npm run lint`, ESLint), le contrôle de types des tests
 (`npm run typecheck:tests`), puis les tests frontend (`npm run test:coverage`
-suivi de `npm run crap`, puis `npm run test:e2e`). Option `-SkipFrontendE2e` /
+suivi de `npm run crap`, puis `npm run test:e2e` et `npm run test:overflow`). Option `-SkipFrontendE2e` /
 `--skip-frontend-e2e` pour sauter les tests Playwright, plus lents, qui
 demandent les navigateurs Playwright installés localement
 (`npx playwright install`).
@@ -363,7 +363,7 @@ En production, l'unité systemd pose en plus `FORWARDED_ALLOW_IPS=127.0.0.1`
 
 ## Intégration continue
 
-`.github/workflows/ci.yml` définit trois jobs, sur push vers `main` et sur
+`.github/workflows/ci.yml` définit quatre jobs, sur push vers `main` et sur
 chaque PR :
 
 - **docs** : `node scripts/check-docs-links.mjs`, qui échoue si un lien relatif
@@ -379,7 +379,13 @@ chaque PR :
   build, validation d'installabilité PWA, puis tests `vitest` sous couverture,
   score CRAP (`npm run crap`) et `test:e2e` (Playwright, dont les projets qui
   tournent contre un vrai back sur base éphémère, d'où l'installation du
-  backend dans ce job aussi).
+  backend dans ce job aussi) ;
+- **style** (« Style et débordement », en parallèle des autres) : Stylelint,
+  Prettier sur le CSS et le contrôle de débordement (`npm run test:overflow`,
+  390, 320 et 1440 px) ; sur une PR qui touche une feuille
+  `frontend/src/**/*.css`, la comparaison d'images avant et après
+  (`npm run test:visual`), qui signale les écarts dans le résumé du job sans le
+  faire échouer.
 
 Dependabot (`.github/dependabot.yml`) suit les dépendances via l'écosystème
 natif `uv` (pas `pip`) pour `backend/uv.lock`, l'écosystème `npm` pour

@@ -68,6 +68,7 @@ export type Route =
   | { name: "account" }
   /** Centre d'aide (Lot 19, D2) : `#/aide`, ou `#/aide/<article>`. Un article inconnu reste une route valide, la page dit « Article introuvable ». */
   | { name: "help"; article?: string }
+  | { name: "releases" }
   | { name: "search"; q?: string; deck?: DeckKey }
   | { name: "not-found" };
 
@@ -278,6 +279,7 @@ export function parseHash(hash: string): Route {
   if (path === "/carnet") return { name: "notebook" };
   if (path === "/synchronisation") return { name: "sync" };
   if (path === "/compte") return { name: "account" };
+  if (path === "/compte/versions") return { name: "releases" };
   if (path === "/chercher") return searchRoute(hash);
   if (path === "/bilan") return bilanRoute(hash);
   const help = helpRoute(path);
@@ -347,6 +349,8 @@ export function hrefFor(route: Route): string {
       return "#/compte";
     case "help":
       return route.article ? `#/aide/${encodeURIComponent(route.article)}` : "#/aide";
+    case "releases":
+      return "#/compte/versions";
     case "search": {
       const params = new URLSearchParams();
       if (route.q) params.set("q", route.q);

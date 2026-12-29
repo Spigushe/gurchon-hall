@@ -303,12 +303,14 @@ export type PlusDecision =
  * réel pris au stock **identique** (même langue, même extension) s'il en
  * reste ; sinon, s'il en reste dans une autre langue ou extension, il y a
  * doute et l'utilisateur choisit dans le détail ; sinon un proxy si le deck
- * l'autorise ; sinon rien.
+ * l'autorise ; sinon rien. Une carte empruntée sans deck (`borrowed`, D24) ne
+ * se prend jamais d'office (D31) : sans libre identique, elle fait choisir.
  */
 export function plusDecision(
   line: Pick<LocalDeckCard, "languageCode" | "cardSetId">,
   stock: readonly StockAvailability[],
   proxyAllowed: boolean,
+  borrowed = 0,
 ): PlusDecision {
   const identical = stock.find(
     (entry) => entry.languageCode === line.languageCode && entry.cardSetId === line.cardSetId,
@@ -318,7 +320,7 @@ export function plusDecision(
     (entry) =>
       entry.available > 0 && !(entry.languageCode === line.languageCode && entry.cardSetId === line.cardSetId),
   );
-  if (options.length > 0) return { kind: "choose", options };
+  if (options.length > 0 || borrowed > 0) return { kind: "choose", options };
   if (proxyAllowed) return { kind: "proxy" };
   return { kind: "disabled", reason: "Plus d'exemplaire disponible au stock, et ce deck n'autorise pas les proxies." };
 }

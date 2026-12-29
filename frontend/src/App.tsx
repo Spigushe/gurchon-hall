@@ -69,6 +69,10 @@ const SearchPage = lazy(() => import("./features/search/SearchPage").then((m) =>
 const AccountPage = lazy(() => import("./features/auth/AccountPage").then((m) => ({ default: m.AccountPage })));
 const HelpPage = lazy(() => import("./features/help/HelpPage").then((m) => ({ default: m.HelpPage })));
 
+const ReleaseJournalPage = lazy(() =>
+  import("./features/sync/ReleaseJournalPage").then((m) => ({ default: m.ReleaseJournalPage })),
+);
+
 // Préchauffe les quatre autres chunks de page dès l'évaluation de ce module
 // (en parallèle du tout premier rendu, pas après lui) : un `import()` d'un
 // spécificateur déjà résolu ne refait jamais de requête réseau, il rend
@@ -110,6 +114,7 @@ for (const importRoute of [
   () => import("./features/search/SearchPage"),
   () => import("./features/auth/AccountPage"),
   () => import("./features/help/HelpPage"),
+  () => import("./features/sync/ReleaseJournalPage"),
 ]) {
   importRoute().catch(() => {});
 }
@@ -244,6 +249,8 @@ function Page({ route }: { route: Route }) {
       return <AccountPage />;
     case "help":
       return <HelpPage article={route.article} />;
+    case "releases":
+      return <ReleaseJournalPage />;
     case "search":
       // Pas de `key` sur le deck : la page réécrit elle-même `q` et `deck` dans l'adresse
       // (`replaceState`), et `useRoute` relit l'adresse à chaque rendu. Une clé tirée du
@@ -456,7 +463,7 @@ function TopBar({
             <>
               <HelpEntry current={route.name === "help"} testId="topbar-help" />
               <NetworkStatus online={online} />
-              <AccountMenu variant="menu" current={route.name === "account"} onShowShortcuts={onShowShortcuts} />
+              <AccountMenu variant="menu" current={route.name === "account" || route.name === "releases"} onShowShortcuts={onShowShortcuts} />
             </>
           )}
         </div>
@@ -568,7 +575,7 @@ function AppShell() {
           {!isDesktop && (
             <div className="shell-bar__end">
               <HelpEntry current={route.name === "help"} testId="shell-help" />
-              <AccountMenu variant="bar" current={route.name === "account"} />
+              <AccountMenu variant="bar" current={route.name === "account" || route.name === "releases"} />
               <NetworkStatus online={online} />
             </div>
           )}

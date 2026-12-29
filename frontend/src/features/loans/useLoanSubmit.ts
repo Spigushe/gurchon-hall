@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useGuardedAction } from "../../components/useGuardedAction";
-import { useVtesOffline, type LoanPatch, type LocalLoan, type LocalPlayer } from "../../offline/vtes";
+import { useVtesOffline, writeLineOf, type LoanPatch, type LocalLoan, type LocalPlayer } from "../../offline/vtes";
 import { deckDemand, heldInDeck } from "./borrowDeckModel";
 import { serveDeck } from "./serveDeck";
 import { draftOf, draftProblems, knownPlayer, sameLines, toLineInputs, type LoanDraft } from "./loanFormModel";
@@ -12,7 +12,10 @@ import { draftOf, draftProblems, knownPlayer, sameLines, toLineInputs, type Loan
  * dans `error`, déjà en français.
  */
 
-/** Ce qui change entre le prêt et son brouillon : seuls les champs modifiés partent (les lignes, en liste complète). */
+/**
+ * Ce qui change entre le prêt d'où le brouillon est parti et le brouillon : seuls
+ * les champs modifiés partent, les lignes en liste complète avec leur base (D37).
+ */
 export function patchOf(loan: LocalLoan, draft: LoanDraft, player: LoanPatch["player"]): LoanPatch {
   const before = draftOf(loan, "");
   const patch: LoanPatch = {};
@@ -20,7 +23,10 @@ export function patchOf(loan: LocalLoan, draft: LoanDraft, player: LoanPatch["pl
   if (draft.lentOn !== loan.lentOn) patch.lentOn = draft.lentOn;
   if (draft.dueOn !== before.dueOn) patch.dueOn = draft.dueOn === "" ? null : draft.dueOn;
   if (draft.notes.trim() !== before.notes.trim()) patch.notes = draft.notes.trim() === "" ? null : draft.notes.trim();
-  if (!sameLines(before.lines, draft.lines)) patch.lines = toLineInputs(draft.lines);
+  if (!sameLines(before.lines, draft.lines)) {
+    patch.lines = toLineInputs(draft.lines);
+    patch.baseLines = loan.lines.map(writeLineOf);
+  }
   return patch;
 }
 
@@ -28,6 +34,8 @@ export function useLoanSubmit(
   loan: LocalLoan | undefined,
   players: readonly LocalPlayer[],
   onDone: () => void,
+  /** Le prêt tel que le brouillon l'a lu à l'ouverture ; `loan`, lui, suit la projection. */
+  origin: LocalLoan | undefined = loan,
 ) {
   const { actions, db } = useVtesOffline();
   const action = useGuardedAction();
@@ -47,10 +55,12 @@ export function useLoanSubmit(
   };
 
   const write = async (draft: LoanDraft) => {
+    // D37 : une ligne changée ailleurs se refuse avant toute écriture du geste (deck, carnet).
+    if (loan && origin) await actions.checkLoanBase(loan.key, patchOf(origin, draft, undefined));
     await prepareDecks(draft);
     const known = draft.personKey ?? knownPlayer(players, draft.personName)?.key;
     const name = draft.personName.trim();
-    if (!loan) {
+    if (!loan || !origin) {
       await actions.createLoan({
         direction: draft.direction,
         player: known ?? { name },
@@ -63,7 +73,7 @@ export function useLoanSubmit(
     }
     // Une personne nouvelle se crée d'abord au carnet, puis le prêt la désigne.
     const player = known ?? (await actions.ensurePlayer(name)).key;
-    const patch = patchOf(loan, draft, player === loan.playerKey ? undefined : player);
+    const patch = patchOf(origin, draft, player === origin.playerKey ? undefined : player);
     if (Object.keys(patch).length > 0) await actions.updateLoan(loan.key, patch);
   };
 

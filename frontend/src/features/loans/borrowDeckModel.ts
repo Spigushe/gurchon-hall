@@ -1,13 +1,13 @@
 import { plural } from "../../labels";
-import type { DeckKey, LoanLineInput, LocalDeck, LocalDeckCard, LocalLoan, LocalLoanLine } from "../../offline/vtes";
-import { addLine, draftOf, lineIdentity, toLineInputs, type DraftLine, type LineSource } from "./loanFormModel";
+import type { DeckKey, LocalDeck, LocalDeckCard, LocalLoan, LocalLoanLine } from "../../offline/vtes";
+import { lineIdentity, type DraftLine, type LineSource } from "./loanFormModel";
 
 /**
  * Faire servir un deck à une carte empruntée (Lot 14b, D19, C19) : la carte prend la
  * place de proxies de **même impression** dans la ligne du deck. Fonctions pures sur
- * les lignes du deck : de quoi proposer les decks, dire ce qu'il faut écrire d'abord
- * (changer l'impression des proxies, ajouter des proxies), et couper la ligne d'un
- * emprunt en cours pour en mettre une partie dans un deck. Les refus qui comptent sont
+ * les lignes du deck : de quoi proposer les decks et dire ce qu'il faut écrire d'abord
+ * (changer l'impression des proxies, ajouter des proxies). La coupe d'une ligne d'emprunt
+ * en cours est dans la couche hors ligne (`splitIntoDeck`, `loanDeck.ts`). Les refus qui comptent sont
  * ceux de la couche hors ligne (`checkLoanWrite`), à l'écriture.
  */
 
@@ -84,13 +84,18 @@ export function deckOffers(
   });
 }
 
-/** Ce qu'une ligne du brouillon d'un emprunt demande à un deck, ou `null` si elle ne sert aucun deck. */
+/**
+ * Ce qu'une ligne du brouillon d'un emprunt demande à un deck, ou `null` si elle ne sert
+ * aucun deck. Les exemplaires rendus ne demandent rien : le deck d'une ligne
+ * entièrement rendue peut avoir été supprimé.
+ */
 export function deckDemand(line: DraftLine): { deck: DeckKey; card: PrintingKey; need: number } | null {
-  if (line.source?.kind !== "deck") return null;
+  const need = line.quantity - line.returns.reduce((total, item) => total + item.quantity, 0);
+  if (line.source?.kind !== "deck" || need <= 0) return null;
   return {
     deck: line.source.key,
     card: { cardId: line.cardId, languageCode: line.languageCode, cardSetId: line.cardSetId },
-    need: line.quantity,
+    need,
   };
 }
 
@@ -113,31 +118,6 @@ export function heldInDeck(loan: LocalLoan | undefined, deck: DeckKey, card: Pri
   return (loan?.lines ?? [])
     .filter((line) => line.deckKey === deck && samePrinting(line, card))
     .reduce((total, line) => total + line.outstanding, 0);
-}
-
-/** Les lignes en cours d'un emprunt qui ne servent aucun deck, de cette carte : celles qu'on peut mettre dans un deck. */
-export function unservedLines(loans: readonly LocalLoan[], cardId: number): { loan: LocalLoan; line: LocalLoanLine; index: number }[] {
-  return loans.flatMap((loan) =>
-    loan.direction !== "in" || !loan.running
-      ? []
-      : loan.lines.flatMap((line, index) =>
-          line.cardId === cardId && line.deckKey === null && line.outstanding > 0 ? [{ loan, line, index }] : [],
-        ),
-  );
-}
-
-/**
- * La liste complète des lignes d'un emprunt une fois `count` exemplaires de la ligne `index`
- * mis dans le deck (`loan.update` remplace toutes les lignes, C19 : la ligne sans deck coupée
- * en deux). Les retours restent sur la ligne d'origine ; la part qui part n'en a aucun.
- */
-export function splitIntoDeck(loan: LocalLoan, index: number, count: number, deck: DeckKey): LoanLineInput[] {
-  const draft = draftOf(loan, "");
-  const origin = draft.lines[index];
-  const kept = { ...origin, quantity: origin.quantity - count };
-  const lines = draft.lines.flatMap((line, at) => (at !== index ? [line] : kept.quantity > 0 ? [kept] : []));
-  const moved: DraftLine = { ...origin, uid: `${origin.uid}-deck`, quantity: count, source: { kind: "deck", key: deck }, returns: [] };
-  return toLineInputs(addLine(lines, moved));
 }
 
 /** Les emprunts en cours qui servent cette ligne du deck, avec la ligne d'emprunt concernée. */

@@ -1,8 +1,8 @@
 import type { InventoryKey, LocalDeckCard } from "../../../offline/vtes";
 import { needsFromDeck, scopeToCard } from "./stockServeNeeds";
 import { planStockServe } from "./stockServePlan";
-import { choiceKey } from "./stockServeSources";
-import type { StockImpression, StockServePlan, StockSnapshot } from "./stockServeTypes";
+import { borrowedChoiceKey, choiceKey } from "./stockServeSources";
+import type { BorrowedStockSource, StockImpression, StockServePlan, StockSnapshot } from "./stockServeTypes";
 
 /**
  * Un exemplaire du stock à la place d'un proxy (lot Import VDB, 2026-12-10) :
@@ -28,6 +28,25 @@ export function planReplaceOne(
   const key = choiceKey({ cardId, languageCode: impression.languageCode, cardSetId: impression.cardSetId, inventoryKey });
   const plan = planStockServe({ needs, snapshot, choices: { [key]: 1 }, otherProxies: scope.otherProxies });
   return plan.summary.taken > 0 ? plan : null;
+}
+
+/**
+ * « Remplacer par une carte empruntée » (D19) d'un seul geste (D24) : le plan du service,
+ * limité à la carte et à l'emprunt choisi. Les proxies d'une autre impression passent à
+ * celle de l'emprunt (C38). `null` quand la carte ne joue plus de proxy.
+ */
+export function planBorrowOne(
+  lines: readonly LocalDeckCard[],
+  source: BorrowedStockSource,
+  count: number,
+): StockServePlan | null {
+  const needs = needsFromDeck(scopeToCard(lines, source.cardId).lines, () => undefined);
+  if (needs.length === 0) return null;
+  // Aucun rangement n'est lu ni touché : la carte vient d'un emprunt.
+  const unsorted = { key: "id:0" as const, name: "" };
+  const snapshot: StockSnapshot = { unsorted, sources: [], borrowed: [source], releasedOn: new Map() };
+  const plan = planStockServe({ needs, snapshot, choices: { [borrowedChoiceKey(source)]: count }, otherProxies: 0 });
+  return plan.borrows ? plan : null;
 }
 
 /** La carte joue des proxies : le bouton d'un exemplaire du stock en remplace un au lieu d'ajouter. */
