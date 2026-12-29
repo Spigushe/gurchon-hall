@@ -1914,6 +1914,26 @@ fieldset:disabled .chip {
 }
 
 /*
+ * Les compteurs de l'accueil, au téléphone : un carré de deux colonnes égales. Le
+ * filet sépare les colonnes, il n'ouvre jamais une ligne.
+ */
+@media (max-width: 1023px) {
+  .stat-row--home {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0;
+  }
+
+  .stat-row--home .stat:nth-child(odd) {
+    padding-left: 0;
+  }
+
+  .stat-row--home .stat:nth-child(odd)::before {
+    display: none;
+  }
+}
+
+/*
  * — Atelier, disposition bureau (Lot 5bis, étape 5 ; DESKTOP.md « d08 ») —
  * `.home-grid` vaut `display: contents` par défaut (mobile) : ses deux
  * enfants directs (`.home-main`, `.home-aside`) rejoignent alors le flux

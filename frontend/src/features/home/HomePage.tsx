@@ -652,7 +652,7 @@ export function HomePage() {
             // D8 : une case n'existe que si son chiffre est non nul ; la rangée entière disparaît
             // tant qu'il n'y a rien à compter (compte neuf : l'onboarding dit déjà où l'on en est).
             (cardTotal > 0 || (activeCount ?? 0) > 0 || (draftCount ?? 0) > 0 || record.total > 0) && (
-              <div className="stat-row" data-testid="home-stats">
+              <div className="stat-row stat-row--home" data-testid="home-stats">
                 {cardTotal > 0 && (
                   <Link to={{ name: "stock" }} className="stat" data-testid="home-stock">
                     <span className="stat__value">{cardTotal}</span>
