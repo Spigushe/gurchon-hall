@@ -52,6 +52,34 @@ Décision : deux photos ne mesurent rien, elles servent à vérifier que la cha�
 fonctionne de bout en bout. Prochaines étapes : constituer le jeu d'étude d'au
 moins trente photos (skill `etude-ocr`), puis préfiltrer le rapprochement.
 
+### 2026-12-18 : préfiltre du rapprochement (piste 1)
+
+Essai : le rapprochement écarte d'abord un nom dont l'écart de longueur avec la
+ligne rend le seuil inatteignable (la distance d'édition vaut au moins cet
+écart), puis calcule une distance bornée qui s'arrête dès que la borne est
+dépassée. Le score rendu est le même qu'avant quand il passe le seuil : les
+taux ne peuvent pas bouger. `tests/prefilter.test.ts` compare le nouveau calcul
+à une copie de l'ancien, sur les deux lectures réelles et sur 500 lectures
+déformées, avec des seuils et des limites variés.
+
+Mesure du temps : faute d'accès à static.krcg.org depuis l'environnement de
+travail, sur un catalogue synthétique de 6 016 noms (les neuf cartes de
+l'échantillon et 6 000 noms tirés au hasard, de 1 à 3 mots de 3 à 10 lettres),
+avec les lignes lues sur les deux cartes de la photo d'essai, Node 22, une
+machine de développement et non un téléphone.
+
+| Mesure | Avant | Après |
+| --- | --- | --- |
+| Rapprochement, par photo | 361 ms | 111 ms |
+| Cartes proposées | identiques | identiques |
+
+Le banc rend désormais `matchMsMean` et `matchMsMax`, le temps de
+l'interprétation mesuré à part de la lecture par le moteur.
+
+Décision : garder. Le gain (÷ 3,3) est à confirmer sur le vrai catalogue avec
+`npm run bench`, puis sur un téléphone. Un index par trigrammes ne se justifie
+que si le temps reste trop long sur téléphone.
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg

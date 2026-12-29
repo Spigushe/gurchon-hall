@@ -50,7 +50,8 @@ await engine.terminate();
    l'instant).
 2. Chaque ligne est repliée (minuscules, sans accents ni ponctuation), puis
    comparée par distance d'édition aux noms anglais du catalogue et à leurs
-   traductions. Le début de la ligne est aussi comparé seul, parce que l'OCR
+   traductions. Un préfiltre sans perte écarte d'abord les noms dont la longueur
+   seule rend le seuil inatteignable, puis arrête le calcul dès qu'il est dépassé. Le début de la ligne est aussi comparé seul, parce que l'OCR
    colle souvent des débris après un titre. Sur une carte traduite, c'est en
    général le petit titre anglais imprimé sous le titre qui donne la carte.
 3. Une ligne de copyright lisible (« © 2022 Paradox Interactive AB ») donne une
@@ -85,5 +86,6 @@ Un dossier hors du dépôt, une photo par carte et un `labels.json` :
 `cardId` est l'identifiant VEKN de la carte, `setCode` le code krcg de
 l'extension et `language` le code de langue ; les deux derniers peuvent être
 nuls. Le banc rend `cardTop1`, `cardTop3`, `setTop1`, `copyrightRead`,
-`languageCorrect` et les temps de lecture. Avec `--baseline`, il échoue si un taux
+`languageCorrect`, les temps de lecture (`ocrMs…`) et ceux du rapprochement
+(`matchMs…`). Avec `--baseline`, il échoue si un taux
 baisse. Le protocole complet est dans la skill `etude-ocr`.

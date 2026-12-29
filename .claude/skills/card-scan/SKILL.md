@@ -17,7 +17,8 @@ front, ni à la CI, ni à `run.ps1` : on lance ses commandes depuis `card-scan/`
   (`recognize`, `terminate`). Tesseract.js aujourd'hui ; un autre moteur ou un
   modèle entraîné s'ajoute ici sans toucher au cœur.
 - `src/symbols/` : contrat de la reconnaissance du symbole d'extension, non
-  implémenté (il attend les symboles de l'éditeur).
+  implémenté (modèles à tirer des scans de krcg, en PNG ; relevé du 2026-12-12
+  dans le journal).
 - `bench/` : ce qui ne sert qu'à l'étude (conversion du catalogue krcg, banc,
   métriques). N'ira pas dans la PWA.
 - `tests/` : vitest, sur un échantillon réel de krcg
@@ -76,9 +77,13 @@ une PR vers la branche du projet.
 - Les avertissements « Image too small to scale » de Tesseract viennent de zones
   minuscules de l'image et sont sans effet sur le résultat.
 - Le rapprochement compare chaque ligne lue aux 5 955 noms de l'index (noms
-  anglais et traductions distinctes) : 0,8 s sur PC pour une photo, mesuré le
-  2026-12-12. Sur téléphone, ce sera plusieurs secondes : un préfiltre (par
-  trigrammes, ou par longueur) est à faire avant l'intégration.
+  anglais et traductions distinctes). Depuis le 2026-12-18, il passe par un
+  préfiltre sans perte (`similarityAtLeast` : écart de longueur, puis distance
+  bornée au seuil), qui rend exactement les mêmes cartes que le calcul complet ;
+  `tests/prefilter.test.ts` le vérifie contre une copie du calcul d'avant. Tout
+  changement du score (`lineScore`) doit garder les deux chemins d'accord.
+- Le banc rend `matchMsMean` et `matchMsMax` à côté des temps de lecture : le
+  temps du rapprochement se suit à part de celui de l'OCR.
 
 ## Intégration (au lot qui branchera le scan)
 
