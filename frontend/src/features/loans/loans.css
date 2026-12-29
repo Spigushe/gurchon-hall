@@ -418,7 +418,8 @@ button.home-loans-follow {
 
 .ledger__what { grid-area: what; min-width: 0; }
 .ledger__qty { grid-area: qty; text-align: right; white-space: nowrap; }
-.ledger__who { grid-area: who; font-size: 13px; white-space: nowrap; }
+/* Un nom long, même sans espace, revient à la ligne dans sa colonne (recette v2.5.1, T21). */
+.ledger__who { grid-area: who; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
 .ledger__from { grid-area: from; font-size: 13px; white-space: nowrap; }
 .ledger__to { grid-area: to; font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .ledger__notes { grid-area: notes; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
