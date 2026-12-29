@@ -22,9 +22,10 @@ nouveau, `tutorial.record` (30 types, 11 genres de ressource), et deux routes,
 sur 54 chemins. Version 12 du miroir Dexie (magasin `tutorialProgress`).
 
 - Accueil (Lot 15, aucun changement de données). La mise en route se fait dans
-  l'accueil, en tableau au bureau et en liste au téléphone ; ses trois étapes
+  l'accueil, en tableau au bureau et en liste au téléphone ; ses étapes
   sont concurrentes, « Faite » ou « À faire », avec un bouton sur chaque étape
-  non faite (D1, D7). Deux listes de cinq decks au plus, « Derniers modifiés » et
+  non faite (D1, D7), et « Masquer » retire le bloc pour le compte, sans retour
+  (D12). Deux listes de cinq decks au plus, « Derniers modifiés » et
   « Derniers joués », montrent quand et un badge de légalité (D9) ; le bloc « À
   faire » est retiré, l'alerte de synchronisation reste seule. Les dernières
   parties ont un lien vers le bilan (D5). L'accueil ne fait plus aucun
@@ -32,7 +33,8 @@ sur 54 chemins. Version 12 du miroir Dexie (magasin `tutorialProgress`).
   de cas commune avec le serveur (D2, D6). Le chiffre de la collection compte
   les exemplaires possédés, et non les lignes. Les compteurs ne s'affichent que
   non nuls, case par case, la rangée disparaît sur un compte vide (D8), et la
-  case « GW » ne compte que les trois derniers mois (D9).
+  case « GW » ne compte que les trois derniers mois (D9). Au téléphone, les
+  compteurs tiennent en carré, sur deux colonnes égales.
 - Centre d'aide (Lot 19). La page `#/aide`, avec des liens profonds
   `#/aide/<article>`, porte dix articles en Markdown embarqués dans la PWA, donc
   lisibles hors ligne, classés en cinq catégories et recherchables. Une icône
@@ -52,6 +54,9 @@ sur 54 chemins. Version 12 du miroir Dexie (magasin `tutorialProgress`).
 - Checklist d'assemblage : les cases d'une carte qui ne tiennent pas sur une
   ligne passent sur une ligne supplémentaire, à l'écran et à l'impression.
 - « Cartes nouvellement acquises » : le stepper passe à gauche de la ligne.
+- Déploiement : nginx compresse les fichiers statiques du front (rôle
+  `react_frontend`), 856 Ko à télécharger pour l'application complète au lieu de
+  2 270 Ko.
 - Documentation : feuille de route découpée par version (`roadmap-v1`,
   `roadmap-v2`, `roadmap-v3`), vision d'architecture de l'écosystème et
   proposition de découpage modulaire.

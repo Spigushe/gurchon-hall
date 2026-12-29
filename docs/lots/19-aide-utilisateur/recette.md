@@ -63,28 +63,26 @@ base qui n'est pas à la tête de ses scripts).
 
 ### Comptes et données à préparer sur le staging
 
-Rien n'est encore préparé. Deux comptes de recette, créés sur le staging
-seulement (mot de passe hors du dépôt, aucune création sur la production) :
+Trois comptes de recette, créés sur le staging seulement (mot de passe hors du
+dépôt, aucune création sur la production) :
 
 | Compte | Sert à | Contenu |
 | --- | --- | --- |
-| `recette-lot19-neuf` | T1, T2, T9 à T13 | compte neuf, rien dedans ; le garder neuf jusqu'à T9 |
-| `recette-lot19-garni` | T3 à T7, T15 | au moins 7 decks non archivés dont un archivé, un illégal et un en préparation, une partie d'il y a plus de trois mois et deux récentes, une saisie refusée en file (T6) |
+| `recette-lot19-neuf` | T1, T2, T9 à T13 | compte neuf, rien dedans ; T2 y saisit des données, donc jouer T1 d'abord |
+| `recette-lot19-neuf2` | T13 | second compte neuf, celui qui termine « Découvrir l'application » |
+| `recette-lot19-garni` | T3 à T7, T15 | sept decks non archivés, dont un illégal et un en préparation, et un archivé ; une partie de 150 jours et six récentes ; la saisie refusée de T6 reste à provoquer à la main |
 
-`backend/scripts/seed_dev.py` fabrique ce garni en local (comptes `demo` et
-`novice`) ; sur le staging, il se saisit à la main ou par l'API, sans lancer le
-script contre la base du serveur.
+Le compte garni se remplit à la main ou par l'API, jamais par la base du serveur.
 
-Pour T3, régler les dates de modification demande de vraies modifications : le
-serveur date un deck de sa dernière carte ajoutée, retirée, changée ou
-réimprimée. Compter une heure de saisie, ou rejouer l'ordre d'un jeu de decks de
-test dans l'ordre voulu.
+Pour T3, le serveur date un deck de sa dernière carte ajoutée, retirée, changée ou
+réimprimée : « Derniers modifiés » suit donc l'ordre de saisie des decks, et tous
+disent « Modifié aujourd'hui » le jour de la préparation.
 
 ## Tests
 
 ### L'accueil (Lot 15)
 
-- [ ] **T1. Un compte neuf** (auto : vitest `home.test.tsx`, « les compteurs
+- [x] **T1. Un compte neuf** (auto : vitest `home.test.tsx`, « les compteurs
   n'existent que non nuls » et « Reprendre » ; e2e `lot5c-symetrie`, aux deux
   largeurs ; reste le rendu).
   *Gestes* : se connecter à `recette-lot19-neuf`, ouvrir l'accueil, à 390 puis à
@@ -94,7 +92,7 @@ test dans l'ordre voulu.
   aucun bloc « À faire », aucun titre « Reprendre ». La carte « Faire le tour de
   l'application » est proposée sous l'en-tête. Pas de lien « Aide » sous le titre.
 
-- [ ] **T2. Les étapes se cochent et les compteurs apparaissent un par un** (auto :
+- [x] **T2. Les étapes se cochent et les compteurs apparaissent un par un** (auto :
   vitest ; pas d'e2e de bout en bout).
   *Gestes* : sur le compte neuf, ajouter une carte à la collection, puis créer un
   deck, puis saisir une partie, en revenant à l'accueil après chacune.
@@ -104,7 +102,7 @@ test dans l'ordre voulu.
   partie ; aucune case à zéro. Le chiffre de la collection compte les exemplaires
   possédés, pas les lignes.
 
-- [ ] **T3. « Derniers modifiés » et « Derniers joués »** (auto : vitest
+- [x] **T3. « Derniers modifiés » et « Derniers joués »** (auto : vitest
   `homeModel.test.ts` et `home.test.tsx`, e2e `lot5c-symetrie` n°17b et n°17c ;
   reste l'ordre vu sur de vraies données).
   *Gestes* : ouvrir l'accueil de `recette-lot19-garni`.
@@ -115,7 +113,7 @@ test dans l'ordre voulu.
   qu'au sixième rang de « Derniers modifiés » le fait monter en tête de la liste,
   sans recharger. Le badge de l'accueil est le même que celui de la page du deck.
 
-- [ ] **T4. La date de modification hors ligne** (auto : vitest `overlay` ;
+- [x] **T4. La date de modification hors ligne** (auto : vitest `overlay` ;
   pas de vrai appareil).
   *Gestes* : sur le téléphone, mode avion ; ajouter une carte à un deck qui n'est
   pas en tête de « Derniers modifiés », revenir à l'accueil ; rétablir le réseau.
@@ -148,14 +146,14 @@ test dans l'ordre voulu.
   tous les états dans `homeModel.test.ts` (`syncTodo`). Le bouton n'existe qu'en
   ligne, avec des saisies à envoyer.
 
-- [ ] **T7. Au bureau** (auto : projet `desktop-real-backend`).
+- [x] **T7. Au bureau** (auto : projet `desktop-real-backend`).
   *Gestes* : refaire T1 et T3 à 1440 px.
   *Attendu* : la proposition du tour, les étapes et les deux listes tiennent sans
   déborder ; les deux listes sont côte à côte.
 
 ### Le centre d'aide (Lot 19)
 
-- [ ] **T8. Où est l'aide** (auto : vitest `help.test.tsx` ; captures dans le
+- [x] **T8. Où est l'aide** (auto : vitest `help.test.tsx` ; captures dans le
   dossier de QA ; reste le toucher).
   *Gestes* : au téléphone, repérer l'icône « ? » à côté du nom du compte ; au
   bureau, la repérer dans la barre haute, puis ouvrir le menu du compte ; ouvrir
@@ -166,7 +164,7 @@ test dans l'ordre voulu.
   écrans a son lien « Aide » discret sous le titre, vers l'article de l'écran.
   L'accueil n'en a plus.
 
-- [ ] **T9. Lire, chercher, suivre un lien** (auto : vitest `help.test.tsx`, parcours
+- [x] **T9. Lire, chercher, suivre un lien** (auto : vitest `help.test.tsx`, parcours
   de tous les articles ; e2e `aide-hors-ligne` ; reste le rendu).
   *Gestes* : ouvrir `#/aide`, taper une recherche avec une faute d'accent
   (« collecton », puis « Gerer »), ouvrir un article, suivre un lien interne,
@@ -178,7 +176,7 @@ test dans l'ordre voulu.
   la bonne route. Un article inconnu dit « Article introuvable » avec un retour à
   l'aide. Aucun article ne cite SSO, Identity, Archon ni PostgreSQL.
 
-- [ ] **T10. L'aide hors ligne** (auto : e2e `aide-hors-ligne`, aux deux largeurs ;
+- [x] **T10. L'aide hors ligne** (auto : e2e `aide-hors-ligne`, aux deux largeurs ;
   reste le service worker du staging).
   *Gestes* : sur le téléphone, ouvrir l'application en ligne, attendre la fin de
   l'installation, passer en mode avion, fermer l'application, la rouvrir, ouvrir
@@ -189,7 +187,7 @@ test dans l'ordre voulu.
 
 ### Les tutoriels (Lot 19)
 
-- [ ] **T11. Découvrir l'application** (auto : vitest `help`/`tour`, huit étapes ;
+- [x] **T11. Découvrir l'application** (auto : vitest `help`/`tour`, huit étapes ;
   reste la carte sur la vraie page).
   *Gestes* : sur le compte neuf, « Faire le tour » depuis l'accueil (ou le bouton de
   l'article « Premiers pas »), puis avancer jusqu'au bout au toucher ; le refaire au clavier au bureau (→, ←, Entrée,
@@ -204,7 +202,7 @@ test dans l'ordre voulu.
   de l'accueil, la carte peut cacher une partie des chiffres : acceptable, rien
   ne bloque. « Terminer » ferme la carte et la proposition ne revient pas.
 
-- [ ] **T12. Ajouter une carte à sa collection** (auto : vitest ; e2e
+- [x] **T12. Ajouter une carte à sa collection** (auto : vitest ; e2e
   `lot19-tutoriels-sync` pour l'écriture ; reste le toucher sur la feuille).
   *Gestes* : depuis l'article « Ma collection », lancer le tour ; suivre
   les six étapes.
@@ -216,7 +214,7 @@ test dans l'ordre voulu.
   propose « Passer ». Revenir en arrière depuis la feuille laisse la feuille
   ouverte (limite connue, sans conséquence).
 
-- [ ] **T13. « Plus tard » et l'issue gardée par compte** (auto : vitest
+- [x] **T13. « Plus tard » et l'issue gardée par compte** (auto : vitest
   `vtesLot19Tutorials` ; e2e `lot19-tutoriels-sync` ; pas de deuxième appareil
   réel).
   *Gestes* : sur le compte neuf, choisir « Plus tard » sur le téléphone ; sur un
@@ -231,7 +229,7 @@ test dans l'ordre voulu.
 
 ### Hors ligne et rejeu (critère offline-first, CLAUDE.md §3)
 
-- [ ] **T14. Une file écrite par la v2.5 se rejoue sans perte** (auto : vitest sur
+- [x] **T14. Une file écrite par la v2.5 se rejoue sans perte** (auto : vitest sur
   la montée de la base locale ; pas d'e2e d'appareil réel).
   *Préparation, staging encore en v2.5.1* : sur le téléphone, ouvrir le staging,
   vérifier que la coquille est la v2.5 (pas d'icône « ? » dans la barre), mode
@@ -256,7 +254,7 @@ test dans l'ordre voulu.
   *Relevé du 2026-12-29* : huit opérations saisies hors ligne en v2.5.1
   (`game.create`, `game.update`, `deck_card.upsert`, `deck_card.reprint`, deux
   `inventory.create`, deux `stock.transfer`), rejouées à 16:45 UTC après R23,
-  huit appliquées, aucun refus. Reste à confirmer à l'écran.
+  huit appliquées, aucun refus, saisies confirmées à l'écran.
 
 - [x] **T15. Les issues de tutoriel saisies hors ligne** (auto : e2e
   `lot19-tutoriels-sync`, « issues de tutoriel saisies hors ligne… » et « un
@@ -276,11 +274,18 @@ test dans l'ordre voulu.
 
 ### Suites
 
-- [ ] **T16. Suites complètes** (CI verte de la PR #97 sur la tête de la branche :
+- [x] **T16. Suites complètes** (CI verte de la PR #97 sur la tête de la branche :
   pytest et couverture du back, vitest et planchers du front, CRAP des deux
   couches, Playwright, recensement des `data-testid` contre
-  `docs/qa-baselines/testids-lot-15-19.txt`, liens de la documentation). À refaire
+  `docs/qa-baselines/testids-v2.6.0.txt`, liens de la documentation). À refaire
   sur la tête de la branche si elle bouge encore.
+  *Référence des `data-testid`, 2026-12-29* : `testids-v2.6.0.txt` (1366 lignes) remplace
+  celles de la v2.5.1 et des Lots 15 et 19. Contre la première manquent huit
+  `home-deck-*`, retirés par D9 du Lot 15 ; contre la seconde, trois `deck-card-*`
+  toujours rendus, passés par `CountStepper` et comptés dans la famille `prop`.
+  *CI verte sur `a91c3d0`, 2026-12-29*, les quatre jobs : pytest 4033 et 2 `xfail`,
+  vitest 3541 sur 212 fichiers, Playwright 204, CRAP sans hausse (pire score du
+  front 30), style et débordement.
 
 ## Mise en service
 
