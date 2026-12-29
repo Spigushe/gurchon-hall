@@ -590,6 +590,52 @@ function HomeHeader({
   );
 }
 
+/**
+ * Compteurs de l'accueil (D8) : une case n'existe que si son chiffre est non nul ; la rangée entière
+ * disparaît tant qu'il n'y a rien à compter (compte neuf : l'onboarding dit déjà où l'on en est).
+ */
+function HomeStats({
+  cardTotal,
+  activeCount,
+  draftCount,
+  record,
+}: {
+  cardTotal: number;
+  activeCount: number;
+  draftCount: number;
+  record: ReturnType<typeof winRecord>;
+}) {
+  if (cardTotal === 0 && activeCount === 0 && draftCount === 0 && record.total === 0) return null;
+  return (
+    <div className="stat-row stat-row--home" data-testid="home-stats">
+      {cardTotal > 0 && (
+        <Link to={{ name: "stock" }} className="stat" data-testid="home-stock">
+          <span className="stat__value">{cardTotal}</span>
+          <span className="stat__label">cartes en collection</span>
+        </Link>
+      )}
+      {activeCount > 0 && (
+        <Link to={{ name: "decks", filter: "active" }} className="stat" data-testid="home-decks">
+          <span className="stat__value">{activeCount}</span>
+          <span className="stat__label">decks complets</span>
+        </Link>
+      )}
+      {draftCount > 0 && (
+        <Link to={{ name: "decks", filter: "draft" }} className="stat" data-testid="home-drafts">
+          <span className="stat__value">{draftCount}</span>
+          <span className="stat__label">en préparation</span>
+        </Link>
+      )}
+      {record.total > 0 && (
+        <Link to={{ name: "games" }} className="stat" data-testid="home-games">
+          <span className="stat__value">{record.wins} GW</span>
+          <span className="stat__label">sur {plural(record.total, "partie")}</span>
+        </Link>
+      )}
+    </div>
+  );
+}
+
 /** Point d'entrée : chiffres du jour, « À faire », decks joués (non archivés), dernières parties. */
 export function HomePage() {
   // Une ligne de la collection = une carte × langue × extension, tous rangements réunis (Lot 14) ;
@@ -598,7 +644,6 @@ export function HomePage() {
   const cardTotal = stock ? collectionTotal(stock) : 0;
   const decks = useLocalDecks({ state: "active" });
   const activeCount = decks?.filter((deck) => deck.status === "active").length;
-  const draftCount = decks?.filter((deck) => deck.status === "draft").length;
   const isDesktop = useIsDesktop();
   const tournaments = useLocalTournaments();
   const current = tournaments ? tournamentInProgress(tournaments) : null;
@@ -649,36 +694,7 @@ export function HomePage() {
           {stock === undefined || decks === undefined ? (
             <LoadingState />
           ) : (
-            // D8 : une case n'existe que si son chiffre est non nul ; la rangée entière disparaît
-            // tant qu'il n'y a rien à compter (compte neuf : l'onboarding dit déjà où l'on en est).
-            (cardTotal > 0 || (activeCount ?? 0) > 0 || (draftCount ?? 0) > 0 || record.total > 0) && (
-              <div className="stat-row stat-row--home" data-testid="home-stats">
-                {cardTotal > 0 && (
-                  <Link to={{ name: "stock" }} className="stat" data-testid="home-stock">
-                    <span className="stat__value">{cardTotal}</span>
-                    <span className="stat__label">cartes en collection</span>
-                  </Link>
-                )}
-                {(activeCount ?? 0) > 0 && (
-                  <Link to={{ name: "decks", filter: "active" }} className="stat" data-testid="home-decks">
-                    <span className="stat__value">{activeCount}</span>
-                    <span className="stat__label">decks complets</span>
-                  </Link>
-                )}
-                {(draftCount ?? 0) > 0 && (
-                  <Link to={{ name: "decks", filter: "draft" }} className="stat" data-testid="home-drafts">
-                    <span className="stat__value">{draftCount}</span>
-                    <span className="stat__label">en préparation</span>
-                  </Link>
-                )}
-                {record.total > 0 && (
-                  <Link to={{ name: "games" }} className="stat" data-testid="home-games">
-                    <span className="stat__value">{record.wins} GW</span>
-                    <span className="stat__label">sur {plural(record.total, "partie")}</span>
-                  </Link>
-                )}
-              </div>
-            )
+            <HomeStats cardTotal={cardTotal} activeCount={activeCount ?? 0} draftCount={drafts.length} record={record} />
           )}
 
           {isDesktop && tournamentCard && <div className="home-tournament-slot">{tournamentCard}</div>}
