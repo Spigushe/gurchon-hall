@@ -15,9 +15,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:visual": "node tests/visual-baseline/compare-css.mjs",
     "crap": "node scripts/crap-report.mjs",
     "build:e2e": "vite build --mode e2e --outDir dist-real",
-    "test:e2e": "npm run build && npm run build:e2e && playwright test",
+    "test:e2e": "npm run build && npm run build:e2e && playwright test --project=chromium --project=real-backend --project=desktop --project=desktop-real-backend",
+    "test:overflow": "npm run build && npm run build:e2e && playwright test --project=overflow --project=desktop-overflow",
     "test:e2e:ui": "npm run build && npm run build:e2e && playwright test --ui",
     "generate:client": "openapi-typescript ../contracts/openapi.json -o ./src/api-client/schema.d.ts --default-non-nullable false"
   },

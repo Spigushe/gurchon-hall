@@ -10,6 +10,10 @@ import { WEB_PORT as REAL_PORT } from "./tests/e2e-real/support/env";
 // que dans un contexte sécurisé, et `localhost`/`127.0.0.1` en font partie
 // sans HTTPS (cf. CLAUDE.md §2, rappel PWA).
 //
+// Le contrôle de débordement (`overflow.spec.ts`) a ses deux projets à part, `overflow`
+// et `desktop-overflow`, sur le même harnais : `npm run test:overflow` (job « Style et
+// débordement » de la CI) les lance seuls, `npm run test:e2e` lance les quatre autres.
+//
 // Quatre projets, deux largeurs (Lot 5bis, étape 0 — `docs/roadmap.md`) :
 //   - `chromium` (tests/e2e) : sans API réelle, sur le build `dist/` ;
 //   - `real-backend` (tests/e2e-real) : contre le VRAI back FastAPI, sur le build
@@ -38,6 +42,7 @@ import { WEB_PORT as REAL_PORT } from "./tests/e2e-real/support/env";
 // (`docs/lots/05bis-design-bureau/handoff/DESKTOP.md`).
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
 const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
+const OVERFLOW_SPEC = "**/overflow.spec.ts";
 
 const PORT = 4173;
 const BASE_URL = `http://localhost:${PORT}`;
@@ -79,6 +84,7 @@ export default defineConfig({
     {
       name: "real-backend",
       testDir: "./tests/e2e-real",
+      testIgnore: OVERFLOW_SPEC,
       timeout: 90_000,
       use: { ...devices["Desktop Chrome"], baseURL: REAL_URL, viewport: MOBILE_VIEWPORT },
     },
@@ -94,12 +100,27 @@ export default defineConfig({
     {
       name: "desktop-real-backend",
       testDir: "./tests/e2e-desktop-real",
+      testIgnore: OVERFLOW_SPEC,
       timeout: 90_000,
       use: {
         ...devices["Desktop Chrome"],
         baseURL: REAL_URL,
         viewport: DESKTOP_VIEWPORT,
       },
+    },
+    {
+      name: "overflow",
+      testDir: "./tests/e2e-real",
+      testMatch: OVERFLOW_SPEC,
+      timeout: 90_000,
+      use: { ...devices["Desktop Chrome"], baseURL: REAL_URL, viewport: MOBILE_VIEWPORT },
+    },
+    {
+      name: "desktop-overflow",
+      testDir: "./tests/e2e-desktop-real",
+      testMatch: OVERFLOW_SPEC,
+      timeout: 90_000,
+      use: { ...devices["Desktop Chrome"], baseURL: REAL_URL, viewport: DESKTOP_VIEWPORT },
     },
   ],
 });

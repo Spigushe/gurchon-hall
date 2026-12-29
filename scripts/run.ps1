@@ -167,6 +167,11 @@ function Invoke-TestCommand {
                 Push-Location $frontendDir
                 try { npm run test:e2e } finally { Pop-Location }
             }
+            # Le debordement a ses deux projets Playwright, hors de test:e2e (D38).
+            Invoke-Step "Frontend : controle de debordement (npm run test:overflow)" {
+                Push-Location $frontendDir
+                try { npm run test:overflow } finally { Pop-Location }
+            }
         } else {
             Write-Warning "frontend/package.json n'a pas encore de script 'test:e2e' (Playwright) - etape ignoree."
         }
