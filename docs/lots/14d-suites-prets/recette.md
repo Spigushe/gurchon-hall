@@ -330,7 +330,7 @@ rapport au jour de la recette.
 
 ### Suites
 
-- [ ] **T22. Suites complètes**, par la CI de la PR #107 sur `e6deeb0`, le
+- [x] **T22. Suites complètes**, par la CI de la PR #107 sur `e6deeb0`, le
   2026-12-28, verte : pytest 3867 verts et 2 `xfail`, sans section
   « warnings summary » (#105, `TestClient` avec `httpx2` et Starlette 1.11.2) ;
   vitest 3266 sur 202 fichiers, sans rejet non géré (#104) ; Playwright 200 ;
@@ -341,9 +341,15 @@ rapport au jour de la recette.
   locale, plus lente, a été arrêtée après le back, vert lui aussi.
   *Le 2026-12-29* : CI verte sur `91968e3`, après D37 (pytest 3929 et 2
   `xfail`, vitest 3305 sur 203 fichiers, Playwright 200, CRAP sans hausse,
-  back 664 fonctions, pire 21 ; front 5590, pire 29). À refaire sur la tête
-  de la branche, après la correction de T21 (`e4251bb`) et les contrôles de
-  style (D38).
+  back 664 fonctions, pire 21 ; front 5590, pire 29). *Rejoué le 2026-12-29*
+  sur la tête, `4d135b5`, après T21, D38 et D39 : CI verte sur ses quatre
+  jobs. pytest 3929 et 2 `xfail`, sans section « warnings summary » ; vitest
+  3307 sur 203 fichiers, sans rejet non géré ; Playwright 200 dans `test:e2e`,
+  plus les 4 tests de débordement du job « Style et débordement » (204 en
+  tout) ; Stylelint et Prettier verts ; `npm audit` à 0 ; CRAP sans hausse,
+  back 664 fonctions, pire 21 ; front 5591, pire 29. La comparaison d'images
+  contre `main` signale 27 images sur 56, sans bloquer : les écrans dont la
+  v2.5.1 change le style (prêts, composition d'un deck, Carnet, Compte).
 
 ## Mise en service
 
