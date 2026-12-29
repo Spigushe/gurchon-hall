@@ -340,14 +340,17 @@ main:focus {
   }
 }
 
+/* v2.5.1 : un titre ou un sous-titre saisi sans espace (deck, rangement) revient à la ligne. */
 .page-title {
   font-size: 30px;
+  overflow-wrap: anywhere;
 }
 
 .page-meta {
   font-size: 13px;
   color: var(--color-neutral-400);
   margin-top: 4px;
+  overflow-wrap: anywhere;
 }
 
 .kicker {
@@ -593,6 +596,12 @@ main:focus {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+/* Surtitre et titre (un nom de deck) reviennent à la ligne : « Fermer » reste à l'écran. */
+.sheet__header-row > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sheet__title {
@@ -977,6 +986,13 @@ body:has(.sheet) .page--stock .floating-actions {
   font-size: 12px;
   color: var(--color-neutral-500);
   margin: 2px 0 0;
+}
+
+/* Noms, notes et motifs de refus sans espace : ils reviennent à la ligne, lisibles en entier. */
+.row__name,
+.row__meta,
+.row .error-text {
+  overflow-wrap: anywhere;
 }
 
 .row__meta-set {
@@ -1661,6 +1677,11 @@ fieldset:disabled .chip {
   border-top: none;
 }
 
+/* Une description longue revient à la ligne ; l'heure garde sa place à droite. */
+.sync-pending-row .row__name {
+  min-width: 0;
+}
+
 .sync-pending-row__time {
   flex: none;
   font-size: 12px;
@@ -2096,6 +2117,8 @@ fieldset:disabled .chip {
   --qty-btn: 22px;
   --qty-value: 24px;
   --disc-size: 22px;
+  /* Côté de la poubelle en bout de ligne : la rangée étroite réserve sa marge d'après lui. */
+  --row-end-size: 32px;
   container-type: inline-size;
   background: var(--color-surface);
   border-radius: var(--radius-md);
@@ -2366,8 +2389,8 @@ fieldset:disabled .chip {
 /* Lot 14b, D23 : la poubelle qui retire la ligne entière, une cible de toucher confortable dans la rangée. */
 .deck-card-detail__trash {
   justify-content: center;
-  min-width: 32px;
-  min-height: 32px;
+  min-width: var(--row-end-size, 32px);
+  min-height: var(--row-end-size, 32px);
 }
 
 /* Lot Import VDB, P10 : « Prendre au stock » pour la carte seule, en tête du détail. */
@@ -2572,7 +2595,7 @@ fieldset:disabled .chip {
   }
 
   .deck-table__row--has-end {
-    padding-right: calc(var(--space-3) + 24px);
+    padding-right: calc(var(--space-1) + var(--row-end-size));
   }
 
   .deck-table__row-end {
@@ -2685,6 +2708,68 @@ fieldset:disabled .chip {
     width: 20px;
     height: 20px;
     font-size: 11px;
+  }
+}
+
+/*
+ * v2.5.1 : en section étroite modifiable, le stepper et la poubelle ne laissaient aucune place au nom.
+ * Il prend une rangée à lui, en entier ; le reste de la ligne passe dessous.
+ */
+@container (max-width: 439px) {
+  .deck-table__body.deck-table__body--editable .deck-table__row--crypt {
+    grid-template-columns: var(--qty-col) 22px minmax(0, 1fr) 30px;
+    grid-template-areas:
+      "name name name name"
+      "qty cap disc clan"
+      "qty cap disc grp";
+    row-gap: 0;
+    /* Six disciplines et « … » tiennent sur un rang à 390 px ; plus étroit, elles passent à la ligne. */
+    column-gap: var(--space-1);
+  }
+
+  .deck-table__body--editable.deck-table__body--many-disc .deck-table__disc-grid {
+    flex-wrap: wrap;
+  }
+
+  .deck-table__body--editable .deck-table__row--crypt > .deck-table__disc {
+    justify-self: start;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .deck-table__body--editable .deck-table__row--library {
+    grid-template-columns: var(--qty-col) minmax(0, 1fr) 28px 28px;
+  }
+
+  .deck-table__body--editable .deck-table__row--library.deck-table__row--proxies {
+    grid-template-columns: var(--qty-col) minmax(0, 1fr) 28px 28px 24px;
+  }
+
+  .deck-table__body--editable .deck-table__row--library > .deck-table__name {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  .deck-table__body--editable .deck-table__row--library .deck-table__glyphs {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .deck-table__body--editable .deck-table__name-btn {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Au plus étroit (320 px), les disciplines d'un vampire passent sur plusieurs rangs. */
+@container (max-width: 319px) {
+  .deck-table__body--editable .deck-table__disc-grid {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .deck-table__body--editable .deck-table__disc-slot--empty {
+    display: none;
   }
 }
 
@@ -3283,6 +3368,7 @@ fieldset:disabled .chip {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    overflow-wrap: anywhere;
   }
 
   /* Corbeille d'une entrée vide : aucun exemplaire, dans aucun deck. */
@@ -4510,6 +4596,7 @@ select option {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  overflow-wrap: anywhere;
 }
 
 .notebook-row__name {
@@ -4558,7 +4645,6 @@ select option {
 
   .notebook-row__line > .notebook-row__main {
     grid-area: main;
-    overflow-wrap: anywhere;
   }
 
   .notebook-row__line > .notebook-row__usage {
@@ -4571,6 +4657,7 @@ select option {
 }
 
 .notebook-badge {
+  flex: none;
   font-size: 11px;
   line-height: 1;
   padding: 4px 8px;
@@ -4729,7 +4816,7 @@ select option {
 
   .notebook-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 64px;
     align-items: start;
   }
@@ -9831,9 +9918,18 @@ button.revision-search__result:focus-visible {
   border-radius: 16px;
   font-size: 13px;
   color: var(--color-text);
+  /* Un nom de rangement long revient à la ligne dans la puce ; le retrait reste à l'écran. */
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.filter-chip > svg {
+  flex: none;
 }
 
 .filter-chip__remove {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;

@@ -193,6 +193,15 @@
   gap: 8px;
 }
 
+.loan-line-edit__head > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.loan-line-edit__head > button {
+  flex: none;
+}
+
 .loan-line-edit__name {
   display: block;
 }
@@ -232,6 +241,7 @@
   color: var(--color-text);
   text-align: left;
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
 
 .loan-suggestions__option:hover {
@@ -317,6 +327,9 @@ button.home-loans-follow {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  /* Le nom du prêteur revient à la ligne sans élargir le détail de la carte. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .deck-card-borrow__row {
@@ -412,6 +425,21 @@ button.home-loans-follow {
     "sub sub sub sub sub";
 }
 
+/*
+ * v2.5.1 : sous 440 px, la colonne `auto` de « Qui » tombait à une largeur nulle à côté des dates et
+ * le nom s'écrivait une lettre par ligne. La personne prend une rangée à elle, sous la carte.
+ */
+@media (max-width: 439px) {
+  .ledger-row {
+    grid-template-areas:
+      "what what what qty act"
+      "who who who who who"
+      "from to to to to"
+      "notes notes notes notes notes"
+      "sub sub sub sub sub";
+  }
+}
+
 .ledger-head {
   display: none;
 }
@@ -419,6 +447,7 @@ button.home-loans-follow {
 .ledger__what {
   grid-area: what;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .ledger__qty {
   grid-area: qty;
