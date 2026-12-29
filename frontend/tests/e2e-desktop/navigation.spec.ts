@@ -40,6 +40,12 @@ test.describe("navigation bureau", () => {
     await page.getByTestId("sync-back").click();
     await expect(page.getByTestId("account-page")).toBeVisible();
 
+    // Le journal des versions s'ouvre aussi droit depuis le menu du compte (v2.5.1).
+    await page.getByTestId("account-menu-toggle").click();
+    await page.getByTestId("account-menu-releases").click();
+    await expect(page.getByTestId("release-journal-page")).toBeVisible();
+    await expect(page.getByTestId("account-menu-panel")).toHaveCount(0);
+
     await page.getByTestId("topnav-home").click();
     await expect(page.getByTestId("home-page")).toBeVisible();
   });
