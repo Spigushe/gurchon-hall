@@ -547,6 +547,8 @@ describe("feuille d'ajout (D2), bureau", () => {
     fireEvent.keyDown(document.body, { key: "n" });
     const sheet = await screen.findByTestId("search-add-sheet");
     expect(await within(sheet).findByTestId("search-add-effect")).toHaveTextContent("Vous en aurez 1");
+    // Le raccourci ne suit le dernier rendu qu'une fois ses effets passés.
+    await flushEffects();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Enter", metaKey: true });
     await waitFor(() => expect(screen.queryByTestId("search-add-sheet")).not.toBeInTheDocument(), {
       timeout: 10_000,
