@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CaretDownIcon, ClockCounterClockwiseIcon, KeyboardIcon, SignOutIcon, UserCircleIcon } from "@phosphor-icons/react";
+import {
+  CaretDownIcon,
+  ClockCounterClockwiseIcon,
+  KeyboardIcon,
+  QuestionIcon,
+  SignOutIcon,
+  UserCircleIcon,
+} from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
 import { Kbd } from "../../components/Kbd";
 import { useLiveQuery } from "../../offline/react";
@@ -19,9 +26,11 @@ import { LogoutControl } from "./LogoutControl";
  *   déconnexion et « Hors ligne » ne tiennent pas sur une ligne ; elle vit dans
  *   l'écran Compte ;
  * - `menu` (bureau, `.topbar__actions`) : `lea-v ▾` ouvre un menu Compte ·
- *   Raccourcis `?` · Journal des versions · Se déconnecter (d36). « Raccourcis »
- *   ouvre la légende (Lot 12, D2), que `App` tient ouverte ; « Journal des
- *   versions » mène à la même page que le lien de l'écran Compte (v2.5.1).
+ *   Aide · Raccourcis `?` · Journal des versions · Se déconnecter (d36). « Aide »
+ *   ouvre le centre d'aide (Lot 19), à la place du lien « Aide » qui doublait le
+ *   titre de l'accueil. « Raccourcis » ouvre la légende (Lot 12, D2), que `App`
+ *   tient ouverte ; « Journal des versions » mène à la même page que le lien de
+ *   l'écran Compte (v2.5.1).
  */
 export function AccountMenu({
   variant,
@@ -41,7 +50,7 @@ export function AccountMenu({
 
   if (variant === "bar") {
     return (
-      <div className="account-menu" data-testid="account-menu">
+      <div className="account-menu" data-testid="account-menu" data-tour="account-menu">
         <Link
           to={{ name: "account" }}
           current={current}
@@ -94,7 +103,7 @@ function AccountDropdown({
   }, [open]);
 
   return (
-    <div className="account-menu account-dropdown" data-testid="account-menu" ref={rootRef}>
+    <div className="account-menu account-dropdown" data-testid="account-menu" data-tour="account-menu" ref={rootRef}>
       <button
         ref={toggleRef}
         type="button"
@@ -122,6 +131,16 @@ function AccountDropdown({
           >
             <UserCircleIcon size={16} />
             Compte
+          </Link>
+          <Link
+            to={{ name: "help" }}
+            className="account-dropdown__item"
+            data-testid="account-menu-help"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+          >
+            <QuestionIcon size={16} />
+            Aide
           </Link>
           {onShowShortcuts && (
             <button

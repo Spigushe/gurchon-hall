@@ -189,6 +189,9 @@ EXPECTED_OPERATIONS = {
     ("patch", "/prets/{loan_id}"): "updateLoan",
     ("delete", "/prets/{loan_id}"): "deleteLoan",
     ("post", "/prets/{loan_id}/retours"): "returnLoan",
+    # Lot 19 (A7, A8) : progression des tutoriels.
+    ("get", "/moi/tutoriels"): "listTutorialProgress",
+    ("put", "/moi/tutoriels/{tutorial_key}"): "recordTutorialProgress",
     ("get", "/comptes-rendus/{token}"): "readPublicTournamentReport",
     ("get", "/comptes-rendus/{token}/versions/{number}"): (
         "readPublicTournamentReportVersion"

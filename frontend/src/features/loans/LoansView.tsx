@@ -1,3 +1,4 @@
+import { HelpLink } from "../help/HelpLink";
 import { useMemo, useState } from "react";
 import { ArrowsLeftRightIcon, BooksIcon, HandArrowUpIcon, HandArrowDownIcon } from "@phosphor-icons/react";
 import { LoadingState } from "../../components/Loading";
@@ -66,6 +67,7 @@ export function LoansView() {
             <ArrowsLeftRightIcon size={16} aria-hidden="true" className="loans-view__icon" /> Mes prêts
             {totals !== null && ` · ${totalsLabel(totals)}`}
           </p>
+          <HelpLink topic="loans" testId="help-link-loans" />
         </div>
         <LoansSortSelect options={RUNNING_SORT_OPTIONS} value={sort} onChange={(key) => setTri(key, key === "due")} />
       </div>

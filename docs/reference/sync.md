@@ -24,7 +24,8 @@ ne touche pas `/sync` n'ajoute rien.
   ci-dessous pour les huit premiers, tableau de la section « Lot 7 » pour les
   douze suivants, section « Lot 14 » pour les quatre suivants, section
   « Lot 18 » pour `deck_card.reprint`, section « Lot 14b » pour les quatre
-  `loan.*`.
+  `loan.*`. Sur `feat/accueil-guide`, pas encore en production : 30 types et
+  11 genres avec `tutorial.record` (section « Lot 19 »).
 - 3 issues (`applied`, `replayed`, `rejected`) et **5 codes de refus**
   (`not_found`, `conflict`, `invalid`, `unresolved_client_ref`,
   `mismatched_replay`), un verdict par opération dans une réponse 200.
@@ -58,6 +59,7 @@ ne touche pas `/sync` n'ajoute rien.
 | v2.4.0 | Lot 18 | un type de plus, `deck_card.reprint` (changer l'impression d'une part d'une ligne, d'un bloc), vingt-cinq en tout ; aucune forme existante changée ; CHECK du journal élargi par R21 | « Lot 18 » |
 | v2.5.0 | Lot 14b | quatre types de plus (`loan.create`, `loan.update`, `loan.return`, `loan.delete`), vingt-neuf en tout, genre `loan` et colonne `loan_id` au journal (R22) ; aucune forme existante changée ; D12 et D20 ajoutent un motif de `conflict` à `game.*` et `tournament.update` ; une ligne d'emprunt peut nommer un deck (D19) ; le « − » d'une ligne qui tient des cartes empruntées y écrit un proxy, l'autorisation devant, sans forme nouvelle (D23) | « Lot 14b » |
 | v2.5.1, en production depuis le 2026-12-29 | suites des prêts | aucun type changé ; un champ facultatif, `base_lines`, ajouté à `loan.update` : le serveur ne réécrit que les lignes que le geste a changées, et rend `conflict` sans rien écrire si l'une d'elles a changé ailleurs depuis (D37) ; une carte empruntée entre dans un deck par une ligne en proxy puis un `loan.update`, en dernier dans la transaction (D24) ; les motifs d'un refus se séparent par un saut de ligne, et D12 et D20 disent leur nombre de cartes (D25) | « v2.5.1 » |
+| v2.6.0 (en préparation) | Lot 19 | un type de plus, `tutorial.record` (issue d'un tutoriel, par compte), trente en tout, et un genre, `tutorial` ; aucune forme existante changée ; CHECK du journal élargis par R23 | « Lot 19 » |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 
@@ -1508,3 +1510,44 @@ proxy pendant le tournoi », au singulier pour une carte. Un refus enregistré
 par une v2.5.0, joint par une espace, garde son texte. Descriptions de
 `SyncOperationError.message` et `ErrorResponse.detail` mises à jour dans
 `contracts/openapi.json`.
+
+## Lot 19 : l'issue d'un tutoriel, par compte
+
+Le Lot 19 (`docs/lots/19-aide-utilisateur/decisions.md`, D4 et A1 à A10) ajoute
+un type, le trentième, et un genre, `tutorial`, entrés dans les CHECK du
+journal par R23 (`e5c9a1f37b24`). Aucune forme existante ne change : une file
+écrite par la v2.5 se rejoue telle quelle. Une file qui porte ce type, envoyée à
+un serveur qui ne le connaît pas, reçoit un 422 du lot, que la bissection du
+client isole ; back et front se déploient ensemble, comme au Lot 18.
+
+| Type | Charge utile | Équivalent en ligne |
+| --- | --- | --- |
+| `tutorial.record` | `tutorial_key` (clé du tutoriel, `^[a-z0-9]+(?:-[a-z0-9]+)*$`, 64 caractères au plus), `data: TutorialProgressWrite` (`status` : `completed` ou `dismissed`) | `PUT /moi/tutoriels/{tutorial_key}` (`recordTutorialProgress`) |
+
+**Un état monotone, pas un delta.** Le serveur garde le statut le plus avancé
+(`completed` sur `dismissed`) : une opération qui n'apporte rien est appliquée
+sans rien écrire. L'écriture est ainsi idempotente et indifférente à l'ordre, si
+bien que deux appareils aboutissent au même état quel que soit l'ordre de leurs
+synchronisations. C'est une exception assumée à « la dernière écriture de la file
+gagne » : un « quitté » tardif ne défait pas un « terminé » (A4). Aucune horloge
+n'est comparée.
+
+**Ce que le verdict rend.** `resource.kind = "tutorial"`, tous les identifiants
+nuls : le tutoriel se désigne par la clé que le client a envoyée, et le journal
+n'a aucune colonne nouvelle. Le propriétaire vient de la session ; une clé ne
+désigne que la ligne du compte, il n'y a pas de `not_found`.
+
+**Les refus.**
+
+| Cas | Verdict |
+| --- | --- |
+| clé mal formée, statut inconnu, champ en trop | 422 du lot, avant toute écriture |
+| clé nouvelle alors que le compte a déjà 100 tutoriels | `conflict` |
+
+**Côté client** (A9). L'issue s'écrit dans une transaction qui fusionne le
+miroir Dexie (`tutorialProgress`, clé `tutorialKey`) avec la même règle et met
+l'opération en file. Le miroir se remplit par `GET /moi/tutoriels` et se vide
+avec la base locale à la déconnexion.
+
+Tests : `backend/tests/test_lot19_tutorials.py` (contrat, service, route et
+`/sync`), `backend/tests/test_migrations.py` (R23).

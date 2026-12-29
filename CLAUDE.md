@@ -15,11 +15,14 @@ prêtée ou à proxy en championnat, PR #99, tag sur `ed713c1`) et à la v2.4.0 
 2026-12-14 (Lot 18 : changer l'impression d'une ligne de deck, PR #94, tag sur
 `d7f6ab7`). La v2 se termine avant la coupure
 vers la v3 (V21 et V22 de [`docs/roadmap-v2.md`](docs/roadmap-v2.md)) : restent
-à livrer, dans l'ordre, le Lot 15 (refonte de l'accueil, en pause sur la branche
-`feat/accueil-guide`), le Lot 15b et le Lot 16 ; la feuille de route de la v3
-sera importée plus tard. Le modèle compte 36 tables et vingt-deux révisions
+à livrer le Lot 15 (refonte de l'accueil) avec le Lot 19 (centre d'aide et
+tutoriels), sur la branche `feat/accueil-guide`, en v2.6.0 (V25 de
+[`docs/roadmap-v3.md`](docs/roadmap-v3.md)), puis le Lot 16 ; la place du
+Lot 15b reste à confirmer. Le modèle compte 36 tables et vingt-deux révisions
 Alembic, toutes appliquées en production ; le contrat, 84 opérations sur
-52 chemins.
+52 chemins. La branche `feat/accueil-guide` y ajoute R23 (`e5c9a1f37b24`,
+progression des tutoriels du Lot 19) : 37 tables, vingt-trois révisions,
+86 opérations sur 54 chemins, pas encore en production.
 
 Où lire le reste : [`docs/README.md`](docs/README.md) indexe toute la
 documentation ; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) dit ce que contient
@@ -32,7 +35,7 @@ Commandes réelles : un seul script par plateforme, `scripts/run.ps1 <install|te
 (équivalent `scripts/run.sh`) ; `preview` refait le build puis lance le back et
 `vite preview` (port 4173, service worker compris), avec le CORS et le cookie réglés
 pour un téléphone sur le réseau local, comme `dev`. Back (depuis `backend/`, via uv) : `uv sync --extra dev`,
-`uv run pytest` (3929 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
+`uv run pytest` (4033 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
 `uv run ruff check .`, `uv run alembic upgrade head`,
 `uv run python scripts/import_catalog.py` (importe ou met à jour le catalogue krcg et
 les exigences de `vteslibmeta.csv` ;
@@ -50,11 +53,11 @@ le back lit ce dossier au lieu de joindre vdb.im, ce que font les e2e),
 (Lot 12 : refus `/sync` comptés par motif, par type et par jour, base ouverte en
 lecture seule, sur le VPS ou sur une copie).
 Front (depuis `frontend/`) : `npm run lint`, `npm run typecheck:tests` (contrôle de
-types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 3307 tests sur 203 fichiers, à lancer depuis PowerShell en
+types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 3541 tests sur 212 fichiers, à lancer depuis PowerShell en
 `C:\…` et non depuis Git Bash en `/c/…`, où chaque fichier échoue),
-`npm run test:e2e` (Playwright, 200 tests sur quatre projets : à 390 × 844, 9 dans
-`chromium` et 102 contre un vrai back sur base éphémère (projet `real-backend`, cf.
-`frontend/tests/e2e-real/`) ; à 1440 × 900, 4 dans `desktop` et 85 dans
+`npm run test:e2e` (Playwright, 204 tests sur quatre projets : à 390 × 844, 10 dans
+`chromium` et 104 contre un vrai back sur base éphémère (projet `real-backend`, cf.
+`frontend/tests/e2e-real/`) ; à 1440 × 900, 5 dans `desktop` et 85 dans
 `desktop-real-backend` ; si un back de développement tourne et que
 `frontend/.env.local` pointe dessus, comme après `run.ps1 preview`, trois tests du
 projet `desktop` (les deux de `navigation.spec.ts` et celui de `side-panel.spec.ts`)
@@ -70,7 +73,7 @@ si le code a changé depuis),
 CSS du commit `VB_REF`, obligatoire, contre celui de l'arbre ; hors `run.ps1`), tous
 depuis la v2.5.1 et dans le job « Style et débordement » de la CI (D38,
 `docs/lots/14d-suites-prets/decisions.md`),
-`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.5.1.txt`
+`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.6.0.txt`
 (recensement des `data-testid`, échoue si un identifiant a disparu),
 `npx tsc --noEmit -p tsconfig.app.json` (le `tsconfig.json` racine ne liste aucun
 fichier : un `tsc --noEmit` sans `-p` ne vérifie rien),
@@ -115,7 +118,8 @@ catalogue : le code sur `main` lit `card_set.is_placeholder` (ajoutée par
 `scripts/import_catalog.py`. Remède : vider les trois tables (ou repartir d'une base
 neuve), puis `upgrade head` avant de relancer l'import.
 
-**Routes de l'API** : 84 opérations sur 52 chemins depuis le Lot 14b (v2.5.0),
+**Routes de l'API** : 84 opérations sur 52 chemins depuis le Lot 14b (v2.5.0 ; 86 sur 54
+sur la branche `feat/accueil-guide`, Lot 19),
 suivies une à une dans
 [`docs/reference/routes.md`](docs/reference/routes.md). Une UI
 métier de consultation et de saisie existe pour la collection et ses rangements
@@ -280,7 +284,8 @@ Ces règles relèvent de l'agent **architecte-contrat** (skill `regles-vtes`).
 Tables, invariants et révisions : [`docs/reference/modele-donnees.md`](docs/reference/modele-donnees.md).
 En bref : SQLAlchemy 2.0 (`backend/app/models/`), 36 tables, vingt-deux
 révisions Alembic de `a59a3613de12` à `d4b7e2a9c615` (R22, Lot 14b, en production
-depuis le 2026-12-28), SQLite avec `PRAGMA foreign_keys = ON`
+depuis le 2026-12-28 ; 37 tables et vingt-trois révisions, jusqu'à
+`e5c9a1f37b24`, sur la branche `feat/accueil-guide`), SQLite avec `PRAGMA foreign_keys = ON`
 sur chaque connexion. Chaque donnée privée porte un `user_id` ; le catalogue et les
 référentiels (sauf `venue`) sont partagés. Dates en UTC, enums fermés en CHECK
 nommés. Les règles qui portent sur plusieurs lignes (comptabilité du stock par
@@ -429,6 +434,8 @@ convention du §10 ou un piège à connaître avant de coder, comme ceux-ci :
   En production, R22 est passée le 2026-12-28 et aucun prêt n'y existait
   encore le 2026-12-29, au déploiement de la v2.5.1 : la descente redevient
   impossible au premier prêt synchronisé.
+  Celui de `e5c9a1f37b24` (R23) refuse de même dès qu'une progression de
+  tutoriel ou un `tutorial.record` existe.
 
 ---
 
@@ -462,18 +469,20 @@ job CI « Style et débordement »). Le Lot 10 a été
 retiré le 2026-11-17.
 
 La v2 se termine avant la coupure vers la v3 (V21). Restent à livrer en v2.x,
-dans cet ordre (V22) :
+dans cet ordre :
 
-1. Lot 15, refonte de l'accueil (v2.6), ouvert le 2026-12-15 et en pause depuis
-   le 2026-12-16 sur la branche `feat/accueil-guide`, non fusionnée ;
-2. Lot 15b, suggestions de decklists et inventaire d'un deck (v2.6, issue #49) ;
+1. Lot 15, refonte de l'accueil, avec le Lot 19 (v2.6.0, V25), sur la branche
+   `feat/accueil-guide` ;
+2. Lot 15b, suggestions de decklists et inventaire d'un deck (issue #49), place
+   à confirmer (V22 le met en v2.6, V23 en v3) ;
 3. Lot 16, import d'une collection VDB, reporté jusque-là faute d'un export VDB
    avec extension et langue.
 
-Hors de la v2, en v3 : les
-commentaires (V14), la synchronisation Archon (conditionnelle, liée au futur
-support des comptes, V20), un centre d'aide et un domaine dédié,
-`gurchon-hall.org` (V19). Une feuille de route de la v3 sera importée plus tard.
+Hors de la v2, en v3 ([`docs/roadmap-v3.md`](docs/roadmap-v3.md), en
+préparation) : le reste du Lot 19, centre d'aide, domaine dédié `gurchon-hall.org`
+avec un sous-domaine par service, et PostgreSQL (V19, V23) ; les commentaires
+(V14) ; la synchronisation Archon (conditionnelle, V20). Le service Identity et le
+SSO sont retardés (V23).
 
 Une idée non décidée va dans la réserve d'idées de [`docs/roadmap.md`](docs/roadmap.md) ;
 elle n'entre dans la liste des lots que par décision de l'utilisateur.

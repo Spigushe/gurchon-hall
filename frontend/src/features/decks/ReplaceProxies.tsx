@@ -183,9 +183,6 @@ function AcquiredBlock({
             data-language={line.languageCode}
             data-card-set-id={line.cardSetId}
           >
-            <span className="deck-card-detail__label">
-              {line.languageCode} · {setLabel(line.cardSetId)}
-            </span>
             <CountStepper
               value={count}
               max={line.proxyQuantity}
@@ -196,6 +193,9 @@ function AcquiredBlock({
               disabled={action.pending}
               testIds={{ minus: "deck-card-proxies-minus", plus: "deck-card-proxies-plus", count: "deck-card-convert-count" }}
             />
+            <span className="deck-card-detail__label">
+              {line.languageCode} · {setLabel(line.cardSetId)}
+            </span>
           </div>
         );
       })}

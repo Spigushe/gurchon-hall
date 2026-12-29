@@ -10,6 +10,7 @@ import { formatTime, plural } from "../../labels";
 import { type OutboxEntry } from "../../offline/core";
 import { useFlush, usePendingOperations, useRejectedOperations, useSyncStatus } from "../../offline/react";
 import { type VtesOperation } from "../../offline/vtes";
+import { HelpLink } from "../help/HelpLink";
 import { RejectedDetailPanel, RejectedOperations } from "./RejectedOperations";
 import type { SyncState } from "./SyncStatusBar";
 import { useOperationDescriber } from "./useOperationLabels";
@@ -160,6 +161,7 @@ export function SyncPage() {
               {title}
             </h2>
             {detail && <p className="page-meta">{detail}</p>}
+            <HelpLink topic="sync" testId="help-link-sync" />
           </div>
 
           {isDesktop ? (

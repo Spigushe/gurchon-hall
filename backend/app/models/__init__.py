@@ -15,6 +15,7 @@ Découpage :
 * `sync`      — journal d'idempotence de la file hors ligne (`POST /sync`) ;
 * `share`     — liens publics vers une decklist (Lot 13) ;
 * `report`    — comptes-rendus de tournoi et leurs versions (lot Compte-rendu) ;
+* `tutorial`  — progression des tutoriels, par compte (Lot 19) ;
 * `account`   — comptes et sessions (Lot 6), propriétaires de tout le reste.
 """
 
@@ -57,6 +58,7 @@ from app.models.enums import (
     SyncOperationType,
     SyncResourceKind,
     TournamentFormat,
+    TutorialStatus,
     UserRole,
 )
 from app.models.inventory import Inventory
@@ -81,6 +83,7 @@ from app.models.reference import (
 from app.models.report import TournamentReport, TournamentReportVersion
 from app.models.share import DeckShare, DeckShareCard
 from app.models.sync import SyncOperation
+from app.models.tutorial import TutorialProgress
 
 __all__ = [
     "AuthSession",
@@ -139,6 +142,8 @@ __all__ = [
     "TournamentDeckVersion",
     "TournamentReport",
     "TournamentReportVersion",
+    "TutorialProgress",
+    "TutorialStatus",
     "UserAccount",
     "UserRole",
     "Venue",

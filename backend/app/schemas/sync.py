@@ -159,6 +159,7 @@ from app.schemas.refs import (
     TournamentRef,
     VenueRef,
 )
+from app.schemas.tutorial import TutorialKey, TutorialProgressWrite
 
 MAX_SYNC_OPERATIONS = 200
 """Opérations acceptées dans un lot.
@@ -675,6 +676,31 @@ LOT14B_SYNC_OPERATIONS = (
 """Les quatre types du Lot 14b, joints à `AnySyncOperation` dès l'étape A1."""
 
 
+# --------------------------------------------------------------------------
+# # Lot 19 : progression des tutoriels
+# --------------------------------------------------------------------------
+#
+# Un type (D4, A3 de `docs/lots/19-aide-utilisateur/decisions.md`), joint à
+# `AnySyncOperation` et appliqué par `app.services.sync` dans la même étape.
+
+
+class TutorialRecordOperation(SyncOperationBase):
+    """Enregistre l'issue d'un tutoriel pour le compte de la session.
+
+    Équivalent de `PUT /moi/tutoriels/{tutorial_key}` (`recordTutorialProgress`),
+    corps repris tel quel dans `data`. Un état, pas un delta, et monotone : le
+    serveur garde l'issue la plus avancée (`completed` l'emporte sur
+    `dismissed`), si bien que l'opération est sans effet quand elle n'apporte
+    rien, et que deux appareils qui synchronisent dans n'importe quel ordre
+    aboutissent au même état. Seul refus : `conflict` quand la clé est nouvelle
+    et que le compte a atteint son plafond de tutoriels.
+    """
+
+    type: Literal["tutorial.record"]
+    tutorial_key: TutorialKey
+    data: TutorialProgressWrite
+
+
 LOT14_SYNC_OPERATIONS = (
     InventoryCreateOperation,
     InventoryUpdateOperation,
@@ -730,7 +756,8 @@ AnySyncOperation = Annotated[
     | LoanCreateOperation
     | LoanUpdateOperation
     | LoanReturnOperation
-    | LoanDeleteOperation,
+    | LoanDeleteOperation
+    | TutorialRecordOperation,
     Field(discriminator="type"),
 ]
 """Union discriminée par `type`.

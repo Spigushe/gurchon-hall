@@ -54,7 +54,8 @@ redeploys stay idempotent even though the last step hands ownership to
    `<site_root>/dist`.
 10. Recursively chowns the site root to `www-data` so nginx can read it —
    this is the **last** task with `tags: deploy`, done every deploy run.
-11. Templates the HTTPS vhost and reloads nginx.
+11. Templates the HTTPS vhost (gzip on for JS, CSS, JSON, SVG and OTF/TTF fonts)
+   and reloads nginx.
 
 ## Variables
 

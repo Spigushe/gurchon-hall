@@ -19,7 +19,8 @@ export type OperationFamily =
   | "venue"
   | "tournament"
   | "game"
-  | "loan";
+  | "loan"
+  | "tutorial";
 
 const PREFIXES: ReadonlyArray<readonly [string, OperationFamily]> = [
   ["stock.", "stock"],
@@ -32,6 +33,7 @@ const PREFIXES: ReadonlyArray<readonly [string, OperationFamily]> = [
   ["tournament.", "tournament"],
   ["game.", "game"],
   ["loan.", "loan"],
+  ["tutorial.", "tutorial"],
 ];
 
 /** Famille d'un type d'opération, `null` pour un type inconnu. */
@@ -49,3 +51,4 @@ export const isVenueOperation = inFamily("venue");
 export const isTournamentOperation = inFamily("tournament");
 export const isGameOperation = inFamily("game");
 export const isLoanOperation = inFamily("loan");
+export const isTutorialOperation = inFamily("tutorial");

@@ -1,7 +1,7 @@
 import type { Table } from "dexie";
 import type { components } from "../../api-client/schema.d.ts";
 import { CORE_STORES_V1, CORE_STORES_V2, OfflineCoreDb } from "../core/db";
-import type { CardCategory, DeckStatus } from "./types";
+import type { CardCategory, DeckStatus, TutorialStatus } from "./types";
 
 type DeckArchetypeCode = components["schemas"]["DeckArchetype"];
 
@@ -68,6 +68,12 @@ export interface DeckRow {
   foldedName: string;
   discriminator: string;
   createdOn: string | null;
+  /**
+   * Dernière modification côté serveur (`updated_at`, UTC sans suffixe) : carte ajoutée,
+   * retirée, changée ou réimprimée. Champ non indexé, donc sans version Dexie : une ligne
+   * lue avant le lot ne l'a pas et se lit « jamais modifié » jusqu'au rafraîchissement.
+   */
+  updatedAt?: string | null;
   status: DeckStatus;
   /** Un des six archétypes (Lot 8, P5), ou rien. */
   archetype: DeckArchetypeCode | null;
@@ -565,6 +571,22 @@ export interface LoanRow {
   updatedAt: string;
 }
 
+// --- Progression des tutoriels (Lot 19) -------------------------------------
+
+/**
+ * Issue enregistrée d'un tutoriel (miroir de `GET /moi/tutoriels`, Lot 19, A9),
+ * une ligne par tutoriel qui a une issue ; un tutoriel sans ligne n'en a jamais
+ * eu. `createdAt` et `updatedAt` sont ceux du serveur après un rafraîchissement,
+ * l'heure locale de la saisie pour une ligne écrite hors ligne par
+ * `recordTutorial` (elle est remplacée à la relecture suivante).
+ */
+export interface TutorialProgressRow {
+  tutorialKey: string;
+  status: TutorialStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /**
  * Lot 14b, cran unique (déclaré en version 11 de la base) : le miroir des prêts.
  * Ajout d'un magasin seulement, aucune clé existante ne change et aucun `upgrade`
@@ -575,6 +597,18 @@ export interface LoanRow {
  */
 export const VTES_STORES_V10 = {
   loans: "id",
+} as const;
+
+/**
+ * Lot 19, cran unique (déclaré en version 12 de la base) : le miroir
+ * `tutorialProgress`. Ajout d'un magasin seulement, aucune clé ne change, aucun
+ * `upgrade` : la file (`outbox`), les opérations tranchées (`settled`), les
+ * correspondances et les autres miroirs ne sont pas touchés, si bien qu'une file
+ * en attente sur un téléphone se rejoue sans perte après la montée. Le miroir
+ * est vide jusqu'au premier rafraîchissement.
+ */
+export const VTES_STORES_V11 = {
+  tutorialProgress: "tutorialKey",
 } as const;
 
 export const DEFAULT_DB_NAME = "gurchon-hall-offline";
@@ -595,6 +629,7 @@ export class VtesOfflineDb extends OfflineCoreDb {
   declare deckVersions: Table<DeckVersionRow, number>;
   declare reportVersions: Table<ReportVersionRow, string>;
   declare loans: Table<LoanRow, number>;
+  declare tutorialProgress: Table<TutorialProgressRow, string>;
 
   constructor(name: string = DEFAULT_DB_NAME) {
     super(name);
@@ -653,5 +688,9 @@ export class VtesOfflineDb extends OfflineCoreDb {
     // Version 11 (Lot 14b) : le miroir des prêts (`VTES_STORES_V10`). Ajout d'un
     // magasin seulement : rien n'est vidé, une file en attente se rejoue après la montée.
     this.version(11).stores({ ...VTES_STORES_V10 });
+    // Version 12 (Lot 19) : le miroir `tutorialProgress` (`VTES_STORES_V11`).
+    // Ajout d'un magasin seulement, sans `upgrade` : rien n'est vidé, la file
+    // survit à la montée comme à la version 8.
+    this.version(12).stores({ ...VTES_STORES_V11 });
   }
 }

@@ -167,12 +167,15 @@ describe.each([
   ["mobile", 390],
   ["bureau", 1440],
 ])("accueil : le bouton des prêts, selon qu'un prêt court (D18, %s)", (_label, width) => {
+  // Au téléphone, les libellés sont abrégés (Lot 15, D11).
+  const lendLabel = width < 1024 ? /^Prêter$/ : /^Prêter une carte$/;
+  const followLabel = width < 1024 ? /^Prêts$/ : /^Suivre mes prêts$/;
   it("sans prêt en cours : « Prêter une carte » ouvre la saisie ; avec un prêt : « Suivre mes prêts » mène à « Mes prêts »", async () => {
     setViewportWidth(width);
     const app = await renderApp({ online: false, hash: "#/", catalog: true });
     await app.runtime.actions.saveStock({ ...FR, quantityOwned: 3 });
     const button = await screen.findByTestId("home-loans-follow");
-    expect(button).toHaveTextContent("Prêter une carte");
+    expect(button).toHaveTextContent(lendLabel);
     expect(button).toHaveAttribute("data-mode", "lend");
     fireEvent.click(button);
     await screen.findByTestId("loan-form", {}, LOADED);
@@ -181,7 +184,7 @@ describe.each([
     await waitFor(() => expect(screen.queryByTestId("loan-form")).not.toBeInTheDocument());
 
     await app.runtime.actions.createLoan({ direction: "out", player: { name: "Léa" }, lentOn: "2026-12-01", lines: [{ ...FR, quantity: 1 }] });
-    await waitFor(() => expect(screen.getByTestId("home-loans-follow")).toHaveTextContent("Suivre mes prêts"));
+    await waitFor(() => expect(screen.getByTestId("home-loans-follow")).toHaveTextContent(followLabel));
     const follow = screen.getByTestId("home-loans-follow");
     expect(follow).toHaveAttribute("data-mode", "follow");
     expect(follow).toHaveAttribute("href", "#/collection?rangement=prets");
@@ -194,9 +197,9 @@ describe.each([
     setViewportWidth(width);
     const app = await renderApp({ online: false, hash: "#/", catalog: true });
     const loan = await app.runtime.actions.createLoan({ direction: "in", player: { name: "Marc" }, lentOn: "2026-12-01", lines: [{ ...FR, quantity: 1 }] });
-    await waitFor(() => expect(screen.getByTestId("home-loans-follow")).toHaveTextContent("Suivre mes prêts"));
+    await waitFor(() => expect(screen.getByTestId("home-loans-follow")).toHaveTextContent(followLabel));
     await app.runtime.actions.returnLoan(loan.key, { returnedOn: todayLocal(), lines: [{ ...FR, quantity: 1 }] });
-    await waitFor(() => expect(screen.getByTestId("home-loans-follow")).toHaveTextContent("Prêter une carte"));
+    await waitFor(() => expect(screen.getByTestId("home-loans-follow")).toHaveTextContent(lendLabel));
     expect(screen.getAllByTestId("home-loans-follow")).toHaveLength(1);
   });
 });

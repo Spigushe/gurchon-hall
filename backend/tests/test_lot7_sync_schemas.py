@@ -195,6 +195,8 @@ def test_twelve_operations_one_per_new_type():
         "loan.update",
         "loan.return",
         "loan.delete",
+        # Lot 19 (A7) : couvert par `test_lot19_tutorials`.
+        "tutorial.record",
     }
     assert kinds == lot7_types == set(BODIES)
     assert len(sync.LOT7_SYNC_OPERATIONS) == 12

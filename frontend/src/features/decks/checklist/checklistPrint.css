@@ -88,17 +88,26 @@
 }
 
 .ck-name {
+  /* Une base de 40 % : le nom garde sa place, et les cases passent à la ligne plutôt que de
+     l'écraser (40 exemplaires d'une même carte faisaient un nom écrit lettre par lettre). */
+  flex: 1 1 40%;
   min-width: 0;
   text-align: left;
   overflow-wrap: anywhere;
 }
 
+/* Le bloc de droite (POD et cases) peut rétrécir et passer à la ligne : quand une carte a trop
+   d'exemplaires pour une ligne, les cases suivantes tombent sur une ligne supplémentaire, calées
+   à droite. Même règle à l'écran et sur papier. */
 .ck-right {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 60%;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 5px;
+  gap: 3px 5px;
 }
 
 .ck-pod {
@@ -115,10 +124,16 @@
 .ck-part {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ck-boxes {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 100%;
   gap: 3px;
 }
 
@@ -156,6 +171,8 @@
 .ck-free {
   position: relative;
   display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
   border-radius: 3px;
 }
 

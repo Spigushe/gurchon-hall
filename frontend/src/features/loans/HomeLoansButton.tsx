@@ -9,9 +9,10 @@ import { LoanForm } from "./LoanForm";
  * sans prêt en cours, « Prêter une carte » ouvre la saisie d'un prêt ; avec au moins un prêt
  * en cours (un exemplaire pas encore rendu, dans un sens ou dans l'autre), « Suivre mes prêts »
  * mène à « Mes prêts ». Lu dans la projection hors ligne, sans réseau ; l'identifiant reste
- * le même dans les deux états (`data-mode` dit lequel).
+ * le même dans les deux états (`data-mode` dit lequel). Au téléphone (`short`), le libellé est
+ * abrégé : le bouton est une action secondaire à côté de « Nouvelle partie ».
  */
-export function HomeLoansButton({ className }: { className: string }) {
+export function HomeLoansButton({ className, short = false }: { className: string; short?: boolean }) {
   const running = useLocalLoans({ state: "running" });
   const [lending, setLending] = useState(false);
   if (running === undefined) return null;
@@ -19,7 +20,7 @@ export function HomeLoansButton({ className }: { className: string }) {
     return (
       <Link to={{ name: "stock", inventory: "loans" }} className={className} data-testid="home-loans-follow" data-mode="follow">
         <ArrowsLeftRightIcon size={18} aria-hidden="true" />
-        Suivre mes prêts
+        {short ? "Prêts" : "Suivre mes prêts"}
       </Link>
     );
   }
@@ -27,7 +28,7 @@ export function HomeLoansButton({ className }: { className: string }) {
     <>
       <button type="button" className={className} data-testid="home-loans-follow" data-mode="lend" onClick={() => setLending(true)}>
         <HandArrowUpIcon size={18} aria-hidden="true" />
-        Prêter une carte
+        {short ? "Prêter" : "Prêter une carte"}
       </button>
       {lending && <LoanForm direction="out" backLabel="Accueil" onClose={() => setLending(false)} />}
     </>

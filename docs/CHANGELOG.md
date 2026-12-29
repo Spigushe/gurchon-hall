@@ -9,6 +9,69 @@ production ; la release GitHub porte sa propre date de publication, parfois le
 lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
 version est dans les notes de sa release et dans le `decisions.md` du lot.
 
+## En cours, v2.6.0
+
+Lots 15 et 19 repris en parallèle le 2026-12-19 (V24 de
+[roadmap-v3.md](roadmap-v3.md)), pour l'accueil et l'onboarding, sur la branche
+`feat/accueil-guide`, à livrer en v2.6.0 (V25). Pas encore en production. Une
+révision, R23 (`e5c9a1f37b24`), après celle des prêts : une table nouvelle,
+`tutorial_progress` (37 tables), et le
+journal `sync_operation` recréé pour élargir ses deux CHECK. Un type `/sync`
+nouveau, `tutorial.record` (30 types, 11 genres de ressource), et deux routes,
+`GET /moi/tutoriels` et `PUT /moi/tutoriels/{tutorial_key}` : 86 opérations
+sur 54 chemins. Version 12 du miroir Dexie (magasin `tutorialProgress`).
+
+- Accueil (Lot 15, aucun changement de données). La mise en route se fait dans
+  l'accueil, en tableau au bureau et en liste au téléphone ; ses étapes
+  sont concurrentes, « Faite » ou « À faire », avec un bouton sur chaque étape
+  non faite (D1, D7), et « Masquer » retire le bloc pour le compte, sans retour
+  (D12). Deux listes de cinq decks au plus, « Derniers modifiés » et
+  « Derniers joués », montrent quand et un badge de légalité (D9) ; le bloc « À
+  faire » est retiré, l'alerte de synchronisation reste seule. Les dernières
+  parties ont un lien vers le bilan (D5). L'accueil ne fait plus aucun
+  appel serveur : la légalité d'un deck a une jumelle TypeScript, sur une table
+  de cas commune avec le serveur (D2, D6). Le chiffre de la collection compte
+  les exemplaires possédés, et non les lignes. Les compteurs ne s'affichent que
+  non nuls, case par case, la rangée disparaît sur un compte vide (D8), et la
+  case « GW » ne compte que les trois derniers mois (D9). Au téléphone, les
+  compteurs tiennent en carré, sur deux colonnes égales.
+- Centre d'aide (Lot 19). La page `#/aide`, avec des liens profonds
+  `#/aide/<article>`, porte dix articles en Markdown embarqués dans la PWA, donc
+  lisibles hors ligne, classés en cinq catégories et recherchables. Une icône
+  « ? » dans la barre du haut et du téléphone y mène, avec des liens
+  contextuels depuis la Collection, les Decks et la Synchronisation, et une entrée
+  « Aide » dans le menu du compte, au bureau.
+- Tutoriels (Lot 19). Deux parcours, « Découvrir l'application » et « Ajouter une
+  carte à sa collection », qui mettent un élément en évidence et se pilotent au
+  clavier ; ils n'enregistrent aucune donnée métier. L'accueil propose le tour au
+  premier lancement, jamais automatiquement. L'issue d'un tutoriel, terminé ou
+  quitté, est mémorisée par compte : le statut le plus avancé l'emporte, dans
+  la limite de 100 lignes par compte. Pas de remise à zéro (D5), et la
+  progression reste hors de l'export du compte (D6).
+- Prêts dans la prise en main : une quatrième étape de mise en route, le bouton
+  des prêts en action secondaire sur l'accueil, un article d'aide « Prêts et
+  emprunts » et une huitième étape au tour guidé.
+- Checklist d'assemblage : les cases d'une carte qui ne tiennent pas sur une
+  ligne passent sur une ligne supplémentaire, à l'écran et à l'impression.
+- « Cartes nouvellement acquises » : le stepper passe à gauche de la ligne.
+- Déploiement : nginx compresse les fichiers statiques du front (rôle
+  `react_frontend`), 856 Ko à télécharger pour l'application complète au lieu de
+  2 270 Ko.
+- Documentation : feuille de route découpée par version (`roadmap-v1`,
+  `roadmap-v2`, `roadmap-v3`), vision d'architecture de l'écosystème et
+  proposition de découpage modulaire.
+- Dépendances : mise à jour des groupes Dependabot du front (9 paquets, dont
+  `vite` 8.4.3 et `@playwright/test` 1.66.0) et du back (`fastapi` 0.168.1,
+  `ruff` 0.17.7).
+- Une file écrite par la v2.5.1 se rejoue telle quelle après la montée du miroir.
+  Une file qui porte un `tutorial.record`, envoyée à un serveur v2.5, y est
+  refusée : back et front se déploient ensemble. Le `downgrade` de R23 est
+  refusé dès qu'une progression ou une opération `tutorial.record` existe. La
+  révision s'essaie sur une copie de la base servie avant la mise en service.
+
+Décisions : [lots/15-accueil/decisions.md](lots/15-accueil/decisions.md),
+[lots/19-aide-utilisateur/decisions.md](lots/19-aide-utilisateur/decisions.md).
+
 ## v2.5.1, 2026-12-29
 
 Suites du Lot 14b et corrections, issues #100 à #106, PR #107 fusionnée en

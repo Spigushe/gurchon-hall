@@ -113,6 +113,7 @@ const deck: LocalDeck = {
   name: "Guns",
   discriminator: "0001",
   createdOn: null,
+  modifiedAt: null,
   status: "active",
   archetype: "rush",
   notes: null,

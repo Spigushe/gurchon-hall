@@ -18,6 +18,7 @@ import { INVENTORY_KIND_ORDER } from "./inventories";
 import { isLoanOverdue, todayLocal } from "./loanRules";
 import type { LocalInventory } from "./overlayInventory";
 import { bindingsOfKind } from "./references";
+import { createTutorialProjector, isTutorialOp } from "./overlayTutorial";
 import { projectStockLines, type LocalStockLine } from "./stockLines";
 import {
   parseDeckKey,
@@ -25,6 +26,7 @@ import {
   type DeckKey,
   type InventoryKey,
   type ResourceKey,
+  type TutorialStatus,
   type VtesOperation,
 } from "./types";
 
@@ -61,6 +63,7 @@ export async function readProjection(
       db.tournaments,
       db.games,
       db.loans,
+      db.tutorialProgress,
       db.refs,
       db.outbox,
       db.settled,
@@ -77,6 +80,7 @@ export async function readProjection(
         tournaments,
         games,
         loans,
+        tutorialProgress,
         refs,
         queued,
         settled,
@@ -91,6 +95,7 @@ export async function readProjection(
           db.tournaments.toArray(),
           db.games.toArray(),
           db.loans.toArray(),
+          db.tutorialProgress.toArray(),
           db.refs.toArray(),
           db.outbox.orderBy("rank").toArray(),
           db.settled.orderBy("seq").toArray(),
@@ -107,6 +112,7 @@ export async function readProjection(
         tournaments,
         games,
         loans,
+        tutorialProgress,
       };
       // Les refusées n'ont aucun effet (le serveur n'a rien écrit) ; les
       // `pending` et `sending` sont ce que l'utilisateur a saisi et attend de voir.
@@ -677,4 +683,33 @@ export function overdueLoans(loans: readonly LocalLoan[], today: string): LocalL
         compare(a.lentOn, b.lentOn) ||
         compare(a.key, b.key),
     );
+}
+
+// --- Progression des tutoriels (Lot 19) -------------------------------------
+
+/**
+ * Issue de chaque tutoriel qui en a une, par clé de tutoriel : le miroir de
+ * `GET /moi/tutoriels`, plus les `tutorial.record` tranchés pas encore repris,
+ * plus ceux de la file (refusés exclus), le plus avancé l'emporte. Une lecture
+ * légère (trois magasins, pas la projection entière) : l'accueil la relit à chaque
+ * changement de la file. Un tutoriel sans issue n'a pas d'entrée.
+ */
+export async function readTutorialProgress(db: VtesOfflineDb): Promise<Map<string, TutorialStatus>> {
+  return db.transaction("r", db.tutorialProgress, db.outbox, db.settled, async () => {
+    const [rows, queued, settled] = await Promise.all([
+      db.tutorialProgress.toArray(),
+      db.outbox.orderBy("rank").toArray(),
+      db.settled.orderBy("seq").toArray(),
+    ]);
+    const projector = createTutorialProjector(rows);
+    for (const entry of settled) {
+      if (isTutorialOp(entry.operation)) projector.apply(entry.operation, false);
+    }
+    for (const entry of queued) {
+      if (entry.state !== "rejected" && isTutorialOp(entry.operation)) {
+        projector.apply(entry.operation, true);
+      }
+    }
+    return new Map([...projector.finish()].map(([key, tutorial]) => [key, tutorial.status] as const));
+  });
 }

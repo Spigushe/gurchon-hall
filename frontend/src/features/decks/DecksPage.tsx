@@ -44,6 +44,7 @@ import { buildDeckTables, deckListSummary, type DeckListSummary } from "./deckTa
 import { LentDeckNote } from "../loans/LentMark";
 import { useDeckCardFacts } from "./useDeckCardFacts";
 import { useLastDefined } from "./useLastDefined";
+import { HelpLink } from "../help/HelpLink";
 import { DeckImportSheet } from "./vdb/DeckImportSheet";
 
 /**
@@ -516,6 +517,7 @@ export function DecksPage({
             <div>
               <h2 className="page-title">Decks</h2>
               <p className="page-meta">{decks ? plural(decks.length, "deck") : "…"}</p>
+              <HelpLink topic="decks" testId="help-link-decks" />
             </div>
             {isDesktop && (
               <div className="decks-header__actions">

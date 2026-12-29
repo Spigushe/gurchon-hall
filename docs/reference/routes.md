@@ -23,6 +23,10 @@ des prêts, sous le préfixe neuf `/prets` (section « Prêts »). L'étape A2
 (2026-12-21, D19 et D20) n'ajoute ni route ni code de réponse : elle change
 des descriptions.
 
+Sur `feat/accueil-guide` (Lot 19, pas encore en production) : **86 opérations
+sur 54 chemins**, 73 sous session, avec `listTutorialProgress` et
+`recordTutorialProgress` sur deux chemins neufs sous `/moi`.
+
 Colonnes :
 
 - **Accès** : « publique » se lit sans session ni cookie ; « session » rend 401
@@ -57,6 +61,8 @@ coquille à sa place. Une route nouvelle sous un préfixe nouveau doit l'y ajout
 | DELETE | `/moi/sessions` | `revokeOtherSessions` | session | 204, 401, 403 | Lot 12 |
 | DELETE | `/moi/sessions/{session_id}` | `revokeSession` | session | 204, 401, 403, 404, 409, 422 | Lot 12 |
 | GET | `/moi/export` | `exportAccount` | session | 200, 401 | Lot 12 |
+| GET | `/moi/tutoriels` | `listTutorialProgress` | session | 200, 401 | Lot 19 |
+| PUT | `/moi/tutoriels/{tutorial_key}` | `recordTutorialProgress` | session | 200, 401, 403, 409, 422 | Lot 19 |
 
 
 Évolutions : `POST /connexion` accepte `identifier` (adresse ou nom d'utilisateur) depuis la v1.1.1, `email` restant accepté et marqué obsolète ; `GET /moi/export` est en `format_version` 3 depuis la v1.2.1 (comptes-rendus), et contient `display_name` depuis la v1.2.2 sans changement de `format_version`.
@@ -179,6 +185,8 @@ Lot 18 : `deck_card.reprint`, 25 en tout ([sync.md](sync.md), « Lot 18 »).
 Lot 14b (A1, v2.5.0) : `loan.create`, `loan.update`, `loan.return`,
 `loan.delete`, 29 en tout ([sync.md](sync.md), « Lot 14b ») ; aucun de plus à
 l'étape A2.
+
+Lot 19 : `tutorial.record`, 30 en tout ([sync.md](sync.md), « Lot 19 »).
 
 ## VDB
 

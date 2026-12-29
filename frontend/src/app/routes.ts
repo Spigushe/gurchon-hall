@@ -66,6 +66,8 @@ export type Route =
   | { name: "notebook" }
   | { name: "sync" }
   | { name: "account" }
+  /** Centre d'aide (Lot 19, D2) : `#/aide`, ou `#/aide/<article>`. Un article inconnu reste une route valide, la page dit « Article introuvable ». */
+  | { name: "help"; article?: string }
   | { name: "releases" }
   | { name: "search"; q?: string; deck?: DeckKey }
   | { name: "not-found" };
@@ -230,6 +232,13 @@ function bilanRoute(hash: string): Route {
   return deck !== null && DECK_KEY.test(deck) ? { name: "bilan", deck: deck as DeckKey } : { name: "bilan" };
 }
 
+/** Centre d'aide (Lot 19, D2) : `#/aide` ou `#/aide/<article>`, l'article n'étant pas vérifié ici. */
+function helpRoute(path: string): Route | null {
+  const match = /^\/aide(?:\/([^/]+))?$/.exec(path);
+  if (!match) return null;
+  return match[1] === undefined ? { name: "help" } : { name: "help", article: decodeKey(match[1]) ?? match[1] };
+}
+
 /** Checklist d'assemblage d'un deck (Lot 17, P6) : `#/decks/<clé>/checklist`. */
 function checklistRoute(path: string): Route | null {
   const match = /^\/decks\/(.+)\/checklist$/.exec(path);
@@ -273,6 +282,8 @@ export function parseHash(hash: string): Route {
   if (path === "/compte/versions") return { name: "releases" };
   if (path === "/chercher") return searchRoute(hash);
   if (path === "/bilan") return bilanRoute(hash);
+  const help = helpRoute(path);
+  if (help) return help;
   const checklist = checklistRoute(path);
   if (checklist) return checklist;
   const version = deckVersionRoute(path);
@@ -336,6 +347,8 @@ export function hrefFor(route: Route): string {
       return "#/synchronisation";
     case "account":
       return "#/compte";
+    case "help":
+      return route.article ? `#/aide/${encodeURIComponent(route.article)}` : "#/aide";
     case "releases":
       return "#/compte/versions";
     case "search": {

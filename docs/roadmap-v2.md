@@ -1,7 +1,7 @@
 # Feuille de route de la v2
 
 > Statut : en cours, fait foi pour la portée et l'ordre des lots ; v2.0.0 en production le 2026-12-08, v2.5.0 le 2026-12-28, v2.5.1 le 2026-12-29 ; à terminer avant la coupure vers la v3 (V21)
-> Lot : livrés, Lots 14, 14b, 17 et 18 et lot Import VDB ; à livrer, dans l'ordre, Lots 15, 15b et 16 (V22)
+> Lot : livrés, Lots 14, 14b, 17 et 18 et lot Import VDB ; à livrer : Lot 15 avec le Lot 19 (v2.6.0, V25 de [roadmap-v3.md](roadmap-v3.md)), Lot 15b (place à confirmer) et Lot 16
 > Voir aussi : [roadmap.md](roadmap.md), [roadmap-v1.md](roadmap-v1.md), [CHANGELOG.md](CHANGELOG.md), [lots/a-venir/inventaires-plan.md](lots/a-venir/inventaires-plan.md)
 
 Découpée de `docs/roadmap.md` le 2026-12-16 (V21), en vue de la coupure vers la v3, sans
@@ -10,7 +10,9 @@ la liste commune d'avant le découpage (17 à 28) ; les points 1 à 16 sont dans
 [roadmap-v1.md](roadmap-v1.md). Les décisions V1 à V22, plus bas, ont été prises
 à partir de la mise en production de la v1.0.0 : elles couvrent aussi les v1.1
 et v1.2. Les points 23 (commentaires), 26 (synchronisation Archon) et 28 (centre
-d'aide et domaine dédié) sont en v3 et seront repris par sa feuille de route.
+d'aide et domaine dédié) sont en v3 et seront repris par sa feuille de route. Le 2026-12-17, la v3 a aussi pris les
+points 20 (Lot 15) et 21 (Lot 15b) ; le point 28 devient le Lot 19 (V23 de
+[roadmap-v3.md](roadmap-v3.md)).
 
 **Feuille de route de la v2**, arrêtée par l'utilisateur le 2026-11-17 et
 complétée le 2026-11-21 par le compte-rendu de tournoi (décisions V1 à V7, O1 et
@@ -132,7 +134,8 @@ changeant ; les lots suivants donnent des v2.x.
     gardées telles quelles en attendant).
 20. **Lot 15 : Refonte de l'accueil (v2.6, V22)**, *à livrer avant la coupure
     vers la v3 (V21), après le Lot 14b (V22) ; ouvert le 2026-12-15, en pause
-    depuis le 2026-12-16.* Sa branche, `feat/accueil-guide`, non fusionnée, garde
+    du 2026-12-16 au 2026-12-19, repris avec le Lot 19 (V24), livré en v2.6.0
+    (V25).* Sa branche, `feat/accueil-guide`, non fusionnée, garde
     l'accueil guidé repris de `7b19a34` et rebasé sur la v2.4.0 (`6b4f25b`),
     puis le plan et les décisions D1 à D6 du lot (`9eb7276`) ; *redéfini le
     2026-12-14 (V17), contenu à raffiner à l'ouverture.* Aucun changement de
@@ -146,7 +149,8 @@ changeant ; les lots suivants donnent des v2.x.
     qui revient au point 21. Le choix de l'inventaire d'un deck, son ancien
     contenu, passe au Lot 15b (V18, 2026-12-15).
 21. **Lot 15b : Suggestions de decklists et inventaire d'un deck (v2.6,
-    V22)**, *à livrer avant la coupure vers la v3 (V21), après le Lot 15 ;
+    V22)**, *place à confirmer : V23 de [roadmap-v3.md](roadmap-v3.md) le met en v3, après
+    la migration PostgreSQL ; V22 disait : à livrer avant la coupure vers la v3 (V21), après le Lot 15 ;
     contenu à raffiner (V11), nommé Lot 15b le 2026-12-14 (V17),
     augmenté du choix de l'inventaire d'un deck le 2026-12-15 (V18).* Choisir
     l'inventaire d'un deck et le changer (A5, `carry_copies`) ; picker, `+`
@@ -261,7 +265,8 @@ changeant ; les lots suivants donnent des v2.x.
     rangé », comme toute carte retirée d'un deck : pas de bloc à part dans le
     détail d'une carte, le changement d'impression reste un seul contrôle.
 28. **Centre d'aide et nom de domaine dédié (v3.0.0)**, *ajouté le 2026-12-15
-    (V19), numéro attribué à l'ouverture.* Mis en production avec la v3.0.0 :
+    (V19), devenu le Lot 19 le 2026-12-17 (V23 de [roadmap-v3.md](roadmap-v3.md),
+    plan dans [lots/19-aide-utilisateur/plan.md](lots/19-aide-utilisateur/plan.md)).* Mis en production avec la v3.0.0 :
     un centre d'aide, des pas à pas détaillés par module, et un domaine propre
     à l'outil, `gurchon-hall.org`, avec des sous-domaines
     `account.gurchon-hall.org` (sur le modèle de l'identity de barrins-project),
@@ -542,7 +547,8 @@ déjà prévu :
 Restent hors de la v2, en v3 : les commentaires (point 23, V14), la
 synchronisation Archon (point 26, V20), le centre d'aide et le domaine dédié
 (point 28, V19). Une feuille de route de la v3 sera importée plus tard ; elle
-fera foi pour leur portée et leur ordre. La feuille de route est découpée par
+fera foi pour leur portée et leur ordre. *Les points 1 et 2 sont revenus le
+2026-12-17 : les Lots 15 et 15b passent en v3 (V23 de [roadmap-v3.md](roadmap-v3.md)).* La feuille de route est découpée par
 version majeure le même jour (`roadmap-v1.md`, `roadmap-v2.md`, sommaire dans
 `roadmap.md`).
 

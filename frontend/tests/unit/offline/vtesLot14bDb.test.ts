@@ -94,7 +94,7 @@ describe("montée de la version 10 à la version 11 (Lot 14b)", () => {
     const after = new VtesOfflineDb(name);
     try {
       await after.open();
-      expect(after.verno).toBe(11);
+      expect(after.verno).toBe(12);
       expect(await after.loans.count()).toBe(0);
       expect(await after.stock.count()).toBe(1);
       expect(await after.players.count()).toBe(1);

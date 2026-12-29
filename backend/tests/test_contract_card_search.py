@@ -139,8 +139,10 @@ def test_the_contract_has_seventy_eight_operations_on_forty_nine_paths():
     sur un chemin existant (v1.2.2, A10), plus six opérations sur trois chemins
     pour les rangements et le transfert (Lot 14, A1), plus le changement
     d'impression d'une ligne de deck sur un chemin neuf (Lot 18, A1), plus six
-    opérations sur trois chemins pour les prêts (Lot 14b, A1)."""
+    opérations sur trois chemins pour les prêts (Lot 14b, A1), et
+    la lecture et l'écriture de la
+    progression des tutoriels sur deux chemins neufs (Lot 19, A7 et A8)."""
     paths = app.openapi()["paths"]
     verbs = {"get", "post", "put", "patch", "delete"}
-    assert len(paths) == 52
-    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 84
+    assert len(paths) == 54
+    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 86

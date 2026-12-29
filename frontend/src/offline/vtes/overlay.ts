@@ -10,8 +10,11 @@ import type {
   PlayerRow,
   StockRow,
   TournamentRow,
+  TutorialProgressRow,
   VenueRow,
 } from "./db";
+import { laterIso } from "./isoInstant";
+import { createTutorialProjector, isTutorialOp, type LocalTutorial } from "./overlayTutorial";
 import {
   createInventoryProjector,
   isInventoryOp,
@@ -41,6 +44,7 @@ import type {
 export type { LocalStockEntry } from "./overlayStock";
 export type { LocalInventory } from "./overlayInventory";
 export type { LocalLoan, LocalLoanLine, LocalLoanReturn } from "./overlayLoan";
+export type { LocalTutorial } from "./overlayTutorial";
 
 export interface LocalDeck {
   /** Clé stable : `ref:<uuid>` pour un deck créé hors ligne, `id:<n>` sinon. */
@@ -53,6 +57,8 @@ export interface LocalDeck {
   /** Tiré par le serveur : `null` tant que le deck n'existe pas côté serveur. */
   discriminator: string | null;
   createdOn: string | null;
+  /** Dernière modification : `updated_at` du serveur, avancée par les opérations de la file (Lot 15, D9). */
+  modifiedAt: string | null;
   status: DeckStatus;
   /** Un des six archétypes (Lot 8, P5), ou rien. */
   archetype: DeckArchetype | null;
@@ -124,6 +130,8 @@ export interface Snapshot {
   games?: GameRow[];
   /** Prêts (Lot 14b). Facultatif : un instantané d'avant le lot n'en a pas. */
   loans?: LoanRow[];
+  /** Progression des tutoriels (Lot 19). Facultative : un instantané d'avant le Lot 19 n'en a pas. */
+  tutorialProgress?: TutorialProgressRow[];
 }
 
 export interface Projection {
@@ -151,6 +159,8 @@ export interface Projection {
   loans: LocalLoan[];
   /** Composition par clé de deck. */
   deckCards: Map<DeckKey, LocalDeckCard[]>;
+  /** Issue des tutoriels par clé de tutoriel (Lot 19) : la plus avancée du miroir et de la file. */
+  tutorials: Map<string, LocalTutorial>;
 }
 
 /**
@@ -202,6 +212,7 @@ export function project(
       name: row.name,
       discriminator: row.discriminator,
       createdOn: row.createdOn,
+      modifiedAt: row.updatedAt ?? null,
       status: row.status,
       archetype: row.archetype,
       notes: row.notes,
@@ -336,6 +347,7 @@ export function project(
       name: data.name,
       discriminator: null,
       createdOn: data.created_on ?? null,
+      modifiedAt: operation.recorded_at,
       // Lot 17 (P11) : le statut est calculé par le serveur. Un deck créé hors
       // ligne est en préparation jusqu'au rafraîchissement ; un `status` porté par
       // une opération d'avant la v2.3 est ignoré.
@@ -377,6 +389,7 @@ export function project(
       ...deck,
       name: data.name ?? deck.name,
       createdOn: data.created_on !== undefined ? data.created_on : deck.createdOn,
+      modifiedAt: laterIso(deck.modifiedAt, operation.recorded_at),
       // Lot 17 (P11) : `data.status` d'une ancienne opération en file est ignoré,
       // l'appareil garde le dernier statut connu du serveur.
       status: deck.status,
@@ -421,7 +434,7 @@ export function project(
       pending,
     });
     deckCards.set(key, cards);
-    decks.set(key, { ...deck, pending: deck.pending || pending });
+    decks.set(key, { ...deck, modifiedAt: laterIso(deck.modifiedAt, operation.recorded_at), pending: deck.pending || pending });
     // Lot 4b : l'acquisition entre en collection avec la ligne, dans le rangement du deck.
     if (acquired !== undefined && acquired > 0) {
       stock.acquire(operation.data, acquired, deck.inventoryKey, pending);
@@ -433,7 +446,7 @@ export function project(
     if (!target) return;
     const { key, deck } = target;
     deckCards.get(key)?.delete(pairKey(operation.card_id, operation.language_code, operation.card_set_id));
-    decks.set(key, { ...deck, pending: deck.pending || pending });
+    decks.set(key, { ...deck, modifiedAt: laterIso(deck.modifiedAt, operation.recorded_at), pending: deck.pending || pending });
   };
 
   /**
@@ -468,8 +481,14 @@ export function project(
       cardName: merged?.cardName ?? source.cardName,
       pending,
     });
-    decks.set(target.key, { ...target.deck, pending: target.deck.pending || pending });
+    decks.set(target.key, {
+      ...target.deck,
+      modifiedAt: laterIso(target.deck.modifiedAt, operation.recorded_at),
+      pending: target.deck.pending || pending,
+    });
   };
+
+  const tutorials = createTutorialProjector(snapshot.tutorialProgress ?? []);
 
   /** Une écriture de ligne de deck peut passer sous ses exemplaires prêtés (D14). */
   const applyDeckLine = (operation: VtesOperation, pending: boolean) => {
@@ -488,6 +507,7 @@ export function project(
   };
 
   const apply = (operation: VtesOperation, pending: boolean) => {
+    if (isTutorialOp(operation)) return tutorials.apply(operation, pending);
     if (isInventoryOp(operation)) return inventories.apply(operation, pending, stockAndLoans);
     switch (operation.type) {
       case "stock.upsert":
@@ -558,6 +578,7 @@ export function project(
     deckCards: new Map(
       [...deckCards].map(([key, cards]) => [key, [...cards.values()]] as const),
     ),
+    tutorials: tutorials.finish(),
   };
 }
 
