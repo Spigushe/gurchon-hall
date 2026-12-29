@@ -185,7 +185,7 @@ export async function rebuildAsDexieV5(page: Page, options: { dropCard?: string 
         });
 
       const current = await open();
-      if (current.version !== 110) throw new Error(`base ${dbName} en version ${current.version}, 110 attendue`);
+      if (current.version !== 120) throw new Error(`base ${dbName} en version ${current.version}, 120 attendue`);
       const names = [...current.objectStoreNames].filter((name) => !LATER_STORES.includes(name));
       const read = current.transaction(names, "readonly");
       const stores = await Promise.all(
