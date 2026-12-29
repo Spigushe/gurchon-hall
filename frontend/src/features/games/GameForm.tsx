@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefOb
 import { LockSimpleIcon } from "@phosphor-icons/react";
 import { LoadingState } from "../../components/Loading";
 import { Pill } from "../../components/Pill";
+import { RefusalMessage } from "../../components/RefusalMessage";
 import { Sheet, SheetFooter, SheetHeader } from "../../components/Sheet";
 import { Stepper } from "../../components/Stepper";
 import { Switch } from "../../components/Switch";
@@ -814,7 +815,7 @@ function GameFormBody({
         )}
         {action.error && (
           <p className="error-text" role="alert" data-testid="game-form-error">
-            {action.error}
+            <RefusalMessage message={action.error} />
           </p>
         )}
         {footer}

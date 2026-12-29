@@ -169,6 +169,8 @@ a {
   padding: 0;
   margin: -1px;
   overflow: hidden;
+  /* Recette « sr-only » : `clip` reste le moyen reconnu par tous les lecteurs. */
+  /* stylelint-disable-next-line property-no-deprecated */
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
@@ -338,14 +340,17 @@ main:focus {
   }
 }
 
+/* v2.5.1 : un titre ou un sous-titre saisi sans espace (deck, rangement) revient à la ligne. */
 .page-title {
   font-size: 30px;
+  overflow-wrap: anywhere;
 }
 
 .page-meta {
   font-size: 13px;
   color: var(--color-neutral-400);
   margin-top: 4px;
+  overflow-wrap: anywhere;
 }
 
 .kicker {
@@ -398,7 +403,9 @@ main:focus {
   font-size: 11px;
   position: relative;
   border-radius: var(--radius-md);
-  transition: color 140ms ease-out, background-color 140ms ease-out;
+  transition:
+    color 140ms ease-out,
+    background-color 140ms ease-out;
 }
 
 .tabbar__item:hover {
@@ -502,7 +509,9 @@ main:focus {
   color: var(--color-neutral-400);
   text-decoration: none;
   box-shadow: inset 0 -2px 0 transparent;
-  transition: color 140ms ease-out, box-shadow 140ms ease-out;
+  transition:
+    color 140ms ease-out,
+    box-shadow 140ms ease-out;
 }
 
 .topbar__tab:hover {
@@ -519,6 +528,7 @@ main:focus {
   align-items: center;
   gap: 20px;
   margin-left: auto;
+  min-width: 0;
 }
 
 .topbar__alert {
@@ -586,6 +596,12 @@ main:focus {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+/* Surtitre et titre (un nom de deck) reviennent à la ligne : « Fermer » reste à l'écran. */
+.sheet__header-row > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sheet__title {
@@ -824,7 +840,9 @@ body:has(.sheet) .page--stock .floating-actions {
   box-shadow: var(--shadow-md);
   cursor: pointer;
   text-decoration: none;
-  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+  transition:
+    background-color 140ms ease-out,
+    border-color 140ms ease-out;
 }
 
 .pill:hover {
@@ -970,6 +988,13 @@ body:has(.sheet) .page--stock .floating-actions {
   margin: 2px 0 0;
 }
 
+/* Noms, notes et motifs de refus sans espace : ils reviennent à la ligne, lisibles en entier. */
+.row__name,
+.row__meta,
+.row .error-text {
+  overflow-wrap: anywhere;
+}
+
 .row__meta-set {
   color: var(--color-neutral-500);
 }
@@ -1030,7 +1055,9 @@ body:has(.sheet) .page--stock .floating-actions {
   color: var(--color-neutral-400);
   cursor: pointer;
   font-size: 18px;
-  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+  transition:
+    background-color 140ms ease-out,
+    border-color 140ms ease-out;
 }
 
 .stepper__btn:hover:not(:disabled) {
@@ -1062,6 +1089,23 @@ body:has(.sheet) .page--stock .floating-actions {
   font-family: var(--font-heading);
   font-weight: var(--font-heading-weight);
   font-size: 18px;
+}
+
+/* La valeur saisissable d'un compteur en rangée se lit comme un nombre, sans cadre ni flèches (D36). */
+.stepper--row input.stepper__value {
+  width: 2.4rem;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--color-text);
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.stepper--row input.stepper__value::-webkit-outer-spin-button,
+.stepper--row input.stepper__value::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .stepper--form .stepper__btn {
@@ -1253,7 +1297,6 @@ textarea.underline-field:focus-visible {
 }
 
 .tab-option__label {
-  display: inline-block;
   padding-bottom: 9px;
   font-size: 13px;
   color: var(--color-neutral-500);
@@ -1309,7 +1352,10 @@ textarea.underline-field:focus-visible {
   color: var(--color-neutral-300);
   font-size: 14px;
   cursor: pointer;
-  transition: border-color 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+  transition:
+    border-color 140ms ease-out,
+    background-color 140ms ease-out,
+    color 140ms ease-out;
 }
 
 .chip input {
@@ -1377,7 +1423,9 @@ fieldset:disabled .chip {
   border: 1px solid var(--color-divider);
   position: relative;
   cursor: pointer;
-  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+  transition:
+    background-color 140ms ease-out,
+    border-color 140ms ease-out;
 }
 
 .switch::after {
@@ -1389,7 +1437,9 @@ fieldset:disabled .chip {
   height: 22px;
   border-radius: 50%;
   background: var(--color-neutral-500);
-  transition: transform 140ms ease-out, background-color 140ms ease-out;
+  transition:
+    transform 140ms ease-out,
+    background-color 140ms ease-out;
 }
 
 .switch:checked {
@@ -1625,6 +1675,11 @@ fieldset:disabled .chip {
 
 .sync-pending-row:first-child {
   border-top: none;
+}
+
+/* Une description longue revient à la ligne ; l'heure garde sa place à droite. */
+.sync-pending-row .row__name {
+  min-width: 0;
 }
 
 .sync-pending-row__time {
@@ -2062,6 +2117,8 @@ fieldset:disabled .chip {
   --qty-btn: 22px;
   --qty-value: 24px;
   --disc-size: 22px;
+  /* Côté de la poubelle en bout de ligne : la rangée étroite réserve sa marge d'après lui. */
+  --row-end-size: 32px;
   container-type: inline-size;
   background: var(--color-surface);
   border-radius: var(--radius-md);
@@ -2332,8 +2389,8 @@ fieldset:disabled .chip {
 /* Lot 14b, D23 : la poubelle qui retire la ligne entière, une cible de toucher confortable dans la rangée. */
 .deck-card-detail__trash {
   justify-content: center;
-  min-width: 32px;
-  min-height: 32px;
+  min-width: var(--row-end-size, 32px);
+  min-height: var(--row-end-size, 32px);
 }
 
 /* Lot Import VDB, P10 : « Prendre au stock » pour la carte seule, en tête du détail. */
@@ -2359,6 +2416,11 @@ fieldset:disabled .chip {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+}
+
+/* Le choix des cartes empruntées (D33) prend sa propre rangée sous les boutons. */
+.deck-card-detail__add > .deck-card-detail__add {
+  flex-basis: 100%;
 }
 
 /*
@@ -2533,7 +2595,7 @@ fieldset:disabled .chip {
   }
 
   .deck-table__row--has-end {
-    padding-right: calc(var(--space-3) + 24px);
+    padding-right: calc(var(--space-1) + var(--row-end-size));
   }
 
   .deck-table__row-end {
@@ -2565,6 +2627,8 @@ fieldset:disabled .chip {
 
   .deck-table__body--many-disc .deck-table__row--crypt > .deck-table__disc {
     justify-self: start;
+    min-width: 0;
+    max-width: 100%;
   }
 
   /*
@@ -2590,11 +2654,6 @@ fieldset:disabled .chip {
     color: var(--color-neutral-400);
     line-height: 1;
     cursor: help;
-  }
-
-  .deck-table__body--many-disc .deck-table__row--crypt > .deck-table__disc {
-    min-width: 0;
-    max-width: 100%;
   }
 
   .deck-table__row--crypt > .deck-table__qty {
@@ -2649,6 +2708,68 @@ fieldset:disabled .chip {
     width: 20px;
     height: 20px;
     font-size: 11px;
+  }
+}
+
+/*
+ * v2.5.1 : en section étroite modifiable, le stepper et la poubelle ne laissaient aucune place au nom.
+ * Il prend une rangée à lui, en entier ; le reste de la ligne passe dessous.
+ */
+@container (max-width: 439px) {
+  .deck-table__body.deck-table__body--editable .deck-table__row--crypt {
+    grid-template-columns: var(--qty-col) 22px minmax(0, 1fr) 30px;
+    grid-template-areas:
+      "name name name name"
+      "qty cap disc clan"
+      "qty cap disc grp";
+    row-gap: 0;
+    /* Six disciplines et « … » tiennent sur un rang à 390 px ; plus étroit, elles passent à la ligne. */
+    column-gap: var(--space-1);
+  }
+
+  .deck-table__body--editable.deck-table__body--many-disc .deck-table__disc-grid {
+    flex-wrap: wrap;
+  }
+
+  .deck-table__body--editable .deck-table__row--crypt > .deck-table__disc {
+    justify-self: start;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .deck-table__body--editable .deck-table__row--library {
+    grid-template-columns: var(--qty-col) minmax(0, 1fr) 28px 28px;
+  }
+
+  .deck-table__body--editable .deck-table__row--library.deck-table__row--proxies {
+    grid-template-columns: var(--qty-col) minmax(0, 1fr) 28px 28px 24px;
+  }
+
+  .deck-table__body--editable .deck-table__row--library > .deck-table__name {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  .deck-table__body--editable .deck-table__row--library .deck-table__glyphs {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .deck-table__body--editable .deck-table__name-btn {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Au plus étroit (320 px), les disciplines d'un vampire passent sur plusieurs rangs. */
+@container (max-width: 319px) {
+  .deck-table__body--editable .deck-table__disc-grid {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .deck-table__body--editable .deck-table__disc-slot--empty {
+    display: none;
   }
 }
 
@@ -3130,7 +3251,6 @@ fieldset:disabled .chip {
     flex: none;
   }
 
-
   .tab-option__count {
     color: inherit;
   }
@@ -3248,6 +3368,7 @@ fieldset:disabled .chip {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    overflow-wrap: anywhere;
   }
 
   /* Corbeille d'une entrée vide : aucun exemplaire, dans aucun deck. */
@@ -3786,6 +3907,9 @@ fieldset:disabled .chip {
 }
 
 .seat-list__sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   color: var(--color-neutral-500);
 }
@@ -4472,6 +4596,7 @@ select option {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  overflow-wrap: anywhere;
 }
 
 .notebook-row__name {
@@ -4506,7 +4631,33 @@ select option {
   display: none;
 }
 
+/* v2.5.1 (D27) : au téléphone, les actions restent sur la ligne du nom, la mention d'usage dessous. */
+@media (max-width: 1023px) {
+  .notebook-row__line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "main actions"
+      "usage actions";
+    align-content: center;
+    gap: 0 12px;
+  }
+
+  .notebook-row__line > .notebook-row__main {
+    grid-area: main;
+  }
+
+  .notebook-row__line > .notebook-row__usage {
+    grid-area: usage;
+  }
+
+  .notebook-row__line > .notebook-row__actions {
+    grid-area: actions;
+  }
+}
+
 .notebook-badge {
+  flex: none;
   font-size: 11px;
   line-height: 1;
   padding: 4px 8px;
@@ -4665,7 +4816,7 @@ select option {
 
   .notebook-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 64px;
     align-items: start;
   }
@@ -4702,7 +4853,6 @@ select option {
     align-self: flex-start;
   }
 }
-
 
 /*
  * Chercher (lot Chercher, D1c ; handoff `docs/lots/07b-chercher/handoff/CHERCHER.md`).
@@ -4766,8 +4916,7 @@ select option {
   display: block;
   width: 100%;
   height: 100%;
-  filter:
-    drop-shadow(1px 0 0 var(--glyph-line, var(--color-neutral-100)))
+  filter: drop-shadow(1px 0 0 var(--glyph-line, var(--color-neutral-100)))
     drop-shadow(-1px 0 0 var(--glyph-line, var(--color-neutral-100)))
     drop-shadow(0 1px 0 var(--glyph-line, var(--color-neutral-100)))
     drop-shadow(0 -1px 0 var(--glyph-line, var(--color-neutral-100)));
@@ -5274,10 +5423,6 @@ select option {
 .discipline-cell--on {
   border-color: var(--color-accent);
   background: var(--color-accent-900);
-}
-
-.discipline-cell--inferior,
-.discipline-cell--on {
   --glyph-line: var(--color-accent-200);
 }
 
@@ -5285,9 +5430,6 @@ select option {
   border-color: var(--color-accent-300);
   background: var(--color-accent-800);
   color: var(--color-accent-100);
-}
-
-.discipline-cell--superior {
   --glyph-line: var(--color-accent-100);
 }
 
@@ -5408,7 +5550,9 @@ select option {
   max-height: 62vh;
   background: var(--color-surface);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  box-shadow: var(--shadow-lg), 0 0 0 100vmax color-mix(in srgb, #0d0e16 65%, transparent);
+  box-shadow:
+    var(--shadow-lg),
+    0 0 0 100vmax color-mix(in srgb, #0d0e16 65%, transparent);
 }
 
 .sheet.card-sheet--expanded {
@@ -6142,12 +6286,6 @@ select option {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-}
-
-.seat-list__sub {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
 .seat-list__sub .glyph--clans {
@@ -7455,7 +7593,6 @@ select option {
   .stock-serve__impressions {
     flex: 1;
   }
-
 }
 
 @media (min-width: 1024px) {
@@ -8391,7 +8528,9 @@ h4.release-notes__heading {
   border-radius: 6px;
   background: transparent center / 14px 14px no-repeat;
   cursor: pointer;
-  transition: border-color 140ms ease-out, background-color 140ms ease-out;
+  transition:
+    border-color 140ms ease-out,
+    background-color 140ms ease-out;
 }
 
 .share-row__pick:hover .share-row__check:not(:checked) {
@@ -8657,9 +8796,6 @@ h4.release-notes__heading {
     background: var(--color-surface);
     box-shadow: var(--shadow-lg);
     gap: 8px 12px;
-  }
-
-  .stock-bulk__open--selecting {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
@@ -8822,10 +8958,6 @@ h4.release-notes__heading {
 
 .topbar__tab .kbd {
   flex: none;
-}
-
-.topbar__actions {
-  min-width: 0;
 }
 
 .topbar__actions > * {
@@ -9729,6 +9861,14 @@ button.revision-search__result:focus-visible {
   flex-wrap: wrap;
 }
 
+/* v2.5.1 (D26) : « Prêter » puis « Emprunter », côte à côte comme dans « Mes prêts ». */
+.stock-line-loans__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 .stock-line-add {
   align-self: flex-start;
 }
@@ -9767,13 +9907,7 @@ button.revision-search__result:focus-visible {
   min-width: 0;
 }
 
-/* Puces des filtres actifs, en tête de page. */
-.filter-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
+/* Puces des filtres actifs, en tête de page (`.filter-chips`, plus haut). */
 .filter-chip {
   display: inline-flex;
   align-items: center;
@@ -9784,9 +9918,18 @@ button.revision-search__result:focus-visible {
   border-radius: 16px;
   font-size: 13px;
   color: var(--color-text);
+  /* Un nom de rangement long revient à la ligne dans la puce ; le retrait reste à l'écran. */
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.filter-chip > svg {
+  flex: none;
 }
 
 .filter-chip__remove {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -9828,7 +9971,9 @@ button.revision-search__result:focus-visible {
   font-size: 14px;
   text-overflow: ellipsis;
   cursor: pointer;
-  transition: border-color 140ms ease-out, background-color 140ms ease-out;
+  transition:
+    border-color 140ms ease-out,
+    background-color 140ms ease-out;
 }
 
 .filter-pill:hover:not(:disabled) {
@@ -10025,10 +10170,11 @@ button.revision-search__result:focus-visible {
      focus sur le bouton, et `:focus-within` gardait le détail ouvert après une sélection.
      `data-dismissed` le replie jusqu'à ce que la souris quitte la zone (recette du 2026-12-08). */
   .stock-table__cell--zones .zone-symbols:not([data-dismissed="true"]):hover .zone-symbols__detail,
-  .stock-table__cell--zones .zone-symbols:not([data-dismissed="true"]):has(:focus-visible) .zone-symbols__detail {
+  .stock-table__cell--zones
+    .zone-symbols:not([data-dismissed="true"]):has(:focus-visible)
+    .zone-symbols__detail {
     display: block;
   }
-
 
   .inventory-row__name {
     font-size: 15px;

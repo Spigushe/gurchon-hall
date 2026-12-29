@@ -146,6 +146,35 @@ export function stockTakeWrites(
   return unchanged ? [take] : [first, take];
 }
 
+/** La ligne écrite est celle d'avant, sans acquisition : rien à écrire. */
+const sameLine = (before: DeckLineState | undefined, line: DeckCardInput) =>
+  before?.quantity === line.quantity &&
+  before.proxyQuantity === (line.proxyQuantity ?? 0) &&
+  !line.acquiredQuantity;
+
+/**
+ * Les écritures d'une ligne par `saveDeckCard` (P11) : la ligne en proxy puis la
+ * prise, l'autorisation devant quand la ligne ajoute des proxies. Avec
+ * `borrowing` (D24), le deck se traite comme autorisant les proxies (C42), et une
+ * ligne inchangée (un proxy remplacé par une carte empruntée) n'écrit rien.
+ */
+export function deckCardWrites(
+  clock: OperationClock,
+  deck: DeckTarget,
+  before: DeckLineState | undefined,
+  line: DeckCardInput,
+  { proxyAllowed, borrowing }: { proxyAllowed: boolean; borrowing: boolean },
+): EnqueueItem<VtesOperation>[] {
+  if (borrowing && sameLine(before, line)) return [];
+  const steps = stockTakeWrites(before, line, proxyAllowed || borrowing) ?? [line];
+  const items = steps.map((step) => item(deckCardUpsert(clock, deck, step)));
+  // L'écriture ajoute des proxies : l'autorisation passe juste avant la ligne, même si
+  // le miroir la dit donnée (le serveur peut la retirer à la fin d'un lot `/sync`).
+  return (steps[0].proxyQuantity ?? 0) > (before?.proxyQuantity ?? 0)
+    ? [item(deckUpdate(clock, deck, { proxyAllowed: true })), ...items]
+    : items;
+}
+
 /**
  * @param target le deck visé par les opérations qui ne sont pas sa création (pour
  *   un import, `{ clientRef }` de `parts.create`).

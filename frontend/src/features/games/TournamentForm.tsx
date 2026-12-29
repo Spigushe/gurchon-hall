@@ -3,6 +3,7 @@ import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { LoadingState } from "../../components/Loading";
 import { OptionalStepper } from "../../components/OptionalStepper";
 import { Pill } from "../../components/Pill";
+import { RefusalMessage } from "../../components/RefusalMessage";
 import { Sheet, SheetFooter, SheetHeader } from "../../components/Sheet";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
@@ -496,7 +497,7 @@ function TournamentFormBody({
         )}
         {action.error && (
           <p className="error-text" role="alert" data-testid="tournament-form-error">
-            {action.error}
+            <RefusalMessage message={action.error} />
           </p>
         )}
         {footer}

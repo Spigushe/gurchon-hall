@@ -66,6 +66,7 @@ export type Route =
   | { name: "notebook" }
   | { name: "sync" }
   | { name: "account" }
+  | { name: "releases" }
   | { name: "search"; q?: string; deck?: DeckKey }
   | { name: "not-found" };
 
@@ -269,6 +270,7 @@ export function parseHash(hash: string): Route {
   if (path === "/carnet") return { name: "notebook" };
   if (path === "/synchronisation") return { name: "sync" };
   if (path === "/compte") return { name: "account" };
+  if (path === "/compte/versions") return { name: "releases" };
   if (path === "/chercher") return searchRoute(hash);
   if (path === "/bilan") return bilanRoute(hash);
   const checklist = checklistRoute(path);
@@ -334,6 +336,8 @@ export function hrefFor(route: Route): string {
       return "#/synchronisation";
     case "account":
       return "#/compte";
+    case "releases":
+      return "#/compte/versions";
     case "search": {
       const params = new URLSearchParams();
       if (route.q) params.set("q", route.q);

@@ -84,19 +84,53 @@ une IP glissée par le client dans l'en-tête est ignorée.
    l'ancienne coquille parle au nouveau serveur jusqu'au passage suivant.
    Remplacer le jeton et relancer le même `ansible-playbook` suffit. Vérifier
    sa date d'expiration avant une mise en production.
+   Depuis la v2.5.1, le rôle du front lit les releases sans jeton : il ne s'en
+   sert plus que pour cloner. Le rôle de l'API l'envoie encore pour trouver la
+   dernière release.
 4. **Une release.** La production déploie la dernière release GitHub du dépôt,
    comme chez Barrin. Sans release, le rôle s'arrête avec un message. La
    première sera la v1 : la publier depuis le commit à mettre en ligne.
 
 ## Notes de release dans l'application
 
-Le corps de la release déployée s'affiche dans l'application : quand une
-nouvelle version attend sur un appareil, une popup en montre le contenu, puis
-« Mettre à jour ». À chaque déploiement de production, `react_frontend` lit la
-release par l'API GitHub (le même jeton) et l'écrit dans
-`frontend/public/release-notes.json` avant le build ; Vite le copie à la racine
-de `dist/`. Le fichier n'entre pas dans le precache : l'ancienne coquille le lit
-sur le serveur, donc il décrit la version qui va s'installer.
+Les notes des releases s'affichent dans l'application à deux endroits. Quand une
+nouvelle version attend sur un appareil, une popup montre les notes de toutes les
+versions publiées depuis celle qui tourne, jusqu'à celle qui s'installe, puis
+propose « Mettre à jour ». Et l'écran Compte, comme le menu du compte au bureau,
+ouvre le « Journal des versions » (`#/compte/versions`), qui montre toutes les
+releases connues et signale celle de l'appareil.
+
+À chaque déploiement de production, `react_frontend` lance
+`files/release_notes.py` sur la machine qui déploie. Le script lit les releases
+publiques du dépôt par l'API GitHub, sans jeton, et le rôle écrit le résultat
+dans `frontend/public/release-notes.json` avant le build. Vite le copie à la
+racine de `dist/`. Le fichier n'entre pas dans le precache : l'ancienne coquille
+le lit sur le serveur, donc il décrit la version qui va s'installer.
+
+Format du fichier :
+
+```json
+{
+  "tag": "v2.5.1",
+  "name": "…",
+  "published_at": "…",
+  "body": "…",
+  "releases": [
+    { "tag": "v2.5.1", "name": "…", "published_at": "…", "body": "…" },
+    { "tag": "v2.5.0", "name": "…", "published_at": "…", "body": "…" }
+  ]
+}
+```
+
+Les quatre premiers champs décrivent la release déployée. Les coquilles v2.5.0
+ne lisent qu'eux. `releases` va de la plus récente à la plus ancienne et commence
+par la release déployée. Elle ne garde que les releases publiées, sans brouillon
+ni pré-release, au plus égales à la release déployée, et 50 au plus.
+
+Si la lecture échoue (réseau, erreur 4xx ou 5xx, quota de l'API sans jeton, pas
+de release publiée pour l'étiquette), le déploiement continue. Le rôle supprime le
+fichier, un message de débogage le dit, et la popup s'ouvre sans notes.
+Relancer `ansible-playbook gurchon_hall.yml --tags frontend` l'écrit de nouveau.
 
 Conséquences :
 
@@ -105,19 +139,23 @@ Conséquences :
   quel, `frontend/src/features/sync/releaseNotesMarkdown.ts`) ;
 - une release retouchée après le déploiement ne change rien dans l'application
   avant le déploiement suivant ;
-- le staging déploie une branche, sans release : le fichier est supprimé et la
-  popup s'ouvre sans notes ;
-- des notes qui décrivent la version qui tourne déjà (retour arrière) sont
-  ignorées.
+- le staging déploie une branche, sans release : le fichier est supprimé, la
+  popup s'ouvre sans notes et le journal dit « Aucune note de version
+  disponible. » ;
+- la popup compare les versions par leurs numéros. Au retour arrière, aucune
+  version n'est plus récente que l'appareil et elle s'ouvre sans notes ;
+- l'appareil garde la dernière copie lue (`localStorage`). Hors ligne, le journal
+  la montre ; sans copie, il dit qu'il se lit avec le réseau.
 
 Pour relire la popup en local : `scripts/run.ps1 dev -UpdateNote` (ou
 `scripts/run.sh dev --update-note`). Le serveur de dev n'a pas de service worker :
-le script copie `frontend/dev/release-notes.fixture.json` dans
-`frontend/public/release-notes.json` et l'application offre une version factice une
-fois connecté (`frontend/src/dev/updateNotesFixture.ts`). « Mettre à jour » recharge
-l'onglet sans popup ; un nouvel onglet la rouvre. Pour l'état « en attente »,
-couper le réseau dans DevTools, faire une saisie, puis ouvrir un nouvel onglet.
-Sans l'option, et avant tout build, le script retire la copie.
+le script copie `frontend/dev/release-notes.fixture.json`, qui porte trois
+versions, dans `frontend/public/release-notes.json`, et l'application offre une
+version factice une fois connecté (`frontend/src/dev/updateNotesFixture.ts`).
+« Mettre à jour » recharge l'onglet sans popup ; un nouvel onglet la rouvre. Pour
+l'état « en attente », couper le réseau dans DevTools, faire une saisie, puis
+ouvrir un nouvel onglet. Sans l'option, et avant tout build, le script retire la
+copie.
 
 ## Fragments des builds précédents
 

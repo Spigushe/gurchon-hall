@@ -2,6 +2,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { Kbd } from "../../components/Kbd";
 import { LanguageChips } from "../../components/LanguageChips";
 import { Pill } from "../../components/Pill";
+import { RefusalMessage } from "../../components/RefusalMessage";
 import { Sheet, SheetHeader } from "../../components/Sheet";
 import { Stepper } from "../../components/Stepper";
 import { useGuardedAction } from "../../components/useGuardedAction";
@@ -10,6 +11,7 @@ import { useKeyboardShortcuts } from "../../components/useKeyboardShortcuts";
 import { CATEGORY_LABELS, cardLabel, cardSetLabel, plural } from "../../labels";
 import { useVtesOffline, type CardRow, type LocalDeck } from "../../offline/vtes";
 import { CardPicker } from "../catalog/CardPicker";
+import { BorrowedField } from "../loans/BorrowedField";
 import { ChosenCardImage } from "../catalog/ChosenCardImage";
 import { SearchForDeckLink } from "./SearchForDeckLink";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
@@ -27,6 +29,28 @@ interface Chosen {
   cardSetIds: number[];
   /** Extension de la dernière version de la carte (D2a), calculée par le serveur. */
   latestCardSetId: number;
+}
+
+/** « Disponible en collection : 2 exemplaires · 1 empruntée · 1 proxy » (C45). */
+const availabilityText = (available: number, borrowed: number, proxies: number) =>
+  [
+    `Disponible en collection : ${plural(available, "exemplaire")}`,
+    borrowed > 0 ? plural(borrowed, "empruntée", "empruntées") : null,
+    proxies > 0 ? plural(proxies, "proxy", "proxies") : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+/** Sans autorisation de proxy, les copies se partagent entre possédées et empruntées (C42). */
+function noProxyText(copies: number, borrowed: number): string {
+  if (borrowed === 0) {
+    return `Proxies non autorisés par ce deck : ${plural(copies, "copie")} entreront comme exemplaire${copies > 1 ? "s" : ""} possédé${copies > 1 ? "s" : ""}.`;
+  }
+  const owned = copies - borrowed;
+  const lent = plural(borrowed, "carte empruntée", "cartes empruntées");
+  return owned === 0
+    ? `Proxies non autorisés par ce deck : seulement ${lent}.`
+    : `Proxies non autorisés par ce deck : ${plural(owned, "exemplaire possédé", "exemplaires possédés")} et ${lent}.`;
 }
 
 /**
@@ -93,6 +117,7 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
     changeCopies,
     possessed,
     setOwned,
+    borrowed,
     proxyQuantity,
     acquired,
     available,
@@ -128,12 +153,16 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
     if (!input) return;
     setInvalid(null);
     const who = `${chosen.label} (${languageCode})`;
+    const lentNotice = line.borrowedNotice();
     const done = await action.run(() => actions.saveDeckCard(deck.key, input));
     if (!done) return;
-    setSaved(`${who} : ${plural(copies, "exemplaire")} ajouté${copies > 1 ? "s" : ""} au deck.`);
+    const added = `${who} : ${plural(copies, "exemplaire")} ajouté${copies > 1 ? "s" : ""} au deck.`;
+    setSaved([added, lentNotice].filter(Boolean).join(" "));
     setChosen(null);
     line.reset();
   };
+
+  const setName = (id: number) => cardSets.byId.get(id)?.fullName || cardSets.byId.get(id)?.abbrev || `Extension n° ${id}`;
 
   const cardSetOptionLabel = (id: number) =>
     cardSets.byId.has(id) ? cardSetLabel(cardSets.byId.get(id)!) : `Extension n° ${id}`;
@@ -242,20 +271,30 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
     <>
       <Stepper label="Copies dans le deck" value={copies} onChange={changeCopies} min={1} />
 
+      {deck.proxyAllowed && <Stepper label="Dont déjà possédées" value={possessed} onChange={setOwned} min={0} max={copies} />}
+      <BorrowedField
+        testId="deck-card-form-borrowed"
+        options={line.borrowedOptions}
+        value={borrowed}
+        max={Math.min(line.lendable, copies)}
+        onChange={line.setBorrowed}
+        languageCode={languageCode}
+        cardSetId={effectiveCardSetId}
+        setName={setName}
+        onPick={(option) => {
+          line.setLanguageCode(option.languageCode);
+          line.setCardSetId(option.cardSetId);
+        }}
+      />
       {deck.proxyAllowed ? (
-        <>
-          <Stepper label="Dont déjà possédées" value={possessed} onChange={setOwned} min={0} max={copies} />
-          <p className="hint" data-testid="deck-card-form-availability">
-            {available === undefined
-              ? "Lecture de la disponibilité en collection…"
-              : `Disponible en collection : ${plural(available, "exemplaire")}` +
-                (proxyQuantity > 0 ? ` · ${plural(proxyQuantity, "proxy", "proxies")}` : "")}
-          </p>
-        </>
+        <p className="hint" data-testid="deck-card-form-availability">
+          {available === undefined
+            ? "Lecture de la disponibilité en collection…"
+            : availabilityText(available, borrowed, proxyQuantity)}
+        </p>
       ) : (
         <p className="hint" data-testid="deck-card-form-no-proxy">
-          Proxies non autorisés par ce deck : {plural(copies, "copie")} entreront comme exemplaire
-          {copies > 1 ? "s" : ""} possédé{copies > 1 ? "s" : ""}.
+          {noProxyText(copies, borrowed)}
         </p>
       )}
 
@@ -277,7 +316,7 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
       )}
       {action.error && (
         <p className="error-text" role="alert" data-testid="deck-card-form-error">
-          {action.error}
+          <RefusalMessage message={action.error} />
         </p>
       )}
       <p className="feedback-text" aria-live="polite" data-testid="deck-card-form-feedback">

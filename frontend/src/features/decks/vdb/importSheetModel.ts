@@ -1,6 +1,7 @@
 import { plural } from "../../../labels";
 import type { LocalDeck, LocalDeckCard } from "../../../offline/vtes";
 import type { DeckImportPlan, ImportSource, ParsedDecklist } from "../import";
+import { borrowedCount, servedCount } from "../stockServe/stockServeLabels";
 import type { StockServeSummary } from "../stockServe/stockServeTypes";
 import type { VdbDeckRead } from "./useReadVdbDeck";
 
@@ -64,16 +65,24 @@ export function previewLines(plan: { lines: readonly DeckImportPlan["lines"][num
  */
 export function importEffectText(
   plan: Pick<DeckImportPlan, "summary">,
-  serve?: Pick<StockServeSummary, "taken">,
+  serve?: Pick<StockServeSummary, "taken" | "borrowed">,
 ): string {
   const total = plan.summary.proxies;
   if (total === 0) return "Aucune carte reconnue : rien à importer.";
-  if (!serve || serve.taken === 0) {
+  if (!serve || servedCount(serve) === 0) {
     return `${plural(total, "carte")} en proxy : le deck autorisera les proxies. Il est créé en préparation, sans rien prendre à la collection.`;
   }
+  const served = servedCount(serve);
+  const borrowed = borrowedCount(serve);
+  // Une carte empruntée compte comme réelle (C43).
   const proxies =
-    serve.taken === total
+    served === total
       ? "Aucun proxy ne reste : l'autorisation de proxy tombera si le deck est complet."
       : "Le deck autorisera les proxies.";
-  return `${plural(total, "carte")} : ${plural(serve.taken, "prise", "prises")} à la collection, ${total - serve.taken} en proxy. ${proxies} Le deck sera complet si sa liste est légale et sans proxy.`;
+  const parts = [
+    serve.taken > 0 ? `${plural(serve.taken, "prise", "prises")} à la collection` : null,
+    borrowed > 0 ? plural(borrowed, "empruntée", "empruntées") : null,
+    `${total - served} en proxy`,
+  ].filter(Boolean);
+  return `${plural(total, "carte")} : ${parts.join(", ")}. ${proxies} Le deck sera complet si sa liste est légale et sans proxy.`;
 }

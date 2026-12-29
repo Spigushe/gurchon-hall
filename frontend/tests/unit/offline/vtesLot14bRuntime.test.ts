@@ -386,7 +386,7 @@ describe("D12 : une partie de championnat avec un deck dont une carte est prêt�
       const { key } = await tournament(tier);
       const before = (await runtime.outbox.list()).length;
       await expect(game(key)).rejects.toBeInstanceOf(LentDeckError);
-      await expect(game(key)).rejects.toThrow(/Grinder#0002 a une carte prêtée pendant le tournoi/);
+      await expect(game(key)).rejects.toThrow(/Grinder#0002 a 1 carte prêtée pendant le tournoi/);
       expect((await runtime.outbox.list()).length).toBe(before);
     }
   });
@@ -476,7 +476,7 @@ describe("D12 : une partie de championnat avec un deck dont une carte est prêt�
     await game(gp.key);
     await expect(
       runtime.actions.createLoan({ direction: "out", player: "id:2", lentOn: "2026-12-01", lines: [line(1, { deck: "id:1" })] }),
-    ).rejects.toThrow(/Tournoi « GP » : Grinder#0002 a une carte prêtée/);
+    ).rejects.toThrow(/Tournoi « GP » : Grinder#0002 a 1 carte prêtée/);
     // Prêté le lendemain d'un tournoi d'un jour : le tournoi est passé.
     await expect(
       runtime.actions.createLoan({ direction: "out", player: "id:2", lentOn: "2026-12-11", lines: [line(1, { deck: "id:1" })] }),
@@ -490,6 +490,33 @@ describe("D12 : une partie de championnat avec un deck dont une carte est prêt�
         lines: [line(1, { deck: "id:1", returns: [{ returnedOn: "2026-12-09", quantity: 1 }] })],
       }),
     ).resolves.toBeDefined();
+  });
+});
+
+describe("D12 à rebours (C49, C52) : un motif par deck et par tournoi, un par ligne", () => {
+  it("deux lignes du même deck font un seul motif qui les compte, deux tournois font deux lignes", async () => {
+    const { server, runtime } = await boot();
+    seed(server);
+    await runtime.refresh();
+    for (const name of ["GP 1", "GP 2"]) {
+      const { key } = await runtime.actions.createTournament({ name, startDate: "2026-12-10", eventTier: "grand_prix" });
+      await runtime.actions.createGame({
+        playedAt: "2026-12-10T19:00:00+01:00",
+        tournament: key as never,
+        roundType: "preliminary",
+        roundNumber: 1,
+        playerCount: 4,
+        participations: [{ player: "me", deck: "id:1", seat: 1 }, { player: "id:2", seat: 2 }],
+      });
+    }
+    const refusal = await runtime.actions
+      .createLoan({ direction: "out", player: "id:2", lentOn: "2026-12-01", lines: [line(1, { deck: "id:1" }), line(1, { deck: "id:1" })] })
+      .catch((error: unknown) => error);
+    expect(refusal).toBeInstanceOf(LoanRefusedError);
+    const { reasons, message } = refusal as LoanRefusedError;
+    expect(reasons).toHaveLength(2);
+    expect(message).toBe(reasons.join("\n"));
+    expect(reasons.every((reason) => reason.includes("Grinder#0002 a 2 cartes prêtées pendant le tournoi"))).toBe(true);
   });
 });
 
@@ -775,7 +802,7 @@ describe("D20 : une partie de championnat avec un deck qui porte un proxy", () =
       const { key } = await tournament(tier);
       const before = (await runtime.outbox.list()).length;
       await expect(game(key)).rejects.toBeInstanceOf(ProxyDeckError);
-      await expect(game(key)).rejects.toThrow(/Grinder#0002 joue 1 proxy\(s\) pendant le tournoi.*VEKN 4\.5/);
+      await expect(game(key)).rejects.toThrow(/Grinder#0002 joue 1 carte proxy pendant le tournoi.*VEKN 4\.5/);
       expect((await runtime.outbox.list()).length).toBe(before);
     }
   });
@@ -819,7 +846,7 @@ describe("D20 : une partie de championnat avec un deck qui porte un proxy", () =
     const twoDays = await tournament("grand_prix", { endDate: "2026-12-11" });
     const oneDay = await tournament("grand_prix", { name: "GP d'un jour", startDate: "2026-12-11" });
     await runtime.actions.createLoan({ direction: "in", player: "id:2", lentOn: "2026-12-11", lines: [line(1, { deck: "id:1" })] });
-    await expect(game(twoDays.key)).rejects.toThrow(/joue 1 proxy/);
+    await expect(game(twoDays.key)).rejects.toThrow(/joue 1 carte proxy/);
     await expect(game(oneDay.key, "id:1", { playedAt: "2026-12-11T19:00:00+01:00" })).resolves.toBeDefined();
   });
 
@@ -849,7 +876,7 @@ describe("D20 : une partie de championnat avec un deck qui porte un proxy", () =
     const refusal = await game(gp.key).catch((error: unknown) => error);
     expect(refusal).toBeInstanceOf(LentDeckError);
     expect((refusal as LentDeckError).problems).toHaveLength(2);
-    expect((refusal as LentDeckError).message).toMatch(/carte prêtée.*joue 1 proxy/);
+    expect((refusal as LentDeckError).message).toMatch(/carte prêtée[^\n]*\n[^\n]*joue 1 carte proxy/);
   });
 
   describe("C26 et C27 : le déclencheur est la paire (deck de ma ligne, tournoi)", () => {

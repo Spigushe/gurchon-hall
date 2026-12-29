@@ -454,7 +454,7 @@ describe("saisie d'une partie : D12, un deck dont une carte est prêtée (C9, C1
     const queued = (await app.runtime.outbox.list()).length;
     await fillGame();
     const error = await screen.findByTestId("game-form-error");
-    expect(error).toHaveTextContent("Banu Princes#0001 a une carte prêtée pendant le tournoi");
+    expect(error).toHaveTextContent("Banu Princes#0001 a 1 carte prêtée pendant le tournoi");
     expect(error).toHaveTextContent("championnat national, en Grand Prix ni en championnat continental");
     expect(screen.getByTestId("game-form")).toBeInTheDocument();
     expect((await app.runtime.outbox.list()).length).toBe(queued);

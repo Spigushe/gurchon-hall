@@ -27,6 +27,12 @@ describe("scanSource", () => {
     expect(scan.static).toEqual([]);
   });
 
+  it("lit chaque littéral d'une prop objet en testIds", () => {
+    const scan = scanSource(`<C testIds={{ minus: "m", plus: "p", count: "c" }} /><D testIds={ids} />`);
+    expect(scan.prop).toEqual(["m", "p", "c"]);
+    expect(scan.static).toEqual([]);
+  });
+
   it("range les gabarits à part, sous forme de motif", () => {
     const scan = scanSource("<a data-testid={`row-${id}-name`} /><b data-testid={`fixe`} />");
     expect(scan.dynamic).toEqual(["row-*-name"]);

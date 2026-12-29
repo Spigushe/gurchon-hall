@@ -1,12 +1,66 @@
 import { useMemo } from "react";
+import { HandArrowDownIcon } from "@phosphor-icons/react";
 import { cardSetLabelById, plural } from "../../../labels";
 import { useCardSetOptions } from "../../stock/useCardSetOptions";
 import { idleCardsLabel, STOCK_SERVE_HINT, STOCK_SERVE_TITLE, summaryLines } from "./stockServeLabels";
-import { choiceKey, impressionKey, indexSources, needCount, sourcesOf, takeAllUnsorted } from "./stockServeSources";
-import type { StockChoices, StockNeed, StockSnapshot, StockSource } from "./stockServeTypes";
+import {
+  borrowedChoiceKey,
+  borrowedSourcesOf,
+  choiceKey,
+  impressionKey,
+  indexSources,
+  needCount,
+  sourcesOf,
+  takeAllUnsorted,
+} from "./stockServeSources";
+import type { BorrowedStockSource, StockChoices, StockNeed, StockSnapshot, StockSource } from "./stockServeTypes";
 import type { StockServeState } from "./useStockServe";
 
-/** Un compteur d'impression dans un rangement : de 0 au libre, sans dépasser ce que la carte peut encore recevoir. */
+/** Le compteur d'une source : de 0 au libre, sans dépasser ce que la carte peut encore recevoir. */
+function Counter({
+  who,
+  value,
+  available,
+  room,
+  onChange,
+}: {
+  who: string;
+  value: number;
+  available: number;
+  /** Exemplaires que la carte peut encore recevoir, tous compteurs confondus. */
+  room: number;
+  onChange: (count: number) => void;
+}) {
+  return (
+    <span className="stepper stock-serve__stepper" role="group" aria-label={`Exemplaires à prendre : ${who}`}>
+      <button
+        type="button"
+        className="stepper__btn"
+        aria-label={`Prendre un exemplaire de moins : ${who}`}
+        disabled={value <= 0}
+        data-testid="stock-serve-minus"
+        onClick={() => onChange(value - 1)}
+      >
+        −
+      </button>
+      <span className="stepper__value" data-testid="stock-serve-count">
+        {value}
+      </span>
+      <button
+        type="button"
+        className="stepper__btn stepper__btn--accent"
+        aria-label={`Prendre un exemplaire de plus : ${who}`}
+        disabled={value >= available || room <= 0}
+        data-testid="stock-serve-plus"
+        onClick={() => onChange(value + 1)}
+      >
+        +
+      </button>
+    </span>
+  );
+}
+
+/** Un compteur d'impression dans un rangement. */
 function SourceCounter({
   need,
   source,
@@ -18,7 +72,6 @@ function SourceCounter({
   need: StockNeed;
   source: StockSource;
   value: number;
-  /** Exemplaires que la carte peut encore recevoir, tous compteurs confondus. */
   room: number;
   label: string;
   onChange: (count: number) => void;
@@ -36,31 +89,7 @@ function SourceCounter({
       <span className="stock-serve__where">
         {source.inventoryName} · {plural(source.available, "libre")}
       </span>
-      <span className="stepper stock-serve__stepper" role="group" aria-label={`Exemplaires à prendre : ${who}`}>
-        <button
-          type="button"
-          className="stepper__btn"
-          aria-label={`Prendre un exemplaire de moins : ${who}`}
-          disabled={value <= 0}
-          data-testid="stock-serve-minus"
-          onClick={() => onChange(value - 1)}
-        >
-          −
-        </button>
-        <span className="stepper__value" data-testid="stock-serve-count">
-          {value}
-        </span>
-        <button
-          type="button"
-          className="stepper__btn stepper__btn--accent"
-          aria-label={`Prendre un exemplaire de plus : ${who}`}
-          disabled={value >= source.available || room <= 0}
-          data-testid="stock-serve-plus"
-          onClick={() => onChange(value + 1)}
-        >
-          +
-        </button>
-      </span>
+      <Counter who={who} value={value} available={source.available} room={room} onChange={onChange} />
     </li>
   );
 }
@@ -68,10 +97,68 @@ function SourceCounter({
 interface CardRow {
   need: StockNeed;
   sources: StockSource[];
+  borrowed: BorrowedStockSource[];
 }
 
-const countOf = (choices: StockChoices, source: StockSource) =>
-  Math.min(Math.max(choices[choiceKey(source)] ?? 0, 0), source.available);
+const clampCount = (choices: StockChoices, key: string, available: number) =>
+  Math.min(Math.max(choices[key] ?? 0, 0), available);
+
+const countOf = (choices: StockChoices, source: StockSource) => clampCount(choices, choiceKey(source), source.available);
+
+const lentCountOf = (choices: StockChoices, source: BorrowedStockSource) =>
+  clampCount(choices, borrowedChoiceKey(source), source.available);
+
+const offers = (row: CardRow) => row.sources.length + row.borrowed.length > 0;
+
+/** Le groupe « Cartes empruntées » d'une carte, après les rangements (C45). */
+function BorrowedGroup({
+  row,
+  choices,
+  room,
+  setLabel,
+  onChange,
+}: {
+  row: CardRow;
+  choices: StockChoices;
+  room: number;
+  setLabel: (cardSetId: number) => string;
+  onChange: (key: string, count: number) => void;
+}) {
+  if (row.borrowed.length === 0) return null;
+  return (
+    <div className="stock-serve__impression" data-testid="stock-serve-borrowed">
+      <p className="stock-serve__print">Cartes empruntées</p>
+      <ul className="stock-serve__sources">
+        {row.borrowed.map((source) => {
+          const print = `${source.languageCode} · ${setLabel(source.cardSetId)}`;
+          const key = borrowedChoiceKey(source);
+          return (
+            <li
+              key={key}
+              className="stock-serve__source"
+              data-testid="stock-serve-borrowed-source"
+              data-card-id={source.cardId}
+              data-language={source.languageCode}
+              data-card-set-id={source.cardSetId}
+              data-loan-key={source.loan}
+            >
+              <span className="stock-serve__where">
+                <HandArrowDownIcon size={14} aria-hidden="true" /> Empruntée à {source.lender} · {print}
+              </span>
+              <Counter
+                who={`${row.need.label}, ${print}, empruntée à ${source.lender}`}
+                value={lentCountOf(choices, source)}
+                available={source.available}
+                room={room}
+                onChange={(count) => onChange(key, count)}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 /** Une carte à servir : ce qu'il faut, puis les impressions libres, rangement par rangement. */
 function CardServe({
@@ -86,7 +173,9 @@ function CardServe({
   onChange: (key: string, count: number) => void;
 }) {
   const { need, sources } = row;
-  const chosen = sources.reduce((sum, source) => sum + countOf(choices, source), 0);
+  const chosen =
+    sources.reduce((sum, source) => sum + countOf(choices, source), 0) +
+    row.borrowed.reduce((sum, source) => sum + lentCountOf(choices, source), 0);
   const room = needCount(need) - chosen;
   const impressions = [...new Set(sources.map(impressionKey))];
   return (
@@ -123,6 +212,7 @@ function CardServe({
           );
         })}
       </ul>
+      <BorrowedGroup row={row} choices={choices} room={room} setLabel={setLabel} onChange={onChange} />
     </li>
   );
 }
@@ -145,7 +235,11 @@ function IdleCards({ rows }: { rows: readonly CardRow[] }) {
 
 function rowsOf(needs: readonly StockNeed[], snapshot: StockSnapshot): CardRow[] {
   const index = indexSources(snapshot);
-  return needs.map((need) => ({ need, sources: sourcesOf(need, index, snapshot) }));
+  return needs.map((need) => ({
+    need,
+    sources: sourcesOf(need, index, snapshot),
+    borrowed: borrowedSourcesOf(need, snapshot),
+  }));
 }
 
 function Summary({ state, snapshot }: { state: StockServeState; snapshot: StockSnapshot }) {
@@ -205,8 +299,8 @@ export function StockServeForm({ needs, state }: { needs: readonly StockNeed[]; 
       </p>
     );
   }
-  const served = rows.filter((row) => row.sources.length > 0);
-  const idle = rows.filter((row) => row.sources.length === 0);
+  const served = rows.filter(offers);
+  const idle = rows.filter((row) => !offers(row));
   const setLabel = (cardSetId: number) => cardSetLabelById(cardSetId, cardSets.byId);
   return (
     <section className="stock-serve" data-testid="stock-serve" aria-label={STOCK_SERVE_TITLE}>

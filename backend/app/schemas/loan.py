@@ -19,7 +19,9 @@ retour, un retour par ligne et par jour. On les saisit de deux façons :
   ce qu'on rend aujourd'hui, ou à la date choisie ;
 * `PATCH /prets/{id}` (`loan.update`) avec `lines` remplace toutes les lignes,
   retours compris : c'est ainsi qu'on corrige la date ou la quantité d'un
-  retour déjà saisi.
+  retour déjà saisi. Depuis la v2.5.1 (D37), `base_lines` dit l'état d'où
+  `lines` a été calculé : le service ne réécrit que les lignes que le client
+  a changées, et refuse (409) si l'une d'elles a changé ailleurs depuis.
 
 **Le schéma vérifie la forme, le service les règles** (décision du 2026-10-29,
 `app.schemas.play`) : par `/sync`, un refus du schéma fait échouer le lot
@@ -227,6 +229,19 @@ class LoanUpdate(WriteModel):
     un rangement est un 422 du service (le sens n'est pas dans le corps) ; ce
     qu'il cesse de tenir dans un deck y redevient proxy, jamais refusé, et ce
     qu'il y ajoute doit y trouver des proxies (409), comme à la création (D19).
+
+    **D37 (v2.5.1).** `base_lines`, facultatif et seulement avec `lines`, est
+    l'état des lignes d'où `lines` a été calculé. Le service fusionne alors
+    ligne à ligne, une ligne étant désignée par son impression et sa source :
+    une ligne que le client n'a pas changée (même valeur dans `base_lines` et
+    dans `lines`) garde la version du serveur, retours compris ; une ligne
+    changée, ajoutée ou retirée par le client prend la valeur de `lines`, à
+    condition que le serveur ait encore celle de `base_lines` (ou déjà celle de
+    `lines`) ; une ligne que le serveur a seul est gardée. Sinon tout est
+    refusé (409, `conflict` par `/sync`), et le message nomme les lignes qui
+    ont changé. Les contrôles portent sur l'état fusionné. Sans `base_lines`,
+    `lines` est l'état complet, dernière écriture gagnante, comme en v2.5.0.
+    Les autres champs du prêt ne sont pas gardés ainsi.
     """
 
     player: PlayerRef = Field(default=UNSET, description="La personne du carnet.")
@@ -238,13 +253,44 @@ class LoanUpdate(WriteModel):
     lines: list[LoanLineWrite] = Field(
         default=UNSET,
         min_length=1,
-        description="Toutes les lignes voulues, retours compris ; omis, inchangées.",
+        description=(
+            "Toutes les lignes voulues, retours compris ; omis, inchangées. Avec "
+            "`base_lines`, fusionnées ligne à ligne avec l'état du serveur (D37)."
+        ),
+    )
+    base_lines: list[LoanLineWrite] = Field(
+        default=UNSET,
+        description=(
+            "Facultatif, avec `lines` seulement (422 sinon) : les lignes du prêt "
+            "et leurs retours tels que le client les voyait quand il a calculé "
+            "`lines`, dans la même forme (D37, v2.5.1). Une ligne se désigne par "
+            "son impression (langue normalisée) et sa source résolue (références "
+            "client admises par `/sync`, rangement omis valant « Non rangé » sur "
+            "un prêt sortant) ; l'ordre des lignes et des retours ne compte pas. "
+            "Le serveur fusionne ligne à ligne avec l'état du prêt au moment de "
+            "l'appliquer : une ligne de même valeur dans `base_lines` et dans "
+            "`lines` garde la version du serveur ; une ligne changée, ajoutée ou "
+            "retirée prend celle de `lines`, si le serveur a encore celle de "
+            "`base_lines` ou déjà celle de `lines` ; une ligne que le serveur a "
+            "seul est gardée. Sinon, rien n'est écrit : 409, ou `conflict` par "
+            "`/sync`, avec les lignes qui ont changé. Une désignation de "
+            "`base_lines` qui ne mène à rien compte comme un changement. Omis, "
+            "`lines` remplace toutes les lignes sans ce contrôle, comme en v2.5.0."
+        ),
     )
 
     @model_validator(mode="after")
     def _distinct_lines(self) -> Self:
-        if "lines" in self.model_fields_set:
+        fields = self.model_fields_set
+        if "base_lines" in fields and "lines" not in fields:
+            raise ValueError(
+                "`base_lines` décrit l'état d'où `lines` a été calculé : il ne se "
+                "donne qu'avec `lines`."
+            )
+        if "lines" in fields:
             _refuse_duplicate_lines(self.lines)
+        if "base_lines" in fields:
+            _refuse_duplicate_lines(self.base_lines)
         return self
 
 

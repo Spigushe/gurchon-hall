@@ -49,7 +49,8 @@ export function Stepper({
 
   return (
     <div className={`stepper-field`}>
-      <span className="stepper-field__label" id={`${inputId}-label`}>
+      {/* En rangée, la carte est déjà nommée à côté : l'intitulé ne se lit qu'au lecteur d'écran (D36). */}
+      <span className={variant === "row" ? "stepper-field__label sr-only" : "stepper-field__label"} id={`${inputId}-label`}>
         {label}
       </span>
       <div className={`stepper stepper--${variant}`}>

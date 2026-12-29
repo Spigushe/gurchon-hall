@@ -19,6 +19,7 @@ import {
   remaining,
 } from "../../../../src/features/loans/lendableModel";
 import { patchOf } from "../../../../src/features/loans/useLoanSubmit";
+import { writeLineOf } from "../../../../src/offline/vtes";
 import { returnLinesOf, returnProblems } from "../../../../src/features/loans/loanReturnModel";
 import type { LocalDeckCard, LocalLoan, LocalLoanLine, LocalPlayer, LocalStockLine } from "../../../../src/offline/vtes";
 
@@ -194,6 +195,8 @@ describe("modifier un prêt", () => {
     expect(patchOf(loan, same, undefined)).toEqual({});
     expect(patchOf(loan, { ...same, dueOn: "", notes: " " }, "id:8")).toEqual({ player: "id:8", dueOn: null, notes: null });
     const corrected = { ...same, lines: [{ ...same.lines[0], returns: [{ returnedOn: "2026-12-06", quantity: 1 }] }] };
+    // D37 : les lignes partent avec la base, le prêt d'où le brouillon est parti.
+    expect(patchOf(loan, corrected, undefined).baseLines).toEqual(loan.lines.map(writeLineOf));
     expect(patchOf(loan, corrected, undefined).lines).toEqual([
       { cardId: 1, languageCode: "FR", cardSetId: 9, quantity: 3, inventory: "id:1", returns: [{ returnedOn: "2026-12-06", quantity: 1 }] },
     ]);

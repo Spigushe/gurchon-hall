@@ -451,7 +451,7 @@ def _check_tournament(
         problems += lent_problems(db, user_id, state, [new_round])
         problems += proxy_problems(db, user_id, state, [new_round])
     if problems:
-        raise ConflictError(context + " ".join(problems))
+        raise ConflictError(context + "\n".join(problems))
 
 
 def _is_new_pair(game: Game | None, tournament: Tournament, my_deck_id) -> bool:

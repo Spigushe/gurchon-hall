@@ -660,6 +660,11 @@ def tournament_summary(
 # exclu : une carte rendue un jour est revenue ce jour-là. Jumelle TypeScript
 # dans `frontend/src/offline/vtes/` (étape C1 du lot), sur la table de cas
 # commune `backend/tests/fixtures/lent_deck_cases.json`.
+#
+# Depuis la v2.5.1 (D25), le refus dit combien d'exemplaires sont dehors : D12
+# compte les lignes de prêt (`LentCopies`), et l'écran met ce nombre en gras en
+# lisant « N cartes prêtées » devant « pendant le tournoi » (C50). Toute retouche
+# du texte suit la table commune, section « messages ».
 
 LENT_DECK_FORBIDDEN_TIERS = frozenset(
     {
@@ -713,29 +718,76 @@ def loan_runs_during(span: LoanSpan, start: date, end: date | None) -> bool:
     return span.closed_on is None or span.closed_on > first
 
 
+@dataclass(frozen=True)
+class LentCopies:
+    """Une ligne de prêt depuis un deck (D12) : le jour du prêt, ses
+    exemplaires et ses retours, (jour, exemplaires)."""
+
+    lent_on: date
+    quantity: int
+    returns: tuple[tuple[date, int], ...] = ()
+
+
+def lent_copies_during(copies: LentCopies, start: date, end: date | None) -> int:
+    """Exemplaires de la ligne de prêt dehors au moins un jour du tournoi, de
+    `start` à `end` inclus (`end` nul ou avant `start` : un seul jour).
+
+    Une carte ne revient jamais d'elle-même sur une ligne : c'est donc le nombre
+    dehors au premier jour où la ligne et le tournoi se recouvrent. Zéro si la
+    ligne est prêtée après le dernier jour ; sinon sa quantité moins les retours
+    faits au plus tard ce premier jour (une carte rendue un jour est revenue ce
+    jour-là), jamais sous zéro."""
+    last = start if end is None else max(start, end)
+    first = max(start, copies.lent_on)
+    if first > last:
+        return 0
+    returned = sum(count for day, count in copies.returns if day <= first)
+    return max(copies.quantity - returned, 0)
+
+
+def tournament_lent_count(
+    lines: Iterable[LentCopies], start: date, end: date | None
+) -> int:
+    """Cartes prêtées depuis le deck pendant le tournoi : la somme de ses lignes.
+
+    Un exemplaire rendu puis reprêté pendant un tournoi de plusieurs jours, sur
+    deux lignes, compte deux fois : rien ne dit que c'est le même (C47)."""
+    return sum(lent_copies_during(line, start, end) for line in lines)
+
+
 def lent_deck_issues(
     event_tier: EventTier,
     start: date,
     end: date | None,
-    spans: Iterable[LoanSpan],
+    lines: Iterable[LentCopies],
     label: str = "Ce deck",
 ) -> list[str]:
     """D12 : un deck dont une carte prêtée court pendant le tournoi ne s'y joue
     pas, à trois niveaux de championnat.
 
-    `spans` : les lignes de prêt **depuis ce deck**, rendues ou non ; une ligne
+    `lines` : les lignes de prêt **depuis ce deck**, rendues ou non ; une ligne
     prêtée depuis un rangement n'en fait pas partie, ni la part d'une ligne que
     le deck a laissée sur son rangement (D14). `label` nomme le deck dans le
     message (`nom#discriminant`).
     """
     if event_tier not in LENT_DECK_FORBIDDEN_TIERS:
         return []
-    if not any(loan_runs_during(span, start, end) for span in spans):
+    count = tournament_lent_count(lines, start, end)
+    if count == 0:
         return []
+    cards, held, stand_in = (
+        ("carte prêtée", "qu'elle est prêtée", "un proxy à sa place, il")
+        if count == 1
+        else (
+            "cartes prêtées",
+            "qu'elles sont prêtées",
+            "des proxies à leur place, il",
+        )
+    )
     return [
-        f"{label} a une carte prêtée pendant le tournoi : il ne se joue pas en "
+        f"{label} a {count} {cards} pendant le tournoi : il ne se joue pas en "
         "championnat national, en Grand Prix ni en championnat continental tant "
-        "que le prêt court (avec un proxy, il ne serait pas admis)."
+        f"{held} (avec {stand_in} ne serait pas admis)."
     ]
 
 
@@ -854,8 +906,9 @@ def proxy_deck_issues(
     count = tournament_proxy_count(lines, start, end)
     if count == 0:
         return []
+    cards = "carte proxy" if count == 1 else "cartes proxy"
     return [
-        f"{label} joue {count} proxy(s) pendant le tournoi : les proxies ne sont "
+        f"{label} joue {count} {cards} pendant le tournoi : les proxies ne sont "
         "pas admis en championnat national, en Grand Prix ni en championnat "
         "continental (VEKN 4.5). Une carte empruntée ne compte comme réelle que "
         "si elle est dans le deck du premier au dernier jour du tournoi."

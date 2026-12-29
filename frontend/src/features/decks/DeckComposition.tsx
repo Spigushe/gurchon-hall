@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { LeavingText, RemovedBorrowedNotice, type RemovedBorrowed } from "./RemovedBorrowedNotice";
 import { PlusIcon, StackIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react";
 import { LoadingState } from "../../components/Loading";
+import { RefusalMessage } from "../../components/RefusalMessage";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { cardSetLabelById, plural } from "../../labels";
 import {
@@ -15,9 +16,17 @@ import { useCatalogLoading } from "../catalog/catalogContext";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
 import { STOCK_ADD_KICKER, STOCK_REPLACE_KICKER } from "./deckConvertLabels";
 import { ReplaceProxiesPanel, ReplaceProxiesToggle } from "./ReplaceProxies";
-import { planReplaceOne, replacesProxy } from "./stockServe/replaceOne";
+import { planBorrowOne, planReplaceOne, replacesProxy } from "./stockServe/replaceOne";
 import { readStockSnapshot } from "./stockServe/useStockServe";
 import { ReprintPanel, ReprintToggle } from "./reprint/ReprintControl";
+import { AddBorrowedControl, BorrowedChips } from "./BorrowedChips";
+import {
+  availableBorrowed,
+  borrowedSentence,
+  intentOf,
+  useBorrowedOptions,
+  type BorrowedOption,
+} from "../loans/borrowedPick";
 import { DeckTables } from "./DeckTables";
 import {
   buildDeckTables,
@@ -131,6 +140,7 @@ function useRowActions() {
   const [errors, setErrors] = useState<ReadonlyMap<number, string>>(new Map());
   const [notices, setNotices] = useState<ReadonlyMap<number, string>>(new Map());
   const [removed, setRemoved] = useState<RemovedBorrowed | null>(null);
+  const [entered, setEntered] = useState<ReadonlyMap<number, string>>(new Map());
 
   /**
    * `notice` : ce que l'écriture réussie doit dire (des empruntés sortent du deck, C23). Une ligne
@@ -149,11 +159,16 @@ function useRowActions() {
     };
     setErrors(forget);
     setNotices(forget);
+    setEntered(forget);
     setRemoved(null);
+    const publish = (said: LeavingNotice) => {
+      if (typeof said === "string") setNotices((current) => new Map(current).set(cardId, said));
+      else if ("removed" in said) setRemoved(said.removed);
+      else setEntered((current) => new Map(current).set(cardId, said.entered));
+    };
     try {
       await task();
-      if (typeof notice === "string") setNotices((current) => new Map(current).set(cardId, notice));
-      else if (notice) setRemoved(notice.removed);
+      if (notice) publish(notice);
     } catch (failure) {
       const message = failure instanceof Error ? failure.message : String(failure);
       setErrors((current) => new Map(current).set(cardId, message));
@@ -163,19 +178,26 @@ function useRowActions() {
     }
   }, []);
 
-  return { run, pending, errors, notices, removed, dismissRemoved: () => setRemoved(null) };
+  return { run, pending, errors, notices, entered, removed, dismissRemoved: () => setRemoved(null) };
 }
 
 type RowActions = ReturnType<typeof useRowActions>;
 
-type LeavingNotice = string | { removed: RemovedBorrowed };
+/** Ce qu'une écriture de ligne réussie a à dire : des empruntées sortent (C23), ou entrent (D24). */
+type LeavingNotice = string | { removed: RemovedBorrowed } | { entered: string };
 
 interface EditContext {
   deck: LocalDeck;
   locked: boolean;
   actions: RowActions;
   stock: ReadonlyMap<number, StockAvailability[]>;
+  /** Les cartes empruntées sans deck, proposées à côté des libres (D24). */
+  borrowed: readonly BorrowedOption[];
   setLabel: (cardSetId: number) => string;
+  setAbbrev: (cardSetId: number) => string;
+  /** « Remplacer des proxies » d'une carte est-il déplié ? L'état vit dans la composition. */
+  replacingOpen: (cardId: number) => boolean;
+  toggleReplacing: (cardId: number) => void;
   /** Ouvre le détail d'une carte (le `+` qui doit faire choisir, P3). */
   openDetail: (cardId: number) => void;
   /** Ouvre ou referme le détail : nom de la carte et icône des impressions. */
@@ -230,7 +252,8 @@ function LineStepper({ row, line, context }: { row: DeckTableRow; line: LocalDec
   const { deck, locked, actions, stock } = context;
   const busy = actions.pending.has(row.cardId);
   const label = who(row, line);
-  const decision = plusDecision(line, stock.get(row.cardId) ?? [], deck.proxyAllowed);
+  const lent = context.borrowed.filter((option) => option.cardId === row.cardId);
+  const decision = plusDecision(line, stock.get(row.cardId) ?? [], deck.proxyAllowed, availableBorrowed(lent));
 
   const save = (quantity: number, proxyQuantity: number, notice: LeavingNotice | null = null) =>
     actions.run(
@@ -269,7 +292,7 @@ function LineStepper({ row, line, context }: { row: DeckTableRow; line: LocalDec
     decision.kind === "disabled"
       ? decision.reason
       : decision.kind === "choose"
-        ? "Plus d'exemplaire dans cette langue et cette extension : choisissez dans le détail."
+        ? chooseTitle(decision.options)
         : decision.kind === "proxy"
           ? "Ajoute un proxy : plus d'exemplaire disponible au stock."
           : undefined;
@@ -303,6 +326,12 @@ function LineStepper({ row, line, context }: { row: DeckTableRow; line: LocalDec
     </span>
   );
 }
+
+/** Pourquoi le `+` fait choisir : d'autres impressions libres, ou seulement des cartes empruntées (D31). */
+const chooseTitle = (options: readonly StockAvailability[]) =>
+  options.length > 0
+    ? "Plus d'exemplaire dans cette langue et cette extension : choisissez dans le détail."
+    : "Une carte empruntée est proposée : choisissez dans le détail.";
 
 /** Cellule de quantité d'une carte : stepper si une seule ligne, sinon l'icône de P2. */
 function RowQuantity({ row, context }: { row: DeckTableRow; context: EditContext }) {
@@ -566,7 +595,8 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
   const { db, actions: offline } = useVtesOffline();
   const { deck, locked, actions, stock, setLabel } = context;
   const busy = actions.pending.has(row.cardId);
-  const [replaceOpen, setReplaceOpen] = useState(false);
+  const replaceOpen = context.replacingOpen(row.cardId);
+  const lent = locked ? [] : context.borrowed.filter((option) => option.cardId === row.cardId);
   const replaceId = useId();
   const options = (stock.get(row.cardId) ?? []).filter((entry) => entry.available > 0);
 
@@ -582,6 +612,36 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
         quantity: (existing?.quantity ?? 0) + 1,
         proxyQuantity: existing?.proxyQuantity ?? 0,
       }),
+    );
+  };
+
+  // Une carte empruntée (D24, D33) : elle remplace d'abord un proxy de la carte, d'une autre
+  // impression comprise ; sans proxy à remplacer, la ligne de son impression entre en proxy puis
+  // l'emprunt prend sa place.
+  const addBorrowed = (option: BorrowedOption) => {
+    const existing = row.lines.find(
+      (line) => line.languageCode === option.languageCode && line.cardSetId === option.cardSetId,
+    );
+    return actions.run(
+      row.cardId,
+      async () => {
+        const source = { ...option, available: option.quantity };
+        const plan = planBorrowOne(await readDeckCards(db, deck.key), source, 1);
+        if (plan) {
+          const { saved, dropped, borrows } = plan;
+          await offline.serveDeckFromStock(deck.key, { saved, dropped, borrows });
+          return;
+        }
+        await offline.saveDeckCard(deck.key, {
+          cardId: row.cardId,
+          languageCode: option.languageCode,
+          cardSetId: option.cardSetId,
+          quantity: (existing?.quantity ?? 0) + 1,
+          proxyQuantity: (existing?.proxyQuantity ?? 0) + 1,
+          borrows: [intentOf(option, 1)],
+        });
+      },
+      { entered: borrowedSentence([{ lender: option.lender, count: 1 }]) },
     );
   };
 
@@ -657,6 +717,10 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
       </ul>
       {proxies === 0 && stockChips(proxyChip)}
       {proxies === 0 && proxyChip && options.length === 0 && <div className="deck-card-detail__add">{proxyChip}</div>}
+      {/* Après les exemplaires du stock (C37) ; avec des proxies, le remplacement est dans la section dépliée. */}
+      {proxies === 0 && (
+        <BorrowedChips options={lent} busy={busy} setAbbrev={context.setAbbrev} onAdd={(option) => void addBorrowed(option)} />
+      )}
       {proxies > 0 && (
         <>
           <div className="deck-card-detail__add">
@@ -664,9 +728,10 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
               proxies={proxies}
               open={replaceOpen}
               panelId={replaceId}
-              onToggle={() => setReplaceOpen((open) => !open)}
+              onToggle={() => context.toggleReplacing(row.cardId)}
             />
             {proxyChip}
+            <AddBorrowedControl options={lent} busy={busy} setAbbrev={context.setAbbrev} onAdd={(option) => void addBorrowed(option)} />
           </div>
           {replaceOpen && (
             <ReplaceProxiesPanel
@@ -680,7 +745,7 @@ function CardLinesDetail({ row, context, id }: { row: DeckTableRow; context: Edi
               chips={stockChips()}
               setLabel={setLabel}
               onBorrow={(line) => context.borrowFor(line, row.name)}
-              onClose={() => setReplaceOpen(false)}
+              onClose={() => context.toggleReplacing(row.cardId)}
             />
           )}
         </>
@@ -712,6 +777,7 @@ export function DeckComposition({
   const detailPrefix = useId();
   const [openCards, setOpenCards] = useState<ReadonlySet<number>>(new Set());
   const [returningLines, setReturningLines] = useState<ReadonlySet<string>>(new Set());
+  const [replacingCards, setReplacingCards] = useState<ReadonlySet<number>>(new Set());
   const [borrowing, setBorrowing] = useState<{ line: LocalDeckCard; name: string } | null>(null);
   const cardIds = useMemo(() => (lines ?? []).map((line) => line.cardId), [lines]);
   // Les faits de la liste vide (avant l'arrivée des lignes) ne se gardent pas : relayés pendant la lecture des
@@ -720,6 +786,7 @@ export function DeckComposition({
   const keptFacts = useLastDefined(cardIds.length > 0 ? readFacts : undefined);
   const facts = cardIds.length > 0 ? keptFacts : readFacts;
   const stock = useLastDefined(useDeckStockAvailability(cardIds));
+  const borrowed = useLastDefined(useBorrowedOptions());
   const tables = useMemo(() => (lines && facts ? buildDeckTables(lines, facts) : null), [lines, facts]);
   const catalogLoading = useCatalogLoading();
 
@@ -728,7 +795,7 @@ export function DeckComposition({
   if (lines !== undefined && lines.length > 0 && catalogLoading) {
     return <CatalogLoadingComposition variant="list" />;
   }
-  if (lines === undefined || tables === null || stock === undefined) {
+  if (lines === undefined || tables === null || stock === undefined || borrowed === undefined) {
     return <LoadingState groups={2} caption="Lecture de la composition…" />;
   }
   if (lines.length === 0) {
@@ -742,21 +809,34 @@ export function DeckComposition({
     );
   }
 
-  const toggle = (cardId: number) =>
-    setOpenCards((current) => {
-      const next = new Set(current);
-      if (next.has(cardId)) next.delete(cardId);
-      else next.add(cardId);
-      return next;
-    });
+  const flip = (current: ReadonlySet<number>, cardId: number) => {
+    const next = new Set(current);
+    if (next.has(cardId)) next.delete(cardId);
+    else next.add(cardId);
+    return next;
+  };
+  const toggle = (cardId: number) => {
+    // Un détail refermé oublie sa section « Remplacer des proxies ».
+    if (openCards.has(cardId)) setReplacingCards((current) => new Set([...current].filter((id) => id !== cardId)));
+    setOpenCards((current) => flip(current, cardId));
+  };
+  // Le `+` qui fait choisir ouvre le détail ; s'il y a une carte empruntée, sa section de remplacement aussi (D31).
+  const openChoice = (cardId: number) => {
+    setOpenCards((current) => new Set(current).add(cardId));
+    if (borrowed.some((option) => option.cardId === cardId)) setReplacingCards((current) => new Set(current).add(cardId));
+  };
   const detailId = (row: DeckTableRow) => `${detailPrefix}-${row.cardId}`;
   const context: EditContext = {
     deck,
     locked,
     actions,
     stock,
+    borrowed,
     setLabel: (cardSetId) => cardSetLabelById(cardSetId, cardSets.byId),
-    openDetail: (cardId) => setOpenCards((current) => new Set(current).add(cardId)),
+    setAbbrev: (cardSetId) => cardSets.byId.get(cardSetId)?.abbrev ?? `n° ${cardSetId}`,
+    replacingOpen: (cardId) => replacingCards.has(cardId),
+    toggleReplacing: (cardId) => setReplacingCards((current) => flip(current, cardId)),
+    openDetail: openChoice,
     toggleDetail: toggle,
     openDetailId: (cardId) => (openCards.has(cardId) ? `${detailPrefix}-${cardId}` : undefined),
     borrowFor: (line, name) => setBorrowing({ line, name }),
@@ -806,7 +886,12 @@ export function DeckComposition({
         <>
           {actions.errors.has(row.cardId) && (
             <p className="error-text deck-table__error" role="alert">
-              {actions.errors.get(row.cardId)}
+              <RefusalMessage message={actions.errors.get(row.cardId) ?? ""} />
+            </p>
+          )}
+          {actions.entered.has(row.cardId) && (
+            <p className="feedback-text" role="status" data-testid="deck-card-borrowed-entering">
+              {actions.entered.get(row.cardId)}
             </p>
           )}
           {actions.notices.has(row.cardId) && (

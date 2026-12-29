@@ -97,6 +97,7 @@ export function withStockServe(plan: RefreshWithNeeds, serve: StockServePlan): D
     dropped: serve.dropped,
     transfers: serve.transfers,
     takes: serve.takes,
+    ...(serve.borrows ? { borrows: serve.borrows } : {}),
   };
 }
 
@@ -104,12 +105,13 @@ export function withStockServe(plan: RefreshWithNeeds, serve: StockServePlan): D
  * Import avec le service des cartes : chaque carte du plan est un besoin, donc
  * les lignes du planificateur remplacent toutes celles du plan.
  */
-export function importWithStockServe(serve: StockServePlan): Required<
-  Pick<DeckImportInput, "lines" | "transfers" | "takes">
-> {
+export function importWithStockServe(
+  serve: StockServePlan,
+): Required<Pick<DeckImportInput, "lines" | "transfers" | "takes">> & Pick<DeckImportInput, "borrows"> {
   return {
     lines: serve.saved,
     transfers: serve.transfers,
     takes: serve.takes,
+    ...(serve.borrows ? { borrows: serve.borrows } : {}),
   };
 }

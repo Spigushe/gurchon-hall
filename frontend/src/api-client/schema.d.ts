@@ -486,7 +486,7 @@ export interface paths {
         head?: never;
         /**
          * Modifie un prêt
-         * @description Modification partielle ; `due_on` et `notes` acceptent `null` pour effacer, le sens ne change pas. `lines`, s'il est fourni, remplace toutes les lignes, retours compris : c'est ainsi qu'on corrige un retour, ou qu'on fait servir un deck à un emprunt déjà saisi (D19). Mêmes refus que la création, sur l'état final ; ce qu'un emprunt cesse de tenir dans un deck y redevient proxy. Équivalent hors ligne : `loan.update`.
+         * @description Modification partielle ; `due_on` et `notes` acceptent `null` pour effacer, le sens ne change pas. `lines`, s'il est fourni, remplace toutes les lignes, retours compris : c'est ainsi qu'on corrige un retour, ou qu'on fait servir un deck à un emprunt déjà saisi (D19). Mêmes refus que la création, sur l'état final ; ce qu'un emprunt cesse de tenir dans un deck y redevient proxy. Avec `lines`, `base_lines` (facultatif, D37, v2.5.1) donne l'état d'où `lines` a été calculé : seules les lignes que le client a changées sont réécrites, et 409, sans rien écrire, si l'une d'elles a changé ailleurs depuis. Équivalent hors ligne : `loan.update`.
          */
         patch: operations["updateLoan"];
         trace?: never;
@@ -2779,7 +2779,7 @@ export interface components {
         ErrorResponse: {
             /**
              * Detail
-             * @description Explication lisible de l'échec.
+             * @description Explication lisible de l'échec. Un refus qui a plusieurs motifs (contrôles d'une partie ou d'un tournoi, D12 et D20 ensemble, D12 à rebours d'un prêt) les sépare par un saut de ligne (`\n`), un motif par ligne ; un motif peut compter plusieurs phrases (v2.5.1, D25).
              */
             detail: string;
         };
@@ -4335,6 +4335,19 @@ export interface components {
          *     un rangement est un 422 du service (le sens n'est pas dans le corps) ; ce
          *     qu'il cesse de tenir dans un deck y redevient proxy, jamais refusé, et ce
          *     qu'il y ajoute doit y trouver des proxies (409), comme à la création (D19).
+         *
+         *     **D37 (v2.5.1).** `base_lines`, facultatif et seulement avec `lines`, est
+         *     l'état des lignes d'où `lines` a été calculé. Le service fusionne alors
+         *     ligne à ligne, une ligne étant désignée par son impression et sa source :
+         *     une ligne que le client n'a pas changée (même valeur dans `base_lines` et
+         *     dans `lines`) garde la version du serveur, retours compris ; une ligne
+         *     changée, ajoutée ou retirée par le client prend la valeur de `lines`, à
+         *     condition que le serveur ait encore celle de `base_lines` (ou déjà celle de
+         *     `lines`) ; une ligne que le serveur a seul est gardée. Sinon tout est
+         *     refusé (409, `conflict` par `/sync`), et le message nomme les lignes qui
+         *     ont changé. Les contrôles portent sur l'état fusionné. Sans `base_lines`,
+         *     `lines` est l'état complet, dernière écriture gagnante, comme en v2.5.0.
+         *     Les autres champs du prêt ne sont pas gardés ainsi.
          */
         LoanUpdate: {
             /** @description La personne du carnet. */
@@ -4354,9 +4367,14 @@ export interface components {
             notes?: string | null;
             /**
              * Lines
-             * @description Toutes les lignes voulues, retours compris ; omis, inchangées.
+             * @description Toutes les lignes voulues, retours compris ; omis, inchangées. Avec `base_lines`, fusionnées ligne à ligne avec l'état du serveur (D37).
              */
             lines?: components["schemas"]["LoanLineWrite"][];
+            /**
+             * Base Lines
+             * @description Facultatif, avec `lines` seulement (422 sinon) : les lignes du prêt et leurs retours tels que le client les voyait quand il a calculé `lines`, dans la même forme (D37, v2.5.1). Une ligne se désigne par son impression (langue normalisée) et sa source résolue (références client admises par `/sync`, rangement omis valant « Non rangé » sur un prêt sortant) ; l'ordre des lignes et des retours ne compte pas. Le serveur fusionne ligne à ligne avec l'état du prêt au moment de l'appliquer : une ligne de même valeur dans `base_lines` et dans `lines` garde la version du serveur ; une ligne changée, ajoutée ou retirée prend celle de `lines`, si le serveur a encore celle de `base_lines` ou déjà celle de `lines` ; une ligne que le serveur a seul est gardée. Sinon, rien n'est écrit : 409, ou `conflict` par `/sync`, avec les lignes qui ont changé. Une désignation de `base_lines` qui ne mène à rien compte comme un changement. Omis, `lines` remplace toutes les lignes sans ce contrôle, comme en v2.5.0.
+             */
+            base_lines?: components["schemas"]["LoanLineWrite"][];
         };
         /**
          * LoanUpdateOperation
@@ -4365,9 +4383,14 @@ export interface components {
          *     `data` suit la sémantique de la route : seuls les champs fournis changent,
          *     et `lines`, s'il est fourni, est l'état complet voulu des lignes, retours
          *     compris, contrôlé comme à la création sans compter ce que le prêt prélevait
-         *     avant. Un état et non un delta : la dernière écriture de la file gagne.
-         *     C'est aussi ainsi qu'un emprunt déjà saisi passe dans un deck (D19), ou en
-         *     sort sans être rendu ; un rangement sur une ligne d'emprunt est `invalid`.
+         *     avant. Un état et non un delta : sans `base_lines`, la dernière écriture
+         *     de la file gagne. Depuis la v2.5.1 (D37), `base_lines` donne l'état d'où
+         *     `lines` a été calculé : seules les lignes que le client a changées sont
+         *     réécrites, et l'opération est `conflict`, sans rien écrire, si l'une
+         *     d'elles a changé ailleurs depuis (un retour saisi sur un autre appareil,
+         *     par exemple). C'est aussi ainsi qu'un emprunt déjà saisi passe dans un deck
+         *     (D19), ou en sort sans être rendu ; un rangement sur une ligne d'emprunt est
+         *     `invalid`.
          */
         LoanUpdateOperation: {
             /**
@@ -5289,7 +5312,10 @@ export interface components {
          */
         SyncOperationError: {
             code: components["schemas"]["SyncErrorCode"];
-            /** Message */
+            /**
+             * Message
+             * @description Texte du refus, le même que le `detail` de la route en ligne : plusieurs motifs se séparent par un saut de ligne (`\n`), un motif par ligne (v2.5.1, D25).
+             */
             message: string;
         };
         /**

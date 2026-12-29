@@ -230,23 +230,22 @@ def update_tournament(
     if fields & {"deck_policy", "final_deck_rule"}:
         problems = deck_problems(db, user_id, state, rounds)
         if problems:
-            raise ConflictError(" ".join(problems))
+            raise ConflictError("\n".join(problems))
     if fields & {"event_tier", "start_date", "end_date"}:
         # D12 (C10) : le niveau ou les dates changent, les decks déjà joués
         # sont rejugés sur toute la durée du tournoi (D15).
         problems = lent_problems(db, user_id, state, rounds)
+        if (
+            "event_tier" in fields
+            and before.event_tier not in vtes_rules.PROXY_FORBIDDEN_TIERS
+            and state.event_tier in vtes_rules.PROXY_FORBIDDEN_TIERS
+        ):
+            # D20 (C26) : le niveau entre dans les trois championnats, mes
+            # parties sont rejugées ; un tournoi déjà terminé ne l'est pas
+            # (D22). Un seul refus avec D12, D12 d'abord (C51).
+            problems += proxy_problems(db, user_id, state, rounds)
         if problems:
-            raise ConflictError(" ".join(problems))
-    if (
-        "event_tier" in fields
-        and before.event_tier not in vtes_rules.PROXY_FORBIDDEN_TIERS
-        and state.event_tier in vtes_rules.PROXY_FORBIDDEN_TIERS
-    ):
-        # D20 (C26) : le niveau entre dans les trois championnats, mes parties
-        # sont rejugées ; un tournoi déjà terminé ne l'est pas (D22).
-        problems = proxy_problems(db, user_id, state, rounds)
-        if problems:
-            raise ConflictError(" ".join(problems))
+            raise ConflictError("\n".join(problems))
 
     for name, value in changes.items():
         setattr(tournament, name, value)

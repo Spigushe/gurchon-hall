@@ -24,7 +24,7 @@ remplacent et **aucun test ne joint vdb.im**. Pour les e2e contre le vrai back,
 absent vaut un deck inconnu. Réglage de test, jamais posé en production.
 
 `urllib` plutôt que `httpx`, comme l'import du catalogue
-(`services/catalog_import.py`) : `httpx` n'est qu'une dépendance de
+(`services/catalog_import.py`) : `httpx2` n'est qu'une dépendance de
 développement.
 """
 

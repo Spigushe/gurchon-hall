@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CaretDownIcon, KeyboardIcon, SignOutIcon, UserCircleIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, ClockCounterClockwiseIcon, KeyboardIcon, SignOutIcon, UserCircleIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
 import { Kbd } from "../../components/Kbd";
 import { useLiveQuery } from "../../offline/react";
@@ -19,8 +19,9 @@ import { LogoutControl } from "./LogoutControl";
  *   déconnexion et « Hors ligne » ne tiennent pas sur une ligne ; elle vit dans
  *   l'écran Compte ;
  * - `menu` (bureau, `.topbar__actions`) : `lea-v ▾` ouvre un menu Compte ·
- *   Raccourcis `?` · Se déconnecter (d36). « Raccourcis » ouvre la légende
- *   (Lot 12, D2), que `App` tient ouverte.
+ *   Raccourcis `?` · Journal des versions · Se déconnecter (d36). « Raccourcis »
+ *   ouvre la légende (Lot 12, D2), que `App` tient ouverte ; « Journal des
+ *   versions » mène à la même page que le lien de l'écran Compte (v2.5.1).
  */
 export function AccountMenu({
   variant,
@@ -142,6 +143,16 @@ function AccountDropdown({
               </span>
             </button>
           )}
+          <Link
+            to={{ name: "releases" }}
+            className="account-dropdown__item"
+            data-testid="account-menu-releases"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+          >
+            <ClockCounterClockwiseIcon size={16} />
+            Journal des versions
+          </Link>
           <hr className="account-dropdown__rule" />
           <div className="account-dropdown__logout">
             <SignOutIcon size={16} aria-hidden="true" />

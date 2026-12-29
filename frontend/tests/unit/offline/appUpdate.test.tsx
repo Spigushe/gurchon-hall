@@ -10,7 +10,10 @@ import { freshDbName, manualTimers } from "./helpers";
 // Lot 12, A6 et P5 : le store de la version en attente, la vue de la popup
 // selon la file, et le hook qui les croise.
 
-const NOTES: ReleaseNotes = { tag: "v2.1.0", name: null, publishedAt: null, body: "## Prêts\n\n- Prêter une carte" };
+const NOTES: ReleaseNotes = {
+  tag: "v2.1.0",
+  releases: [{ tag: "v2.1.0", name: null, publishedAt: null, body: "## Prêts\n\n- Prêter une carte" }],
+};
 
 const snapshot = (patch: Partial<AppUpdateSnapshot> = {}): AppUpdateSnapshot => ({
   available: true,

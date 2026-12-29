@@ -126,7 +126,8 @@ défaut), la comparaison d'une liste partagée à un deck
 (`#/decks/<clé>/comparer/<jeton>`) et la page publique d'une liste
 (`#/liste/<jeton>`, hors `AuthGate`, depuis le Lot 13), le compte-rendu d'un tournoi
 (`#/tournois/<clé>/compte-rendu`) et sa page publique (`#/compte-rendu/<jeton>`,
-depuis la v1.2.1), la checklist d'assemblage d'un deck
+depuis la v1.2.1), le journal des versions (`#/compte/versions`, depuis la v2.5.1),
+la checklist d'assemblage d'un deck
 (`#/decks/<clé>/checklist`, depuis le Lot 17) (`frontend/src/features/`, routeur
 à hash `/#/...`), ainsi que les écrans de compte du Lot 6 (connexion, inscription,
 compte, déconnexion) et l'écran Compte du Lot 12 (`#/compte` : mot de passe,

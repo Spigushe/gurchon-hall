@@ -96,8 +96,11 @@ def get_loan(loan_id: PathId, db: DbSession, user: CurrentUser):
         "toutes les lignes, retours compris : c'est ainsi qu'on corrige un "
         "retour, ou qu'on fait servir un deck à un emprunt déjà saisi (D19). "
         "Mêmes refus que la création, sur l'état final ; ce qu'un emprunt cesse "
-        "de tenir dans un deck y redevient proxy. Équivalent hors ligne : "
-        "`loan.update`."
+        "de tenir dans un deck y redevient proxy. Avec `lines`, `base_lines` "
+        "(facultatif, D37, v2.5.1) donne l'état d'où `lines` a été calculé : "
+        "seules les lignes que le client a changées sont réécrites, et 409, "
+        "sans rien écrire, si l'une d'elles a changé ailleurs depuis. "
+        "Équivalent hors ligne : `loan.update`."
     ),
     responses={**NOT_FOUND, **CONFLICT, **FORBIDDEN_ORIGIN},
 )

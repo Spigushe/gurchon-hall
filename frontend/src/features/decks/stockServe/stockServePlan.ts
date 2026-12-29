@@ -1,6 +1,15 @@
 import type { DeckCardInput, DeckCardKey, StockTransferLine } from "../../../offline/vtes";
-import { choiceKey, impressionKey, indexSources, needCount, sourcesOf } from "./stockServeSources";
+import {
+  borrowedChoiceKey,
+  borrowedSourcesOf,
+  choiceKey,
+  impressionKey,
+  indexSources,
+  needCount,
+  sourcesOf,
+} from "./stockServeSources";
 import type {
+  BorrowedStockSource,
   ImpressionCount,
   ServedCard,
   StockImpression,
@@ -31,19 +40,27 @@ import type {
  * Le nombre d'exemplaires d'une carte à la fin est celui des lignes écrites à
  * l'étape 3, quoi que le serveur fasse des transferts et des prises : un refus
  * laisse la ligne en proxy.
+ *
+ * Une carte empruntée (D24) se consomme comme une prise, après les libres, mais
+ * s'exécute en emprunt : la ligne la garde en proxy, `borrows` la nomme.
  */
 
-interface Taking {
-  source: StockSource;
+interface Taking<Source = StockSource> {
+  source: Source;
   count: number;
 }
 
 /** Les compteurs de l'utilisateur ramenés à ce qui est libre et à ce que la carte peut encore recevoir. */
-function clampedPicks(need: StockNeed, sources: readonly StockSource[], choices: StockServeInput["choices"]): Taking[] {
-  let left = needCount(need);
-  const picks: Taking[] = [];
+function clampedPicks<Source extends { available: number }>(
+  room: number,
+  sources: readonly Source[],
+  keyOfSource: (source: Source) => string,
+  choices: StockServeInput["choices"],
+): Taking<Source>[] {
+  let left = room;
+  const picks: Taking<Source>[] = [];
   for (const source of sources) {
-    const count = Math.min(Math.max(Math.trunc(choices[choiceKey(source)] ?? 0), 0), source.available, left);
+    const count = Math.min(Math.max(Math.trunc(choices[keyOfSource(source)] ?? 0), 0), source.available, left);
     if (count <= 0) continue;
     picks.push({ source, count });
     left -= count;
@@ -58,7 +75,7 @@ const keyOf = (cardId: number, impression: StockImpression): DeckCardKey => ({
 });
 
 /** Exemplaires voulus par impression, tous rangements confondus, dans l'ordre des compteurs. */
-function wantedByImpression(picks: readonly Taking[]): Map<string, ImpressionCount> {
+function wantedByImpression(picks: readonly Taking<StockImpression>[]): Map<string, ImpressionCount> {
   const wanted = new Map<string, ImpressionCount>();
   for (const { source, count } of picks) {
     const key = impressionKey(source);
@@ -130,7 +147,12 @@ interface CardWrites {
 }
 
 /** Les lignes à écrire en proxy d'abord, celles à retirer, et les prises (état final des lignes servies). */
-function writesOf(cardId: number, lines: Lines, takes: ReadonlyMap<string, number>): CardWrites {
+function writesOf(
+  cardId: number,
+  lines: Lines,
+  takes: ReadonlyMap<string, number>,
+  owned: ReadonlyMap<string, ImpressionCount>,
+): CardWrites {
   const writes: CardWrites = { saved: [], dropped: [], takes: [] };
   for (const line of lines.values()) {
     if (line.quantity === 0) {
@@ -139,7 +161,9 @@ function writesOf(cardId: number, lines: Lines, takes: ReadonlyMap<string, numbe
       writes.saved.push({ ...keyOf(cardId, line), quantity: line.quantity, proxyQuantity: line.proxyQuantity });
     }
   }
-  for (const [key, count] of takes) {
+  for (const [key, placed] of takes) {
+    // La part empruntée reste en proxy : c'est l'emprunt qui la remplace.
+    const count = Math.min(placed, owned.get(key)?.count ?? 0);
     const line = lines.get(key);
     if (!line || count <= 0) continue;
     writes.takes.push({ ...keyOf(cardId, line), quantity: line.quantity, proxyQuantity: line.proxyQuantity - count });
@@ -169,25 +193,43 @@ function movedOf(picks: readonly Taking[], unsortedKey: string): ServedCard["mov
 interface NeedResult extends CardWrites {
   card: ServedCard;
   transfers: StockTransferLine[];
+  borrows: NonNullable<StockServePlan["borrows"]>;
 }
 
+const lendersOf = (picks: readonly Taking<BorrowedStockSource>[]) =>
+  picks.map(({ source, count }) => ({ lender: source.lender, count }));
+
+const intentsOf = (picks: readonly Taking<BorrowedStockSource>[]): NeedResult["borrows"] =>
+  picks.map(({ source: { loan, cardId, languageCode, cardSetId }, count }) => ({
+    loan,
+    cardId,
+    languageCode,
+    cardSetId,
+    quantity: count,
+  }));
+
 function serveNeed(need: StockNeed, input: StockServeInput, index: ReturnType<typeof indexSources>): NeedResult {
-  const picks = clampedPicks(need, sourcesOf(need, index, input.snapshot), input.choices);
-  const wanted = wantedByImpression(picks);
+  const picks = clampedPicks(needCount(need), sourcesOf(need, index, input.snapshot), choiceKey, input.choices);
+  const room = needCount(need) - picks.reduce((sum, pick) => sum + pick.count, 0);
+  const lent = clampedPicks(room, borrowedSourcesOf(need, input.snapshot), borrowedChoiceKey, input.choices);
+  const wanted = wantedByImpression([...picks, ...lent]);
+  const owned = wantedByImpression(picks);
   const lines: Lines = new Map(need.lines.map((line) => [impressionKey(line), { ...line }]));
   const { takes, rest } = takeOnOwnLine(lines, wanted);
   takeOnOtherLines(lines, wanted, takes, rest);
-  const writes = writesOf(need.cardId, lines, takes);
-  const taken = [...wanted.values()];
+  const writes = writesOf(need.cardId, lines, takes, owned);
+  const taken = [...owned.values()];
   const unsortedKey = input.snapshot.unsorted.key;
   return {
     ...writes,
     transfers: transfersOf(need.cardId, picks, unsortedKey),
+    borrows: intentsOf(lent),
     card: {
       cardId: need.cardId,
       label: need.label,
       taken,
       moved: movedOf(picks, unsortedKey),
+      ...(lent.length > 0 ? { borrowed: lendersOf(lent) } : {}),
       remaining: [...lines.values()].reduce((sum, line) => sum + line.convertible, 0),
     },
   };
@@ -202,9 +244,11 @@ function summaryOf(results: readonly NeedResult[]): StockServeSummary {
     remaining += result.card.remaining;
     for (const { inventoryName, count } of result.card.moved) moved.set(inventoryName, (moved.get(inventoryName) ?? 0) + count);
   }
+  const borrowed = results.flatMap((result) => result.card.borrowed ?? []);
   return {
     taken,
     moved: [...moved].map(([inventoryName, count]) => ({ inventoryName, count })),
+    ...(borrowed.length > 0 ? { borrowed } : {}),
     remaining,
   };
 }
@@ -218,7 +262,9 @@ export function planStockServe(input: StockServeInput): StockServePlan {
   const index = indexSources(input.snapshot);
   const results = input.needs.map((need) => serveNeed(need, input, index));
   const summary = summaryOf(results);
+  const borrows = results.flatMap((result) => result.borrows);
   return {
+    ...(borrows.length > 0 ? { borrows } : {}),
     saved: results.flatMap((result) => result.saved),
     dropped: results.flatMap((result) => result.dropped),
     transfers: results.flatMap((result) => result.transfers),

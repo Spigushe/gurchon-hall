@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef } from "react";
 import { LoadingState } from "../../../components/Loading";
+import { RefusalMessage } from "../../../components/RefusalMessage";
 import { Sheet, SheetHeader } from "../../../components/Sheet";
 import { useGuardedAction } from "../../../components/useGuardedAction";
 import { cardLabel } from "../../../labels";
@@ -12,7 +13,7 @@ import {
 } from "../../../offline/vtes";
 import { ImportFooter } from "../vdb/ImportFooter";
 import { useDeckCardFacts } from "../useDeckCardFacts";
-import { SERVE_NOTHING_FREE } from "./stockServeLabels";
+import { SERVE_NOTHING_FREE, servedCount } from "./stockServeLabels";
 import { needsFromDeck, scopeToCard } from "./stockServeNeeds";
 import { hasFreeCopies } from "./stockServeSources";
 import { StockServeForm } from "./StockServeForm";
@@ -50,11 +51,11 @@ function TakeBody({
     const done = await action.run(async () => {
       const current = scopeToCard(await readDeckCards(db, deck.key), cardId);
       const fresh = needsFromDeck(current.lines, (id) => labels.get(id));
-      const { saved, dropped, transfers, takes } = await serve.planNow({
+      const { saved, dropped, transfers, takes, borrows } = await serve.planNow({
         needs: fresh,
         otherProxies: current.otherProxies,
       });
-      await actions.serveDeckFromStock(deck.key, { saved, dropped, transfers, takes });
+      await actions.serveDeckFromStock(deck.key, { saved, dropped, transfers, takes, borrows });
     });
     if (done) onClose();
   };
@@ -71,13 +72,13 @@ function TakeBody({
       )}
       {action.error && (
         <p className="error-text" role="alert" data-testid="deck-take-stock-error">
-          {action.error}
+          <RefusalMessage message={action.error} />
         </p>
       )}
       {anyFree ? (
         <ImportFooter
           label="Appliquer"
-          disabled={action.pending || (serve.plan?.summary.taken ?? 0) === 0}
+          disabled={action.pending || !serve.plan || servedCount(serve.plan.summary) === 0}
           onClick={() => void apply()}
           onCancel={onClose}
           hint="Écrit sur cet appareil, envoyé au prochain réseau"
