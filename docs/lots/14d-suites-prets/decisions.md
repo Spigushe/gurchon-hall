@@ -1,6 +1,6 @@
 # Décisions : v2.5.1, suites des prêts et corrections
 
-> Statut : ouvert le 2026-12-28 ; D24 à D29 décidés par l'utilisateur le même jour, avant tout code ; étape A (conception de D24 et D25) faite le même jour, C37 à C53 dans le plan, Q8 et Q9 tranchées le même jour selon la proposition (D30, D31) ; étape B (service) faite le même jour ; étape C faite le même jour, pour D24 puis pour la jumelle de D25 ; D26, D27, D28 et D29 faits le même jour ; étape D (interface de D24 et D25) faite le même jour, puis D32 à D36 sur les retours de l'utilisateur ; étape E (suite complète, recette du staging) à faire ; D37 décidée le 2026-12-29 après l'échec de T10, contrat posé le même jour, puis amendée le même jour (fusion ligne à ligne), service et client faits le même jour, T10 rejoué avec succès ; D38 (contrôle du style, débordements, vulnérabilités npm) décidée et faite le 2026-12-29 après T21 ; T22 et la release à faire
+> Statut : ouvert le 2026-12-28 ; D24 à D29 décidés par l'utilisateur le même jour, avant tout code ; étape A (conception de D24 et D25) faite le même jour, C37 à C53 dans le plan, Q8 et Q9 tranchées le même jour selon la proposition (D30, D31) ; étape B (service) faite le même jour ; étape C faite le même jour, pour D24 puis pour la jumelle de D25 ; D26, D27, D28 et D29 faits le même jour ; étape D (interface de D24 et D25) faite le même jour, puis D32 à D36 sur les retours de l'utilisateur ; étape E (suite complète, recette du staging) à faire ; D37 décidée le 2026-12-29 après l'échec de T10, contrat posé le même jour, puis amendée le même jour (fusion ligne à ligne), service et client faits le même jour, T10 rejoué avec succès ; D38 (contrôle du style, débordements, vulnérabilités npm) décidée et faite le 2026-12-29 après T21, D39 (journal des versions depuis le menu du compte) le même jour ; T22 et la release à faire
 > Lot : suites du Lot 14b (v2.5.1), issues #100 à #106
 > Voir aussi : [plan.md](plan.md), [../14b-prets/decisions.md](../14b-prets/decisions.md)
 
@@ -899,3 +899,23 @@ Node 24, est identique octet pour octet à celui d'avant, `sw.js` et ses
   mise en page venu du TSX est le même des deux côtés. Un écran qui n'existe
   qu'après la modification est hors de portée, le parcours échouant côté
   « avant ».
+
+## D39, le journal des versions depuis le menu du compte (2026-12-29)
+
+L'utilisateur a demandé le 2026-12-29, après le déploiement de la branche sur le
+staging, une entrée « Journal des versions » dans le menu déroulant du compte,
+sous « Raccourcis ». Jusque-là, la page de D29 (`#/compte/versions`) ne
+s'ouvrait que par un lien de l'écran Compte.
+
+- Le menu du bureau (`AccountMenu.tsx`, variante `menu`) se lit désormais :
+  Compte, Raccourcis `?`, Journal des versions, puis Se déconnecter sous le
+  filet. Sans « Raccourcis », l'entrée suit « Compte ».
+- L'entrée mène à la même page que le lien de l'écran Compte, qui ne change
+  pas. Son icône, `ClockCounterClockwiseIcon`, n'est employée par aucune autre
+  entrée du menu. `NotebookIcon` a été écartée : elle sert déjà au
+  compte-rendu d'un tournoi et aux rangements.
+- Au téléphone, le nom en haut de l'écran mène directement à l'écran Compte,
+  sans menu déroulant. Rien n'y change.
+- L'identifiant `account-menu-releases` s'ajoute au recensement des
+  `data-testid`. Une addition ne fait pas échouer le contrôle, et la référence
+  `testids-v2.5.1.txt` reste à 1309.

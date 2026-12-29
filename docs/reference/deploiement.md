@@ -96,9 +96,9 @@ une IP glissée par le client dans l'en-tête est ignorée.
 Les notes des releases s'affichent dans l'application à deux endroits. Quand une
 nouvelle version attend sur un appareil, une popup montre les notes de toutes les
 versions publiées depuis celle qui tourne, jusqu'à celle qui s'installe, puis
-propose « Mettre à jour ». Et l'écran Compte ouvre le « Journal des versions »
-(`#/compte/versions`), qui montre toutes les releases connues et signale celle de
-l'appareil.
+propose « Mettre à jour ». Et l'écran Compte, comme le menu du compte au bureau,
+ouvre le « Journal des versions » (`#/compte/versions`), qui montre toutes les
+releases connues et signale celle de l'appareil.
 
 À chaque déploiement de production, `react_frontend` lance
 `files/release_notes.py` sur la machine qui déploie. Le script lit les releases
