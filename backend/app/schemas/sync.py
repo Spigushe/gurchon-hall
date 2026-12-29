@@ -621,9 +621,14 @@ class LoanUpdateOperation(SyncOperationBase):
     `data` suit la sémantique de la route : seuls les champs fournis changent,
     et `lines`, s'il est fourni, est l'état complet voulu des lignes, retours
     compris, contrôlé comme à la création sans compter ce que le prêt prélevait
-    avant. Un état et non un delta : la dernière écriture de la file gagne.
-    C'est aussi ainsi qu'un emprunt déjà saisi passe dans un deck (D19), ou en
-    sort sans être rendu ; un rangement sur une ligne d'emprunt est `invalid`.
+    avant. Un état et non un delta : sans `base_lines`, la dernière écriture
+    de la file gagne. Depuis la v2.5.1 (D37), `base_lines` donne l'état d'où
+    `lines` a été calculé : seules les lignes que le client a changées sont
+    réécrites, et l'opération est `conflict`, sans rien écrire, si l'une
+    d'elles a changé ailleurs depuis (un retour saisi sur un autre appareil,
+    par exemple). C'est aussi ainsi qu'un emprunt déjà saisi passe dans un deck
+    (D19), ou en sort sans être rendu ; un rangement sur une ligne d'emprunt est
+    `invalid`.
     """
 
     type: Literal["loan.update"]

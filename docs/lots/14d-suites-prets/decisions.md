@@ -1,6 +1,6 @@
 # Décisions : v2.5.1, suites des prêts et corrections
 
-> Statut : ouvert le 2026-12-28 ; D24 à D29 décidés par l'utilisateur le même jour, avant tout code ; étape A (conception de D24 et D25) faite le même jour, C37 à C53 dans le plan, Q8 et Q9 tranchées le même jour selon la proposition (D30, D31) ; étape B (service) faite le même jour ; étape C faite le même jour, pour D24 puis pour la jumelle de D25 ; D26, D27, D28 et D29 faits le même jour ; étape D (interface de D24 et D25) faite le même jour, puis D32 à D36 sur les retours de l'utilisateur ; étape E (suite complète, recette du staging) à faire
+> Statut : ouvert le 2026-12-28 ; D24 à D29 décidés par l'utilisateur le même jour, avant tout code ; étape A (conception de D24 et D25) faite le même jour, C37 à C53 dans le plan, Q8 et Q9 tranchées le même jour selon la proposition (D30, D31) ; étape B (service) faite le même jour ; étape C faite le même jour, pour D24 puis pour la jumelle de D25 ; D26, D27, D28 et D29 faits le même jour ; étape D (interface de D24 et D25) faite le même jour, puis D32 à D36 sur les retours de l'utilisateur ; étape E (suite complète, recette du staging) à faire ; D37 décidée le 2026-12-29 après l'échec de T10, contrat posé le même jour, puis amendée le même jour (fusion ligne à ligne), service et client à faire
 > Lot : suites du Lot 14b (v2.5.1), issues #100 à #106
 > Voir aussi : [plan.md](plan.md), [../14b-prets/decisions.md](../14b-prets/decisions.md)
 
@@ -110,6 +110,10 @@ une carte empruntée qu'elle fait elle-même sortir du deck. Le compte de D12
 additionne les lignes : un exemplaire rendu puis reprêté pendant un même
 tournoi compte deux fois. Un `loan.update` rejoué écrase un retour saisi
 entre-temps sur un autre appareil, comme toute modification d'un prêt.
+*Levée le 2026-12-29 par D37* : un `loan.update` qui porte `base_lines` ne
+réécrit que les lignes qu'il a changées, et il est refusé si l'une d'elles a
+changé ailleurs depuis le geste ; seule une opération sans `base_lines`,
+rangée par une v2.5.0, garde ce comportement.
 
 ## Étape B, service (2026-12-28)
 
@@ -358,3 +362,389 @@ désormais chaque littéral d'une prop qui finit par `testIds`, dans la famille
 référence de la v2.5.1, `docs/qa-baselines/testids-v2.5.1.txt` (1309
 identifiants), ne diffère de celle du Lot 14b que par ce changement de famille
 et par des ajouts.
+
+## D37, un `loan.update` ne défait plus un retour (2026-12-29)
+
+**Constat (T10 sur le staging, 2026-12-28).** Le téléphone, hors ligne, fait
+entrer dans V1 la carte empruntée à Marie (D24) : `deck_card.upsert`, puis
+`loan.update` avec les lignes complètes de l'emprunt, retours compris, tirées
+de sa projection. Pendant ce temps, le bureau, en ligne, rend cet emprunt en
+entier (`loan.return`, appliqué). Au rejeu, le `loan.update` du téléphone est
+appliqué : le retour est effacé et l'emprunt se rouvre, sans aucun refus.
+C'était la limite héritée de C44, notée depuis la v2.5.0. L'utilisateur a
+décidé le 2026-12-29 de la lever dans la v2.5.1.
+
+**D37.** Un `loan.update` qui remplace les lignes d'un prêt peut dire de quel
+état il est parti. Le serveur ne réécrit alors que les lignes que le client a
+changées, et refuse tout si l'une d'elles a changé ailleurs depuis.
+
+*Amendée le même jour, sur décision de l'utilisateur* : la comparaison se fait
+ligne à ligne, et non sur le prêt entier. Un retour saisi ailleurs sur une
+ligne que le geste ne touche pas est gardé, et le geste passe (ancien R31,
+devenu N51).
+
+### Forme
+
+`LoanUpdate` gagne `base_lines`, facultatif et non nullable, de même forme que
+`lines` (une liste de `LoanLineWrite`, retours compris) : les lignes du prêt
+telles que le client les voyait quand il a calculé `lines`. Les deux champs
+passent tels quels dans `loan.update` par `/sync`. Rien d'autre ne change : 84
+opérations sur 52 chemins, 29 types `/sync`, aucun code de refus nouveau,
+aucune colonne, aucune révision Alembic, aucune version Dexie.
+
+Le schéma refuse, en 422 (le lot entier par `/sync`), ce qu'un client correct
+n'envoie jamais : `base_lines` sans `lines`, `base_lines: null`, deux lignes de
+la base de même impression et de même source. Les contrôles de
+`LoanLineWrite` valent aussi dans la base (deux retours le même jour, plus de
+retours que d'exemplaires). La base peut être vide : elle décrit un état, et un
+lot entier refusé pour un état mal décrit coûterait plus qu'un `conflict`.
+
+Une comparaison par valeur plutôt qu'un numéro de version : la v2.5.1 n'a pas
+de révision Alembic, et plusieurs `loan.update` hors ligne du même prêt
+peuvent se suivre dans la file, chacun portant la base que le précédent a
+produite. Un numéro de version demanderait au client de prévoir celui que le
+serveur attribuera, et il ne dirait pas quelle ligne a changé.
+
+### La règle : une fusion ligne à ligne
+
+**La clé d'une ligne** est son impression (carte, langue normalisée par
+`catalog.normalize_language_code`, extension) et sa source résolue : rangement
+ou deck par identifiant, « Non rangé » pour un rangement omis sur un prêt
+sortant, aucune source pour un emprunt sans deck. **Sa valeur** est sa
+quantité et ses retours, comparés par jour et par quantité, sans tenir compte
+de leur ordre. Chaque clé se lit dans trois états : la base (`base_lines`), la
+cible (`lines`) et le serveur (les lignes du prêt au moment d'appliquer
+l'opération, après celles qui la précèdent dans le lot). Une clé absente d'un
+état y vaut « pas de ligne ».
+
+Pour chaque clé de la base ou de la cible :
+
+- **même valeur dans la base et dans la cible** : le client n'a pas touché à la
+  ligne. Le résultat prend la version du serveur, retours compris, sans
+  contrôle ; si le serveur n'a plus la ligne, elle n'y est pas ;
+- **valeurs différentes** (ligne changée, ajoutée ou retirée par le client) :
+  la version du serveur doit égaler celle de la base, ou déjà celle de la
+  cible. Le résultat prend la cible, ce qui retire la ligne si la cible ne l'a
+  pas. Sinon, la clé est en conflit.
+
+Une clé que le serveur a seul (ligne ajoutée ailleurs, que le client n'a ni
+vue ni retirée) est gardée telle quelle.
+
+Conséquences, sur les cas demandés :
+
+- une ligne ajoutée par le client suppose la clé absente du serveur, ou déjà
+  de même valeur ;
+- une ligne retirée par le client suppose que le serveur a encore la valeur de
+  la base, ou ne l'a plus ;
+- une ligne changée par le client et changée aussi ailleurs est en conflit,
+  sauf si les deux changements sont les mêmes.
+
+**L'égalité avec la cible** n'était pas demandée ; je la retiens. Elle ne
+change rien à ce qui s'écrit (le serveur a déjà la valeur voulue), et elle
+évite trois refus sans objet : le même geste fait sur deux appareils, les
+mêmes valeurs rejouées sous une autre clé, une ligne que le client retire et
+qu'un autre appareil a déjà retirée. Le troisième point de C44 (« les mêmes
+valeurs sous une autre clé ne changent rien ») reste donc vrai.
+
+**Le geste de D24.** `splitIntoDeck` coupe une ligne sans deck K (2) en K (1)
+et K' (le deck, 1). K est changée et K' ajoutée : K doit avoir au serveur la
+valeur de la base, K' y être absente (ou être déjà ce que le geste écrit).
+Dans T10, K a reçu le retour du bureau : K est en conflit, le geste est
+refusé, comme voulu. Une coupe vers une ligne K' qui sert déjà le deck
+(`moveIntoDeck` y ajoute) change K', qui doit être intacte elle aussi.
+
+**Un conflit refuse tout.** Une seule clé en conflit suffit : `ConflictError`,
+409 en ligne, `conflict` par `/sync`, et rien n'est écrit (ni les lignes, ni la
+personne, ni les dates, ni les notes du même patch). Les lignes d'un geste se
+tiennent : appliquer K' sans K mettrait au deck une carte que le prêt ne
+compte plus.
+
+**L'état écrit est la fusion** : les lignes touchées prises dans la cible, les
+autres prises au serveur, puis les lignes que le serveur a seul. L'ordre
+d'écriture est celui de `lines`, puis celui du serveur pour ces dernières.
+Tous les contrôles qui suivent portent sur cet état fusionné, pas sur
+`lines` : dates (un retour avant le jour du prêt), prélèvement
+(`_check_draw` : libres du rangement, réels du deck), proxies du deck servi
+(`_borrowing_changes` entre les lignes du serveur et la fusion, puis
+`_check_borrowing`), D12 à rebours. Une fusion qu'aucun des deux appareils n'a
+vue peut donc être refusée par ces règles, avec leur propre motif (R41).
+
+**Les désignations de la base** se résolvent comme celles de `lines` : par
+compte, références client admises par `/sync` seulement (une `client_ref` en
+ligne reste un 422, comme partout). Un deck se résout par `refs.resolve_deck`,
+qu'il soit supprimé ou archivé, sans les refus de `_resolve_source` ni de
+`_check_borrowing` : la base décrit un état, elle ne demande rien. Aucun
+contrôle du catalogue sur la base. Une ligne de base dont la désignation ne
+mène à rien (identifiant inconnu ou d'un autre compte, référence client jamais
+créée ou refusée, rangement sur une ligne d'emprunt), ou deux lignes de base
+qui se résolvent sur la même clé, sont en conflit : le refus est celui de D37,
+pas `not_found`, `unresolved_client_ref` ni `invalid`.
+
+**La fonction.** La fusion est une fonction pure sur des lignes déjà résolues,
+`merge_loan_lines(base, target, current)` dans `services/loans.py`, qui rend la
+fusion ou la liste des clés en conflit, dans l'ordre de leur première
+apparition dans `base_lines`, puis dans `lines`. Elle se teste sur une table
+commune au client (plus bas).
+
+### Le message
+
+Un seul motif, sans saut de ligne (C49), qui nomme chaque ligne en conflit :
+
+> Ce prêt a changé depuis que cette modification a été préparée, par exemple
+> par un retour saisi sur un autre appareil. Ligne qui a changé : Govern the
+> Unaligned (EN · Third), sans deck. Rien n'est écrit : relire le prêt dans
+> « Mes prêts » et refaire la modification.
+
+Au pluriel : « Lignes qui ont changé : {ligne} ; {ligne}. » Une ligne s'écrit
+« {nom de la carte} ({langue} · {abréviation de l'extension}), {source} », la
+source valant « deck {nom}#{discriminant} » (comme `_deck_labels`), « rangement
+{nom} », « Non rangé », « sans deck » pour un emprunt qui ne sert aucun deck,
+ou « source introuvable » pour une désignation de base qui ne mène à rien. Les
+lignes suivent l'ordre des clés en conflit. Le texte ne dit pas ce qui a
+changé dans la ligne : le prêt relu après la synchronisation le montre.
+
+### Ordre des contrôles
+
+Le prêt (404), la personne, puis la résolution des lignes de `lines` (404,
+`unresolved_client_ref`, 409 d'un deck source supprimé, 422 d'un rangement sur
+un emprunt), inchangés ; puis la résolution de la base et la fusion (D37) ;
+puis, sur la fusion, les dates, le prélèvement, les proxies du deck servi (D19)
+et D12 à rebours. Sur un prêt qui n'a pas bougé, les verdicts de R22 à R24 ne
+changent pas. Un geste calculé sur une ligne périmée est refusé pour cette
+raison d'abord, plutôt que jugé par des règles sur un état qu'il n'a pas vu :
+une ligne en conflit dont la cible manquerait aussi de proxies, ou
+contredirait D12, rend le seul motif de D37.
+
+**Sans `base_lines`.** Rien ne change : `lines` est l'état complet et remplace
+toutes les lignes sans ce contrôle, dernière écriture gagnante. C'est le cas
+d'une file rangée par une v2.5.0, qui se rejoue telle quelle, empreintes
+comprises (N44). C'est aussi celui de tout `loan.update` sans `lines`.
+
+### Points tranchés
+
+- **Une fusion sans aucune ligne** (le client retire une ligne, les autres ont
+  été retirées ailleurs) est refusée par le service, avec le message de D37
+  qui nomme les lignes de la base absentes du serveur : un prêt a au moins une
+  ligne. La fonction pure rend alors une fusion vide, sans conflit.
+- **Un deck supprimé sur une ligne rendue (2026-12-29).** Depuis la v2.5.0, le
+  serveur refusait (409, « Le deck … est supprimé : il ne peut plus prêter de
+  cartes. ») toute ligne d'un prêt sortant nommant un deck supprimé, même
+  entièrement rendue : les lignes de ce prêt ne se modifiaient plus, pas même
+  pour corriger la date d'un retour. Corrigé dans la v2.5.1 sur décision de
+  l'utilisateur, comme pour l'emprunt (N49) : un deck supprimé n'est refusé que
+  sur une ligne qui a encore des exemplaires dehors (quantité au-delà de la
+  somme des retours), à la création comme à la modification. Un prêt saisi
+  après coup, ligne entièrement rendue sur un deck supprimé, est donc accepté.
+  D12 s'applique toujours sur la période où la ligne a couru (N56, N57, R42 à
+  R44).
+- **Une source créée hors ligne.** La base la désigne comme `lines`, par sa
+  référence client (un deck importé dans la même file, un rangement créé hors
+  ligne), résolue par le journal au moment de l'application.
+- **Un deck supprimé ou archivé.** Archiver un deck ne change aucune ligne de
+  prêt : rien de particulier. Une suppression fait passer les exemplaires non
+  rendus hors du deck (D14, C23), ce qui change deux lignes au serveur : celle
+  du deck et celle qui les reçoit. Un geste qui touche l'une d'elles est
+  refusé. Un geste qui n'en touche aucune ne passe pas non plus s'il a été
+  préparé avant que l'appareil voie la suppression : `lines` porte encore
+  l'ancienne ligne du deck avec des exemplaires dehors, et la résolution de
+  `lines`, qui vient avant la fusion (« Ordre des contrôles »), rend « Le deck
+  … est supprimé ». Rien n'est écrit ni perdu : le geste se refait après
+  relecture du prêt. Juger le deck supprimé après la fusion le ferait passer ;
+  l'utilisateur a choisi le 2026-12-29 de garder ce refus. Une ligne
+  entièrement rendue reste sur le deck supprimé ; une base qui la nomme se
+  résout.
+- **Changer la source d'une ligne** (de rangement, ou de deck) au formulaire
+  retire une clé et en ajoute une autre : les deux sont jugées.
+- **D12, D19, D21, C19 et C42.** Inchangés, jugés sur la fusion. D37 ne porte
+  que sur les lignes et leurs retours ; la personne, les dates et les notes
+  restent en dernière écriture gagnante, champ par champ, le formulaire
+  n'envoyant que les champs qu'il change (`patchOf`).
+- **Un retour du même appareil plus haut dans la file.** C'est au client de
+  construire la base sur sa projection à jour, opérations en attente
+  comprises : un `loan.return` rangé avant le `loan.update` est dans la base,
+  et le serveur l'a appliqué juste avant. Il en va de même des effets que le
+  serveur écrit sur les lignes d'un prêt et que la projection reproduit déjà :
+  suppression d'un rangement (`moveInventory`), ligne de deck qui baisse sous
+  ses exemplaires prêtés ou empruntés (`releaseBeyondDeckLines`, D14, C23).
+- **Plusieurs `loan.update` à la suite.** La base du second est l'état que le
+  premier a écrit. Si le premier est refusé et que le second touche une ligne
+  que le premier changeait, le second est refusé aussi, par D37 ; s'il touche
+  d'autres lignes, il passe.
+- **Le rejeu.** La même opération, sous la même clé, rend `replayed`, le
+  journal passant avant le service. Ses valeurs sous une autre clé sont
+  appliquées sans rien changer (égalité avec la cible).
+- **Ce que le client fait du refus.** Rien de nouveau : le verdict retire
+  l'opération de la file, Synchronisation montre le motif, et le
+  rafraîchissement relit le prêt tel que l'autre appareil l'a laissé. Pour D24,
+  c'est le chemin de C44 : la ligne du deck reste en proxy, l'emprunt garde
+  l'état du serveur (sans deck, ou rendu comme en T10), et la fermeture de
+  l'autorisation de C42 est refusée elle aussi, un proxy restant. Pour le
+  formulaire, rien n'est écrit ; on relit le prêt et on refait la
+  modification.
+- **Un serveur plus ancien.** Un `loan.update` avec `base_lines` envoyé à une
+  v2.5.0 reçoit un 422 du lot (champ inconnu), que la bissection isole. Cela
+  ne se produit qu'après un retour arrière du serveur.
+
+### Limites
+
+- La limite « prêt entier » de la première version de D37 est retirée : seule
+  une ligne que le geste touche peut le faire refuser.
+- Les lignes ne sont pas jugées ensemble : la fusion peut former un état
+  qu'aucun appareil n'a vu. Les règles du serveur le jugent, avec leur motif
+  propre et non celui de D37. En pratique, seules les dates peuvent alors
+  refuser (un `lent_on` changé dans le même patch contre un retour saisi
+  ailleurs, R41), les autres contrôles se faisant par ligne.
+- Un effet du serveur sur une ligne touchée que la projection ne reproduit pas
+  (un deck que les lectures de l'appareil n'ont pas encore, pour lequel
+  `DeckFloor.handles` rend faux) fait refuser un geste qui aurait pu passer. Un
+  refus à tort se refait ; un retour effacé ne se voyait pas.
+- La réserve d'idées garde « Garde optimiste par version » pour les autres
+  écritures : D37 ne vaut que pour les lignes d'un prêt.
+
+### Côté client (pour l'agent pwa-offline)
+
+Tout `loan.update` à `lines` rangé par la v2.5.1 porte `base_lines`. Deux
+producteurs :
+
+1. `loanWrite` (`frontend/src/offline/vtes/loanDeck.ts`), appelé par
+   `appendBorrows`, pour tous les chemins de D24 (picker par `saveDeckCard`,
+   `+` et détail d'une carte, « Prendre au stock » par `serveDeckFromStock`,
+   import par `importDeck`, mise à jour depuis VDB par `refreshDeck`),
+   « Remplacer par une carte empruntée » (`BorrowForDeck`, D19, par
+   `serveDeckFromStock`), la feuille d'ajout de Chercher (D34) et « + Une
+   carte empruntée » (D33). La base est `loan.lines.map(writeLineOf)` de la
+   projection augmentée, le point de départ du calcul des lignes. Base et
+   serveur projeté sont le même état : la fusion vaut `lines`, aucun refus
+   avant la file n'est possible pour D37, et `checkLoanWrite` reste sur
+   `lines`.
+2. `updateLoan` (`frontend/src/offline/vtes/runtime.ts`), seul appelant
+   `useLoanSubmit` (`features/loans/useLoanSubmit.ts`), le formulaire de
+   modification d'un prêt (`LoanForm`), D19 par le formulaire compris. Le
+   brouillon s'initialise une fois (`useState`) alors que le prêt reçu peut
+   changer pendant la saisie : la base est le prêt d'où le brouillon est parti,
+   gardé par le formulaire (`patchOf` compare aussi à celui-là), et `lines` le
+   brouillon. `updateLoan` fusionne base, brouillon et prêt projeté : une clé en
+   conflit refuse avant la file (`LoanRefusedError`, même texte que le serveur,
+   noms tirés de la projection) ; sinon `checkLoanWrite` juge la **fusion**, et
+   l'opération part avec la base et le brouillon tels quels, le serveur
+   refaisant la fusion sur son propre état. Sans base fournie, la base est le
+   prêt projeté et la fusion vaut `lines`.
+
+*Précision à la mise en code* : le formulaire écrit parfois avant le prêt (le
+deck servi de D19, une personne nouvelle au carnet). Pour qu'un refus de D37 ne
+laisse rien de ces écritures, `useLoanSubmit` appelle d'abord
+`checkLoanBase(prêt, patch)`, qui ne fait que la fusion et le même refus, sans
+rien ranger.
+
+*Ajout du 2026-12-29 : ligne rendue d'un deck supprimé.* Depuis la v2.5.0,
+l'appareil refusait toute modification des lignes d'un emprunt, geste D24
+compris, dès qu'une ligne entièrement rendue nommait un deck supprimé depuis,
+alors que le serveur l'accepte (N49). Corrigé dans la v2.5.1 par décision de
+l'utilisateur : `checkBorrowing` ne juge que les lignes en cours, la projection
+garde le deck d'une ligne rendue, et le formulaire ne prépare un deck que pour
+les exemplaires non rendus. Une ligne en cours dont le deck manque reste
+refusée.
+
+*Ajout du 2026-12-29 : la même ligne sur un prêt sortant.* La projection garde
+aussi le deck supprimé d'une ligne entièrement rendue d'un prêt sortant, à la
+création comme à la modification, sans quoi l'écran ignorait la correction d'un
+retour. Les contrôles avant la file ne prélevaient déjà rien pour une telle
+ligne ; une ligne en cours sur un deck supprimé reste refusée (décision de
+l'utilisateur).
+
+Le « − » de D23 n'écrit aucun `loan.update` (`deck_card.upsert` seul), pas
+plus que `returnLoan` ni `deleteLoan`.
+
+À faire aussi :
+
+- `LoanPatch` et `loanUpdate` (`operations.ts`) gagnent la base ;
+- `REFERENCE_FIELDS["loan.update"]` (`references.ts`) lit
+  `data.base_lines[].inventory` et `data.base_lines[].deck`, pour que les refus
+  en cascade d'une référence client se regroupent ;
+- la projection (`overlayLoan.ts`, `update`) applique un `loan.update` à base
+  comme le serveur : base et cible lues par `linesOf`, fusion avec les lignes
+  projetées à sa place dans la file. Une clé en conflit, ou une désignation de
+  base qui ne mène à rien, et l'opération est ignorée (le serveur la refusera) ;
+  sinon les lignes deviennent la fusion, et non `data.lines`. Sans base,
+  `data.lines` comme aujourd'hui. Un emprunt rendu ailleurs et relu par le
+  miroir ne se montre ainsi pas rouvert en attendant le rejeu, et un retour
+  relu sur une ligne non touchée n'est pas effacé de l'écran ;
+- `describeOperation.ts` n'a pas à lire la base.
+
+**Une jumelle, sur une table commune.** D37 n'est pas une règle du jeu, mais
+la projection doit fusionner exactement comme le serveur, sans quoi l'écran
+montrerait un état que le serveur n'écrira pas. `sameLoanLines`, prévue par la
+première version de D37, devient `mergeLoanLines(base, target, current)` (dans
+`loanDeck.ts`, à côté de `writeLineOf`), jumelle de `merge_loan_lines`. Elle
+prend des lignes dont la clé est déjà canonique (côté client : impression,
+langue en majuscules, clé de rangement ou de deck, « Non rangé » omis ou nommé
+confondus) et rend la fusion ou les clés en conflit, dans le même ordre que le
+serveur. Les deux lisent `backend/tests/fixtures/loan_merge_cases.json` : des
+cas `{ name, base, target, current, expected }`, une ligne valant
+`{ key, quantity, returns: [[jour, quantité], …] }` avec une clé abstraite
+(`"K"`, `"K'"`), `expected` valant `{ merged: [...] }` (comparé sans ordre) ou
+`{ conflicts: [clé, …] }` (dans l'ordre). Le texte du message n'est pas dans la
+table : les noms viennent du catalogue au serveur et de la projection au
+client ; un test de chaque côté vérifie le gabarit, au singulier et au
+pluriel. La table reprend au moins M1 à M12 ci-dessous.
+
+### Table de la fusion (pure, commune)
+
+| Cas | Base | Cible | Serveur | Attendu |
+| --- | --- | --- | --- | --- |
+| M1 | K 2 | K 2 | K 2 | fusion K 2 |
+| M2 | K 2 | K 2 | K 2, retour 1 | fusion K 2 avec le retour (non touchée, le serveur gagne) |
+| M3 | K 2 | K 1, K' 1 | K 2 | fusion K 1, K' 1 (D24) |
+| M4 | K 2 | K 1, K' 1 | K 2, retour 2 | conflit K (T10) |
+| M5 | K 2, L 1 | K 1, K' 1, L 1 | K 2, L 1, retour 1 | fusion K 1, K' 1, L 1 avec son retour |
+| M6 | K 2 | K 2 | K 2, M 1 | fusion K 2, M 1 (ligne ajoutée ailleurs gardée) |
+| M7 | K 2, L 1 | K 2 | K 2, L 1, retour 1 | conflit L (retirée par le client, changée ailleurs) |
+| M8 | K 2, L 1 | K 2 | K 2 | fusion K 2 (déjà retirée ailleurs) |
+| M9 | K 2 | K 2, K' 1 | K 2, K' 2 | conflit K' (ajoutée des deux côtés, autrement) |
+| M10 | K 2 | K 1, K' 1 | K 1, K' 1 | fusion K 1, K' 1 (même geste déjà appliqué) |
+| M11 | K 2, L 1 | K 2, L 1 | K 2 | fusion K 2 (non touchée, retirée ailleurs) |
+| M12 | K 2, L 1 | K 1, K' 1 (L retirée) | K 2, retour 1 ; L 1, retour 1 | conflits K puis L (ordre de la base) |
+
+Retours comparés par jour : `K 2, retour 1` vaut deux exemplaires dont un
+rendu un jour donné ; deux retours du même nombre à des jours différents
+diffèrent.
+
+### Table de cas (service)
+
+À coder dans `backend/tests/test_lot14d_suites.py`, à la suite de R28. Les cas
+acceptés prennent la suite de N43, les refus celle de R28. « Ailleurs » se joue
+par un lot `/sync` ou une route en ligne d'avant le geste, sous une autre clé.
+
+| Cas | Situation | Verdict | État attendu |
+| --- | --- | --- | --- |
+| N44 | T10 sans `base_lines` (file d'une v2.5.0) : retour complet ailleurs, puis ligne (1, 1) et `loan.update` qui met l'emprunt dans le deck | `applied`, `applied` | retour effacé, emprunt dans le deck, ligne (1, 0) : le comportement de la v2.5.0, gardé |
+| N45 | N37 avec une base égale à l'état du prêt | `applied`, `applied` | celui de N37 |
+| N46 | même lot : `loan.return` d'un exemplaire sur 3, puis ligne (1, 1) et `loan.update` dont la base porte ce retour | `applied` × 3 | ligne d'emprunt coupée, le retour sur la part sans deck |
+| N47 | N40 suivi, dans le même lot, d'un second `loan.update` du même emprunt dont la base est les `lines` du premier, deck nommé par sa référence client | `applied` pour chacune | les deux affectations faites |
+| N48 | base équivalente écrite autrement : lignes et retours dans un autre ordre, langue en minuscules, ligne « Non rangé » d'un prêt sortant sans rangement alors que le serveur porte son identifiant, et l'inverse | `applied` | la fusion vaut `lines` |
+| N49 | emprunt dont une ligne entièrement rendue nomme un deck supprimé, non touchée ; `lines` met une autre ligne dans un deck | `applied` | la ligne rendue garde son deck |
+| N50 | `PATCH /prets/{id}` avec une base à jour | 200 | les lignes de `lines` |
+| N51 | (ancien R31) emprunt de deux cartes ; retour ailleurs sur la ligne B ; le geste met A dans un deck, base d'avant le retour | `applied`, `applied` | A dans le deck, B garde le retour saisi ailleurs |
+| N52 | ligne ajoutée ailleurs au prêt (`loan.update` sans base, une impression de plus), puis geste sur une autre ligne, base d'avant | `applied` | la ligne ajoutée ailleurs est gardée |
+| N53 | le même geste fait sur deux appareils (mêmes valeurs, autre clé), le second rejoué après le premier | `applied`, `applied` | une seule affectation, `proxy_quantity` baissée une fois, ligne du deck (1, 0) |
+| N54 | ligne non touchée retirée ailleurs, ou sa quantité changée ailleurs | `applied` | la version du serveur gardée (absente, ou à sa nouvelle quantité) |
+| N55 | l'opération de N45 renvoyée sous la même clé | `replayed` | état de N45 |
+| R29 | T10 : retour complet ailleurs, puis ligne (1, 1) et `loan.update` dont la base est d'avant le retour | `applied`, `conflict` | message de D37 qui nomme la ligne sans deck ; ligne (1, 1), emprunt clos avec son retour, `proxy_quantity` inchangée |
+| R30 | R29 sur un deck « Complet » sans autorisation (C42) : autorisation, ligne, emprunt, fermeture | `applied` × 2, `conflict` × 2 | deck autorisé, un proxy, emprunt clos |
+| R31 | formulaire : quantité d'une ligne changée par le client, retour saisi ailleurs sur cette même ligne | `conflict` | message qui nomme la ligne ; le retour gardé |
+| R32 | ligne retirée par le client (formulaire), changée ailleurs (retour ou quantité) | `conflict` | la ligne du serveur gardée |
+| R33 | ligne de deck ajoutée par le client (2 exemplaires) alors qu'un autre appareil a mis 1 exemplaire du même emprunt dans le même deck | `conflict` | message qui nomme la ligne du deck (« deck {nom}#{discriminant} ») |
+| R34 | même lot : `loan.return`, puis `loan.update` qui touche la ligne rendue, base sans ce retour | `applied`, `conflict` | le retour gardé |
+| R35 | deux `loan.update` à la suite sur la même ligne, le premier refusé faute de proxies (R22), le second de base égale aux `lines` du premier | `conflict`, `conflict` | le second avec le message de D37 |
+| R36 | ligne touchée en conflit, et cible qui manquerait aussi de proxies ; puis ligne touchée en conflit sur un prêt sortant que D12 refuserait | `conflict` | le seul message de D37, chaque fois |
+| R37 | base qui nomme un deck inconnu, un deck d'un autre compte, une référence client jamais créée ou un rangement sur une ligne d'emprunt ; deux lignes de base qui se résolvent sur la même clé | `conflict` | message de D37, la ligne dite « source introuvable » pour les premières ; ni `not_found`, ni `unresolved_client_ref`, ni `invalid` |
+| R38 | R24 (deck d'un import refusé dans `lines`), base à jour puis base périmée | `unresolved_client_ref` | la résolution de `lines` passe avant D37 |
+| R39 | `base_lines` sans `lines`, `base_lines: null`, deux lignes de base identiques | 422 du lot ; 422 en ligne | rien d'écrit |
+| R40 | `PATCH /prets/{id}` avec deux lignes en conflit et un `notes` | 409 | `detail` : « Lignes qui ont changé : … ; … », dans l'ordre de la base ; ni lignes ni notes écrites, `updated_at` inchangé |
+| R41 | formulaire : `lent_on` repoussé au 10 et une ligne changée ; ailleurs, un retour du 5 saisi sur une autre ligne, non touchée | `invalid` (422 en ligne) | « Un retour précède le jour du prêt. » : la fusion est jugée, et D37 ne masque pas ce motif ; rien d'écrit |
+
+R41 est le seul refus propre à la fusion qu'on sache provoquer. Le
+prélèvement, les proxies du deck servi et le rangement se jugent par ligne,
+donc par clé : une ligne gardée du serveur ne change pas ce qu'une ligne de la
+cible peut prendre. D12 se juge par deck source, mais une ligne seule suffit
+à le déclencher, sur le serveur comme dans la cible.

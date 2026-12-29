@@ -1,6 +1,6 @@
 # v2.5.1 : suites des prêts et corrections : plan
 
-> Statut : ouvert le 2026-12-28, après la mise en production de la v2.5.0 ; D24 à D29 décidés par l'utilisateur le même jour ; étape A (conception) faite le même jour, C37 à C53 plus bas, contrat inchangé dans sa forme (deux descriptions), Q8 et Q9 tranchées le même jour selon la proposition (D30, D31, [decisions.md](decisions.md)) ; étape B (service, #101 et cas de service) faite le même jour ; étape C faite le même jour, D24 puis jumelle de D25 ; étape D faite le même jour, avec D32 à D36 ([decisions.md](decisions.md)) ; étape E à faire
+> Statut : ouvert le 2026-12-28, après la mise en production de la v2.5.0 ; D24 à D29 décidés par l'utilisateur le même jour ; étape A (conception) faite le même jour, C37 à C53 plus bas, contrat inchangé dans sa forme (deux descriptions), Q8 et Q9 tranchées le même jour selon la proposition (D30, D31, [decisions.md](decisions.md)) ; étape B (service, #101 et cas de service) faite le même jour ; étape C faite le même jour, D24 puis jumelle de D25 ; étape D faite le même jour, avec D32 à D36 ([decisions.md](decisions.md)) ; étape E à faire ; D37 (garde de `loan.update`, un champ facultatif au contrat) décidée et posée au contrat le 2026-12-29, fusion ligne à ligne, table commune M1 à M12, cas N44 à N55 et R29 à R41 dans [decisions.md](decisions.md)
 > Lot : suites du Lot 14b (v2.5.1), issues #100 à #106
 > Voir aussi : [decisions.md](decisions.md), [../14b-prets/decisions.md](../14b-prets/decisions.md), [../14b-prets/plan.md](../14b-prets/plan.md), [../14b-prets/recette.md](../14b-prets/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md)
 
@@ -13,7 +13,10 @@ dans [decisions.md](decisions.md).
 Le contrat ne change pas de forme : D24 passe par des écritures qui existent
 (`deck_card.upsert`, `loan.update`), et D25 ne change que le texte d'un refus.
 L'étape A l'a vérifié (C46, C53) : deux descriptions seulement, aucune
-révision Alembic, aucune version Dexie, aucun type `/sync`.
+révision Alembic, aucune version Dexie, aucun type `/sync`. Depuis le
+2026-12-29, D37 ajoute un champ facultatif, `base_lines`, à `LoanUpdate`
+(donc à `PATCH /prets/{id}` et à `loan.update`), toujours sans révision,
+version Dexie ni type nouveau.
 
 ## Issues et décisions
 
@@ -26,6 +29,7 @@ révision Alembic, aucune version Dexie, aucun type `/sync`.
 | #104 | `CatalogProvider` après la fin d'un test | D28 : correction de la cause | interface, tests |
 | #105 | 15 avertissements de pytest | D28 : corriger, sans filtre global | back, tests |
 | #106 | notes de toutes les versions manquées dans la popup | D29 : liste de releases, lecture sans jeton ; page « Journal des versions » depuis le Compte | déploiement, hors ligne, interface |
+| recette T10 | un `loan.update` rejoué efface un retour saisi sur un autre appareil | D37 : `base_lines`, fusion ligne à ligne, refus si une ligne changée par le geste a changé ailleurs | contrat, back, hors ligne |
 
 ## Étapes
 
@@ -256,6 +260,18 @@ opération reçoit son verdict :
   écriture gagnante. Un retour saisi sur un autre appareil entre le geste et son
   rejeu est écrasé, comme pour toute modification d'un prêt depuis la v2.5.0.
   S'en garder demanderait une version du prêt dans la forme, hors de portée.
+
+*Amendé le 2026-12-29 par D37* ([decisions.md](decisions.md)), après l'échec
+de T10 sur le staging : `loan.update` gagne `base_lines`, l'état des lignes
+d'où `lines` a été calculé. Le serveur fusionne ligne à ligne : il ne réécrit
+que les lignes que le geste a changées, garde les autres telles qu'il les a,
+et refuse tout (`conflict`, rien d'écrit) si une ligne changée par le geste a
+changé ailleurs depuis. La limite héritée ne vaut plus que pour une opération
+sans `base_lines`, rangée par une v2.5.0. Le troisième point reste vrai : les
+mêmes valeurs sous une autre clé trouvent le serveur déjà dans l'état voulu,
+et sont appliquées sans rien changer. Un refus de D37 suit le chemin du
+premier point : ligne en proxy, emprunt tel que le serveur l'a, fermeture de
+C42 refusée.
 
 **C45. À l'écran.** Une carte empruntée proposée se montre toujours avec
 `HandArrowDownIcon`, l'icône d'« Emprunter » (D26), le texte « Empruntée à
