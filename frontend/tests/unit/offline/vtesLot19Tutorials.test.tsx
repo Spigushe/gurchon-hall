@@ -724,6 +724,9 @@ describe("useTutorialProgress", () => {
     });
     await runtime.refresh();
     await waitFor(() => expect(screen.getByTestId("propose")).toHaveTextContent("false"));
-    expect(screen.getByTestId("progress")).toHaveTextContent("decouvrir-l-application=completed");
+    // Deux lectures `liveQuery` indépendantes : la seconde peut aboutir après la première.
+    await waitFor(() =>
+      expect(screen.getByTestId("progress")).toHaveTextContent("decouvrir-l-application=completed"),
+    );
   });
 });
