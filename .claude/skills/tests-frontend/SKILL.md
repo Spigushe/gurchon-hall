@@ -37,6 +37,15 @@ au-dessus de 30 fait échouer. Règles et politique de la référence dans
 - `chromium` (`tests/e2e/`) et `real-backend` (`tests/e2e-real/`) à 390 × 844 ;
 - `desktop` (`tests/e2e-desktop/`) et `desktop-real-backend`
   (`tests/e2e-desktop-real/`) à 1440 × 900.
+Le contrôle de débordement (`overflow.spec.ts`, v2.5.1, D38) a ses deux projets à
+part, `overflow` et `desktop-overflow`, lancés par `npm run test:overflow` : il
+remplit un compte de données longues (`tests/e2e-real/support/overflowScreens.ts`)
+et refuse, à 390, 320 et 1440 px, une page qui défile de côté, un élément qui
+dépasse, deux cellules voisines qui se chevauchent et une cellule de texte écrasée
+à une largeur nulle (`tests/e2e-real/support/overflow.ts`). Un écran nouveau qui
+affiche des noms se contrôle en ajoutant une visite à `walkScreens`. La
+comparaison d'images du CSS (`npm run test:visual`, `VB_REF` obligatoire,
+`tests/visual-baseline/`) parcourt les mêmes écrans avec des données ordinaires.
 Les projets `*-real-backend` démarrent un vrai back FastAPI sur base SQLite
 jetable, catalogue importé depuis la fixture, et passent par une session
 (aides dans `tests/e2e-real/support/`). Un run n'est vert qu'avec le bon nombre de

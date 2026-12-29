@@ -9,6 +9,56 @@ production ; la release GitHub porte sa propre date de publication, parfois le
 lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
 version est dans les notes de sa release et dans le `decisions.md` du lot.
 
+## v2.5.1, 2026-12-29
+
+Suites du Lot 14b et corrections, issues #100 à #106, PR #107, tag sur
+`98bc2d2`. Aucune révision ni version Dexie. Le contrat garde ses
+84 opérations : `LoanUpdate` gagne un champ facultatif, `base_lines` (D37), et
+deux descriptions d'erreur changent.
+
+- Une carte empruntée qui ne sert aucun deck entre dans un deck en un geste,
+  par tous les chemins : picker, détail d'une carte, « Prendre au stock »,
+  import et mise à jour depuis VDB, ajout depuis Chercher. Les libres passent
+  d'abord, et le `+` d'une ligne ne prend jamais une carte empruntée d'office
+  (D24, D31, D34). « + Une carte empruntée », dans le détail d'une ligne,
+  remplace d'abord un proxy de la carte, même d'une autre impression (D33).
+  Un deck « Complet » en reçoit une : l'autorisation de proxy s'ouvre le temps
+  du geste (D30). Le résumé compte les cartes par prêteur (D35).
+- D12 compte les cartes prêtées pendant le tournoi, des deux côtés de la
+  jumelle. Les refus de championnat s'écrivent une phrase par ligne, avec les
+  nombres en gras, par un seul composant (#101) ; un tournoi qui passe en
+  championnat rend D12 et D20 dans le même 409.
+- Sur la fiche d'une carte, « Prêter » d'abord, puis « Emprunter », en 44 px
+  (D26) ; au téléphone, les boutons du Carnet restent sur la ligne du nom
+  (D27) ; les compteurs des prêts prennent le format de `CountStepper` (D32,
+  D36).
+- La popup de mise à jour montre les notes de toutes les versions parues
+  depuis celle de l'appareil (D29). Le « Journal des versions »
+  (`#/compte/versions`) les garde toutes et se lit hors ligne ; il s'ouvre
+  depuis l'écran Compte et, au bureau, depuis le menu du compte (D39).
+  `release-notes.json` porte une liste `releases`, lue sans jeton au
+  déploiement.
+- Un `loan.update` rejoué n'efface plus un retour saisi sur un autre appareil :
+  le serveur fusionne ligne à ligne contre `base_lines` et refuse en
+  `conflict`, sans rien écrire, une ligne touchée qui a changé (D37, recette
+  T10). Une ligne rendue qui nomme un deck supprimé n'empêche plus de modifier
+  le prêt.
+- Les noms longs ne débordent plus, à 390, 320 et 1440 px (D38, recette T21).
+  Sous 440 px, « Prêté à … » passe sur sa ligne dans « Mes prêts » et le
+  journal, et le nom d'une carte prend sa rangée dans la composition d'un deck,
+  où il disparaissait à 320 px.
+- La CI gagne un quatrième job, « Style et débordement » : Stylelint, Prettier
+  sur le CSS, un contrôle e2e de débordement et de chevauchement, et sur une
+  PR une comparaison d'images du CSS de la base et de la tête, qui signale
+  sans bloquer (D38). Sept vulnérabilités npm des outils de build sont
+  corrigées.
+- Technique : la fuite de `CatalogProvider` qui rendait la CI rouge par
+  intermittence est corrigée (#104) ; les avertissements de pytest sont traités
+  à la cause, avec Starlette 1.11.2 (#105).
+
+Décisions : [lots/14d-suites-prets/decisions.md](lots/14d-suites-prets/decisions.md),
+recette : [lots/14d-suites-prets/recette.md](lots/14d-suites-prets/recette.md).
+
 ## v2.5.0, 2026-12-28
 
 Lot 14b, prêts de cartes, PR #99, tag sur `ed713c1`. Une révision, R22

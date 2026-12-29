@@ -4,14 +4,16 @@
 > modèle de données, le contrat d'API, les agents et les skills. À lire avant
 > toute intervention.
 
-**État actuel** : v2.5.0 en production depuis le 2026-12-28 (Lot 14b : prêts
-de cartes, « Mes prêts » et son journal, emprunts qui tiennent la place d'un
-proxy dans un deck, refus d'un deck à carte prêtée ou à proxy en championnat,
-PR #99, tag sur `ed713c1`), qui succède à la v2.4.0 du 2026-12-14 (Lot 18 :
-changer l'impression d'une ligne de deck, avec la relecture de la refonte
-d'apparence V16, PR #94, tag sur `d7f6ab7`) et à la v2.3.0 du 2026-12-12
-(Lot 17, manques et assemblage : checklist d'assemblage, statut de deck calculé
-par le serveur, PR #93, tag sur `a362a1a`). La v2 se termine avant la coupure
+**État actuel** : v2.5.1 en production depuis le 2026-12-29 (suites du
+Lot 14b, issues #100 à #106 : carte empruntée dans un deck en un geste, refus
+de championnat lisibles, notes de toutes les versions et journal des versions,
+fusion ligne à ligne d'un `loan.update` rejoué, débordements corrigés et job CI
+« Style et débordement », PR #107, tag sur `98bc2d2`), qui succède à la v2.5.0
+du 2026-12-28 (Lot 14b : prêts de cartes, « Mes prêts » et son journal,
+emprunts qui tiennent la place d'un proxy dans un deck, refus d'un deck à carte
+prêtée ou à proxy en championnat, PR #99, tag sur `ed713c1`) et à la v2.4.0 du
+2026-12-14 (Lot 18 : changer l'impression d'une ligne de deck, PR #94, tag sur
+`d7f6ab7`). La v2 se termine avant la coupure
 vers la v3 (V21 et V22 de [`docs/roadmap-v2.md`](docs/roadmap-v2.md)) : restent
 à livrer, dans l'ordre, le Lot 15 (refonte de l'accueil, en pause sur la branche
 `feat/accueil-guide`), le Lot 15b et le Lot 16 ; la feuille de route de la v3
@@ -30,7 +32,7 @@ Commandes réelles : un seul script par plateforme, `scripts/run.ps1 <install|te
 (équivalent `scripts/run.sh`) ; `preview` refait le build puis lance le back et
 `vite preview` (port 4173, service worker compris), avec le CORS et le cookie réglés
 pour un téléphone sur le réseau local, comme `dev`. Back (depuis `backend/`, via uv) : `uv sync --extra dev`,
-`uv run pytest` (3836 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
+`uv run pytest` (3929 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
 `uv run ruff check .`, `uv run alembic upgrade head`,
 `uv run python scripts/import_catalog.py` (importe ou met à jour le catalogue krcg et
 les exigences de `vteslibmeta.csv` ;
@@ -48,11 +50,11 @@ le back lit ce dossier au lieu de joindre vdb.im, ce que font les e2e),
 (Lot 12 : refus `/sync` comptés par motif, par type et par jour, base ouverte en
 lecture seule, sur le VPS ou sur une copie).
 Front (depuis `frontend/`) : `npm run lint`, `npm run typecheck:tests` (contrôle de
-types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 3170 tests sur 197 fichiers, à lancer depuis PowerShell en
+types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 3307 tests sur 203 fichiers, à lancer depuis PowerShell en
 `C:\…` et non depuis Git Bash en `/c/…`, où chaque fichier échoue),
-`npm run test:e2e` (Playwright, 192 tests sur quatre projets : à 390 × 844, 9 dans
-`chromium` et 97 contre un vrai back sur base éphémère (projet `real-backend`, cf.
-`frontend/tests/e2e-real/`) ; à 1440 × 900, 4 dans `desktop` et 82 dans
+`npm run test:e2e` (Playwright, 200 tests sur quatre projets : à 390 × 844, 9 dans
+`chromium` et 102 contre un vrai back sur base éphémère (projet `real-backend`, cf.
+`frontend/tests/e2e-real/`) ; à 1440 × 900, 4 dans `desktop` et 85 dans
 `desktop-real-backend` ; si un back de développement tourne et que
 `frontend/.env.local` pointe dessus, comme après `run.ps1 preview`, trois tests du
 projet `desktop` (les deux de `navigation.spec.ts` et celui de `side-panel.spec.ts`)
@@ -61,7 +63,14 @@ tombent sur « Reconnexion nécessaire » sans que ce soit un défaut, et passen
 ne répond (même `localhost:8000`, la valeur par défaut, joint ce back) ; il reconstruit `dist/` et `dist-real/` avant de lancer
 Playwright, alors qu'un `npx playwright test` seul tourne sur le dernier build, périmé
 si le code a changé depuis),
-`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-lot-14b.txt`
+`npm run lint:css` (Stylelint, `stylelint.config.mjs`) et `npm run format:css:check`
+(Prettier sur le CSS seul ; `npm run format:css` reformate), `npm run test:overflow`
+(contrôle de débordement, 4 tests dans les projets Playwright `overflow` et
+`desktop-overflow`, hors de `test:e2e`, à 390, 320 et 1440 px), `npm run test:visual` (comparaison d'images du
+CSS du commit `VB_REF`, obligatoire, contre celui de l'arbre ; hors `run.ps1`), tous
+depuis la v2.5.1 et dans le job « Style et débordement » de la CI (D38,
+`docs/lots/14d-suites-prets/decisions.md`),
+`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.5.1.txt`
 (recensement des `data-testid`, échoue si un identifiant a disparu),
 `npx tsc --noEmit -p tsconfig.app.json` (le `tsconfig.json` racine ne liste aucun
 fichier : un `tsc --noEmit` sans `-p` ne vérifie rien),
@@ -418,8 +427,8 @@ convention du §10 ou un piège à connaître avant de coder, comme ceux-ci :
   journal (type `loan.*`, genre `loan` ou `loan_id` renseigné), sur toute la
   base ; il ne se rend pas hors ligne (`--sql`), alors que la montée le peut.
   En production, R22 est passée le 2026-12-28 et aucun prêt n'y existait
-  encore ce jour-là : la descente redevient impossible au premier prêt
-  synchronisé.
+  encore le 2026-12-29, au déploiement de la v2.5.1 : la descente redevient
+  impossible au premier prêt synchronisé.
 
 ---
 
@@ -446,7 +455,10 @@ impression qui a des libres, « Remplacer des proxies » replié, après la
 relecture de la refonte d'apparence V16), Lot 14b (v2.5.0 : prêts de cartes,
 « Mes prêts » et son journal, emprunts qui tiennent la place d'un proxy dans un
 deck, refus d'un deck à carte prêtée ou à proxy en championnat national, Grand
-Prix et championnat continental, ajout direct au Carnet). Le Lot 10 a été
+Prix et championnat continental, ajout direct au Carnet), suites du Lot 14b
+(v2.5.1 : issues #100 à #106, carte empruntée dans un deck en un geste, notes
+de toutes les versions, fusion ligne à ligne de `loan.update`, débordements et
+job CI « Style et débordement »). Le Lot 10 a été
 retiré le 2026-11-17.
 
 La v2 se termine avant la coupure vers la v3 (V21). Restent à livrer en v2.x,

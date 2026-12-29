@@ -1,6 +1,6 @@
 # Règles VtES du produit
 
-> Statut : référence, état en v2.5.0, en production depuis le 2026-12-28 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12 ; celles du Lot 14b, prêts de cartes, posées à l'étape A1 le 2026-12-17 et complétées à l'étape A2 le 2026-12-21 (D19, D20) puis le 2026-12-23 (D21, D22, interface de l'étape D2, puis D23 à l'étape A3), en production depuis la v2.5.0 ; D24 et D25, v2.5.1, en préparation, conçues le 2026-12-28) ; à tenir à jour quand une règle change
+> Statut : référence, état en v2.5.1, en production depuis le 2026-12-29 (conventions du Lot 17 posées le 2026-12-10, celle du Lot 18, changer l'impression d'une ligne, le 2026-12-12 ; celles du Lot 14b, prêts de cartes, posées à l'étape A1 le 2026-12-17 et complétées à l'étape A2 le 2026-12-21 (D19, D20) puis le 2026-12-23 (D21, D22, interface de l'étape D2, puis D23 à l'étape A3), en production depuis la v2.5.0 ; D24 et D25, v2.5.1, en production depuis le 2026-12-29, conçues le 2026-12-28) ; à tenir à jour quand une règle change
 > Lot : règles VEKN relues au Lot 7, conventions décidées du Lot 2 au Lot 17
 > Voir aussi : [modele-donnees.md](modele-donnees.md), CLAUDE.md §5, `backend/app/services/vtes_rules.py`
 
@@ -458,7 +458,7 @@ puise (« Non rangé »), les lignes de prêt les plus récentes d'abord (D14). 
 carte empruntée n'entre pas dans la collection (D5) ; elle apparaît dans « Mes
 prêts » tant qu'elle n'est pas rendue, et ne sert un deck que si sa ligne
 d'emprunt le nomme (D19, plus bas). En v2.5.0, une carte empruntée sans deck
-n'était proposée à aucun deck (D13). **v2.5.1, en préparation (D24, qui amende
+n'était proposée à aucun deck (D13). **v2.5.1, en production depuis le 2026-12-29 (D24, qui amende
 D13)** : elle reste hors des libres (elle ne se prête pas, ne compte pas dans
 « Non rangé » et ne prélève rien), mais elle est proposée pour un deck, après
 les libres (section « Une carte empruntée entre dans un deck en un geste »).
@@ -477,7 +477,7 @@ de la règle VEKN sur les proxies, pas une règle du règlement. Dans le temps :
 - un retour partiel ne solde pas la ligne ;
 - le deck est refusé si l'une de ses lignes court au moins un jour du tournoi.
 
-**v2.5.1, en préparation (D25, C47 et C48 du plan de la v2.5.1).** Le refus dit
+**v2.5.1, en production depuis le 2026-12-29 (D25, C47 et C48 du plan de la v2.5.1).** Le refus dit
 combien de cartes sont prêtées. Une ligne compte les exemplaires dehors au
 moins un jour du tournoi : zéro si elle est prêtée après le dernier jour, sinon
 sa quantité moins les retours faits au plus tard le premier jour où elle et le
@@ -629,7 +629,7 @@ l'appareil, cartes encore dehors) ; le Carnet ajoute directement une personne ou
 lieu, et refuse la suppression d'une personne qui a des prêts en disant où les
 supprimer. Le picker et le `+` des tableaux, « Prendre au stock », l'import VDB et la
 checklist lisent le libre de la projection : une carte prêtée n'y est plus libre, une
-carte empruntée n'y est jamais. En v2.5.1, en préparation (D24), les quatre premiers
+carte empruntée n'y est jamais. En v2.5.1, en production depuis le 2026-12-29 (D24), les quatre premiers
 proposent en plus, à part, les cartes empruntées sans deck, avec l'icône
 d'« Emprunter » et « Empruntée à {personne} ».
 

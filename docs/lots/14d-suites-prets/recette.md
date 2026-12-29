@@ -1,6 +1,6 @@
 # v2.5.1 : recette sur le staging et mise en service
 
-> Statut : proposée le 2026-12-28, à jouer sur `gurchon-staging.spigushe.com` (branche `v2.5.1`) ; mise en service à venir
+> Statut : proposée le 2026-12-28, jouée sur `gurchon-staging.spigushe.com` (branche `v2.5.1`) les 2026-12-28 et 2026-12-29 ; mise en service le 2026-12-29 (tag `v2.5.1` sur `98bc2d2`)
 > Lot : suites du Lot 14b (v2.5.1), issues #100 à #106
 > Voir aussi : [plan.md](plan.md) (C37 à C53), [decisions.md](decisions.md) (D24 à D36), [../14b-prets/recette.md](../14b-prets/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md)
 
@@ -353,16 +353,16 @@ rapport au jour de la recette.
 
 ## Mise en service
 
-1. [ ] CI verte sur la PR, recette jouée, `chore(release): v2.5.1` (versions
+1. [x] CI verte sur la PR, recette jouée, `chore(release): v2.5.1` (versions
    de `pyproject.toml`, `uv.lock`, `openapi.json`, `package.json`,
    `package-lock.json`), PR sortie du brouillon, fusion.
-2. [ ] Aucun essai de migration : la v2.5.1 n'en a pas. Vérifier que
+2. [x] Aucun essai de migration : la v2.5.1 n'en a pas. Vérifier que
    `alembic heads` rend toujours `d4b7e2a9c615`.
-3. [ ] Release `v2.5.1` sur `main`, notes pour l'utilisateur, puis
+3. [x] Release `v2.5.1` sur `main`, notes pour l'utilisateur, puis
    `ansible-playbook gurchon_hall.yml`. Le rôle sauvegarde la base avant de
    déployer. La lecture des notes ne demande plus le jeton ; vérifier quand
    même sa date d'expiration, qui sert encore au clonage.
-4. [ ] Relevés en lecture seule :
+4. [x] Relevés en lecture seule :
    - `/health` rend `2.5.1` ; `alembic current` rend `d4b7e2a9c615` ;
    - `https://gurchon.spigushe.com/release-notes.json` porte en tête les champs
      de la v2.5.1 et une liste `releases` qui va jusqu'à la v1.0.0 ;
@@ -374,14 +374,26 @@ rapport au jour de la recette.
      « Version de cet appareil » sur la v2.5.1, puis s'ouvre en mode avion sur
      la copie gardée ;
    - la première saisie réelle passe sans refus (`sync.batch`).
-5. [ ] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md` (comptes de
+5. [x] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md` (comptes de
    tests, routes), `docs/README.md`, `docs/roadmap-v2.md`, `decisions.md`,
    retour arrière de `docs/reference/deploiement.md`, fermeture des issues
    #100 à #106.
 6. [ ] Facultatif : `scripts/sync_report.py` les jours suivants (pas de hausse
    des refus).
 
-### Retour arrière depuis la v2.5.1 (prévu)
+*Le 2026-12-29* : CI verte sur `4d135b5` (T22), PR #107 fusionnée, release
+`v2.5.1` publiée à 15:02 UTC sur `98bc2d2`, déployée en production
+(`failed=0`, copie `vtes-avant-deploiement-20261229T150337Z.db`). `alembic
+heads` et la base rendent `d4b7e2a9c615` ; `/health` rend `2.5.1` ;
+`release-notes.json` porte la v2.5.1 en tête et 14 versions dans `releases`,
+jusqu'à la v1.0.0 ; le journal du déploiement n'a pas signalé de notes
+manquantes. Sur les appareils de l'utilisateur : notes de la v2.5.1 dans la
+popup, « Version de cet appareil » dans le Journal des versions, qui s'ouvre en
+mode avion ; premières saisies réelles à 15:44 et 15:45 UTC, appliquées sans
+refus. Le jeton GitHub, qui sert au clonage, expire le 2027-01-15. Les issues
+#100 à #106 sont fermées par la PR.
+
+### Retour arrière depuis la v2.5.1
 
 Aucune révision ni version Dexie : `-e gurchon_release_tag=v2.5.0` suffit.
 Une file écrite en v2.5.1 se rejoue sur la v2.5.0 sans perte, à une exception

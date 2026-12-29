@@ -57,7 +57,7 @@ est aujourd'hui dans `reference/`.
 | [`roadmap.md`](roadmap.md) | sommaire des feuilles de route par version et réserve d'idées non décidées |
 | [`roadmap-v1.md`](roadmap-v1.md) | feuille de route de la v1 (v1.0.0 à v1.2.2), close : Lots 0 à 13, points 1 à 16 |
 | [`roadmap-v2.md`](roadmap-v2.md) | feuille de route de la v2, en cours, fait foi : points 17 à 28, Lots 15, 15b et 16 à livrer avant la v3 ; décisions V1 à V22 |
-| [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v2.5.0 |
+| [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v2.5.1 |
 
 ## Lots, dans l'ordre de livraison
 
@@ -85,7 +85,7 @@ est aujourd'hui dans `reference/`.
 | 17 : Manques et assemblage | v2.3.0 | [plan](lots/17-manques-assemblage/plan.md), [recette](lots/17-manques-assemblage/recette.md), [décisions](lots/17-manques-assemblage/decisions.md) | livré le 2026-12-12 (en production, PR #93) |
 | 18 : Changer l'impression d'une ligne de deck | v2.4.0 | [plan](lots/18-impression-proxy/plan.md), [recette](lots/18-impression-proxy/recette.md), [décisions](lots/18-impression-proxy/decisions.md) | livré le 2026-12-14 (en production, PR #94) |
 | 14b : Prêts | v2.5 | [plan](lots/14b-prets/plan.md), [recette](lots/14b-prets/recette.md), [décisions](lots/14b-prets/decisions.md) | livré le 2026-12-28 (en production, PR #99) |
-| Suites des prêts et corrections | v2.5.1 | [plan](lots/14d-suites-prets/plan.md), [recette](lots/14d-suites-prets/recette.md), [décisions](lots/14d-suites-prets/decisions.md) | ouvert le 2026-12-28, issues #100 à #106 ; recette sur le staging à jouer |
+| Suites des prêts et corrections | v2.5.1 | [plan](lots/14d-suites-prets/plan.md), [recette](lots/14d-suites-prets/recette.md), [décisions](lots/14d-suites-prets/decisions.md) | livré le 2026-12-29 (en production, PR #107), issues #100 à #106 |
 
 Les Lots 0 à 2 n'ont pas de plan propre ; leurs décisions sont dans
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Le Lot 10 a été

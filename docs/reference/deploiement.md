@@ -586,3 +586,13 @@ v2.4 et isolée par la bissection : la refaire après la remontée. La coquille
 v2.4, qui déclare la version 10, ouvre une base IndexedDB déjà montée en
 version 11 sans `VersionError` et laisse le magasin `loans` intact (Dexie 4,
 vérifié au Lot 7, `frontend/src/offline/README.md`).
+
+Retour arrière depuis la v2.5.1 : aucune révision ni version Dexie, la base
+reste à `d4b7e2a9c615`. Redéployer `-e gurchon_release_tag=v2.5.0` suffit, sans
+restaurer de copie (celle du déploiement est
+`vtes-avant-deploiement-20261229T150337Z.db`). Une file écrite en v2.5.1 se
+rejoue sur la v2.5.0, sauf un `loan.update` qui porte `base_lines` (D37) : la
+v2.5.0 le refuse en 422, la bissection l'isole, le refus se voit dans
+Synchronisation et le geste se refait. Starlette redescend en 1.6.0 avec le
+`uv.lock` de la v2.5.0. Au 2026-12-29, la production n'avait encore aucun
+prêt : la descente de R22, pour revenir en v2.4, restait possible.
