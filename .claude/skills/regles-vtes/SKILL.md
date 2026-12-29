@@ -198,4 +198,7 @@ fait échouer le lot entier en 422, sans verdict (décision du 2026-10-29).
   table de cas que `certain_game_win`. Le client suggère, le serveur tranche.
   Le lot Chercher en ajoute une seconde, `cardLegality`, pour filtrer le
   catalogue hors ligne : elle lit `card_legality_cases.json`, comme la fonction
-  Python.
+  Python. Le Lot 15 (D2) en ajoute une troisième, `deckLegality`
+  (`frontend/src/offline/vtes/deckLegality.ts`), jumelle de `_legality_fields`
+  et `deck_issues` pour l'accueil, sur `deck_legality_cases.json` ; sans
+  détails du catalogue, son verdict est « indisponible », jamais « légal ».

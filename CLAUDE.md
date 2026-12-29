@@ -4,15 +4,24 @@
 > modèle de données, le contrat d'API, les agents et les skills. À lire avant
 > toute intervention.
 
-**État actuel** : v2.3.0 en production depuis le 2026-12-12 (Lot 17, manques et
-assemblage : checklist d'assemblage d'un deck, statut de deck calculé par le
-serveur, « Complet » ou « En préparation », PR #93, tag sur `a362a1a`), qui succède à la v2.2.0 du 2026-12-10 (lot Import VDB : la collection sert les
-cartes d'un deck à l'import, à la mise à jour depuis VDB et par « Prendre au stock »,
-PR #89, tag sur `a71a86e`) et à la v2.1.0 du 2026-12-09 (hors lot : suppression
-groupée dans la Collection, PR #88, tag sur `bae18e4`). Le prochain chantier est la
-relecture de la branche de refonte d'apparence (V16), avant la v2.4
-([`docs/roadmap.md`](docs/roadmap.md)). Le modèle compte 33 tables et vingt révisions Alembic, toutes
-appliquées en production ; le contrat, 77 opérations sur 48 chemins.
+**État actuel** : v2.6.0 en production depuis le 2026-12-30 (Lots 15 et 19 :
+accueil guidé, centre d'aide `#/aide` et ses deux tutoriels, PR #97 fusionnée en
+`93e74bb`), qui succède à la v2.5.1 du 2026-12-29 (suites du
+Lot 14b, issues #100 à #106 : carte empruntée dans un deck en un geste, refus
+de championnat lisibles, notes de toutes les versions et journal des versions,
+fusion ligne à ligne d'un `loan.update` rejoué, débordements corrigés et job CI
+« Style et débordement », PR #107 fusionnée en `98bc2d2`, tag sur le commit de clôture), à la v2.5.0
+du 2026-12-28 (Lot 14b : prêts de cartes, « Mes prêts » et son journal,
+emprunts qui tiennent la place d'un proxy dans un deck, refus d'un deck à carte
+prêtée ou à proxy en championnat, PR #99, tag sur `ed713c1`) et à la v2.4.0 du
+2026-12-14 (Lot 18 : changer l'impression d'une ligne de deck, PR #94, tag sur
+`d7f6ab7`). La v2 se termine avant la coupure
+vers la v3 (V21 et V22 de [`docs/roadmap-v2.md`](docs/roadmap-v2.md)) : reste
+à livrer le Lot 16, le Lot 15b passant en v3 (V26 de
+[`docs/roadmap-v3.md`](docs/roadmap-v3.md)). Le modèle compte
+37 tables et vingt-trois révisions Alembic, toutes appliquées en production (la
+dernière, R23 `e5c9a1f37b24`, porte la progression des tutoriels) ; le contrat,
+86 opérations sur 54 chemins.
 
 Où lire le reste : [`docs/README.md`](docs/README.md) indexe toute la
 documentation ; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) dit ce que contient
@@ -25,7 +34,7 @@ Commandes réelles : un seul script par plateforme, `scripts/run.ps1 <install|te
 (équivalent `scripts/run.sh`) ; `preview` refait le build puis lance le back et
 `vite preview` (port 4173, service worker compris), avec le CORS et le cookie réglés
 pour un téléphone sur le réseau local, comme `dev`. Back (depuis `backend/`, via uv) : `uv sync --extra dev`,
-`uv run pytest` (3530 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
+`uv run pytest` (4033 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
 `uv run ruff check .`, `uv run alembic upgrade head`,
 `uv run python scripts/import_catalog.py` (importe ou met à jour le catalogue krcg et
 les exigences de `vteslibmeta.csv` ;
@@ -43,17 +52,27 @@ le back lit ce dossier au lieu de joindre vdb.im, ce que font les e2e),
 (Lot 12 : refus `/sync` comptés par motif, par type et par jour, base ouverte en
 lecture seule, sur le VPS ou sur une copie).
 Front (depuis `frontend/`) : `npm run lint`, `npm run typecheck:tests` (contrôle de
-types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 2529 tests sur 156 fichiers, à lancer depuis PowerShell en
+types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 3541 tests sur 212 fichiers, à lancer depuis PowerShell en
 `C:\…` et non depuis Git Bash en `/c/…`, où chaque fichier échoue),
-`npm run test:e2e` (Playwright, 148 tests sur quatre projets : à 390 × 844, 9 dans
-`chromium` et 75 contre un vrai back sur base éphémère (projet `real-backend`, cf.
-`frontend/tests/e2e-real/`) ; à 1440 × 900, 4 dans `desktop` et 60 dans
+`npm run test:e2e` (Playwright, 204 tests sur quatre projets : à 390 × 844, 10 dans
+`chromium` et 104 contre un vrai back sur base éphémère (projet `real-backend`, cf.
+`frontend/tests/e2e-real/`) ; à 1440 × 900, 5 dans `desktop` et 85 dans
 `desktop-real-backend` ; si un back de développement tourne et que
-`frontend/.env.local` pointe dessus, comme après `run.ps1 preview`, deux tests du
-projet `desktop` tombent sur « Reconnexion nécessaire » sans que ce soit un défaut ; il reconstruit `dist/` et `dist-real/` avant de lancer
+`frontend/.env.local` pointe dessus, comme après `run.ps1 preview`, trois tests du
+projet `desktop` (les deux de `navigation.spec.ts` et celui de `side-panel.spec.ts`)
+tombent sur « Reconnexion nécessaire » sans que ce soit un défaut, et passent sur un
+`dist/` reconstruit avec `VITE_API_BASE_URL=http://127.0.0.1:9`, une adresse où rien
+ne répond (même `localhost:8000`, la valeur par défaut, joint ce back) ; il reconstruit `dist/` et `dist-real/` avant de lancer
 Playwright, alors qu'un `npx playwright test` seul tourne sur le dernier build, périmé
 si le code a changé depuis),
-`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-lot-17-cloture.txt`
+`npm run lint:css` (Stylelint, `stylelint.config.mjs`) et `npm run format:css:check`
+(Prettier sur le CSS seul ; `npm run format:css` reformate), `npm run test:overflow`
+(contrôle de débordement, 4 tests dans les projets Playwright `overflow` et
+`desktop-overflow`, hors de `test:e2e`, à 390, 320 et 1440 px), `npm run test:visual` (comparaison d'images du
+CSS du commit `VB_REF`, obligatoire, contre celui de l'arbre ; hors `run.ps1`), tous
+depuis la v2.5.1 et dans le job « Style et débordement » de la CI (D38,
+`docs/lots/14d-suites-prets/decisions.md`),
+`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.6.0.txt`
 (recensement des `data-testid`, échoue si un identifiant a disparu),
 `npx tsc --noEmit -p tsconfig.app.json` (le `tsconfig.json` racine ne liste aucun
 fichier : un `tsc --noEmit` sans `-p` ne vérifie rien),
@@ -98,10 +117,17 @@ catalogue : le code sur `main` lit `card_set.is_placeholder` (ajoutée par
 `scripts/import_catalog.py`. Remède : vider les trois tables (ou repartir d'une base
 neuve), puis `upgrade head` avant de relancer l'import.
 
-**Routes de l'API** : 77 opérations sur 48 chemins, suivies une à une dans
+**Routes de l'API** : 86 opérations sur 54 chemins depuis le Lot 19 (v2.6.0),
+suivies une à une dans
 [`docs/reference/routes.md`](docs/reference/routes.md). Une UI
 métier de consultation et de saisie existe pour la collection et ses rangements
-(`#/collection?rangement=<id>|ref:<uuid>|decks`, depuis le Lot 14), les decks, les parties,
+(`#/collection?rangement=<id>|ref:<uuid>|decks`, depuis le Lot 14), les prêts de
+cartes, sous le rangement fictif « Mes prêts »
+(`#/collection?rangement=prets`, avec `&vue=journal` pour le journal des prêts
+clos et `&tri=<clé>` pour le tri, lus par `features/loans/loansHash.ts` et
+ignorés par le routeur, depuis le Lot 14b, qui ajoute aussi « Emprunter » et
+« Prêter » sur la fiche d'une carte et le bouton « Prêter une carte » ou
+« Suivre mes prêts » de l'accueil), les decks, les parties,
 les tournois, le carnet d'adversaires et de lieux, la recherche dans le catalogue
 (`#/chercher`, depuis le lot Chercher), le bilan (`#/bilan`) et la liste d'une
 version jouée (`#/decks/<clé>/versions/<n>`, depuis le Lot 8), l'import et l'export
@@ -111,7 +137,9 @@ défaut), la comparaison d'une liste partagée à un deck
 (`#/decks/<clé>/comparer/<jeton>`) et la page publique d'une liste
 (`#/liste/<jeton>`, hors `AuthGate`, depuis le Lot 13), le compte-rendu d'un tournoi
 (`#/tournois/<clé>/compte-rendu`) et sa page publique (`#/compte-rendu/<jeton>`,
-depuis la v1.2.1), la checklist d'assemblage d'un deck
+depuis la v1.2.1), le journal des versions (`#/compte/versions`, depuis la v2.5.1),
+le centre d'aide (`#/aide` et `#/aide/<article>`, depuis la v2.6.0),
+la checklist d'assemblage d'un deck
 (`#/decks/<clé>/checklist`, depuis le Lot 17) (`frontend/src/features/`, routeur
 à hash `/#/...`), ainsi que les écrans de compte du Lot 6 (connexion, inscription,
 compte, déconnexion) et l'écran Compte du Lot 12 (`#/compte` : mot de passe,
@@ -256,8 +284,9 @@ Ces règles relèvent de l'agent **architecte-contrat** (skill `regles-vtes`).
 ## 6. Modèle de données (relationnel)
 
 Tables, invariants et révisions : [`docs/reference/modele-donnees.md`](docs/reference/modele-donnees.md).
-En bref : SQLAlchemy 2.0 (`backend/app/models/`), 33 tables, vingt révisions
-Alembic de `a59a3613de12` à `af86e280b054`, SQLite avec `PRAGMA foreign_keys = ON`
+En bref : SQLAlchemy 2.0 (`backend/app/models/`), 37 tables, vingt-trois
+révisions Alembic de `a59a3613de12` à `e5c9a1f37b24` (R23, Lot 19, en production
+depuis le 2026-12-30), SQLite avec `PRAGMA foreign_keys = ON`
 sur chaque connexion. Chaque donnée privée porte un `user_id` ; le catalogue et les
 référentiels (sauf `venue`) sont partagés. Dates en UTC, enums fermés en CHECK
 nommés. Les règles qui portent sur plusieurs lignes (comptabilité du stock par
@@ -277,7 +306,7 @@ par l'agent **architecte-contrat** avant l'implémentation.
 - [`docs/reference/contrat-api.md`](docs/reference/contrat-api.md) : rôle de chaque
   route, authentification, erreurs, conventions de contrat ;
 - [`docs/reference/routes.md`](docs/reference/routes.md) : accès, codes et lot
-  d'origine de chacune des 77 opérations ;
+  d'origine de chacune des 86 opérations ;
 - [`docs/reference/sync.md`](docs/reference/sync.md) : `POST /sync`, tenu à chaque
   release.
 
@@ -393,21 +422,40 @@ convention du §10 ou un piège à connaître avant de coder, comme ceux-ci :
   navigation du service worker, d'où `API_ROUTE_PREFIXES`.
 - `openapi-typescript` tourne avec `--default-non-nullable false`, sans quoi un champ
   de requête à valeur par défaut devient obligatoire côté TypeScript.
-- Sous OneDrive, `UV_LINK_MODE=copy`, et un run Playwright n'est vert qu'avec le bon
-  nombre de tests (des fichiers non réécrits localement sont ignorés sans prévenir).
+- Le dépôt n'est plus sous OneDrive : le Bureau est hors du dossier synchronisé
+  (vérifié le 2026-12-28). Les précautions du Lot 4 ne valent que s'il y revient :
+  `UV_LINK_MODE=copy`, et un run Playwright n'y est vert qu'avec le bon nombre de
+  tests, des fichiers non réécrits localement étant ignorés sans prévenir
+  (`docs/lots/04-inventaire/decisions.md`).
 - Mise en service : les scénarios d'écriture (créer, couper, partager, purger) se
   jouent sur `gurchon-staging.spigushe.com` ; en production, seulement des relevés
   en lecture seule et les saisies réelles de l'utilisateur (`docs/reference/deploiement.md`).
 - Le `downgrade` de `5dc50e3c1701` supprime `deleted_deck_card`, celui de
-  `8cc70f4bbbcc` le journal `sync_operation` : à garder en tête avant tout retour
-  arrière.
+  `8cc70f4bbbcc` le journal `sync_operation`, et celui de `c18e5a7d3f20` (R21)
+  refuse de tourner dès qu'un `deck_card.reprint` est au journal, ce qui est le
+  cas en production depuis le 2026-12-14 : à garder en tête avant tout retour
+  arrière. Celui de `d4b7e2a9c615` (R22, Lot 14b) refuse de tourner, avant
+  toute modification, dès qu'un prêt existe ou qu'une opération de prêt est au
+  journal (type `loan.*`, genre `loan` ou `loan_id` renseigné), sur toute la
+  base ; il ne se rend pas hors ligne (`--sql`), alors que la montée le peut.
+  En production, R22 est passée le 2026-12-28 et aucun prêt n'y existait
+  encore le 2026-12-29, au déploiement de la v2.5.1 : la descente redevient
+  impossible au premier prêt synchronisé.
+  Celui de `e5c9a1f37b24` (R23) refuse de même dès qu'une progression de
+  tutoriel ou un `tutorial.record` existe, « Masquer » et « Plus tard » compris.
+  En production, R23 est passée le 2026-12-30 et la descente n'est plus possible :
+  deux `tutorial.record` y existent depuis ce jour-là.
 
 ---
 
 ## 12. Roadmap
 
-La feuille de route complète est dans [`docs/roadmap.md`](docs/roadmap.md), qui fait
-foi pour la portée et l'ordre des lots. Livrés : Lots 0 à 9, Chercher, Affichage des
+La feuille de route est découpée par version majeure depuis le 2026-12-16 :
+[`docs/roadmap.md`](docs/roadmap.md) en est le sommaire et garde la réserve
+d'idées, [`docs/roadmap-v1.md`](docs/roadmap-v1.md) et
+[`docs/roadmap-v2.md`](docs/roadmap-v2.md) les lots et les décisions de chaque
+version ; celle de la version en cours fait foi pour la portée et l'ordre des
+lots. Livrés : Lots 0 à 9, Chercher, Affichage des
 decks, Lot 11 (v1.0.0), Lot 12 (v1.1.0), correction de connexion (v1.1.1), Lot 13
 (v1.2.0), Compte-rendu et issue #71 (v1.2.1), retours d'usage (v1.2.2), Lot 14,
 inventaires et classeurs (v2.0.0, première conversion de données de production),
@@ -417,22 +465,30 @@ collection à l'import et à la mise à jour depuis VDB, « Prendre au stock » 
 deck ou une carte, la ligne en proxy d'abord pour tout ajout pris au stock),
 Lot 17, manques et assemblage (v2.3.0 : checklist d'assemblage, statut de deck
 calculé « Complet » ou « En préparation », autorisation de proxy retirée par le
-serveur au passage à « Complet », icône ADV). Le Lot 10 a été retiré le
-2026-11-17. À venir, dans cet ordre (V12 puis V15 décalent chacun d'une mineure
-l'ordre de V11) :
+serveur au passage à « Complet », icône ADV), Lot 18 (v2.4.0 : changer
+l'impression d'une ligne de deck, proxies librement, possédés vers une
+impression qui a des libres, « Remplacer des proxies » replié, après la
+relecture de la refonte d'apparence V16), Lot 14b (v2.5.0 : prêts de cartes,
+« Mes prêts » et son journal, emprunts qui tiennent la place d'un proxy dans un
+deck, refus d'un deck à carte prêtée ou à proxy en championnat national, Grand
+Prix et championnat continental, ajout direct au Carnet), suites du Lot 14b
+(v2.5.1 : issues #100 à #106, carte empruntée dans un deck en un geste, notes
+de toutes les versions, fusion ligne à ligne de `loan.update`, débordements et
+job CI « Style et débordement »), Lots 15 et 19 (v2.6.0 : accueil guidé, centre
+d'aide lisible hors ligne, tutoriels « Découvrir l'application » et « Ajouter une
+carte à sa collection »). Le Lot 10 a été
+retiré le 2026-11-17.
 
-1. relecture de la branche de refonte d'apparence (V16), qui touche aussi
-   l'affichage des lignes en proxy, puis changer l'extension et la langue d'une
-   ligne en proxy (v2.4, V15) ;
-2. Lot 15, decks par inventaire (issue #49), et suggestions de decklists (v2.5,
-   à raffiner) ;
-3. Lot 14b, prêts (v2.6), dernière version de la v2 sauf autres livraisons sur
-   la collection ;
-4. puis : synchronisation Archon (conditionnelle) ; en v3 ou après, les
-   commentaires (V14).
+La v2 se termine avant la coupure vers la v3 (V21). Reste à livrer en v2.x le
+Lot 16, import d'une collection VDB, reporté jusque-là faute d'un export VDB
+avec extension et langue.
 
-Le Lot 16 (import d'une collection VDB) est reporté sans date : VDB n'exporte une
-collection que par nom de carte, sans extension ni langue (V11, 2026-12-09).
+Hors de la v2, en v3 ([`docs/roadmap-v3.md`](docs/roadmap-v3.md), en
+préparation) : le reste du Lot 19, domaine dédié `gurchon-hall.org`
+avec un sous-domaine par service, et PostgreSQL (V19, V23) ; le Lot 15b, suggestions de
+decklists et inventaire d'un deck (issue #49), après PostgreSQL (V26) ; les commentaires
+(V14) ; la synchronisation Archon (conditionnelle, V20). Le service Identity et le
+SSO sont retardés (V23).
 
 Une idée non décidée va dans la réserve d'idées de [`docs/roadmap.md`](docs/roadmap.md) ;
 elle n'entre dans la liste des lots que par décision de l'utilisateur.

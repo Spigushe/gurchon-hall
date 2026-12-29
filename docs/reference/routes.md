@@ -5,16 +5,27 @@
 > Voir aussi : [contrat-api.md](contrat-api.md), [sync.md](sync.md), `contracts/openapi.json`
 
 Suivi global des routes, tiré de `contracts/openapi.json` (contrat 1.2.2)
-le 2026-11-28, puis complété au Lot 14 (contrat 2.0.0). Le contrat fait foi ; ce fichier sert à voir d'un coup d'œil ce qui
+le 2026-11-28, puis complété au Lot 14 (contrat 2.0.0), au Lot 18 (v2.4.0), à l'étape A1 du Lot 14b (v2.5.0) et au Lot 19 (v2.6.0). Le contrat fait foi ; ce fichier sert à voir d'un coup d'œil ce qui
 existe, qui y accède et depuis quand. Le comportement de chaque route (règles,
 messages, en-têtes) est décrit dans [contrat-api.md](contrat-api.md) et, pour
 `POST /sync`, dans [sync.md](sync.md).
 
-**77 opérations sur 48 chemins** en v2.0.0 : 12 publiques, 1 à session
+**78 opérations sur 49 chemins** en v2.4.0 : 12 publiques, 1 à session
 facultative (`POST /deconnexion`, qui répond 204 même sans session valide) et
-64 sous session, dont `POST /langues`, réservée au rôle `admin`. Le Lot 14 a
+65 sous session, dont `POST /langues`, réservée au rôle `admin`. Le Lot 14 a
 ajouté les six opérations de `/inventaires`, `/inventaires/{inventory_id}` et
-`POST /stock/transferts` (71 opérations sur 45 chemins en v1.2.2).
+`POST /stock/transferts` (71 opérations sur 45 chemins en v1.2.2, 77 sur 48 en
+v2.0.0) ; le Lot 18, `reprintDeckCard` sur un chemin neuf.
+
+Au Lot 14b (v2.5.0, en production depuis le 2026-12-28), le contrat
+passe à **84 opérations sur 52 chemins**, 71 sous session : les six opérations
+des prêts, sous le préfixe neuf `/prets` (section « Prêts »). L'étape A2
+(2026-12-21, D19 et D20) n'ajoute ni route ni code de réponse : elle change
+des descriptions.
+
+Au Lot 19 (v2.6.0, en production depuis le 2026-12-30) : **86 opérations
+sur 54 chemins**, 73 sous session, avec `listTutorialProgress` et
+`recordTutorialProgress` sur deux chemins neufs sous `/moi`.
 
 Colonnes :
 
@@ -50,6 +61,8 @@ coquille à sa place. Une route nouvelle sous un préfixe nouveau doit l'y ajout
 | DELETE | `/moi/sessions` | `revokeOtherSessions` | session | 204, 401, 403 | Lot 12 |
 | DELETE | `/moi/sessions/{session_id}` | `revokeSession` | session | 204, 401, 403, 404, 409, 422 | Lot 12 |
 | GET | `/moi/export` | `exportAccount` | session | 200, 401 | Lot 12 |
+| GET | `/moi/tutoriels` | `listTutorialProgress` | session | 200, 401 | Lot 19 |
+| PUT | `/moi/tutoriels/{tutorial_key}` | `recordTutorialProgress` | session | 200, 401, 403, 409, 422 | Lot 19 |
 
 
 Évolutions : `POST /connexion` accepte `identifier` (adresse ou nom d'utilisateur) depuis la v1.1.1, `email` restant accepté et marqué obsolète ; `GET /moi/export` est en `format_version` 3 depuis la v1.2.1 (comptes-rendus), et contient `display_name` depuis la v1.2.2 sans changement de `format_version`.
@@ -94,6 +107,25 @@ facultative. Un rangement inconnu ou d'un autre compte rend 404 ; une
 référence client en ligne rend 422 avant tout chargement. `DELETE /inventaires/{inventory_id}`
 rend 200 avec ce qu'il a versé dans « Non rangé », pas 204.
 
+## Prêts
+
+| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/prets` | `listLoans` | session | 200, 401 | Lot 14b |
+| POST | `/prets` | `createLoan` | session | 201, 401, 403, 404, 409, 422 | Lot 14b |
+| GET | `/prets/{loan_id}` | `getLoan` | session | 200, 401, 404, 422 | Lot 14b |
+| PATCH | `/prets/{loan_id}` | `updateLoan` | session | 200, 401, 403, 404, 409, 422 | Lot 14b |
+| DELETE | `/prets/{loan_id}` | `deleteLoan` | session | 204, 401, 403, 404, 422 | Lot 14b |
+| POST | `/prets/{loan_id}/retours` | `returnLoan` | session | 200, 401, 403, 404, 409, 422 | Lot 14b |
+
+Contrat posé à l'étape A1 du Lot 14b (2026-12-17), service livré à l'étape B1
+(`backend/app/services/loans.py`). `DELETE` ne déclare pas de 409 :
+un prêt se supprime toujours (D11). `/prets` est dans `API_ROUTE_PREFIXES`.
+Depuis l'étape A2 (D19, servie à l'étape B2), une ligne d'emprunt de
+`createLoan` ou `updateLoan` peut nommer le deck qu'elle sert (409 si le deck
+est archivé, supprimé ou sans assez de proxies de l'impression), et
+`returnLoan` désigne une telle ligne par ce deck.
+
 ## Decks
 
 | Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
@@ -109,6 +141,7 @@ rend 200 avec ce qu'il a versé dans « Non rangé », pas 204.
 | POST | `/decks/{deck_id}/cartes` | `addDeckCard` | session | 201, 401, 403, 404, 409, 422 | Lot 2 |
 | PATCH | `/decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}` | `updateDeckCard` | session | 200, 401, 403, 404, 409, 422 | Lot 2 |
 | DELETE | `/decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}` | `removeDeckCard` | session | 204, 401, 403, 404, 409, 422 | Lot 2 |
+| POST | `/decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}/impression` | `reprintDeckCard` | session | 200, 401, 403, 404, 409, 422 | Lot 18 |
 
 ## Pratique
 
@@ -137,7 +170,7 @@ rend 200 avec ce qu'il a versé dans « Non rangé », pas 204.
 | PUT | `/parties/{game_id}/participations` | `replaceGameParticipations` | session | 200, 401, 403, 404, 409, 422 | Lot 7 |
 
 
-Évolutions : champs de deck adverse, versions jouées et `refreeze_decklists` depuis le Lot 8 ; champ `report` de `PATCH /tournois/{tournament_id}` depuis la v1.2.1, `include_my_notes` depuis la v1.2.2.
+Évolutions : champs de deck adverse, versions jouées et `refreeze_decklists` depuis le Lot 8 ; champ `report` de `PATCH /tournois/{tournament_id}` depuis la v1.2.1, `include_my_notes` depuis la v1.2.2. Au Lot 14b (A1), `PlayerRead.loan_count`, et la suppression d'une personne qui a un prêt rend 409 (étape B1) ; une partie ou un tournoi de championnat qui joue un deck à carte prêtée rend 409 (D12, étape B1). À l'étape A2 (servi à l'étape B2), une partie de championnat dont le deck de ma ligne joue un proxy, ou un tournoi qui passe à un niveau de championnat avec un tel deck déjà joué, rend 409 aussi (D20, VEKN 4.5), sans code nouveau, sauf pour un tournoi déjà terminé (D22 : dernier jour strictement avant le jour UTC du serveur).
 
 ## Synchronisation
 
@@ -148,6 +181,12 @@ rend 200 avec ce qu'il a versé dans « Non rangé », pas 204.
 Évolutions (Lot 14) : quatre types de plus au contrat
 (`inventory.create`, `inventory.update`, `inventory.delete`, `stock.transfer`),
 24 en tout, appliqués depuis l'étape B2 ([sync.md](sync.md), « Lot 14 »).
+Lot 18 : `deck_card.reprint`, 25 en tout ([sync.md](sync.md), « Lot 18 »).
+Lot 14b (A1, v2.5.0) : `loan.create`, `loan.update`, `loan.return`,
+`loan.delete`, 29 en tout ([sync.md](sync.md), « Lot 14b ») ; aucun de plus à
+l'étape A2.
+
+Lot 19 : `tutorial.record`, 30 en tout ([sync.md](sync.md), « Lot 19 »).
 
 ## VDB
 

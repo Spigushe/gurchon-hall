@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LoadingState } from "../../../components/Loading";
+import { RefusalMessage } from "../../../components/RefusalMessage";
 import { useGuardedAction } from "../../../components/useGuardedAction";
 import { useConnectivity } from "../../../offline/react";
 import {
@@ -23,6 +24,7 @@ import {
 import { vdbDeckUrl } from "../import/vdbLinks";
 import { StockServeForm } from "../stockServe/StockServeForm";
 import { withStockServe } from "../stockServe/stockServeNeeds";
+import { borrowedCount } from "../stockServe/stockServeLabels";
 import type { StockServePlan } from "../stockServe/stockServeTypes";
 import { useStockServe } from "../stockServe/useStockServe";
 import {
@@ -41,6 +43,10 @@ import { useReadVdbDeck, type VdbDeckRead } from "./useReadVdbDeck";
 const takenByCard = (serve: StockServePlan | null): Map<number, number> =>
   new Map((serve?.cards ?? []).map((card) => [card.cardId, card.taken.reduce((sum, item) => sum + item.count, 0)]));
 
+/** Exemplaires empruntés qui entrent, par carte, selon le même plan. */
+const borrowedByCard = (serve: StockServePlan | null): Map<number, number> =>
+  new Map((serve?.cards ?? []).map((card) => [card.cardId, borrowedCount(card)]));
+
 const choicesOf = (deck: LocalDeck, index: CardIndex): DeckRefreshChoices => ({
   proxyAllowed: deck.proxyAllowed,
   cardOf: (cardId) => index.byId.get(cardId),
@@ -51,7 +57,15 @@ const choicesOf = (deck: LocalDeck, index: CardIndex): DeckRefreshChoices => ({
  * diminuées, refaites, retirées). `taken` : exemplaires que le formulaire de
  * service prend à la collection, par carte, pour que le détail suive les compteurs.
  */
-function ChangeList({ plan, taken }: { plan: ReturnType<typeof planDeckRefresh>; taken: ReadonlyMap<number, number> }) {
+function ChangeList({
+  plan,
+  taken,
+  borrowed,
+}: {
+  plan: ReturnType<typeof planDeckRefresh>;
+  taken: ReadonlyMap<number, number>;
+  borrowed: ReadonlyMap<number, number>;
+}) {
   if (plan.empty) return null;
   return (
     <ul className="deck-refresh__changes" data-testid="deck-refresh-changes">
@@ -64,8 +78,10 @@ function ChangeList({ plan, taken }: { plan: ReturnType<typeof planDeckRefresh>;
           data-card-id={change.cardId}
         >
           <span className="deck-refresh__kind">{CHANGE_KIND_LABELS[change.kind]}</span>{" "}
-          <span className="deck-refresh__card">{change.label}</span>
-          <span className="deck-refresh__detail"> — {changeDetail(change, taken.get(change.cardId) ?? 0)}</span>
+          <span className="deck-refresh__what">
+            <span className="deck-refresh__card">{change.label}</span>
+            <span className="deck-refresh__detail"> — {changeDetail(change, taken.get(change.cardId) ?? 0, borrowed.get(change.cardId) ?? 0)}</span>
+          </span>
         </li>
       ))}
     </ul>
@@ -116,12 +132,12 @@ function RefreshPlanView({
       <p className="quote-block" data-testid="deck-refresh-effect">
         {refreshEffectText(plan)}
       </p>
-      <ChangeList plan={plan} taken={takenByCard(serve.plan)} />
+      <ChangeList plan={plan} taken={takenByCard(serve.plan)} borrowed={borrowedByCard(serve.plan)} />
       <StockServeForm needs={plan.needs} state={serve} />
       {match.unmatched.length > 0 && <ImportReportDetails report={refreshReport(match)} format="vdb-api" />}
       {action.error && (
         <p className="error-text" role="alert" data-testid="deck-refresh-apply-error">
-          {action.error}
+          <RefusalMessage message={action.error} />
         </p>
       )}
       <ImportFooter

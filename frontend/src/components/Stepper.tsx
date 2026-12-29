@@ -6,11 +6,14 @@ import { useId } from "react";
  * `label` est l'intitulé accessible du champ (« Exemplaires possédés »,
  * « Quantité dans le deck »…) : c'est lui qui porte l'étiquette, les boutons
  * ont leurs propres `aria-label` explicites (« Retirer un exemplaire de … »).
+ * `labelDetail` complète l'intitulé pour les lecteurs d'écran seulement, quand
+ * l'objet compté est déjà affiché juste au-dessus (une ligne de prêt, Lot 14b).
  */
 export function Stepper({
   value,
   onChange,
   label,
+  labelDetail,
   decrementLabel,
   incrementLabel,
   min,
@@ -22,6 +25,7 @@ export function Stepper({
   value: number;
   onChange: (next: number) => void;
   label: string;
+  labelDetail?: string;
   decrementLabel?: string;
   incrementLabel?: string;
   min?: number;
@@ -32,6 +36,7 @@ export function Stepper({
   variant?: "form" | "row";
 }) {
   const inputId = useId();
+  const spoken = labelDetail ? `${label} : ${labelDetail}` : label;
   const atMin = min !== undefined && value <= min;
   const atMax = max !== undefined && value >= max;
 
@@ -44,14 +49,15 @@ export function Stepper({
 
   return (
     <div className={`stepper-field`}>
-      <span className="stepper-field__label" id={`${inputId}-label`}>
+      {/* En rangée, la carte est déjà nommée à côté : l'intitulé ne se lit qu'au lecteur d'écran (D36). */}
+      <span className={variant === "row" ? "stepper-field__label sr-only" : "stepper-field__label"} id={`${inputId}-label`}>
         {label}
       </span>
       <div className={`stepper stepper--${variant}`}>
         <button
           type="button"
           className="stepper__btn"
-          aria-label={decrementLabel ?? `Retirer : ${label}`}
+          aria-label={decrementLabel ?? `Retirer : ${spoken}`}
           disabled={disabled || atMin}
           onClick={() => onChange(value - step)}
         >
@@ -61,7 +67,8 @@ export function Stepper({
           id={inputId}
           type="number"
           className="stepper__value"
-          aria-labelledby={`${inputId}-label`}
+          aria-labelledby={labelDetail ? undefined : `${inputId}-label`}
+          aria-label={labelDetail ? spoken : undefined}
           value={value}
           min={min}
           max={max}
@@ -72,7 +79,7 @@ export function Stepper({
         <button
           type="button"
           className="stepper__btn stepper__btn--accent"
-          aria-label={incrementLabel ?? `Ajouter : ${label}`}
+          aria-label={incrementLabel ?? `Ajouter : ${spoken}`}
           disabled={disabled || atMax}
           onClick={() => onChange(value + step)}
         >

@@ -46,6 +46,18 @@ export interface SourceInventory {
   kind: keyof typeof INVENTORY_KIND_ORDER;
 }
 
+/**
+ * Une ligne de prêt non rendue, prise dans un rangement (Lot 14b, C5, D13) : elle n'est plus
+ * libre, comme ce que réserve un deck. Une ligne prêtée depuis un deck, ou un emprunt, n'a pas de rangement.
+ */
+export interface SourceLoanLine {
+  cardId: number;
+  languageCode: string;
+  cardSetId: number;
+  inventoryKey: InventoryKey | null;
+  outstanding: number;
+}
+
 export interface ChecklistSource {
   inventories: readonly SourceInventory[];
   decks: readonly SourceDeck[];
@@ -53,6 +65,8 @@ export interface ChecklistSource {
   stock: readonly SourceStockEntry[];
   unsortedKey: InventoryKey;
   cardSets: readonly SourceCardSet[];
+  /** Lignes de prêt (Lot 14b) ; omises, aucun prêt ne retient d'exemplaire. */
+  loanLines?: readonly SourceLoanLine[];
 }
 
 /** L'abréviation de l'extension « Print on Demand » de krcg : la seule façon de la reconnaître (jamais son identifiant). */
@@ -70,6 +84,11 @@ function reservedByEntry(source: ChecklistSource): Map<string, number> {
       const real = line.quantity - line.proxyQuantity;
       if (real > 0) reserved.set(entryKey(inventory, line), (reserved.get(entryKey(inventory, line)) ?? 0) + real);
     }
+  }
+  // D13 : un exemplaire prêté depuis un rangement n'y est plus libre.
+  for (const line of source.loanLines ?? []) {
+    if (line.inventoryKey === null || line.outstanding <= 0) continue;
+    reserved.set(entryKey(line.inventoryKey, line), (reserved.get(entryKey(line.inventoryKey, line)) ?? 0) + line.outstanding);
   }
   return reserved;
 }
@@ -168,6 +187,7 @@ export async function readChecklistSource(db: VtesOfflineDb): Promise<ChecklistS
     stock: projection.stock,
     unsortedKey: projection.unsortedKey,
     cardSets,
+    loanLines: projection.loans.flatMap((loan) => loan.lines),
   };
 }
 

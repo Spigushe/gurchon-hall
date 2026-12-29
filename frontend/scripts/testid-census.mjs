@@ -12,6 +12,8 @@
 //   prop     littéral passé par une prop qui finit par `testId` (`testId="x"`,
 //            `primaryTestId="x"`, `testId: "x"`) : le composant qui la reçoit le pose
 //            en `data-testid`. Identifiant réel, mais absent du chiffre « static ».
+//            Compte aussi chaque littéral d'une prop objet qui finit par `testIds`
+//            (`testIds={{ minus: "a", plus: "b" }}`, depuis la v2.5.1, D32).
 //   dynamic  gabarit `data-testid={`a-${x}`}` ou prop gabarit : l'identifiant réel
 //            dépend d'une valeur d'exécution. Exclu des totaux d'identifiants,
 //            compté à part sous forme de motif (`${…}` devient `*`).
@@ -34,6 +36,8 @@ const TEMPLATE = "`([^`\\n]*)`";
 const ATTRIBUTE = String.raw`(?:data-testid|[A-Za-z]*[tT]estId)`;
 const STATIC_RE = new RegExp(String.raw`["']?data-testid["']?\s*(?:=|:)\s*\{?\s*${STRING}`, "g");
 const PROP_RE = new RegExp(String.raw`\b[A-Za-z]*[tT]estId\s*(?:=|:)\s*\{?\s*${STRING}`, "g");
+const PROP_OBJECT_RE = /\b[A-Za-z]*[tT]estIds\s*=\s*\{\{([^}]*)\}\}/g;
+const OBJECT_VALUE_RE = new RegExp(String.raw`:\s*${STRING}`, "g");
 const DYNAMIC_RE = new RegExp(String.raw`${ATTRIBUTE}["']?\s*(?:=|:)\s*\{?\s*${TEMPLATE}`, "g");
 
 function matches(regex, source) {
@@ -43,7 +47,9 @@ function matches(regex, source) {
 /** Identifiants d'un source, par famille, avec doublons (une entrée par mention). */
 export function scanSource(source) {
   const staticIds = matches(STATIC_RE, source);
-  const propIds = matches(PROP_RE, source);
+  const propIds = matches(PROP_RE, source).concat(
+    matches(PROP_OBJECT_RE, source).flatMap((body) => matches(OBJECT_VALUE_RE, body)),
+  );
   const dynamic = matches(DYNAMIC_RE, source)
     .filter((template) => template.includes("${"))
     .map((template) => template.replace(/\$\{[^}]*\}/g, "*"));

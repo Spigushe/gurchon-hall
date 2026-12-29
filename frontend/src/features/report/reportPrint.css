@@ -37,7 +37,11 @@
   .skip-link,
   .sync-alert,
   .app-update-dialog,
-  .cr-screen {
+  .cr-screen,
+  /* Le squelette des pages publiques (PublicPageFrame) : marque, pied et mention, hors de `.cr-screen` depuis le 2026-12-13. */
+  .public-list__brand,
+  .public-list__footer,
+  .dark-pack {
     display: none !important;
   }
 
@@ -240,9 +244,15 @@
     table-layout: fixed;
   }
 
-  .cr-seats col.cr-col-seat { width: 44px; }
-  .cr-seats col.cr-col-player { width: 170px; }
-  .cr-seats col.cr-col-pos { width: 110px; }
+  .cr-seats col.cr-col-seat {
+    width: 44px;
+  }
+  .cr-seats col.cr-col-player {
+    width: 170px;
+  }
+  .cr-seats col.cr-col-pos {
+    width: 110px;
+  }
 
   .cr-seats th {
     text-align: left;
@@ -368,11 +378,21 @@
     break-inside: avoid;
   }
 
-  .cr-crypt col.cr-col-qty { width: 46px; }
-  .cr-crypt col.cr-col-cap { width: 44px; }
-  .cr-crypt col.cr-col-disc { width: 150px; }
-  .cr-crypt col.cr-col-clan { width: 160px; }
-  .cr-crypt col.cr-col-group { width: 36px; }
+  .cr-crypt col.cr-col-qty {
+    width: 46px;
+  }
+  .cr-crypt col.cr-col-cap {
+    width: 44px;
+  }
+  .cr-crypt col.cr-col-disc {
+    width: 150px;
+  }
+  .cr-crypt col.cr-col-clan {
+    width: 160px;
+  }
+  .cr-crypt col.cr-col-group {
+    width: 36px;
+  }
 
   .cr-crypt th {
     text-align: left;
@@ -472,11 +492,25 @@
     filter: none;
   }
 
-  .cr-print .cr-disc .glyph { font-size: 18px; }
-  .cr-print .cr-disc { display: inline-flex; gap: 5px; align-items: center; }
-  .cr-print .cr-clan { display: inline-flex; gap: 5px; align-items: center; }
-  .cr-print .cr-clan .glyph { font-size: 15px; }
-  .cr-print .cr-lib-group__head .glyph { font-size: 16px; }
+  .cr-print .cr-disc .glyph {
+    font-size: 18px;
+  }
+  .cr-print .cr-disc {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .cr-print .cr-clan {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .cr-print .cr-clan .glyph {
+    font-size: 15px;
+  }
+  .cr-print .cr-lib-group__head .glyph {
+    font-size: 16px;
+  }
 }
 
 /*

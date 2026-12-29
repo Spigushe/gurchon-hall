@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeServer, type FakeServer } from "../offline/fakeServer";
 import { crypt, library } from "../offline/fixtures/syntheticCatalog";
 import { renderApp, setOnline } from "./harness";
@@ -181,6 +181,21 @@ describe("import d'une liste, hors ligne", () => {
     fireEvent.change(screen.getByTestId("deck-import-file"), { target: { files: [file] } });
     await waitFor(() => expect(screen.getByTestId("deck-import-text")).toHaveValue(LIST));
     expect(screen.getByTestId("deck-import-recognized")).toHaveTextContent("Format texte de VDB");
+  });
+
+  it("un fichier trop gros est refusé sans être lu, et « Choisir un fichier » ouvre le sélecteur", async () => {
+    await openImport();
+    const picker = screen.getByTestId("deck-import-file") as HTMLInputElement;
+    const click = vi.spyOn(picker, "click").mockImplementation(() => undefined);
+    fireEvent.click(screen.getByTestId("deck-import-file-choose"));
+    expect(click).toHaveBeenCalledTimes(1);
+    const big = new File(["x".repeat(512 * 1024 + 1)], "gros.txt", { type: "text/plain" });
+    fireEvent.change(picker, { target: { files: [big] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ce fichier est trop gros pour une liste de deck.");
+    expect(screen.getByTestId("deck-import-text")).toHaveValue("");
+    // Aucun fichier choisi (sélecteur annulé) : rien ne change.
+    fireEvent.change(picker, { target: { files: [] } });
+    expect(screen.getByTestId("deck-import-text")).toHaveValue("");
   });
 
   it("refuse une adresse VDB qui ne désigne pas un deck", async () => {

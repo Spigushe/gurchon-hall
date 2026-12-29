@@ -3,9 +3,10 @@ import {
   appUpdateHeading,
   appUpdateHints,
   appUpdateStatus,
-  appUpdateSubtitle,
+  releaseSubtitle,
+  releaseTitle,
 } from "../../../../src/features/sync/appUpdateCopy";
-import type { ReleaseNotes } from "../../../../src/offline/core/appUpdate";
+import type { ReleaseEntry } from "../../../../src/offline/core/appUpdate";
 
 // Lot 12, P5 et A11 : textes de la popup « nouvelle version » (bandeau
 // jusqu'au 2026-12-09, 1b-72 à 1b-76).
@@ -13,7 +14,7 @@ import type { ReleaseNotes } from "../../../../src/offline/core/appUpdate";
 const waiting = (pending: number, online = true) =>
   ({ kind: "waiting", pending, online, authRequired: false, notes: null }) as const;
 const ready = (rejected: number) => ({ kind: "ready", rejected, applying: false, notes: null }) as const;
-const notes = (patch: Partial<ReleaseNotes> = {}): ReleaseNotes => ({
+const release = (patch: Partial<ReleaseEntry> = {}): ReleaseEntry => ({
   tag: "v2.1.0",
   name: null,
   publishedAt: null,
@@ -22,8 +23,8 @@ const notes = (patch: Partial<ReleaseNotes> = {}): ReleaseNotes => ({
 });
 
 describe("appUpdateHeading", () => {
-  it("la version de la release, sans le « v » de l'étiquette", () => {
-    expect(appUpdateHeading(notes())).toBe("Nouvelle version 2.1.0");
+  it("la version qui s'installe, sans le « v » de l'étiquette", () => {
+    expect(appUpdateHeading({ tag: "v2.1.0", releases: [release()] })).toBe("Nouvelle version 2.1.0");
   });
 
   it("sans notes, le titre seul", () => {
@@ -31,16 +32,26 @@ describe("appUpdateHeading", () => {
   });
 });
 
-describe("appUpdateSubtitle", () => {
+describe("releaseTitle", () => {
+  it("l'étiquette et la date de publication en français", () => {
+    expect(releaseTitle(release({ publishedAt: "2026-12-28T12:00:00Z" }))).toBe("v2.1.0 · 28 décembre 2026");
+  });
+
+  it("l'étiquette seule sans date lisible", () => {
+    expect(releaseTitle(release())).toBe("v2.1.0");
+    expect(releaseTitle(release({ publishedAt: "bientôt" }))).toBe("v2.1.0");
+  });
+});
+
+describe("releaseSubtitle", () => {
   it("le titre de la release quand il dit autre chose que l'étiquette", () => {
-    expect(appUpdateSubtitle(notes({ name: "Prêts de cartes" }))).toBe("Prêts de cartes");
+    expect(releaseSubtitle(release({ name: "Prêts de cartes" }))).toBe("Prêts de cartes");
   });
 
   it("rien quand il répète l'étiquette, ou sans titre", () => {
-    expect(appUpdateSubtitle(notes({ name: "v2.1.0" }))).toBeNull();
-    expect(appUpdateSubtitle(notes({ name: "2.1.0" }))).toBeNull();
-    expect(appUpdateSubtitle(notes())).toBeNull();
-    expect(appUpdateSubtitle(null)).toBeNull();
+    expect(releaseSubtitle(release({ name: "v2.1.0" }))).toBeNull();
+    expect(releaseSubtitle(release({ name: "2.1.0" }))).toBeNull();
+    expect(releaseSubtitle(release())).toBeNull();
   });
 });
 

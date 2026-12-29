@@ -1,15 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
+  decksReminder,
   pooledBlocks,
   pooledPlan,
   pooledTotal,
   pooledTotalFloor,
   poolQuantity,
   poolRoom,
+  quantityProblem,
+  transferDestinations,
+  transferProblem,
+  transferSource,
+  unsortedAfter,
   type LineBlock,
   type PoolDraft,
 } from "../../../../src/features/stock/stockLineSheetModel";
-import type { InventoryKey, LocalInventory } from "../../../../src/offline/vtes";
+import type { InventoryKey, LocalInventory, LocalStockLine } from "../../../../src/offline/vtes";
 
 /**
  * Recette du Lot 14, R5 (décision du 2026-12-07) : en vue « Tout », la feuille
@@ -256,6 +262,87 @@ describe("pooledPlan", () => {
     // Une simple note n'a pas besoin de transfert.
     expect(pooledPlan(provisional, others, draft({ notes: new Map([[GTEST, "foil"]]) }))).toEqual({
       steps: [{ kind: "save", key: GTEST, quantity: 2, notes: "foil" }],
+    });
+  });
+});
+
+describe("garde-fous de la feuille d'une ligne", () => {
+  const decksOf = (names: string[], takesFrom: InventoryKey = NR) =>
+    names.map((name, index) => ({ deckKey: `id:${index + 1}` as const, name, count: 1, takesFrom, from: "Non rangé" }));
+
+  it("quantityProblem : entier à 0 ou plus, jamais sous ce que les decks jouent", () => {
+    expect(quantityProblem(-1, undefined)).toMatch(/entier, 0 ou plus/);
+    expect(quantityProblem(1.5, undefined)).toMatch(/entier, 0 ou plus/);
+    expect(quantityProblem(3_000_000_000, undefined)).toMatch(/entier, 0 ou plus/);
+    expect(quantityProblem(2, block(NR, 5, 3))).toBe(
+      "Dans « Non rangé », 3 exemplaires sont joués par des decks : la quantité ne descend pas sous 3.",
+    );
+    expect(quantityProblem(0, block(NR, 5, 1))).toMatch(/1 exemplaire est joué/);
+    expect(quantityProblem(3, block(NR, 5, 3))).toBeNull();
+  });
+
+  it("transferSource : le bloc source et les decks qui y puisent, sinon rien", () => {
+    const line = {
+      zones: [
+        { kind: "inventory", inventoryKey: NR, owned: 4, count: 3, notes: null },
+        { kind: "deck", deckKey: "id:7", count: 1, takesFrom: NR },
+        { kind: "deck", deckKey: "id:8", count: 1, takesFrom: GTEST },
+      ],
+    } as unknown as LocalStockLine;
+    const context = { inventories: INVENTORIES, deckNames: new Map([["id:7", "Guns"]]) };
+    const source = transferSource(line, context, NR);
+    expect(source?.block.owned).toBe(4);
+    expect(source?.decks.map((deck) => deck.name)).toEqual(["Guns"]);
+    expect(transferSource(line, context, ECH)).toBeUndefined();
+  });
+
+  it("decksReminder : se tait sans exemplaire joué, nomme les decks, dit ce qui peut partir", () => {
+    expect(decksReminder({ block: block(NR, 3), decks: [] })).toBeNull();
+    expect(decksReminder({ block: block(NR, 3, 2), decks: decksOf(["Guns", "Banu"]) })).toBe(
+      "2 exemplaires restent joués par Guns, Banu et ne bougent pas : 1 au plus peuvent partir.",
+    );
+    expect(decksReminder({ block: block(NR, 1, 1), decks: [] })).toBe(
+      "1 exemplaire reste joué par des decks et ne bouge pas : aucun ne peut partir.",
+    );
+  });
+
+  it("transferProblem : destination, quantité entière, exemplaires libres", () => {
+    const source = { block: block(NR, 3, 1), decks: [] };
+    expect(transferProblem(source, undefined, 1)).toBe("Choisissez le rangement de destination.");
+    expect(transferProblem(source, INVENTORIES[1], 0)).toBe("La quantité à ranger est un entier, 1 ou plus.");
+    expect(transferProblem(source, INVENTORIES[1], 1.5)).toBe("La quantité à ranger est un entier, 1 ou plus.");
+    expect(transferProblem(source, INVENTORIES[1], 3)).toBe("Au plus 2 exemplaires à ranger (le reste est joué par des decks).");
+    expect(transferProblem({ block: block(NR, 2, 2), decks: [] }, INVENTORIES[1], 1)).toMatch(/Aucun exemplaire libre/);
+    expect(transferProblem(source, INVENTORIES[1], 2)).toBeNull();
+    expect(transferDestinations(INVENTORIES, NR).map((inventory) => inventory.key)).toEqual([GTEST, ECH]);
+  });
+
+  it("unsortedAfter : ce qui reste dans « Non rangé » après un mouvement", () => {
+    const blocks = [block(NR, 5), block(GTEST, 2)];
+    expect(unsortedAfter(blocks, INVENTORIES, { source: NR, destination: GTEST, quantity: 2 })).toBe(3);
+    expect(unsortedAfter(blocks, INVENTORIES, { source: GTEST, destination: NR, quantity: 1 })).toBe(6);
+    expect(unsortedAfter(blocks, [INVENTORIES[1]], { quantity: 1 })).toBe(0);
+  });
+
+  it("vue « Tout » : un rangement dont la quantité passe sous ce que les decks jouent bloque le plan", () => {
+    const others = [block(GTEST, 4, 3)];
+    const plan = pooledPlan(block(NR, 1), others, draft({ quantities: new Map([[GTEST, 1]]) }));
+    expect(plan).toEqual({ problem: expect.stringContaining("la quantité ne descend pas sous 3") });
+  });
+
+  it("vue « Tout » : un rangement ajouté sans choix, ou à zéro, bloque le plan", () => {
+    const pool = block(NR, 5);
+    expect(pooledPlan(pool, [], draft({ extras: [{ key: "", quantity: 1, notes: null }] }))).toEqual({
+      problem: "Choisissez le rangement où ranger la carte.",
+    });
+    expect(pooledPlan(pool, [], draft({ extras: [{ key: ECH, quantity: 0, notes: null }] }))).toEqual({
+      problem: "Rangez au moins un exemplaire.",
+    });
+  });
+
+  it("vue « Tout » : un total négatif ou hors entier est refusé", () => {
+    expect(pooledPlan(block(NR, 1), [], draft({ added: 2_147_483_647 }))).toEqual({
+      problem: "Le nombre d'exemplaires est un entier, 0 ou plus.",
     });
   });
 });

@@ -26,6 +26,7 @@ export {
 } from "./account";
 export type { LocalAccount } from "./account";
 export { LEGACY_DB_NAME, adoptLegacyDatabase, hasPendingLegacyOperations } from "./legacy";
+export { isoInstant, laterIso } from "./isoInstant";
 export type { LegacyAdoption } from "./legacy";
 export {
   DEFAULT_DB_NAME,
@@ -55,6 +56,9 @@ export type {
   GameRow,
   GameTableLineRow,
   LanguageRow,
+  LoanLineRow,
+  LoanReturnRow,
+  LoanRow,
   PlayerRow,
   ReportVersionRow,
   StockRow,
@@ -66,6 +70,7 @@ export type {
   TournamentReportRow,
   TournamentRow,
   TournamentSummaryRow,
+  TutorialProgressRow,
   VenueRow,
 } from "./db";
 export {
@@ -75,6 +80,39 @@ export {
   tournamentSummary,
 } from "./playRules";
 export type { RoundResult, TournamentTally } from "./playRules";
+export {
+  LENT_DECK_FORBIDDEN_TIERS,
+  isLoanOverdue,
+  lentCopiesDuring,
+  lentDeckIssues,
+  loanLineClosedOn,
+  loanRunsDuring,
+  todayLocal,
+  tournamentLentCount,
+} from "./loanRules";
+export type { LentCopies, LoanSpan } from "./loanRules";
+export { refusalLines } from "./refusalLines";
+export type { RefusalLine, RefusalSegment } from "./refusalLines";
+export {
+  LentDeckError,
+  LoanRefusedError,
+  ProxyDeckError,
+  canonicalDeck,
+  checkLoanReturn,
+  checkLoanWrite,
+  lentDeckProblems,
+  proxyDeckProblems,
+} from "./loanChecks";
+export type { LoanWriteLine } from "./loanChecks";
+export {
+  PROXY_FORBIDDEN_TIERS,
+  borrowedOutstanding,
+  borrowedThroughout,
+  proxyDeckIssues,
+  tournamentIsOver,
+  tournamentProxyCount,
+} from "./proxyRules";
+export type { BorrowedCopies, DeckProxyLine } from "./proxyRules";
 export {
   CREATION_BINDINGS,
   REFERENCE_FIELDS,
@@ -86,9 +124,11 @@ export type { CreationBinding, ReferenceKind } from "./references";
 export {
   isDeckOperation,
   isGameOperation,
+  isLoanOperation,
   isPlayerOperation,
   isStockOperation,
   isTournamentOperation,
+  isTutorialOperation,
   isVenueOperation,
   operationFamily,
 } from "./families";
@@ -102,10 +142,33 @@ export {
 } from "./languages";
 export * as operations from "./operations";
 export { orderDeckWrites } from "./deckWrites";
-export type { DeckWriteParts } from "./deckWrites";
+export { DeckReprintError, checkReprint, freeCopies, readReprintChoices } from "./reprint";
 export type {
+  DeckReprintInput,
+  Printing,
+  ReprintChoices,
+  ReprintOwned,
+  ReprintPart,
+  ReprintSource,
+  ReprintTransfer,
+} from "./reprint";
+export type { DeckWriteParts } from "./deckWrites";
+export {
+  borrowedSources,
+  mergeLoanLines,
+  splitIntoDeck,
+  staleLoanMessage,
+  unservedLines,
+  writeLineOf,
+} from "./loanDeck";
+export type { MergeLine, MergeOutcome } from "./loanDeck";
+export type { BorrowedSource } from "./loanDeck";
+export type {
+  BorrowIntent,
+  DeckCardSaveInput,
   DeckCardInput,
   DeckCardKey,
+  DeckCardReprintInput,
   DeckImportInput,
   DeckInput,
   DeckPatch,
@@ -118,6 +181,12 @@ export type {
   GameUpdate,
   InventoryInput,
   InventoryPatch,
+  LoanInput,
+  LoanLineInput,
+  LoanLineReturnInput,
+  LoanPatch,
+  LoanReturnInput,
+  LoanReturnLineInput,
   OperationClock,
   ParticipationInput,
   PlayerInput,
@@ -131,14 +200,22 @@ export type {
   VenuePatch,
 } from "./operations";
 export { findByKey, project } from "./overlay";
+export { compareLoans } from "./overlayLoan";
 export {
   availableStock,
   COMPUTED_ZONE_SOURCES,
   deckZoneSource,
+  borrowedInDeck,
+  lentFromDeck,
+  lentFromInventory,
+  loanZoneSource,
   projectStockLines,
 } from "./stockLines";
 export type {
+  ClaimCard,
   ComputedZone,
+  DeckZone,
+  LoansZone,
   ComputedZoneId,
   ComputedZoneSource,
   InventoryZone,
@@ -161,6 +238,27 @@ export {
 export { PROVISIONAL_UNSORTED_KEY } from "./overlayInventory";
 export { cardLegality, isCardLegal, todayUtc } from "./cardLegality";
 export type { CardLegality } from "./cardLegality";
+export {
+  CRYPT_MINIMUM,
+  LIBRARY_MAXIMUM,
+  LIBRARY_MINIMUM,
+  cryptGroupNumber,
+  deckCardLabel,
+  deckIssues,
+  deckLegality,
+  groupIssues,
+} from "./deckLegality";
+export type {
+  DeckLegalityCard,
+  DeckLegalityCatalog,
+  DeckLegalityCatalogEntry,
+  DeckLegalityDates,
+  DeckLegalityLine,
+  DeckLegalityResult,
+  DeckLegalityUnavailable,
+  DeckLegalityVerdict,
+} from "./deckLegality";
+export { readDeckLegalities, useDeckLegalities, useDeckLegality } from "./useDeckLegality";
 export { CatalogMemory } from "./catalogMemory";
 export {
   ANY_GROUP,
@@ -216,6 +314,9 @@ export type {
   LocalGame,
   LocalGameMe,
   LocalInventory,
+  LocalLoan,
+  LocalLoanLine,
+  LocalLoanReturn,
   LocalPlayer,
   LocalResource,
   LocalStockEntry,
@@ -223,6 +324,7 @@ export type {
   LocalTournament,
   LocalTournamentDeckVersion,
   LocalTournamentSummary,
+  LocalTutorial,
   LocalVenue,
   PlayedVersion,
   Projection,
@@ -246,6 +348,10 @@ export {
   readGames,
   readInventories,
   readInventory,
+  readLoan,
+  readLoans,
+  readOverdueLoans,
+  overdueLoans,
   readPlayer,
   readPlayers,
   readProjection,
@@ -253,6 +359,7 @@ export {
   readStockLines,
   readTournament,
   readTournaments,
+  readTutorialProgress,
   readVenue,
   readVenues,
   searchCards,
@@ -267,6 +374,7 @@ export type {
   DeckListState,
   DeckQuery,
   GameQuery,
+  LoanQuery,
   PlayerQuery,
   StockLineQuery,
   StockQuery,
@@ -280,15 +388,30 @@ export {
   refreshCardSets,
   refreshCatalog,
   refreshDecks,
+  refreshDecksAndLoans,
   refreshDeckVersions,
   refreshGames,
   refreshLanguages,
+  refreshLoans,
+  loanRowOf,
   refreshPlayers,
   refreshReportVersions,
   refreshStock,
   refreshTournaments,
+  refreshTutorialProgress,
   refreshVenues,
 } from "./refresh";
+export {
+  ADD_CARD_TUTORIAL_KEY,
+  DISCOVER_TUTORIAL_KEY,
+  ONBOARDING_HIDDEN_KEY,
+  TUTORIAL_KEYS,
+  TUTORIAL_STATUS_RANK,
+  TUTORIAL_TITLES,
+  mergeTutorialStatus,
+  shouldProposeDiscovery,
+} from "./tutorials";
+export { useShouldProposeDiscovery, useTutorialProgress } from "./useTutorialProgress";
 export { createVtesSyncTransport, describeErrorBody, toVerdict } from "./transport";
 export {
   DECK_ARCHETYPE_LABELS,
@@ -296,6 +419,7 @@ export {
   deckKeyOf,
   gameKeyOf,
   inventoryKeyOf,
+  loanKeyOf,
   parseDeckKey,
   parseResourceKey,
   playerKeyOf,
@@ -303,6 +427,7 @@ export {
   toDeckRef,
   toGameRef,
   toInventoryRef,
+  toLoanRef,
   toParticipantRef,
   toPlayerRef,
   toTournamentRef,
@@ -325,6 +450,10 @@ export type {
   InventoryIcon,
   InventoryKey,
   InventoryKind,
+  LoanDirection,
+  LoanKey,
+  LoanOperation,
+  LoanOperationType,
   OperationOf,
   ParticipantTarget,
   PlayerKey,
@@ -336,6 +465,7 @@ export type {
   RoundType,
   TournamentFormat,
   TournamentKey,
+  TutorialStatus,
   VenueKey,
   VtesOperation,
   VtesOperationType,
@@ -350,6 +480,7 @@ export {
   useCardUsage,
   useSearchCatalog,
   useDeckCountByCardId,
+  useOverdueLoans,
   useLocalCardSearch,
   useLocalCardSets,
   useLocalDeck,
@@ -365,6 +496,8 @@ export {
   useLocalGames,
   useLocalInventories,
   useLocalInventory,
+  useLocalLoan,
+  useLocalLoans,
   useLocalPlayer,
   useLocalPlayers,
   useLocalStock,
@@ -373,4 +506,5 @@ export {
   useLocalTournaments,
   useLocalVenue,
   useLocalVenues,
+  useReprintChoices,
 } from "./hooks";

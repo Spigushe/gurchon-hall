@@ -9,7 +9,8 @@ import { Switch } from "../../components/Switch";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { useConnectivity } from "../../offline/react";
-import { DECK_STATUS_LABELS } from "../../labels";
+import { DECK_STATUS_LABELS, plural } from "../../labels";
+import { LentDeckNote } from "../loans/LentMark";
 import {
   DECK_ARCHETYPE_LABELS,
   useLocalDeck,
@@ -104,6 +105,12 @@ function DeckEditForm({ deck, onClose }: { deck: LocalDeck; onClose: () => void 
           hint="Deck compatible avec un tournoi qui les accepte"
           data-testid="deck-edit-proxy-allowed"
         />
+        {/* D21 : un deck qui tient une carte empruntée se décoche quand même ; le retour rend l'autorisation. */}
+        {!proxyAllowed && deck.borrowedCount > 0 && (
+          <p className="hint" data-testid="deck-edit-borrowed-hint">
+            {`Ce deck tient ${plural(deck.borrowedCount, "carte empruntée", "cartes empruntées")}. Au retour, un proxy reviendra dans le deck et l'autorisation de proxy lui sera rendue d'office.`}
+          </p>
+        )}
         {invalid && (
           <p className="error-text" role="alert">
             {invalid}
@@ -229,9 +236,9 @@ function DeckActions({
             Prendre au stock
           </button>
         )}
-        {/* Lot 17 : la checklist se lit aussi pour un deck archivé. */}
-        {/* P12 (étendu) : masqué sans proxy, il n'y a rien à assembler ; la route reste ouverte. */}
-        {proxies && (
+        {/* P12 (étendu) : masqué sans proxy, il n'y a rien à assembler ; Lot 18, D17 : masqué
+            aussi sur un deck archivé, qui ne s'assemble plus. La route reste ouverte. */}
+        {proxies && !archived && (
           <Link to={{ name: "deckChecklist", key: deck.key }} className="btn btn-secondary" data-testid="deck-checklist-link">
             Checklist d'assemblage
           </Link>
@@ -306,6 +313,7 @@ function DeckView({ deck }: { deck: LocalDeck }) {
               <span data-testid="deck-status" data-status={deck.status}>
                 Deck {DECK_STATUS_LABELS[deck.status].toLowerCase()}
               </span>
+              <LentDeckNote deck={deck} />
               {" · "}
               <span data-testid="deck-discriminator">
                 {deck.discriminator ? `#${deck.discriminator}` : "numéro à l'attribution"}
@@ -326,8 +334,11 @@ function DeckView({ deck }: { deck: LocalDeck }) {
           <BackRow label="Decks" onClick={() => navigate({ name: "decks" })} />
 
           <div>
-            <p className="kicker" data-testid="deck-status" data-status={deck.status}>
-              Deck {DECK_STATUS_LABELS[deck.status].toLowerCase()}
+            <p className="kicker">
+              <span data-testid="deck-status" data-status={deck.status}>
+                Deck {DECK_STATUS_LABELS[deck.status].toLowerCase()}
+              </span>
+              <LentDeckNote deck={deck} />
             </p>
             <h2 className="page-title" data-testid="deck-title">
               {deck.name}
@@ -425,6 +436,11 @@ function DeckView({ deck }: { deck: LocalDeck }) {
             La suppression est définitive côté decks : la composition est figée et les exemplaires
             réservés sont rendus à la collection. L'historique des parties reste.
           </p>
+          {confirmingDelete && deck.borrowedCount > 0 && (
+            <p className="hint" role="alert" data-testid="deck-delete-borrowed">
+              {`${plural(deck.borrowedCount, "carte empruntée", "cartes empruntées")} ${deck.borrowedCount > 1 ? "servent" : "sert"} ce deck : ${deck.borrowedCount > 1 ? "elles quittent" : "elle quitte"} le deck mais ${deck.borrowedCount > 1 ? "restent" : "reste"} dans « Mes prêts », jusqu'à leur retour.`}
+            </p>
+          )}
           {confirmingDelete && <DeleteSharesNote deck={deck} />}
           {confirmingDelete ? (
             <div className="confirm-row" role="group" aria-label="Confirmer la suppression">

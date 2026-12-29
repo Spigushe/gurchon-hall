@@ -158,7 +158,7 @@ async function deckNamed(api: Api, name: string): Promise<DeckRead> {
 type VekndCard = CardRef & { vekn_id: number };
 
 /** Les cartes du catalogue étendu (`importVdbCatalog`), par identifiant VEKN. */
-async function vdbCatalog(api: Api): Promise<(vekn: number) => VekndCard> {
+export async function vdbCatalog(api: Api): Promise<(vekn: number) => VekndCard> {
   await api.importVdbCatalog();
   const catalog = await api.get<VekndCard[]>("/cartes?limit=200");
   return (vekn) => {
@@ -174,7 +174,7 @@ async function vdbCatalog(api: Api): Promise<(vekn: number) => VekndCard> {
  * carte ; les exemplaires réels sont alors posés dans « Non rangé » (réservés par le deck), et
  * `extraFree(vekn)` ajoute des libres.
  */
-async function newFullDeck(
+export async function newFullDeck(
   api: Api,
   byVekn: (vekn: number) => VekndCard,
   name: string,
@@ -428,16 +428,16 @@ export async function renamedStatuses(f: Fixtures, nav: Lot14Nav): Promise<void>
   await expect(page).toHaveURL(/filtre=brouillons/);
   await capture(page, nav, "onglets-statuts");
 
-  // L'accueil : les deux compteurs (et, au bureau, le tableau des decks joués).
+  // L'accueil : le compteur « en préparation » et la liste « Derniers modifiés » (D9).
+  // D8 : « decks complets » n'a pas de case tant qu'aucun deck n'est complet.
   await page.getByTestId(nav.desktop ? "topnav-home" : "nav-home").click();
-  await expect(page.getByTestId("home-decks")).toContainText("decks complets");
+  await expect(page.getByTestId("home-decks")).toHaveCount(0);
   await expect(page.getByTestId("home-drafts")).toContainText("en préparation");
   await expect(page.getByTestId("home-drafts")).toContainText("1");
   await expect(page.getByText("brouillon", { exact: false })).toHaveCount(0);
-  if (nav.desktop) {
-    const row = page.getByTestId("home-deck-row").filter({ hasText: "Deck en préparation e2e" });
-    await expect(row.getByTestId("home-deck-row-status")).toHaveText("en préparation");
-  }
+  await expect(
+    page.getByTestId("home-recent-modified").getByTestId("home-recent-row").filter({ hasText: "Deck en préparation e2e" }),
+  ).toBeVisible();
   await page.getByTestId("home-drafts").click();
   await expect(page).toHaveURL(/filtre=brouillons/);
 
@@ -573,7 +573,8 @@ export async function illegalDeckKeepsProxyPermission(f: Fixtures, nav: Lot14Nav
   await expect(page.getByTestId("deck-proxy-allowed")).toBeVisible();
   await context.setOffline(true);
   const line = page.locator(`[data-testid="deck-card"][data-card-id="${awe.id}"]`);
-  await line.getByRole("button", { name: /^Retirer .* du deck$/ }).click();
+  // Le « − » du stepper, pas la poubelle de ligne du Lot 14b (« Retirer toute la ligne … du deck »).
+  await line.getByRole("button", { name: /^Retirer (?!toute la ligne ).* du deck$/ }).click();
   await expect(line).toHaveCount(0);
   await context.setOffline(false);
   await expectSynced(page);

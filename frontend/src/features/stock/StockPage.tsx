@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import { DatabaseIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { CheckSquareIcon, DatabaseIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import type { StockInventoryParam, StockIntent } from "../../app/routes";
 import { Kbd } from "../../components/Kbd";
 import { Pill } from "../../components/Pill";
@@ -8,6 +8,8 @@ import { plural } from "../../labels";
 import type { LocalInventory, LocalStockLine } from "../../offline/vtes";
 import { useCatalog } from "../catalog/catalogContext";
 import { CatalogPanel } from "../catalog/CatalogPanel";
+import { LoansView } from "../loans/LoansView";
+import { HelpLink } from "../help/HelpLink";
 import { ActiveFilterChips } from "./ActiveFilterChips";
 import { BundleDeposit } from "./BundleDeposit";
 import { InventoriesSheet } from "./InventoriesSheet";
@@ -42,7 +44,7 @@ export function StockPage({
   const isDesktop = useIsDesktop();
   const filters = useStockFilters(inventory);
   const collection = useStockCollection(filters);
-  const sheets = useStockSheets(intent, inventory);
+  const sheets = useStockSheets(intent, inventory, collection.where !== "loans");
   const { rows, scope } = collection;
   const bulk = useBulkSelection(rows);
   const editedLine = sheets.editing
@@ -72,6 +74,16 @@ export function StockPage({
     },
   });
 
+  // « Mes prêts » (Lot 14b, D8) : un rangement fictif, qui montre des prêts et non des lignes de stock.
+  if (collection.where === "loans") {
+    return (
+      <div className="page page--stock" data-testid="stock-page" data-view="loans">
+        <ActiveFilterChips chips={chips.filter((chip) => chip.key === "where")} />
+        <LoansView />
+      </div>
+    );
+  }
+
   return (
     <div
       className={showActions ? "page page--with-floating page--stock" : "page page--stock"}
@@ -95,7 +107,7 @@ export function StockPage({
         <div className="notice-block" data-testid="stock-move-hint">
           <p className="notice-block__title">Ranger des cartes dans « {moveTarget.name} »</p>
           <p>Ouvrez une carte de la liste, puis choisissez « Ranger… ».</p>
-          <button type="button" className="btn-text" data-testid="stock-move-cancel" onClick={() => sheets.setMoveTarget(null)}>
+          <button type="button" className="btn btn-secondary" data-testid="stock-move-cancel" onClick={() => sheets.setMoveTarget(null)}>
             Annuler
           </button>
         </div>
@@ -132,7 +144,11 @@ export function StockPage({
         filtered={collection.isFiltered}
         contentFiltered={collection.isContentFiltered}
         scope={scope}
-        zoneContext={{ ...collection.zoneContext, onShowInventory: filters.changeWhere }}
+        zoneContext={{
+          ...collection.zoneContext,
+          onShowInventory: filters.changeWhere,
+          onShowLoans: () => filters.changeWhere("loans"),
+        }}
         sortColumn={filters.sort.column}
         sortDir={filters.sort.dir}
         onToggleSort={filters.toggleSort}
@@ -189,6 +205,7 @@ export function StockPage({
         <InventoriesSheet
           onClose={() => sheets.setInventoriesOpen(false)}
           onShow={(key) => filters.changeWhere(key)}
+          onShowLoans={() => filters.changeWhere("loans")}
         />
       )}
 
@@ -211,7 +228,7 @@ export function StockPage({
 
       {showActions && (
         <div className="floating-actions">
-          <Pill onClick={sheets.openCreate} data-testid="stock-add">
+          <Pill onClick={sheets.openCreate} data-testid="stock-add" data-tour="stock-add">
             <PlusIcon size={20} />
             Ajouter une carte
           </Pill>
@@ -330,8 +347,8 @@ function BulkBar({
 }) {
   if (bulk.selecting) {
     return (
-      <div className="stock-bulk__open" role="toolbar" aria-label="Sélection" data-testid="stock-select-bar">
-        <span className="hint" data-testid="stock-select-count">
+      <div className="stock-bulk__open stock-bulk__open--selecting" role="toolbar" aria-label="Sélection" data-testid="stock-select-bar">
+        <span className="stock-bulk__count" data-testid="stock-select-count">
           {bulk.count === 0 ? "Aucune ligne sélectionnée" : `${plural(bulk.count, "ligne")} sélectionnée${bulk.count > 1 ? "s" : ""}`}
         </span>
         {rows !== undefined && rows.length > 0 && (
@@ -339,18 +356,18 @@ function BulkBar({
             Tout sélectionner
           </button>
         )}
+        <button type="button" className="btn btn-secondary" data-testid="stock-select-stop" onClick={bulk.stop}>
+          Annuler
+        </button>
         <button
           type="button"
-          className="btn-danger-text"
+          className="btn btn-primary stock-bulk__remove"
           data-testid="stock-select-remove"
           disabled={bulk.count === 0}
           onClick={bulk.openSelected}
         >
           <TrashIcon size={16} aria-hidden="true" />
           Supprimer la sélection…
-        </button>
-        <button type="button" className="btn-text" data-testid="stock-select-stop" onClick={bulk.stop}>
-          Annuler
         </button>
       </div>
     );
@@ -359,6 +376,7 @@ function BulkBar({
   return (
     <div className="stock-bulk__open">
       <button type="button" className="btn-text" data-testid="stock-select-start" onClick={bulk.start}>
+        <CheckSquareIcon size={16} aria-hidden="true" />
         Sélectionner
       </button>
       {filtered && (
@@ -397,7 +415,7 @@ function StockHeader({
 }) {
   return (
     <div className="stock-header">
-      <div>
+      <div data-tour="stock-header">
         <h2 className="page-title">Collection</h2>
         <p className="page-meta">
           {rowCount !== undefined ? plural(rowCount, "ligne") : "…"} · une ligne par carte, langue et extension
@@ -408,6 +426,7 @@ function StockHeader({
             </>
           )}
         </p>
+        <HelpLink topic="collection" testId="help-link-stock" />
       </div>
       {/* Bureau (handoff « d02 ») : boutons d'en-tête, kbd V/N. Sur mobile, ces
           deux actions restent portées par la pilule flottante et le rond
@@ -429,6 +448,7 @@ function StockHeader({
             type="button"
             className="btn btn-primary"
             data-testid="stock-add-desktop"
+            data-tour="stock-add"
             aria-keyshortcuts="n"
             onClick={onCreate}
           >

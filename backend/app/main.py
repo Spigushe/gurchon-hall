@@ -28,12 +28,14 @@ from app.routers.decks import router as decks_router
 from app.routers.games import router as games_router
 from app.routers.health import router as health_router
 from app.routers.inventories import router as inventories_router
+from app.routers.loans import router as loans_router
 from app.routers.players import router as players_router
 from app.routers.reports import router as reports_router
 from app.routers.shares import router as shares_router
 from app.routers.stock import router as stock_router
 from app.routers.sync import router as sync_router
 from app.routers.tournaments import router as tournaments_router
+from app.routers.tutorials import router as tutorials_router
 from app.routers.vdb import router as vdb_router
 from app.routers.venues import router as venues_router
 from app.services.auth import check_session_settings
@@ -194,6 +196,7 @@ app.include_router(auth_router)
 app.include_router(catalog_router)
 app.include_router(stock_router)
 app.include_router(inventories_router)
+app.include_router(loans_router)
 app.include_router(decks_router)
 app.include_router(players_router)
 app.include_router(venues_router)
@@ -203,6 +206,7 @@ app.include_router(sync_router)
 app.include_router(vdb_router)
 app.include_router(shares_router)
 app.include_router(reports_router)
+app.include_router(tutorials_router)
 
 
 @app.exception_handler(DomainError)

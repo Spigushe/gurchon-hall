@@ -230,6 +230,50 @@ class InventoryColor(StrEnum):
     BROWN = "brown"
 
 
+class LoanDirection(StrEnum):
+    """Sens d'un prêt de cartes (Lot 14b, v2.5, C1 de l'étape A1).
+
+    `OUT` : je prête des cartes de ma collection, prises dans un rangement ou
+    dans un deck (D4) ; elles sortent temporairement de la collection et
+    entrent dans « Mes prêts » jusqu'à leur retour (D2). `IN` : on me prête
+    des cartes ; elles entrent dans « Mes prêts » sans entrer dans la
+    collection (D5), et peuvent tenir dans un deck la place d'un proxy jusqu'à
+    leur retour (D19). Le sens d'un prêt ne change jamais : il est recopié sur
+    chacune de ses lignes, dont il décide la source (`loan_line`, CHECK
+    `source_by_direction`).
+    """
+
+    OUT = "out"
+    IN = "in"
+
+
+class TutorialStatus(StrEnum):
+    """Issue d'un tutoriel pour un compte (Lot 19, D4).
+
+    Deux valeurs, ordonnées : `DISMISSED` (« quitté » : l'utilisateur a refusé
+    la proposition ou fermé le tutoriel avant la fin) puis `COMPLETED`
+    (« terminé »). L'état d'un tutoriel ne fait que monter dans cet ordre
+    (`rank`) : un « quitté » reçu après un « terminé » ne le défait pas, d'où
+    qu'il vienne et dans quelque ordre que les appareils synchronisent. Un
+    tutoriel en cours n'a pas de ligne : sa progression étape par étape reste
+    sur l'appareil.
+    """
+
+    DISMISSED = "dismissed"
+    COMPLETED = "completed"
+
+    @property
+    def rank(self) -> int:
+        """Rang dans l'ordre de fusion : 1 pour `dismissed`, 2 pour `completed`."""
+        return _TUTORIAL_STATUS_RANKS[self]
+
+
+_TUTORIAL_STATUS_RANKS: dict[TutorialStatus, int] = {
+    TutorialStatus.DISMISSED: 1,
+    TutorialStatus.COMPLETED: 2,
+}
+
+
 class DeckPolicy(StrEnum):
     """Contrainte de deck d'un tournoi (CLAUDE.md §5, « mono / multi-deck »)."""
 
@@ -370,6 +414,20 @@ class SyncOperationType(StrEnum):
     INVENTORY_UPDATE = "inventory.update"
     INVENTORY_DELETE = "inventory.delete"
     STOCK_TRANSFER = "stock.transfer"
+    # Lot 18 (v2.4, A1) : changer l'impression d'une ligne de deck, d'un bloc.
+    # Entré dans la contrainte par R21 (`c18e5a7d3f20`) ; aucun genre nouveau,
+    # l'opération touche une ligne de deck (`deck_card`).
+    DECK_CARD_REPRINT = "deck_card.reprint"
+    # Lot 14b (v2.5, A1) : les prêts de cartes (D7). Entrés dans la contrainte
+    # par R22 (`d4b7e2a9c615`), avec le genre `loan` et la colonne `loan_id`
+    # du journal. Appliqués par `/sync` depuis l'étape B1 (`app.services.loans`).
+    LOAN_CREATE = "loan.create"
+    LOAN_UPDATE = "loan.update"
+    LOAN_RETURN = "loan.return"
+    LOAN_DELETE = "loan.delete"
+    # Lot 19 (D4) : la progression d'un tutoriel, par compte. Entré dans la
+    # contrainte par R23 (`e5c9a1f37b24`), avec le genre `tutorial`.
+    TUTORIAL_RECORD = "tutorial.record"
 
 
 class SyncOperationStatus(StrEnum):
@@ -415,3 +473,8 @@ class SyncResourceKind(StrEnum):
     GAME = "game"
     # Lot 14 (A7) : `inventory.*` ; un transfert touche une entrée, `card_copy`.
     INVENTORY = "inventory"
+    # Lot 14b (A1) : `loan.*` touchent un prêt, lignes et retours compris.
+    LOAN = "loan"
+    # Lot 19 (D4, R23) : `tutorial.record`. Aucune colonne d'identifiant au
+    # journal : le tutoriel se désigne par la clé que le client a envoyée.
+    TUTORIAL = "tutorial"

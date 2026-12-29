@@ -75,20 +75,62 @@ une IP glissée par le client dans l'en-tête est ignorée.
    `600`), sur le modèle de `token.txt.example`. Un jeton à grain fin limité à
    `Spigushe/gurchon-hall`, en lecture du contenu, suffit ; on peut aussi
    recopier celui de Barrin
-   (`barrins-project/ops/my-server/secrets/github/token.txt`).
+   (`barrins-project/ops/my-server/secrets/github/token.txt`). Le jeton
+   expire : celui du 2026-11-17 a cessé de servir le 2026-12-28, en pleine
+   mise en production de la v2.5.0. Ce jour-là, le rôle de l'API est passé
+   jusqu'au bout ; celui du front s'est arrêté à la lecture des notes de la
+   release (401, masqué par `no_log`), après la migration et le redémarrage
+   de l'API, si bien que
+   l'ancienne coquille parle au nouveau serveur jusqu'au passage suivant.
+   Remplacer le jeton et relancer le même `ansible-playbook` suffit. Vérifier
+   sa date d'expiration avant une mise en production.
+   Depuis la v2.5.1, le rôle du front lit les releases sans jeton : il ne s'en
+   sert plus que pour cloner. Le rôle de l'API l'envoie encore pour trouver la
+   dernière release.
 4. **Une release.** La production déploie la dernière release GitHub du dépôt,
    comme chez Barrin. Sans release, le rôle s'arrête avec un message. La
    première sera la v1 : la publier depuis le commit à mettre en ligne.
 
 ## Notes de release dans l'application
 
-Le corps de la release déployée s'affiche dans l'application : quand une
-nouvelle version attend sur un appareil, une popup en montre le contenu, puis
-« Mettre à jour ». À chaque déploiement de production, `react_frontend` lit la
-release par l'API GitHub (le même jeton) et l'écrit dans
-`frontend/public/release-notes.json` avant le build ; Vite le copie à la racine
-de `dist/`. Le fichier n'entre pas dans le precache : l'ancienne coquille le lit
-sur le serveur, donc il décrit la version qui va s'installer.
+Les notes des releases s'affichent dans l'application à deux endroits. Quand une
+nouvelle version attend sur un appareil, une popup montre les notes de toutes les
+versions publiées depuis celle qui tourne, jusqu'à celle qui s'installe, puis
+propose « Mettre à jour ». Et l'écran Compte, comme le menu du compte au bureau,
+ouvre le « Journal des versions » (`#/compte/versions`), qui montre toutes les
+releases connues et signale celle de l'appareil.
+
+À chaque déploiement de production, `react_frontend` lance
+`files/release_notes.py` sur la machine qui déploie. Le script lit les releases
+publiques du dépôt par l'API GitHub, sans jeton, et le rôle écrit le résultat
+dans `frontend/public/release-notes.json` avant le build. Vite le copie à la
+racine de `dist/`. Le fichier n'entre pas dans le precache : l'ancienne coquille
+le lit sur le serveur, donc il décrit la version qui va s'installer.
+
+Format du fichier :
+
+```json
+{
+  "tag": "v2.5.1",
+  "name": "…",
+  "published_at": "…",
+  "body": "…",
+  "releases": [
+    { "tag": "v2.5.1", "name": "…", "published_at": "…", "body": "…" },
+    { "tag": "v2.5.0", "name": "…", "published_at": "…", "body": "…" }
+  ]
+}
+```
+
+Les quatre premiers champs décrivent la release déployée. Les coquilles v2.5.0
+ne lisent qu'eux. `releases` va de la plus récente à la plus ancienne et commence
+par la release déployée. Elle ne garde que les releases publiées, sans brouillon
+ni pré-release, au plus égales à la release déployée, et 50 au plus.
+
+Si la lecture échoue (réseau, erreur 4xx ou 5xx, quota de l'API sans jeton, pas
+de release publiée pour l'étiquette), le déploiement continue. Le rôle supprime le
+fichier, un message de débogage le dit, et la popup s'ouvre sans notes.
+Relancer `ansible-playbook gurchon_hall.yml --tags frontend` l'écrit de nouveau.
 
 Conséquences :
 
@@ -97,19 +139,23 @@ Conséquences :
   quel, `frontend/src/features/sync/releaseNotesMarkdown.ts`) ;
 - une release retouchée après le déploiement ne change rien dans l'application
   avant le déploiement suivant ;
-- le staging déploie une branche, sans release : le fichier est supprimé et la
-  popup s'ouvre sans notes ;
-- des notes qui décrivent la version qui tourne déjà (retour arrière) sont
-  ignorées.
+- le staging déploie une branche, sans release : le fichier est supprimé, la
+  popup s'ouvre sans notes et le journal dit « Aucune note de version
+  disponible. » ;
+- la popup compare les versions par leurs numéros. Au retour arrière, aucune
+  version n'est plus récente que l'appareil et elle s'ouvre sans notes ;
+- l'appareil garde la dernière copie lue (`localStorage`). Hors ligne, le journal
+  la montre ; sans copie, il dit qu'il se lit avec le réseau.
 
 Pour relire la popup en local : `scripts/run.ps1 dev -UpdateNote` (ou
 `scripts/run.sh dev --update-note`). Le serveur de dev n'a pas de service worker :
-le script copie `frontend/dev/release-notes.fixture.json` dans
-`frontend/public/release-notes.json` et l'application offre une version factice une
-fois connecté (`frontend/src/dev/updateNotesFixture.ts`). « Mettre à jour » recharge
-l'onglet sans popup ; un nouvel onglet la rouvre. Pour l'état « en attente »,
-couper le réseau dans DevTools, faire une saisie, puis ouvrir un nouvel onglet.
-Sans l'option, et avant tout build, le script retire la copie.
+le script copie `frontend/dev/release-notes.fixture.json`, qui porte trois
+versions, dans `frontend/public/release-notes.json`, et l'application offre une
+version factice une fois connecté (`frontend/src/dev/updateNotesFixture.ts`).
+« Mettre à jour » recharge l'onglet sans popup ; un nouvel onglet la rouvre. Pour
+l'état « en attente », couper le réseau dans DevTools, faire une saisie, puis
+ouvrir un nouvel onglet. Sans l'option, et avant tout build, le script retire la
+copie.
 
 ## Fragments des builds précédents
 
@@ -509,3 +555,60 @@ une ligne en proxy est acceptée, et une `deck.update` sans `status` laisse le
 statut stocké où il est. En v2.2, le serveur ne retire pas l'autorisation de
 proxy, et la v2.3 ne l'envoie plus : après un retour arrière, elle reste cochée
 sur un deck devenu complet en v2.3, sans dommage.
+
+Retour arrière depuis la v2.4.0 : la v2.4 apporte R21 (`c18e5a7d3f20`), et le
+rôle ne fait que monter. Redéployer `-e gurchon_release_tag=v2.3.0` sur une
+base à `c18e5a7d3f20` échoue : la v2.3 ne connaît pas cette révision et l'API
+refuse de démarrer. La descente, `uv run alembic downgrade af86e280b054` sur le
+VPS depuis le code de la v2.4, est refusée avant toute modification dès qu'un
+`deck_card.reprint` est au journal, car le retirer ferait réappliquer son
+rejeu. C'est le cas en production depuis le premier changement d'impression,
+le 2026-12-14 à 17:38 UTC. Il faut donc restaurer la copie
+`vtes-avant-deploiement-20261214T173159Z.db` (tout ce qui a été saisi depuis
+est perdu, voir « Restaurer une copie »), puis redéployer la v2.3.0. Un
+`deck_card.reprint` resté en file sur un appareil est refusé en 422 par la v2.3
+et isolé par la bissection : le refaire après la remontée.
+
+Retour arrière depuis la v2.5.0 : la v2.5 apporte R22 (`d4b7e2a9c615`), et le
+rôle ne fait que monter. Redéployer `-e gurchon_release_tag=v2.4.0` sur une
+base à `d4b7e2a9c615` échoue : la v2.4 ne connaît pas cette révision et l'API
+refuse de démarrer. Il faut d'abord redescendre, sur le VPS, depuis le code de
+la v2.5 : `uv run alembic downgrade c18e5a7d3f20`. La descente est refusée,
+avant toute modification, dès qu'un prêt existe ou qu'une opération de prêt
+est au journal (type `loan.*`, genre `loan` ou `loan_id` renseigné), donc dès
+le premier prêt synchronisé ; elle ne se rend pas non plus hors ligne
+(`--sql`). Au 2026-12-28, jour de la mise en production, aucun prêt n'existait
+encore. Passé le premier prêt, il faut restaurer la copie
+`vtes-avant-deploiement-20261228T154446Z.db` (tout ce qui a été saisi depuis
+est perdu, voir « Restaurer une copie »), puis redéployer la v2.4.0. Une
+opération `loan.*` restée en file sur un appareil est refusée en 422 par la
+v2.4 et isolée par la bissection : la refaire après la remontée. La coquille
+v2.4, qui déclare la version 10, ouvre une base IndexedDB déjà montée en
+version 11 sans `VersionError` et laisse le magasin `loans` intact (Dexie 4,
+vérifié au Lot 7, `frontend/src/offline/README.md`).
+
+Retour arrière depuis la v2.5.1 : aucune révision ni version Dexie, la base
+reste à `d4b7e2a9c615`. Redéployer `-e gurchon_release_tag=v2.5.0` suffit, sans
+restaurer de copie (celle du déploiement est
+`vtes-avant-deploiement-20261229T150337Z.db`). Une file écrite en v2.5.1 se
+rejoue sur la v2.5.0, sauf un `loan.update` qui porte `base_lines` (D37) : la
+v2.5.0 le refuse en 422, la bissection l'isole, le refus se voit dans
+Synchronisation et le geste se refait. Starlette redescend en 1.6.0 avec le
+`uv.lock` de la v2.5.0. Au 2026-12-29, la production n'avait encore aucun
+prêt : la descente de R22, pour revenir en v2.4, restait possible.
+
+Retour arrière depuis la v2.6.0 : la v2.6 apporte R23 (`e5c9a1f37b24`), et le
+rôle ne fait que monter. Redéployer `-e gurchon_release_tag=v2.5.1` sur une
+base à `e5c9a1f37b24` échoue : la v2.5 ne connaît pas cette révision et l'API
+refuse de démarrer. Il faut d'abord redescendre, sur le VPS, depuis le code de
+la v2.6 : `uv run alembic downgrade d4b7e2a9c615`. La descente est refusée,
+avant toute modification, dès qu'une progression de tutoriel existe ou qu'un
+`tutorial.record` est au journal, donc dès le premier tutoriel terminé ou
+quitté, « Plus tard » et « Masquer » compris. C'est le cas en production depuis
+le 2026-12-29 à 23:39 UTC. Il faut donc restaurer
+la copie `vtes-avant-deploiement-20261229T233535Z.db` (tout ce qui a été saisi depuis est
+perdu, voir « Restaurer une copie »), puis redéployer la v2.5.1. Un
+`tutorial.record` resté en file sur un appareil est refusé en 422 par la v2.5 et
+isolé par la bissection : le refaire après la remontée. La compression nginx
+des fichiers du front vient du rôle et non du code : un retour arrière lancé
+depuis le dépôt à jour la garde.

@@ -480,7 +480,7 @@ export async function refreshServedByCollection(f: Fixtures, nav: Lot14Nav): Pro
   expect(quantityIn(rows, addedBinder.id, "EN", addedBinder.latest_card_set_id, binder.id)).toBeUndefined();
 }
 
-// --- 5. P6 : « Ajouter à ma collection » et sa phrase de garde -------------------
+// --- 5. P6 : « Remplacer des proxies » et sa phrase de garde -------------------
 
 export async function convertWording(f: Fixtures, nav: Lot14Nav): Promise<void> {
   const { page, api } = f;
@@ -505,10 +505,18 @@ export async function convertWording(f: Fixtures, nav: Lot14Nav): Promise<void> 
 
   // Awe : un exemplaire libre, donc la phrase de garde, et son ajout passe avant la conversion.
   await openDeckCardDetail(page, awe.id);
-  await expect(page.getByTestId("deck-card-convert-submit")).toHaveText("Ajouter à ma collection");
+  // D15 : la section est repliée derrière la pilule « Remplacer des proxies · N », avec « + Un proxy » sur sa rangée.
+  await expect(page.getByTestId("deck-card-proxies-toggle")).toHaveText("Remplacer des proxies · 2");
+  await expect(page.getByTestId("deck-card-proxies-toggle")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByTestId("deck-card-convert")).toHaveCount(0);
+  await page.getByTestId("deck-card-proxies-toggle").click();
+  await expect(page.getByTestId("deck-card-convert-submit")).toHaveText("Confirmer · 0");
+  await expect(page.getByTestId("deck-card-convert-submit")).toBeDisabled();
   await expect(page.getByTestId("deck-card-convert-guard")).toHaveText(
-    "Vous en avez déjà 1 libre en collection : Remplacer un proxy par un exemplaire du stock l'utilise sans rien ajouter",
+    "Vous avez 1 exemplaire disponible en collection, prenez-en au stock directement",
   );
+  await page.getByRole("button", { name: /Ajouter un proxy à acquérir/ }).click();
+  await expect(page.getByTestId("deck-card-convert-submit")).toHaveText("Confirmer · 1");
   await expect(page.getByTestId("deck-card-convert-help")).toHaveText(
     "1 proxy devient une carte possédée, ajoutée à votre collection",
   );
@@ -524,7 +532,8 @@ export async function convertWording(f: Fixtures, nav: Lot14Nav): Promise<void> 
   await cardOf(awe.id).getByTestId("deck-card-open").click();
   await expect(page.getByTestId("deck-card-detail")).toHaveCount(0);
   await openDeckCardDetail(page, aura.id);
-  await expect(page.getByTestId("deck-card-convert-submit")).toHaveText("Ajouter à ma collection");
+  await page.getByTestId("deck-card-proxies-toggle").click();
+  await expect(page.getByTestId("deck-card-convert-submit")).toHaveText("Confirmer · 0");
   await expect(page.getByTestId("deck-card-convert-guard")).toHaveCount(0);
   await expect(page.getByTestId("deck-card-stock-option")).toHaveCount(0);
 }

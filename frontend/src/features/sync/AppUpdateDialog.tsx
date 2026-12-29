@@ -7,13 +7,12 @@ import {
   appUpdateHeading,
   appUpdateHints,
   appUpdateStatus,
-  appUpdateSubtitle,
 } from "./appUpdateCopy";
 import { ReleaseNotesView } from "./ReleaseNotesView";
 
 /**
  * Popup « nouvelle version » (Lot 12, P5, en bandeau jusqu'au 2026-12-09) :
- * le contenu de la release qui attend, puis « Mettre à jour » en dessous.
+ * les notes des versions qu'apporte la mise à jour, puis « Mettre à jour » en dessous.
  * Feuille basse au téléphone, dialogue centré au bureau (`Sheet`,
  * `sheet--dialog`).
  *
@@ -48,7 +47,6 @@ function AppUpdateSheet({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [failed, setFailed] = useState(false);
   const status = appUpdateStatus(view);
-  const subtitle = appUpdateSubtitle(view.notes);
   const applying = view.kind === "ready" && view.applying;
 
   const install = async () => {
@@ -77,9 +75,15 @@ function AppUpdateSheet({
           titleRef={titleRef}
           onClose={dismiss}
         />
-        <div className="app-update-dialog__content">
-          {subtitle && <p className="app-update-dialog__subtitle">{subtitle}</p>}
-          {view.notes ? <ReleaseNotesView body={view.notes.body} /> : <p>{APP_UPDATE_FALLBACK}</p>}
+        {/* Au-delà de deux versions, la hauteur des notes est bornée (`releaseNotes.css`). */}
+        <div
+          className={
+            view.notes && view.notes.releases.length > 2
+              ? "app-update-dialog__content app-update-dialog__content--bounded"
+              : "app-update-dialog__content"
+          }
+        >
+          {view.notes ? <ReleaseNotesView releases={view.notes.releases} /> : <p>{APP_UPDATE_FALLBACK}</p>}
         </div>
         <div className="app-update-dialog__footer" aria-live="polite">
           {status && (

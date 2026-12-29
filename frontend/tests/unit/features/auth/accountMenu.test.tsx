@@ -88,6 +88,25 @@ describe("<AccountMenu />", () => {
     expect(toggle).toHaveFocus();
   });
 
+  it.each([
+    ["avec les raccourcis", () => {}, ["account-menu-account", "account-menu-help", "account-menu-shortcuts", "account-menu-releases"]],
+    ["sans les raccourcis", undefined, ["account-menu-account", "account-menu-help", "account-menu-releases"]],
+  ])("au bureau, « Journal des versions » ferme la liste des entrées, %s", async (_case, onShowShortcuts, entries) => {
+    const runtime = makeRuntime();
+    await withAccount(runtime);
+    renderWithActions(runtime, <AccountMenu variant="menu" onShowShortcuts={onShowShortcuts} />);
+
+    fireEvent.click(await screen.findByTestId("account-menu-toggle"));
+    const items = screen.getAllByRole("menuitem").map((item) => item.getAttribute("data-testid"));
+    expect(items).toEqual([...entries, "account-menu-logout"]);
+    const releases = screen.getByTestId("account-menu-releases");
+    expect(releases).toHaveTextContent("Journal des versions");
+    expect(releases).toHaveAttribute("href", "#/compte/versions");
+
+    fireEvent.click(releases);
+    expect(screen.queryByTestId("account-menu-panel")).not.toBeInTheDocument();
+  });
+
   it("au bureau, un clic hors du menu le referme", async () => {
     const runtime = makeRuntime();
     await withAccount(runtime);

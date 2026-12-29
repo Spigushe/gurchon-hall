@@ -15,6 +15,8 @@ export function Link({
   current?: boolean;
   className?: string;
   "data-testid"?: string;
+  /** Infobulle, pour un lien réduit à une icône. */
+  title?: string;
   /** Entrée d'un menu (`menuitem`, menu du compte au bureau). */
   role?: string;
   /** La navigation reste celle de l'ancre ; sert à refermer un menu au passage. */

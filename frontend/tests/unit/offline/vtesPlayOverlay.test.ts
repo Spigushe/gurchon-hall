@@ -544,3 +544,52 @@ describe("garde du « Moi » à l'upsert par nom", () => {
     expect(result.players.find((p) => p.key === "id:5")?.aliases).toContain("ref:pm");
   });
 });
+
+describe("opérations qui ne trouvent pas leur cible, doublons de création", () => {
+  it("modifier ou supprimer un lieu, un tournoi, une partie ou un deck inconnus est sans effet", () => {
+    const base = snapshot({ venues: [venue(3, "Café")], tournaments: [tournament(7)], games: [game(9)] });
+    const result = project(base, [
+      ops.venueUpdate(clock, "id:99", { name: "Fantôme" }),
+      ops.tournamentUpdate(clock, "id:99", { name: "Fantôme" }),
+      ops.gameUpdate(clock, "id:99", { fields: { notes: "x" } }),
+      ops.deckUpdate(clock, "id:99", { name: "Fantôme" }),
+      ops.deckCardDelete(clock, "id:99", 1, "EN", 9),
+    ]);
+    expect(result.venues.map((item) => item.name)).toEqual(["Café"]);
+    expect(result.tournaments.map((item) => item.name)).toEqual(["Nationaux"]);
+    expect(result.games.map((item) => item.key)).toEqual(["id:9"]);
+    expect(result.decks).toEqual([]);
+  });
+
+  it("une désignation sans identifiant ni référence ne désigne rien", () => {
+    const result = project(snapshot({ games: [game(9)] }), [
+      ops.gameUpdate(clock, {} as never, { fields: { notes: "x" } }),
+    ]);
+    expect(result.games[0].notes).toBeNull();
+  });
+
+  it("une seconde création sous la même référence n'ajoute ni joueur, ni lieu, ni tournoi", () => {
+    const result = project(snapshot(), [
+      ops.playerCreate(clock, "p1", { name: "Marc" }),
+      ops.playerCreate(clock, "p1", { name: "Marc bis" }),
+      ops.venueCreate(clock, "v1", { name: "Club" }),
+      ops.venueCreate(clock, "v1", { name: "Club bis" }),
+      ops.tournamentCreate(clock, "t1", { name: "Locaux", startDate: "2026-10-24" }),
+      ops.tournamentCreate(clock, "t1", { name: "Locaux bis", startDate: "2026-10-25" }),
+    ]);
+    expect(result.players.filter((item) => !item.isMe).map((item) => item.name)).toEqual(["Marc"]);
+    expect(result.venues.map((item) => item.name)).toEqual(["Club"]);
+    expect(result.tournaments.map((item) => item.name)).toEqual(["Locaux"]);
+  });
+
+  it("une ligne de deck du miroir dont le deck n'existe pas est ignorée", () => {
+    const result = project(
+      snapshot({
+        deckCards: [{ deckId: 404, cardId: 1, languageCode: "EN", cardSetId: 9, quantity: 1, proxyQuantity: 0, cardName: null }],
+      }),
+      [],
+    );
+    expect(result.decks).toEqual([]);
+    expect(result.deckCards.size).toBe(0);
+  });
+});

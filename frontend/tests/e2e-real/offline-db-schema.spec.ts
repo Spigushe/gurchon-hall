@@ -60,8 +60,9 @@ test("la base IndexedDB de la file existe avec son schéma, par compte, y compri
                 ),
               };
             }
-            // Dexie multiplie la version par 10 : la version 10 du schéma (Lot 14, clé de
-            // `stock` par rangement, cf. `offline/vtes/db.ts`) est 100 côté IndexedDB.
+            // Dexie multiplie la version par 10 : la version 12 du schéma (Lot 19, miroir
+            // `tutorialProgress` ; la 11, au Lot 14b, a posé le magasin `loans`, cf.
+            // `offline/vtes/db.ts`) est 120 côté IndexedDB.
             const version = db.version;
             db.close();
             resolve({ version, stores });
@@ -71,7 +72,7 @@ test("la base IndexedDB de la file existe avec son schéma, par compte, y compri
       }),
   );
 
-  expect(schema.version).toBe(100);
+  expect(schema.version).toBe(120);
   expect(Object.keys(schema.stores).sort()).toEqual(
     [
       "cardDetails",
@@ -83,6 +84,7 @@ test("la base IndexedDB de la file existe avec son schéma, par compte, y compri
       "games",
       "inventories",
       "languages",
+      "loans",
       "meta",
       "outbox",
       "players",
@@ -91,6 +93,7 @@ test("la base IndexedDB de la file existe avec son schéma, par compte, y compri
       "settled",
       "stock",
       "tournaments",
+      "tutorialProgress",
       "venues",
     ].sort(),
   );
@@ -115,6 +118,9 @@ test("la base IndexedDB de la file existe avec son schéma, par compte, y compri
   // Versions jouées (Lot 8) : clé `id`, index sur le deck.
   expect(schema.stores.deckVersions.keyPath).toBe("id");
   expect(Object.keys(schema.stores.deckVersions.indexes)).toEqual(["deckId"]);
+  // Progression des tutoriels (Lot 19) : clé `tutorialKey`, aucun index.
+  expect(schema.stores.tutorialProgress.keyPath).toBe("tutorialKey");
+  expect(schema.stores.tutorialProgress.indexes).toEqual({});
   // Copie locale de `GET /moi` (Lot 6, § P3) : une ligne de plus que les quinze
   // magasins vérifiés ci-dessus, dans `meta` (clé `"account"`), pas un magasin séparé.
 

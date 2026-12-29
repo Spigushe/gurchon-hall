@@ -6,17 +6,23 @@ import type {
   DeckRow,
   GameRow,
   InventoryRow,
+  LoanRow,
   PlayerRow,
   StockRow,
   TournamentRow,
+  TutorialProgressRow,
   VenueRow,
 } from "./db";
+import { laterIso } from "./isoInstant";
+import { createTutorialProjector, isTutorialOp, type LocalTutorial } from "./overlayTutorial";
 import {
   createInventoryProjector,
   isInventoryOp,
   type InventoryCounts,
   type LocalInventory,
+  type StockMover,
 } from "./overlayInventory";
+import { createLoanProjector, deckLineKey, type DeckFloor, type LocalLoan } from "./overlayLoan";
 import { createStockProjector, pairKey, type LocalStockEntry } from "./overlayStock";
 import {
   createPlayProjector,
@@ -37,6 +43,8 @@ import type {
 
 export type { LocalStockEntry } from "./overlayStock";
 export type { LocalInventory } from "./overlayInventory";
+export type { LocalLoan, LocalLoanLine, LocalLoanReturn } from "./overlayLoan";
+export type { LocalTutorial } from "./overlayTutorial";
 
 export interface LocalDeck {
   /** Clé stable : `ref:<uuid>` pour un deck créé hors ligne, `id:<n>` sinon. */
@@ -49,6 +57,8 @@ export interface LocalDeck {
   /** Tiré par le serveur : `null` tant que le deck n'existe pas côté serveur. */
   discriminator: string | null;
   createdOn: string | null;
+  /** Dernière modification : `updated_at` du serveur, avancée par les opérations de la file (Lot 15, D9). */
+  modifiedAt: string | null;
   status: DeckStatus;
   /** Un des six archétypes (Lot 8, P5), ou rien. */
   archetype: DeckArchetype | null;
@@ -63,6 +73,18 @@ export interface LocalDeck {
    * rangé » pour tous les decks au Lot 14, le Lot 15 le fera choisir.
    */
   inventoryKey: InventoryKey;
+  /**
+   * Exemplaires prêtés depuis ce deck, non rendus, toutes lignes (Lot 14b, D12) :
+   * le deck les garde comptés comme possédés. Au moins un, et le deck porte la
+   * mention « avec au moins une carte prêtée » (C18) ; zéro quand rien ne court.
+   */
+  lentCount: number;
+  /**
+   * Exemplaires empruntés qui servent ce deck, non rendus, toutes lignes (Lot 14b,
+   * D19) : la ligne du deck les compte parmi ses réels, à la place de proxies.
+   * Zéro quand aucun ne court.
+   */
+  borrowedCount: number;
   pending: boolean;
 }
 
@@ -74,6 +96,22 @@ export interface LocalDeckCard {
   quantity: number;
   proxyQuantity: number;
   cardName: string | null;
+  /**
+   * Exemplaires de la ligne prêtés et pas encore rendus (Lot 14b, D2, D12) : déjà
+   * comptés dans `quantity` et dans les réels de la ligne, jamais en proxy. C'est
+   * ce que l'icône « prêtée » de la ligne affiche. Absent quand rien n'est prêté
+   * (lire `lentQuantity ?? 0`) : les lignes construites hors de la projection
+   * (listes partagées, versions) n'ont pas à le porter.
+   */
+  lentQuantity?: number;
+  /**
+   * Exemplaires de la ligne qui sont des cartes empruntées, non rendues (Lot 14b,
+   * D19) : déjà comptés dans `quantity` et dans les réels de la ligne
+   * (`quantity - proxyQuantity`), mais pas possédés : la ligne ne les prélève pas
+   * dans la collection et ne les prête pas. Absent quand rien n'est emprunté (lire
+   * `borrowedQuantity ?? 0`).
+   */
+  borrowedQuantity?: number;
   pending: boolean;
 }
 
@@ -90,6 +128,10 @@ export interface Snapshot {
   venues?: VenueRow[];
   tournaments?: TournamentRow[];
   games?: GameRow[];
+  /** Prêts (Lot 14b). Facultatif : un instantané d'avant le lot n'en a pas. */
+  loans?: LoanRow[];
+  /** Progression des tutoriels (Lot 19). Facultative : un instantané d'avant le Lot 19 n'en a pas. */
+  tutorialProgress?: TutorialProgressRow[];
 }
 
 export interface Projection {
@@ -109,8 +151,16 @@ export interface Projection {
   venues: LocalVenue[];
   tournaments: LocalTournament[];
   games: LocalGame[];
+  /**
+   * Prêts de cartes (Lot 14b), dans l'ordre de `GET /prets` : sortants puis
+   * emprunts, en cours avant rendus. Les exemplaires qu'ils prélèvent entrent
+   * dans la projection par ligne (`stockLines.ts`), jamais dans `stock`.
+   */
+  loans: LocalLoan[];
   /** Composition par clé de deck. */
   deckCards: Map<DeckKey, LocalDeckCard[]>;
+  /** Issue des tutoriels par clé de tutoriel (Lot 19) : la plus avancée du miroir et de la file. */
+  tutorials: Map<string, LocalTutorial>;
 }
 
 /**
@@ -162,6 +212,7 @@ export function project(
       name: row.name,
       discriminator: row.discriminator,
       createdOn: row.createdOn,
+      modifiedAt: row.updatedAt ?? null,
       status: row.status,
       archetype: row.archetype,
       notes: row.notes,
@@ -169,6 +220,8 @@ export function project(
       archivedAt: row.archivedAt,
       vdbDeckId: row.vdbDeckId ?? null,
       inventoryKey: inventories.keyOfId(row.inventoryId),
+      lentCount: 0,
+      borrowedCount: 0,
       pending: false,
     });
     keyByDeckId.set(row.id, key);
@@ -218,6 +271,62 @@ export function project(
     },
   );
 
+  /**
+   * Lot 14b, C20 et C21 : une carte empruntée qui entre dans une ligne de deck
+   * (`change` > 0) prend la place de proxies, une qui en sort (`change` < 0) les
+   * remet, avec `proxy_allowed` rendu d'office (D21). `quantity` ne change pas. Sans
+   * la ligne (retirée plus tôt dans la file), le serveur ne touche à rien. Le deck
+   * est marqué en attente, comme le serveur touche `updated_at`.
+   *
+   * Limite (Lot 17) : à l'entrée, le serveur retire l'autorisation de proxy d'un
+   * deck que l'emprunt rend « Complet » ; le statut étant calculé par le serveur et
+   * pas recalculé ici, l'appareil garde l'autorisation et le statut « En préparation »
+   * jusqu'à la synchronisation.
+   */
+  const borrowIntoDeck = (deckKey: DeckKey, pair: string, change: number, pending: boolean) => {
+    const deck = decks.get(deckKey);
+    const line = deckCards.get(deckKey)?.get(pair);
+    if (!deck || !line) return;
+    const proxyQuantity = Math.min(Math.max(line.proxyQuantity - change, 0), line.quantity);
+    deckCards.get(deckKey)?.set(pair, { ...line, proxyQuantity, pending: line.pending || pending });
+    decks.set(deckKey, {
+      ...deck,
+      proxyAllowed: change < 0 ? true : deck.proxyAllowed,
+      pending: deck.pending || pending,
+    });
+  };
+
+  // Prêts (Lot 14b) : lisent les joueurs, les rangements et les decks déjà posés ci-dessus.
+  const loanProjector = createLoanProjector(snapshot.loans ?? [], snapshot.refs, {
+    cards: cardsById,
+    inventories,
+    decks: {
+      keyOfId: (id) => keyByDeckId.get(id),
+      resolve: (ref) => {
+        const key = resolveDeck(ref);
+        return key !== undefined && decks.has(key) ? key : undefined;
+      },
+      find: (ref) => resolveDeck(ref),
+      borrow: (deckKey, pair, change, pending) => borrowIntoDeck(deckKey, pair, change, pending),
+    },
+    players: { keyOfId: (id) => play.playerKeyOfId(id), lookup: (ref) => play.lookupPlayer(ref) },
+  });
+  // Une ligne de deck qui baisse sous ses exemplaires prêtés en passe le surplus sur le rangement du deck (D14).
+  const deckFloor = (deleted?: DeckKey): DeckFloor => ({
+    handles: (deckKey) => deckKey === deleted || decks.has(deckKey),
+    realOf: (deckKey, pair) => {
+      const line = deckCards.get(deckKey)?.get(pair);
+      return line ? Math.max(0, line.quantity - line.proxyQuantity) : 0;
+    },
+    inventoryOf: (deckKey) => decks.get(deckKey)?.inventoryKey ?? inventories.unsortedKey,
+  });
+  const stockAndLoans: StockMover = {
+    moveAll(from, to, pending) {
+      stock.moveAll(from, to, pending);
+      loanProjector.moveInventory(from, to);
+    },
+  };
+
   // Un gestionnaire par type d'opération de la collection. `pending` :
   // l'opération est encore dans la file (le serveur ne l'a pas confirmée) ;
   // sinon elle est tranchée, seul le miroir n'est pas à jour.
@@ -238,6 +347,7 @@ export function project(
       name: data.name,
       discriminator: null,
       createdOn: data.created_on ?? null,
+      modifiedAt: operation.recorded_at,
       // Lot 17 (P11) : le statut est calculé par le serveur. Un deck créé hors
       // ligne est en préparation jusqu'au rafraîchissement ; un `status` porté par
       // une opération d'avant la v2.3 est ignoré.
@@ -248,6 +358,8 @@ export function project(
       archivedAt: null,
       vdbDeckId: data.vdb_deck_id ?? null,
       inventoryKey: inventories.unsortedKey,
+      lentCount: 0,
+      borrowedCount: 0,
       pending,
     });
     keyByRef.set(operation.client_ref, key);
@@ -277,6 +389,7 @@ export function project(
       ...deck,
       name: data.name ?? deck.name,
       createdOn: data.created_on !== undefined ? data.created_on : deck.createdOn,
+      modifiedAt: laterIso(deck.modifiedAt, operation.recorded_at),
       // Lot 17 (P11) : `data.status` d'une ancienne opération en file est ignoré,
       // l'appareil garde le dernier statut connu du serveur.
       status: deck.status,
@@ -293,6 +406,8 @@ export function project(
     if (!key) return;
     decks.delete(key);
     deckCards.delete(key);
+    // Les exemplaires que le deck avait prêtés passent sur « Non rangé » (D14).
+    loanProjector.releaseBeyondDeckLines(deckFloor(key));
   };
 
   const applyDeckCardUpsert = (operation: Op<"deck_card.upsert">, pending: boolean) => {
@@ -319,7 +434,7 @@ export function project(
       pending,
     });
     deckCards.set(key, cards);
-    decks.set(key, { ...deck, pending: deck.pending || pending });
+    decks.set(key, { ...deck, modifiedAt: laterIso(deck.modifiedAt, operation.recorded_at), pending: deck.pending || pending });
     // Lot 4b : l'acquisition entre en collection avec la ligne, dans le rangement du deck.
     if (acquired !== undefined && acquired > 0) {
       stock.acquire(operation.data, acquired, deck.inventoryKey, pending);
@@ -331,11 +446,69 @@ export function project(
     if (!target) return;
     const { key, deck } = target;
     deckCards.get(key)?.delete(pairKey(operation.card_id, operation.language_code, operation.card_set_id));
-    decks.set(key, { ...deck, pending: deck.pending || pending });
+    decks.set(key, { ...deck, modifiedAt: laterIso(deck.modifiedAt, operation.recorded_at), pending: deck.pending || pending });
+  };
+
+  /**
+   * Lot 18 : le delta du serveur, d'un bloc. La ligne d'origine baisse (retirée
+   * si elle tombe à zéro), celle de la nouvelle impression est créée ou fusionnée,
+   * possédés et proxies gardés séparés. Rien n'est écrit sur la collection : les
+   * libres (`availableStock`) se recalculent sur les lignes. Une ligne qui ne tient
+   * pas la part est laissée telle quelle, le serveur refuserait tout.
+   */
+  const applyDeckCardReprint = (operation: Op<"deck_card.reprint">, pending: boolean) => {
+    const target = targetDeck(operation.deck);
+    const cards = target && deckCards.get(target.key);
+    if (!target || !cards) return;
+    const { language_code: toLanguage, card_set_id: toSet } = operation.data;
+    const proxies = operation.data.proxy_quantity ?? 0;
+    const real = operation.data.real_quantity ?? 0;
+    const fromKey = pairKey(operation.card_id, operation.language_code, operation.card_set_id);
+    const toKey = pairKey(operation.card_id, toLanguage, toSet);
+    const source = cards.get(fromKey);
+    if (!source || fromKey === toKey || proxies + real === 0) return;
+    if (proxies > source.proxyQuantity || real > source.quantity - source.proxyQuantity) return;
+    const quantity = source.quantity - proxies - real;
+    if (quantity > 0) cards.set(fromKey, { ...source, quantity, proxyQuantity: source.proxyQuantity - proxies, pending });
+    else cards.delete(fromKey);
+    const merged = cards.get(toKey);
+    cards.set(toKey, {
+      cardId: operation.card_id,
+      languageCode: toLanguage,
+      cardSetId: toSet,
+      quantity: (merged?.quantity ?? 0) + proxies + real,
+      proxyQuantity: (merged?.proxyQuantity ?? 0) + proxies,
+      cardName: merged?.cardName ?? source.cardName,
+      pending,
+    });
+    decks.set(target.key, {
+      ...target.deck,
+      modifiedAt: laterIso(target.deck.modifiedAt, operation.recorded_at),
+      pending: target.deck.pending || pending,
+    });
+  };
+
+  const tutorials = createTutorialProjector(snapshot.tutorialProgress ?? []);
+
+  /** Une écriture de ligne de deck peut passer sous ses exemplaires prêtés (D14). */
+  const applyDeckLine = (operation: VtesOperation, pending: boolean) => {
+    switch (operation.type) {
+      case "deck_card.upsert":
+        applyDeckCardUpsert(operation, pending);
+        break;
+      case "deck_card.delete":
+        applyDeckCardDelete(operation, pending);
+        break;
+      case "deck_card.reprint":
+        applyDeckCardReprint(operation, pending);
+        break;
+    }
+    loanProjector.releaseBeyondDeckLines(deckFloor());
   };
 
   const apply = (operation: VtesOperation, pending: boolean) => {
-    if (isInventoryOp(operation)) return inventories.apply(operation, pending, stock);
+    if (isTutorialOp(operation)) return tutorials.apply(operation, pending);
+    if (isInventoryOp(operation)) return inventories.apply(operation, pending, stockAndLoans);
     switch (operation.type) {
       case "stock.upsert":
         return stock.upsert(operation, pending);
@@ -350,9 +523,14 @@ export function project(
       case "deck.delete":
         return applyDeckDelete(operation);
       case "deck_card.upsert":
-        return applyDeckCardUpsert(operation, pending);
       case "deck_card.delete":
-        return applyDeckCardDelete(operation, pending);
+      case "deck_card.reprint":
+        return applyDeckLine(operation, pending);
+      case "loan.create":
+      case "loan.update":
+      case "loan.return":
+      case "loan.delete":
+        return loanProjector.apply(operation, pending);
       case "bundle.deposit":
         return; // non projeté, cf. la documentation de la fonction
       case "player.create":
@@ -377,6 +555,11 @@ export function project(
   for (const operation of settled) apply(operation, false);
   for (const operation of operations) apply(operation, true);
 
+  // Ce que le miroir des prêts et celui des decks ne disent pas du même instant
+  // se rejoint ici : aucune ligne de deck ne garde moins que ce qu'elle a prêté.
+  loanProjector.releaseBeyondDeckLines(deckFloor());
+  markLoans(decks, deckCards, loanProjector);
+
   const entries = stock.entries();
   const localDecks = [...decks.values()];
   // Un rangement que seules des entrées ou des decks désignent (supprimé ailleurs,
@@ -391,10 +574,54 @@ export function project(
     unsortedKey: inventories.unsortedKey,
     decks: localDecks,
     ...play.finish(),
+    loans: loanProjector.finish(),
     deckCards: new Map(
       [...deckCards].map(([key, cards]) => [key, [...cards.values()]] as const),
     ),
+    tutorials: tutorials.finish(),
   };
+}
+
+/**
+ * Écrit sur les lignes de deck et sur les decks ce que les prêts en disent (Lot 14b) :
+ * exemplaires prêtés depuis la ligne (`lentQuantity`, `lentCount`) et exemplaires empruntés
+ * qui la servent (`borrowedQuantity`, `borrowedCount`). Sans prêt ni emprunt, rien n'est écrit.
+ */
+function markLoans(
+  decks: Map<DeckKey, LocalDeck>,
+  deckCards: Map<DeckKey, Map<string, LocalDeckCard>>,
+  loans: Pick<ReturnType<typeof createLoanProjector>, "lentByDeckLine" | "borrowedByDeckLine">,
+): void {
+  const lent = loans.lentByDeckLine();
+  const borrowed = loans.borrowedByDeckLine();
+  const perDeck = (sums: Map<string, number>) => {
+    const totals = new Map<DeckKey, number>();
+    for (const [lineKey, count] of sums) {
+      const deckKey = lineKey.slice(0, lineKey.indexOf("|")) as DeckKey;
+      totals.set(deckKey, (totals.get(deckKey) ?? 0) + count);
+    }
+    return totals;
+  };
+  const lentCountOf = perDeck(lent);
+  const borrowedCountOf = perDeck(borrowed);
+  for (const [deckKey, cards] of deckCards) {
+    for (const [pair, line] of cards) {
+      const lentCount = lent.get(deckLineKey(deckKey, pair));
+      const borrowedCount = borrowed.get(deckLineKey(deckKey, pair));
+      if (lentCount === undefined && borrowedCount === undefined) continue;
+      cards.set(pair, {
+        ...line,
+        ...(lentCount !== undefined ? { lentQuantity: lentCount } : {}),
+        ...(borrowedCount !== undefined ? { borrowedQuantity: borrowedCount } : {}),
+      });
+    }
+  }
+  for (const [deckKey, deck] of decks) {
+    const lentCount = lentCountOf.get(deckKey);
+    const borrowedCount = borrowedCountOf.get(deckKey);
+    if (lentCount === undefined && borrowedCount === undefined) continue;
+    decks.set(deckKey, { ...deck, lentCount: lentCount ?? 0, borrowedCount: borrowedCount ?? 0 });
+  }
 }
 
 const NO_COUNTS: InventoryCounts = { entryCount: 0, copyCount: 0, deckCount: 0 };

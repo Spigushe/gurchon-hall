@@ -4,6 +4,27 @@ import { readCatalogState, useVtesOffline } from "../../offline/vtes";
 import { CatalogContext, type CatalogState } from "./catalogContext";
 import { isCatalogLoading } from "./catalogLoading";
 
+type Download = Pick<CatalogState, "status" | "error" | "authRequired">;
+
+/**
+ * L'état du téléchargement, mis à jour par morceaux. Une lecture qui aboutit après le démontage du
+ * fournisseur n'écrit plus rien (#104) : en test, `window` n'existe alors plus et React lèverait.
+ */
+function useDownloadState(): [Download, (patch: Partial<Download>) => void] {
+  const [download, setDownload] = useState<Download>({ status: "idle", error: null, authRequired: false });
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const publish = useCallback((patch: Partial<Download>) => {
+    if (mounted.current) setDownload((current) => ({ ...current, ...patch }));
+  }, []);
+  return [download, publish];
+}
+
 /**
  * État du catalogue (miroir local des ~4 000 cartes) et son téléchargement.
  *
@@ -25,43 +46,38 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const mirror = useLiveQuery(stateQuery);
   const count = mirror?.cards;
   const detailsComplete = mirror?.complete;
-  const [status, setStatus] = useState<CatalogState["status"]>("idle");
-  const [error, setError] = useState<string | null>(null);
-  const [authRequired, setAuthRequired] = useState(false);
+  const [{ status, error, authRequired }, publish] = useDownloadState();
   const running = useRef(false);
 
   const update = useCallback(async () => {
     if (running.current) return;
     running.current = true;
-    setStatus("loading");
-    setError(null);
+    publish({ status: "loading", error: null });
     try {
       // `refresh` réunit les options : le catalogue demandé pendant une lecture
       // en cours est lu par la suivante.
       const report = await refresh({ catalog: true });
       if (report.refreshed.includes("catalog")) {
-        setStatus("idle");
-        setAuthRequired(false);
+        publish({ status: "idle", authRequired: false });
       } else if (report.authRequired) {
         // Lot 6 : un 401, pas une panne. Rien n'a bougé (le miroir n'a pas été
         // vidé avant d'avoir tout relu, `runtime.ts`) : ce n'est pas une
         // erreur à afficher en rouge, juste une reconnexion à proposer
         // (`CatalogPanel`).
-        setStatus("idle");
-        setAuthRequired(true);
+        publish({ status: "idle", authRequired: true });
       } else {
-        setStatus("error");
-        setAuthRequired(false);
-        setError(report.errors.join(" ; ") || "Le catalogue n'a pas pu être téléchargé.");
+        publish({
+          status: "error",
+          authRequired: false,
+          error: report.errors.join(" ; ") || "Le catalogue n'a pas pu être téléchargé.",
+        });
       }
     } catch (failure) {
-      setStatus("error");
-      setAuthRequired(false);
-      setError(failure instanceof Error ? failure.message : String(failure));
+      publish({ status: "error", authRequired: false, error: failure instanceof Error ? failure.message : String(failure) });
     } finally {
       running.current = false;
     }
-  }, [refresh]);
+  }, [refresh, publish]);
 
   const attempted = useRef(false);
   useEffect(() => {

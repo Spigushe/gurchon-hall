@@ -9,6 +9,205 @@ production ; la release GitHub porte sa propre date de publication, parfois le
 lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
 version est dans les notes de sa release et dans le `decisions.md` du lot.
 
+## v2.6.0, 2026-12-30
+
+Lots 15 et 19 repris en parallèle le 2026-12-19 (V24 de
+[roadmap-v3.md](roadmap-v3.md)), pour l'accueil et l'onboarding, sur la branche
+`feat/accueil-guide` (V25, PR #97 fusionnée en `93e74bb`, release publiée le
+2026-12-29). Une
+révision, R23 (`e5c9a1f37b24`), après celle des prêts : une table nouvelle,
+`tutorial_progress` (37 tables), et le
+journal `sync_operation` recréé pour élargir ses deux CHECK. Un type `/sync`
+nouveau, `tutorial.record` (30 types, 11 genres de ressource), et deux routes,
+`GET /moi/tutoriels` et `PUT /moi/tutoriels/{tutorial_key}` : 86 opérations
+sur 54 chemins. Version 12 du miroir Dexie (magasin `tutorialProgress`).
+
+- Accueil (Lot 15, aucun changement de données). La mise en route se fait dans
+  l'accueil, en tableau au bureau et en liste au téléphone ; ses étapes
+  sont concurrentes, « Faite » ou « À faire », avec un bouton sur chaque étape
+  non faite (D1, D7), et « Masquer » retire le bloc pour le compte, sans retour
+  (D12). Deux listes de cinq decks au plus, « Derniers modifiés » et
+  « Derniers joués », montrent quand et un badge de légalité (D9) ; le bloc « À
+  faire » est retiré, l'alerte de synchronisation reste seule. Les dernières
+  parties ont un lien vers le bilan (D5). L'accueil ne fait plus aucun
+  appel serveur : la légalité d'un deck a une jumelle TypeScript, sur une table
+  de cas commune avec le serveur (D2, D6). Le chiffre de la collection compte
+  les exemplaires possédés, et non les lignes. Les compteurs ne s'affichent que
+  non nuls, case par case, la rangée disparaît sur un compte vide (D8), et la
+  case « GW » ne compte que les trois derniers mois (D9). Au téléphone, les
+  compteurs tiennent en carré, sur deux colonnes égales.
+- Centre d'aide (Lot 19). La page `#/aide`, avec des liens profonds
+  `#/aide/<article>`, porte dix articles en Markdown embarqués dans la PWA, donc
+  lisibles hors ligne, classés en cinq catégories et recherchables. Une icône
+  « ? » dans la barre du haut et du téléphone y mène, avec des liens
+  contextuels depuis la Collection, les Decks et la Synchronisation, et une entrée
+  « Aide » dans le menu du compte, au bureau.
+- Tutoriels (Lot 19). Deux parcours, « Découvrir l'application » et « Ajouter une
+  carte à sa collection », qui mettent un élément en évidence et se pilotent au
+  clavier ; ils n'enregistrent aucune donnée métier. L'accueil propose le tour au
+  premier lancement, jamais automatiquement. L'issue d'un tutoriel, terminé ou
+  quitté, est mémorisée par compte : le statut le plus avancé l'emporte, dans
+  la limite de 100 lignes par compte. Pas de remise à zéro (D5), et la
+  progression reste hors de l'export du compte (D6).
+- Prêts dans la prise en main : une quatrième étape de mise en route, le bouton
+  des prêts en action secondaire sur l'accueil, un article d'aide « Prêts et
+  emprunts » et une huitième étape au tour guidé.
+- Checklist d'assemblage : les cases d'une carte qui ne tiennent pas sur une
+  ligne passent sur une ligne supplémentaire, à l'écran et à l'impression.
+- « Cartes nouvellement acquises » : le stepper passe à gauche de la ligne.
+- Déploiement : nginx compresse les fichiers statiques du front (rôle
+  `react_frontend`), 856 Ko à télécharger pour l'application complète au lieu de
+  2 270 Ko.
+- Documentation : feuille de route découpée par version (`roadmap-v1`,
+  `roadmap-v2`, `roadmap-v3`), vision d'architecture de l'écosystème et
+  proposition de découpage modulaire.
+- Dépendances : mise à jour des groupes Dependabot du front (9 paquets, dont
+  `vite` 8.4.3 et `@playwright/test` 1.66.0) et du back (`fastapi` 0.168.1,
+  `ruff` 0.17.7).
+- Une file écrite par la v2.5.1 se rejoue telle quelle après la montée du miroir.
+  Une file qui porte un `tutorial.record`, envoyée à un serveur v2.5, y est
+  refusée : back et front se déploient ensemble. Le `downgrade` de R23 est
+  refusé dès qu'une progression ou une opération `tutorial.record` existe. La
+  révision a été essayée sur une copie de la base servie avant la mise en service.
+
+Décisions : [lots/15-accueil/decisions.md](lots/15-accueil/decisions.md),
+[lots/19-aide-utilisateur/decisions.md](lots/19-aide-utilisateur/decisions.md).
+
+## v2.5.1, 2026-12-29
+
+Suites du Lot 14b et corrections, issues #100 à #106, PR #107 fusionnée en
+`98bc2d2`, tag sur le commit de clôture, qui ne change que la documentation. Aucune révision ni version Dexie. Le contrat garde ses
+84 opérations : `LoanUpdate` gagne un champ facultatif, `base_lines` (D37), et
+deux descriptions d'erreur changent.
+
+- Une carte empruntée qui ne sert aucun deck entre dans un deck en un geste,
+  par tous les chemins : picker, détail d'une carte, « Prendre au stock »,
+  import et mise à jour depuis VDB, ajout depuis Chercher. Les libres passent
+  d'abord, et le `+` d'une ligne ne prend jamais une carte empruntée d'office
+  (D24, D31, D34). « + Une carte empruntée », dans le détail d'une ligne,
+  remplace d'abord un proxy de la carte, même d'une autre impression (D33).
+  Un deck « Complet » en reçoit une : l'autorisation de proxy s'ouvre le temps
+  du geste (D30). Le résumé compte les cartes par prêteur (D35).
+- D12 compte les cartes prêtées pendant le tournoi, des deux côtés de la
+  jumelle. Les refus de championnat s'écrivent une phrase par ligne, avec les
+  nombres en gras, par un seul composant (#101) ; un tournoi qui passe en
+  championnat rend D12 et D20 dans le même 409.
+- Sur la fiche d'une carte, « Prêter » d'abord, puis « Emprunter », en 44 px
+  (D26) ; au téléphone, les boutons du Carnet restent sur la ligne du nom
+  (D27) ; les compteurs des prêts prennent le format de `CountStepper` (D32,
+  D36).
+- La popup de mise à jour montre les notes de toutes les versions parues
+  depuis celle de l'appareil (D29). Le « Journal des versions »
+  (`#/compte/versions`) les garde toutes et se lit hors ligne ; il s'ouvre
+  depuis l'écran Compte et, au bureau, depuis le menu du compte (D39).
+  `release-notes.json` porte une liste `releases`, lue sans jeton au
+  déploiement.
+- Un `loan.update` rejoué n'efface plus un retour saisi sur un autre appareil :
+  le serveur fusionne ligne à ligne contre `base_lines` et refuse en
+  `conflict`, sans rien écrire, une ligne touchée qui a changé (D37, recette
+  T10). Une ligne rendue qui nomme un deck supprimé n'empêche plus de modifier
+  le prêt.
+- Les noms longs ne débordent plus, à 390, 320 et 1440 px (D38, recette T21).
+  Sous 440 px, « Prêté à … » passe sur sa ligne dans « Mes prêts » et le
+  journal, et le nom d'une carte prend sa rangée dans la composition d'un deck,
+  où il disparaissait à 320 px.
+- La CI gagne un quatrième job, « Style et débordement » : Stylelint, Prettier
+  sur le CSS, un contrôle e2e de débordement et de chevauchement, et sur une
+  PR une comparaison d'images du CSS de la base et de la tête, qui signale
+  sans bloquer (D38). Sept vulnérabilités npm des outils de build sont
+  corrigées.
+- Technique : la fuite de `CatalogProvider` qui rendait la CI rouge par
+  intermittence est corrigée (#104) ; les avertissements de pytest sont traités
+  à la cause, avec Starlette 1.11.2 (#105).
+
+Décisions : [lots/14d-suites-prets/decisions.md](lots/14d-suites-prets/decisions.md),
+recette : [lots/14d-suites-prets/recette.md](lots/14d-suites-prets/recette.md).
+
+## v2.5.0, 2026-12-28
+
+Lot 14b, prêts de cartes, PR #99, tag sur `ed713c1`. Une révision, R22
+(`d4b7e2a9c615`), qui crée `loan`, `loan_line` et `loan_return` (36 tables) et
+recrée le journal `sync_operation` avec une colonne `loan_id` ; aucune
+conversion de données. Quatre types `/sync` nouveaux (`loan.create`,
+`loan.update`, `loan.return`, `loan.delete`, vingt-neuf en tout) et six routes
+sous `/prets` : 84 opérations sur 52 chemins. Base IndexedDB en version 11
+(110 dans le panneau Application), avec un magasin `loans` ; export du compte
+en forme 5.
+
+- « Mes prêts », rangement fictif de la Collection sous « Non rangé », montre
+  les prêts en cours dans les deux sens ; son « Journal des prêts » garde les
+  prêts clos. Les deux se trient par échéance, retards d'abord, par date,
+  carte, quantité, personne, sens ou notes.
+- On prête depuis un rangement ou depuis un deck, à une personne du Carnet ou
+  créée à la volée, avec une date de retour prévue si on veut. Une carte
+  prêtée n'est plus libre ; prêtée depuis un deck, elle reste dans sa ligne
+  avec l'icône « prêtée ». Un prêt se rend en une ou plusieurs fois, se
+  modifie et se supprime.
+- Une carte empruntée entre dans « Mes prêts ». Elle peut servir un deck, où
+  elle prend la place d'un proxy de la même impression, par « Pour un deck » à
+  la saisie de l'emprunt ou par « Remplacer par une carte empruntée » dans le
+  détail de la ligne. Rendue, ou retirée de la ligne par le « − », elle laisse
+  de nouveau un proxy (D23). Un deck que l'emprunt rend complet perd son
+  autorisation de proxy et la retrouve au retour. Une carte empruntée qui ne
+  sert aucun deck n'est proposée nulle part.
+- En championnat national, en Grand Prix et en championnat continental, la
+  saisie d'une partie refuse un deck qui a une carte prêtée pendant le tournoi
+  (D12) ou qui joue un proxy (D20, règlement VEKN 4.5). Une carte empruntée y
+  compte comme réelle si elle est dans le deck du premier au dernier jour. Les
+  parties d'un tournoi déjà terminé ne sont pas contrôlées (D22).
+- « Emprunter » et « Prêter » sur la fiche d'une carte de la Collection ; sur
+  l'accueil, « Prêter une carte », qui devient « Suivre mes prêts » dès qu'un
+  prêt court, et les retards signalés.
+- Le Carnet ajoute directement une personne ou un lieu, par le champ en tête
+  de chaque liste ; une personne qui a un prêt ne se supprime pas.
+- Tout marche hors ligne, prêts et retours compris. Une file écrite par la
+  v2.4 se rejoue telle quelle ; une opération `loan.*` envoyée à un serveur
+  v2.4 y serait refusée en 422 : back et front se déploient ensemble.
+
+Décisions : [lots/14b-prets/decisions.md](lots/14b-prets/decisions.md),
+recette : [lots/14b-prets/recette.md](lots/14b-prets/recette.md).
+
+## v2.4.0, 2026-12-14
+
+Lot 18, changer l'impression d'une ligne de deck, PR #94, tag sur `d7f6ab7`.
+Une révision, R21 (`c18e5a7d3f20`), qui élargit le CHECK de type du journal
+`sync_operation` ; aucune table ni colonne nouvelle, aucune version Dexie. Un
+type `/sync` nouveau, `deck_card.reprint`, et sa route : 78 opérations sur
+49 chemins.
+
+- Changer l'impression d'une ligne de deck. Dans le détail d'une carte, le
+  bouton « Impression » au bout d'une ligne déplie un contrôle sous elle. Les
+  proxies passent vers n'importe quelle extension et n'importe quelle langue,
+  en totalité ou en partie : on peut ne changer que la langue. Les exemplaires
+  possédés passent vers une impression qui a des exemplaires libres ; si « Non
+  rangé » n'en a pas assez, on choisit les rangements d'où prendre le reste,
+  transféré vers « Non rangé ». Une ligne qui existe déjà dans l'impression
+  choisie absorbe le changement, possédés et proxies comptés à part. Les
+  exemplaires libérés retournent dans « Non rangé ». Le changement passe en
+  entier ou il est refusé, la ligne d'origine intacte.
+- « Remplacer des proxies » se replie derrière une pilule
+  « Remplacer des proxies · N ». Dépliée, elle propose d'abord les cartes
+  libres de la collection, s'il y en a, puis « Cartes nouvellement acquises » :
+  un compteur par ligne en proxy et un seul « Confirmer · N » pour toutes les
+  lignes, envoyées dans une seule transaction de la file.
+- « + Un proxy » rejoint les boutons d'ajout depuis le stock, sur la même rangée.
+- La mention Dark Pack se tient en bas de l'écran, sur toutes les pages, y
+  compris une liste partagée et un compte-rendu public, qui partagent désormais
+  la même marque en tête. Elle ne s'imprime pas avec le compte-rendu.
+- Un deck archivé n'a plus ni « Impression » ni « Checklist d'assemblage » (D17,
+  constaté pendant la recette).
+- La branche porte aussi la relecture de la refonte d'apparence (V16) : filtres
+  de la Collection en pilules, suppression groupée en trois temps, détail d'une
+  carte en proxy. La CI tient désormais des planchers de couverture : 98 % des
+  lignes au back ; au front, 97 % des instructions, 98 % des lignes, 97 % des
+  fonctions et 90 % des branches.
+- Une file écrite par la v2.3 se rejoue telle quelle. Une file qui porte un
+  `deck_card.reprint`, envoyée à un serveur v2.3, y est refusée : back et front
+  se déploient ensemble.
+
+Décisions : [lots/18-impression-proxy/decisions.md](lots/18-impression-proxy/decisions.md),
+recette : [lots/18-impression-proxy/recette.md](lots/18-impression-proxy/recette.md).
+
 ## v2.3.0, 2026-12-12
 
 Lot 17, manques et assemblage, PR #93, tag sur `a362a1a`. Aucune révision,

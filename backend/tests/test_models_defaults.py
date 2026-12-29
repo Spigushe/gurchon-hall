@@ -341,10 +341,11 @@ def test_every_index_has_a_name():
             assert index.name, f"{table.name}: index anonyme"
 
 
-def test_model_registry_covers_thirty_three_tables():
-    """Filet : le modèle décrit 33 tables, ni plus ni moins (Lot 6 : +2, Lot 8 : +3,
-    Lot 13 : +2, lot Compte-rendu : +2, Lot 14 : +1)."""
-    assert len(Base.metadata.tables) == 33
+def test_model_registry_covers_thirty_seven_tables():
+    """Filet : le modèle décrit 37 tables, ni plus ni moins (Lot 6 : +2, Lot 8 : +3,
+    Lot 13 : +2, lot Compte-rendu : +2, Lot 14 : +1, Lot 14b : +3,
+    Lot 19 : +1)."""
+    assert len(Base.metadata.tables) == 37
     assert set(Base.metadata.tables) == {
         "language",
         "clan",
@@ -361,6 +362,9 @@ def test_model_registry_covers_thirty_three_tables():
         "card_printing_occurrence",
         "card_translation",
         "inventory",
+        "loan",
+        "loan_line",
+        "loan_return",
         "card_copy",
         "deck",
         "deck_card",
@@ -379,4 +383,5 @@ def test_model_registry_covers_thirty_three_tables():
         "sync_operation",
         "user_account",
         "auth_session",
+        "tutorial_progress",
     }

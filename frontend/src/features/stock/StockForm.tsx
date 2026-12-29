@@ -152,6 +152,7 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
       >
         {!isDesktop && <MobileTitle title={title} titleId={titleId} titleRef={titleRef} />}
 
+        <div data-tour="stock-form-card">
         {chosen ? (
           <div className="chosen-row" data-testid="stock-form-card">
             <span>
@@ -171,6 +172,7 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
         ) : (
           <CardPicker onSelect={pick} />
         )}
+        </div>
 
         <InventoryField choice={choice} testId="stock-form-inventory" />
 
@@ -184,7 +186,7 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
           </div>
         )}
 
-        <div className="field">
+        <div className="field" data-tour="stock-form-language">
           <LanguageChips legend="Langue" value={languageCode} onChange={setLanguageCode} options={languages} />
         </div>
 
@@ -207,7 +209,9 @@ export function StockForm({ inventory, onDone }: { inventory?: InventoryKey; onD
           </div>
         )}
 
-        <Stepper label="Exemplaires possédés" value={quantity} onChange={setQuantity} min={0} />
+        <div data-tour="stock-form-quantity">
+          <Stepper label="Exemplaires possédés" value={quantity} onChange={setQuantity} min={0} />
+        </div>
 
         {chosen && owned === 0 && (
           <p className="hint" data-testid="stock-form-proxy-hint">

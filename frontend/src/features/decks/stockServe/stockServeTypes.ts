@@ -1,8 +1,10 @@
 import type {
+  BorrowIntent,
   DeckCardInput,
   DeckCardKey,
   DeckStockServe,
   InventoryKey,
+  ResourceKey,
   StockTransferLine,
 } from "../../../offline/vtes";
 
@@ -55,10 +57,21 @@ export interface StockSource extends StockImpression {
   available: number;
 }
 
+/** Exemplaires empruntés sans deck d'un emprunt, pour une impression (D24) : hors des libres, proposés après eux. */
+export interface BorrowedStockSource extends StockImpression {
+  cardId: number;
+  loan: ResourceKey;
+  /** Le nom du prêteur. */
+  lender: string;
+  available: number;
+}
+
 /** Ce que le plan lit de la collection, à un instant. */
 export interface StockSnapshot {
   unsorted: { key: InventoryKey; name: string };
   sources: readonly StockSource[];
+  /** Cartes empruntées sans deck, l'emprunt le plus ancien d'abord. */
+  borrowed?: readonly BorrowedStockSource[];
   /** Date de sortie de chaque extension, pour l'ordre des impressions. */
   releasedOn: ReadonlyMap<number, string | null>;
 }
@@ -84,6 +97,8 @@ export interface ServedCard {
   label: string;
   taken: ImpressionCount[];
   moved: Array<{ inventoryName: string; count: number }>;
+  /** Exemplaires empruntés qui entrent, par prêteur ; absent s'il n'y en a pas. */
+  borrowed?: Array<{ lender: string; count: number }>;
   /** Proxies de la carte que le formulaire pouvait remplacer et qui restent. */
   remaining: number;
 }
@@ -93,6 +108,8 @@ export interface StockServeSummary {
   taken: number;
   /** Exemplaires déplacés vers « Non rangé », par rangement d'origine. */
   moved: Array<{ inventoryName: string; count: number }>;
+  /** Exemplaires empruntés qui entrent, par prêteur ; absent s'il n'y en a pas. */
+  borrowed?: Array<{ lender: string; count: number }>;
   /** Proxies servables qui restent en proxy. */
   remaining: number;
 }
@@ -103,6 +120,8 @@ export interface StockServePlan extends DeckStockServe {
   dropped: DeckCardKey[];
   transfers: StockTransferLine[];
   takes: DeckCardInput[];
+  /** Les emprunts à mettre dans le deck, les lignes les comptant en proxy ; absent s'il n'y en a pas. */
+  borrows?: BorrowIntent[];
   cards: ServedCard[];
   summary: StockServeSummary;
 }

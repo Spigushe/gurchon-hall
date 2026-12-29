@@ -25,10 +25,11 @@ export type StockIntent = "add" | "bundle";
  * Filtre par rangement de la Collection (Lot 14, D1) : `#/collection?rangement=<id>`
  * (un rangement du serveur, `<id>` numérique, « Non rangé » compris),
  * `rangement=ref:<uuid>` pour un rangement créé hors ligne, `rangement=decks` pour
- * « Dans un deck ». Contrairement à l'intention, il reste dans l'adresse : un
- * lien et le retour arrière le gardent.
+ * « Dans un deck », `rangement=prets` pour « Mes prêts » (Lot 14b, D8 : le rangement
+ * fictif des prêts, valeur interne `"loans"`). Contrairement à l'intention, il reste
+ * dans l'adresse : un lien et le retour arrière le gardent.
  */
-export type StockInventoryParam = InventoryKey | "decks";
+export type StockInventoryParam = InventoryKey | "decks" | "loans";
 /**
  * `duplicate` et `compare` (Lot 13, D5, A8, A9) portent une liste partagée dans
  * l'adresse (`liste=<jeton>`, `revision=<écarts bruts>`), voir `SharedListRef`.
@@ -65,6 +66,9 @@ export type Route =
   | { name: "notebook" }
   | { name: "sync" }
   | { name: "account" }
+  /** Centre d'aide (Lot 19, D2) : `#/aide`, ou `#/aide/<article>`. Un article inconnu reste une route valide, la page dit « Article introuvable ». */
+  | { name: "help"; article?: string }
+  | { name: "releases" }
   | { name: "search"; q?: string; deck?: DeckKey }
   | { name: "not-found" };
 
@@ -101,12 +105,13 @@ const DECKS_FILTER_PARAMS: Record<Exclude<DecksFilter, "played">, string> = {
   all: "tous",
 };
 
-const INVENTORY_PARAM = /^(?:\d+|ref:[A-Za-z0-9-]+|decks)$/;
+const INVENTORY_PARAM = /^(?:\d+|ref:[A-Za-z0-9-]+|decks|prets)$/;
 
 /** Le rangement filtré d'un hash de Collection ; `undefined` sans paramètre valide. */
 function inventoryParamOf(hash: string): StockInventoryParam | undefined {
   const value = new URLSearchParams(hash.split("?")[1] ?? "").get("rangement");
   if (value === null || !INVENTORY_PARAM.test(value)) return undefined;
+  if (value === "prets") return "loans";
   return (/^\d+$/.test(value) ? `id:${Number(value)}` : value) as StockInventoryParam;
 }
 
@@ -122,7 +127,8 @@ function stockRoute(hash: string): Route {
 
 function stockHref(route: Route & { name: "stock" }): string {
   const params: string[] = [];
-  if (route.inventory) params.push(`rangement=${route.inventory.replace(/^id:/, "")}`);
+  if (route.inventory === "loans") params.push("rangement=prets");
+  else if (route.inventory) params.push(`rangement=${route.inventory.replace(/^id:/, "")}`);
   if (route.intent) params.push(`action=${STOCK_ACTION_PARAMS[route.intent]}`);
   return params.length > 0 ? `#/collection?${params.join("&")}` : "#/collection";
 }
@@ -226,6 +232,13 @@ function bilanRoute(hash: string): Route {
   return deck !== null && DECK_KEY.test(deck) ? { name: "bilan", deck: deck as DeckKey } : { name: "bilan" };
 }
 
+/** Centre d'aide (Lot 19, D2) : `#/aide` ou `#/aide/<article>`, l'article n'étant pas vérifié ici. */
+function helpRoute(path: string): Route | null {
+  const match = /^\/aide(?:\/([^/]+))?$/.exec(path);
+  if (!match) return null;
+  return match[1] === undefined ? { name: "help" } : { name: "help", article: decodeKey(match[1]) ?? match[1] };
+}
+
 /** Checklist d'assemblage d'un deck (Lot 17, P6) : `#/decks/<clé>/checklist`. */
 function checklistRoute(path: string): Route | null {
   const match = /^\/decks\/(.+)\/checklist$/.exec(path);
@@ -266,8 +279,11 @@ export function parseHash(hash: string): Route {
   if (path === "/carnet") return { name: "notebook" };
   if (path === "/synchronisation") return { name: "sync" };
   if (path === "/compte") return { name: "account" };
+  if (path === "/compte/versions") return { name: "releases" };
   if (path === "/chercher") return searchRoute(hash);
   if (path === "/bilan") return bilanRoute(hash);
+  const help = helpRoute(path);
+  if (help) return help;
   const checklist = checklistRoute(path);
   if (checklist) return checklist;
   const version = deckVersionRoute(path);
@@ -331,6 +347,10 @@ export function hrefFor(route: Route): string {
       return "#/synchronisation";
     case "account":
       return "#/compte";
+    case "help":
+      return route.article ? `#/aide/${encodeURIComponent(route.article)}` : "#/aide";
+    case "releases":
+      return "#/compte/versions";
     case "search": {
       const params = new URLSearchParams();
       if (route.q) params.set("q", route.q);

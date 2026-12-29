@@ -63,6 +63,7 @@ from app.schemas.sync import (
     AnySyncOperation,
     BundleDepositOperation,
     DeckCardDeleteOperation,
+    DeckCardReprintOperation,
     DeckCardUpsertOperation,
     DeckCreateOperation,
     DeckDeleteOperation,
@@ -74,6 +75,10 @@ from app.schemas.sync import (
     InventoryCreateOperation,
     InventoryDeleteOperation,
     InventoryUpdateOperation,
+    LoanCreateOperation,
+    LoanDeleteOperation,
+    LoanReturnOperation,
+    LoanUpdateOperation,
     PlayerCreateOperation,
     PlayerDeleteOperation,
     PlayerUpdateOperation,
@@ -89,6 +94,7 @@ from app.schemas.sync import (
     TournamentCreateOperation,
     TournamentDeleteOperation,
     TournamentUpdateOperation,
+    TutorialRecordOperation,
     VenueCreateOperation,
     VenueDeleteOperation,
     VenueUpdateOperation,
@@ -99,10 +105,12 @@ from app.services import (
     decks,
     games,
     inventories,
+    loans,
     players,
     refs,
     stock,
     tournaments,
+    tutorials,
     venues,
 )
 from app.services.errors import (
@@ -129,6 +137,7 @@ class Touched:
     tournament_id: int | None = None
     game_id: int | None = None
     inventory_id: int | None = None
+    loan_id: int | None = None
 
 
 # --------------------------------------------------------------------------
@@ -241,6 +250,34 @@ def _execute(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
                 card_id=card_id,
                 language_code=code,
                 card_set_id=card_set_id,
+            )
+
+        case DeckCardReprintOperation(
+            deck=ref,
+            card_id=card_id,
+            language_code=language_code,
+            card_set_id=card_set_id,
+            data=data,
+        ):
+            # Lot 18 : tout ou rien, sous le point de sauvegarde de l'opération.
+            # La ressource rendue est la ligne de la nouvelle impression, celle
+            # qui existe après le changement (l'origine a pu être retirée).
+            deck_id = _resolve_deck(db, user_id, ref)
+            _, target = decks.reprint_card(
+                db,
+                user_id,
+                deck_id,
+                card_id,
+                catalog.normalize_language_code(language_code),
+                card_set_id,
+                data,
+            )
+            return Touched(
+                SyncResourceKind.DECK_CARD,
+                deck_id=deck_id,
+                card_id=card_id,
+                language_code=target.language_code,
+                card_set_id=target.card_set_id,
             )
 
         case BundleDepositOperation(bundle_id=bundle_id, data=data):
@@ -469,6 +506,55 @@ def _execute_play(db: Session, user_id: int, operation: AnySyncOperation) -> Tou
             games.delete_game(db, user_id, game_id)
             return Touched(SyncResourceKind.GAME, game_id=game_id)
 
+    return _execute_loan(db, user_id, operation)
+
+
+def _execute_loan(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
+    """Les quatre types du Lot 14b : prêts de cartes (D7).
+
+    Les services de la route en ligne sont appelés tels quels, avec
+    `allow_client_ref=True` : la personne, les rangements et les decks d'un
+    prêt peuvent avoir été créés plus haut dans la file. Le verdict garde le
+    prêt touché (`loan_id`), que la référence client d'un `loan.create`
+    désigne ensuite.
+    """
+    match operation:
+        case LoanCreateOperation(client_ref=client_ref, data=data):
+            _check_ref_free(db, user_id, client_ref)
+            loan = loans.create_loan(db, user_id, data, allow_client_ref=True)
+            return Touched(SyncResourceKind.LOAN, loan_id=loan.id)
+
+        case LoanUpdateOperation(loan=ref, data=data):
+            loan_id = refs.resolve_loan_id(db, user_id, ref, allow_client_ref=True)
+            loans.update_loan(db, user_id, loan_id, data, allow_client_ref=True)
+            return Touched(SyncResourceKind.LOAN, loan_id=loan_id)
+
+        case LoanReturnOperation(loan=ref, data=data):
+            loan_id = refs.resolve_loan_id(db, user_id, ref, allow_client_ref=True)
+            loans.return_loan(db, user_id, loan_id, data, allow_client_ref=True)
+            return Touched(SyncResourceKind.LOAN, loan_id=loan_id)
+
+        case LoanDeleteOperation(loan=ref):
+            loan_id = refs.resolve_loan_id(db, user_id, ref, allow_client_ref=True)
+            loans.delete_loan(db, user_id, loan_id)
+            return Touched(SyncResourceKind.LOAN, loan_id=loan_id)
+
+    return _execute_account(db, user_id, operation)
+
+
+def _execute_account(db: Session, user_id: int, operation: AnySyncOperation) -> Touched:
+    """Les données du compte hors collection et pratique : depuis le Lot 19,
+    la progression des tutoriels (`tutorial.record`, D4).
+
+    L'issue la plus avancée gagne ; rien n'est écrit quand l'opération n'apporte
+    rien. Aucune colonne d'identifiant au journal : le tutoriel se désigne par
+    la clé que le client a envoyée, et le verdict ne porte que le genre.
+    """
+    match operation:
+        case TutorialRecordOperation(tutorial_key=tutorial_key, data=data):
+            tutorials.record_progress(db, user_id, tutorial_key, data)
+            return Touched(SyncResourceKind.TUTORIAL)
+
     raise AssertionError(f"Type d'opération non géré : {operation.type!r}")
 
 
@@ -508,6 +594,7 @@ def _result(entry: SyncOperation, outcome: SyncOutcome) -> SyncOperationResult:
             tournament_id=entry.tournament_id,
             game_id=entry.game_id,
             inventory_id=entry.inventory_id,
+            loan_id=entry.loan_id,
         )
     error = None
     if entry.error_code is not None:
@@ -589,6 +676,7 @@ def _process(
         entry.tournament_id = touched.tournament_id
         entry.game_id = touched.game_id
         entry.inventory_id = touched.inventory_id
+        entry.loan_id = touched.loan_id
         outcome = SyncOutcome.APPLIED
 
     result = _result(entry, outcome)  # avant le commit, qui expire l'objet

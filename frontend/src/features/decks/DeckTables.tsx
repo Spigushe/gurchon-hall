@@ -1,6 +1,8 @@
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { ClockCountdownIcon } from "@phosphor-icons/react";
 import "./deckTablesAdvanced.css";
+import { BorrowedMark, LentMark } from "../loans/LentMark";
+import { borrowedQuantityOf, lentQuantityOf } from "../loans/loansModel";
 import { GlyphIcon } from "../../components/glyphs/Glyph";
 import {
   ADVANCED_GLYPH,
@@ -36,6 +38,11 @@ export interface DeckTablesRenderers {
   renderName?: (row: DeckTableRow) => ReactNode;
   /** Bloc rendu sous la ligne, sur toute la largeur (détail, D4). */
   renderDetail?: (row: DeckTableRow) => ReactNode;
+  /**
+   * Contrôle tout au bout à droite de la rangée (la poubelle de la ligne, D23), hors des colonnes : posé en
+   * absolu dans la marge que la rangée réserve alors, il ne décale ni les icônes ni le clic sur le nom.
+   */
+  renderRowEnd?: (row: DeckTableRow) => ReactNode;
   /** Classe de plus sur une ligne (teinte « +N à l'instant »). */
   rowClassName?: (row: DeckTableRow) => string | undefined;
 }
@@ -142,6 +149,8 @@ function NameCell({ row, renderName }: { row: DeckTableRow; renderName?: DeckTab
   return (
     <span className="deck-table__cell deck-table__name" role="cell">
       {renderName ? renderName(row) : <span className="deck-table__name-text">{row.name}</span>}
+      <LentMark count={lentQuantityOf(row.lines)} />
+      <BorrowedMark count={borrowedQuantityOf(row.lines)} />
       {row.facts?.card.advanced && (
         <span className="deck-table__advanced" data-testid="deck-card-advanced">
           <GlyphIcon glyph={ADVANCED_GLYPH} label="Advanced" />
@@ -184,7 +193,17 @@ const rowData = (row: DeckTableRow) => ({
 });
 
 function rowClass(base: string, index: number, row: DeckTableRow, renderers: DeckTablesRenderers) {
-  return [base, index % 2 === 0 ? `${base}--odd` : null, renderers.rowClassName?.(row)].filter(Boolean).join(" ");
+  const hasEnd = renderers.renderRowEnd ? "deck-table__row--has-end" : null;
+  return [base, index % 2 === 0 ? `${base}--odd` : null, hasEnd, renderers.rowClassName?.(row)].filter(Boolean).join(" ");
+}
+
+function RowEnd({ row, renderRowEnd }: { row: DeckTableRow; renderRowEnd?: DeckTablesRenderers["renderRowEnd"] }) {
+  const end = renderRowEnd?.(row);
+  return end ? (
+    <span className="deck-table__cell deck-table__row-end" role="cell">
+      {end}
+    </span>
+  ) : null;
 }
 
 /**
@@ -271,6 +290,7 @@ function CryptTable({ section, renderers, editable }: { section: CryptSection; r
                   )}
                   {row.facts?.card.groupCode ?? ""}
                 </span>
+                <RowEnd row={row} renderRowEnd={renderers.renderRowEnd} />
               </div>
               {renderers.renderDetail?.(row)}
             </div>
@@ -333,6 +353,7 @@ function LibraryGroupBlock({
                   {row.proxyQuantity > 0 && <span aria-label={plural(row.proxyQuantity, "proxy", "proxies")}>P{row.proxyQuantity}</span>}
                 </span>
               )}
+              <RowEnd row={row} renderRowEnd={renderers.renderRowEnd} />
             </div>
             {renderers.renderDetail?.(row)}
           </div>

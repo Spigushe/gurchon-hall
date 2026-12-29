@@ -58,7 +58,10 @@ REPORTS_REVISION = "b3f1c7a9e2d4"  # comptes-rendus de tournoi (lot Compte-rendu
 MY_NOTES_REVISION = "e6d2a4b8c1f5"  # mes notes de table au compte-rendu (v1.2.2, R18)
 DISPLAY_NAME_REVISION = "f7a3c9e1b5d2"  # nom à afficher du compte (v1.2.2, R19)
 INVENTORIES_REVISION = "af86e280b054"  # rangements de la collection (Lot 14, R20)
-HEAD_REVISION = INVENTORIES_REVISION
+REPRINT_REVISION = "c18e5a7d3f20"  # changer l'impression d'une ligne (Lot 18, R21)
+LOANS_REVISION = "d4b7e2a9c615"  # prêts de cartes (Lot 14b, R22)
+TUTORIALS_REVISION = "e5c9a1f37b24"  # progression des tutoriels (Lot 19, R23)
+HEAD_REVISION = TUTORIALS_REVISION
 REVISIONS = [
     INITIAL_REVISION,
     ARCHIVE_REVISION,
@@ -80,6 +83,9 @@ REVISIONS = [
     MY_NOTES_REVISION,
     DISPLAY_NAME_REVISION,
     INVENTORIES_REVISION,
+    REPRINT_REVISION,
+    LOANS_REVISION,
+    TUTORIALS_REVISION,
 ]
 
 # Compte historique créé par `ACCOUNTS_REVISION` (Lot 6, D6) : propriétaire de
@@ -111,6 +117,9 @@ EXPECTED_TABLES = {
     "game",
     "inventory",
     "language",
+    "loan",
+    "loan_line",
+    "loan_return",
     "participation",
     "player",
     "sect",
@@ -119,6 +128,7 @@ EXPECTED_TABLES = {
     "tournament_deck_version",
     "tournament_report",
     "tournament_report_version",
+    "tutorial_progress",
     "user_account",
     "venue",
 }
@@ -130,8 +140,13 @@ LOT13_TABLES = {"deck_share", "deck_share_card"}
 # R16 ou avant.
 REPORT_TABLES = {"tournament_report", "tournament_report_version"}
 # La table du Lot 14 (R20) : absente de toute base montée à R19 ou avant.
+# Les trois tables du Lot 14b (R22) : absentes de toute base montée à R21 ou
+# avant.
+LOT14B_TABLES = {"loan", "loan_line", "loan_return"}
+TABLES_AT_R22 = EXPECTED_TABLES - {"tutorial_progress"}
+TABLES_AT_R21 = TABLES_AT_R22 - LOT14B_TABLES
 LOT14_TABLES = {"inventory"}
-TABLES_AT_R19 = EXPECTED_TABLES - LOT14_TABLES
+TABLES_AT_R19 = TABLES_AT_R21 - LOT14_TABLES
 TABLES_AT_R16 = TABLES_AT_R19 - REPORT_TABLES
 TABLES_BEFORE_LOT13 = TABLES_AT_R16 - LOT13_TABLES
 
@@ -281,7 +296,7 @@ def empty_db(tmp_path) -> Path:
 
 
 def test_history_has_a_single_head_and_a_single_root():
-    """Dix-huit révisions à la suite, sans branche : une racine, une tête."""
+    """Vingt-deux révisions à la suite, sans branche : une racine, une tête."""
     script = ScriptDirectory.from_config(Config(str(ALEMBIC_INI)))
     assert script.get_heads() == [HEAD_REVISION]
     assert script.get_bases() == [INITIAL_REVISION]
@@ -293,11 +308,11 @@ def test_history_has_a_single_head_and_a_single_root():
 # --------------------------------------------------------------------------
 
 
-def test_upgrade_head_creates_the_thirty_three_tables(empty_db):
+def test_upgrade_head_creates_the_thirty_seven_tables(empty_db):
     assert not empty_db.exists()
     alembic(empty_db, "upgrade", "head")
     assert table_names(empty_db) == EXPECTED_TABLES
-    assert len(table_names(empty_db) - {"alembic_version"}) == 33
+    assert len(table_names(empty_db) - {"alembic_version"}) == 37
 
 
 def test_upgrade_head_stamps_the_revision(migrated):
@@ -410,7 +425,7 @@ def test_migrated_schema_equals_the_models_schema(migrated, tmp_path):
 
     from_migration = snapshot_of(migrated)
 
-    assert len(from_models) == 33
+    assert len(from_models) == 37
     assert set(from_migration) == set(from_models)
     for table in from_models:
         assert from_migration[table] == from_models[table], table
@@ -2879,6 +2894,8 @@ def test_head_gives_an_autoincrement_key_to_the_four_tables_and_the_versions(
         "tournament_report_version",
         # Lot 14 (R20) : un rangement supprimé ne rend jamais son identifiant.
         "inventory",
+        # Lot 14b (R22) : un prêt supprimé non plus (le client le garde).
+        "loan",
     }
     assert autoincrement_tables(migrated) == expected
     assert autoincrement_tables(models_path) == expected
@@ -4918,7 +4935,13 @@ def test_head_puts_the_inventory_in_the_key_of_the_stock_and_on_the_deck(migrate
     journal_columns = [
         row[1] for row in rows(migrated, "PRAGMA table_info(sync_operation)")
     ]
-    assert journal_columns[-3:] == ["inventory_id", "recorded_at", "processed_at"]
+    # Lot 14b (R22) : `loan_id` après `inventory_id`.
+    assert journal_columns[-4:] == [
+        "inventory_id",
+        "loan_id",
+        "recorded_at",
+        "processed_at",
+    ]
 
 
 def _bad_inventory(values: str, refused_by: str, label: str):
@@ -5046,7 +5069,7 @@ def test_head_journal_accepts_the_lot14_types_and_kind(migrated):
         migrated,
         "INSERT INTO sync_operation (user_id, operation_id, batch_id, operation_type,"
         " request_hash, status, resource_kind, recorded_at, processed_at) VALUES"
-        " (1, 'x', 'b', 'loan.create', 'h', 'applied', 'inventory',"
+        " (1, 'x', 'b', 'inventory.move', 'h', 'applied', 'inventory',"
         " '2026-11-29', '2026-11-29')",
     )
 
@@ -5284,6 +5307,557 @@ def test_the_inventories_revision_downgrade_does_not_render_offline(empty_db):
         empty_db,
         "downgrade",
         f"{INVENTORIES_REVISION}:{DISPLAY_NAME_REVISION}",
+        "--sql",
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert not empty_db.exists()
+
+
+# --------------------------------------------------------------------------
+# R21 : changer l'impression d'une ligne de deck (Lot 18, A1)
+# --------------------------------------------------------------------------
+
+
+def _journal_a_reprint(db_path: Path) -> None:
+    insert_sync_row(
+        db_path,
+        **applied_row(
+            operation_id="op-impression",
+            operation_type="deck_card.reprint",
+            resource_kind="deck_card",
+            deck_id=1,
+            card_id=1,
+            language_code="FR",
+            card_set_id=1,
+        ),
+    )
+
+
+def test_head_journal_accepts_the_reprint_type(migrated):
+    _journal_a_reprint(migrated)
+    assert (
+        scalar(migrated, "SELECT operation_type FROM sync_operation")
+        == "deck_card.reprint"
+    )
+    assert "ck_sync_operation_sync_operation_type" in refusal(
+        migrated,
+        "INSERT INTO sync_operation (user_id, operation_id, batch_id, operation_type,"
+        " request_hash, status, resource_kind, recorded_at, processed_at) VALUES"
+        " (1, 'x', 'b', 'deck_card.move', 'h', 'applied', 'deck_card',"
+        " '2026-12-12', '2026-12-12')",
+    )
+
+
+def test_the_reprint_revision_copies_the_journal_and_restores_r20_exactly(empty_db):
+    """Montée puis descente sans changement d'impression journalisé : le journal
+    de R20 revient au caractère près, ses lignes à l'identique, et la montée
+    suivante redonne le DDL de la tête."""
+    alembic(empty_db, "upgrade", INVENTORIES_REVISION)
+    insert_sync_row(
+        empty_db,
+        **applied_row(
+            operation_id="op-transfert",
+            operation_type="stock.transfer",
+            resource_kind="card_copy",
+            deck_id=None,
+            inventory_id=7,
+        ),
+    )
+    ddl_r20 = schema_text(empty_db)
+    rows_r20 = every_row(empty_db)
+
+    alembic(empty_db, "upgrade", REPRINT_REVISION)
+    ddl_head = schema_text(empty_db)
+    assert every_row(empty_db) == rows_r20
+    assert ddl_head != ddl_r20
+
+    alembic(empty_db, "downgrade", INVENTORIES_REVISION)
+    assert schema_text(empty_db) == ddl_r20
+    assert every_row(empty_db) == rows_r20
+
+    alembic(empty_db, "upgrade", REPRINT_REVISION)
+    assert schema_text(empty_db) == ddl_head
+    assert rows(empty_db, "PRAGMA integrity_check") == [("ok",)]
+
+
+def test_the_reprint_revision_downgrade_refuses_a_journaled_reprint(empty_db):
+    alembic(empty_db, "upgrade", REPRINT_REVISION)
+    _journal_a_reprint(empty_db)
+    ddl_before = schema_text(empty_db)
+    data_before = every_row(empty_db)
+
+    result = alembic(empty_db, "downgrade", INVENTORIES_REVISION, check=False)
+
+    output = result.stdout + result.stderr
+    assert result.returncode != 0
+    assert "avant toute modification" in output
+    assert "changement(s) d'impression au journal : 1" in output
+    assert (
+        scalar(empty_db, "SELECT version_num FROM alembic_version")
+        == REPRINT_REVISION
+    )
+    assert schema_text(empty_db) == ddl_before
+    assert every_row(empty_db) == data_before
+
+
+def test_the_reprint_revision_upgrade_renders_offline(empty_db):
+    up = alembic(
+        empty_db,
+        "upgrade",
+        f"{INVENTORIES_REVISION}:{REPRINT_REVISION}",
+        "--sql",
+    )
+    assert "sync_operation_avant_c18e5a7d3f20" in up.stdout
+    assert "'deck_card.reprint'" in up.stdout
+    assert not empty_db.exists()
+
+
+def test_the_reprint_revision_downgrade_does_not_render_offline(empty_db):
+    result = alembic(
+        empty_db,
+        "downgrade",
+        f"{REPRINT_REVISION}:{INVENTORIES_REVISION}",
+        "--sql",
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert not empty_db.exists()
+
+
+# --------------------------------------------------------------------------
+# R22 : prêts de cartes (Lot 14b, A1)
+# --------------------------------------------------------------------------
+
+LOAN_INSERT = (
+    "INSERT INTO loan (id, user_id, direction, player_id, lent_on, due_on)"
+    " VALUES ({id}, 1, '{direction}', 2, '2026-12-01', {due_on})"
+)
+LOAN_LINE_INSERT = (
+    "INSERT INTO loan_line (id, loan_id, user_id, direction, card_id,"
+    " language_code, card_set_id, quantity, inventory_id, deck_id)"
+    " VALUES ({id}, {loan_id}, 1, '{direction}', 1, 'EN', 1, {quantity},"
+    " {inventory_id}, {deck_id})"
+)
+
+
+def write_with_foreign_keys(db_path: Path, *statements: str) -> None:
+    """Écritures avec les clés étrangères actives, comme l'application."""
+    engine = create_app_engine(url_for(db_path))
+    try:
+        with engine.begin() as connection:
+            for statement in statements:
+                connection.execute(text(statement))
+    finally:
+        engine.dispose()
+
+
+def seed_a_loan_at_head(db_path: Path) -> None:
+    """Un prêt sortant du compte historique à un ami : une ligne tirée du
+    rangement 1, une tirée du deck 2, un retour partiel sur la première."""
+    seed_decks_at_head(db_path)
+    write_with_foreign_keys(
+        db_path,
+        "INSERT INTO player (id, user_id, name, is_me) VALUES (2, 1, 'Ami', 0)",
+        LOAN_INSERT.format(id=1, direction="out", due_on="'2026-12-20'"),
+        LOAN_LINE_INSERT.format(
+            id=1, loan_id=1, direction="out", quantity=2, inventory_id=1,
+            deck_id="NULL",
+        ),
+        LOAN_LINE_INSERT.format(
+            id=2, loan_id=1, direction="out", quantity=1, inventory_id="NULL",
+            deck_id=2,
+        ),
+        "INSERT INTO loan_return (loan_line_id, returned_on, quantity)"
+        " VALUES (1, '2026-12-05', 1)",
+    )
+
+
+def test_head_stores_a_loan_its_lines_and_its_returns(migrated):
+    seed_a_loan_at_head(migrated)
+    assert rows(
+        migrated,
+        "SELECT id, direction, player_id, lent_on, due_on FROM loan",
+    ) == [(1, "out", 2, "2026-12-01", "2026-12-20")]
+    assert rows(
+        migrated,
+        "SELECT id, direction, quantity, inventory_id, deck_id FROM loan_line"
+        " ORDER BY id",
+    ) == [(1, "out", 2, 1, None), (2, "out", 1, None, 2)]
+    assert rows(migrated, "SELECT * FROM loan_return") == [(1, "2026-12-05", 1)]
+    assert foreign_key_violations(migrated) == []
+
+
+@pytest.mark.parametrize(
+    ("statement", "constraint"),
+    [
+        (
+            LOAN_INSERT.format(id=9, direction="out", due_on="'2026-11-30'"),
+            "ck_loan_due_on_not_before_lent_on",
+        ),
+        (
+            LOAN_INSERT.format(id=9, direction="lent", due_on="NULL"),
+            "ck_loan_loan_direction",
+        ),
+        (
+            LOAN_LINE_INSERT.format(
+                id=9, loan_id=1, direction="out", quantity=0, inventory_id=1,
+                deck_id="NULL",
+            ),
+            "ck_loan_line_quantity_positive",
+        ),
+        (
+            LOAN_LINE_INSERT.format(
+                id=9, loan_id=1, direction="out", quantity=1, inventory_id=1,
+                deck_id=2,
+            ),
+            "ck_loan_line_one_source",
+        ),
+        (
+            LOAN_LINE_INSERT.format(
+                id=9, loan_id=1, direction="out", quantity=1, inventory_id="NULL",
+                deck_id="NULL",
+            ),
+            "ck_loan_line_source_by_direction",
+        ),
+        (
+            "INSERT INTO loan_return (loan_line_id, returned_on, quantity)"
+            " VALUES (2, '2026-12-05', 0)",
+            "ck_loan_return_quantity_positive",
+        ),
+    ],
+)
+def test_head_enforces_the_loan_checks(migrated, statement, constraint):
+    seed_a_loan_at_head(migrated)
+    assert constraint in refusal(migrated, statement)
+
+
+def test_a_line_shares_the_direction_and_the_account_of_its_loan(migrated):
+    """La clé composite (`loan_id`, `user_id`, `direction`) vers `loan` : une
+    ligne d'emprunt ne s'accroche pas à un prêt sortant (C1)."""
+    seed_a_loan_at_head(migrated)
+    assert "FOREIGN KEY" in refusal(
+        migrated,
+        LOAN_LINE_INSERT.format(
+            id=9, loan_id=1, direction="in", quantity=1, inventory_id="NULL",
+            deck_id="NULL",
+        ),
+    )
+
+
+def test_a_borrowed_line_never_has_an_inventory_but_may_serve_a_deck(migrated):
+    """D19 (étape A2) : une ligne d'emprunt n'a jamais de rangement, et au plus
+    le deck qu'elle sert à la place d'un proxy."""
+    seed_a_loan_at_head(migrated)
+    write_with_foreign_keys(
+        migrated,
+        LOAN_INSERT.format(id=2, direction="in", due_on="NULL"),
+        LOAN_LINE_INSERT.format(
+            id=3, loan_id=2, direction="in", quantity=1, inventory_id="NULL",
+            deck_id="NULL",
+        ),
+        LOAN_LINE_INSERT.format(
+            id=4, loan_id=2, direction="in", quantity=1, inventory_id="NULL",
+            deck_id=2,
+        ),
+    )
+    assert rows(
+        migrated, "SELECT id, inventory_id, deck_id FROM loan_line WHERE loan_id = 2"
+    ) == [(3, None, None), (4, None, 2)]
+    assert "ck_loan_line_source_by_direction" in refusal(
+        migrated,
+        LOAN_LINE_INSERT.format(
+            id=5, loan_id=2, direction="in", quantity=1, inventory_id=1,
+            deck_id="NULL",
+        ),
+    )
+
+
+def test_deleting_a_loan_deletes_its_lines_and_their_returns(migrated):
+    seed_a_loan_at_head(migrated)
+    write_with_foreign_keys(migrated, "DELETE FROM loan WHERE id = 1")
+    assert scalar(migrated, "SELECT COUNT(*) FROM loan_line") == 0
+    assert scalar(migrated, "SELECT COUNT(*) FROM loan_return") == 0
+
+
+def test_a_loan_never_reuses_an_identifier(migrated):
+    seed_a_loan_at_head(migrated)
+    write_with_foreign_keys(migrated, "DELETE FROM loan WHERE id = 1")
+    write_with_foreign_keys(
+        migrated,
+        "INSERT INTO loan (user_id, direction, player_id, lent_on)"
+        " VALUES (1, 'in', 2, '2026-12-02')",
+    )
+    assert scalar(migrated, "SELECT id FROM loan") == 2
+
+
+def _journal_a_loan(db_path: Path, operation_type: str = "loan.return") -> None:
+    insert_sync_row(
+        db_path,
+        **applied_row(
+            operation_id=f"op-{operation_type}",
+            operation_type=operation_type,
+            resource_kind="loan",
+            deck_id=None,
+            loan_id=1,
+        ),
+    )
+
+
+def test_head_journal_accepts_the_loan_types_and_kind(migrated):
+    for operation_type in ("loan.create", "loan.update", "loan.return", "loan.delete"):
+        _journal_a_loan(migrated, operation_type)
+    assert rows(
+        migrated,
+        "SELECT DISTINCT resource_kind, loan_id FROM sync_operation",
+    ) == [("loan", 1)]
+    assert "ck_sync_operation_sync_operation_type" in refusal(
+        migrated,
+        "INSERT INTO sync_operation (user_id, operation_id, batch_id, operation_type,"
+        " request_hash, status, resource_kind, recorded_at, processed_at) VALUES"
+        " (1, 'x', 'b', 'loan.extend', 'h', 'applied', 'loan',"
+        " '2026-12-17', '2026-12-17')",
+    )
+
+
+def test_the_loans_revision_copies_the_journal_and_restores_r21_exactly(empty_db):
+    """Montée puis descente sans prêt : le journal de R21 revient au caractère
+    près, ses lignes à l'identique, et la montée suivante redonne le DDL de la
+    tête."""
+    alembic(empty_db, "upgrade", REPRINT_REVISION)
+    _journal_a_reprint(empty_db)
+    ddl_r21 = schema_text(empty_db)
+    rows_r21 = every_row(empty_db)
+    assert table_names(empty_db) == TABLES_AT_R21
+
+    alembic(empty_db, "upgrade", LOANS_REVISION)
+    ddl_head = schema_text(empty_db)
+    assert table_names(empty_db) == TABLES_AT_R22
+    assert rows(empty_db, "SELECT loan_id FROM sync_operation") == [(None,)]
+    assert {
+        table: lines for table, lines in every_row(empty_db).items()
+        if table not in LOT14B_TABLES | {"sync_operation"}
+    } == {
+        table: lines for table, lines in rows_r21.items() if table != "sync_operation"
+    }
+
+    alembic(empty_db, "downgrade", REPRINT_REVISION)
+    assert table_names(empty_db) == TABLES_AT_R21
+    assert schema_text(empty_db) == ddl_r21
+    assert every_row(empty_db) == rows_r21
+
+    alembic(empty_db, "upgrade", LOANS_REVISION)
+    assert schema_text(empty_db) == ddl_head
+    assert rows(empty_db, "PRAGMA integrity_check") == [("ok",)]
+
+
+@pytest.mark.parametrize(
+    ("seed", "detail"),
+    [
+        (seed_a_loan_at_head, "prêt(s) : 1"),
+        (_journal_a_loan, "opération(s) de prêt au journal : 1"),
+    ],
+)
+def test_the_loans_revision_downgrade_refuses_once_loans_were_used(
+    empty_db, seed, detail
+):
+    alembic(empty_db, "upgrade", LOANS_REVISION)
+    seed(empty_db)
+    ddl_before = schema_text(empty_db)
+    data_before = every_row(empty_db)
+
+    result = alembic(empty_db, "downgrade", REPRINT_REVISION, check=False)
+
+    output = result.stdout + result.stderr
+    assert result.returncode != 0
+    assert "avant toute modification" in output
+    assert detail in output
+    assert (
+        scalar(empty_db, "SELECT version_num FROM alembic_version") == LOANS_REVISION
+    )
+    assert schema_text(empty_db) == ddl_before
+    assert every_row(empty_db) == data_before
+
+
+def test_the_loans_revision_upgrade_renders_offline(empty_db):
+    up = alembic(
+        empty_db,
+        "upgrade",
+        f"{REPRINT_REVISION}:{LOANS_REVISION}",
+        "--sql",
+    )
+    assert "CREATE TABLE loan (" in up.stdout
+    assert "CREATE TABLE loan_line (" in up.stdout
+    assert "CREATE TABLE loan_return (" in up.stdout
+    assert "sync_operation_avant_d4b7e2a9c615" in up.stdout
+    assert "'loan.return'" in up.stdout
+    assert not empty_db.exists()
+
+
+def test_the_loans_revision_downgrade_does_not_render_offline(empty_db):
+    result = alembic(
+        empty_db,
+        "downgrade",
+        f"{LOANS_REVISION}:{REPRINT_REVISION}",
+        "--sql",
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert not empty_db.exists()
+
+
+# --------------------------------------------------------------------------
+# R23 : progression des tutoriels (Lot 19, D4, A10)
+# --------------------------------------------------------------------------
+
+
+def _record_a_tutorial(db_path: Path) -> None:
+    execute(
+        db_path,
+        "INSERT INTO tutorial_progress (user_id, tutorial_key, status)"
+        f" VALUES ({LEGACY}, 'decouvrir-l-application', 'completed')",
+    )
+
+
+def _journal_a_tutorial(db_path: Path) -> None:
+    insert_sync_row(
+        db_path,
+        **applied_row(
+            operation_id="op-tutoriel",
+            operation_type="tutorial.record",
+            resource_kind="tutorial",
+            deck_id=None,
+        ),
+    )
+
+
+def test_head_creates_the_tutorial_progress_table(migrated):
+    _record_a_tutorial(migrated)
+    assert rows(
+        migrated, "SELECT user_id, tutorial_key, status FROM tutorial_progress"
+    ) == [(LEGACY, "decouvrir-l-application", "completed")]
+    assert scalar(
+        migrated, "SELECT created_at = updated_at FROM tutorial_progress"
+    ) == 1
+
+
+_KEY_FORMAT = "ck_tutorial_progress_tutorial_key_format"
+
+
+@pytest.mark.parametrize(
+    ("key", "status", "constraint"),
+    [
+        ("Majuscule", "completed", _KEY_FORMAT),
+        ("", "completed", _KEY_FORMAT),
+        ("x" * 65, "completed", _KEY_FORMAT),
+        ("a-b", "started", "ck_tutorial_progress_tutorial_status"),
+    ],
+)
+def test_head_tutorial_progress_checks_are_named(migrated, key, status, constraint):
+    assert constraint in refusal(
+        migrated,
+        "INSERT INTO tutorial_progress (user_id, tutorial_key, status)"
+        f" VALUES ({LEGACY}, '{key}', '{status}')",
+    )
+
+
+def test_head_tutorial_progress_has_one_row_per_account_and_key(migrated):
+    _record_a_tutorial(migrated)
+    assert "UNIQUE" in refusal(
+        migrated,
+        "INSERT INTO tutorial_progress (user_id, tutorial_key, status)"
+        f" VALUES ({LEGACY}, 'decouvrir-l-application', 'dismissed')",
+    )
+
+
+def test_head_tutorial_progress_requires_an_account(migrated):
+    assert "FOREIGN KEY" in refusal(
+        migrated,
+        "INSERT INTO tutorial_progress (user_id, tutorial_key, status)"
+        " VALUES (999, 'decouvrir-l-application', 'completed')",
+    )
+
+
+def test_head_journal_accepts_the_tutorial_type_and_kind(migrated):
+    _journal_a_tutorial(migrated)
+    assert rows(
+        migrated, "SELECT operation_type, resource_kind FROM sync_operation"
+    ) == [("tutorial.record", "tutorial")]
+
+
+def test_the_tutorials_revision_copies_the_journal_and_restores_r22_exactly(empty_db):
+    """Montée puis descente sans donnée du lot : le schéma de R22 revient au
+    caractère près, ses lignes à l'identique, et la montée suivante redonne le
+    DDL de la tête."""
+    alembic(empty_db, "upgrade", LOANS_REVISION)
+    _journal_a_loan(empty_db)
+    ddl_r22 = schema_text(empty_db)
+    rows_r22 = every_row(empty_db)
+
+    alembic(empty_db, "upgrade", TUTORIALS_REVISION)
+    ddl_head = schema_text(empty_db)
+    assert table_names(empty_db) == EXPECTED_TABLES
+    assert every_row(empty_db) == rows_r22 | {"tutorial_progress": []}
+    assert ddl_head != ddl_r22
+
+    alembic(empty_db, "downgrade", LOANS_REVISION)
+    assert table_names(empty_db) == TABLES_AT_R22
+    assert schema_text(empty_db) == ddl_r22
+    assert every_row(empty_db) == rows_r22
+
+    alembic(empty_db, "upgrade", TUTORIALS_REVISION)
+    assert schema_text(empty_db) == ddl_head
+    assert rows(empty_db, "PRAGMA integrity_check") == [("ok",)]
+
+
+@pytest.mark.parametrize(
+    ("seed", "label"),
+    [
+        (_record_a_tutorial, "progression(s) de tutoriel : 1"),
+        (_journal_a_tutorial, "opération(s) de tutoriel au journal : 1"),
+    ],
+)
+def test_the_tutorials_revision_downgrade_refuses_lot19_data(empty_db, seed, label):
+    alembic(empty_db, "upgrade", TUTORIALS_REVISION)
+    seed(empty_db)
+    ddl_before = schema_text(empty_db)
+    data_before = every_row(empty_db)
+
+    result = alembic(empty_db, "downgrade", LOANS_REVISION, check=False)
+
+    output = result.stdout + result.stderr
+    assert result.returncode != 0
+    assert "avant toute modification" in output
+    assert label in output
+    assert (
+        scalar(empty_db, "SELECT version_num FROM alembic_version")
+        == TUTORIALS_REVISION
+    )
+    assert schema_text(empty_db) == ddl_before
+    assert every_row(empty_db) == data_before
+
+
+def test_the_tutorials_revision_upgrade_renders_offline(empty_db):
+    up = alembic(
+        empty_db,
+        "upgrade",
+        f"{LOANS_REVISION}:{TUTORIALS_REVISION}",
+        "--sql",
+    )
+    assert "CREATE TABLE tutorial_progress" in up.stdout
+    assert "sync_operation_avant_e5c9a1f37b24" in up.stdout
+    assert "'tutorial.record'" in up.stdout
+    assert not empty_db.exists()
+
+
+def test_the_tutorials_revision_downgrade_does_not_render_offline(empty_db):
+    result = alembic(
+        empty_db,
+        "downgrade",
+        f"{TUTORIALS_REVISION}:{LOANS_REVISION}",
         "--sql",
         check=False,
     )

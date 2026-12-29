@@ -1,4 +1,4 @@
-import type { ReleaseNotes } from "../../offline/core/appUpdate";
+import type { ReleaseEntry, ReleaseNotes } from "../../offline/core/appUpdate";
 import type { AppUpdateView } from "../../offline/react";
 import { versionOfTag } from "../../offline/releaseNotes";
 
@@ -14,10 +14,17 @@ export function appUpdateHeading(notes: ReleaseNotes | null): string {
   return notes ? `Nouvelle version ${versionOfTag(notes.tag)}` : "Nouvelle version";
 }
 
-/** Sous-titre : le titre de la release, s'il dit autre chose que l'étiquette. */
-export function appUpdateSubtitle(notes: ReleaseNotes | null): string | null {
-  if (!notes?.name) return null;
-  return versionOfTag(notes.name) === versionOfTag(notes.tag) ? null : notes.name;
+/** Titre du bloc d'une release : son étiquette et sa date de publication. */
+export function releaseTitle(release: ReleaseEntry): string {
+  const date = release.publishedAt ? new Date(release.publishedAt) : null;
+  if (!date || Number.isNaN(date.getTime())) return release.tag;
+  return `${release.tag} · ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`;
+}
+
+/** Sous-titre du bloc : le titre de la release, s'il dit autre chose que l'étiquette. */
+export function releaseSubtitle(release: ReleaseEntry): string | null {
+  if (!release.name) return null;
+  return versionOfTag(release.name) === versionOfTag(release.tag) ? null : release.name;
 }
 
 /**

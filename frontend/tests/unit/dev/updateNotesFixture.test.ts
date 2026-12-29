@@ -14,7 +14,7 @@ function memoryStorage() {
   };
 }
 
-const NOTES = { tag: "v9.9.9", name: null, publishedAt: null, body: "## Prêts" };
+const NOTES = { tag: "v9.9.9", releases: [{ tag: "v9.9.9", name: null, publishedAt: null, body: "## Prêts" }] };
 
 describe("offerUpdateNotesFixture", () => {
   it("offre une version avec les notes lues ; « Mettre à jour » marque l'onglet et recharge", async () => {
@@ -48,8 +48,18 @@ describe("offerUpdateNotesFixture", () => {
 });
 
 describe("frontend/dev/release-notes.fixture.json", () => {
-  it("se lit comme les notes d'une release plus récente que la coquille", () => {
-    const fixture: unknown = JSON.parse(readFileSync("dev/release-notes.fixture.json", "utf-8"));
-    expect(parseReleaseNotes(fixture, "2.0.0")).toMatchObject({ tag: "v9.9.9" });
+  const fixture = JSON.parse(readFileSync("dev/release-notes.fixture.json", "utf-8")) as Record<string, unknown> & {
+    releases: Record<string, unknown>[];
+  };
+
+  it("couvre trois versions plus récentes que la coquille", () => {
+    const notes = parseReleaseNotes(fixture, "2.5.0");
+    expect(notes?.tag).toBe("v9.9.9");
+    expect(notes?.releases.map((release) => release.tag)).toEqual(["v9.9.9", "v9.9.8", "v9.9.0"]);
+  });
+
+  it("garde en tête les champs de la release déployée, ce que lisent les coquilles v2.5.0", () => {
+    const { releases, ...top } = fixture;
+    expect(releases[0]).toEqual(top);
   });
 });

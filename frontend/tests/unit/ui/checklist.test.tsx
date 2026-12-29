@@ -1,5 +1,5 @@
-import { act, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { hrefFor } from "../../../src/app/routes";
 import { renderApp } from "./harness";
 
@@ -102,5 +102,26 @@ describe("checklist d'assemblage", () => {
     expect(legend.querySelectorAll('.ck-box[data-state="in-deck"]')).toHaveLength(1);
     expect(legend.querySelectorAll('.ck-box[data-state="in-collection"]')).toHaveLength(1);
     expect(legend.querySelectorAll(".ck-box:not([data-state])")).toHaveLength(1);
+  });
+});
+
+describe("checklist d'assemblage : accès à la page", () => {
+  it("un deck inconnu de l'appareil : « Deck introuvable » et un retour à la liste", async () => {
+    await renderApp({ online: false, catalog: true, hash: "#/decks/id:424242/checklist" });
+    const missing = await screen.findByTestId("deck-not-found");
+    expect(missing).toHaveTextContent("Deck introuvable");
+    fireEvent.click(within(missing).getByRole("link", { name: /Retour aux decks/ }));
+    await screen.findByTestId("decks-page");
+  });
+
+  it("« Deck » ramène au détail du deck, et « Imprimer » lance l'impression du navigateur", async () => {
+    const app = await deckWithProxies();
+    await go({ name: "deckChecklist", key: app.key });
+    await screen.findByTestId("deck-checklist");
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
+    fireEvent.click(screen.getByTestId("checklist-print"));
+    expect(print).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("checklist-back"));
+    await screen.findByTestId("deck-page");
   });
 });

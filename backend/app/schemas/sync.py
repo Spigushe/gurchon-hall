@@ -23,7 +23,9 @@ toutes :
 
 Le reste est la charge utile de la route correspondante, **réutilisée telle
 quelle** : `data: CardCopyCreate`, `data: DeckCreate`, `data: DeckUpdate`,
-`data: DeckCardCreate`, `data: BundleDeposit`. Ce n'est pas un détail
+`data: DeckCardCreate`, `data: BundleDeposit` (et depuis, celles des lots
+suivants, `data: DeckCardReprint` au Lot 18, `data: LoanCreate`,
+`LoanUpdate` et `LoanReturnCreate` au Lot 14b). Ce n'est pas un détail
 d'implémentation : le client construit la même charge utile qu'il aurait
 envoyée en ligne, et n'a donc qu'une forme à écrire, à stocker et à tester.
 
@@ -127,11 +129,13 @@ from app.schemas.collection import (
     CardCopyCreate,
     CardSetId,
     DeckCardCreate,
+    DeckCardReprint,
     DeckCreate,
     DeckUpdate,
     StockTransfer,
 )
 from app.schemas.inventory import InventoryCreate, InventoryUpdate
+from app.schemas.loan import LoanCreate, LoanReturnCreate, LoanUpdate
 from app.schemas.play import (
     GameCreate,
     GameTableReplace,
@@ -150,10 +154,12 @@ from app.schemas.refs import (
     DeckRef,
     GameRef,
     InventoryRef,
+    LoanRef,
     PlayerRef,
     TournamentRef,
     VenueRef,
 )
+from app.schemas.tutorial import TutorialKey, TutorialProgressWrite
 
 MAX_SYNC_OPERATIONS = 200
 """Opérations acceptées dans un lot.
@@ -426,7 +432,10 @@ class TournamentUpdateOperation(SyncOperationBase):
 
     Les contrôles portent sur l'état fusionné et sur les parties déjà
     enregistrées : passer en mono-deck un tournoi joué avec deux decks, ou
-    changer la règle de finale après la finale, est refusé (`conflict`).
+    changer la règle de finale après la finale, est refusé (`conflict`), comme
+    un niveau ou des dates de championnat qui font jouer à ma ligne un deck à
+    carte prêtée (D12) et un passage à un niveau de championnat d'un tournoi
+    où ma ligne a joué un deck qui porte un proxy (D20).
     """
 
     type: Literal["tournament.update"]
@@ -536,6 +545,162 @@ class StockTransferOperation(SyncOperationBase):
     data: StockTransfer
 
 
+# --------------------------------------------------------------------------
+# Lot 18 : changer l'impression d'une ligne de deck
+# --------------------------------------------------------------------------
+#
+# Un type (A1, D4 du lot) : le changement d'impression appliqué d'un bloc, pour
+# les proxies comme pour les exemplaires réels. Joint à `AnySyncOperation` dès
+# l'étape A1, pour que le contrat et le client typé l'exposent ; appliqué par
+# `app.services.sync` depuis l'étape B1 (`decks.reprint_card`).
+
+
+class DeckCardReprintOperation(SyncOperationBase):
+    """Change l'impression (langue × extension) d'une part d'une ligne de deck.
+
+    La ligne d'origine se désigne à plat, comme pour `deck_card.delete` et comme
+    dans le chemin de la route en ligne (`reprintDeckCard`,
+    `POST /decks/{id}/cartes/{card_id}/{language_code}/{card_set_id}/impression`) ;
+    `data` porte la nouvelle impression et les parts qui y passent
+    (`DeckCardReprint`, le corps de la route).
+
+    Tout ou rien, sous le point de sauvegarde de l'opération : la ligne
+    d'origine perd ses parts, disparaît si elle tombe à zéro, et la ligne de la
+    nouvelle impression les reçoit (créée, ou fusionnée en gardant possédés et
+    proxies séparés). Refusée sans rien écrire si la ligne d'origine n'existe
+    plus (`not_found`) ou ne tient plus ces parts (`conflict`), si la nouvelle
+    impression n'existe pas (`not_found`) ou n'a pas assez d'exemplaires libres
+    pour la part réelle (`conflict`), si elle est l'impression d'origine
+    (`invalid`), ou si le deck est archivé ou supprimé (`conflict`). Un delta :
+    la clé d'idempotence empêche de l'appliquer deux fois.
+    """
+
+    type: Literal["deck_card.reprint"]
+    deck: DeckRef
+    card_id: int = Field(ge=1, le=MAX_DB_INT)
+    language_code: RequiredText = Field(
+        max_length=8, description="Langue de la ligne d'origine."
+    )
+    card_set_id: CardSetId
+    data: DeckCardReprint
+
+
+# --------------------------------------------------------------------------
+# Lot 14b : prêts de cartes
+# --------------------------------------------------------------------------
+#
+# Quatre types (D7, A1 du lot) : un prêt se saisit, se modifie, se rend et se
+# supprime hors ligne. Joints à `AnySyncOperation` dès l'étape A1, pour que le
+# contrat et le client typé les exposent ; appliqués par `app.services.sync`
+# depuis l'étape B1 (`app.services.loans`).
+
+
+class LoanCreateOperation(SyncOperationBase):
+    """Crée un prêt saisi hors ligne, lignes comprises.
+
+    La personne se désigne par identifiant ou par la référence client d'un
+    `player.create` rangé plus haut dans la file (D3). Pas d'upsert : deux prêts
+    identiques sont deux prêts. Refusée sans rien écrire si la personne, une
+    impression, une langue ou une source n'existe pas (`not_found`), si un deck
+    source est supprimé, si les exemplaires libres du rangement source ou les
+    exemplaires réels non prêtés de la ligne du deck source ne suffisent pas, ou
+    si une partie déjà enregistrée joue un deck source en championnat national,
+    en Grand Prix ou en championnat continental pendant le prêt (`conflict`,
+    D12), et pour « Moi » ou une date avant le prêt (`invalid`). Un emprunt qui
+    sert un deck (D19) est refusé (`conflict`) si ce deck est archivé ou
+    supprimé, ou si sa ligne de la même impression n'a pas assez de proxies.
+    """
+
+    type: Literal["loan.create"]
+    client_ref: ClientRef = _CREATION_REF
+    data: LoanCreate
+
+
+class LoanUpdateOperation(SyncOperationBase):
+    """Modifie un prêt (cf. `PATCH /prets/{id}`).
+
+    `data` suit la sémantique de la route : seuls les champs fournis changent,
+    et `lines`, s'il est fourni, est l'état complet voulu des lignes, retours
+    compris, contrôlé comme à la création sans compter ce que le prêt prélevait
+    avant. Un état et non un delta : sans `base_lines`, la dernière écriture
+    de la file gagne. Depuis la v2.5.1 (D37), `base_lines` donne l'état d'où
+    `lines` a été calculé : seules les lignes que le client a changées sont
+    réécrites, et l'opération est `conflict`, sans rien écrire, si l'une
+    d'elles a changé ailleurs depuis (un retour saisi sur un autre appareil,
+    par exemple). C'est aussi ainsi qu'un emprunt déjà saisi passe dans un deck
+    (D19), ou en sort sans être rendu ; un rangement sur une ligne d'emprunt est
+    `invalid`.
+    """
+
+    type: Literal["loan.update"]
+    loan: LoanRef
+    data: LoanUpdate
+
+
+class LoanReturnOperation(SyncOperationBase):
+    """Rend tout ou partie d'un prêt (D6, cf. `POST /prets/{id}/retours`).
+
+    Un delta, comme `stock.transfer` : la clé d'idempotence empêche de compter
+    deux fois le même retour. Refusée si une ligne désignée n'existe pas
+    (`not_found`), si elle ne court plus d'autant (`conflict`) ou si le retour
+    précède le prêt (`invalid`). Une ligne d'emprunt qui sert un deck se désigne
+    par ce deck : c'est le « Rendre » de la ligne du deck, qui y remet autant de
+    proxies (D19).
+    """
+
+    type: Literal["loan.return"]
+    loan: LoanRef
+    data: LoanReturnCreate
+
+
+class LoanDeleteOperation(SyncOperationBase):
+    """Supprime un prêt, en cours ou rendu, ses lignes et ses retours (D11).
+
+    Les exemplaires d'un prêt sortant qui couraient encore redeviennent libres
+    là d'où ils étaient partis ; ceux d'un emprunt quittent « Mes prêts », et
+    redeviennent des proxies dans le deck qu'ils servaient (D19).
+    Jamais refusée pour une règle : seulement `not_found` pour un prêt qui
+    n'existe plus.
+    """
+
+    type: Literal["loan.delete"]
+    loan: LoanRef
+
+
+LOT14B_SYNC_OPERATIONS = (
+    LoanCreateOperation,
+    LoanUpdateOperation,
+    LoanReturnOperation,
+    LoanDeleteOperation,
+)
+"""Les quatre types du Lot 14b, joints à `AnySyncOperation` dès l'étape A1."""
+
+
+# --------------------------------------------------------------------------
+# # Lot 19 : progression des tutoriels
+# --------------------------------------------------------------------------
+#
+# Un type (D4, A3 de `docs/lots/19-aide-utilisateur/decisions.md`), joint à
+# `AnySyncOperation` et appliqué par `app.services.sync` dans la même étape.
+
+
+class TutorialRecordOperation(SyncOperationBase):
+    """Enregistre l'issue d'un tutoriel pour le compte de la session.
+
+    Équivalent de `PUT /moi/tutoriels/{tutorial_key}` (`recordTutorialProgress`),
+    corps repris tel quel dans `data`. Un état, pas un delta, et monotone : le
+    serveur garde l'issue la plus avancée (`completed` l'emporte sur
+    `dismissed`), si bien que l'opération est sans effet quand elle n'apporte
+    rien, et que deux appareils qui synchronisent dans n'importe quel ordre
+    aboutissent au même état. Seul refus : `conflict` quand la clé est nouvelle
+    et que le compte a atteint son plafond de tutoriels.
+    """
+
+    type: Literal["tutorial.record"]
+    tutorial_key: TutorialKey
+    data: TutorialProgressWrite
+
+
 LOT14_SYNC_OPERATIONS = (
     InventoryCreateOperation,
     InventoryUpdateOperation,
@@ -586,7 +751,13 @@ AnySyncOperation = Annotated[
     | InventoryCreateOperation
     | InventoryUpdateOperation
     | InventoryDeleteOperation
-    | StockTransferOperation,
+    | StockTransferOperation
+    | DeckCardReprintOperation
+    | LoanCreateOperation
+    | LoanUpdateOperation
+    | LoanReturnOperation
+    | LoanDeleteOperation
+    | TutorialRecordOperation,
     Field(discriminator="type"),
 ]
 """Union discriminée par `type`.
@@ -650,7 +821,13 @@ class SyncOperationError(ReadModel):
     """
 
     code: SyncErrorCode
-    message: str
+    message: str = Field(
+        description=(
+            "Texte du refus, le même que le `detail` de la route en ligne : "
+            "plusieurs motifs se séparent par un saut de ligne (`\\n`), un motif "
+            "par ligne (v2.5.1, D25)."
+        )
+    )
 
 
 class SyncResourceRef(ReadModel):
@@ -693,6 +870,13 @@ class SyncResourceRef(ReadModel):
             "journalisée avant le Lot 14."
         ),
     )
+    loan_id: int | None = Field(
+        default=None,
+        description=(
+            "Prêt touché par `loan.*` (Lot 14b), celui que désigne la référence "
+            "client d'un `loan.create`. Nul pour toute autre opération."
+        ),
+    )
 
 
 class SyncOperationResult(ReadModel):
@@ -706,8 +890,8 @@ class SyncOperationResult(ReadModel):
         description=(
             "Référence client de l'opération, renvoyée telle quelle. Avec "
             "l'identifiant du genre de la ressource créée (`resource.deck_id`, "
-            "`player_id`, `venue_id`, `tournament_id`, `game_id` ou "
-            "`inventory_id`), c'est la "
+            "`player_id`, `venue_id`, `tournament_id`, `game_id`, "
+            "`inventory_id` ou `loan_id`), c'est la "
             "correspondance que le client doit enregistrer pour ses prochaines "
             "requêtes."
         ),

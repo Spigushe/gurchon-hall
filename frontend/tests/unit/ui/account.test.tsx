@@ -66,6 +66,16 @@ describe("écran Compte : en-tête, sessions, versions", () => {
     await waitFor(() => expect(screen.getByTestId("account-versions")).toHaveTextContent("Application 0.0.0-test · Serveur 9.9.9"));
   });
 
+  it("la ligne des versions ouvre le journal des versions, et son retour ramène au compte", async () => {
+    await openAccount();
+    fireEvent.click(screen.getByTestId("account-releases-link"));
+    await screen.findByTestId("release-journal-page");
+    expect(window.location.hash).toBe(hrefFor({ name: "releases" }));
+    expect(screen.getByTestId("account-menu-link")).toHaveAttribute("aria-current", "page");
+    fireEvent.click(screen.getByTestId("release-journal-back"));
+    expect(await screen.findByTestId("account-page")).toBeInTheDocument();
+  });
+
   it("un compte admin porte l'étiquette « Administrateur »", async () => {
     await openAccount({ account: { ...ACCOUNT, role: "admin" } });
     expect(await screen.findByTestId("account-role")).toHaveTextContent("Administrateur");
@@ -168,6 +178,14 @@ describe("écran Compte : en-tête, sessions, versions", () => {
       "Action",
     ]);
     expect(screen.getByTestId("account-sessions-close-others")).toHaveTextContent("Fermer toutes les autres sessions (2)");
+  });
+
+  it.each([390, 1440])("pied de page à %ipx : la mention du Dark Pack, sous les colonnes", async (width) => {
+    setViewportWidth(width);
+    await openAccount();
+    const notice = screen.getByTestId("dark-pack-notice");
+    expect(notice).toHaveTextContent("You can use this content under the Dark Pack agreement.");
+    expect(notice.parentElement).toBe(screen.getByTestId("account-page"));
   });
 });
 

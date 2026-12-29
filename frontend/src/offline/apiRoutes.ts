@@ -58,6 +58,9 @@ export const API_ROUTE_PREFIXES: readonly string[] = [
   // Lot 14 : rangements de la collection (`/inventaires`, `/inventaires/{id}`).
   // Le transfert vit sous `/stock`, déjà exclu.
   "/inventaires",
+  // Lot 14b : prêts de cartes (`/prets`, `/prets/{id}`, `/prets/{id}/retours`).
+  // La vue côté client vit dans le hash, sous un autre nom (`#/collection`).
+  "/prets",
   // Documentation générée par FastAPI.
   "/docs",
   "/redoc",

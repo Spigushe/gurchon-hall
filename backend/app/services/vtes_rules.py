@@ -3,7 +3,9 @@
 Périmètre : la légalité d'un deck (CLAUDE.md §5, Lot 2), le statut qui s'en
 déduit (Lot 17, P11) et la légalité d'une carte seule à une date (lot Chercher,
 A5), puis le score d'une partie et les
-contrôles de tournoi (Lot 7, plus bas), enfin la secte d'une carte de crypte et
+contrôles de tournoi (Lot 7, plus bas), la règle des decks dont une carte est
+prêtée (Lot 14b, D12) et celle des proxies en championnat (Lot 14b, D20,
+VEKN 4.5), enfin la secte d'une carte de crypte et
 l'exigence d'une carte de bibliothèque (lot Chercher, P13 et P15, en fin de
 module). Ces derniers suivent les
 règles de tournoi de la VEKN (vekn.net/tournament-rules), relues le 2026-10-28 et
@@ -181,6 +183,11 @@ def deck_issues(
     `crypt_groups` reçoit des **numéros** (2, 3) ; le format « G2 » n'apparaît
     que dans les messages. `banned` et `not_yet_legal` reçoivent des libellés
     déjà formés (`card_label`).
+
+    Jumelle TypeScript pour l'accueil (Lot 15, D2) : `deckIssues` et
+    `deckLegality` (`frontend/src/offline/vtes/deckLegality.ts`), sur la table
+    de cas `backend/tests/fixtures/deck_legality_cases.json` : un message qui
+    change se change dans la table et des deux côtés.
     """
     issues: list[str] = []
     if crypt_count < CRYPT_MINIMUM:
@@ -638,6 +645,279 @@ def tournament_summary(
         final_victory_points=None if final is None else final.victory_points or 0.0,
         final_game_win=None if final is None else final.game_win is True,
     )
+
+
+# --------------------------------------------------------------------------
+# Prêts de cartes (Lot 14b, D12)
+# --------------------------------------------------------------------------
+#
+# Une carte prêtée depuis un deck y reste comptée, comme possédée, pendant tout
+# le prêt ; tant qu'un de ses prêts court, le deck ne se joue pas en
+# championnat national, en Grand Prix ni en championnat continental, comme le
+# multi-deck à ces niveaux (3.1.5). C'est une convention de l'outil, décidée par
+# l'utilisateur le 2026-12-17 et rapprochée par lui de la règle VEKN des
+# proxies (4.5) : sans sa carte, le deck ne se jouerait qu'avec un proxy.
+#
+# Les dates sont des jours de calendrier, sans heure ni fuseau, comme celles
+# d'un tournoi, et la règle regarde le tournoi entier, du premier au dernier
+# jour (C9 du plan du lot) : un deck s'enregistre pour tout l'événement. Une
+# ligne de prêt court du jour du prêt, inclus, au jour du retour qui la solde,
+# exclu : une carte rendue un jour est revenue ce jour-là. Jumelle TypeScript
+# dans `frontend/src/offline/vtes/` (étape C1 du lot), sur la table de cas
+# commune `backend/tests/fixtures/lent_deck_cases.json`.
+#
+# Depuis la v2.5.1 (D25), le refus dit combien d'exemplaires sont dehors : D12
+# compte les lignes de prêt (`LentCopies`), et l'écran met ce nombre en gras en
+# lisant « N cartes prêtées » devant « pendant le tournoi » (C50). Toute retouche
+# du texte suit la table commune, section « messages ».
+
+LENT_DECK_FORBIDDEN_TIERS = frozenset(
+    {
+        EventTier.NATIONAL_CHAMPIONSHIP,
+        EventTier.GRAND_PRIX,
+        EventTier.CONTINENTAL_CHAMPIONSHIP,
+    }
+)
+"""Niveaux où un deck ne se joue pas pendant qu'une de ses cartes est prêtée
+(D12). Les mêmes que `MULTI_DECK_FORBIDDEN_TIERS`, mais une règle à part : l'une
+peut changer sans l'autre."""
+
+
+@dataclass(frozen=True)
+class LoanSpan:
+    """La durée d'une ligne de prêt depuis un deck : du jour du prêt, inclus, au
+    jour du retour qui l'a soldée, exclu ; `closed_on` nul tant qu'elle court."""
+
+    lent_on: date
+    closed_on: date | None
+
+
+def loan_line_closed_on(
+    quantity: int, returns: Iterable[tuple[date, int]]
+) -> date | None:
+    """Le jour où une ligne de `quantity` exemplaires a été entièrement rendue,
+    ou `None` si elle court encore.
+
+    `returns` donne chaque retour, (jour, exemplaires), dans n'importe quel
+    ordre : la ligne est soldée au premier jour où la somme des retours
+    atteint sa quantité. Un retour partiel ne la solde pas : un seul
+    exemplaire encore prêté suffit à ce que le prêt coure (D12).
+    """
+    if quantity < 1:
+        raise ValueError(f"Ligne de prêt sans exemplaire : {quantity}.")
+    remaining = quantity
+    for returned_on, count in sorted(returns):
+        remaining -= count
+        if remaining <= 0:
+            return returned_on
+    return None
+
+
+def loan_runs_during(span: LoanSpan, start: date, end: date | None) -> bool:
+    """Vrai si la ligne court au moins un jour du tournoi, de `start` à `end`
+    inclus (`end` nul : le tournoi tient en un jour)."""
+    last = start if end is None else max(start, end)
+    first = max(start, span.lent_on)
+    if first > last:
+        return False
+    return span.closed_on is None or span.closed_on > first
+
+
+@dataclass(frozen=True)
+class LentCopies:
+    """Une ligne de prêt depuis un deck (D12) : le jour du prêt, ses
+    exemplaires et ses retours, (jour, exemplaires)."""
+
+    lent_on: date
+    quantity: int
+    returns: tuple[tuple[date, int], ...] = ()
+
+
+def lent_copies_during(copies: LentCopies, start: date, end: date | None) -> int:
+    """Exemplaires de la ligne de prêt dehors au moins un jour du tournoi, de
+    `start` à `end` inclus (`end` nul ou avant `start` : un seul jour).
+
+    Une carte ne revient jamais d'elle-même sur une ligne : c'est donc le nombre
+    dehors au premier jour où la ligne et le tournoi se recouvrent. Zéro si la
+    ligne est prêtée après le dernier jour ; sinon sa quantité moins les retours
+    faits au plus tard ce premier jour (une carte rendue un jour est revenue ce
+    jour-là), jamais sous zéro."""
+    last = start if end is None else max(start, end)
+    first = max(start, copies.lent_on)
+    if first > last:
+        return 0
+    returned = sum(count for day, count in copies.returns if day <= first)
+    return max(copies.quantity - returned, 0)
+
+
+def tournament_lent_count(
+    lines: Iterable[LentCopies], start: date, end: date | None
+) -> int:
+    """Cartes prêtées depuis le deck pendant le tournoi : la somme de ses lignes.
+
+    Un exemplaire rendu puis reprêté pendant un tournoi de plusieurs jours, sur
+    deux lignes, compte deux fois : rien ne dit que c'est le même (C47)."""
+    return sum(lent_copies_during(line, start, end) for line in lines)
+
+
+def lent_deck_issues(
+    event_tier: EventTier,
+    start: date,
+    end: date | None,
+    lines: Iterable[LentCopies],
+    label: str = "Ce deck",
+) -> list[str]:
+    """D12 : un deck dont une carte prêtée court pendant le tournoi ne s'y joue
+    pas, à trois niveaux de championnat.
+
+    `lines` : les lignes de prêt **depuis ce deck**, rendues ou non ; une ligne
+    prêtée depuis un rangement n'en fait pas partie, ni la part d'une ligne que
+    le deck a laissée sur son rangement (D14). `label` nomme le deck dans le
+    message (`nom#discriminant`).
+    """
+    if event_tier not in LENT_DECK_FORBIDDEN_TIERS:
+        return []
+    count = tournament_lent_count(lines, start, end)
+    if count == 0:
+        return []
+    cards, held, stand_in = (
+        ("carte prêtée", "qu'elle est prêtée", "un proxy à sa place, il")
+        if count == 1
+        else (
+            "cartes prêtées",
+            "qu'elles sont prêtées",
+            "des proxies à leur place, il",
+        )
+    )
+    return [
+        f"{label} a {count} {cards} pendant le tournoi : il ne se joue pas en "
+        "championnat national, en Grand Prix ni en championnat continental tant "
+        f"{held} (avec {stand_in} ne serait pas admis)."
+    ]
+
+
+# --------------------------------------------------------------------------
+# Proxies en championnat (Lot 14b, D20, VEKN 4.5)
+# --------------------------------------------------------------------------
+#
+# « The organiser of an event that is not National Championship, Grand Prix or
+# a Continental Championship can choose to allow proxy cards in their event »
+# (règlement de tournoi de la VEKN, 4.5, relu par l'utilisateur le
+# 2026-12-21) : à ces trois niveaux, aucun proxy. C'est une règle VEKN, pas une
+# convention de l'outil comme D12.
+#
+# Une carte empruntée qui tient la place d'un proxy compte comme une vraie
+# carte (D19, D20). La ligne du deck la compte déjà parmi ses exemplaires réels
+# (`quantity - proxy_quantity`) tant que l'emprunt court : son `proxy_quantity`
+# a baissé à l'entrée de la carte et remonte à son retour (C20, C21 du plan du
+# lot). Pour un tournoi, la règle regarde le tournoi entier, comme D15 : une
+# carte empruntée ne compte que si elle est dans le deck **du premier au
+# dernier jour**, empruntée au plus tard le premier jour et pas encore rendue
+# le dernier (une carte rendue un jour est partie ce jour-là). On rejuge donc
+# chaque ligne de deck à partir de ses proxies d'aujourd'hui et de ses
+# emprunts, rendus ou non (`tournament_proxy_count`). Jumelle TypeScript dans
+# `frontend/src/offline/vtes/` (étape C2 du lot), sur la table de cas commune
+# `backend/tests/fixtures/proxy_deck_cases.json`.
+
+PROXY_FORBIDDEN_TIERS = frozenset(
+    {
+        EventTier.NATIONAL_CHAMPIONSHIP,
+        EventTier.GRAND_PRIX,
+        EventTier.CONTINENTAL_CHAMPIONSHIP,
+    }
+)
+"""Niveaux où un deck ne joue aucun proxy (VEKN 4.5, D20). Les mêmes que
+`MULTI_DECK_FORBIDDEN_TIERS` et `LENT_DECK_FORBIDDEN_TIERS`, mais une règle à
+part : l'une peut changer sans les autres."""
+
+
+@dataclass(frozen=True)
+class BorrowedCopies:
+    """Une ligne d'emprunt affectée à une ligne de deck (D19) : ses
+    exemplaires, le jour de l'emprunt et ses retours, (jour, exemplaires)."""
+
+    lent_on: date
+    quantity: int
+    returns: tuple[tuple[date, int], ...] = ()
+
+
+@dataclass(frozen=True)
+class DeckProxyLine:
+    """Une ligne de deck : ses proxies **d'aujourd'hui** (`proxy_quantity`, déjà
+    diminué des exemplaires empruntés qu'elle tient encore) et les lignes
+    d'emprunt qui la servent ou l'ont servie."""
+
+    proxy_quantity: int
+    borrowed: tuple[BorrowedCopies, ...] = ()
+
+
+def borrowed_outstanding(copies: BorrowedCopies) -> int:
+    """Exemplaires de la ligne d'emprunt encore dans le deck : sa quantité moins
+    tous ses retours, quelle que soit leur date (le retour a remis un proxy à
+    leur place dès qu'il a été saisi). Jamais sous zéro."""
+    return max(copies.quantity - sum(count for _, count in copies.returns), 0)
+
+
+def borrowed_throughout(copies: BorrowedCopies, start: date, end: date | None) -> int:
+    """Exemplaires de la ligne d'emprunt présents dans le deck chaque jour du
+    tournoi, de `start` à `end` inclus (`end` nul ou avant `start` : un seul
+    jour).
+
+    Zéro si l'emprunt date d'après le premier jour ; sinon la quantité moins les
+    retours faits au plus tard le dernier jour (une carte rendue le dernier jour
+    n'est plus là ce jour-là)."""
+    last = start if end is None else max(start, end)
+    if copies.lent_on > start:
+        return 0
+    returned = sum(count for day, count in copies.returns if day <= last)
+    return max(copies.quantity - returned, 0)
+
+
+def tournament_proxy_count(
+    lines: Iterable[DeckProxyLine], start: date, end: date | None
+) -> int:
+    """Proxies que le deck joue pendant tout le tournoi.
+
+    Par ligne : ses proxies d'aujourd'hui, plus les exemplaires empruntés qu'elle
+    tient encore (sans eux, ce seraient des proxies), moins ceux qui sont dans le
+    deck du premier au dernier jour ; jamais sous zéro (une ligne modifiée depuis
+    le tournoi ne rend pas de proxy à une autre)."""
+    total = 0
+    for line in lines:
+        held = sum(borrowed_outstanding(copies) for copies in line.borrowed)
+        covered = sum(
+            borrowed_throughout(copies, start, end) for copies in line.borrowed
+        )
+        total += max(line.proxy_quantity + held - covered, 0)
+    return total
+
+
+def proxy_deck_issues(
+    event_tier: EventTier,
+    start: date,
+    end: date | None,
+    lines: Iterable[DeckProxyLine],
+    label: str = "Ce deck",
+) -> list[str]:
+    """D20 : un deck qui joue un proxy ne se joue pas en championnat national,
+    en Grand Prix ni en championnat continental (VEKN 4.5).
+
+    `lines` : les lignes du deck (vivantes, ou figées pour un deck supprimé),
+    chacune avec ses emprunts ; une ligne sans proxy ni emprunt peut être omise.
+    `label` nomme le deck dans le message (`nom#discriminant`).
+    """
+    if event_tier not in PROXY_FORBIDDEN_TIERS:
+        return []
+    count = tournament_proxy_count(lines, start, end)
+    if count == 0:
+        return []
+    cards = "carte proxy" if count == 1 else "cartes proxy"
+    return [
+        f"{label} joue {count} {cards} pendant le tournoi : les proxies ne sont "
+        "pas admis en championnat national, en Grand Prix ni en championnat "
+        "continental (VEKN 4.5). Une carte empruntée ne compte comme réelle que "
+        "si elle est dans le deck du premier au dernier jour du tournoi."
+    ]
 
 
 # --------------------------------------------------------------------------

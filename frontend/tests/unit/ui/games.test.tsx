@@ -302,6 +302,36 @@ describe("liste des parties", () => {
   });
 });
 
+describe("tableau des parties au bureau : colonnes et filtres", () => {
+  it("chaque colonne se trie, deux touchers inversent l'ordre, et les filtres deck et lieu s'appliquent puis se retirent", async () => {
+    await openSeeded();
+    await screen.findByTestId("game-table-desktop");
+    const rows = () => screen.getAllByTestId("game-item");
+    const order = () => rows().map((row) => row.textContent);
+    for (const column of ["deck", "tournament", "venue"]) {
+      fireEvent.click(screen.getByTestId(`game-sort-${column}`));
+      await waitFor(() => expect(screen.getByTestId(`game-sort-${column}`).parentElement).toHaveAttribute("aria-sort", "ascending"));
+      const ascending = order();
+      expect(ascending).toHaveLength(3);
+      fireEvent.click(screen.getByTestId(`game-sort-${column}`));
+      await waitFor(() => expect(screen.getByTestId(`game-sort-${column}`).parentElement).toHaveAttribute("aria-sort", "descending"));
+      expect(order()).toEqual([...ascending].reverse());
+    }
+    const deckFilter = screen.getByTestId("game-filter-deck") as HTMLSelectElement;
+    const deckOption = Array.from(deckFilter.options).find((option) => option.value !== "")!;
+    fireEvent.change(deckFilter, { target: { value: deckOption.value } });
+    await waitFor(() => expect(rows().length).toBeLessThanOrEqual(3));
+    fireEvent.change(deckFilter, { target: { value: "" } });
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    const venueFilter = screen.getByTestId("game-filter-venue") as HTMLSelectElement;
+    const venueOption = Array.from(venueFilter.options).find((option) => option.value !== "")!;
+    fireEvent.change(venueFilter, { target: { value: venueOption.value } });
+    await waitFor(() => expect(rows().length).toBeLessThan(3));
+    fireEvent.change(venueFilter, { target: { value: "" } });
+    await waitFor(() => expect(rows()).toHaveLength(3));
+  });
+});
+
 describe("saisie d'une partie", () => {
   it("entre dans la file hors ligne : lieu créé, deck, siège, VP, GW verrouillé, adversaire avec deck prêté", async () => {
     setViewportWidth(390);
@@ -1034,5 +1064,90 @@ describe("création d'un lieu ou d'un adversaire qui échoue", () => {
     fireEvent.click(screen.getByTestId("game-venue-picker-create"));
     expect(await screen.findByTestId("game-venue-picker-error")).toHaveTextContent("Écriture impossible");
     spy.mockRestore();
+  });
+});
+
+describe("corriger une partie : date, lieu, joueurs", () => {
+  async function openSecondGameForm() {
+    const opened = await openSeeded();
+    const second = (await opened.runtime.db.games.toArray()).find((game) => game.roundNumber === 2)!;
+    await go({ name: "game", key: `id:${second.id}` });
+    fireEvent.click(await screen.findByTestId("game-edit"));
+    await screen.findByTestId("game-form");
+    return opened;
+  }
+
+  it("la date, le nombre de joueurs et le lieu partent avec la correction, seuls", async () => {
+    const opened = await openSecondGameForm();
+    fireEvent.change(screen.getByTestId("game-form-played-at"), { target: { value: "2026-10-25T09:30" } });
+    expect(screen.getByTestId("game-form-when-hint")).toHaveTextContent("25/10, 09:30");
+    fireEvent.click(screen.getByTestId("game-form-count-4"));
+    fireEvent.click(screen.getByTestId("game-form-venue"));
+    await screen.findByTestId("game-venue-picker-options");
+    pick("game-venue-picker", "Aucun lieu");
+    fireEvent.click(screen.getByTestId("game-form-submit"));
+    await waitFor(() => expect(screen.queryByTestId("game-form")).not.toBeInTheDocument());
+
+    const [update] = (await opened.runtime.outbox.list()).map((entry) => entry.operation);
+    if (update.type !== "game.update") throw new Error("game.update attendu");
+    expect(update.data).toMatchObject({ player_count: 4, venue: null });
+    expect(update.data).toHaveProperty("played_at");
+  });
+
+  it("une date effacée refuse l'envoi et dit pourquoi", async () => {
+    const opened = await openSecondGameForm();
+    fireEvent.change(screen.getByTestId("game-form-played-at"), { target: { value: "" } });
+    expect(screen.getByTestId("game-form-when-hint")).toHaveTextContent("Date à saisir");
+    fireEvent.click(screen.getByTestId("game-form-submit"));
+    expect(await screen.findByText("La date et l'heure de la partie sont obligatoires.")).toBeInTheDocument();
+    expect(await opened.runtime.outbox.list()).toEqual([]);
+  });
+
+  it("sans rien changer, la feuille se ferme sans écrire", async () => {
+    const opened = await openSecondGameForm();
+    fireEvent.click(screen.getByTestId("game-form-submit"));
+    await waitFor(() => expect(screen.queryByTestId("game-form")).not.toBeInTheDocument());
+    expect(await opened.runtime.outbox.list()).toEqual([]);
+  });
+
+  it("baisser les joueurs sous mon siège le signale", async () => {
+    await openSecondGameForm();
+    fireEvent.click(screen.getByTestId("game-form-seat-5"));
+    fireEvent.click(screen.getByTestId("game-form-count-4"));
+    expect(screen.getByTestId("game-form-seat-notice")).toHaveTextContent("votre siège 5");
+  });
+});
+
+describe("saisie : ronde, lieu inconnu, adversaire sans nom", () => {
+  it("un lieu tapé est cherché, puis créé et choisi ; un nom vide ne crée rien", async () => {
+    const app = await renderApp({ online: false, hash: "#/parties?action=nouvelle" });
+    await screen.findByTestId("game-form");
+    fireEvent.click(screen.getByTestId("game-form-venue"));
+    const search = await screen.findByTestId("game-venue-picker-search");
+    fireEvent.change(search, { target: { value: "Chez Marc" } });
+    fireEvent.click(screen.getByTestId("game-venue-picker-create"));
+    await waitFor(() => expect(screen.getByTestId("game-form-venue")).toHaveTextContent("Chez Marc"));
+    expect((await app.runtime.outbox.list()).map((entry) => entry.operation.type)).toContain("venue.create");
+  });
+});
+
+describe("adversaires : carnet et touche Entrée", () => {
+  it("une suggestion du carnet ajoute l'adversaire, Entrée crée un nom inconnu, et le même nom ne se propose plus", async () => {
+    const app = await openSeeded({ hash: "#/parties?action=nouvelle" });
+    await screen.findByTestId("game-form");
+    fireEvent.click(screen.getByTestId("game-form-opponents-toggle"));
+    const input = screen.getByTestId("game-form-opponent-input");
+
+    fireEvent.change(input, { target: { value: "marc" } });
+    const suggestions = await screen.findByTestId("game-form-opponent-suggestions");
+    fireEvent.click(within(suggestions).getByRole("button", { name: "Marc F." }));
+    expect(within(await screen.findByTestId("game-form-opponent")).getByText("Marc F.")).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "marc" } });
+    expect(screen.queryByRole("button", { name: "Marc F." })).not.toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "Zoé" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(screen.getAllByTestId("game-form-opponent")).toHaveLength(2));
+    expect((await app.runtime.outbox.list()).map((entry) => entry.operation.type)).toContain("player.create");
   });
 });

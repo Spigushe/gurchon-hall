@@ -287,6 +287,55 @@ describe("bilan au bureau", () => {
   });
 });
 
+describe("filtres du bilan : bornes de dates, deck et remise à zéro", () => {
+  it("au bureau : les dates De et À bornent la période, et un deck se choisit dans la barre", async () => {
+    await openPlayed("#/bilan");
+    const bar = await screen.findByTestId("bilan-filterbar");
+    fireEvent.click(within(bar).getByTestId("bilan-period-all"));
+    await waitFor(() => expect(screen.getByTestId("bilan-summary-games")).toHaveTextContent("4 parties"));
+    fireEvent.change(within(bar).getByTestId("bilan-period-from"), { target: { value: "2099-01-01" } });
+    await waitFor(() => expect(within(bar).getByTestId("bilan-period-from")).toHaveValue("2099-01-01"));
+    fireEvent.change(within(bar).getByTestId("bilan-period-to"), { target: { value: "2099-12-31" } });
+    await waitFor(() => expect(within(bar).getByTestId("bilan-period-to")).toHaveValue("2099-12-31"));
+    fireEvent.click(within(bar).getByTestId("bilan-period-all"));
+    await waitFor(() => expect(screen.getByTestId("bilan-summary-games")).toHaveTextContent("4 parties"));
+    fireEvent.click(within(bar).getAllByTestId("bilan-deck-option")[0]);
+    await waitFor(() => expect(screen.getByTestId("bilan-summary-games")).not.toHaveTextContent("4 parties"));
+  });
+
+  it("au mobile : « Effacer les filtres » remet la feuille à ses valeurs par défaut", async () => {
+    setViewportWidth(390);
+    await openPlayed("#/bilan");
+    fireEvent.click(await screen.findByTestId("bilan-filter-open"));
+    const sheet = await screen.findByTestId("bilan-filter-sheet");
+    fireEvent.click(within(sheet).getByTestId("bilan-period-all"));
+    expect(within(sheet).getByTestId("bilan-period-all")).toBeChecked();
+    fireEvent.click(within(sheet).getByTestId("bilan-filter-clear"));
+    await waitFor(() => expect(within(sheet).getByTestId("bilan-period-all")).not.toBeChecked());
+  });
+});
+
+describe("bilan par lieu", () => {
+  it("l'axe Lieu nomme le lieu de la partie, avec sa ville", async () => {
+    setViewportWidth(390);
+    const server = playedServer();
+    server.state.venues.push({ id: 5, name: "Café du Coin", city: "Lyon", notes: null });
+    server.state.games[0].venue_id = 5;
+    const app = await renderApp({ server, hash: "#/bilan" });
+    const { cards, details } = mirrorRows(CARDS);
+    await act(async () => {
+      await app.runtime.db.cards.bulkPut(cards);
+      await app.runtime.db.cardDetails.bulkPut(details);
+      await app.runtime.refresh();
+    });
+    await showAllPeriodMobile();
+    fireEvent.click(await screen.findByTestId("bilan-axis-tab-venue"));
+    const list = await screen.findByTestId("bilan-axis-venue");
+    await waitFor(() => expect(list).toHaveTextContent("Café du Coin"));
+    expect(list).toHaveTextContent("Lyon");
+  });
+});
+
 describe("liste d'une version", () => {
   it("au mobile : titre, première partie, liste en lecture seule puis changements depuis v1", async () => {
     setViewportWidth(390);
@@ -300,6 +349,29 @@ describe("liste d'une version", () => {
     const changes = screen.getByTestId("version-changes");
     expect(within(changes).getByTestId("version-changes-in")).toHaveTextContent("Ministry Un+1");
     expect(within(changes).getByTestId("version-changes-qty")).toHaveTextContent("Tremere Un1 → 2");
+  });
+
+  it("au mobile : revenir à la liste depuis les changements, et « Retour » sort de la page", async () => {
+    setViewportWidth(390);
+    await openPlayed("#/parties");
+    await go({ name: "deckVersion", key: "id:1", number: 2 });
+    await screen.findByTestId("deck-tables");
+    fireEvent.click(screen.getByTestId("version-view-changes"));
+    expect(await screen.findByTestId("version-changes")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("version-view-list"));
+    await waitFor(() => expect(screen.queryByTestId("version-changes")).not.toBeInTheDocument());
+    expect(screen.getByTestId("deck-tables")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("deck-version-back"));
+    await waitFor(() => expect(screen.queryByTestId("deck-version-page")).not.toBeInTheDocument());
+  });
+
+  it("au bureau : les changements s'affichent au-dessus de la liste, et « Exporter » ouvre la feuille de la version", async () => {
+    await openPlayed("#/parties");
+    await go({ name: "deckVersion", key: "id:1", number: 2 });
+    expect(await screen.findByTestId("version-changes")).toHaveTextContent("Changements depuis v1");
+    expect(await screen.findByTestId("deck-tables")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("deck-version-export"));
+    expect(await screen.findByTestId("deck-export-sheet")).toBeInTheDocument();
   });
 
   it("une version jamais lue sur l'appareil : liste indisponible hors ligne", async () => {
@@ -433,5 +505,36 @@ describe("archétype en six puces", () => {
     await screen.findByTestId("deck-page");
     const [op] = (await runtime.outbox.list()).map((entry) => entry.operation);
     expect(op).toMatchObject({ type: "deck.create", data: { name: "Malkavien", archetype: "wall" } });
+  });
+});
+
+describe("bilan au bureau : versions d'un deck", () => {
+  it("déplier un deck montre ses versions et leur lien vers la liste, replier les cache", async () => {
+    await openPlayed("#/bilan");
+    const bar = await screen.findByTestId("bilan-filterbar");
+    fireEvent.click(within(bar).getByTestId("bilan-period-all"));
+    const decks = await screen.findByTestId("bilan-axis-deck");
+    const toggle = within(decks).getAllByTestId("bilan-deck-toggle")[0];
+    expect(within(decks).queryAllByTestId("bilan-version")).toHaveLength(0);
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const versions = within(decks).getAllByTestId("bilan-version");
+    expect(versions.length).toBeGreaterThan(0);
+    expect(within(versions[0]).getByTestId("bilan-version-link")).toHaveAttribute("href", expect.stringMatching(/^#\/decks\/id:\d+\/versions\/\d+$/));
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(within(decks).queryAllByTestId("bilan-version")).toHaveLength(0);
+  });
+
+  it("l'aperçu d'un deck joué au bureau liste ses versions en tableau, avec le lien vers chaque liste", async () => {
+    await openPlayed("#/decks?filtre=tous");
+    const results = await screen.findByTestId("deck-results");
+    const table = await within(results).findByRole("table", { name: "Résultats par version" });
+    const rows = within(table).getAllByTestId("deck-results-version");
+    expect(rows.length).toBeGreaterThan(0);
+    expect(within(rows[0]).getByTestId("deck-results-version-link")).toHaveAttribute("href", expect.stringMatching(/\/versions\/\d+$/));
+    expect(within(table).getAllByRole("columnheader").map((header) => header.textContent)).toContain("VP moyen");
   });
 });

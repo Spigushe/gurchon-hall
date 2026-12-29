@@ -161,3 +161,27 @@ describe("écran Synchronisation : rangements", () => {
     });
   });
 });
+
+describe("écran Synchronisation : valeurs de départ d'une correction", () => {
+  it("un versement de produit refusé repart avec son nombre de produits", async () => {
+    const app = await renderApp({ online: false, hash: "#/", catalog: true });
+    const deposit = await app.runtime.actions.depositBundle(7, "FR", 3);
+    await refuse(app, deposit.operationId, "conflict", "Produit inconnu.");
+    await openSync(1);
+    fireEvent.click(screen.getByTestId("correct-button"));
+    const form = await screen.findByTestId("correction-form");
+    expect(within(form).getByLabelText("Nombre de produits")).toHaveValue(3);
+  });
+
+  it("le renommage d'un deck refusé repart avec son nom et son autorisation de proxy", async () => {
+    const app = await renderApp({ online: false, hash: "#/", catalog: true });
+    const deck = await app.runtime.actions.createDeck({ name: "Brujah", proxyAllowed: false });
+    const update = await app.runtime.actions.updateDeck(deck.key, { name: "Brujah v2", proxyAllowed: true });
+    await refuse(app, update.operationId, "conflict", "Nom déjà pris.");
+    await openSync(1);
+    fireEvent.click(screen.getByTestId("correct-button"));
+    const form = await screen.findByTestId("correction-form");
+    expect(within(form).getByLabelText("Nom du deck")).toHaveValue("Brujah v2");
+    expect(within(form).getByRole("switch", { name: /Proxies autorisés/ })).toBeChecked();
+  });
+});

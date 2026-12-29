@@ -12,11 +12,13 @@ import type {
   GameTableLineRow,
   InventoryRow,
   LanguageRow,
+  LoanRow,
   PlayerRow,
   ReportVersionRow,
   StockRow,
   TournamentReportRow,
   TournamentRow,
+  TutorialProgressRow,
   VenueRow,
   VtesOfflineDb,
 } from "./db";
@@ -24,9 +26,11 @@ import {
   isDeckOperation,
   isGameOperation,
   isInventoryOperation,
+  isLoanOperation,
   isPlayerOperation,
   isStockOperation,
   isTournamentOperation,
+  isTutorialOperation,
   isVenueOperation,
 } from "./families";
 import type { ApiClient } from "./types";
@@ -219,8 +223,13 @@ export async function refreshStock(client: ApiClient, db: VtesOfflineDb): Promis
   return rows.length;
 }
 
-export async function refreshDecks(client: ApiClient, db: VtesOfflineDb): Promise<number> {
-  const settledUpTo = await lastSettledSeq(db);
+interface DeckTables {
+  decks: DeckRow[];
+  deckCards: DeckCardRow[];
+}
+
+/** Lit la liste des decks puis le détail de chacun (la composition n'est servie que par le détail). */
+async function readDecks(client: ApiClient): Promise<DeckTables> {
   const listed = unwrap(
     await client.GET("/decks", { params: { query: { state: "all" } } }),
     "GET /decks",
@@ -241,6 +250,7 @@ export async function refreshDecks(client: ApiClient, db: VtesOfflineDb): Promis
     foldedName: foldText(deck.name),
     discriminator: deck.discriminator,
     createdOn: deck.created_on,
+    updatedAt: deck.updated_at,
     status: deck.status,
     archetype: deck.archetype,
     notes: deck.notes,
@@ -261,18 +271,61 @@ export async function refreshDecks(client: ApiClient, db: VtesOfflineDb): Promis
       cardName: line.card?.name ?? null,
     })),
   );
-  await db.transaction("rw", db.decks, db.deckCards, db.settled, async () => {
-    await db.decks.clear();
-    await db.deckCards.clear();
-    await db.decks.bulkPut(decks);
-    await db.deckCards.bulkPut(deckCards);
-    await pruneSettled(
-      db,
-      settledUpTo,
-      (type, entry) => isDeckOperation(type) && !acquires(entry),
-    );
+  return { decks, deckCards };
+}
+
+/** Remplace les decks et leurs lignes, et retire de `settled` les opérations de decks jusqu'au curseur. */
+async function replaceDecks(db: VtesOfflineDb, { decks, deckCards }: DeckTables, settledUpTo: number): Promise<void> {
+  await db.decks.clear();
+  await db.deckCards.clear();
+  await db.decks.bulkPut(decks);
+  await db.deckCards.bulkPut(deckCards);
+  await pruneSettled(db, settledUpTo, (type, entry) => isDeckOperation(type) && !acquires(entry));
+}
+
+export async function refreshDecks(client: ApiClient, db: VtesOfflineDb): Promise<number> {
+  const settledUpTo = await lastSettledSeq(db);
+  const tables = await readDecks(client);
+  await db.transaction("rw", db.decks, db.deckCards, db.settled, () => replaceDecks(db, tables, settledUpTo));
+  return tables.decks.length;
+}
+
+/**
+ * Decks et prêts **en une seule transaction** (Lot 14b, C2). Un emprunt qui sert un
+ * deck change `proxy_quantity` de sa ligne : la projection applique les opérations
+ * `loan.*` tranchées sur l'instantané des decks pour les y reporter. Si les deux
+ * miroirs se remplaçaient l'un après l'autre, l'opération tranchée serait appliquée
+ * deux fois (le miroir des decks la contient déjà) entre les deux transactions. Ici
+ * ils sortent de `settled` ensemble, comme le stock et les rangements (`refreshStock`).
+ *
+ * `GET /decks` est lu d'abord, puis `GET /prets` : si ce dernier échoue (serveur
+ * sans prêts, réseau), les decks sont quand même remplacés, comme avant le lot, et
+ * l'erreur est levée ensuite pour que le rapport la porte ; le miroir des prêts garde
+ * alors son état. Rend le nombre de decks et celui de prêts (nul si les prêts n'ont
+ * pas pu être lus).
+ */
+export async function refreshDecksAndLoans(
+  client: ApiClient,
+  db: VtesOfflineDb,
+): Promise<{ decks: number; loans: number; loansError: unknown }> {
+  const settledUpTo = await lastSettledSeq(db);
+  const tables = await readDecks(client);
+  let loanRows: LoanRow[] | null = null;
+  let loansError: unknown = null;
+  try {
+    loanRows = unwrap(await client.GET("/prets"), "GET /prets").map(loanRowOf);
+  } catch (error) {
+    loansError = error;
+  }
+  await db.transaction("rw", db.decks, db.deckCards, db.loans, db.settled, async () => {
+    await replaceDecks(db, tables, settledUpTo);
+    if (loanRows !== null) {
+      await db.loans.clear();
+      await db.loans.bulkPut(loanRows);
+      await pruneSettled(db, settledUpTo, isLoanOperation);
+    }
   });
-  return decks.length;
+  return { decks: tables.decks.length, loans: loanRows?.length ?? 0, loansError };
 }
 
 type CardSearchItem = Schemas["CardSearchItem"];
@@ -402,11 +455,56 @@ export async function refreshPlayers(client: ApiClient, db: VtesOfflineDb): Prom
     foldedName: foldText(player.name),
     isMe: player.is_me,
     gameCount: player.game_count,
+    // Un serveur d'avant le Lot 14b ne le rend pas : nul.
+    loanCount: player.loan_count ?? 0,
   }));
   await db.transaction("rw", db.players, db.settled, async () => {
     await db.players.clear();
     await db.players.bulkPut(rows);
     await pruneSettled(db, settledUpTo, isPlayerOperation);
+  });
+  return rows.length;
+}
+
+/**
+ * Prêts de cartes (miroir de `GET /prets`, Lot 14b), lignes et retours compris :
+ * la liste les rend tous en une lecture, sans pagination. À lire **après** les
+ * rangements, les decks et les joueurs, que leurs lignes désignent. Comme les
+ * autres miroirs, il se remplace dans une transaction avec le retrait des
+ * opérations `loan.*` tranchées jusqu'au curseur.
+ */
+export function loanRowOf(loan: Schemas["LoanRead"]): LoanRow {
+  return {
+    id: loan.id,
+    direction: loan.direction,
+    playerId: loan.player_id,
+    lentOn: loan.lent_on,
+    dueOn: loan.due_on,
+    notes: loan.notes,
+    lines: loan.lines.map((line) => ({
+      cardId: line.card_id,
+      languageCode: line.language_code,
+      cardSetId: line.card_set_id,
+      quantity: line.quantity,
+      inventoryId: line.inventory_id,
+      deckId: line.deck_id,
+      returns: line.returns.map((item) => ({ returnedOn: item.returned_on, quantity: item.quantity })),
+      cardName: line.card?.name ?? null,
+      category: line.card?.category ?? null,
+    })),
+    createdAt: loan.created_at,
+    updatedAt: loan.updated_at,
+  };
+}
+
+export async function refreshLoans(client: ApiClient, db: VtesOfflineDb): Promise<number> {
+  const settledUpTo = await lastSettledSeq(db);
+  const loans = unwrap(await client.GET("/prets"), "GET /prets");
+  const rows = loans.map(loanRowOf);
+  await db.transaction("rw", db.loans, db.settled, async () => {
+    await db.loans.clear();
+    await db.loans.bulkPut(rows);
+    await pruneSettled(db, settledUpTo, isLoanOperation);
   });
   return rows.length;
 }
@@ -690,6 +788,32 @@ export async function refreshReportVersions(client: ApiClient, db: VtesOfflineDb
   await db.transaction("rw", db.reportVersions, async () => {
     await db.reportVersions.clear();
     await db.reportVersions.bulkPut(rows);
+  });
+  return rows.length;
+}
+
+// --- Progression des tutoriels (Lot 19) -------------------------------------
+
+/**
+ * Progression des tutoriels, lue par `GET /moi/tutoriels` (toutes les lignes du
+ * compte, par clé croissante) et rangée **telle que le serveur la rend** : le
+ * miroir est un instantané, la file se lit par-dessus (`overlayTutorial.ts`). Les
+ * opérations `tutorial.record` tranchées jusqu'au curseur sortent de `settled` dans
+ * la même transaction. Une lecture qui échoue (401 compris) ne touche à rien.
+ */
+export async function refreshTutorialProgress(client: ApiClient, db: VtesOfflineDb): Promise<number> {
+  const settledUpTo = await lastSettledSeq(db);
+  const progress = unwrap(await client.GET("/moi/tutoriels"), "GET /moi/tutoriels");
+  const rows: TutorialProgressRow[] = progress.map((item) => ({
+    tutorialKey: item.tutorial_key,
+    status: item.status,
+    createdAt: item.created_at,
+    updatedAt: item.updated_at,
+  }));
+  await db.transaction("rw", db.tutorialProgress, db.settled, async () => {
+    await db.tutorialProgress.clear();
+    await db.tutorialProgress.bulkPut(rows);
+    await pruneSettled(db, settledUpTo, isTutorialOperation);
   });
   return rows.length;
 }

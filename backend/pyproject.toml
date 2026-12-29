@@ -1,6 +1,6 @@
 [project]
 name = "vtes-tracker-backend"
-version = "2.3.0"
+version = "2.6.0"
 description = "API FastAPI du suivi VtES (pilote PWA offline-first, monorepo gurchon-hall)"
 requires-python = ">=3.14"
 dependencies = [
@@ -17,7 +17,8 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8.3,<10",
-    "httpx>=0.27,<1",
+    # Client de `TestClient` : Starlette déprécie `httpx` au profit de `httpx2`.
+    "httpx2>=2,<3",
     "ruff>=0.8,<1",
     "coverage>=7.10,<8",
 ]
@@ -31,6 +32,13 @@ include = ["app*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# slowapi 0.1.10, la dernière version publiée, appelle `asyncio.iscoroutinefunction`
+# (`slowapi/extension.py`), que Python 3.14 déprécie : deviendra une erreur sous
+# Python 3.16. Filtre limité à ce module et à ce message, à retirer dès qu'une
+# version corrigée paraît.
+filterwarnings = [
+    "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:slowapi.extension",
+]
 
 [tool.ruff]
 target-version = "py314"
@@ -50,6 +58,12 @@ select = ["E", "F", "I", "UP"]
 # `scripts/crap_report.py`.
 [tool.coverage.run]
 source = ["app"]
+
+# Plancher de couverture (2026-12-14, docs/reference/qa-crap.md) : `coverage json`
+# et `coverage report` sortent en échec (code 2) sous 98 % des lignes de `app/`,
+# dans la CI comme dans `scripts/run.ps1 test`.
+[tool.coverage.report]
+fail_under = 98
 
 [tool.coverage.json]
 output = "coverage.json"

@@ -3,6 +3,7 @@ import { ClockCountdownIcon, PushPinIcon, TrashIcon } from "@phosphor-icons/reac
 import { Link } from "../../app/Link";
 import { ClanGlyph } from "../../components/glyphs/Glyph";
 import { Kbd } from "../../components/Kbd";
+import { RefusalMessage } from "../../components/RefusalMessage";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { useKeyboardShortcuts } from "../../components/useKeyboardShortcuts";
@@ -226,7 +227,7 @@ export function GameDetail({
 
       {action.error && (
         <p className="error-text" role="alert">
-          {action.error}
+          <RefusalMessage message={action.error} />
         </p>
       )}
 

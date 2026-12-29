@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { CaretRightIcon, CheckCircleIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
 import { useApiClient } from "../../app/apiClientContext";
+import { DarkPackNotice } from "../../components/DarkPackNotice";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
 import { useLiveQuery, useSyncStatus } from "../../offline/react";
@@ -12,6 +13,7 @@ import { syncRowMeta, unsyncedExportWarning, versionsLine } from "./accountModel
 import { AccountSessions } from "./AccountSessions";
 import { ChangePasswordSheet } from "./ChangePasswordSheet";
 import { LogoutControl } from "./LogoutControl";
+import "../sync/releaseNotes.css";
 import { AccountReports } from "../report/AccountReports";
 import { AccountShares } from "../share/AccountShares";
 
@@ -21,7 +23,8 @@ const PASSWORD_CHANGED = "Mot de passe changé. Vos autres appareils devront se 
 /**
  * Écran Compte (`#/compte`, Lot 12, D1 ; handoff 1b-59 à 1b-71 et d35 à d43) :
  * le compte, le mot de passe, les sessions ouvertes, la synchronisation (A11,
- * D5), l'export des données, la déconnexion et les versions.
+ * D5), l'export des données, la déconnexion, les versions et l'accès au
+ * journal des versions (`#/compte/versions`).
  *
  * L'en-tête se lit hors ligne (copie locale du dernier `GET /moi`), comme la
  * ligne « Synchronisation », dont l'écran est local. Le mot de passe, les
@@ -149,6 +152,8 @@ export function AccountPage() {
           </div>
         )}
       </div>
+
+      <DarkPackNotice />
 
       {passwordOpen && <ChangePasswordSheet onClose={() => setPasswordOpen(false)} onChanged={onPasswordChanged} />}
     </div>
@@ -375,8 +380,13 @@ function Versions({ online }: { online: boolean }) {
   }, [client, online]);
 
   return (
-    <p className="account-versions" data-testid="account-versions">
-      {versionsLine(__APP_VERSION__, server)}
-    </p>
+    <div className="account-versions-row">
+      <p className="account-versions" data-testid="account-versions">
+        {versionsLine(__APP_VERSION__, server)}
+      </p>
+      <Link to={{ name: "releases" }} className="account-versions__link" data-testid="account-releases-link">
+        Journal des versions
+      </Link>
+    </div>
   );
 }

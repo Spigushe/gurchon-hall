@@ -188,6 +188,15 @@ def test_twelve_operations_one_per_new_type():
         "inventory.update",
         "inventory.delete",
         "stock.transfer",
+        # Lot 18 (A1) : couvert par `test_lot18_reprint`.
+        "deck_card.reprint",
+        # Lot 14b (A1) : couverts par `test_lot14b_loans`.
+        "loan.create",
+        "loan.update",
+        "loan.return",
+        "loan.delete",
+        # Lot 19 (A7) : couvert par `test_lot19_tutorials`.
+        "tutorial.record",
     }
     assert kinds == lot7_types == set(BODIES)
     assert len(sync.LOT7_SYNC_OPERATIONS) == 12

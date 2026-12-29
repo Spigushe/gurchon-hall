@@ -31,10 +31,14 @@ redeploys stay idempotent even though the last step hands ownership to
    within it) before building (for build-time variables baked into the
    bundle, e.g. Vite's `VITE_*`).
 7. If `react_frontend_release_notes_file` is set: on a release-tag deploy,
-   reads the deployed release from the GitHub API and writes its tag, name,
-   publication date and Markdown body as JSON to that path (relative to the
-   working directory, e.g. `public/release-notes.json`, which Vite copies to
-   the build root); on a branch deploy, removes the file.
+   `files/release_notes.py` (run on the controller) reads the repo's releases
+   from the GitHub API **without a token** and writes, to that path (relative to
+   the working directory, e.g. `public/release-notes.json`, which Vite copies to
+   the build root), the deployed release (`tag`, `name`, `published_at`, `body`)
+   plus `releases`, the same fields for every published release up to it (no
+   draft, no pre-release, 50 at most, newest first, the deployed one first).
+   A failed read removes the file and the deploy goes on. A branch deploy
+   removes the file.
 8. Runs `<react_frontend_package_manager> install` then `react_frontend_build_command`
    from that same working directory. If `react_frontend_keep_assets_days` is above
    0, the hashed assets of the build being replaced are first copied aside (to
@@ -50,7 +54,8 @@ redeploys stay idempotent even though the last step hands ownership to
    `<site_root>/dist`.
 10. Recursively chowns the site root to `www-data` so nginx can read it —
    this is the **last** task with `tags: deploy`, done every deploy run.
-11. Templates the HTTPS vhost and reloads nginx.
+11. Templates the HTTPS vhost (gzip on for JS, CSS, JSON, SVG and OTF/TTF fonts)
+   and reloads nginx.
 
 ## Variables
 
@@ -68,7 +73,7 @@ redeploys stay idempotent even though the last step hands ownership to
 | `react_frontend_build_command` | no | `npm run build` | Full build command, run from the repo root. |
 | `react_frontend_build_dir` | no | `dist` | Where the build output lands relative to the repo root. Symlinked to `dist` if different. |
 | `react_frontend_build_env` | no | `{}` | Dict written to a `.env` file before building (build-time vars, not runtime secrets — there's no running process to pass `Environment=` to). |
-| `react_frontend_release_notes_file` | no | `''` (disabled) | Path, relative to the working directory, where a release-tag deploy writes the deployed release's notes as JSON (`tag`, `name`, `published_at`, `body`) before building. Removed on a branch deploy. |
+| `react_frontend_release_notes_file` | no | `''` (disabled) | Path, relative to the working directory, where a release-tag deploy writes the release notes as JSON (step 7) before building. Removed on a branch deploy, or when the releases cannot be read. Needs a public repo. |
 | `react_frontend_keep_assets_days` | no | `0` (disabled) | Keeps serving the assets of earlier builds for that many days after the last build that produced them (step 8). |
 | `react_frontend_assets_dir` | no | `assets` | Folder of hashed assets inside the build output (Vite's `build.assetsDir`): the one kept across deploys, and served with a plain 404 for a missing file. |
 | `react_frontend_github_token` | no | the play's `github_token` | Overrides the GitHub PAT used to clone this specific app, for when it lives in a different org/repo than the shared token covers. |
@@ -77,9 +82,9 @@ redeploys stay idempotent even though the last step hands ownership to
 
 - A GitHub Personal Access Token (repo read scope) available as the
   play-level `github_token` var (vaulted — see the root README) or passed
-  per-invocation via `react_frontend_github_token`. If `react_frontend_use_release_tag: true`,
-  that token also needs read access to the repo's Releases (the same
-  `repo` scope covers this).
+  per-invocation via `react_frontend_github_token`. It is only used to clone:
+  releases are read without it, so `react_frontend_use_release_tag: true` needs a
+  repo whose releases are public.
 - If `react_frontend_use_release_tag: true`, the repo needs at least one GitHub
   Release published — the role fails with a clear message otherwise.
 - `register_ssl` must have run for `react_frontend_server_name` first.

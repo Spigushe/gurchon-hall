@@ -121,6 +121,12 @@ _PROTECTED_ROUTES = [
     ),
     ("PATCH", "/decks/1/cartes/1/EN/1", {"quantity": 2}),
     ("DELETE", "/decks/1/cartes/1/EN/1", None),
+    # Lot 18 : changer l'impression d'une part d'une ligne.
+    (
+        "POST",
+        "/decks/1/cartes/1/EN/1/impression",
+        {"language_code": "FR", "card_set_id": 1, "proxy_quantity": 1},
+    ),
     ("POST", "/bundles/1/stock", {"language_code": "EN", "count": 1}),
     ("POST", "/sync", {"operations": [_deck_create_operation("Deck sans session")]}),
     ("GET", "/moi", None),
@@ -206,6 +212,36 @@ _PROTECTED_ROUTES = [
             "quantity": 1,
         },
     ),
+    # Lot 14b, étape A1 : prêts de cartes (C11).
+    ("GET", "/prets", None),
+    (
+        "POST",
+        "/prets",
+        {
+            "direction": "out",
+            "player": {"player_id": 1},
+            "lent_on": "2026-12-17",
+            "lines": [
+                {"card_id": 1, "language_code": "EN", "card_set_id": 1, "quantity": 1}
+            ],
+        },
+    ),
+    ("GET", "/prets/1", None),
+    ("PATCH", "/prets/1", {"notes": "x"}),
+    ("DELETE", "/prets/1", None),
+    (
+        "POST",
+        "/prets/1/retours",
+        {
+            "returned_on": "2026-12-17",
+            "lines": [
+                {"card_id": 1, "language_code": "EN", "card_set_id": 1, "quantity": 1}
+            ],
+        },
+    ),
+    # Lot 19 (A7, A8) : progression des tutoriels, par compte.
+    ("GET", "/moi/tutoriels", None),
+    ("PUT", "/moi/tutoriels/decouvrir-l-application", {"status": "completed"}),
 ]
 
 
@@ -318,6 +354,10 @@ def test_deck_routes_all_render_a_plain_404_for_another_accounts_deck(two_accoun
         ),
         api_b.patch(f"/decks/{deck_id}/cartes/1/EN/1", json={"quantity": 2}),
         api_b.delete(f"/decks/{deck_id}/cartes/1/EN/1"),
+        api_b.post(
+            f"/decks/{deck_id}/cartes/1/EN/1/impression",
+            json={"language_code": "FR", "card_set_id": 1, "proxy_quantity": 1},
+        ),
     ]
     for response in checks:
         assert response.status_code == 404, response.request.url

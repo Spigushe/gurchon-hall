@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 import app.schemas.catalog as catalog
 import app.schemas.collection as collection
 import app.schemas.inventory as inventory
+import app.schemas.loan as loan
 import app.schemas.play as play
 import app.schemas.reference as reference
 from app.models import (
@@ -105,6 +106,40 @@ MINIMAL_CREATE = {
         "card_set_id": 1,
         "quantity": 1,
     },
+    # Lot 18 (A1) : changer l'impression d'une part d'une ligne de deck.
+    collection.DeckCardReprint: {
+        "language_code": "FR",
+        "card_set_id": 1,
+        "proxy_quantity": 1,
+    },
+    # Lot 14b (A1) : prêts de cartes.
+    loan.LoanCreate: {
+        "direction": "out",
+        "player": {"player_id": 2},
+        "lent_on": date(2026, 12, 1),
+        "lines": [
+            {"card_id": 1, "language_code": "EN", "card_set_id": 1, "quantity": 1}
+        ],
+    },
+    loan.LoanLineWrite: {
+        "card_id": 1,
+        "language_code": "EN",
+        "card_set_id": 1,
+        "quantity": 1,
+    },
+    loan.LoanReturnWrite: {"returned_on": date(2026, 12, 5), "quantity": 1},
+    loan.LoanReturnCreate: {
+        "returned_on": date(2026, 12, 5),
+        "lines": [
+            {"card_id": 1, "language_code": "EN", "card_set_id": 1, "quantity": 1}
+        ],
+    },
+    loan.LoanReturnLine: {
+        "card_id": 1,
+        "language_code": "EN",
+        "card_set_id": 1,
+        "quantity": 1,
+    },
 }
 
 UPDATE_SCHEMAS = [
@@ -116,6 +151,7 @@ UPDATE_SCHEMAS = [
     GameUpdate,
     TournamentUpdate,
     inventory.InventoryUpdate,
+    loan.LoanUpdate,
 ]
 
 
@@ -125,7 +161,7 @@ def error_locations(excinfo) -> set[tuple]:
 
 def all_write_schemas() -> list[type[WriteModel]]:
     found = []
-    for module in (catalog, collection, inventory, play, reference):
+    for module in (catalog, collection, inventory, loan, play, reference):
         for obj in vars(module).values():
             if (
                 isinstance(obj, type)
@@ -387,6 +423,9 @@ LANGUAGE_CODE_FIELDS = [
     (DeckCardCreate, "language_code"),
     (BundleDeposit, "language_code"),
     (collection.StockTransfer, "language_code"),
+    (collection.DeckCardReprint, "language_code"),
+    (loan.LoanLineWrite, "language_code"),
+    (loan.LoanReturnLine, "language_code"),
 ]
 
 
@@ -655,7 +694,9 @@ def test_create_defaults():
     copy = CardCopyCreate(card_id=1, language_code="EN", card_set_id=1)
     assert (copy.quantity_owned, copy.notes) == (0, None)
     deck = DeckCreate(name="D")
-    assert deck.status is DeckStatus.DRAFT
+    # `status` est déprécié depuis le Lot 17 : le lire avertit, et le test l'attend.
+    with pytest.warns(DeprecationWarning):
+        assert deck.status is DeckStatus.DRAFT
     assert deck.proxy_allowed is False
     line = DeckCardCreate(card_id=1, language_code="EN", card_set_id=1, quantity=2)
     assert line.proxy_quantity == 0
@@ -715,8 +756,6 @@ def test_create_defaults_match_the_model_defaults(db):
 @pytest.mark.parametrize(
     ("schema", "field", "enum"),
     [
-        (DeckCreate, "status", DeckStatus),
-        (DeckUpdate, "status", DeckStatus),
         (GameCreate, "round_type", RoundType),
         (GameUpdate, "round_type", RoundType),
         (TournamentCreate, "deck_policy", DeckPolicy),
@@ -744,11 +783,28 @@ def test_enum_fields_accept_every_value_and_refuse_others(schema, field, enum):
         assert excinfo.value.errors()[0]["type"] == "enum"
 
 
+@pytest.mark.parametrize("schema", [DeckCreate, DeckUpdate])
+def test_deprecated_status_field_accepts_every_value_and_refuses_others(schema):
+    """`status` à part du test générique : déprécié (Lot 17), le lire avertit."""
+    base = MINIMAL_CREATE.get(schema, {})
+    for member in DeckStatus:
+        deck = schema.model_validate({**base, "status": member.value})
+        with pytest.warns(DeprecationWarning):
+            assert deck.status is member
+    for bogus in ("bogus", "", "ACTIVE_"):
+        with pytest.raises(ValidationError) as excinfo:
+            schema.model_validate({**base, "status": bogus})
+        assert error_locations(excinfo) == {("status",)}
+        assert excinfo.value.errors()[0]["type"] == "enum"
+
+
 def test_enum_member_names_are_not_accepted_only_values():
     """Le contrat parle en valeurs (« active »), pas en noms de membre (« ACTIVE »)."""
     with pytest.raises(ValidationError):
         DeckCreate(name="D", status="ACTIVE")
-    assert DeckCreate(name="D", status="active").status is DeckStatus.ACTIVE
+    deck = DeckCreate(name="D", status="active")
+    with pytest.warns(DeprecationWarning):
+        assert deck.status is DeckStatus.ACTIVE
 
 
 def test_deck_list_state_has_exactly_three_values():

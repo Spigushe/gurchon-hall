@@ -1,4 +1,5 @@
 import type { CardDetailRow, CardRow, LocalDeckCard } from "../../offline/vtes";
+import { borrowedLeaving } from "../loans/loansModel";
 import { compareLibraryTypeGroups, libraryTypeGroup, type LibraryTypeGroup } from "./libraryTypeOrder";
 
 /**
@@ -268,7 +269,7 @@ export interface DeckListSummary {
 /**
  * Ce que la ligne d'un deck affiche dans la liste (P7) : comptes crypte et
  * bibliothèque, clans de la crypte. Une carte absente du miroir ne compte
- * nulle part, comme dans `useLocalDeckCounts`.
+ * nulle part.
  */
 export function deckListSummary(
   lines: readonly LocalDeckCard[],
@@ -302,12 +303,14 @@ export type PlusDecision =
  * réel pris au stock **identique** (même langue, même extension) s'il en
  * reste ; sinon, s'il en reste dans une autre langue ou extension, il y a
  * doute et l'utilisateur choisit dans le détail ; sinon un proxy si le deck
- * l'autorise ; sinon rien.
+ * l'autorise ; sinon rien. Une carte empruntée sans deck (`borrowed`, D24) ne
+ * se prend jamais d'office (D31) : sans libre identique, elle fait choisir.
  */
 export function plusDecision(
   line: Pick<LocalDeckCard, "languageCode" | "cardSetId">,
   stock: readonly StockAvailability[],
   proxyAllowed: boolean,
+  borrowed = 0,
 ): PlusDecision {
   const identical = stock.find(
     (entry) => entry.languageCode === line.languageCode && entry.cardSetId === line.cardSetId,
@@ -317,7 +320,7 @@ export function plusDecision(
     (entry) =>
       entry.available > 0 && !(entry.languageCode === line.languageCode && entry.cardSetId === line.cardSetId),
   );
-  if (options.length > 0) return { kind: "choose", options };
+  if (options.length > 0 || borrowed > 0) return { kind: "choose", options };
   if (proxyAllowed) return { kind: "proxy" };
   return { kind: "disabled", reason: "Plus d'exemplaire disponible au stock, et ce deck n'autorise pas les proxies." };
 }
@@ -335,6 +338,25 @@ export function lowerLine(
 ): { quantity: number; proxyQuantity: number } | null {
   if (quantity <= 0) return null;
   return { quantity, proxyQuantity: Math.min(line.proxyQuantity, quantity) };
+}
+
+/**
+ * D23 (C30, Q6) : ce qu'on écrit quand un geste de baisse (`lowerLine`, `partWrite`) garde la ligne
+ * dans le deck et en ferait sortir des cartes empruntées. Chacune est remplacée par un proxy : un
+ * exemplaire et un proxy de plus par carte sortante, la ligne garde son total. `next` nul se lit
+ * (0, 0), si bien qu'une ligne (1, 0) empruntée écrit (1, 1) (Q6). Rend `null` seulement quand il
+ * ne reste aucun exemplaire, la ligne se retire alors (rien ne quitte le deck). `leaving` : le
+ * nombre de cartes empruntées qui sortent. Jamais pour le retrait explicite de la ligne (C23).
+ */
+export function keepBorrowedPlaces(
+  line: Pick<LocalDeckCard, "borrowedQuantity">,
+  next: { quantity: number; proxyQuantity: number } | null,
+): { quantity: number; proxyQuantity: number; leaving: number } | null {
+  const target = next ?? { quantity: 0, proxyQuantity: 0 };
+  const leaving = borrowedLeaving(line, target);
+  const quantity = target.quantity + leaving;
+  if (quantity <= 0) return null;
+  return { quantity, proxyQuantity: target.proxyQuantity + leaving, leaving };
 }
 
 /** Les deux parts d'une ligne de deck : exemplaires possédés, proxies. */

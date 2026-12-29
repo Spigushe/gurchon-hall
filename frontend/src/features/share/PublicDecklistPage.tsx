@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { PublicPageFrame } from "../../components/PublicPageFrame";
 import { LoadingState } from "../../components/Loading";
 import { PublicListBody } from "./PublicListBody";
 import { parsePublicListHash } from "./publicListRoute";
@@ -36,16 +37,19 @@ function useDocumentMeta(title: string | null) {
 function PageFrame({ title, children }: { title: string | null; children: ReactNode }) {
   useDocumentMeta(title);
   return (
-    <main className="public-list" data-testid="public-list">
-      <p className="kicker public-list__brand">Gurchon Hall</p>
+    <PublicPageFrame
+      kind="list"
+      footer={
+        <>
+          Liste partagée depuis Gurchon Hall.{" "}
+          <a href="/" data-testid="public-list-app-link">
+            Ouvrir l'application
+          </a>
+        </>
+      }
+    >
       {children}
-      <footer className="public-list__footer page-meta" data-testid="public-list-footer">
-        Liste partagée depuis Gurchon Hall.{" "}
-        <a href="/" data-testid="public-list-app-link">
-          Ouvrir l'application
-        </a>
-      </footer>
-    </main>
+    </PublicPageFrame>
   );
 }
 
