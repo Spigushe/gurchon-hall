@@ -6,17 +6,27 @@ D24 : une carte empruntée entre dans un deck par une ligne en proxy puis un
 `loan.update`, dans l'ordre de C39, sans code nouveau au serveur. R25 à R28
 portent sur D25 : D12 compte ses cartes et les motifs d'un refus se séparent par
 un saut de ligne (C47 à C52).
+
+N44 à N55 et R29 à R41, et la table M1 à M15 (`fixtures/loan_merge_cases.json`),
+portent sur D37 (`decisions.md`) : un `loan.update` à base est fusionné ligne à
+ligne avec l'état du serveur.
+
+N56, N57 et R42 à R44 : un deck supprimé n'est refusé, sur un prêt sortant, que
+sur une ligne qui a encore des exemplaires dehors.
 """
 
+import json
 from datetime import date
+from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 
-from app.models import CardCategory, DeckCard
+from app.models import CardCategory, CardSet, DeckCard, Loan
 from app.services import decks, loans, players, stock
 from app.services.errors import ConflictError
+from tests.auth_helpers import make_account
 from tests.helpers import (
     add_languages,
     default_user_id,
@@ -431,3 +441,746 @@ def test_r28_a_backdated_loan_counts_its_lines_per_deck_and_tournament(
     )
     assert len(reasons) == 2
     assert all(reason.startswith(start) for reason in reasons)
+
+
+# --------------------------------------------------------------------------
+# D37 : la fusion pure, sur la table commune avec le client (M1 à M15)
+# --------------------------------------------------------------------------
+
+MERGE_CASES = json.loads(
+    (Path(__file__).parent / "fixtures" / "loan_merge_cases.json").read_text(
+        encoding="utf-8"
+    )
+)["cases"]
+
+
+def merge_line(row: dict, ids: dict[str, int]):
+    card_id = ids.setdefault(row["key"], len(ids) + 1)
+    returns = tuple(
+        (date.fromisoformat(day), count) for day, count in row["returns"]
+    )
+    return loans._Line(card_id, "EN", 1, row["quantity"], None, None, returns)
+
+
+def plain(rows: list[dict]) -> dict:
+    return {
+        row["key"]: (row["quantity"], sorted(map(tuple, row["returns"])))
+        for row in rows
+    }
+
+
+@pytest.mark.parametrize("case", MERGE_CASES, ids=lambda case: case["name"])
+def test_d37_merge_table(case):
+    ids: dict[str, int] = {}
+    states = [
+        [merge_line(row, ids) for row in case[name]]
+        for name in ("base", "target", "current")
+    ]
+    merged, conflicts = loans.merge_loan_lines(*states)
+    names = {card_id: name for name, card_id in ids.items()}
+    expected = case["expected"]
+    if "conflicts" in expected:
+        assert [names[found[0]] for found in conflicts] == expected["conflicts"]
+        return
+    assert conflicts == []
+    got = [
+        {
+            "key": names[item.card_id],
+            "quantity": item.quantity,
+            "returns": [(day.isoformat(), count) for day, count in item.returns],
+        }
+        for item in merged
+    ]
+    assert len(got) == len(expected["merged"])
+    assert plain(got) == plain(expected["merged"])
+
+
+# --------------------------------------------------------------------------
+# D37 : un `loan.update` à base (N44 à N55)
+# --------------------------------------------------------------------------
+
+DAY = "2026-12-05"
+
+
+def back(quantity: int = 1, day: str = DAY) -> list[dict]:
+    return [{"returned_on": day, "quantity": quantity}]
+
+
+def based(loan_id: int, base: list[dict], lines: list[dict], **data) -> dict:
+    return op(
+        "loan.update",
+        loan={"loan_id": loan_id},
+        data={"lines": lines, "base_lines": base, **data},
+    )
+
+
+def returned(loan_id: int, printing, quantity: int = 1, **source) -> dict:
+    row = {
+        "card_id": printing.card_id,
+        "language_code": "EN",
+        "card_set_id": printing.card_set_id,
+        "quantity": quantity,
+        **source,
+    }
+    return op(
+        "loan.return",
+        loan={"loan_id": loan_id},
+        data={"returned_on": DAY, "lines": [row]},
+    )
+
+
+def applied(api, *operations: dict) -> None:
+    results = send(api, *operations)
+    assert outcomes(results) == ["applied"] * len(operations), results
+
+
+def label(db, printing, source: str) -> str:
+    abbrev = db.get(CardSet, printing.card_set_id).abbrev
+    return f"{printing.card.name} (EN · {abbrev}), {source}"
+
+
+def changed(*labels: str) -> str:
+    head = "Ligne qui a changé" if len(labels) == 1 else "Lignes qui ont changé"
+    return (
+        "Ce prêt a changé depuis que cette modification a été préparée, par "
+        "exemple par un retour saisi sur un autre appareil. "
+        f"{head} : {' ; '.join(labels)}. Rien n'est écrit : relire le prêt dans "
+        "« Mes prêts » et refaire la modification."
+    )
+
+
+def deck_label(deck) -> str:
+    return f"deck {deck.name}#{deck.discriminator}"
+
+
+def refused_as(result: dict, message: str) -> None:
+    assert outcomes([result]) == ["rejected:conflict"], result
+    assert result["error"]["message"] == message
+
+
+def lent_out(api, cards, *lines: dict) -> int:
+    [created] = send(api, loan_create(cards, *lines, direction="out"))
+    assert outcomes([created]) == ["applied"], created
+    return created["resource"]["loan_id"]
+
+
+def gesture(loan_id: int, cards, deck, *, based_on=None) -> list[dict]:
+    """D24 pour un Govern emprunté sans deck : la ligne en proxy, puis
+    l'emprunt."""
+    lines = [loan_line(cards.govern, deck=by_id(deck))]
+    update = (
+        loan_update(loan_id, *lines)
+        if based_on is None
+        else based(loan_id, based_on, lines)
+    )
+    return [line(by_id(deck), cards.govern, 1, 1), update]
+
+
+def test_n44_without_a_base_the_v250_behaviour_is_kept(api, db, cards):
+    loan_id = borrowed(api, cards, loan_line(cards.govern))
+    deck = empty_deck(db)
+    applied(api, returned(loan_id, cards.govern))
+    applied(api, *gesture(loan_id, cards, deck))
+    assert loan_lines(db, loan_id) == [(1, None, deck.id, 0)]
+    assert composition(db, deck.id) == {key(cards.govern): (1, 0)}
+
+
+def test_n45_a_base_equal_to_the_loan(api, db, cards):
+    loan_id = borrowed(api, cards, loan_line(cards.govern))
+    deck = empty_deck(db)
+    applied(
+        api,
+        *gesture(loan_id, cards, deck, based_on=[loan_line(cards.govern)]),
+    )
+    assert loan_lines(db, loan_id) == [(1, None, deck.id, 0)]
+    assert composition(db, deck.id) == {key(cards.govern): (1, 0)}
+
+
+def test_n46_a_return_earlier_in_the_batch_is_in_the_base(api, db, cards):
+    loan_id = borrowed(api, cards, loan_line(cards.govern, 3))
+    deck = empty_deck(db)
+    applied(
+        api,
+        returned(loan_id, cards.govern),
+        line(by_id(deck), cards.govern, 1, 1),
+        based(
+            loan_id,
+            [loan_line(cards.govern, 3, returns=back())],
+            [
+                loan_line(cards.govern, 2, returns=back()),
+                loan_line(cards.govern, deck=by_id(deck)),
+            ],
+        ),
+    )
+    assert loan_lines(db, loan_id) == [(2, None, None, 1), (1, None, deck.id, 0)]
+
+
+def test_n47_two_updates_follow_each_other(api, db, cards):
+    loan_id = borrowed(
+        api, cards, loan_line(cards.govern), loan_line(cards.deflection)
+    )
+    writes, _ = import_ops(cards, loan_id)
+    deck = {"client_ref": "import-d24"}
+    start = [loan_line(cards.govern), loan_line(cards.deflection)]
+    first = [loan_line(cards.govern, deck=deck), loan_line(cards.deflection)]
+    second = [
+        loan_line(cards.govern, deck=deck),
+        loan_line(cards.deflection, deck=deck),
+    ]
+    results = send(
+        api,
+        *writes,
+        based(loan_id, start, first),
+        line(deck, cards.deflection, 1, 1),
+        based(loan_id, first, second),
+    )
+    assert outcomes(results) == ["applied"] * 9, results
+    deck_id = results[0]["resource"]["deck_id"]
+    assert sorted(loan_lines(db, loan_id)) == [(1, None, deck_id, 0)] * 2
+
+
+@pytest.mark.parametrize("omitted", ["base", "lines"])
+def test_n48_a_base_written_otherwise_is_the_same_state(api, db, cards, omitted):
+    own(db, cards.govern, 3)
+    db.commit()
+    unsorted = {"inventory_id": unsorted_inventory_id(db)}
+    two = back(1, "2026-12-03") + back(1, DAY)
+    loan_id = lent_out(api, cards, loan_line(cards.govern, 3, returns=two))
+    named = {"inventory": unsorted}
+    base = loan_line(cards.govern, 3, returns=two[::-1])
+    base["language_code"] = "en"
+    target = loan_line(cards.govern, 2, returns=two)
+    base |= {} if omitted == "base" else named
+    target |= {} if omitted == "lines" else named
+    applied(api, based(loan_id, [base], [target]))
+    assert loan_lines(db, loan_id) == [(2, unsorted["inventory_id"], None, 2)]
+
+
+def test_n49_a_returned_line_keeps_its_deleted_deck(api, db, cards):
+    loan_id = borrowed(
+        api, cards, loan_line(cards.govern), loan_line(cards.deflection)
+    )
+    old, new = empty_deck(db, name="Ancien"), empty_deck(db, name="Neuf")
+    in_old = loan_line(cards.govern, deck=by_id(old))
+    loose = loan_line(cards.deflection)
+    applied(
+        api,
+        line(by_id(old), cards.govern, 1, 1),
+        loan_update(loan_id, in_old, loose),
+        returned(loan_id, cards.govern, deck=by_id(old)),
+        patch(by_id(old), archived=True),
+        op("deck.delete", deck=by_id(old)),
+    )
+    done = in_old | {"returns": back()}
+    applied(
+        api,
+        line(by_id(new), cards.deflection, 1, 1),
+        based(
+            loan_id,
+            [done, loose],
+            [done, loan_line(cards.deflection, deck=by_id(new))],
+        ),
+    )
+    assert sorted(loan_lines(db, loan_id), key=lambda row: row[2]) == [
+        (1, None, old.id, 1),
+        (1, None, new.id, 0),
+    ]
+
+
+def test_n50_patch_with_an_up_to_date_base(api, db, cards):
+    loan_id = borrowed(api, cards, loan_line(cards.govern))
+    response = api.patch(
+        f"/prets/{loan_id}",
+        json={
+            "lines": [loan_line(cards.govern, 2)],
+            "base_lines": [loan_line(cards.govern)],
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert [row["quantity"] for row in response.json()["lines"]] == [2]
+
+
+def test_n51_a_return_on_another_line_is_kept(api, db, cards):
+    start = [loan_line(cards.govern), loan_line(cards.deflection)]
+    loan_id = borrowed(api, cards, *start)
+    deck = empty_deck(db)
+    applied(api, returned(loan_id, cards.deflection))
+    applied(
+        api,
+        line(by_id(deck), cards.govern, 1, 1),
+        based(
+            loan_id,
+            start,
+            [loan_line(cards.govern, deck=by_id(deck)), start[1]],
+        ),
+    )
+    assert sorted(loan_lines(db, loan_id), key=lambda row: row[3]) == [
+        (1, None, deck.id, 0),
+        (1, None, None, 1),
+    ]
+
+
+def test_n52_a_line_added_elsewhere_is_kept(api, db, cards):
+    start = loan_line(cards.govern)
+    loan_id = borrowed(api, cards, start)
+    deck = empty_deck(db)
+    applied(api, loan_update(loan_id, start, loan_line(cards.deflection)))
+    applied(api, *gesture(loan_id, cards, deck, based_on=[start]))
+    assert loan_lines(db, loan_id) == [(1, None, deck.id, 0), (1, None, None, 0)]
+
+
+def test_n53_the_same_gesture_from_two_devices(api, db, cards):
+    loan_id = borrowed(api, cards, loan_line(cards.govern))
+    deck = empty_deck(db)
+    for _ in range(2):
+        applied(
+            api,
+            *gesture(loan_id, cards, deck, based_on=[loan_line(cards.govern)]),
+        )
+    assert loan_lines(db, loan_id) == [(1, None, deck.id, 0)]
+    assert composition(db, deck.id) == {key(cards.govern): (1, 0)}
+
+
+@pytest.mark.parametrize(
+    "elsewhere, expected", [(None, []), (3, [(3, None, None, 0)])]
+)
+def test_n54_an_untouched_line_follows_the_server(
+    api, db, cards, elsewhere, expected
+):
+    start = [loan_line(cards.govern), loan_line(cards.deflection)]
+    loan_id = borrowed(api, cards, *start)
+    deck = empty_deck(db)
+    other = [start[0]]
+    if elsewhere is not None:
+        other.append(loan_line(cards.deflection, elsewhere))
+    applied(api, loan_update(loan_id, *other))
+    applied(
+        api,
+        line(by_id(deck), cards.govern, 1, 1),
+        based(
+            loan_id,
+            start,
+            [loan_line(cards.govern, deck=by_id(deck)), start[1]],
+        ),
+    )
+    assert loan_lines(db, loan_id) == [(1, None, deck.id, 0), *expected]
+
+
+def test_n55_the_same_operation_sent_again(api, db, cards):
+    loan_id = borrowed(api, cards, loan_line(cards.govern))
+    deck = empty_deck(db)
+    ops = gesture(loan_id, cards, deck, based_on=[loan_line(cards.govern)])
+    applied(api, *ops)
+    assert outcomes(send(api, *ops)) == ["replayed"] * 2
+    assert loan_lines(db, loan_id) == [(1, None, deck.id, 0)]
+    assert composition(db, deck.id) == {key(cards.govern): (1, 0)}
+
+
+# --------------------------------------------------------------------------
+# D37 : les refus (R29 à R41)
+# --------------------------------------------------------------------------
+
+
+def test_r29_a_return_entered_elsewhere_is_not_undone(api, db, cards):
+    loan_id = borrowed(api, cards, loan_line(cards.govern))
+    deck = empty_deck(db)
+    applied(api, returned(loan_id, cards.govern))
+    first, second = send(
+        api,
+        *gesture(loan_id, cards, deck, based_on=[loan_line(cards.govern)]),
+    )
+    assert outcomes([first]) == ["applied"]
+    refused_as(second, changed(label(db, cards.govern, "sans deck")))
+    assert loan_lines(db, loan_id) == [(1, None, None, 1)]
+    assert composition(db, deck.id) == {key(cards.govern): (1, 1)}
+
+
+def test_r30_a_complete_deck_stays_open_with_a_proxy(api, db, cards):
+    loan_id = borrowed(api, cards, loan_line(cards.deflection))
+    own(db, cards.govern, 1)
+    db.commit()
+    deck = deck_with(db, cards, govern_proxy=0, allowed=False)
+    applied(api, returned(loan_id, cards.deflection))
+    results = send(
+        api,
+        patch(by_id(deck), proxy_allowed=True),
+        line(by_id(deck), cards.deflection, 1, 1),
+        based(
+            loan_id,
+            [loan_line(cards.deflection)],
+            [loan_line(cards.deflection, deck=by_id(deck))],
+        ),
+        patch(by_id(deck), proxy_allowed=False),
+    )
+    assert outcomes(results) == ["applied"] * 2 + ["rejected:conflict"] * 2
+    assert allows_proxies(db, deck.id) is True
+    assert composition(db, deck.id)[key(cards.deflection)] == (1, 1)
+    assert loan_lines(db, loan_id) == [(1, None, None, 1)]
+
+
+def test_r31_a_changed_line_returned_elsewhere(api, db, cards):
+    loan_id = borrowed(api, cards, loan_line(cards.govern, 2))
+    applied(api, returned(loan_id, cards.govern))
+    [refused] = send(
+        api,
+        based(
+            loan_id,
+            [loan_line(cards.govern, 2)],
+            [loan_line(cards.govern, 3)],
+        ),
+    )
+    refused_as(refused, changed(label(db, cards.govern, "sans deck")))
+    assert loan_lines(db, loan_id) == [(2, None, None, 1)]
+
+
+@pytest.mark.parametrize("how", ["return", "quantity"])
+def test_r32_a_removed_line_changed_elsewhere(api, db, cards, how):
+    start = [loan_line(cards.govern, 2), loan_line(cards.deflection)]
+    loan_id = borrowed(api, cards, *start)
+    if how == "return":
+        applied(api, returned(loan_id, cards.govern))
+        expected = (2, None, None, 1)
+    else:
+        applied(
+            api,
+            loan_update(loan_id, loan_line(cards.govern, 3), start[1]),
+        )
+        expected = (3, None, None, 0)
+    [refused] = send(api, based(loan_id, start, [start[1]]))
+    refused_as(refused, changed(label(db, cards.govern, "sans deck")))
+    assert expected in loan_lines(db, loan_id)
+    assert len(loan_lines(db, loan_id)) == 2
+
+
+def test_r33_a_deck_line_added_on_both_sides(api, db, cards):
+    start = [loan_line(cards.govern)]
+    loan_id = borrowed(api, cards, *start)
+    deck = empty_deck(db)
+    applied(api, *gesture(loan_id, cards, deck, based_on=start))
+    [refused] = send(
+        api,
+        based(
+            loan_id,
+            start,
+            [*start, loan_line(cards.govern, 2, deck=by_id(deck))],
+        ),
+    )
+    refused_as(refused, changed(label(db, cards.govern, deck_label(deck))))
+    assert loan_lines(db, loan_id) == [(1, None, deck.id, 0)]
+
+
+def test_r34_a_base_that_misses_a_return_of_the_same_batch(api, db, cards):
+    loan_id = borrowed(api, cards, loan_line(cards.govern, 2))
+    first, second = send(
+        api,
+        returned(loan_id, cards.govern),
+        based(
+            loan_id,
+            [loan_line(cards.govern, 2)],
+            [loan_line(cards.govern, 3)],
+        ),
+    )
+    assert outcomes([first]) == ["applied"]
+    refused_as(second, changed(label(db, cards.govern, "sans deck")))
+    assert loan_lines(db, loan_id) == [(2, None, None, 1)]
+
+
+def test_r35_a_second_update_built_on_a_refused_one(api, db, cards):
+    start = [loan_line(cards.govern, 2)]
+    loan_id = borrowed(api, cards, *start)
+    deck = empty_deck(db)
+    first = [loan_line(cards.govern, 2, deck=by_id(deck))]
+    second = [
+        loan_line(cards.govern),
+        loan_line(cards.govern, deck=by_id(deck)),
+    ]
+    results = send(
+        api,
+        line(by_id(deck), cards.govern, 1, 1),
+        based(loan_id, start, first),
+        based(loan_id, first, second),
+    )
+    assert outcomes(results) == ["applied"] + ["rejected:conflict"] * 2
+    assert results[2]["error"]["message"] == changed(
+        label(db, cards.govern, deck_label(deck)),
+        label(db, cards.govern, "sans deck"),
+    )
+    assert loan_lines(db, loan_id) == [(2, None, None, 0)]
+
+
+def test_r36_the_conflict_is_said_before_missing_proxies(api, db, cards):
+    start = [loan_line(cards.govern)]
+    loan_id = borrowed(api, cards, *start)
+    deck = empty_deck(db)
+    applied(api, returned(loan_id, cards.govern))
+    [refused] = send(
+        api,
+        based(loan_id, start, [loan_line(cards.govern, deck=by_id(deck))]),
+    )
+    refused_as(refused, changed(label(db, cards.govern, "sans deck")))
+
+
+def test_r36_the_conflict_is_said_before_d12(api, db, cards):
+    own(db, cards.govern, 2)
+    deck = empty_deck(db)
+    put(db, deck, cards.govern, 1, 0)
+    db.commit()
+    start = [loan_line(cards.govern)]
+    loan_id = lent_out(api, cards, *start)
+    assert play(api, tournament(api, "grand_prix"), deck.id).status_code == 201
+    applied(api, returned(loan_id, cards.govern))
+    [refused] = send(
+        api,
+        based(loan_id, start, [loan_line(cards.govern, deck=by_id(deck))]),
+    )
+    refused_as(refused, changed(label(db, cards.govern, "Non rangé")))
+
+
+@pytest.mark.parametrize(
+    "designation",
+    ["unknown_deck", "other_account_deck", "unknown_ref", "inventory"],
+)
+def test_r37_a_base_that_leads_nowhere(api, db, cards, designation):
+    start = loan_line(cards.govern)
+    loan_id = borrowed(api, cards, start)
+    other = make_account(db, email="autre@example.com", username="autre")
+    foreign = make_deck(db, "Ailleurs", user_id=other.id)
+    db.commit()
+    nowhere = {
+        "unknown_deck": {"deck": {"deck_id": 999999}},
+        "other_account_deck": {"deck": {"deck_id": foreign.id}},
+        "unknown_ref": {"deck": {"client_ref": "jamais-cree"}},
+        "inventory": {"inventory": {"inventory_id": unsorted_inventory_id(db)}},
+    }[designation]
+    [refused] = send(api, based(loan_id, [start | nowhere], [start]))
+    refused_as(refused, changed(label(db, cards.govern, "source introuvable")))
+    assert loan_lines(db, loan_id) == [(1, None, None, 0)]
+
+
+def test_r37_two_base_lines_resolving_to_the_same_key(api, db, cards):
+    own(db, cards.govern, 2)
+    db.commit()
+    unsorted = {"inventory_id": unsorted_inventory_id(db)}
+    start = loan_line(cards.govern)
+    loan_id = lent_out(api, cards, start)
+    [refused] = send(
+        api, based(loan_id, [start, start | {"inventory": unsorted}], [start])
+    )
+    refused_as(refused, changed(label(db, cards.govern, "Non rangé")))
+
+
+@pytest.mark.parametrize("stale", [False, True])
+def test_r38_lines_are_resolved_before_the_base(
+    api, db, cards, monkeypatch, stale
+):
+    start = [loan_line(cards.govern)]
+    loan_id = borrowed(api, cards, *start)
+    if stale:
+        applied(api, returned(loan_id, cards.govern))
+
+    def refuse(*args, **kwargs):
+        raise ConflictError("Refus simulé.")
+
+    monkeypatch.setattr(decks, "create_deck", refuse)
+    deck = {"client_ref": "import-refuse"}
+    results = send(
+        api,
+        op("deck.create", client_ref="import-refuse", data={"name": "Refusé"}),
+        based(loan_id, start, [loan_line(cards.govern, deck=deck)]),
+    )
+    assert outcomes(results) == [
+        "rejected:conflict",
+        "rejected:unresolved_client_ref",
+    ]
+
+
+@pytest.mark.parametrize("shape", ["alone", "null", "duplicate"])
+def test_r39_a_base_the_schema_refuses(api, db, cards, shape):
+    start = loan_line(cards.govern)
+    loan_id = borrowed(api, cards, start)
+    body = {
+        "alone": {"base_lines": [start]},
+        "null": {"lines": [start], "base_lines": None},
+        "duplicate": {"lines": [start], "base_lines": [start, start]},
+    }[shape]
+    body["notes"] = "non écrit"
+    batch = [op("loan.update", loan={"loan_id": loan_id}, data=body)]
+    assert api.post("/sync", json={"operations": batch}).status_code == 422
+    assert api.patch(f"/prets/{loan_id}", json=body).status_code == 422
+    assert api.get(f"/prets/{loan_id}").json()["notes"] is None
+
+
+def test_r40_two_conflicts_write_nothing(api, db, cards):
+    start = [loan_line(cards.govern), loan_line(cards.deflection)]
+    loan_id = borrowed(api, cards, *start)
+    applied(
+        api,
+        returned(loan_id, cards.govern),
+        returned(loan_id, cards.deflection),
+    )
+    before = db.get(Loan, loan_id).updated_at
+    response = api.patch(
+        f"/prets/{loan_id}",
+        json={
+            # L'ordre du message est celui de la base, pas de `lines`.
+            "lines": [
+                loan_line(cards.deflection, 2),
+                loan_line(cards.govern, 2),
+            ],
+            "base_lines": start,
+            "notes": "non écrit",
+        },
+    )
+    assert response.status_code == 409
+    assert response.json()["detail"] == changed(
+        label(db, cards.govern, "sans deck"),
+        label(db, cards.deflection, "sans deck"),
+    )
+    db.expire_all()
+    loan = db.get(Loan, loan_id)
+    assert (loan.notes, loan.updated_at) == (None, before)
+    assert loan_lines(db, loan_id) == [(1, None, None, 1)] * 2
+
+
+@pytest.mark.parametrize("online", [False, True])
+def test_r41_the_merged_state_is_judged(api, db, cards, online):
+    start = [loan_line(cards.govern), loan_line(cards.deflection)]
+    loan_id = borrowed(api, cards, *start)
+    applied(api, returned(loan_id, cards.deflection))
+    body = {
+        "lent_on": "2026-12-10",
+        "lines": [loan_line(cards.govern, 2), start[1]],
+        "base_lines": start,
+    }
+    message = "Un retour précède le jour du prêt."
+    if online:
+        response = api.patch(f"/prets/{loan_id}", json=body)
+        assert response.status_code == 422
+        assert response.json()["detail"][0]["msg"] == message
+    else:
+        [refused] = send(
+            api, op("loan.update", loan={"loan_id": loan_id}, data=body)
+        )
+        assert outcomes([refused]) == ["rejected:invalid"]
+        assert refused["error"]["message"] == message
+    assert api.get(f"/prets/{loan_id}").json()["lent_on"] == "2026-12-01"
+    assert sorted(loan_lines(db, loan_id), key=lambda row: row[3]) == [
+        (1, None, None, 0),
+        (1, None, None, 1),
+    ]
+
+
+def test_d37_a_merge_that_would_leave_no_line_is_refused(api, db, cards):
+    """Le client retire une ligne, l'autre a été retirée ailleurs."""
+    start = [loan_line(cards.govern), loan_line(cards.deflection)]
+    loan_id = borrowed(api, cards, *start)
+    applied(api, loan_update(loan_id, start[1]))
+    [refused] = send(api, based(loan_id, start, [start[0]]))
+    refused_as(refused, changed(label(db, cards.govern, "sans deck")))
+    assert loan_lines(db, loan_id) == [(1, None, None, 0)]
+
+
+# --------------------------------------------------------------------------
+# Une ligne entièrement rendue garde son deck supprimé (N56, N57, R42 à R44)
+# --------------------------------------------------------------------------
+
+
+def delete_the_deck(api, deck) -> None:
+    applied(
+        api,
+        patch(by_id(deck), archived=True),
+        op("deck.delete", deck=by_id(deck)),
+    )
+
+
+def deck_to_lend_from(db, cards):
+    own(db, cards.govern, 1)
+    deck = empty_deck(db)
+    put(db, deck, cards.govern, 1, 0)
+    db.commit()
+    return deck
+
+
+def gone(deck) -> str:
+    return (
+        f"Le deck {deck.name}#{deck.discriminator} est supprimé : il ne peut "
+        "plus prêter de cartes."
+    )
+
+
+def lent_then_returned_from_a_deleted_deck(api, db, cards):
+    deck = deck_to_lend_from(db, cards)
+    start = loan_line(cards.govern, deck=by_id(deck))
+    loan_id = lent_out(api, cards, start)
+    applied(api, returned(loan_id, cards.govern, deck=by_id(deck)))
+    delete_the_deck(api, deck)
+    return loan_id, deck, start | {"returns": back()}
+
+
+@pytest.mark.parametrize("with_base", [False, True])
+@pytest.mark.parametrize("online", [False, True])
+def test_n56_a_return_date_is_corrected_on_a_deleted_deck(
+    api, db, cards, online, with_base
+):
+    loan_id, deck, done = lent_then_returned_from_a_deleted_deck(api, db, cards)
+    body = {"lines": [done | {"returns": back(1, "2026-12-04")}]}
+    if with_base:
+        body["base_lines"] = [done]
+    if online:
+        response = api.patch(f"/prets/{loan_id}", json=body)
+        assert response.status_code == 200, response.text
+    else:
+        applied(api, op("loan.update", loan={"loan_id": loan_id}, data=body))
+    assert loan_lines(db, loan_id) == [(1, None, deck.id, 1)]
+    [read] = api.get(f"/prets/{loan_id}").json()["lines"]
+    assert read["returns"] == [{"returned_on": "2026-12-04", "quantity": 1}]
+
+
+def test_n57_a_returned_loan_entered_after_the_deck_is_deleted(api, db, cards):
+    deck = deck_to_lend_from(db, cards)
+    delete_the_deck(api, deck)
+    done = loan_line(cards.govern, deck=by_id(deck), returns=back())
+    loan_id = lent_out(api, cards, done)
+    assert loan_lines(db, loan_id) == [(1, None, deck.id, 1)]
+    assert taken(db, cards.govern) == 0
+
+
+@pytest.mark.parametrize("online", [False, True])
+def test_r42_a_copy_still_out_of_a_deleted_deck(api, db, cards, online):
+    loan_id, deck, done = lent_then_returned_from_a_deleted_deck(api, db, cards)
+    body = {"lines": [done | {"returns": []}], "base_lines": [done]}
+    if online:
+        response = api.patch(f"/prets/{loan_id}", json=body)
+        assert response.status_code == 409
+        assert response.json()["detail"] == gone(deck)
+    else:
+        [refused] = send(
+            api, op("loan.update", loan={"loan_id": loan_id}, data=body)
+        )
+        refused_as(refused, gone(deck))
+    assert loan_lines(db, loan_id) == [(1, None, deck.id, 1)]
+
+
+def test_r43_a_loan_entered_with_a_copy_still_out_of_a_deleted_deck(
+    api, db, cards
+):
+    own(db, cards.govern, 2)
+    deck = empty_deck(db)
+    put(db, deck, cards.govern, 2, 0)
+    db.commit()
+    delete_the_deck(api, deck)
+    partly = loan_line(cards.govern, 2, deck=by_id(deck), returns=back())
+    [refused] = send(api, loan_create(cards, partly, direction="out"))
+    refused_as(refused, gone(deck))
+
+
+def test_r44_d12_still_judges_a_returned_line_of_a_deleted_deck(api, db, cards):
+    deck = deck_to_lend_from(db, cards)
+    assert play(api, tournament(api, "grand_prix"), deck.id).status_code == 201
+    delete_the_deck(api, deck)
+    done = loan_line(
+        cards.govern, deck=by_id(deck), returns=back(1, "2026-12-11")
+    )
+    [refused] = send(api, loan_create(cards, done, direction="out"))
+    assert outcomes([refused]) == ["rejected:conflict"]
+    assert refused["error"]["message"].startswith("Tournoi « Coupe » : ")
