@@ -1,6 +1,6 @@
 # Décisions : v2.5.1, suites des prêts et corrections
 
-> Statut : ouvert le 2026-12-28 ; D24 à D29 décidés par l'utilisateur le même jour, avant tout code ; étape A (conception de D24 et D25) faite le même jour, C37 à C53 dans le plan, Q8 et Q9 tranchées le même jour selon la proposition (D30, D31) ; étape B (service) faite le même jour ; étape C faite le même jour, pour D24 puis pour la jumelle de D25 ; D26, D27, D28 et D29 faits le même jour ; étape D (interface de D24 et D25) faite le même jour, puis D32 à D36 sur les retours de l'utilisateur ; étape E (suite complète, recette du staging) à faire ; D37 décidée le 2026-12-29 après l'échec de T10, contrat posé le même jour, puis amendée le même jour (fusion ligne à ligne), service et client à faire
+> Statut : ouvert le 2026-12-28 ; D24 à D29 décidés par l'utilisateur le même jour, avant tout code ; étape A (conception de D24 et D25) faite le même jour, C37 à C53 dans le plan, Q8 et Q9 tranchées le même jour selon la proposition (D30, D31) ; étape B (service) faite le même jour ; étape C faite le même jour, pour D24 puis pour la jumelle de D25 ; D26, D27, D28 et D29 faits le même jour ; étape D (interface de D24 et D25) faite le même jour, puis D32 à D36 sur les retours de l'utilisateur ; étape E (suite complète, recette du staging) à faire ; D37 décidée le 2026-12-29 après l'échec de T10, contrat posé le même jour, puis amendée le même jour (fusion ligne à ligne), service et client faits le même jour, T10 rejoué avec succès ; D38 (contrôle du style, débordements, vulnérabilités npm) décidée et faite le 2026-12-29 après T21 ; T22 et la release à faire
 > Lot : suites du Lot 14b (v2.5.1), issues #100 à #106
 > Voir aussi : [plan.md](plan.md), [../14b-prets/decisions.md](../14b-prets/decisions.md)
 
@@ -748,3 +748,137 @@ prélèvement, les proxies du deck servi et le rangement se jugent par ligne,
 donc par clé : une ligne gardée du serveur ne change pas ce qu'une ligne de la
 cible peut prendre. D12 se juge par deck source, mais une ligne seule suffit
 à le déclencher, sur le serveur comme dans la cible.
+
+## D38, contrôle du style et débordements (2026-12-29)
+
+T21 a montré un défaut que rien ne pouvait attraper : un nom de 60 caractères
+sans espace sortait de la colonne « Qui » de « Mes prêts ». La CI contrôlait le
+TypeScript et le rendu par les tests, mais pas les feuilles de style, et aucun
+test ne mesurait une largeur. L'utilisateur a décidé le 2026-12-29 de faire
+entrer dans la v2.5.1 trois contrôles : Stylelint sur le CSS, Prettier sur le
+CSS seul, et un contrôle de débordement en e2e. Il a aussi décidé de corriger
+tous les débordements trouvés, et d'ajouter la détection du chevauchement de
+deux colonnes voisines.
+
+### Stylelint et Prettier
+
+- `npm run lint:css` lance Stylelint 18 avec `stylelint-config-standard`
+  (`frontend/stylelint.config.mjs`). Chaque règle qui s'écarte de la
+  configuration standard porte sa raison dans le fichier. La règle ajoutée
+  refuse une valeur inconnue (`display: flexx`). Les règles retirées sont des
+  préférences d'écriture (notation des couleurs, lignes vides, guillemets),
+  plus `no-descending-specificity`, que l'ordre des feuilles par écran
+  déclenche sans effet sur le rendu, et `media-feature-range-notation`, parce
+  que `(width <= 439px)` n'est pas compris par Safari avant 16.4.
+- `npm run format:css:check` lance Prettier 3 sur `src/**/*.css`, et sur rien
+  d'autre (`.prettierignore`). Le TypeScript reste en dehors : le formater
+  aurait réécrit tout le front pour un gain nul.
+- Les deux contrôles tournent dans le job front de la CI et dans
+  `run.ps1 test` et `run.sh test`.
+- Le premier passage a trouvé neuf sélecteurs ou propriétés en double, fusionnés
+  dans `e5619a1` (par exemple `.filter-chips`, `.seat-list__sub` et
+  `.topbar__actions`, chacun écrit deux fois dans `index.css`). Les feuilles ont
+  été formatées dans le même commit.
+
+### Contrôle de débordement
+
+`tests/e2e-real/overflow.spec.ts` (390 et 320 px) et
+`tests/e2e-desktop-real/overflow.spec.ts` (1440 px) remplissent un compte de
+données longues (`seedScreens`) : un nom de 60 caractères sans espace, une
+phrase longue, une carte et une extension aux noms longs, un deck à vampires.
+Ils parcourent ensuite la Collection et ses rangements, « Mes prêts » et son
+journal, les feuilles de prêt et d'emprunt, le détail d'un deck et de ses
+lignes, « Prendre au stock », le Carnet, le Compte et la Synchronisation
+(`walkScreens`). Chaque écran passe par `expectNoHorizontalOverflow`
+(`tests/e2e-real/support/overflow.ts`), qui refuse trois choses :
+
+- une page qui défile de côté ;
+- une boîte ou une ligne de texte qui dépasse le bord de l'écran, ou d'un
+  ancêtre qui coupe son contenu ;
+- deux cellules voisines d'une même rangée qui se chevauchent
+  (`measureOverlap`), le défaut de T21 au bureau.
+
+Le contrôle ignore ce qui défile de côté par une règle CSS, le texte tronqué
+exprès (`text-overflow: ellipsis`), ce qui est masqué pour les lecteurs
+d'écran et le contenu des champs de saisie. Il a été éprouvé à l'envers : un
+`white-space: nowrap` remis sur les noms le fait échouer au bureau comme au
+téléphone. Les règles de la composition retirées le font échouer à 320 et
+390 px. Le contrôle compte aussi la poubelle d'une ligne, posée en absolu, les
+icônes et les boutons, et signale une cellule de texte écrasée à une largeur
+nulle : sans cela, un nom disparu passait inaperçu.
+
+### Corrections
+
+Les écrans parcourus débordaient en plusieurs endroits, tous avant la v2.5.1 :
+
+- « Mes prêts », le journal et la feuille de prêt (`loans.css`) : les
+  suggestions de personnes, le nom d'un emprunt dans un deck, la colonne
+  « Quoi » et l'en-tête d'une ligne de prêt ;
+- les rangées de liste, les titres de page, l'en-tête des feuilles, les puces
+  de filtre, les notes du stock et le Carnet (`index.css`) ;
+- la composition d'un deck en mode modifiable, à 320 et 390 px. La colonne du
+  nom tombait à une largeur nulle : les noms de cartes disparaissaient et les
+  disciplines passaient sur le bouton `+`. Sous 440 px de section, le nom prend
+  désormais une rangée à lui, au-dessus du stepper et des icônes. Sous 320 px,
+  les disciplines d'un vampire passent sur deux rangs. Les rangées sont plus
+  hautes qu'avant, et les disciplines ne s'alignent plus d'une carte à l'autre.
+  La place réservée à la poubelle se calcule d'après la taille du bouton
+  (`--row-end-size`), qui mordait de 2 px sur le nom ;
+- « Mes prêts » et le journal à 320 px : la correction de T21 laissait la
+  colonne « Qui » s'écraser à une largeur nulle, et le nom s'écrivait une
+  lettre par ligne. Sous 440 px, « Prêté à … » ou « Emprunté à … » prend
+  désormais une ligne à lui sous la carte, avec la date et l'échéance
+  dessous. À 390 px, la colonne restait sinon à 65 px : « Marc Lefèvre » y
+  tenait sur trois lignes. Deux autres formes ont été écartées par
+  l'utilisateur après un essai sur captures : un défilement horizontal, qui
+  cache le nom sans le signaler, et un nom coupé par « … » après son premier
+  mot, qui laissait les noms ordinaires sur trois lignes.
+
+Partout, un mot trop long revient à la ligne (`overflow-wrap: anywhere`) au
+lieu de déborder, et les boutons et icônes qui le suivent gardent leur taille
+(`flex: none`).
+
+### Comparaison avant et après
+
+Pour vérifier que ces corrections ne changent rien avec des données ordinaires,
+`tests/visual-baseline/v2-5-1-css.spec.ts` parcourt les mêmes écrans avec des
+noms courants et compare les images du CSS d'avant à celles de l'arbre, aux
+trois largeurs. Le mode d'emploi est en tête du fichier. C'est une
+vérification qu'on fait une fois, hors CI, et ses images ne sont pas versionnées.
+Résultat sur 56 images, contre le CSS de `e5619a1` : 18 diffèrent, dont deux
+à 1440 px par le seul bruit de rendu (quelques pixels à 1/255 ou 4/255, qui
+changent d'un passage à l'autre). Les 16 autres sont voulues, toutes à 320 et
+390 px :
+
+- 8 pour la composition d'un deck (détail, ligne avec carte empruntée,
+  « Rendre », « Remplacer des proxies »), aux deux largeurs ;
+- 4 pour « Mes prêts » et le journal, où « Qui » passe sur sa ligne ;
+- 3 feuilles à 320 px (suggestions, prêt rempli, emprunt), pour la même
+  cause : la feuille est identique, mais le texte de « Mes prêts » qui
+  dépassait derrière elle a changé ;
+- 1 pour la croix d'une puce de filtre, qui ne se tasse plus à 320 px.
+
+Au bureau, rien ne change. Aucun mot ordinaire n'est coupé.
+
+### Vulnérabilités npm
+
+`npm audit` signalait sept vulnérabilités dans les dépendances de build et de
+test (`cross-spawn`, `semver`, `terser`, `minimatch`, `glob`). Aucun de ces
+paquets n'entre dans le bundle servi. Le verrou (`package-lock.json`) monte
+leurs versions, et l'override de `glob` passe de `^13.0.6` à `glob` 14.0.9
+avec `minimatch` 11.0.12, figés pour `workbox-build`. L'utilisateur a préféré
+ces versions, publiées depuis un moment, aux dernières (`glob` 15.0.19,
+`minimatch` 11.0.30), trop récentes.
+`npm audit` rend 0. Le build, refait en Node 22.24.0 (celui du VPS) et en
+Node 24, est identique octet pour octet à celui d'avant, `sw.js` et ses
+97 entrées de precache compris.
+
+### Limites de D38
+
+- Le contrôle ne voit que les écrans de `walkScreens` et les données de
+  `seedScreens`. Un écran qui n'y est pas, comme les parties, les tournois ou
+  le bilan, n'est pas contrôlé. Pour l'étendre, ajouter une visite au parcours.
+- Prettier ne formate pas le TypeScript, et Stylelint ne lit que les fichiers
+  `.css` : un attribut `style` écrit dans un composant lui échappe.
+- La comparaison d'images reste un outil manuel, à relancer si une correction
+  de mise en page touche ces écrans.
