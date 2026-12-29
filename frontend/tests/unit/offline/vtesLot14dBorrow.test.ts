@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { LoanRefusedError } from "../../../src/offline/vtes/loanChecks";
-import { borrowedSources, splitIntoDeck, unservedLines } from "../../../src/offline/vtes/loanDeck";
+import { borrowedSources, splitIntoDeck, unservedLines, writeLineOf } from "../../../src/offline/vtes/loanDeck";
 import type { BorrowIntent, DeckCardInput } from "../../../src/offline/vtes/operations";
 import type { LocalLoan, LocalLoanLine } from "../../../src/offline/vtes/overlay";
 import { readDeck, readDeckCards, readLoans } from "../../../src/offline/vtes/reads";
@@ -351,6 +351,64 @@ describe("rejeu (C44)", () => {
     expect(serverLoanLines(booted.server)).toEqual([[1, 1, null]]);
   });
 
+  /** Le bureau, en ligne, rend l'emprunt entier avant le rejeu du téléphone. */
+  const returnElsewhere = async (server: FakeServer, id = 4, cardId = 1, quantity = 1) => {
+    await server.client.POST("/sync", {
+      body: {
+        operations: [
+          {
+            type: "loan.return",
+            operation_id: crypto.randomUUID(),
+            recorded_at: "2026-12-28T10:00:00Z",
+            loan: { loan_id: id },
+            data: {
+              returned_on: "2026-12-28",
+              lines: [{ card_id: cardId, language_code: "FR", card_set_id: CARD_SET_ID, quantity }],
+            },
+          },
+        ],
+      },
+    });
+  };
+
+  it("R29 (T10, D37) : un retour saisi ailleurs avant le rejeu refuse l'emprunt, sans rien perdre", async () => {
+    const booted = await boot({ proxyAllowed: false });
+    const { server, runtime } = booted;
+    await gesture(booted);
+    expect((await queued(runtime))[2].data!.base_lines).toEqual([
+      { card_id: 1, language_code: "FR", card_set_id: CARD_SET_ID, quantity: 1 },
+    ]);
+    await returnElsewhere(server);
+
+    expect(await flush(booted)).toMatchObject({ applied: 2, rejected: 2 });
+    const rejected = await runtime.outbox.list("rejected");
+    expect(rejected.map((entry) => [entry.type, entry.rejection?.code])).toEqual([
+      ["loan.update", "conflict"],
+      ["deck.update", "conflict"],
+    ]);
+    expect(serverLine(server)).toMatchObject({ quantity: 1, proxy_quantity: 1 });
+    const [loan] = server.state.loans;
+    expect(loan.lines).toMatchObject([{ quantity: 1, deck_id: null, returned_quantity: 1 }]);
+    await runtime.refresh();
+    expect(await readLoans(runtime.db)).toMatchObject([{ running: false, lines: [{ deckKey: null, returnedQuantity: 1 }] }]);
+  });
+
+  it("une file de la v2.5.0, sans base_lines, se rejoue telle quelle : dernière écriture gagnante", async () => {
+    const booted = await boot();
+    const { server, runtime } = booted;
+    await runtime.outbox.enqueue({
+      type: "loan.update",
+      operation_id: crypto.randomUUID(),
+      recorded_at: "2026-12-28T09:00:00Z",
+      loan: { loan_id: 4 },
+      data: { lines: [{ card_id: 1, language_code: "FR", card_set_id: CARD_SET_ID, quantity: 1 }] },
+    });
+    await returnElsewhere(server);
+
+    expect(await flush(booted)).toMatchObject({ applied: 1, rejected: 0 });
+    expect(server.state.loans[0].lines).toMatchObject([{ returned_quantity: 0 }]);
+  });
+
   it("R24 : la création du deck importé refusée, les lignes et l'emprunt le sont aussi", async () => {
     const booted = await boot();
     await booted.runtime.actions.importDeck({
@@ -367,5 +425,159 @@ describe("rejeu (C44)", () => {
       "unresolved_client_ref",
     ]);
     expect(serverLoanLines(booted.server)).toEqual([[1, 1, null]]);
+  });
+});
+
+describe("une ligne entièrement rendue garde son deck supprimé (N49)", () => {
+  const RETURN = { returned_on: "2026-12-20", quantity: 1 };
+  /** L'emprunt 4 : une ligne rendue sur le deck `deckId`, une autre sans deck. */
+  async function withReturned(deckId: number, returned = 1) {
+    const booted = await boot({ cards: [[1, 1, 1]], loans: [{ id: 4, lines: [[1, 1], [1, 1]] }] });
+    const [first] = booted.server.state.loans[0].lines as Array<Record<string, unknown>>;
+    Object.assign(first, { deck_id: deckId, returned_quantity: returned, returns: returned ? [RETURN] : [] });
+    booted.state.online = true;
+    await booted.runtime.refresh();
+    booted.state.online = false;
+    return booted;
+  }
+
+  const shape = async (runtime: VtesOfflineRuntime) => {
+    const [loan] = await readLoans(runtime.db);
+    return loan.lines.map((line) => [line.deckKey, line.quantity, line.returnedQuantity]);
+  };
+  const expected = [
+    ["id:7", 1, 1],
+    ["id:1", 1, 0],
+  ];
+
+  /** L'appli rouverte : une autre instance sur la même base IndexedDB. */
+  const reopened = (booted: Booted) => {
+    const runtime = createVtesOffline({
+      client: booted.server.client,
+      dbName: booted.runtime.db.name,
+      autoRefresh: false,
+      engine: { isOnline: () => false, lockName: null },
+    });
+    runtimes.push(runtime);
+    return runtime;
+  };
+
+  it("le geste D24 passe, se relit après rechargement et se rejoue", async () => {
+    const booted = await withReturned(7);
+    const { server, runtime } = booted;
+
+    await runtime.actions.saveDeckCard("id:1", { ...card(1, 1, 1), borrows: [borrow(4)] });
+
+    expect(await shape(runtime)).toEqual(expected);
+    expect(await shape(reopened(booted))).toEqual(expected);
+    expect(await flush(booted)).toMatchObject({ applied: 1, rejected: 0 });
+    expect(serverLoanLines(server)).toEqual([
+      [1, 1, 7],
+      [1, 1, 1],
+    ]);
+  });
+
+  it("le deck supprimé plus haut dans la file : la modification des lignes se projette", async () => {
+    const booted = await withReturned(1);
+    const { runtime } = booted;
+    await runtime.actions.deleteDeck("id:1");
+    const [origin] = await readLoans(runtime.db);
+    const base = origin.lines.map(writeLineOf);
+
+    await runtime.actions.updateLoan(origin.key, { lines: [base[0], { ...base[1], quantity: 3 }], baseLines: base });
+
+    const after = [
+      ["id:1", 1, 1],
+      [null, 3, 0],
+    ];
+    expect(await shape(runtime)).toEqual(after);
+    expect(await shape(reopened(booted))).toEqual(after);
+  });
+
+  it("une ligne en cours dont le deck manque reste refusée", async () => {
+    const { runtime } = await withReturned(7, 0);
+    const [origin] = await readLoans(runtime.db);
+    const [held, loose] = origin.lines.map(writeLineOf);
+
+    await expect(
+      runtime.actions.updateLoan(origin.key, { lines: [held, { ...loose, quantity: 2 }] }),
+    ).rejects.toThrow("Ce deck n'est pas sur cet appareil");
+    expect(await queuedTypes(runtime)).toEqual([]);
+  });
+});
+
+describe("prêt sortant : une ligne entièrement rendue garde son deck supprimé", () => {
+  const impression = { cardId: 1, languageCode: "FR", cardSetId: CARD_SET_ID };
+  const DAY = "2026-12-20";
+
+  /** Le prêt 4, tiré du deck 7 qui n'est plus : `returned` exemplaire(s) rendu(s) sur 2. */
+  async function lent(returned: number) {
+    const booted = await boot({ loans: [{ id: 4, direction: "out", lines: [[1, 2]] }] });
+    Object.assign((booted.server.state.loans[0].lines as Array<Record<string, unknown>>)[0], {
+      inventory_id: null,
+      deck_id: 7,
+      returned_quantity: returned,
+      returns: returned ? [{ returned_on: DAY, quantity: returned }] : [],
+    });
+    booted.state.online = true;
+    await booted.runtime.refresh();
+    booted.state.online = false;
+    const [origin] = await readLoans(booted.runtime.db);
+    return { ...booted, origin, base: origin.lines.map(writeLineOf) };
+  }
+
+  const shape = async (runtime: VtesOfflineRuntime) =>
+    (await readLoans(runtime.db)).map((loan) =>
+      loan.lines.map((line) => [line.deckKey, line.quantity, line.returns.map((item) => item.returnedOn)]),
+    );
+
+  it("la date d'un retour se corrige, se relit après rechargement et se rejoue", async () => {
+    const booted = await lent(2);
+    const { server, runtime, origin, base } = booted;
+
+    await runtime.actions.updateLoan(origin.key, {
+      lines: [{ ...base[0], returns: [{ returnedOn: "2026-12-21", quantity: 2 }] }],
+      baseLines: base,
+    });
+
+    const expected = [[["id:7", 2, ["2026-12-21"]]]];
+    expect(await shape(runtime)).toEqual(expected);
+    const reopened = createVtesOffline({
+      client: server.client,
+      dbName: runtime.db.name,
+      autoRefresh: false,
+      engine: { isOnline: () => false, lockName: null },
+    });
+    runtimes.push(reopened);
+    expect(await shape(reopened)).toEqual(expected);
+    expect(await flush(booted)).toMatchObject({ applied: 1, rejected: 0 });
+    expect(server.state.loans[0].lines).toMatchObject([{ deck_id: 7, returns: [{ returned_on: "2026-12-21" }] }]);
+  });
+
+  it("un prêt créé avec sa ligne rendue garde le deck supprimé plus haut dans la file", async () => {
+    const booted = await boot({ loans: [] });
+    const { runtime } = booted;
+    await runtime.actions.deleteDeck("id:1");
+
+    await runtime.actions.createLoan({
+      direction: "out",
+      player: "id:2",
+      lentOn: "2026-12-10",
+      lines: [{ ...impression, quantity: 1, deck: "id:1", returns: [{ returnedOn: DAY, quantity: 1 }] }],
+    });
+
+    expect(await shape(runtime)).toEqual([[["id:1", 1, [DAY]]]]);
+  });
+
+  it.each([
+    ["restée dehors", 0, 2, []],
+    ["rouverte par un retour réduit", 2, 2, [{ returnedOn: DAY, quantity: 1 }]],
+  ])("une ligne %s sur un deck supprimé reste refusée avant la file", async (_, returned, quantity, returns) => {
+    const { runtime, origin, base } = await lent(returned);
+
+    await expect(
+      runtime.actions.updateLoan(origin.key, { lines: [{ ...base[0], quantity, returns }], baseLines: base }),
+    ).rejects.toThrow("Ce deck n'est pas sur cet appareil : il ne peut pas prêter de cartes.");
+    expect(await queuedTypes(runtime)).toEqual([]);
   });
 });

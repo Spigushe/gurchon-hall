@@ -295,6 +295,7 @@ export function project(
         const key = resolveDeck(ref);
         return key !== undefined && decks.has(key) ? key : undefined;
       },
+      find: (ref) => resolveDeck(ref),
       borrow: (deckKey, pair, change, pending) => borrowIntoDeck(deckKey, pair, change, pending),
     },
     players: { keyOfId: (id) => play.playerKeyOfId(id), lookup: (ref) => play.lookupPlayer(ref) },

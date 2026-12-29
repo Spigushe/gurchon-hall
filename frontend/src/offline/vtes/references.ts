@@ -143,7 +143,14 @@ export const REFERENCE_FIELDS: Readonly<Partial<Record<VtesOperationType, readon
   ],
   "game.delete": [{ path: "game", kind: "game" }],
   "loan.create": [{ path: "data.player", kind: "player" }, ...loanLineReferences("data")],
-  "loan.update": [LOAN, { path: "data.player", kind: "player" }, ...loanLineReferences("data")],
+  "loan.update": [
+    LOAN,
+    { path: "data.player", kind: "player" },
+    ...loanLineReferences("data"),
+    // D37 : la base désigne ses sources comme les lignes.
+    inventoryAt("data.base_lines[].inventory"),
+    { path: "data.base_lines[].deck", kind: "deck" },
+  ],
   "loan.return": [LOAN, ...loanLineReferences("data")],
   "loan.delete": [LOAN],
 };

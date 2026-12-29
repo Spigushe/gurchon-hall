@@ -150,7 +150,15 @@ export type {
   ReprintTransfer,
 } from "./reprint";
 export type { DeckWriteParts } from "./deckWrites";
-export { borrowedSources, splitIntoDeck, unservedLines } from "./loanDeck";
+export {
+  borrowedSources,
+  mergeLoanLines,
+  splitIntoDeck,
+  staleLoanMessage,
+  unservedLines,
+  writeLineOf,
+} from "./loanDeck";
+export type { MergeLine, MergeOutcome } from "./loanDeck";
 export type { BorrowedSource } from "./loanDeck";
 export type {
   BorrowIntent,

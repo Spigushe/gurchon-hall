@@ -87,14 +87,16 @@ function LoanFormBody({
   const decks = useLocalDecks({ state: "all" });
   const deckCards = useLocalDeckCardsByDeck();
   const cardSets = useCardSetOptions();
+  // D37 : le prêt d'où le brouillon part, gardé tel quel ; `loan` suit la projection pendant la saisie.
+  const [origin] = useState(loan);
   const [draft, setDraft] = useState<LoanDraft>(() =>
-    loan
-      ? draftOf(loan, players.find((player) => player.key === loan.playerKey || player.aliases.includes(loan.playerKey))?.name ?? "")
+    origin
+      ? draftOf(origin, players.find((player) => player.key === origin.playerKey || player.aliases.includes(origin.playerKey))?.name ?? "")
       : blankDraft(direction, todayLocal(), prefill),
   );
   const own = useMemo(() => ownOutstandingOf(loan), [loan]);
   const deckNames = useMemo(() => new Map((decks ?? []).map((deck) => [deck.key, deck.name] as const)), [decks]);
-  const submission = useLoanSubmit(loan, players, onClose);
+  const submission = useLoanSubmit(loan, players, onClose, origin);
   const change = (changes: Partial<LoanDraft>) => setDraft((current) => ({ ...current, ...changes }));
 
   const outgoing = draft.direction === "out";

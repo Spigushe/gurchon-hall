@@ -84,13 +84,18 @@ export function deckOffers(
   });
 }
 
-/** Ce qu'une ligne du brouillon d'un emprunt demande à un deck, ou `null` si elle ne sert aucun deck. */
+/**
+ * Ce qu'une ligne du brouillon d'un emprunt demande à un deck, ou `null` si elle ne sert
+ * aucun deck. Les exemplaires rendus ne demandent rien : le deck d'une ligne
+ * entièrement rendue peut avoir été supprimé.
+ */
 export function deckDemand(line: DraftLine): { deck: DeckKey; card: PrintingKey; need: number } | null {
-  if (line.source?.kind !== "deck") return null;
+  const need = line.quantity - line.returns.reduce((total, item) => total + item.quantity, 0);
+  if (line.source?.kind !== "deck" || need <= 0) return null;
   return {
     deck: line.source.key,
     card: { cardId: line.cardId, languageCode: line.languageCode, cardSetId: line.cardSetId },
-    need: line.quantity,
+    need,
   };
 }
 

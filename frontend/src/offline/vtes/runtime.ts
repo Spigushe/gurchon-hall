@@ -13,7 +13,7 @@ import {
   type DeckLineState,
   type DeckWriteParts,
 } from "./deckWrites";
-import { findByKey, type Projection } from "./overlay";
+import { findByKey, type LocalLoan, type Projection } from "./overlay";
 import {
   LentDeckError,
   LoanRefusedError,
@@ -24,7 +24,7 @@ import {
   lentDeckProblems,
   proxyDeckProblems,
 } from "./loanChecks";
-import { appendBorrows, writeLineOf, type BorrowEnv } from "./loanDeck";
+import { appendBorrows, mergeLoanWrite, staleLoanMessage, writeLineOf, type BorrowEnv, type StaleLine } from "./loanDeck";
 import { LENT_DECK_FORBIDDEN_TIERS } from "./loanRules";
 import { PROXY_FORBIDDEN_TIERS } from "./proxyRules";
 import { PROVISIONAL_UNSORTED_KEY } from "./overlayInventory";
@@ -350,9 +350,16 @@ export interface VtesActions {
    * Modifie un prêt (`loan.update`) : `lines`, s'il est fourni, est la liste
    * **complète** voulue, retours compris (la seule façon de corriger un retour).
    * Le sens ne se modifie pas. Les contrôles de prélèvement et de D12 ne se
-   * refont que si `lines` ou `lentOn` change.
+   * refont que si `lines` ou `lentOn` change. Avec `lines` part leur base
+   * (`baseLines`, D37 ; le prêt projeté à défaut) : une ligne changée des deux
+   * côtés lève `LoanRefusedError`, les autres changements faits depuis sont gardés.
    */
   updateLoan(loan: ResourceTarget, patch: LoanPatch): Promise<Entry>;
+  /**
+   * Le seul contrôle de D37 d'un `updateLoan`, sans rien écrire : pour un geste
+   * qui écrit autre chose avant le prêt (deck servi, personne nouvelle).
+   */
+  checkLoanBase(loan: ResourceTarget, patch: LoanPatch): Promise<void>;
   /** Rend tout ou partie des cartes d'un prêt à la date donnée (`loan.return`, un delta, D6). */
   returnLoan(loan: ResourceTarget, input: LoanReturnInput): Promise<Entry>;
   /** Supprime un prêt, en cours ou rendu (`loan.delete`, D11) : jamais refusé pour une règle. */
@@ -833,6 +840,30 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
     return { projection, found };
   };
 
+  /** « carte (langue · extension), source » : une ligne en conflit, comme le serveur la nomme (D37). */
+  const staleLabel = async (line: StaleLine) => {
+    const name = line.cardName ?? (await db.cards.get(line.cardId))?.name ?? `carte ${line.cardId}`;
+    const set = (await db.cardSets.get(line.cardSetId))?.abbrev ?? `extension ${line.cardSetId}`;
+    return `${name} (${line.languageCode} · ${set}), ${line.source}`;
+  };
+
+  /**
+   * D37 : les lignes d'une modification et la base d'où elles sont parties (celle
+   * du prêt projeté à défaut), avec leur fusion sur ce prêt. Refuse avant la file
+   * une ligne touchée qui a changé depuis la base.
+   */
+  const mergedUpdate = async (projection: Projection, found: LocalLoan, patch: LoanPatch) => {
+    if (patch.lines === undefined) return undefined;
+    const lines = await withLanguages(patch.lines);
+    const baseLines = await withLanguages(patch.baseLines ?? found.lines.map(writeLineOf));
+    const outcome = mergeLoanWrite(projection, found, baseLines, lines);
+    if ("conflicts" in outcome) {
+      const labels = await Promise.all(outcome.conflicts.map(staleLabel));
+      throw new LoanRefusedError([staleLoanMessage(labels)]);
+    }
+    return { sent: { lines, baseLines }, merged: outcome.lines };
+  };
+
   /** Le jour de l'appareil `AAAA-MM-JJ` : la date locale de l'horloge (D22). */
   const today = () => clock.now().slice(0, 10);
 
@@ -1152,9 +1183,13 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
       const entries = await enqueueAll(items);
       return { clientRef, key: `ref:${clientRef}`, entry: entries[entries.length - 1], entries };
     },
+    async checkLoanBase(loan, patch) {
+      const { projection, found } = await knownLoan(loan);
+      await mergedUpdate(projection, found, patch);
+    },
     async updateLoan(loan, patch) {
       const { projection, found } = await knownLoan(loan);
-      const lines = patch.lines === undefined ? undefined : await withLanguages(patch.lines);
+      const written = await mergedUpdate(projection, found, patch);
       checkLoanWrite(
         projection,
         {
@@ -1162,12 +1197,13 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
           lentOn: patch.lentOn ?? found.lentOn,
           dueOn: patch.dueOn !== undefined ? patch.dueOn : found.dueOn,
           player: patch.player === undefined ? found.playerKey : targetKey(patch.player),
-          lines: lines ?? found.lines.map(writeLineOf),
+          lines: written?.merged ?? found.lines.map(writeLineOf),
         },
         found.key,
-        lines !== undefined || patch.lentOn !== undefined ? "full" : "light",
+        written !== undefined || patch.lentOn !== undefined ? "full" : "light",
       );
-      return enqueue(loanUpdate(clock, loan, { ...patch, ...(lines === undefined ? {} : { lines }) }));
+      // La base d'origine et le brouillon partent tels quels : le serveur refait la fusion.
+      return enqueue(loanUpdate(clock, loan, { ...patch, baseLines: undefined, ...written?.sent }));
     },
     async returnLoan(loan, input) {
       const { projection, found } = await knownLoan(loan);

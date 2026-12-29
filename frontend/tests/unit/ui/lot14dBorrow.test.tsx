@@ -5,7 +5,7 @@ import type { DeckKey } from "../../../src/offline/vtes";
 import { createFakeServer } from "../offline/fakeServer";
 import { library } from "../offline/fixtures/syntheticCatalog";
 import { CARD_SET_ID } from "../offline/fakeServer";
-import { renderApp } from "./harness";
+import { renderApp, setOnline } from "./harness";
 
 /**
  * v2.5.1, D24 : une carte empruntée sans deck entre dans un deck par le picker, le `+`,
@@ -258,4 +258,110 @@ it("avec des proxies, le `+` déplie « Remplacer des proxies » ; une autre imp
   // Les proxies FR passent à l'impression EN de l'emprunt, puis l'emprunt prend leur place : aucun `deck_card.reprint`.
   expect(ops.map((op) => op.type)).not.toContain("deck_card.reprint");
   expect(ops.at(-1)?.type).toBe("loan.update");
+});
+
+it("N49 : le formulaire modifie un emprunt dont une ligne rendue nomme un deck supprimé", async () => {
+  const server = createFakeServer();
+  server.state.players.push({ id: 2, name: "Paul", is_me: false });
+  const returned = { returned_on: "2026-12-05", quantity: 1 };
+  server.state.loans.push({
+    id: 4,
+    direction: "in",
+    player_id: 2,
+    lent_on: "2026-12-01",
+    due_on: null,
+    notes: null,
+    lines: [
+      { deck_id: 7, returned_quantity: 1, returns: [returned] },
+      { deck_id: null, returned_quantity: 0, returns: [] },
+    ].map((line) => ({
+      card_id: 1,
+      language_code: "FR",
+      card_set_id: CARD_SET_ID,
+      quantity: 1,
+      inventory_id: null,
+      card: { id: 1, vekn_id: 1, name: "Carte", category: "library" },
+      ...line,
+    })),
+    created_at: "2026-12-01T10:00:00Z",
+    updated_at: "2026-12-01T10:00:00Z",
+  });
+  const app = await renderApp({ server, catalog: true, hash: "#/collection?rangement=prets" });
+  await act(async () => void (await app.runtime.refresh()));
+  fireEvent.click(await screen.findByTestId("loan-edit", {}, LOADED));
+  await screen.findByTestId("loan-form", {}, LOADED);
+  act(() => setOnline(false));
+  const loose = screen.getAllByTestId("loan-form-line")[1];
+  fireEvent.click(within(loose).getByRole("button", { name: /^Ajouter/ }));
+  fireEvent.click(screen.getByTestId("loan-form-submit"));
+
+  await waitFor(() => expect(screen.queryByTestId("loan-form-sheet")).not.toBeInTheDocument(), LOADED);
+  const ops = await operations(app);
+  expect(ops.map((op) => op.type)).toEqual(["loan.update"]);
+  expect(ops[0].data!.lines).toMatchObject([
+    { quantity: 1, deck: { deck_id: 7 } },
+    { quantity: 2 },
+  ]);
+});
+
+it("le formulaire corrige la date d'un retour d'un prêt sortant dont le deck est supprimé", async () => {
+  const server = createFakeServer();
+  server.state.players.push({ id: 2, name: "Paul", is_me: false });
+  server.state.loans.push({
+    id: 4,
+    direction: "out",
+    player_id: 2,
+    lent_on: "2026-12-01",
+    due_on: null,
+    notes: null,
+    lines: [
+      {
+        card_id: 1,
+        language_code: "FR",
+        card_set_id: CARD_SET_ID,
+        quantity: 1,
+        inventory_id: null,
+        deck_id: 7,
+        returned_quantity: 1,
+        returns: [{ returned_on: "2026-12-05", quantity: 1 }],
+        card: { id: 1, vekn_id: 1, name: "Carte", category: "library" },
+      },
+      // Une ligne encore dehors : un prêt entièrement rendu est au journal, qui ne le modifie pas.
+      {
+        card_id: 1,
+        language_code: "FR",
+        card_set_id: CARD_SET_ID,
+        quantity: 1,
+        inventory_id: 1,
+        deck_id: null,
+        returned_quantity: 0,
+        returns: [],
+        card: { id: 1, vekn_id: 1, name: "Carte", category: "library" },
+      },
+    ],
+    created_at: "2026-12-01T10:00:00Z",
+    updated_at: "2026-12-01T10:00:00Z",
+  });
+  server.state.stock.set(`1|FR|${CARD_SET_ID}`, {
+    card_id: 1,
+    language_code: "FR",
+    card_set_id: CARD_SET_ID,
+    quantity_owned: 2,
+    notes: null,
+  });
+  const app = await renderApp({ server, catalog: true, hash: "#/collection?rangement=prets" });
+  await act(async () => void (await app.runtime.refresh()));
+  fireEvent.click(await screen.findByTestId("loan-edit", {}, LOADED));
+  await screen.findByTestId("loan-form", {}, LOADED);
+  act(() => setOnline(false));
+  fireEvent.change(screen.getByTestId("loan-form-return-day"), { target: { value: "2026-12-06" } });
+  fireEvent.click(screen.getByTestId("loan-form-submit"));
+
+  await waitFor(() => expect(screen.queryByTestId("loan-form-sheet")).not.toBeInTheDocument(), LOADED);
+  const ops = await operations(app);
+  expect(ops.map((op) => op.type)).toEqual(["loan.update"]);
+  expect(ops[0].data!.lines).toMatchObject([
+    { deck: { deck_id: 7 }, returns: [{ returned_on: "2026-12-06", quantity: 1 }] },
+    { quantity: 1 },
+  ]);
 });

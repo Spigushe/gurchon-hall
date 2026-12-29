@@ -1005,6 +1005,11 @@ export interface LoanPatch {
   notes?: string | null;
   /** La liste **complète** voulue, retours compris : elle remplace celle du prêt. */
   lines?: readonly LoanLineInput[];
+  /**
+   * D37 : les lignes et leurs retours tels que vus quand `lines` a été calculé.
+   * Le serveur ne réécrit que les lignes changées. N'accompagne que `lines`.
+   */
+  baseLines?: readonly LoanLineInput[];
 }
 
 export function loanUpdate(
@@ -1023,6 +1028,7 @@ export function loanUpdate(
       due_on: patch.dueOn,
       notes: patch.notes,
       lines: patch.lines?.map(loanLine),
+      base_lines: patch.baseLines?.map(loanLine),
     }),
   };
 }

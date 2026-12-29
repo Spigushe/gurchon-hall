@@ -1,5 +1,6 @@
 import type { RefBinding } from "../core/types";
 import type { CardRow, LoanLineRow, LoanRow } from "./db";
+import { mergeKeyedLines } from "./loanDeck";
 import { loanLineClosedOn } from "./loanRules";
 import type { InventoryProjector } from "./overlayInventory";
 import { pairKey } from "./overlayStock";
@@ -125,6 +126,8 @@ export interface LoanDeps {
     keyOfId(id: number): DeckKey | undefined;
     /** Le deck désigné, s'il existe encore dans la surcouche des decks (supprimé : `undefined`). */
     resolve(ref: DeckRefLike): DeckKey | undefined;
+    /** La clé du deck désigné, même supprimé, si la surcouche la connaît. */
+    find(ref: DeckRefLike): DeckKey | undefined;
     /**
      * Ce qu'une opération de prêt change aux exemplaires empruntés qui servent la
      * ligne `pair` du deck : positif à l'entrée (les proxies baissent), négatif à
@@ -275,6 +278,20 @@ export function createLoanProjector(
   );
 
   /**
+   * Le deck supprimé qu'une ligne entièrement rendue nomme encore, prêt sortant
+   * ou emprunt : le serveur la garde sur lui (N49), la projection aussi. Il se
+   * reconnaît parmi les lignes que le prêt tient, sinon parmi les decks que la
+   * surcouche a connus (prêt créé avec sa ligne déjà rendue).
+   */
+  const keptDeck = (held: readonly LocalLoanLine[], ref: DeckRefLike): DeckKey | undefined => {
+    const known = deps.decks.find(ref);
+    const names: Array<string | undefined> = [known];
+    if (ref.client_ref != null) names.push(`ref:${ref.client_ref}`);
+    if (ref.deck_id != null) names.push(`id:${ref.deck_id}`);
+    return held.find((line) => line.deckKey !== null && names.includes(line.deckKey))?.deckKey ?? known;
+  };
+
+  /**
    * La source d'une ligne écrite : rangement ou deck pour un prêt sortant
    * (« Non rangé » si rien n'est désigné) ; pour un emprunt, le deck qu'elle sert
    * ou rien, jamais un rangement (R14, 422). `null` quand la désignation ne mène
@@ -285,15 +302,18 @@ export function createLoanProjector(
     direction: LoanDirection,
     source: { inventory?: LineWrite["inventory"]; deck?: DeckRefLike | null },
     returning = false,
+    /** Pour une ligne entièrement rendue : les lignes du prêt, où retrouver son deck supprimé. Nul si elle court. */
+    held: readonly LocalLoanLine[] | null = null,
   ): Pick<LocalLoanLine, "inventoryKey" | "deckKey"> | null => {
+    const deckOf = (ref: DeckRefLike) => deps.decks.resolve(ref) ?? (held === null ? undefined : keptDeck(held, ref));
     if (direction === "in") {
       if (!returning && source.inventory != null) return null;
       if (!source.deck) return { inventoryKey: null, deckKey: null };
-      const served = deps.decks.resolve(source.deck);
+      const served = deckOf(source.deck);
       return served === undefined ? null : { inventoryKey: null, deckKey: served };
     }
     if (source.deck) {
-      const deckKey = deps.decks.resolve(source.deck);
+      const deckKey = deckOf(source.deck);
       return deckKey === undefined ? null : { inventoryKey: null, deckKey };
     }
     const inventoryKey = deps.inventories.target(source.inventory);
@@ -301,10 +321,15 @@ export function createLoanProjector(
   };
 
   /** Les lignes d'un prêt écrit ; `null` si une source ne mène à rien. */
-  const linesOf = (direction: LoanDirection, writes: readonly LineWrite[]): LocalLoanLine[] | null => {
+  const linesOf = (
+    direction: LoanDirection,
+    writes: readonly LineWrite[],
+    held: readonly LocalLoanLine[] = [],
+  ): LocalLoanLine[] | null => {
     const lines: LocalLoanLine[] = [];
     for (const write of writes) {
-      const source = sourceOf(direction, write);
+      const returned = (write.returns ?? []).reduce((total, item) => total + item.quantity, 0);
+      const source = sourceOf(direction, write, false, returned >= write.quantity ? held : null);
       if (source === null) return null;
       const card = cardOf(write.card_id);
       lines.push(
@@ -357,13 +382,28 @@ export function createLoanProjector(
     );
   };
 
+  /**
+   * Les lignes après un `loan.update` ; `null` quand le serveur le refusera.
+   * Avec `base_lines` (D37), la fusion avec les lignes projetées à cette place de
+   * la file ; sans elle (file d'une v2.5.0), `lines` remplace tout.
+   */
+  const rewrittenLines = (loan: LocalLoan, data: OperationOf<"loan.update">["data"]): LocalLoanLine[] | null => {
+    if (data.lines === undefined) return loan.lines;
+    const target = linesOf(loan.direction, data.lines, loan.lines);
+    if (target === null || data.base_lines == null) return target;
+    const base = linesOf(loan.direction, data.base_lines, loan.lines);
+    if (base === null) return null;
+    const outcome = mergeKeyedLines(base, target, loan.lines);
+    return "merged" in outcome ? outcome.merged : null;
+  };
+
   const update = (operation: OperationOf<"loan.update">, pending: boolean) => {
     const key = keyOf(operation.loan);
     const loan = key === undefined ? undefined : loans.items.get(key);
     if (!loan) return;
     const data = operation.data;
     const playerKey = data.player === undefined ? loan.playerKey : playerOf(data.player);
-    const lines = data.lines === undefined ? loan.lines : linesOf(loan.direction, data.lines);
+    const lines = rewrittenLines(loan, data);
     if (playerKey === undefined || lines === null) return;
     loans.items.set(
       loan.key,

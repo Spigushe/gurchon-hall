@@ -149,7 +149,7 @@ function checkDraw(
 }
 
 /** Le nom d'un deck dans un message : `nom#discriminant`, « Ce deck » s'il n'est pas connu. */
-function deckLabel(decks: Projection["decks"], deckKey: DeckKey): string {
+export function deckLabel(decks: Projection["decks"], deckKey: DeckKey): string {
   const deck = decks.find((item) => item.key === deckKey);
   return deck ? `${deck.name}${deck.discriminator ? `#${deck.discriminator}` : ""}` : "Ce deck";
 }
@@ -159,7 +159,8 @@ function deckLabel(decks: Projection["decks"], deckKey: DeckKey): string {
  * sur la différence entre les exemplaires non rendus que les lignes voulues y
  * mettent et ceux que le prêt modifié y tenait (`loanKey`). Seule une hausse se
  * contrôle : deck présent, non archivé, et assez de proxies de la même impression
- * (la projection compte déjà ce que le prêt tient, comme le serveur). Un
+ * (la projection compte déjà ce que le prêt tient, comme le serveur). Une ligne
+ * entièrement rendue ne demande rien : son deck peut avoir été supprimé. Un
  * rangement sur une ligne d'emprunt est refusé d'avance (R14, 422).
  */
 function checkBorrowing(
@@ -181,7 +182,7 @@ function checkBorrowing(
     else changes.set(slot, { deckKey, line: line as LoanWriteLine, change: count });
   };
   for (const line of lines) {
-    if (line.deck == null) continue;
+    if (line.deck == null || outstanding(line) <= 0) continue;
     const deckKey = canonicalDeck(projection.decks, line.deck);
     if (deckKey === undefined) {
       reasons.push("Ce deck n'est pas sur cet appareil (supprimé ?) : il ne peut pas recevoir de carte empruntée.");
