@@ -46,7 +46,7 @@ try {
     const outcome = outcomeOf(label, result);
     outcomes.push(outcome);
     const found = outcome.cardRank === null ? "absente" : `rang ${outcome.cardRank}`;
-    console.log(`${label.file} : carte ${found}, ${outcome.ocrMs} ms`);
+    console.log(`${label.file} : carte ${found}, lecture ${outcome.ocrMs} ms, rapprochement ${outcome.matchMs} ms`);
   }
 } finally {
   await engine.terminate();

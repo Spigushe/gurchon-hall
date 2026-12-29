@@ -72,12 +72,13 @@ function fakeEngine(lines: OcrLine[]): OcrEngine & { terminated: boolean } {
 }
 
 describe("scanCard", () => {
-  it("mesure la durée de lecture avec l'horloge fournie", async () => {
-    const ticks = [100, 350];
+  it("mesure la lecture et le rapprochement avec l'horloge fournie", async () => {
+    const ticks = [100, 350, 390];
     const result = await scanCard("photo.jpg", fakeEngine(ocrFiorenza), buildCardIndex(sampleCatalog), {
       now: () => ticks.shift() ?? 0,
     });
     expect(result.ocrMs).toBe(250);
+    expect(result.matchMs).toBe(40);
     expect(result.candidates[0]?.card.name).toBe("Fiorenza Savona");
   });
 

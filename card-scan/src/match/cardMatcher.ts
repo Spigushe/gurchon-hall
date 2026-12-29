@@ -1,5 +1,5 @@
 import { foldText } from "../text/fold.ts";
-import { similarity } from "../text/similarity.ts";
+import { similarity, similarityAtLeast } from "../text/similarity.ts";
 import type { CardCandidate, ScanCard } from "../types.ts";
 
 /** Un nom cherchable : le nom anglais d'une carte ou l'une de ses traductions. */
@@ -57,6 +57,43 @@ export function lineScore(foldedLine: string, target: IndexEntry): number {
   return Math.max(whole, similarity(head, target.folded));
 }
 
+/** Une ligne lue, repliée, avec ses débuts coupés par nombre de mots, calculés une fois. */
+interface PreparedLine {
+  raw: string;
+  folded: string;
+  words: string[];
+  heads: Map<number, string>;
+}
+
+function prepareLine(raw: string): PreparedLine {
+  const folded = foldText(raw);
+  return { raw, folded, words: folded.split(" "), heads: new Map() };
+}
+
+function headOf(line: PreparedLine, words: number): string {
+  let head = line.heads.get(words);
+  if (head === undefined) {
+    head = line.words.slice(0, words).join(" ");
+    line.heads.set(words, head);
+  }
+  return head;
+}
+
+/**
+ * Même score que `lineScore` quand il atteint `minScore`, -1 sinon. C'est le
+ * préfiltre du rapprochement : la distance d'édition vaut au moins l'écart de
+ * longueur, donc un nom trop court ou trop long est écarté sans calcul, et le
+ * calcul s'arrête dès que la borne est dépassée. Sans perte : toute carte que
+ * `lineScore` aurait retenue l'est encore, avec le même score.
+ */
+function lineScoreAtLeast(line: PreparedLine, target: IndexEntry, minScore: number): number {
+  const whole = similarityAtLeast(line.folded, target.folded, minScore);
+  if (whole === 1) return 1;
+  const head = headOf(line, target.words);
+  const headScore = head === line.folded ? whole : similarityAtLeast(head, target.folded, minScore);
+  return Math.max(whole, headScore);
+}
+
 /** Rapproche les lignes lues du catalogue et rend les meilleures cartes, une fois chacune. */
 export function findCardCandidates(
   lines: string[],
@@ -67,18 +104,18 @@ export function findCardCandidates(
   const minScore = options.minScore ?? DEFAULT_MIN_SCORE;
   const best = new Map<number, CardCandidate>();
 
-  for (const line of lines) {
-    const folded = foldText(line);
-    if (folded.length < MIN_LINE_LENGTH) continue;
+  for (const raw of lines) {
+    const line = prepareLine(raw);
+    if (line.folded.length < MIN_LINE_LENGTH) continue;
     for (const target of index.entries) {
-      const score = lineScore(folded, target);
+      const score = lineScoreAtLeast(line, target, minScore);
       if (score < minScore) continue;
       const known = best.get(target.card.id);
       if (known && known.score >= score) continue;
       best.set(target.card.id, {
         card: target.card,
         score,
-        matchedLine: line,
+        matchedLine: raw,
         matchedName: target.name,
         matchedLanguage: target.language,
       });

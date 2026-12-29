@@ -99,4 +99,9 @@ export interface ScanResult {
   languageHint: string | null;
   /** Durée de la lecture par le moteur, en millisecondes. */
   ocrMs: number;
+  /**
+   * Durée de l'interprétation (rapprochement, copyright, impressions, langue),
+   * en millisecondes : c'est elle que le préfiltre du rapprochement fait baisser.
+   */
+  matchMs: number;
 }

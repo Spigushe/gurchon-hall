@@ -24,6 +24,7 @@ export interface SampleOutcome {
   expectedLanguage: string | null;
   languageHint: string | null;
   ocrMs: number;
+  matchMs: number;
 }
 
 export interface BenchMetrics {
@@ -38,6 +39,8 @@ export interface BenchMetrics {
   languageCorrect: number;
   ocrMsMean: number;
   ocrMsMax: number;
+  matchMsMean: number;
+  matchMsMax: number;
 }
 
 function rankOf<T>(items: T[], predicate: (item: T) => boolean): number | null {
@@ -63,11 +66,16 @@ export function outcomeOf(label: CorpusLabel, result: ScanResult): SampleOutcome
     expectedLanguage: label.language ?? null,
     languageHint: result.languageHint,
     ocrMs: Math.round(result.ocrMs),
+    matchMs: Math.round(result.matchMs),
   };
 }
 
 function rate(count: number, total: number): number {
   return total === 0 ? 0 : Math.round((count / total) * 1000) / 1000;
+}
+
+function mean(values: number[]): number {
+  return values.length === 0 ? 0 : Math.round(values.reduce((sum, v) => sum + v, 0) / values.length);
 }
 
 /** Agrège les résultats en taux de 0 à 1. Pure. */
@@ -76,6 +84,7 @@ export function computeMetrics(outcomes: SampleOutcome[]): BenchMetrics {
   const setMeasured = outcomes.filter((o) => o.cardRank === 1 && o.expectedSet);
   const languageMeasured = outcomes.filter((o) => o.expectedLanguage);
   const times = outcomes.map((o) => o.ocrMs);
+  const matchTimes = outcomes.map((o) => o.matchMs);
   return {
     samples: total,
     cardTop1: rate(outcomes.filter((o) => o.cardRank === 1).length, total),
@@ -90,6 +99,8 @@ export function computeMetrics(outcomes: SampleOutcome[]): BenchMetrics {
     ),
     ocrMsMean: total === 0 ? 0 : Math.round(times.reduce((sum, t) => sum + t, 0) / total),
     ocrMsMax: total === 0 ? 0 : Math.max(...times),
+    matchMsMean: mean(matchTimes),
+    matchMsMax: total === 0 ? 0 : Math.max(...matchTimes),
   };
 }
 

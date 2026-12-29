@@ -2,7 +2,7 @@
 // (`gurchon-card-scan/tesseract`), pour que le cœur reste testable sans lui.
 export type * from "./types.ts";
 export { foldText } from "./text/fold.ts";
-export { levenshtein, similarity } from "./text/similarity.ts";
+export { boundedLevenshtein, levenshtein, similarity, similarityAtLeast } from "./text/similarity.ts";
 export { buildCardIndex, findCardCandidates, lineScore } from "./match/cardMatcher.ts";
 export type { CardIndex, MatchOptions } from "./match/cardMatcher.ts";
 export { parseCopyright } from "./printing/copyright.ts";

@@ -48,11 +48,12 @@ const outcome = (overrides: Partial<SampleOutcome>): SampleOutcome => ({
   expectedLanguage: null,
   languageHint: null,
   ocrMs: 100,
+  matchMs: 10,
   ...overrides,
 });
 
 describe("outcomeOf", () => {
-  const result = { ...interpretLines(ocrConditionnement, buildCardIndex([card("Conditioning"), card("Contagion")])), ocrMs: 812.4 };
+  const result = { ...interpretLines(ocrConditionnement, buildCardIndex([card("Conditioning"), card("Contagion")])), ocrMs: 812.4, matchMs: 31.6 };
 
   it("donne le rang de la carte et de l'extension attendues", () => {
     expect(outcomeOf({ file: "c.jpg", cardId: 100401, setCode: "NB", language: "fr" }, result)).toEqual({
@@ -65,6 +66,7 @@ describe("outcomeOf", () => {
       expectedLanguage: "fr",
       languageHint: "fr",
       ocrMs: 812,
+      matchMs: 32,
     });
   });
 
@@ -78,7 +80,7 @@ describe("outcomeOf", () => {
 
 describe("computeMetrics", () => {
   it("rend des zéros sur un jeu vide", () => {
-    expect(computeMetrics([])).toMatchObject({ samples: 0, cardTop1: 0, ocrMsMean: 0, ocrMsMax: 0 });
+    expect(computeMetrics([])).toMatchObject({ samples: 0, cardTop1: 0, ocrMsMean: 0, ocrMsMax: 0, matchMsMean: 0, matchMsMax: 0 });
   });
 
   it("compte les taux sur leurs propres dénominateurs", () => {
@@ -86,7 +88,7 @@ describe("computeMetrics", () => {
       outcome({ cardRank: 1, expectedSet: "NB", setRank: 1, copyrightYear: 2022, ocrMs: 100 }),
       outcome({ cardRank: 3, expectedSet: "NB", ocrMs: 300 }),
       outcome({ cardRank: null, expectedLanguage: "fr", languageHint: "fr", ocrMs: 200 }),
-      outcome({ cardRank: 1, expectedSet: "V5", setRank: 2, expectedLanguage: "fr", languageHint: null, ocrMs: 400 }),
+      outcome({ cardRank: 1, expectedSet: "V5", setRank: 2, expectedLanguage: "fr", languageHint: null, ocrMs: 400, matchMs: 50 }),
     ]);
     expect(metrics).toEqual({
       samples: 4,
@@ -99,6 +101,8 @@ describe("computeMetrics", () => {
       languageCorrect: 0.5,
       ocrMsMean: 250,
       ocrMsMax: 400,
+      matchMsMean: 20,
+      matchMsMax: 50,
     });
   });
 });
