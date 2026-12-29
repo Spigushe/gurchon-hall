@@ -140,6 +140,16 @@ jobs:
         working-directory: frontend
         run: npm run lint
 
+      # Le style (v2.5.1) : Stylelint cherche les défauts du CSS, Prettier en
+      # vérifie la mise en page. Prettier ne couvre pas le TypeScript.
+      - name: Lint CSS (stylelint)
+        working-directory: frontend
+        run: npm run lint:css
+
+      - name: Format du CSS (prettier --check)
+        working-directory: frontend
+        run: npm run format:css:check
+
       # vitest et Playwright transpilent sans vérifier les types, et
       # tsconfig.app.json ne couvre que src/ : tsconfig.test.json couvre tests/.
       - name: Types des tests frontend (tsc -p tsconfig.test.json)

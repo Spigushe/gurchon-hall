@@ -416,21 +416,68 @@ button.home-loans-follow {
   display: none;
 }
 
-.ledger__what { grid-area: what; min-width: 0; }
-.ledger__qty { grid-area: qty; text-align: right; white-space: nowrap; }
+.ledger__what {
+  grid-area: what;
+  min-width: 0;
+}
+.ledger__qty {
+  grid-area: qty;
+  text-align: right;
+  white-space: nowrap;
+}
 /* Un nom long, même sans espace, revient à la ligne dans sa colonne (recette v2.5.1, T21). */
-.ledger__who { grid-area: who; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
-.ledger__from { grid-area: from; font-size: 13px; white-space: nowrap; }
-.ledger__to { grid-area: to; font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.ledger__notes { grid-area: notes; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ledger__act { grid-area: act; justify-self: end; display: inline-flex; align-items: center; gap: 2px; }
-.ledger__sub { grid-area: sub; margin: 0; padding: 0 0 0 12px; list-style: none; font-size: 12px; color: var(--color-neutral-400); }
-.ledger__from::before { content: "du "; }
-.ledger__to--journal::before { content: "au "; }
+.ledger__who {
+  grid-area: who;
+  font-size: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ledger__from {
+  grid-area: from;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.ledger__to {
+  grid-area: to;
+  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.ledger__notes {
+  grid-area: notes;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ledger__act {
+  grid-area: act;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.ledger__sub {
+  grid-area: sub;
+  margin: 0;
+  padding: 0 0 0 12px;
+  list-style: none;
+  font-size: 12px;
+  color: var(--color-neutral-400);
+}
+.ledger__from::before {
+  content: "du ";
+}
+.ledger__to--journal::before {
+  content: "au ";
+}
 .ledger__to:empty,
 .ledger__notes:empty,
 .ledger__who:empty,
-.ledger__from:empty { display: none; }
+.ledger__from:empty {
+  display: none;
+}
 
 .ledger__btn {
   display: inline-flex;
@@ -454,14 +501,22 @@ button.home-loans-follow {
       "sub sub sub sub sub sub sub";
     gap: 4px 12px;
   }
-  .ledger__qty { text-align: left; }
-  .ledger__to { flex-wrap: nowrap; }
+  .ledger__qty {
+    text-align: left;
+  }
+  .ledger__to {
+    flex-wrap: nowrap;
+  }
   .ledger__from::before,
-  .ledger__to--journal::before { content: none; }
+  .ledger__to--journal::before {
+    content: none;
+  }
   .ledger__to:empty,
   .ledger__notes:empty,
   .ledger__who:empty,
-  .ledger__from:empty { display: block; }
+  .ledger__from:empty {
+    display: block;
+  }
   .ledger-head {
     display: grid;
     padding-bottom: 4px;

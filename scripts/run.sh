@@ -114,6 +114,10 @@ cmd_test() {
 
     step "Frontend : lint (eslint)"
     (cd "$frontend_dir" && npm run lint)
+    step "Frontend : lint CSS (stylelint)"
+    (cd "$frontend_dir" && npm run lint:css)
+    step "Frontend : format du CSS (prettier --check)"
+    (cd "$frontend_dir" && npm run format:css:check)
     # vitest et Playwright transpilent sans vérifier les types : tsconfig.test.json
     # couvre tests/ (Lot 12, E).
     step "Frontend : types des tests (tsc -p tsconfig.test.json)"
