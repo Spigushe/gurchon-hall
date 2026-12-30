@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import jpeg from "jpeg-js";
 import { createTesseractEngine } from "../src/engines/tesseract.ts";
-import { cardImage, toBmp } from "../src/locate/cardImage.ts";
+import { cardImage, photoImage, toBmp } from "../src/locate/cardImage.ts";
 import { buildCardIndex } from "../src/match/cardMatcher.ts";
 import { scanCard } from "../src/scan.ts";
 import type { ScanCard } from "../src/types.ts";
@@ -42,23 +42,24 @@ const labels = await readJson<CorpusLabel[]>(join(values.corpus, "labels.json"))
 const index = buildCardIndex(catalog);
 const engine = await createTesseractEngine({ languages: values.languages.split(",") });
 
-/** La carte découpée dans la photo ; dans la PWA, le navigateur décodera. */
-function cardOf(photo: Buffer): Uint8Array | undefined {
+/** La carte découpée et la photo réduite ; dans la PWA, le navigateur décodera. */
+function imagesOf(photo: Buffer): { card: Uint8Array | undefined; reduced: Uint8Array } {
   const { width, height, data } = jpeg.decode(photo, { useTArray: true, maxMemoryUsageInMB: 1024 });
   const gray = new Uint8Array(width * height);
   for (let i = 0; i < gray.length; i += 1) {
     gray[i] = (data[i * 4]! * 77 + data[i * 4 + 1]! * 150 + data[i * 4 + 2]! * 29) >> 8;
   }
-  const card = cardImage({ width, height, data: gray });
-  return card ? toBmp(card) : undefined;
+  const image = { width, height, data: gray };
+  const card = cardImage(image);
+  return { card: card ? toBmp(card) : undefined, reduced: toBmp(photoImage(image)) };
 }
 
 const outcomes: SampleOutcome[] = [];
 try {
   for (const label of labels) {
     const image = await readFile(join(values.corpus, label.file));
-    const card = values["photo-only"] ? undefined : cardOf(image);
-    const result = await scanCard(image, engine, index, card ? { card } : {});
+    const { card, reduced } = values["photo-only"] ? { card: undefined, reduced: image } : imagesOf(image);
+    const result = await scanCard(reduced, engine, index, card ? { card } : {});
     const outcome = outcomeOf(label, result);
     outcomes.push({ ...outcome, lines: result.lines.map((line) => line.text) });
     const found = outcome.cardRank === null ? "absente" : `rang ${outcome.cardRank}`;

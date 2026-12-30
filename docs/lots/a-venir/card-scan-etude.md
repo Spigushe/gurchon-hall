@@ -354,6 +354,45 @@ pixels).
 Décision : garder. Restent l'année illisible (16 photos) et le symbole
 d'extension, à chercher à sa place sur la carte à plat.
 
+### 2026-12-30 : vitesse de lecture, 78 photos
+
+Essais de tri sur 26 photos (une sur trois), la carte remise à plat lue seule,
+sur PC. Temps de lecture moyen par carte :
+
+| Essai | Carte | Année | Moyenne |
+| --- | --- | --- | --- |
+| carte à 1400 px, `eng+fra` (avant) | 25/26 | 18 | 4,6 s |
+| 1000 px | 25/26 | 20 | 2,8 s |
+| 800 px | 25/26 | 17 | 2,2 s |
+| 1400 px, illustration masquée | 25/26 | 19 | 4,1 s |
+| 1400 px, texte épars (`psm 11`) | 25/26 | 18 | 3,2 s |
+| 1400 px, anglais seul | 25/26 | 20 | 3,6 s |
+| 1000 px, anglais, modèles « fast », `psm 11` | 24/26 | 17 | 1,4 s |
+
+La seconde lecture, celle de la photo entière, sert à une photo sur trois et
+coûte le plus. Scan complet sur les 78 photos :
+
+| Carte, photo de secours | Carte | Année | Extension | Langue | Moyenne | 9e décile |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1400 px, pleine taille (avant) | 74 | 62 | 58/74 | 75 | 7,7 s | 14,4 s |
+| 1000 px, pleine taille | 74 | 62 | 60/74 | 74 | 5,1 s | 10,8 s |
+| 1000 px, 1200 px | 74 | 65 | 62/74 | 74 | 4,1 s | 7,1 s |
+| 800 px, 1200 px | 75 | 59 | 59/75 | 75 | 3,7 s | 7,6 s |
+| 1000 px, 900 px | 74 | 61 | 61/74 | 74 | 3,7 s | 5,6 s |
+| 1000 px, 1200 px, anglais seul | 74 | 61 | 61/74 | 74 | 3,3 s | 5,7 s |
+| 1000 px, 1200 px, `psm 11` | 74 | 56 | 61/74 | 74 | 2,7 s | 4,5 s |
+
+Retenu : carte à 1000 px et photo à 1200 px (petit côté), modèles `eng+fra`.
+Banc après application, qui met la carte à plat directement à 1000 px : carte
+75/78 (77 dans les trois premières), année 62, langue 75, extension 66/75,
+lecture moyenne 4,6 s et au pire 11 s. Aucun taux ne baisse. Les tableaux
+ci-dessus réduisaient la carte de 1400 à 1000 px après la mise à plat, d'où
+l'écart.
+
+Écartés pour l'instant : anglais seul, texte épars et modèles « fast », qui
+gagnent du temps en perdant des années. Les temps sur téléphone ne sont pas
+mesurés.
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg

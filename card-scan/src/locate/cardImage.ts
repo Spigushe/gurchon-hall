@@ -8,8 +8,10 @@ import type { CardBox, GrayImage } from "./locateCard.ts";
 
 /** Petit côté de l'image sur laquelle la carte se cherche. */
 const LOCATE_SIDE = 360;
-/** Largeur de la carte remise à plat, en pixels. */
-const CARD_WIDTH = 1400;
+/** Largeur de la carte remise à plat, en pixels : au-delà, la lecture ralentit sans rien trouver de plus. */
+const CARD_WIDTH = 1000;
+/** Petit côté de la photo entière à lire : en pleine résolution, elle coûte le plus pour rien. */
+const PHOTO_SIDE = 1200;
 /** Marge autour des coins trouvés : la localisation n'est pas au pixel. */
 const MARGIN = 1.04;
 /** En dessous, les lignes trouvées ne disent pas assez sûrement que c'est une carte. */
@@ -36,6 +38,11 @@ export function shrink(image: GrayImage, side: number): GrayImage {
     }
   }
   return { width, height, data };
+}
+
+/** La photo entière telle qu'il faut la donner à lire, réduite. */
+export function photoImage(photo: GrayImage): GrayImage {
+  return shrink(photo, PHOTO_SIDE);
 }
 
 /** Le rectangle trouvé sur la photo réduite, porté à l'échelle `k` de la photo et élargi. */

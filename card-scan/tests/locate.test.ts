@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { homography, type Corners } from "../src/locate/corners.ts";
-import { cardImage, toBmp } from "../src/locate/cardImage.ts";
+import { cardImage, photoImage, toBmp } from "../src/locate/cardImage.ts";
 import { flatten, locateCard, rotateGray, type GrayImage } from "../src/locate/locateCard.ts";
 
 const WIDTH = 360;
@@ -124,9 +124,14 @@ describe("locateCard", () => {
 describe("cardImage", () => {
   it("découpe la carte et la remet à plat", () => {
     const card = cardImage(drawn())!;
-    expect(card).toMatchObject({ width: 1400, height: 1956 });
+    expect(card).toMatchObject({ width: 1000, height: 1397 });
     // Le cadre clair au centre, le fond sombre hors de la marge.
-    expect(card.data[card.width * 1000 + 700]).toBe(150);
+    expect(card.data[card.width * 700 + 500]).toBe(150);
+  });
+
+  it("réduit la photo à lire à 1200 px de petit côté", () => {
+    const photo = { width: 3000, height: 4000, data: new Uint8Array(3000 * 4000) };
+    expect(photoImage(photo)).toMatchObject({ width: 1200, height: 1600 });
   });
 
   it("ne rend rien sans carte", () => {

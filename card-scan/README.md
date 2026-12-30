@@ -49,11 +49,14 @@ await engine.terminate();
 Avec l’option `card` de `scanCard`, le moteur lit d'abord la carte
 seule, découpée et remise à plat par `cardImage` : le titre d'une carte qui
 dépasse dessous n'y est plus. La photo entière n'est lue ensuite que s'il manque
-la carte ou l'année.
+la carte ou l'année. La carte sort à 1000 px de large et `photoImage` réduit la
+photo à 1200 px de petit côté : en pleine taille, la lecture dure deux fois plus
+longtemps sans trouver davantage.
 
 ```ts
-const flat = cardImage({ width, height, data: gray });   // pixels décodés par l'appelant
-await scanCard(photo, engine, scanner.index, flat ? { card: toBmp(flat) } : {});
+const image = { width, height, data: gray };              // pixels décodés par l'appelant
+const flat = cardImage(image);
+await scanCard(toBmp(photoImage(image)), engine, scanner.index, flat ? { card: toBmp(flat) } : {});
 ```
 
 1. Le moteur d'OCR rend des lignes de texte (`OcrEngine`, Tesseract.js pour
