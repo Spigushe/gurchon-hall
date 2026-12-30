@@ -169,8 +169,9 @@ function TableSection({
 }
 
 /**
- * Le détail d'une partie sur sa page (Lot 20) : le résultat d'abord, puis mon
- * deck et la table. `actions` se place en tête au bureau, à la fin au téléphone.
+ * Le détail d'une partie, sur sa page et dans le panneau de la liste (Lot 20) : le
+ * résultat d'abord, puis mon deck et la table. `actions` se place en tête sur une page
+ * large (`wide`), à la fin sinon.
  */
 export function GamePageView({
   game,
@@ -178,7 +179,7 @@ export function GamePageView({
   note,
   venueName,
   rows,
-  isDesktop,
+  wide,
   disabled,
   onEditTable,
   actions,
@@ -188,7 +189,7 @@ export function GamePageView({
   note: { text: string; pending: boolean } | null;
   venueName: string | undefined;
   rows: SeatRow[];
-  isDesktop: boolean;
+  wide: boolean;
   disabled: boolean;
   onEditTable: () => void;
   actions: ReactNode;
@@ -197,7 +198,7 @@ export function GamePageView({
     <>
       <div className="game-page__head">
         <GameHero game={game} venueName={venueName} />
-        {isDesktop && <div className="game-page__actions">{actions}</div>}
+        {wide && <div className="game-page__actions">{actions}</div>}
       </div>
       {game.pending && (
         <p className="row__pending" data-testid="pending-badge">
@@ -215,7 +216,7 @@ export function GamePageView({
           </section>
         )}
       </div>
-      {!isDesktop && actions}
+      {!wide && actions}
     </>
   );
 }

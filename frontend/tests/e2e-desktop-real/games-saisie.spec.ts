@@ -46,7 +46,7 @@ test("saisit une partie au clavier dans le panneau latéral et la retrouve dans 
   const row = page.getByTestId("game-item");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("Banu Princes");
-  await expect(row.getByTestId("game-result")).toContainText("2,5 VP · GW");
+  await expect(row.getByTestId("game-result")).toContainText("2,5 VP · Game Win");
   await expect(page.getByTestId("games-detail").getByTestId("game-detail-title")).toContainText("2,5 VP · Game Win");
   await expectSynced(page);
 

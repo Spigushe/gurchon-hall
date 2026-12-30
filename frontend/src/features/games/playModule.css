@@ -1,0 +1,191 @@
+/* Module Parties (Lot 20) : ce que Parties, Tournois et Bilan partagent. Une liste
+   de cartes ou un tableau, un résultat en grand, et au bureau un panneau à droite. */
+.play-grid {
+  display: contents;
+}
+
+.play-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.play-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.play-card {
+  position: relative;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.play-card__link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.play-card__link:hover {
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+}
+
+.play-card__main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.play-card__name {
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.play-card__meta {
+  font-size: 13px;
+  color: var(--color-neutral-400);
+  overflow-wrap: anywhere;
+}
+
+.play-card[data-selected="true"] {
+  background: var(--color-accent-800);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.play-card[data-selected="true"] .play-card__meta {
+  color: var(--color-accent-200);
+}
+
+.play-card .result-mark {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.play-card .result-mark__value {
+  font-size: 24px;
+}
+
+.play-day {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-neutral-300);
+}
+
+.play-day-group + .play-day-group {
+  margin-top: 22px;
+}
+
+.result-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.result-mark__value {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: var(--font-heading-weight);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.result-mark__value small {
+  font-size: 13px;
+  color: var(--color-neutral-400);
+}
+
+.result-mark__win {
+  padding: 3px 8px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-800);
+  color: var(--color-accent-100);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@media (min-width: 1024px) {
+  .play-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 420px;
+    gap: 36px;
+    align-items: start;
+  }
+
+  .play-grid--wide-panel {
+    grid-template-columns: 400px minmax(0, 1fr);
+  }
+
+  .play-panel {
+    min-width: 0;
+    padding: 24px;
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--color-surface) 45%, var(--color-bg));
+    box-shadow: var(--shadow-sm);
+  }
+
+  .play-listbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 18px;
+  }
+
+  .games-table .result-mark {
+    flex-direction: row-reverse;
+  }
+
+  .games-table .games-table__row {
+    grid-template-columns: 62px minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) 156px;
+    gap: 14px;
+    padding: 0 12px 0 10px;
+  }
+
+  .games-table .games-table__row--body {
+    min-height: 60px;
+    padding-block: 8px;
+  }
+
+  .games-table .games-table__cell {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .games-table .games-table__cell--head {
+    text-align: left;
+    font-size: 13px;
+    color: var(--color-neutral-400);
+  }
+
+  .games-table .games-table__cell--end {
+    text-align: right;
+  }
+
+  .games-table .games-table__cell--strong {
+    font-size: 15px;
+  }
+}

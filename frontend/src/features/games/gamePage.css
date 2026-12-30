@@ -1,5 +1,9 @@
-/* Page d'une partie (Lot 20) : résultat, mon deck, table. Le panneau étroit de la
-   liste, au bureau, garde les styles `.game-detail` et `.seat-list`. */
+/* Détail d'une partie (Lot 20) : résultat, mon deck, table. La même mise en page sert à
+   la page et au panneau de la liste : c'est la largeur du bloc qui décide, pas l'écran. */
+.game-detail {
+  container-type: inline-size;
+}
+
 .game-page__head,
 .game-page__body {
   display: flex;
@@ -209,15 +213,15 @@
   color: var(--color-accent-200);
 }
 
-/* Cinq ou six sièges : trois par rangée au téléphone, pour que « prédateur » tienne. */
-@media (max-width: 1023.98px) {
+/* Cinq ou six sièges : trois par rangée quand la place manque, pour que « prédateur » tienne. */
+@container (max-width: 560px) {
   .seat-strip[data-many="true"] {
     grid-auto-flow: row;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 1024px) {
+@container (min-width: 800px) {
   .game-page__head {
     flex-direction: row;
     align-items: flex-start;

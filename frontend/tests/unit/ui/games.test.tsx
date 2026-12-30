@@ -229,7 +229,7 @@ describe("liste des parties", () => {
     expect(items[0]).toHaveTextContent("Banu Princes");
     expect(items[0]).toHaveTextContent("Open de Lyon · ronde 2");
     expect(items[0]).toHaveTextContent("Le Bar à Dés");
-    expect(within(items[0]).getByTestId("game-result")).toHaveTextContent("3 VP · GW");
+    expect(within(items[0]).getByTestId("game-result")).toHaveTextContent("3 VP · Game Win");
     expect(items[1]).toHaveTextContent("1,5 VP");
     expect(items[2]).toHaveTextContent("Amicale");
     expect(screen.getByTestId("games-count")).toHaveTextContent("3 parties");
@@ -288,7 +288,7 @@ describe("liste des parties", () => {
     fireEvent.click(within(rows()[2]).getByTestId("game-select"));
     await waitFor(() =>
       expect(within(screen.getByTestId("games-detail")).getByTestId("game-detail-kicker")).toHaveTextContent(
-        "Amicale",
+        "Partie amicale",
       ),
     );
 
@@ -414,7 +414,7 @@ describe("saisie d'une partie", () => {
     const item = await screen.findByTestId("game-item");
     expect(item).toHaveAttribute("data-pending", "true");
     expect(item).toHaveTextContent("Banu Princes");
-    expect(within(item).getByTestId("game-result")).toHaveTextContent("3 VP · GW");
+    expect(within(item).getByTestId("game-result")).toHaveTextContent("3 VP · Game Win");
   });
 
   it("un GW incertain se déclare ; moins de 2 VP coché affiche l'erreur", async () => {

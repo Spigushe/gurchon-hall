@@ -736,7 +736,7 @@ describe("détail d'un tournoi", () => {
     expect(rounds[0]).toHaveTextContent("Ronde 1");
     expect(rounds[0]).toHaveTextContent("Toreador Mass Vote");
     expect(rounds[0]).toHaveTextContent("1,5 VP");
-    expect(rounds[1]).toHaveTextContent("3 VP · GW");
+    expect(rounds[1]).toHaveTextContent("3 VP · Game Win");
     expect(screen.getByTestId("tournament-final-idle")).toHaveTextContent("pas encore jouée");
     expect(screen.getByTestId("tournament-add-round")).toHaveTextContent("Ajouter la ronde 3");
     expect(screen.getByTestId("tournament-add-final")).toHaveTextContent("Saisir la finale");
