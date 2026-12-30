@@ -487,6 +487,12 @@ Aucun des deux ne sépare les cas. Une règle ferait passer à tort des promos
 devant des extensions à symbole pâle. Décision : écarter, à reprendre avec la
 couleur ou des photos plus nettes.
 
+Contrôle des seuils, sur les résultats de l'essai jetable : choisis sur 60
+photos tirées au hasard et jugés sur les 59 autres, 500 tirages. Gain moyen de
+3 photos sur 59 (5e à 95e centile : 1 à 5), aucun tirage avec une perte. Le
+gain ne tient donc pas au choix des seuils. Reste à voir des photos prises
+après l'écriture du code, sans tri par extension.
+
 ## Pistes pour le temps de scan
 
 Notées le 2026-12-30. Aujourd'hui les étapes se suivent : décodage,
