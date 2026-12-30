@@ -88,6 +88,16 @@ describe("partie reçue d'un lien", () => {
     await screen.findByTestId("received-game");
   });
 
+  it("n'oblige pas la coquille à relire l'adresse quand une feuille se ferme", async () => {
+    await openSeeded("#/decks?action=nouveau");
+    const sheet = await screen.findByRole("dialog");
+    // Une page réécrit l'adresse en silence ; seul un `hashchange` doit la faire relire.
+    window.history.replaceState(null, "", "#/collection");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Fermer" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByTestId("nav-decks").getAttribute("aria-current")).toBe("page");
+  });
+
   it("ouvre un lien collé hors d'un champ, depuis une autre page", async () => {
     await openSeeded("#/decks");
     await act(async () => {

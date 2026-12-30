@@ -20,7 +20,7 @@ import { focusSearch } from "./features/search/globalSearch";
 import { AccountMenu } from "./features/auth/AccountMenu";
 import { ReconnectBanner } from "./features/auth/ReconnectBanner";
 import { CatalogProvider } from "./features/catalog/CatalogProvider";
-import { useGameLinkIntake } from "./features/games/useGameLinkIntake";
+import { GameLinkIntake } from "./features/games/GameLinkIntake";
 import { AppUpdateDialog } from "./features/sync/AppUpdateDialog";
 import { SyncStatusBar } from "./features/sync/SyncStatusBar";
 import { TourProvider } from "./features/tour/TourProvider";
@@ -493,8 +493,6 @@ function AppShell() {
   const route = useRoute();
   const isDesktop = useIsDesktop();
   const mainRef = useRef<HTMLElement>(null);
-  // Lot 20 : lien de partie collé, ou en attente sans saisie ouverte.
-  useGameLinkIntake();
 
   // Raccourcis globaux (handoff bureau, § « Style kbd ») : seule la navigation
   // `G` puis `A/C/D/P/S` est câblée à l'étape 2 du Lot 5bis. Le reste de la liste du
@@ -548,6 +546,7 @@ function AppShell() {
 
   return (
     <CatalogProvider>
+      <GameLinkIntake />
       <div className="app-shell">
         <a
           className="skip-link"

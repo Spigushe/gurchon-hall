@@ -22,8 +22,13 @@ function onPaste(event: ClipboardEvent): void {
   openPendingLink();
 }
 
-/** Les liens de partie, côté coquille (Lot 20, P1 et P3). */
-export function useGameLinkIntake(): void {
+/**
+ * Les liens de partie, côté coquille (Lot 20, P1 et P3) : collés, ou en attente
+ * sans saisie ouverte. Un composant à part, qui ne rend rien : il change à chaque
+ * feuille ouverte ou fermée, et un nouveau rendu de la coquille relirait
+ * l'adresse que les pages réécrivent en silence (`replaceState`).
+ */
+export function GameLinkIntake(): null {
   const head = useGameLinkQueue()[0]?.seq;
   const openEditors = useOpenEditors();
 
@@ -33,4 +38,5 @@ export function useGameLinkIntake(): void {
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
   }, []);
+  return null;
 }
