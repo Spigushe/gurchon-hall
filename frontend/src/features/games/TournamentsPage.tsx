@@ -162,7 +162,7 @@ export function TournamentsPage() {
       </div>
 
       <div className="games-toolbar">
-        <PlaySwitcher active="tournaments" gameCount={games?.length} tournamentCount={tournaments?.length} />
+        <PlaySwitcher active="tournaments" gameCount={games?.length} tournaments={tournaments} />
       </div>
 
       <div className="play-grid play-grid--wide-panel">

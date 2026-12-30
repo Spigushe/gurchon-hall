@@ -1,0 +1,222 @@
+/* La trame du compte-rendu à l'écran (Lot 20) : même style que la page d'un tournoi, la
+   place d'abord, puis les chiffres et une carte par ronde. L'impression a sa feuille
+   (`reportPrint.css`). La largeur du bloc décide, pas l'écran. */
+.report {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 960px;
+}
+
+.report__header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.report__kicker-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.report__kicker,
+.report__title,
+.report__decks,
+.report__meta,
+.report__author,
+.report__heading,
+.report__positions,
+.report__notes,
+.report__notes-empty,
+.report__list-title {
+  margin: 0;
+}
+
+.report__badge {
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-900);
+  color: var(--color-accent-200);
+  font-size: 12px;
+}
+
+.report__title {
+  overflow-wrap: anywhere;
+}
+
+.report__rank {
+  margin: 8px 0;
+}
+
+.report__decks {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--color-neutral-300);
+}
+
+.report__meta,
+.report__author {
+  font-size: 15px;
+  color: var(--color-neutral-300);
+}
+
+.report__dates::first-letter {
+  text-transform: uppercase;
+}
+
+.report__figures {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.report__final {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.report__final .result-mark__win {
+  font-family: var(--font-body);
+}
+
+.report__section,
+.report__list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.report__rounds {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.report__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.report__card--final {
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.report__card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.report__heading {
+  font-size: 18px;
+}
+
+.report__positions {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--color-neutral-400);
+  overflow-wrap: anywhere;
+}
+
+.report__seats li {
+  background: var(--color-bg);
+}
+
+.report__seat-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.report__seat-main .report__notes {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--color-neutral-300);
+}
+
+.report__notes {
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-line;
+  color: var(--color-neutral-200);
+  overflow-wrap: anywhere;
+}
+
+/* La note et son « Modifier » sur une ligne ; ouvert, l'éditeur prend toute la largeur. */
+.report__notes-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+}
+
+.report__notes-editor > * {
+  flex: 1 1 100%;
+}
+
+.report__notes-editor > p:has(+ .report__edit) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.report__notes-empty {
+  font-style: italic;
+}
+
+.report__notes-editor > .report__edit {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: -11px -8px -11px 0;
+  font-size: 13px;
+}
+
+.report__textarea {
+  width: 100%;
+  min-height: 8rem;
+  padding: 8px;
+  border: 1px solid var(--color-neutral-700);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.report__editor-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.report__list-title {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.report__footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-divider);
+}
+
+@container (max-width: 480px) {
+  .report__card-head .result-mark {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+}
+
+.public-report__actions {
+  margin-bottom: 24px;
+}

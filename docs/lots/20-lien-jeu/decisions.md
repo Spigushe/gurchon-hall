@@ -95,6 +95,13 @@ Le recensement des `data-testid` signale deux lignes, `static bilan-axis-deck` e
 `dynamic bilan-axis-*` : l'identifiant est toujours posé, mais il est désormais écrit
 en prop. La référence sera refaite à la v2.7.0.
 
+**Compte-rendu et onglets**, repris après la recette du staging. Le compte-rendu d'un
+tournoi, à l'écran et sur sa page publique, suit le même style : place en grand, chiffres
+en cases, une carte par ronde avec l'étiquette « Game Win », finale soulignée, « Modifier »
+à côté de la note. L'impression ne change pas. L'onglet « Tournois » porte une pastille
+avec le nombre de tournois en cours, ceux dont le classement n'est pas saisi, sur les trois
+pages ; dans le Bilan, il ne montrait aucun nombre.
+
 ## Lien VDB copié (2026-12-30)
 
 Ajout au lot, demandé par l'utilisateur : copier l'adresse d'un deck sur VDB suffit pour
@@ -128,6 +135,15 @@ d'une autre application.
 Recette faite par l'utilisateur sur le staging le 2026-12-30 (`8d6be31`) : bandeau sur
 Chrome, deck déjà lié, snapshot, liste lue hors ligne, attente pendant une saisie et
 bouton de l'accueil sur iPhone, tout est conforme.
+
+## Finale gagnée au classement (2026-12-30)
+
+Signalé par l'utilisateur : une finale gagnée avec 1,5 VP, à égalité mais premier des
+rondes, ne s'enregistrait pas avec son Game Win. Le règlement (3.7.5) donne bien la
+victoire au mieux classé. Le formulaire et le serveur acceptent désormais ce Game Win dès
+0,5 VP en finale, et l'aide sous l'interrupteur dit la règle
+([regles-vtes.md](../../reference/regles-vtes.md), « GW en finale »). Les rondes et les
+parties amicales gardent le seuil de 2 VP. Ni migration ni changement de contrat.
 
 ## Limite connue
 

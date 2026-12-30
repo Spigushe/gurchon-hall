@@ -143,6 +143,16 @@ describe("règles de la saisie (fonctions pures)", () => {
     expect(gameWinAdvice(5, 1, true).error).toBe("Un Game Win demande au moins 2 VP.");
   });
 
+  it("en finale, le GW se déclare sous 2 VP : l'égalité se départage par le classement", () => {
+    expect(gameWinAdvice(5, 1.5, true, false, true)).toEqual({
+      locked: false,
+      checked: true,
+      help: "En finale, à égalité de VP, la victoire va au mieux classé à l'issue des rondes.",
+      error: null,
+    });
+    expect(gameWinAdvice(5, 0, true, false, true).error).toBe("Un Game Win demande au moins 0,5 VP.");
+  });
+
   it("signale des VP au-delà de la table, avec le nombre en lettres", () => {
     expect(vpOverTable(4, 4)).toBeNull();
     expect(vpOverTable(4, 4.5)).toBe("Au plus 4 VP à quatre joueurs.");
@@ -277,6 +287,7 @@ describe("liste des parties", () => {
     expect(screen.getByTestId("games-count")).toHaveTextContent("3 parties · 1 tournoi");
     expect(screen.getByTestId("play-switch-games")).toHaveTextContent("Parties · 3");
     expect(screen.getByTestId("play-switch-tournaments")).toHaveTextContent("Tournois · 1");
+    expect(screen.getByTestId("play-switch-ongoing")).toHaveTextContent("1 en cours");
     const rows = () => screen.getAllByTestId("game-item");
     expect(rows()).toHaveLength(3);
     // Date décroissante par défaut, première ligne sélectionnée.

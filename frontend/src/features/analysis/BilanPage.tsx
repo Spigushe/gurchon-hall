@@ -3,7 +3,7 @@ import { AddressBookIcon, PlusIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
 import { LoadingState } from "../../components/Loading";
 import { useIsDesktop } from "../../components/useIsDesktop";
-import type { DeckKey, ResourceKey } from "../../offline/vtes";
+import { useLocalTournaments, type DeckKey, type ResourceKey } from "../../offline/vtes";
 import "../games/gamePage.css";
 import { PlaySwitcher } from "../games/PlaySwitcher";
 import {
@@ -235,6 +235,7 @@ function Axes({ data, facts, isDesktop, now }: { data: BilanData; facts: readonl
 export function BilanPage({ initialDeck }: { initialDeck: DeckKey | null }) {
   const isDesktop = useIsDesktop();
   const data = useBilanData();
+  const tournaments = useLocalTournaments();
   const [now] = useState(() => new Date());
   const [filters, setFilters] = useState<BilanFilters>({ ...DEFAULT_BILAN_FILTERS, deckKey: initialDeck });
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -257,7 +258,7 @@ export function BilanPage({ initialDeck }: { initialDeck: DeckKey | null }) {
           </div>
         </div>
         <div className="games-toolbar">
-          <PlaySwitcher active="bilan" gameCount={data?.games.length} />
+          <PlaySwitcher active="bilan" gameCount={data?.games.length} tournaments={tournaments} />
         </div>
 
         {!data ? (

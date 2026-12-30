@@ -424,7 +424,7 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
       {!isDesktop && <PasteGameLink />}
 
       <div className="games-toolbar">
-        <PlaySwitcher active="games" gameCount={total} tournamentCount={tournaments?.length} />
+        <PlaySwitcher active="games" gameCount={total} tournaments={tournaments} />
       </div>
 
       <div className="play-grid">
