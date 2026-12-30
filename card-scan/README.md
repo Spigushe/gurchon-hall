@@ -62,6 +62,61 @@ await engine.terminate();
 4. La langue se devine d'après les mots courts du texte de la carte ; sans
    indice net, elle reste nulle.
 
+## Collecter les photos (outil temporaire)
+
+`collector/` est une petite page web pour téléphone : on photographie une carte,
+on dit laquelle c'est (extension, langue, conditions de prise de vue) et la photo
+rejoint le jeu d'étude. Elle tourne sur le VPS, à l'adresse
+`https://ocr-staging.spigushe.com`, derrière un code d'accès, pour un seul
+utilisateur. Elle sera détruite une fois l'OCR publié, si l'étude est concluante
+([journal](../docs/lots/a-venir/card-scan-etude.md), qui liste ce qu'il faudra
+retirer). La mise en ligne est décrite dans
+[`docs/reference/deploiement.md`](../docs/reference/deploiement.md).
+
+Cet envoi ne concerne que le jeu d'étude. La reconnaissance, elle, reste sur
+l'appareil.
+
+Une photo se prend et s'étiquette une fois ; les bancs s'en déduisent, selon les
+règles de `collector/benches.ts` :
+
+| Banc | Contient | Cible |
+| --- | --- | --- |
+| `all` | toutes les photos | 30 |
+| `all-en`, `all-fr` | les cartes en anglais, en français | 30 |
+| `mixed` | autant d'anglaises que de françaises, plus au plus autant d'autres langues, dans l'ordre d'envoi | 60 |
+| `set-extract` | extension connue, carte imprimée dans au moins deux extensions | 30 |
+| `old-prints` | extension d'un titulaire autre que Paradox d'après krcg ; Promo et POD, sans titulaire, n'y entrent pas | 30 |
+| `hard` | au moins une condition cochée | 30 |
+
+Rapatrier le jeu d'étude, depuis `card-scan/`, le code d'accès dans la variable
+`CARD_SCAN_CODE` (jamais en argument) :
+
+```powershell
+$env:CARD_SCAN_CODE = Read-Host "Code d'accès"
+npm run corpus:pull                                  # --url et --out au besoin
+npm run bench -- --corpus corpus/all-fr --out reports/<date>-all-fr.json
+```
+
+Les photos vont dans `corpus/photos/`, une seule fois chacune, et chaque banc a
+son `corpus/<banc>/labels.json`. Rien n'est supprimé en local, et le banc lit ces
+dossiers sans l'outil. Une carte étiquetée « Autre » langue y figure avec
+`language` à nul, que le banc ne sait pas deviner.
+
+Lancer l'outil sur son poste (`npm run collector`) demande trois variables,
+`COLLECTOR_DATA_DIR` (dossier des photos), `COLLECTOR_CATALOG`
+(`scan-catalog.json`) et `COLLECTOR_ACCESS_CODE_FILE` (fichier d'au moins 12
+caractères), plus `COLLECTOR_SECURE_COOKIE=false` en http. Les autres ont une
+valeur par défaut : `COLLECTOR_PORT` (8541), `COLLECTOR_HOST` (127.0.0.1) et
+`COLLECTOR_MAX_TOTAL_BYTES` (5 Gio d'images).
+
+L'API sert la page et `corpus:pull`. `PUT /api/photos/<id>` reçoit le JPEG en
+corps et l'étiquette dans l'en-tête `X-Card-Label`, du JSON passé par
+`encodeURIComponent` : un en-tête n'accepte pas les accents, et une adresse
+finirait dans les journaux de nginx. L'identifiant est un UUID choisi par le
+client, si bien qu'un envoi rejoué ne fait pas de doublon. À la réception, les
+métadonnées de l'image (position GPS comprise) sont retirées sans réencodage ;
+seule l'orientation reste.
+
 ## Organisation
 
 | Dossier | Contenu | Va dans la PWA |
@@ -70,6 +125,7 @@ await engine.terminate();
 | `src/engines/` | adaptateurs de moteurs d'OCR | oui |
 | `src/symbols/` | contrat de la reconnaissance du symbole d'extension, non implémenté | plus tard |
 | `bench/` | conversion du catalogue krcg, banc, métriques | non |
+| `collector/` | outil temporaire de collecte des photos ; rien d'autre n'en dépend | non |
 | `tests/` | vitest, sur un échantillon réel de krcg et des lectures réelles de Tesseract | non |
 
 ## Le jeu d'étude

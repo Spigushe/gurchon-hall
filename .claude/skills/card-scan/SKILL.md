@@ -21,6 +21,10 @@ front, ni à la CI, ni à `run.ps1` : on lance ses commandes depuis `card-scan/`
   dans le journal).
 - `bench/` : ce qui ne sert qu'à l'étude (conversion du catalogue krcg, banc,
   métriques). N'ira pas dans la PWA.
+- `collector/` : outil web temporaire qui collecte les photos du jeu d'étude
+  (serveur Node sans dépendance, page dans `public/`, rapatriement). Rien dans
+  `src/` ni `bench/` n'en dépend ; ses tests sont les `tests/collector-*`. Il sera
+  retiré une fois l'OCR publié (liste dans le journal).
 - `tests/` : vitest, sur un échantillon réel de krcg
   (`tests/fixtures/krcg-sample.json`) et des lectures réelles de Tesseract.
 
@@ -30,6 +34,8 @@ front, ni à la CI, ni à `run.ps1` : on lance ses commandes depuis `card-scan/`
 - `npm run catalog` (ou `-- --from-dir <dossier>`) : écrit `scan-catalog.json`
   depuis krcg.
 - `npm run bench -- --corpus <dossier> [--baseline <rapport>]` : skill `etude-ocr`.
+- `npm run collector` : lance la collecte en local (variables dans le README).
+- `npm run corpus:pull` : rapatrie le jeu d'étude (skill `etude-ocr`).
 
 ## Itérer
 
