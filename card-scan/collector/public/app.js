@@ -4,14 +4,18 @@ import { createAutoCamera } from "./auto-camera.js";
 import { announce, button, byId, el } from "./dom.js";
 import { prepareJpeg } from "./image.js";
 import { createLabelForm } from "./label-form.js";
+import { openQueue } from "./queue.js";
 
 let options = null;
 let addForm = null;
 let editForm = null;
 let editing = null;
-/** La photo à envoyer. Son id est fixé au choix : un nouvel essai ne fait pas de doublon. */
-let pending = null;
-let picked = 0;
+/**
+ * La file des photos à étiqueter. La plus ancienne est à l'écran ; son id, fixé à
+ * la prise, évite un doublon si l'envoi est retenté.
+ */
+let queue = null;
+let shown = null;
 const autoCamera = createAutoCamera({
   onPhoto: (blob, mode) => usePhoto(blob, mode),
   onError: announce,
@@ -47,7 +51,8 @@ function showLogin() {
 
 /** Une autre personne se connecte sur le même appareil : rien ne lui reste de la précédente. */
 function forget() {
-  setPending(null);
+  queue = null;
+  showNext();
   addForm.next(false);
   byId("photos").replaceChildren();
   open("add");
@@ -71,45 +76,60 @@ async function start() {
   byId("main").hidden = false;
   byId("logout").hidden = false;
   byId("logout").textContent = `Sign out (${options.user.name})`;
+  queue ??= await openQueue(options.user.name);
+  showNext();
 }
 
-function setPending(next) {
+/** Affiche la plus ancienne photo de la file, et combien il en reste. */
+function showNext() {
+  const next = queue?.items[0] ?? null;
   const preview = byId("preview");
-  if (pending) URL.revokeObjectURL(preview.src);
-  pending = next;
+  byId("queue").hidden = !next;
+  byId("queue-count").textContent = next ? `${queue.items.length} to label, oldest first.` : "";
+  if (next === shown) return;
+  if (shown) URL.revokeObjectURL(preview.src);
+  shown = next;
   preview.hidden = !next;
   if (next) preview.src = URL.createObjectURL(next.blob);
   else preview.removeAttribute("src");
 }
 
-async function choose(input) {
-  const file = input.files[0];
-  input.value = "";
-  if (file) await usePhoto(file, input.id);
-}
-
 async function usePhoto(file, capture) {
-  const turn = ++picked;
-  byId("save").disabled = true;
-  announce("Preparing the photo…");
   try {
     const blob = await prepareJpeg(file);
-    if (turn !== picked) return;
-    setPending({ id: newId(), blob, capture });
-    announce("");
+    await queue.add({ id: newId(), blob, capture });
+    showNext();
+    return true;
   } catch {
-    if (turn === picked) announce("This image can't be read here. Try a JPEG.");
-  } finally {
-    if (turn === picked) byId("save").disabled = false;
+    announce("This image can't be read here. Try a JPEG.");
+    return false;
   }
+}
+
+async function choose(input) {
+  const files = [...input.files];
+  input.value = "";
+  if (!files.length) return;
+  announce("Preparing…");
+  let failed = false;
+  // Une à une : plusieurs grandes images à la fois saturent un téléphone.
+  for (const file of files) failed = !(await usePhoto(file, input.id)) || failed;
+  if (!failed) announce("");
+}
+
+/** Retire la photo de la file et prépare le formulaire pour la suivante. */
+async function drop(id) {
+  await queue.remove(id);
+  showNext();
+  addForm.next(byId("keep").checked);
 }
 
 async function save(event) {
   event.preventDefault();
   const label = addForm.value();
-  if (!pending) return announce("Take or choose a photo first.");
+  const sent = shown;
+  if (!sent) return announce("Take or choose a photo first.");
   if (!label) return announce("Choose the card.");
-  const sent = pending;
   byId("save").disabled = true;
   announce("Uploading…");
   try {
@@ -118,17 +138,18 @@ async function save(event) {
       body: sent.blob,
       headers: { "Content-Type": "image/jpeg", "X-Card-Label": encodeURIComponent(JSON.stringify(label)), "X-Capture": sent.capture },
     });
-    // Une autre photo a pu être choisie pendant l'envoi : elle reste.
-    if (pending === sent) {
-      setPending(null);
-      addForm.next(byId("keep").checked);
-    }
+    // La photo a pu être écartée pendant l'envoi.
+    if (shown === sent) await drop(sent.id);
     announce(`Saved: ${photo.cardName}.`);
   } catch (error) {
     announce(error.message);
   } finally {
     byId("save").disabled = false;
   }
+}
+
+async function discard() {
+  if (shown && confirm("Discard this photo? It hasn't been uploaded.")) await drop(shown.id);
 }
 
 async function loadBenches(list = "benches") {
@@ -290,6 +311,7 @@ byId("auto").addEventListener("click", () => {
   autoCamera.start();
 });
 byId("add-form").addEventListener("submit", save);
+byId("discard").addEventListener("click", discard);
 byId("edit-cancel").addEventListener("click", () => byId("edit").close());
 byId("viewer-close").addEventListener("click", () => byId("viewer").close());
 document.addEventListener("session-lost", () => {
@@ -298,7 +320,8 @@ document.addEventListener("session-lost", () => {
   if (options) showLogin();
 });
 window.addEventListener("beforeunload", (event) => {
-  if (pending) event.preventDefault();
+  // Une file enregistrée sur l'appareil survit à la fermeture.
+  if (queue && !queue.persistent && queue.items.length) event.preventDefault();
 });
 
 start();

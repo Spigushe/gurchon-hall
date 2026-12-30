@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createShutterGate, guideRect, hasCard, measure } from "../collector/public/detect.js";
+import { createRearm, createShutterGate, guideRect, hasCard, measure } from "../collector/public/detect.js";
 import type { Rect } from "../collector/public/detect.js";
 
 const WIDTH = 180;
@@ -121,5 +121,13 @@ describe("createShutterGate", () => {
     gate.push({ ...still, sharpness: 100 });
     const fires = [2, 3, 4, 5, 6].map(() => gate.push(still).fire);
     expect(fires).toContain(true);
+  });
+});
+
+describe("createRearm", () => {
+  it("réarme quand la carte a quitté le cadre, pas sur une image manquée", () => {
+    const rearm = createRearm(3);
+    expect([true, false, false, true, false, false].map(rearm)).not.toContain(true);
+    expect(rearm(false)).toBe(true);
   });
 });

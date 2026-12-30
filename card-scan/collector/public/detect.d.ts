@@ -14,6 +14,7 @@ export function measure(
   width: number,
   rect: Rect,
 ): { motion: number; sharpness: number };
+export function createRearm(frames?: number): (found: boolean) => boolean;
 export function createShutterGate(frames?: number): {
   push(sample: { found: boolean; motion: number; sharpness: number }): {
     progress: number;

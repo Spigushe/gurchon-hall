@@ -1,7 +1,7 @@
 // La caméra dans la page : un cadre de visée, et la photo part seule quand une
 // carte y tient immobile.
 import { byId } from "./dom.js";
-import { createShutterGate, guideRect, hasCard, measure, toGray } from "./detect.js";
+import { createRearm, createShutterGate, guideRect, hasCard, measure, toGray } from "./detect.js";
 
 const ANALYSIS_SIDE = 320;
 const INTERVAL_MS = 120;
@@ -10,15 +10,24 @@ const HINTS = {
   motion: "Too much movement…",
   focus: "Focusing…",
   hold: "Hold still…",
+  remove: "Taken. Remove the card, then show the next one.",
 };
 
-/** `onPhoto(blob, mode)` reçoit l'image entière, `auto` ou `shutter` ; `onError(message)` si la caméra manque. */
+/**
+ * `onPhoto(blob, mode)` reçoit l'image entière, `auto` ou `shutter` ; `onError(message)`
+ * si la caméra manque. En rafale, elle reste ouverte et attend que la carte
+ * quitte le cadre avant de viser la suivante.
+ */
 export function createAutoCamera({ onPhoto, onError }) {
   const panel = byId("camera-panel");
   const video = byId("camera-video");
   const guide = byId("camera-guide");
   const frame = byId("camera-frame");
   const hint = byId("camera-hint");
+  const burst = byId("burst");
+  const close = byId("camera-cancel");
+  let rearm = null;
+  let shots = 0;
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d", { willReadFrequently: true });
   let stream = null;
@@ -42,8 +51,32 @@ export function createAutoCamera({ onPhoto, onError }) {
     full.width = video.videoWidth;
     full.height = video.videoHeight;
     full.getContext("2d").drawImage(video, 0, 0);
-    stop();
+    if (burst.checked) {
+      // Visée suspendue jusqu'à ce que la carte sorte du cadre.
+      rearm = createRearm();
+      shots += 1;
+      close.textContent = `Done (${shots} taken)`;
+      say("remove");
+      navigator.vibrate?.(60);
+    } else stop();
     full.toBlob((blob) => (blob ? onPhoto(blob, mode) : onError("Capture failed.")), "image/jpeg", 0.95);
+  }
+
+  // Réécrire le même texte le ferait relire à chaque image.
+  function say(key) {
+    if (hint.textContent !== HINTS[key]) hint.textContent = HINTS[key];
+  }
+
+  /** La visée : déclenche quand la carte tient immobile. */
+  function aim(sample) {
+    if (rearm) {
+      if (!rearm(sample.found)) return say("remove");
+      rearm = null;
+      gate = createShutterGate();
+    }
+    const { fire, waiting } = gate.push(sample);
+    say(waiting);
+    if (fire) shoot("auto");
   }
 
   function analyse() {
@@ -63,14 +96,13 @@ export function createAutoCamera({ onPhoto, onError }) {
       const gray = toGray(context.getImageData(0, 0, width, height).data);
       const rect = guideRect(width, height);
       const found = hasCard(gray, width, height, rect);
-      const { fire, waiting } = gate.push({ found, ...measure(gray, previous, width, rect) });
+      const sample = { found, ...measure(gray, previous, width, rect) };
       previous = gray;
       frame.classList.toggle("found", found);
-      const text = HINTS[waiting];
-      // Réécrire le même texte le ferait relire à chaque image.
-      if (hint.textContent !== text) hint.textContent = text;
-      if (fire) return shoot("auto");
+      aim(sample);
     }
+    // Hors rafale, la prise de vue a fermé la caméra.
+    if (!stream) return;
     timer = setTimeout(analyse, INTERVAL_MS);
   }
 
@@ -92,10 +124,13 @@ export function createAutoCamera({ onPhoto, onError }) {
     stream = opened;
     gate = createShutterGate();
     previous = null;
+    rearm = null;
+    shots = 0;
+    close.textContent = "Cancel";
     canvas.width = 0;
     video.srcObject = stream;
     panel.hidden = false;
-    hint.textContent = HINTS.frame;
+    say("frame");
     await video.play().catch(() => {});
     panel.scrollIntoView({ block: "nearest" });
     if (turn === session) analyse();

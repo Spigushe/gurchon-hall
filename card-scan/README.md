@@ -80,6 +80,11 @@ la résolution du flux vidéo, en général moindre que celle de l'appareil phot
 pour une carte de travers, ou un fond trop proche de sa bordure, il reste « Take
 a photo ».
 
+En rafale (case « Burst »), la caméra reste ouverte et vise la carte suivante
+dès que la précédente a quitté le cadre. Les photos attendent leur étiquette sur
+l'appareil (IndexedDB, une file par compte) et s'envoient une à une, la plus
+ancienne d'abord ; « Choose from gallery » en prend aussi plusieurs à la fois.
+
 Chaque photo garde son mode de prise de vue (`capture` dans `labels.json`) :
 `auto`, `shutter` (« Shoot now »), `camera` (« Take a photo ») ou `gallery`, pour
 une image dont on ignore l'origine. La correction d'une étiquette ne le change

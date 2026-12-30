@@ -124,6 +124,15 @@ export function measure(gray, previous, width, rect) {
   return { motion, sharpness: sharpness / count };
 }
 
+/** En rafale : vrai quand la carte photographiée a quitté le cadre, `frames` images de suite. */
+export function createRearm(frames = 3) {
+  let empty = 0;
+  return (found) => {
+    empty = found ? 0 : empty + 1;
+    return empty >= frames;
+  };
+}
+
 /**
  * Déclenche après `frames` images avec une carte immobile, sur une image presque
  * aussi nette que les dernières (la mise au point a fini). Une image ratée ne
