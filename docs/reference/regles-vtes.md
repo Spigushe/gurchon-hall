@@ -363,8 +363,20 @@ de bibliothèque suivent le sens de krcg (P1 de `docs/lots/07b-chercher/plan.md`
 - Deux listes ne diffèrent que par carte × quantité totale : langue, extension et
   proxies ne coupent pas de version. Liste identique à la dernière version : elle
   est reprise ; différente : la version suivante est numérotée (v1, v2…).
+- La liste d'une version ne change jamais. Son numéro peut avancer d'un, au cas D
+  ci-dessous.
+- Une partie créée avec la liste jouée (`played_decklist`, Lot 20, P11) prend sa
+  version d'après cette liste, `N` étant la dernière version :
+
+  | Cas | Effet |
+  | --- | --- |
+  | A. liste jouée identique à la liste actuelle du deck | gel ordinaire, comme ci-dessus |
+  | B. identique à une version existante | la plus récente de ces versions |
+  | C. nouvelle, liste actuelle pas encore figée | version `N + 1` (v1 sans aucune version) ; la liste actuelle prendra la suivante quand elle sera jouée |
+  | D. nouvelle, liste actuelle déjà figée par `N` | elle prend le numéro `N`, la version actuelle passe à `N + 1` et ses parties la gardent |
 - Dans un tournoi, une version par deck : celle de la première partie figée
-  qui le joue vaut pour toutes les autres, finale comprise. « Figer sur la liste
+  qui le joue vaut pour toutes les autres, finale comprise, même si une partie
+  suivante apporte une autre liste jouée (Lot 20, P12). « Figer sur la liste
   actuelle » sur une partie de tournoi refige toutes celles qui jouent ce deck.
   Une amicale se fige partie par partie.
 

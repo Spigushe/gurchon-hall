@@ -1,0 +1,35 @@
+# Décisions : Lot 20, lien avec Master of the Night
+
+> Statut : ouvert le 2026-12-30, livraison visée en v2.7.0 (D3)
+> Lot : 20
+> Voir aussi : [plan.md](plan.md), [../08-analyse/decisions.md](../08-analyse/decisions.md), [../../reference/sync.md](../../reference/sync.md)
+
+D1 à D6 sont dans le [plan](plan.md). L'utilisateur a validé P1 à P12 le 2026-12-30,
+avec les précisions ci-dessous, qui priment sur le texte du plan.
+
+**P2, précisée.** `launch_handler: navigate-existing` est gardé. Chrome 139 et suivants
+capte par défaut les liens vers une PWA installée sur Windows, macOS et Linux, sauf
+réglage contraire du joueur. Seules les navigations qui créent un contexte sans
+`opener` sont captées
+([documentation de Chrome](https://developer.chrome.com/docs/capabilities/pwa-navigation-management)) :
+le jeu doit ouvrir le lien avec `target="_blank" rel="noopener"`. L'absence de
+rechargement quand seul le `#` change découle des règles de navigation du HTML, sans
+que Chrome la documente pour ce cas : à vérifier à la recette.
+
+**P3, remplacée : une file d'attente.** Un lien reçu pendant la saisie d'une partie, où
+que son formulaire soit ouvert, ne démonte rien et ne remplace rien. L'adresse
+précédente est rétablie, le formulaire annonce la partie en attente, et celle-ci s'ouvre
+quand la saisie en cours est enregistrée ou fermée. Plusieurs liens se suivent dans
+l'ordre de réception ; un lien identique à un lien déjà en attente n'est pas ajouté. La
+file reste en mémoire : un rechargement la vide.
+
+**P4, seuils arrêtés à 10 et 10.** Mesurés sur la sauvegarde du 2026-12-29 : 13 decks,
+dont les deux plus proches d'un même compte sont à 137 l'un de l'autre.
+
+**P6, modifiée : un lieu par défaut.** Une partie reçue propose le lieu « Master of the
+Night » au lieu de n'en proposer aucun. S'il n'existe pas dans le carnet, il est créé à
+l'enregistrement, jamais à l'ouverture du formulaire. Le deck garde la règle du plan.
+
+**Tests, réduits.** Cas A à D et refus côté serveur, lecture du lien, rapprochement,
+doublons, file d'attente, et un seul test de bout en bout. La suite complète tourne dans
+la CI de la PR ; en local, seuls les fichiers touchés sont joués.

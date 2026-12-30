@@ -6,6 +6,10 @@ version du deck, la réutilise si elle est identique, sinon crée la suivante. U
 supprimé se fige depuis `deleted_deck_card`. Rien n'est validé ici : l'appelant
 garde la transaction (comme `refs.resolve_player`).
 
+**Liste jouée** (Lot 20, P11). Une partie peut apporter la liste réellement jouée :
+`freeze_played` reprend alors la version identique ou en crée une. La liste d'une
+version ne change jamais, son numéro peut avancer d'un (cas D).
+
 **Règle du tournoi** (P3, A9, « Précisions pour B1 »). Dans un tournoi, un deck n'a
 qu'une version : la ligne `tournament_deck_version` existe si et seulement si une
 partie du tournoi joue ce deck, et toutes ces parties portent cette version.
@@ -21,7 +25,7 @@ qui a figé.
 
 from collections import Counter
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -33,6 +37,7 @@ from app.models import (
     DeletedDeckCard,
     Game,
     Participation,
+    Tournament,
     TournamentDeckVersion,
 )
 from app.models.base import utcnow
@@ -77,18 +82,74 @@ def freeze_decklist(db: Session, deck: Deck, user_id: int) -> DeckVersion:
     latest = _latest(db, deck.id)
     if latest is not None and _same_list(latest, current):
         return latest
+    number = 1 if latest is None else latest.number + 1
+    return _add_version(db, deck, user_id, number, current)
+
+
+def _add_version(
+    db: Session, deck: Deck, user_id: int, number: int, cards: dict[int, int]
+) -> DeckVersion:
     version = DeckVersion(
         user_id=user_id,
         deck_id=deck.id,
-        number=1 if latest is None else latest.number + 1,
+        number=number,
         cards=[
             DeckVersionCard(card_id=card_id, quantity=quantity)
-            for card_id, quantity in sorted(current.items())
+            for card_id, quantity in sorted(cards.items())
         ],
     )
     db.add(version)
     db.flush()
     return version
+
+
+def _move_up(db: Session, version: DeckVersion) -> None:
+    """La dernière version avance d'un numéro. Les parties et les tournois qui la
+    portent gardent la même version, mais leur `updated_at` est touché : le miroir
+    garderait sinon l'ancien numéro."""
+    version.number += 1
+    db.flush()
+    carriers = (
+        (Game, Participation.game_id, Participation.deck_version_id),
+        (
+            Tournament,
+            TournamentDeckVersion.tournament_id,
+            TournamentDeckVersion.deck_version_id,
+        ),
+    )
+    for model, owner_id, version_id in carriers:
+        db.execute(
+            update(model)
+            .where(model.id.in_(select(owner_id).where(version_id == version.id)))
+            .values(updated_at=utcnow())
+        )
+
+
+def freeze_played(
+    db: Session, deck: Deck, user_id: int, played: dict[int, int]
+) -> DeckVersion:
+    """La version de la liste jouée reçue avec une partie (Lot 20, P11).
+
+    A. C'est la liste actuelle : gel ordinaire. B. Une version l'a déjà : la plus
+    récente. C. Liste nouvelle, liste actuelle pas encore figée : le numéro suivant.
+    D. Liste nouvelle, liste actuelle déjà figée par la dernière version : la liste
+    jouée la précède et prend son numéro, la dernière avance d'un."""
+    current = _current_list(db, deck)
+    if played == current:
+        return freeze_decklist(db, deck, user_id)
+    versions = db.scalars(
+        select(DeckVersion)
+        .where(DeckVersion.deck_id == deck.id)
+        .order_by(DeckVersion.number.desc())
+    ).all()
+    known = next((v for v in versions if _same_list(v, played)), None)
+    if known is not None:
+        return known
+    number = versions[0].number + 1 if versions else 1
+    if versions and _same_list(versions[0], current):
+        number = versions[0].number
+        _move_up(db, versions[0])
+    return _add_version(db, deck, user_id, number, played)
 
 
 # --------------------------------------------------------------------------
@@ -201,6 +262,14 @@ def _refreeze(
     return fresh.id
 
 
+def _freeze(
+    db: Session, deck: Deck, user_id: int, played: dict[int, int] | None
+) -> DeckVersion:
+    if played is None:
+        return freeze_decklist(db, deck, user_id)
+    return freeze_played(db, deck, user_id, played)
+
+
 def _decide(
     db: Session,
     user_id: int,
@@ -209,10 +278,11 @@ def _decide(
     deck: Deck,
     previous: dict[int, int],
     refreeze: bool,
+    played: dict[int, int] | None,
 ) -> int:
     version_id = _inherited(db, tournament_id, deck.id, previous)
     if version_id is None:
-        version_id = freeze_decklist(db, deck, user_id).id
+        version_id = _freeze(db, deck, user_id, played).id
     if tournament_id is not None:
         _bind_tournament(db, user_id, tournament_id, deck.id, version_id, game.id)
     if refreeze:
@@ -229,13 +299,16 @@ def assign_versions(
     previous: dict[int, int],
     *,
     refreeze: bool = False,
+    played: dict[int, dict[int, int]] | None = None,
 ) -> dict[int, int]:
     """`deck_id -> version` pour chaque deck de la table, état final de l'écriture.
 
     La version du tournoi prime ; sinon la version que la partie avait déjà (table
     remplacée, partie qui quitte ou change de tournoi) ; sinon le deck se fige. Dans
     un tournoi, la version décidée devient celle du tournoi s'il n'en avait pas. Le
-    regel (`refreeze`) passe en dernier, sur l'état final. `game` doit être flushée.
+    regel (`refreeze`) passe en dernier, sur l'état final. `played` donne, par deck,
+    la liste jouée à figer à la place de la liste courante (Lot 20). `game` doit être
+    flushée.
     """
     return {
         deck_id: _decide(
@@ -246,6 +319,7 @@ def assign_versions(
             db.get(Deck, deck_id),
             previous,
             refreeze,
+            (played or {}).get(deck_id),
         )
         for deck_id in sorted(deck_ids)
     }

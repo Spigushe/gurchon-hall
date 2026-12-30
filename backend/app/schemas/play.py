@@ -43,7 +43,7 @@ dit la version de chaque deck joué et la partie qui l'a figée (A9).
 
 from datetime import date, datetime
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from app.models.enums import (
     DeckArchetype,
@@ -298,6 +298,14 @@ class GameDetailRead(GameRead):
     participations: list[ParticipationRead] = []
 
 
+class PlayedDecklistLine(WriteModel):
+    """Une carte de la liste jouée et sa quantité totale (Lot 20, P11), dans la
+    forme des versions : ni langue, ni extension, ni proxy."""
+
+    card_id: int = Field(ge=1, le=MAX_DB_INT)
+    quantity: int = Field(ge=1, le=MAX_DB_INT)
+
+
 class GameCreate(WriteModel):
     """Création d'une partie, table comprise.
 
@@ -321,6 +329,28 @@ class GameCreate(WriteModel):
     )
     notes: str | None = None
     participations: TableLines = Field(**_TABLE_FIELD)
+    played_decklist: list[PlayedDecklistLine] | None = Field(
+        default=None,
+        min_length=1,
+        description=(
+            "Liste réellement jouée avec le deck de ma ligne, chaque carte une "
+            "seule fois (Lot 20). Le serveur la compare aux versions du deck et "
+            "reprend ou crée la version correspondante, sauf si le tournoi en a "
+            "déjà une pour ce deck : elle prime. Omise ou nulle, la liste "
+            "actuelle du deck est figée. 422 si ma ligne n'a pas de deck, 404 "
+            "pour une carte inconnue."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _distinct_played_cards(self) -> GameCreate:
+        cards = [line.card_id for line in self.played_decklist or []]
+        if len(cards) != len(set(cards)):
+            raise ValueError(
+                "played_decklist répète une carte : additionner ses quantités "
+                "sur une seule ligne."
+            )
+        return self
 
 
 class GameUpdate(WriteModel):

@@ -56,6 +56,7 @@ from app.schemas.play import (
     GameTableReplace,
     GameUpdate,
     ParticipationCreate,
+    PlayedDecklistLine,
     PlayerCreate,
     PlayerUpdate,
     TournamentCreate,
@@ -93,6 +94,7 @@ MINIMAL_CREATE = {
     BundleDeposit: {"language_code": "EN"},
     PlayerCreate: {"name": "Alice"},
     ParticipationCreate: ME,
+    PlayedDecklistLine: {"card_id": 1, "quantity": 1},
     GameCreate: {"played_at": PLAYED_AT, "player_count": 4, "participations": [ME]},
     GameTableReplace: {"participations": [ME]},
     TournamentCreate: {"name": "Open", "start_date": date(2026, 2, 1)},
@@ -1176,7 +1178,8 @@ SCHEMA_TO_MODEL = [
     # référence (`app.schemas.refs`), que le service résout en identifiant ; le
     # champ porte le nom de la relation, pas celui de la colonne.
     (ParticipationCreate, Participation, {"player", "deck"}),
-    (GameCreate, Game, {"participations", "venue", "tournament"}),
+    # Lot 20 : `played_decklist` devient une version du deck, pas une colonne.
+    (GameCreate, Game, {"participations", "venue", "tournament", "played_decklist"}),
     (GameUpdate, Game, {"venue", "tournament", "refreeze_decklists"}),
     (TournamentCreate, Tournament, {"venue"}),
     # Lot Compte-rendu : `report` est une demande au compte-rendu, appliquée par

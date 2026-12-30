@@ -32,7 +32,7 @@ from datetime import UTC, datetime
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import Clan, Game, Participation, Player, Tournament
+from app.models import Card, Clan, Game, Participation, Player, Tournament
 from app.models.base import utcnow
 from app.models.enums import DeckArchetype, RoundType
 from app.schemas.play import (
@@ -547,6 +547,27 @@ def _deck_ids(lines: list[Line]) -> set[int]:
     return {line.deck_id for line in lines if line.deck_id is not None}
 
 
+def _played_decklists(
+    db: Session, payload: GameCreate, lines: list[Line]
+) -> dict[int, dict[int, int]]:
+    """La liste jouée reçue, sous le deck de ma ligne (Lot 20, P11) ; vide sans
+    liste reçue. Lève avant toute écriture."""
+    if payload.played_decklist is None:
+        return {}
+    deck_id = next(line.deck_id for line in lines if line.is_me)
+    if deck_id is None:
+        raise InvalidRequestError(
+            "Une liste jouée demande un deck sur ma ligne.",
+            loc=("body", "played_decklist"),
+        )
+    played = {line.card_id: line.quantity for line in payload.played_decklist}
+    known = set(db.scalars(select(Card.id).where(Card.id.in_(played))))
+    unknown = sorted(played.keys() - known)
+    if unknown:
+        raise NotFoundError(f"Carte {unknown[0]} introuvable.")
+    return {deck_id: played}
+
+
 def create_game(
     db: Session,
     user_id: int,
@@ -578,6 +599,7 @@ def create_game(
         player_count=payload.player_count,
         lines=lines,
     )
+    played = _played_decklists(db, payload, lines)
     tournament_id = None if tournament is None else tournament.id
     game = Game(
         user_id=user_id,
@@ -593,7 +615,7 @@ def create_game(
     with integrity_as_conflict(db, _SLOT_TAKEN):
         db.flush()
         versions = deck_versions.assign_versions(
-            db, user_id, game, tournament_id, _deck_ids(lines), {}
+            db, user_id, game, tournament_id, _deck_ids(lines), {}, played=played
         )
         _add_lines(db, user_id, game, lines, versions)
     commit_or_conflict(db, _WRITE_CONFLICT)

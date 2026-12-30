@@ -449,6 +449,10 @@ class DeckVersion(Base):
     jamais joué n'a aucune version, et une modification qui ne passe pas par
     une partie n'en crée pas.
 
+    Une partie peut aussi apporter la liste jouée (Lot 20). La liste d'une
+    version ne change jamais ; son numéro peut avancer d'un, quand cette liste
+    jouée doit la précéder.
+
     Deux versions se distinguent par la liste **carte × quantité totale**, sans
     langue, extension ni proxy (P2) : convertir un proxy ou changer
     d'impression ne change pas le deck joué. D'où `deck_version_card`, qui ne
