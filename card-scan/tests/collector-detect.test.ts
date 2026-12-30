@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRearm, createShutterGate, guideRect, hasCard, looksLikeCard, measure } from "../collector/public/detect.js";
+import { cardPrint, createBurstMemory, createShutterGate, printDistance, guideRect, hasCard, looksLikeCard, measure } from "../collector/public/detect.js";
 import type { Rect } from "../collector/public/detect.js";
 
 const WIDTH = 180;
@@ -132,10 +132,26 @@ describe("createShutterGate", () => {
   });
 });
 
-describe("createRearm", () => {
-  it("réarme quand la carte a quitté le cadre, pas sur une image manquée", () => {
-    const rearm = createRearm(3);
-    expect([true, false, false, true, false, false].map(rearm)).not.toContain(true);
-    expect(rearm(false)).toBe(true);
+describe("createBurstMemory", () => {
+  const taken = cardPrint(detailed(0, 0, 40), WIDTH, rect);
+  const shifted = cardPrint(detailed(2, -1, 40), WIDTH, rect);
+  const other = cardPrint(detailed(0, 0, 23), WIDTH, rect);
+
+  it("distingue une autre carte d'un léger décalage", () => {
+    expect(printDistance(taken, shifted)).toBeLessThan(18);
+    expect(printDistance(taken, other)).toBeGreaterThan(18);
+  });
+
+  it("ne reprend pas la carte prise, accepte celle posée dessus ou la suivante", () => {
+    const memory = createBurstMemory();
+    expect(memory.isNew(true, taken)).toBe(true);
+    memory.taken(taken);
+    expect(memory.isNew(true, shifted)).toBe(false);
+    expect(memory.isNew(true, other)).toBe(true);
+    expect(memory.isNew(false, taken)).toBe(false);
+    expect(memory.isNew(true, shifted)).toBe(false);
+    memory.isNew(false, taken);
+    memory.isNew(false, taken);
+    expect(memory.isNew(true, shifted)).toBe(true);
   });
 });

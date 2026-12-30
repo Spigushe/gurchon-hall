@@ -85,7 +85,7 @@ quand le téléphone le permet, pour qu'on se tienne plus loin ; un curseur va d
 1× à 2,5× et une liste choisit l'objectif, tous deux gardés sur l'appareil.
 
 En rafale (case « Burst »), la caméra reste ouverte et vise la carte suivante
-dès que la précédente a quitté le cadre. Les photos attendent leur étiquette sur
+dès qu'elle est posée sur la précédente, ou que le cadre s'est vidé. Les photos attendent leur étiquette sur
 l'appareil (IndexedDB, une file par compte) et s'envoient une à une, la plus
 ancienne d'abord ; « Choose from gallery » en prend aussi plusieurs à la fois.
 

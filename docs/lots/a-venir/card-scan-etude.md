@@ -29,6 +29,7 @@ rapports complets restent hors du dépôt.
 | 2026-12-30 | Cible portée à 100 photos par banc, `mixed` compris, banc `all-es` ajouté, et progression visible sans compte sur la page de connexion (effectifs seulement) pour encourager les envois. |
 | 2026-12-30 | Déclenchement automatique dans la page de collecte (« Auto capture »). Chaque photo garde son mode de prise de vue (`auto`, `shutter`, `camera`, `gallery`, rien avant cette date) et le banc donne ses taux par mode : les photos automatiques, mieux cadrées, pourraient les flatter. |
 | 2026-12-30 | Détecteur du déclenchement réglé sur les 21 premières photos (Xiaomi 15T Pro pour les trois prises dans la page) : contraste minimal 16, tolérance de 14 % autour du cadre, trois côtés à 55 % et le quatrième à 35 %. L'ancien réglage, fait sur des dessins, n'en reconnaissait aucune ; le nouveau les reconnaît toutes et refuse 18 contre-exemples tirés des mêmes photos. Mesure faite sur les images qui ont servi au réglage : à confirmer sur le téléphone. |
+| 2026-12-30 | Rafale accélérée : détection des bords précalculée, 4 images au lieu de 5, et carte suivante posée sur la précédente sans vider le cadre (miniature recalée, seuil 18 réglé sur 55 photos). La visée devra suivre dans `src/` à l'intégration : elle vit aujourd'hui dans `collector/`, qui sera retiré. |
 
 ## Retrait de l'outil de collecte
 

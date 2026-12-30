@@ -1,14 +1,15 @@
 // La caméra dans la page : un cadre de visée, et la photo part seule quand une
 // carte y tient immobile.
 import { byId, el } from "./dom.js";
-import { createRearm, createShutterGate, guideRect, looksLikeCard, measure, sideCoverages, toGray } from "./detect.js";
+import { cardPrint, createBurstMemory, createShutterGate, guideRect, looksLikeCard, measure, sideCoverages, toGray } from "./detect.js";
 
 const ANALYSIS_SIDE = 320;
 /** De près, les bords de la carte sont flous et bombés : on zoome pour s'éloigner. */
 const DEFAULT_ZOOM = 2;
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 2.5;
-const INTERVAL_MS = 120;
+/** D'une analyse à la suivante, calcul compris ; jamais moins de 30 ms de répit. */
+const INTERVAL_MS = 90;
 /** Le temps de voir l'éclair avant que la caméra ne ferme. */
 const BLINK_MS = 300;
 const HINTS = {
@@ -16,7 +17,7 @@ const HINTS = {
   motion: "Too much movement…",
   focus: "Focusing…",
   hold: "Hold still…",
-  remove: "Taken. Remove the card, then show the next one.",
+  remove: "Taken. Show the next card: put it on top, or remove this one.",
 };
 
 /** Le réglage gardé sur l'appareil ; un stockage refusé ne gêne pas la caméra. */
@@ -32,8 +33,8 @@ function remembered(key, value) {
 
 /**
  * `onPhoto(blob, mode, zoom)` reçoit l'image entière, `auto` ou `shutter` ; `onError(message)`
- * si la caméra manque. En rafale, elle reste ouverte et attend que la carte
- * quitte le cadre avant de viser la suivante.
+ * si la caméra manque. En rafale, elle reste ouverte et ne reprend pas la carte
+ * qu'elle vient de photographier.
  */
 export function createAutoCamera({ onPhoto, onBusy, onError }) {
   const panel = byId("camera-panel");
@@ -44,7 +45,9 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
   const burst = byId("burst");
   const close = byId("camera-cancel");
   const readout = byId("camera-readout");
-  let rearm = null;
+  let memory = createBurstMemory();
+  /** La miniature de la dernière image analysée. */
+  let print = null;
   let shots = 0;
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d", { willReadFrequently: true });
@@ -133,8 +136,8 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
     full.getContext("2d").drawImage(video, 0, 0);
     blink();
     if (burst.checked) {
-      // Visée suspendue jusqu'à ce que la carte sorte du cadre.
-      rearm = createRearm();
+      if (print) memory.taken(print);
+      gate = createShutterGate();
       shots += 1;
       close.textContent = `Done (${shots} taken)`;
       say("remove");
@@ -156,19 +159,16 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
     if (hint.textContent !== HINTS[key]) hint.textContent = HINTS[key];
   }
 
-  /** La visée : déclenche quand la carte tient immobile. */
+  /** La visée : déclenche quand une carte pas encore prise tient immobile. */
   function aim(sample) {
-    if (rearm) {
-      if (!rearm(sample.found)) return say("remove");
-      rearm = null;
-      gate = createShutterGate();
-    }
+    if (!memory.isNew(sample.found, print)) return say("remove");
     const { fire, waiting } = gate.push(sample);
     say(waiting);
     if (fire) shoot("auto");
   }
 
   function analyse() {
+    const started = performance.now();
     const { videoWidth, videoHeight } = video;
     if (videoWidth) {
       const scale = ANALYSIS_SIDE / Math.max(videoWidth, videoHeight);
@@ -186,18 +186,19 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
       const rect = guideRect(width, height);
       const coverages = sideCoverages(gray, width, height, rect);
       const found = looksLikeCard(coverages);
+      print = cardPrint(gray, width, rect);
       const sample = { found, ...measure(gray, previous, width, rect) };
       // Les chiffres bruts, pour régler les seuils sur un vrai téléphone.
       const sides = coverages.map((value) => Math.round(value * 100)).join(" ");
       const move = Number.isFinite(sample.motion) ? sample.motion.toFixed(1) : "-";
-      readout.textContent = `sides ${sides} · move ${move} · sharp ${sample.sharpness.toFixed(1)} · ${videoWidth}x${videoHeight}`;
+      readout.textContent = `sides ${sides} · move ${move} · sharp ${sample.sharpness.toFixed(1)} · ${videoWidth}x${videoHeight} · ${Math.round(performance.now() - started)} ms`;
       previous = gray;
       frame.classList.toggle("found", found);
       aim(sample);
     }
     // Hors rafale, la prise de vue a fermé la caméra.
     if (!stream || closing) return;
-    timer = setTimeout(analyse, INTERVAL_MS);
+    timer = setTimeout(analyse, Math.max(30, INTERVAL_MS - (performance.now() - started)));
   }
 
   async function start() {
@@ -217,7 +218,8 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
     previous = null;
     closing = false;
     flash.classList.remove("blink");
-    rearm = null;
+    memory = createBurstMemory();
+    print = null;
     shots = 0;
     close.textContent = "Cancel";
     canvas.width = 0;

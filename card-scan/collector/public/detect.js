@@ -48,28 +48,39 @@ function sideCoverage(pixel, from, length, position, band) {
   const start = Math.round(from + length * 0.08);
   const end = Math.round(from + length * 0.92);
   const middle = (start + end) / 2;
-  let best = 0;
-  for (const slope of SLOPES) {
-    for (let offset = -band; offset <= band; offset += 1) {
-      let rising = 0;
-      let falling = 0;
-      for (let t = start; t < end; t += 1) {
-        const u = Math.round(position + offset + slope * (t - middle));
-        let up = false;
-        let down = false;
-        for (let d = -1; d <= 1; d += 1) {
-          const step = pixel(t, u + d + 1) - pixel(t, u + d - 1);
-          if (step > EDGE) up = true;
-          else if (step < -EDGE) down = true;
-        }
-        // Les deux sens au même endroit : un grain, pas un bord.
-        if (up && !down) rising += 1;
-        if (down && !up) falling += 1;
+  // Les contrastes de la bande sont calculés une fois, puis relus par chaque droite.
+  const reach = band + Math.ceil(Math.max(...SLOPES) * (end - start)) + 1;
+  const first = Math.round(position) - reach;
+  const size = 2 * reach + 1;
+  const marks = new Uint8Array((end - start) * size);
+  for (let t = start; t < end; t += 1) {
+    for (let i = 0; i < size; i += 1) {
+      const u = first + i;
+      let up = false;
+      let down = false;
+      for (let d = -1; d <= 1; d += 1) {
+        const step = pixel(t, u + d + 1) - pixel(t, u + d - 1);
+        if (step > EDGE) up = true;
+        else if (step < -EDGE) down = true;
       }
-      best = Math.max(best, Math.max(rising, falling) / (end - start));
+      // Les deux sens au même endroit : un grain, pas un bord.
+      if (up !== down) marks[(t - start) * size + i] = up ? 1 : 2;
     }
   }
-  return best;
+  let best = 0;
+  const counts = [0, 0, 0];
+  for (const slope of SLOPES) {
+    for (let offset = -band; offset <= band; offset += 1) {
+      counts[1] = 0;
+      counts[2] = 0;
+      for (let t = start; t < end; t += 1) {
+        const u = Math.round(position + offset + slope * (t - middle));
+        counts[marks[(t - start) * size + u - first]] += 1;
+      }
+      best = Math.max(best, counts[1], counts[2]);
+    }
+  }
+  return best / (end - start);
 }
 
 /** La part de chaque côté du cadre (gauche, droite, haut, bas) où un bord se voit. */
@@ -138,12 +149,62 @@ export function measure(gray, previous, width, rect) {
   return { motion, sharpness: sharpness / count };
 }
 
-/** En rafale : vrai quand la carte photographiée a quitté le cadre, `frames` images de suite. */
-export function createRearm(frames = 3) {
+/** Côté d'un pavé de la miniature, en pixels d'analyse. */
+const BLOCK = 6;
+/** Au-delà de cet écart, c'est une autre carte. Réglé sur les photos du jeu d'étude. */
+const OTHER_CARD = 18;
+
+/** La miniature du cadre, pour reconnaître la carte qu'on vient de photographier. */
+export function cardPrint(gray, width, rect) {
+  const columns = Math.floor(rect.width / BLOCK);
+  const rows = Math.floor(rect.height / BLOCK);
+  const values = new Float32Array(columns * rows);
+  for (let y = 0; y < rows * BLOCK; y += 1) {
+    for (let x = 0; x < columns * BLOCK; x += 1) {
+      const block = Math.floor(y / BLOCK) * columns + Math.floor(x / BLOCK);
+      values[block] += gray[(Math.ceil(rect.y) + y) * width + Math.ceil(rect.x) + x] / (BLOCK * BLOCK);
+    }
+  }
+  return { columns, rows, values };
+}
+
+/** L'écart entre deux miniatures, au meilleur recalage et à luminosité égale. */
+export function printDistance(a, b) {
+  const margin = 3;
+  let best = Infinity;
+  for (let dy = -margin; dy <= margin; dy += 1) {
+    for (let dx = -margin; dx <= margin; dx += 1) {
+      const differences = [];
+      for (let y = margin; y < a.rows - margin; y += 1) {
+        for (let x = margin; x < a.columns - margin; x += 1) {
+          differences.push(a.values[y * a.columns + x] - b.values[(y + dy) * b.columns + x + dx]);
+        }
+      }
+      const light = differences.reduce((sum, value) => sum + value, 0) / differences.length;
+      const distance = differences.reduce((sum, value) => sum + Math.abs(value - light), 0) / differences.length;
+      best = Math.min(best, distance);
+    }
+  }
+  return best;
+}
+
+/**
+ * En rafale : la carte déjà prise ne l'est pas deux fois. `taken` la retient ;
+ * `isNew` dit vrai quand le cadre s'est vidé, ou montre une autre carte.
+ */
+export function createBurstMemory(empties = 2) {
+  let last = null;
   let empty = 0;
-  return (found) => {
-    empty = found ? 0 : empty + 1;
-    return empty >= frames;
+  return {
+    taken(print) {
+      last = print;
+      empty = 0;
+    },
+    isNew(found, print) {
+      empty = found ? 0 : empty + 1;
+      if (empty >= empties) last = null;
+      return !last || (found && printDistance(last, print) > OTHER_CARD);
+    },
   };
 }
 
@@ -154,7 +215,7 @@ export function createRearm(frames = 3) {
  * netteté ne retient plus. `waiting` dit ce qui manque : `frame`, `motion`,
  * `focus` ou `hold`.
  */
-export function createShutterGate(frames = 5) {
+export function createShutterGate(frames = 4) {
   let held = 0;
   let missed = 0;
   let recent = [];

@@ -16,7 +16,17 @@ export function measure(
   width: number,
   rect: Rect,
 ): { motion: number; sharpness: number };
-export function createRearm(frames?: number): (found: boolean) => boolean;
+export interface CardPrint {
+  columns: number;
+  rows: number;
+  values: Float32Array;
+}
+export function cardPrint(gray: Uint8Array, width: number, rect: Rect): CardPrint;
+export function printDistance(a: CardPrint, b: CardPrint): number;
+export function createBurstMemory(empties?: number): {
+  taken(print: CardPrint): void;
+  isNew(found: boolean, print: CardPrint): boolean;
+};
 export function createShutterGate(frames?: number): {
   push(sample: { found: boolean; motion: number; sharpness: number }): {
     progress: number;
