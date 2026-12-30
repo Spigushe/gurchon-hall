@@ -64,6 +64,15 @@
           <video id="camera-video" autoplay muted playsinline></video>
           <svg id="camera-guide" aria-hidden="true"><rect id="camera-frame" rx="8" /></svg>
         </div>
+        <div class="field" id="camera-zoom-field" hidden>
+          <label for="camera-zoom">Zoom <output id="camera-zoom-value"></output></label>
+          <input type="range" id="camera-zoom" aria-describedby="camera-zoom-hint">
+          <p class="hint" id="camera-zoom-hint">Blurry edges or a bulging card? Zoom in and hold the phone farther away.</p>
+        </div>
+        <div class="field" id="camera-lens-field" hidden>
+          <label for="camera-lens">Camera</label>
+          <select id="camera-lens"></select>
+        </div>
         <p id="camera-readout" class="hint" aria-hidden="true"></p>
         <div class="row">
           <button type="button" id="camera-shoot">Shoot now</button>

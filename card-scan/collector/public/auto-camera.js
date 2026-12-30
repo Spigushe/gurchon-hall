@@ -1,9 +1,13 @@
 // La caméra dans la page : un cadre de visée, et la photo part seule quand une
 // carte y tient immobile.
-import { byId } from "./dom.js";
+import { byId, el } from "./dom.js";
 import { createRearm, createShutterGate, guideRect, looksLikeCard, measure, sideCoverages, toGray } from "./detect.js";
 
 const ANALYSIS_SIDE = 320;
+/** De près, les bords de la carte sont flous et bombés : on zoome pour s'éloigner. */
+const DEFAULT_ZOOM = 2;
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 2.5;
 const INTERVAL_MS = 120;
 const HINTS = {
   frame: "Fit the card in the frame.",
@@ -12,6 +16,17 @@ const HINTS = {
   hold: "Hold still…",
   remove: "Taken. Remove the card, then show the next one.",
 };
+
+/** Le réglage gardé sur l'appareil ; un stockage refusé ne gêne pas la caméra. */
+function remembered(key, value) {
+  try {
+    if (value === undefined) return localStorage.getItem(key);
+    localStorage.setItem(key, value);
+  } catch {
+    // Navigation privée : rien n'est gardé.
+  }
+  return null;
+}
 
 /**
  * `onPhoto(blob, mode)` reçoit l'image entière, `auto` ou `shutter` ; `onError(message)`
@@ -36,6 +51,56 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
   let gate;
   let previous = null;
   let session = 0;
+  const zoom = byId("camera-zoom");
+  const lens = byId("camera-lens");
+
+  const videoTrack = () => stream?.getVideoTracks()[0];
+  // Un réglage refusé laisse la caméra telle quelle.
+  const adjust = (setting) => videoTrack()?.applyConstraints({ advanced: [setting] }).catch(() => {});
+
+  function setZoom(value) {
+    byId("camera-zoom-value").textContent = `${Number(value).toFixed(1)}×`;
+    return adjust({ zoom: Number(value) });
+  }
+
+  /** La mise au point continue, et le zoom si l'appareil en a un. */
+  async function tune() {
+    const can = videoTrack()?.getCapabilities?.() ?? {};
+    if (can.focusMode?.includes("continuous")) await adjust({ focusMode: "continuous" });
+    byId("camera-zoom-field").hidden = !can.zoom;
+    if (!can.zoom) return;
+    const min = Math.max(can.zoom.min, MIN_ZOOM);
+    const max = Math.min(can.zoom.max, MAX_ZOOM);
+    zoom.min = String(min);
+    zoom.max = String(max);
+    zoom.step = String(can.zoom.step || 0.1);
+    zoom.value = String(Math.min(Math.max(Number(remembered("zoom")) || DEFAULT_ZOOM, min), max));
+    await setZoom(zoom.value);
+  }
+
+  /** Les objectifs de dos, quand le navigateur en montre plusieurs. */
+  async function listLenses() {
+    const devices = (await navigator.mediaDevices.enumerateDevices?.()) ?? [];
+    const back = devices.filter((device) => device.kind === "videoinput" && !/front|avant/i.test(device.label));
+    byId("camera-lens-field").hidden = back.length < 2;
+    lens.replaceChildren(...back.map((device, i) => el("option", { value: device.deviceId }, device.label || `Camera ${i + 1}`)));
+    lens.value = videoTrack()?.getSettings().deviceId ?? "";
+  }
+
+  /** L'objectif choisi la dernière fois, sinon celui de dos par défaut. */
+  async function openCamera() {
+    const size = { width: { ideal: 3840 }, height: { ideal: 2160 } };
+    const open = (which) => navigator.mediaDevices.getUserMedia({ audio: false, video: { ...which, ...size } });
+    const chosen = remembered("lens");
+    if (chosen) {
+      try {
+        return await open({ deviceId: { exact: chosen } });
+      } catch {
+        // Objectif disparu : on retombe sur le choix du navigateur.
+      }
+    }
+    return open({ facingMode: { ideal: "environment" } });
+  }
 
   function stop() {
     session += 1;
@@ -121,10 +186,7 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
     if (!navigator.mediaDevices?.getUserMedia) return onError("The camera is not available here. Use “Take a photo”.");
     let opened;
     try {
-      opened = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } },
-      });
+      opened = await openCamera();
     } catch {
       return onError("The camera could not be opened. Check the permission, or use “Take a photo”.");
     }
@@ -142,9 +204,21 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
     say("frame");
     await video.play().catch(() => {});
     panel.scrollIntoView({ block: "nearest" });
+    if (turn !== session) return;
+    await tune();
+    await listLenses().catch(() => {});
     if (turn === session) analyse();
   }
 
+  zoom.addEventListener("input", () => {
+    remembered("zoom", zoom.value);
+    setZoom(zoom.value);
+  });
+  lens.addEventListener("change", () => {
+    remembered("lens", lens.value);
+    // La rafale en cours continue avec l'autre objectif.
+    start();
+  });
   byId("camera-shoot").addEventListener("click", () => shoot("shutter"));
   byId("camera-cancel").addEventListener("click", stop);
   // La caméra ne reste pas allumée quand la page passe à l'arrière-plan.

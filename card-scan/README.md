@@ -80,6 +80,10 @@ la résolution du flux vidéo, en général moindre que celle de l'appareil phot
 pour une carte de travers, ou un fond trop proche de sa bordure, il reste « Take
 a photo ».
 
+De près, les bords de la carte sortent flous et bombés. La visée zoome donc à 2×
+quand le téléphone le permet, pour qu'on se tienne plus loin ; un curseur va de
+1× à 2,5× et une liste choisit l'objectif, tous deux gardés sur l'appareil.
+
 En rafale (case « Burst »), la caméra reste ouverte et vise la carte suivante
 dès que la précédente a quitté le cadre. Les photos attendent leur étiquette sur
 l'appareil (IndexedDB, une file par compte) et s'envoient une à une, la plus
