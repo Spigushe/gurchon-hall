@@ -9,6 +9,8 @@ const DEFAULT_ZOOM = 2;
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 2.5;
 const INTERVAL_MS = 120;
+/** Le temps de voir l'éclair avant que la caméra ne ferme. */
+const BLINK_MS = 300;
 const HINTS = {
   frame: "Fit the card in the frame.",
   motion: "Too much movement…",
@@ -51,6 +53,16 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
   let gate;
   let previous = null;
   let session = 0;
+  /** La photo est prise, la caméra va fermer : plus de visée ni de second déclenchement. */
+  let closing = false;
+  const flash = byId("camera-flash");
+
+  function blink() {
+    flash.classList.remove("blink");
+    // Sans ce recalcul, deux prises rapprochées ne relancent pas l'animation.
+    void flash.offsetWidth;
+    flash.classList.add("blink");
+  }
   const zoom = byId("camera-zoom");
   const lens = byId("camera-lens");
 
@@ -112,13 +124,14 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
   }
 
   function shoot(mode) {
-    if (!video.videoWidth) return;
+    if (!video.videoWidth || closing) return;
     // Lu avant que la caméra ne ferme ; nul si l'appareil n'a pas de zoom.
     const level = byId("camera-zoom-field").hidden ? null : Number(zoom.value);
     const full = document.createElement("canvas");
     full.width = video.videoWidth;
     full.height = video.videoHeight;
     full.getContext("2d").drawImage(video, 0, 0);
+    blink();
     if (burst.checked) {
       // Visée suspendue jusqu'à ce que la carte sorte du cadre.
       rearm = createRearm();
@@ -127,7 +140,12 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
       say("remove");
       navigator.vibrate?.(60);
     } else {
-      stop();
+      closing = true;
+      clearTimeout(timer);
+      // L'image se fige sur la prise le temps de l'éclair.
+      video.pause();
+      const turn = session;
+      setTimeout(() => turn === session && stop(), BLINK_MS);
       onBusy("Preparing the photo…");
     }
     full.toBlob((blob) => (blob ? onPhoto(blob, mode, level) : onError("Capture failed.")), "image/jpeg", 0.95);
@@ -178,7 +196,7 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
       aim(sample);
     }
     // Hors rafale, la prise de vue a fermé la caméra.
-    if (!stream) return;
+    if (!stream || closing) return;
     timer = setTimeout(analyse, INTERVAL_MS);
   }
 
@@ -197,6 +215,8 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
     stream = opened;
     gate = createShutterGate();
     previous = null;
+    closing = false;
+    flash.classList.remove("blink");
     rearm = null;
     shots = 0;
     close.textContent = "Cancel";
