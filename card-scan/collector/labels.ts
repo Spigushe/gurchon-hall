@@ -14,13 +14,15 @@ export const LANGUAGES = [
   { code: "xx", label: "Other" },
 ] as const;
 
-/** Conditions de prise de vue ; aucune cochée veut dire « normale ». */
+/** Ce qui rend la photo difficile ; aucune case cochée veut dire « normale ». */
 export const CONDITIONS = [
   { code: "angle", label: "At an angle" },
   { code: "glare", label: "Glare" },
   { code: "sleeve", label: "In a sleeve" },
   { code: "low-light", label: "Low light" },
   { code: "blur", label: "Blurry" },
+  // L'extension de la carte n'est pas proposée, à ne pas confondre avec un doute.
+  { code: "set-not-listed", label: "Set not in the list" },
 ] as const;
 
 export const NOTE_MAX = 200;
