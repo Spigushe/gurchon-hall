@@ -44,6 +44,18 @@ result.languageHint;                            // « fr », ou null
 await engine.terminate();
 ```
 
+## Les promos que krcg ne connaît pas
+
+`node bench/promos-from-blackchantry.ts` lit la page des promos de Black
+Chantry et écrit `data/promos.json` : carte, précisions et date de chaque ligne.
+La date est celle que la page affiche, sans dire ce qu'elle date. krcg reste la
+source principale, et rien ne lit encore ce fichier. Les lignes dont la carte
+n'est pas sûre, souvent un vampire présent dans plusieurs groupes, sont rangées
+dans `unmatched`.
+
+Le catalogue date par ailleurs de 2024 les réimpressions V5 des decks Lasombra
+et Hecata, que krcg range sous la Fifth Edition de 2020.
+
 ## Comment la carte est trouvée
 
 Avec l’option `card` de `scanCard`, le moteur lit d'abord la carte

@@ -416,6 +416,19 @@ maintenant lieu aussi, et ne remplace le premier rectangle que s'il est battu de
 localisation passe de 146 à 180 ms en moyenne sur PC. La photo de ce cas est un
 découpage d'une capture d'écran, faute d'avoir été envoyée.
 
+### 2026-12-30 : réimpressions et promos absentes de krcg
+
+L'utilisateur a relevé trois cartes dont l'édition ne lui semblait pas proposée.
+Deux viennent du deck Fifth Edition Lasombra, « © 2024 », que krcg classe en V5
+(2020) : le catalogue ajoute maintenant 2024 aux impressions V5 des decks
+Lasombra et Hecata. Banc sur les 78 photos avec le catalogue reconstruit : taux
+inchangés.
+
+La troisième est une promo d'avril 2025 absente de krcg. La page des promos de
+Black Chantry donne 202 lignes identifiées et 20 non identifiées ; 91 cartes y
+ont une promo alors que krcg ne leur en connaît aucune (comptage par nom, non
+relu ligne à ligne).
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg
