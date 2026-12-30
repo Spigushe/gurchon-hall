@@ -3,6 +3,7 @@ import type { DeckVersionRow, LocalDeck, LocalDeckCard } from "../../../offline/
 import { versionLines } from "../deckVersionModel";
 import { DeckExportSheet } from "./DeckExportSheet";
 import { exportFileName } from "./exportFile";
+import { GameLinkCopy } from "./GameLinkCopy";
 import { useDeckExportTexts, useVersionEvent } from "./useDeckExportText";
 
 /** Export de la liste vivante d'un deck (détail mobile, en-tête du deckbuilder bureau). */
@@ -22,6 +23,7 @@ export function LiveDeckExport({
       fileNameFor={(suffix) => exportFileName(deck.name, deck.discriminator, undefined, suffix)}
       texts={texts}
       onClose={onClose}
+      extra={<GameLinkCopy deck={deck} lines={lines} />}
     />
   );
 }

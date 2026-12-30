@@ -38,6 +38,7 @@ réécrire ses renvois dans la même PR.
 | [`reference/contrat-api.md`](reference/contrat-api.md) | rôle des routes, authentification, erreurs, conventions de contrat |
 | [`reference/routes.md`](reference/routes.md) | suivi global des routes : accès, codes, lot d'origine |
 | [`reference/sync.md`](reference/sync.md) | suivi de `POST /sync` release par release : types, idempotence, conflits, verrou, références client, journal des évolutions |
+| [`reference/lien-jeu.md`](reference/lien-jeu.md) | format des liens échangés avec Master of the Night, qui engage un partenaire |
 | [`reference/deploiement.md`](reference/deploiement.md) | mise en service sur le VPS, staging, sauvegardes et restauration |
 | [`reference/qa-crap.md`](reference/qa-crap.md) | score CRAP : barème, seuil, références dans `qa-baselines/crap/` |
 | [`reference/vision-architecturale-ecosysteme.md`](reference/vision-architecturale-ecosysteme.md) | proposition : vision cible de Gurchon Hall comme cœur technique et produits métier interconnectés (v3) |
@@ -91,6 +92,7 @@ est aujourd'hui dans `reference/`.
 | Suites des prêts et corrections | v2.5.1 | [plan](lots/14d-suites-prets/plan.md), [recette](lots/14d-suites-prets/recette.md), [décisions](lots/14d-suites-prets/decisions.md) | livré le 2026-12-29 (en production, PR #107), issues #100 à #106 |
 | 15 : Refonte de l'accueil | v2.6.0 | [plan](lots/15-accueil/plan.md), [recette](lots/19-aide-utilisateur/recette.md) (commune avec le Lot 19), [décisions](lots/15-accueil/decisions.md) | livré le 2026-12-30 (en production, PR #97) |
 | 19 : Centre d'aide et tutoriels (première livraison) | v2.6.0 | [plan](lots/19-aide-utilisateur/plan.md), [recette](lots/19-aide-utilisateur/recette.md), [décisions](lots/19-aide-utilisateur/decisions.md) | livré le 2026-12-30 (en production, PR #97) ; le reste du lot est en v3 |
+| 20 : Lien avec Master of the Night | v2.7.0 | [plan](lots/20-lien-jeu/plan.md), [décisions](lots/20-lien-jeu/decisions.md), [format](reference/lien-jeu.md) | en cours, ouvert le 2026-12-30 |
 
 Les Lots 0 à 2 n'ont pas de plan propre ; leurs décisions sont dans
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Le Lot 10 a été

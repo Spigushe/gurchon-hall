@@ -33,3 +33,24 @@ l'enregistrement, jamais à l'ouverture du formulaire. Le deck garde la règle d
 **Tests, réduits.** Cas A à D et refus côté serveur, lecture du lien, rapprochement,
 doublons, file d'attente, et un seul test de bout en bout. La suite complète tourne dans
 la CI de la PR ; en local, seuls les fichiers touchés sont joués.
+
+## Ouverture du lien par le jeu (réponse du partenaire, 2026-12-30)
+
+- **Version web** : `window.open(url, "_blank", "noopener")`, en place.
+- **Versions Windows et Android** : le jeu passe l'adresse au système, qui l'ouvre dans
+  le navigateur par défaut ; `noopener` n'y a pas de sens. Rien ne garantit alors que la
+  PWA installée capte le lien. Si le navigateur par défaut n'est pas celui où le joueur
+  utilise Gurchon Hall, il y trouve un stockage séparé, et peut-être aucune session :
+  « Coller un lien » reste le secours.
+
+À ajouter à la recette sur appareils du plan :
+
+- [ ] Jeu Windows, Chrome par défaut, PWA installée, fermée puis ouverte
+- [ ] Jeu Windows, un autre navigateur par défaut
+- [ ] Jeu Android, PWA installée depuis Chrome, fermée puis ouverte
+- [ ] Jeu web, PWA installée sur ordinateur
+
+## Limite connue
+
+Un partage désigne une version par son numéro. Un écran resté ouvert pendant un décalage
+(cas D de P11) peut donc partager l'autre liste.
