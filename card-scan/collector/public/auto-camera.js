@@ -167,8 +167,26 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
     if (fire) shoot("auto");
   }
 
-  function analyse() {
+  /**
+   * La trame réduite à la taille d'analyse. Réduite avant d'être relue : recopier
+   * une image 4K en mémoire prend des centaines de millisecondes sur un téléphone.
+   */
+  async function grab(width, height) {
+    let small = null;
+    try {
+      // En « low », le crénelage passe pour du mouvement et la photo ne part pas.
+      small = await createImageBitmap(video, { resizeWidth: width, resizeHeight: height, resizeQuality: "medium" });
+    } catch {
+      // Navigateur sans redimensionnement : la vidéo se dessine directement.
+    }
+    context.drawImage(small ?? video, 0, 0, width, height);
+    small?.close();
+    return toGray(context.getImageData(0, 0, width, height).data);
+  }
+
+  async function analyse() {
     const started = performance.now();
+    const turn = session;
     const { videoWidth, videoHeight } = video;
     if (videoWidth) {
       const scale = ANALYSIS_SIDE / Math.max(videoWidth, videoHeight);
@@ -181,8 +199,10 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
         guide.setAttribute("viewBox", `0 0 ${width} ${height}`);
         for (const [name, value] of Object.entries(guideRect(width, height))) frame.setAttribute(name, String(value));
       }
-      context.drawImage(video, 0, 0, width, height);
-      const gray = toGray(context.getImageData(0, 0, width, height).data);
+      const gray = await grab(width, height);
+      // Fermée, ou photo prise à la main, pendant l'attente.
+      if (turn !== session || closing) return;
+      const grabbed = performance.now() - started;
       const rect = guideRect(width, height);
       const coverages = sideCoverages(gray, width, height, rect);
       const found = looksLikeCard(coverages);
@@ -191,7 +211,7 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
       // Les chiffres bruts, pour régler les seuils sur un vrai téléphone.
       const sides = coverages.map((value) => Math.round(value * 100)).join(" ");
       const move = Number.isFinite(sample.motion) ? sample.motion.toFixed(1) : "-";
-      readout.textContent = `sides ${sides} · move ${move} · sharp ${sample.sharpness.toFixed(1)} · ${videoWidth}x${videoHeight} · ${Math.round(performance.now() - started)} ms`;
+      readout.textContent = `sides ${sides} · move ${move} · sharp ${sample.sharpness.toFixed(1)} · ${videoWidth}x${videoHeight} · grab ${Math.round(grabbed)} ms · total ${Math.round(performance.now() - started)} ms`;
       previous = gray;
       frame.classList.toggle("found", found);
       aim(sample);
