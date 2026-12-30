@@ -1,7 +1,8 @@
 /** Configuration du service de collecte, lue dans l'environnement. */
 import { readFile } from "node:fs/promises";
+import { AccountsError, parseAccounts } from "./accounts.ts";
+import type { Account } from "./accounts.ts";
 
-export const ACCESS_CODE_MIN = 12;
 const DEFAULT_MAX_TOTAL_BYTES = 5 * 1024 ** 3;
 
 export interface CollectorConfig {
@@ -9,7 +10,7 @@ export interface CollectorConfig {
   host: string;
   dataDir: string;
   catalogPath: string;
-  accessCode: string;
+  accounts: Account[];
   secureCookie: boolean;
   maxTotalBytes: number;
 }
@@ -44,17 +45,16 @@ function boolean(env: Env, name: string, fallback: boolean): boolean {
   return raw === "true";
 }
 
-async function accessCode(path: string): Promise<string> {
-  let code: string;
+async function accountsFrom(path: string): Promise<Account[]> {
+  const text = await readFile(path, "utf8").catch(() => {
+    throw new ConfigError(`Fichier des comptes illisible : ${path}`);
+  });
   try {
-    code = (await readFile(path, "utf8")).trim();
-  } catch {
-    throw new ConfigError(`Fichier du code d'accès illisible : ${path}`);
+    return parseAccounts(text);
+  } catch (error) {
+    if (error instanceof AccountsError) throw new ConfigError(`Comptes : ${error.message}`);
+    throw error;
   }
-  if (code.length < ACCESS_CODE_MIN) {
-    throw new ConfigError(`Le code d'accès doit faire au moins ${ACCESS_CODE_MIN} caractères.`);
-  }
-  return code;
 }
 
 export async function readConfig(env: Env): Promise<CollectorConfig> {
@@ -63,7 +63,7 @@ export async function readConfig(env: Env): Promise<CollectorConfig> {
     host: env.COLLECTOR_HOST?.trim() || "127.0.0.1",
     dataDir: required(env, "COLLECTOR_DATA_DIR"),
     catalogPath: required(env, "COLLECTOR_CATALOG"),
-    accessCode: await accessCode(required(env, "COLLECTOR_ACCESS_CODE_FILE")),
+    accounts: await accountsFrom(required(env, "COLLECTOR_ACCOUNTS_FILE")),
     secureCookie: boolean(env, "COLLECTOR_SECURE_COOKIE", true),
     maxTotalBytes: integer(env, "COLLECTOR_MAX_TOTAL_BYTES", DEFAULT_MAX_TOTAL_BYTES, Number.MAX_SAFE_INTEGER),
   };

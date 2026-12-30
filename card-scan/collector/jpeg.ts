@@ -27,7 +27,7 @@ const isFrame = (marker: number): boolean =>
   marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
 
 export class InvalidJpegError extends Error {
-  constructor(message = "JPEG illisible") {
+  constructor(message = "Unreadable JPEG") {
     super(message);
     this.name = "InvalidJpegError";
   }
@@ -81,7 +81,7 @@ function orientationSegment(orientation: number): Uint8Array {
 
 /** JFIF sans la vignette qu'il peut embarquer. */
 function jfifWithoutThumbnail(payload: Uint8Array): Uint8Array {
-  if (payload.length < 14) throw new InvalidJpegError("En-tête JFIF tronqué");
+  if (payload.length < 14) throw new InvalidJpegError("Truncated JFIF header");
   const segment = new Uint8Array(18);
   segment.set([0xff, APP0, 0x00, 0x10]);
   segment.set(payload.subarray(0, 12), 4);
@@ -106,7 +106,7 @@ function endOfScan(data: Uint8Array, from: number): number {
     if (isMarker) return at;
     at += 1;
   }
-  throw new InvalidJpegError("Image tronquée");
+  throw new InvalidJpegError("Truncated image");
 }
 
 interface Parsed {
@@ -117,19 +117,19 @@ interface Parsed {
 
 /** Lit le marqueur à la position donnée et rend aussi la position qui le suit. */
 function readMarker(data: Uint8Array, at: number): { marker: number; next: number } {
-  if (data[at] !== 0xff) throw new InvalidJpegError("Marqueur attendu");
+  if (data[at] !== 0xff) throw new InvalidJpegError("Marker expected");
   let pos = at + 1;
   while (data[pos] === 0xff) pos += 1;
   const marker = data[pos];
-  if (marker === undefined || marker === 0x00 || marker === SOI) throw new InvalidJpegError("Marqueur inattendu");
+  if (marker === undefined || marker === 0x00 || marker === SOI) throw new InvalidJpegError("Unexpected marker");
   return { marker, next: pos + 1 };
 }
 
 /** Le segment complet (FF, marqueur, longueur, contenu) dont la longueur commence à `at`. */
 function readSegment(data: Uint8Array, marker: number, at: number): { segment: Uint8Array; next: number } {
-  if (at + 2 > data.length) throw new InvalidJpegError("Segment tronqué");
+  if (at + 2 > data.length) throw new InvalidJpegError("Truncated segment");
   const length = (data[at]! << 8) | data[at + 1]!;
-  if (length < 2 || at + length > data.length) throw new InvalidJpegError("Longueur de segment fausse");
+  if (length < 2 || at + length > data.length) throw new InvalidJpegError("Wrong segment length");
   const segment = new Uint8Array(length + 2);
   segment.set([0xff, marker]);
   segment.set(data.subarray(at, at + length), 2);
@@ -147,7 +147,7 @@ function collect(parsed: Parsed, marker: number, segment: Uint8Array): void {
 }
 
 function parse(data: Uint8Array): Parsed {
-  if (data[0] !== 0xff || data[1] !== SOI) throw new InvalidJpegError("Ce n'est pas un JPEG");
+  if (data[0] !== 0xff || data[1] !== SOI) throw new InvalidJpegError("Not a JPEG");
   const parsed: Parsed = { jfif: null, orientation: null, parts: [] };
   let frame = false;
   let scan = false;
@@ -156,7 +156,7 @@ function parse(data: Uint8Array): Parsed {
     const { marker, next } = readMarker(data, at);
     at = next;
     if (marker === EOI) {
-      if (!frame || !scan) throw new InvalidJpegError("JPEG sans image");
+      if (!frame || !scan) throw new InvalidJpegError("JPEG without an image");
       parsed.parts.push(Uint8Array.from([0xff, EOI]));
       return parsed;
     }
@@ -173,7 +173,7 @@ function parse(data: Uint8Array): Parsed {
       at = end;
     }
   }
-  throw new InvalidJpegError("Fin d'image absente");
+  throw new InvalidJpegError("Missing end of image");
 }
 
 /** Rend le JPEG sans ses métadonnées. Lève `InvalidJpegError` s'il est malformé. */

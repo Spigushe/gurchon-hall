@@ -97,11 +97,11 @@
     - "{{ card_scan_collector_data_dir }}"
     - "{{ card_scan_collector_config_dir }}"
 
-- name: Déposer le code d'accès
+- name: Déposer les comptes
   no_log: true
   ansible.builtin.copy:
-    content: "{{ lookup('ansible.builtin.file', card_scan_collector_access_code_src) | trim }}\n"
-    dest: "{{ card_scan_collector_config_dir }}/access_code.txt"
+    content: "{{ card_scan_collector_accounts_lines | join('\n') }}\n"
+    dest: "{{ card_scan_collector_config_dir }}/accounts.txt"
     owner: "{{ username }}"
     mode: "0600"
 
@@ -164,6 +164,12 @@
     daemon_reload: true
     enabled: true
     state: restarted
+
+# Le code unique d'avant les comptes, que plus rien ne lit.
+- name: Retirer l'ancien code d'accès
+  ansible.builtin.file:
+    path: "{{ card_scan_collector_config_dir }}/access_code.txt"
+    state: absent
 
 - name: Vérifier que l'outil répond
   ansible.builtin.uri:

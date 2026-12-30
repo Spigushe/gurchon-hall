@@ -6,8 +6,8 @@ card_scan_collector_node_version: "24"
 card_scan_collector_app_root: "/home/{{ username }}/projects/{{ card_scan_collector_server_name }}"
 # Les photos : seul dossier où le service écrit. Hors du clone, qu'un passage réécrit.
 card_scan_collector_data_dir: "/home/{{ username }}/data/ocr-staging"
-# Code d'accès et catalogue, en lecture seule pour le service.
+# Comptes et catalogue, en lecture seule pour le service.
 card_scan_collector_config_dir: "/home/{{ username }}/data/ocr-staging-config"
-card_scan_collector_access_code_src: "{{ playbook_dir }}/secrets/card_scan/access_code.txt"
+card_scan_collector_accounts_src: "{{ playbook_dir }}/secrets/card_scan/accounts.txt"
 card_scan_collector_max_total_bytes: 5368709120  # 5 Gio
 card_scan_collector_memory_max: 512M

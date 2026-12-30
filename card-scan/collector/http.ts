@@ -61,12 +61,12 @@ export function readBody(req: IncomingMessage, limit: number): Promise<Buffer> {
       if (size > limit * 4) req.destroy();
     });
     req.on("end", () => {
-      if (size > limit) reject(new HttpError(413, "Envoi trop gros."));
+      if (size > limit) reject(new HttpError(413, "The upload is too large."));
       else resolve(Buffer.concat(chunks));
     });
     req.on("error", reject);
     req.on("close", () => {
-      if (!req.complete) reject(new HttpError(400, "Envoi interrompu."));
+      if (!req.complete) reject(new HttpError(400, "The upload was interrupted."));
     });
   });
 }
@@ -75,6 +75,6 @@ export function parseJson(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
-    throw new HttpError(400, "JSON illisible.");
+    throw new HttpError(400, "Unreadable JSON.");
   }
 }

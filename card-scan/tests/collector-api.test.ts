@@ -1,10 +1,10 @@
-import { readdir, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ConfigError, readConfig } from "../collector/config.ts";
 import { card } from "./fixtures/sample.ts";
-import { ascii, CODE, exif, includes, jpeg, startCollector } from "./collector-helpers.ts";
+import { ADMIN, ALICE, ascii, BRUNO, exif, includes, jpeg, startCollector } from "./collector-helpers.ts";
 import type { Harness } from "./collector-helpers.ts";
 
 const ID = "3f1c2a54-9c1b-4e2a-8f3d-0a1b2c3d4e5f";
@@ -59,22 +59,39 @@ describe("accès", () => {
     expect((await server.api("/api/session", { method: "DELETE" })).status).toBe(401);
   });
 
-  it("ouvre une session au bon code seulement", async () => {
-    const login = (code: unknown) => server.api("/api/session", { method: "POST", body: JSON.stringify({ code }) });
-    expect((await login("mauvais-code-000")).status).toBe(401);
-    expect((await login(undefined)).status).toBe(401);
-    const cookie = (await login(CODE)).headers.getSetCookie()[0]!;
+  it("ouvre une session au bon nom et au bon mot de passe seulement", async () => {
+    const login = (name: unknown, password: unknown) =>
+      server.api("/api/session", { method: "POST", body: JSON.stringify({ name, password }) });
+    expect((await login("alice", BRUNO.password)).status).toBe(401);
+    expect((await login("inconnue", ALICE.password)).status).toBe(401);
+    expect((await login(undefined, undefined)).status).toBe(401);
+    const cookie = (await login(" Alice ", ALICE.password)).headers.getSetCookie()[0]!;
     for (const part of ["HttpOnly", "SameSite=Strict", "Path=/", "Max-Age=7776000"]) expect(cookie).toContain(part);
     expect(cookie).not.toContain("Secure");
-    expect(cookie).not.toContain(CODE);
+    expect(cookie).not.toContain(ALICE.password);
   });
 
-  it("marque le cookie Secure et révoque les sessions quand le code change", async () => {
+  it("n'accepte pas la session d'un compte sous le nom d'un autre", async () => {
+    await server.as(ALICE);
+    server.cookie = server.cookie.replace("alice", "martin");
+    expect((await server.api("/api/options")).status).toBe(401);
+  });
+
+  it("ne ferme que les sessions du compte changé ou retiré, et marque le cookie Secure", async () => {
+    const cookies: Record<string, string> = {};
+    for (const account of [ADMIN, ALICE, BRUNO]) {
+      await server.as(account);
+      cookies[account.name] = server.cookie;
+    }
     server.config.secureCookie = true;
-    server.config.accessCode = "un-autre-code-456";
+    server.config.accounts = [ADMIN, { ...ALICE, password: "un-autre-mot-456" }];
     await server.restart();
-    expect((await server.api("/api/photos")).status).toBe(401);
-    const response = await server.api("/api/session", { method: "POST", body: JSON.stringify({ code: "un-autre-code-456" }) });
+    const status = async (name: string) => {
+      server.cookie = cookies[name]!;
+      return (await server.api("/api/photos")).status;
+    };
+    expect([await status("martin"), await status("alice"), await status("bruno")]).toEqual([200, 401, 401]);
+    const response = await server.api("/api/session", { method: "POST", body: JSON.stringify(ADMIN) });
     expect(response.headers.getSetCookie()[0]).toContain("; Secure");
   });
 
@@ -194,15 +211,57 @@ describe("photos", () => {
   });
 });
 
+describe("comptes", () => {
+  const ids = async () => ((await (await server.api("/api/photos")).json()) as { id: string }[]).map((p) => p.id);
+  const patch = (id: string) => server.api(`/api/photos/${id}`, { method: "PATCH", body: JSON.stringify({ note: "autre", author: "bruno" }) });
+
+  it("ne montre et ne laisse gérer à un membre que ses photos", async () => {
+    await server.as(ALICE);
+    await server.put(ID, jpeg(), label);
+    await server.as(BRUNO);
+    await server.put(OTHER, jpeg({ body: 1 }), label);
+    expect(await ids()).toEqual([OTHER]);
+    expect((await server.api(`/api/photos/${ID}/image`)).status).toBe(404);
+    expect((await patch(ID)).status).toBe(404);
+    expect((await server.api(`/api/photos/${ID}`, { method: "DELETE" })).status).toBe(404);
+    // Même image, même id, autre compte : l'étiquette d'Alice ne bouge pas.
+    expect((await server.put(ID, jpeg(), { ...label, language: "en" })).status).toBe(409);
+    expect((await server.api("/api/benches/all/labels")).status).toBe(403);
+    const benches = (await (await server.api("/api/benches")).json()) as { name: string; count: number }[];
+    expect(benches.find((b) => b.name === "all")!.count).toBe(2);
+  });
+
+  it("laisse l'administrateur tout gérer, sans changer l'auteur", async () => {
+    await server.as(ALICE);
+    await server.put(ID, jpeg(), label);
+    await server.as(ADMIN);
+    expect(await ids()).toEqual([ID]);
+    expect(await (await patch(ID)).json()).toMatchObject({ note: "autre", author: "alice", language: "fr" });
+    expect((await server.api(`/api/photos/${ID}`, { method: "DELETE" })).status).toBe(204);
+  });
+
+  it("réserve à l'administrateur une photo d'avant les comptes", async () => {
+    await server.put(ID, jpeg(), label);
+    const file = join(server.config.dataDir, "photos", `${ID}.json`);
+    const { author, ...before } = JSON.parse(await readFile(file, "utf8")) as Record<string, unknown>;
+    expect(author).toBe("martin");
+    await writeFile(file, JSON.stringify(before));
+    await server.restart();
+    expect(await ids()).toEqual([ID]);
+    await server.as(ALICE);
+    expect(await ids()).toEqual([]);
+  });
+});
+
 describe("configuration", () => {
-  it("exige le dossier, le catalogue et un code assez long", async () => {
-    const file = join(server.dir, "code.txt");
-    const env = { COLLECTOR_DATA_DIR: server.dir, COLLECTOR_CATALOG: server.config.catalogPath, COLLECTOR_ACCESS_CODE_FILE: file };
+  it("exige le dossier, le catalogue et des comptes valides", async () => {
+    const file = join(server.dir, "accounts.txt");
+    const env = { COLLECTOR_DATA_DIR: server.dir, COLLECTOR_CATALOG: server.config.catalogPath, COLLECTOR_ACCOUNTS_FILE: file };
     await expect(readConfig(env)).rejects.toThrow(ConfigError);
-    await writeFile(file, "trop-court\n");
+    await writeFile(file, "admin martin trop-court\n");
     await expect(readConfig(env)).rejects.toThrow("12 caractères");
-    await writeFile(file, `${CODE}\n`);
-    await expect(readConfig(env)).resolves.toMatchObject({ port: 8541, host: "127.0.0.1", secureCookie: true, maxTotalBytes: 5 * 1024 ** 3, accessCode: CODE });
+    await writeFile(file, `admin martin ${ADMIN.password}\n`);
+    await expect(readConfig(env)).resolves.toMatchObject({ port: 8541, host: "127.0.0.1", secureCookie: true, maxTotalBytes: 5 * 1024 ** 3, accounts: [ADMIN] });
     await expect(readConfig({ ...env, COLLECTOR_DATA_DIR: "" })).rejects.toThrow("COLLECTOR_DATA_DIR");
     await expect(readConfig({ ...env, COLLECTOR_PORT: "abc" })).rejects.toThrow("COLLECTOR_PORT");
     await expect(readConfig({ ...env, COLLECTOR_SECURE_COOKIE: "non" })).rejects.toThrow(ConfigError);

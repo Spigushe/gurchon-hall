@@ -67,8 +67,8 @@ await engine.terminate();
 `collector/` est une petite page web pour téléphone : on photographie une carte,
 on dit laquelle c'est (extension, langue, conditions de prise de vue) et la photo
 rejoint le jeu d'étude. Elle tourne sur le VPS, à l'adresse
-`https://ocr-staging.spigushe.com`, derrière un code d'accès, pour un seul
-utilisateur. Elle sera détruite une fois l'OCR publié, si l'étude est concluante
+`https://ocr-staging.spigushe.com`, en anglais, avec un compte par
+personne : chacun gère ses photos, l'administrateur les gère toutes. Elle sera détruite une fois l'OCR publié, si l'étude est concluante
 ([journal](../docs/lots/a-venir/card-scan-etude.md), qui liste ce qu'il faudra
 retirer). La mise en ligne est décrite dans
 [`docs/reference/deploiement.md`](../docs/reference/deploiement.md).
@@ -88,11 +88,11 @@ règles de `collector/benches.ts` :
 | `old-prints` | extension d'un titulaire autre que Paradox d'après krcg ; Promo et POD, sans titulaire, n'y entrent pas | 30 |
 | `hard` | au moins une condition cochée | 30 |
 
-Rapatrier le jeu d'étude, depuis `card-scan/`, le code d'accès dans la variable
-`CARD_SCAN_CODE` (jamais en argument) :
+Rapatrier le jeu d'étude, depuis `card-scan/`. La commande se connecte avec le
+premier compte `admin` de `ops/secrets/card_scan/accounts.txt` (`--accounts` pour
+un autre fichier) :
 
 ```powershell
-$env:CARD_SCAN_CODE = Read-Host "Code d'accès"
 npm run corpus:pull                                  # --url et --out au besoin
 npm run bench -- --corpus corpus/all-fr --out reports/<date>-all-fr.json
 ```
@@ -104,8 +104,8 @@ dossiers sans l'outil. Une carte étiquetée « Autre » langue y figure avec
 
 Lancer l'outil sur son poste (`npm run collector`) demande trois variables,
 `COLLECTOR_DATA_DIR` (dossier des photos), `COLLECTOR_CATALOG`
-(`scan-catalog.json`) et `COLLECTOR_ACCESS_CODE_FILE` (fichier d'au moins 12
-caractères), plus `COLLECTOR_SECURE_COOKIE=false` en http. Les autres ont une
+(`scan-catalog.json`) et `COLLECTOR_ACCOUNTS_FILE` (les comptes, sur le
+modèle de `ops/secrets/card_scan/accounts.txt.example`), plus `COLLECTOR_SECURE_COOKIE=false` en http. Les autres ont une
 valeur par défaut : `COLLECTOR_PORT` (8541), `COLLECTOR_HOST` (127.0.0.1) et
 `COLLECTOR_MAX_TOTAL_BYTES` (5 Gio d'images).
 

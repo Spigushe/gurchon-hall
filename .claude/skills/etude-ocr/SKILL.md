@@ -38,7 +38,7 @@ L'outil de collecte (`card-scan/collector/`, en ligne sur
 `all`, `all-en`, `all-fr`, `mixed` (cible 60), `set-extract`, `old-prints` et
 `hard`, cible 30 pour les autres.
 
-`npm run corpus:pull`, code d'accès dans la variable `CARD_SCAN_CODE`, écrit
+`npm run corpus:pull`, connecté avec le compte admin de `ops/secrets/card_scan/accounts.txt`, écrit
 `corpus/photos/` et un `corpus/<banc>/labels.json` par banc. Le banc se lance
 ensuite par dossier : `--corpus corpus/<banc>`.
 

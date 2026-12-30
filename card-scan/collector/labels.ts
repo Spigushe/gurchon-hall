@@ -6,19 +6,19 @@ import type { ScanCard } from "../src/types.ts";
  * EN, FR, ES et XX), en minuscules comme dans `labels.json`.
  */
 export const LANGUAGES = [
-  { code: "en", label: "Anglais" },
-  { code: "fr", label: "Français" },
-  { code: "es", label: "Espagnol" },
-  { code: "xx", label: "Autre" },
+  { code: "en", label: "English" },
+  { code: "fr", label: "French" },
+  { code: "es", label: "Spanish" },
+  { code: "xx", label: "Other" },
 ] as const;
 
 /** Conditions de prise de vue ; aucune cochée veut dire « normale ». */
 export const CONDITIONS = [
-  { code: "angle", label: "De travers" },
-  { code: "glare", label: "Reflet" },
-  { code: "sleeve", label: "Sous pochette" },
-  { code: "low-light", label: "Peu de lumière" },
-  { code: "blur", label: "Floue" },
+  { code: "angle", label: "At an angle" },
+  { code: "glare", label: "Glare" },
+  { code: "sleeve", label: "In a sleeve" },
+  { code: "low-light", label: "Low light" },
+  { code: "blur", label: "Blurry" },
 ] as const;
 
 export const NOTE_MAX = 200;
@@ -40,45 +40,45 @@ export class LabelError extends Error {
 
 function conditionsOf(value: unknown): string[] {
   if (value === undefined || value === null) return [];
-  if (!Array.isArray(value)) throw new LabelError("Les conditions sont une liste.");
+  if (!Array.isArray(value)) throw new LabelError("Conditions must be a list.");
   const known = CONDITIONS.map((condition) => condition.code as string);
   const unknown = value.some((tag) => !known.includes(tag as string));
-  if (unknown) throw new LabelError("Condition inconnue.");
+  if (unknown) throw new LabelError("Unknown condition.");
   return known.filter((code) => value.includes(code));
 }
 
 function noteOf(value: unknown): string {
   if (value === undefined || value === null) return "";
-  if (typeof value !== "string") throw new LabelError("La note est un texte.");
+  if (typeof value !== "string") throw new LabelError("The note must be text.");
   const note = value.trim();
-  if (note.length > NOTE_MAX) throw new LabelError(`La note dépasse ${NOTE_MAX} caractères.`);
+  if (note.length > NOTE_MAX) throw new LabelError(`The note is longer than ${NOTE_MAX} characters.`);
   return note;
 }
 
 function cardOf(value: unknown, cards: ReadonlyMap<number, ScanCard>): ScanCard {
   const card = typeof value === "number" ? cards.get(value) : undefined;
-  if (!card) throw new LabelError("Carte absente du catalogue.");
+  if (!card) throw new LabelError("Card not in the catalogue.");
   return card;
 }
 
 function setCodeOf(value: unknown, card: ScanCard): string | null {
   if (value === undefined || value === null) return null;
   const printing = card.printings.find((p) => p.setCode === value);
-  if (!printing) throw new LabelError("Cette carte n'a pas d'impression dans cette extension.");
+  if (!printing) throw new LabelError("This card was not printed in this set.");
   return printing.setCode;
 }
 
 function languageOf(value: unknown): string | null {
   if (value === undefined || value === null) return null;
   const language = LANGUAGES.find((l) => l.code === value);
-  if (!language) throw new LabelError("Langue inconnue.");
+  if (!language) throw new LabelError("Unknown language.");
   return language.code;
 }
 
 /** Valide une étiquette reçue et la rend normalisée. */
 export function parseLabel(input: unknown, cards: ReadonlyMap<number, ScanCard>): PhotoLabel {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
-    throw new LabelError("Étiquette illisible.");
+    throw new LabelError("Unreadable label.");
   }
   const raw = input as Record<string, unknown>;
   const card = cardOf(raw.cardId, cards);

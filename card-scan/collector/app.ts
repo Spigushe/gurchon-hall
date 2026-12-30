@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import type { ScanCard } from "../src/types.ts";
 import type { CorpusLabel } from "../bench/metrics.ts";
 import { createAuth } from "./auth.ts";
-import type { Auth } from "./auth.ts";
+import type { Auth, User } from "./auth.ts";
 import { BENCHES, findBench } from "./benches.ts";
 import type { BenchPhoto } from "./benches.ts";
 import { createCardSearch, loadCatalog, publicCard } from "./cards.ts";
@@ -46,15 +46,22 @@ interface Request {
   req: IncomingMessage;
   res: ServerResponse;
   url: URL;
+  /** La personne connectée. */
+  user: User;
   /** Les groupes capturés par le motif de la route. */
   params: string[];
 }
+
+/** La demande de connexion, seule à arriver sans session. */
+type LoginRequest = Omit<Request, "user">;
 
 type Handler = (context: Context, request: Request) => Promise<void> | void;
 
 interface Route {
   method: string;
   path: RegExp;
+  /** Réservée aux administrateurs. */
+  admin?: boolean;
   handler: Handler;
 }
 
@@ -68,7 +75,7 @@ function benchPhotos({ store, cards }: Context): BenchPhoto[] {
 function photoView(context: Context, record: PhotoRecord) {
   const card = context.cards.get(record.cardId);
   const { sha256, ...shown } = record;
-  return { ...shown, cardName: card?.name ?? "Carte inconnue", card: card ? publicCard(card) : null };
+  return { ...shown, cardName: card?.name ?? "Unknown card", card: card ? publicCard(card) : null };
 }
 
 /** La ligne de `labels.json` d'une photo, au format du banc. */
@@ -88,41 +95,51 @@ function corpusLabel(record: PhotoRecord): CorpusLabel {
 
 function photoId(request: Request): string {
   const id = request.params[0]!.toLowerCase();
-  if (!PHOTO_ID.test(id)) throw new HttpError(404, "Introuvable.");
+  if (!PHOTO_ID.test(id)) throw new HttpError(404, "Not found.");
   return id;
+}
+
+/** Un membre gère ses photos ; un administrateur, toutes, y compris celles d'avant les comptes. */
+const owns = (user: User, record: PhotoRecord): boolean => user.role === "admin" || record.author === user.name;
+
+/** La photo demandée. Celle d'un autre répond comme une photo absente. */
+function ownPhoto(context: Context, request: Request): PhotoRecord {
+  const record = context.store.get(photoId(request));
+  if (!record || !owns(request.user, record)) throw new HttpError(404, "Photo not found.");
+  return record;
 }
 
 /** L'étiquette d'un envoi voyage dans l'en-tête `X-Card-Label` : JSON encodé par `encodeURIComponent`. */
 function headerLabel(req: IncomingMessage): unknown {
   const header = req.headers["x-card-label"];
-  if (typeof header !== "string") throw new HttpError(400, "En-tête X-Card-Label absent.");
+  if (typeof header !== "string") throw new HttpError(400, "Missing X-Card-Label header.");
   let text: string;
   try {
     text = decodeURIComponent(header);
   } catch {
-    throw new HttpError(400, "En-tête X-Card-Label mal encodé.");
+    throw new HttpError(400, "Badly encoded X-Card-Label header.");
   }
   return parseJson(text);
 }
 
 async function jsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   const value = parseJson((await readBody(req, MAX_JSON_BYTES)).toString("utf8"));
-  if (typeof value !== "object" || value === null) throw new HttpError(400, "Objet JSON attendu.");
+  if (typeof value !== "object" || value === null) throw new HttpError(400, "JSON object expected.");
   return value as Record<string, unknown>;
 }
 
 const PUT_REFUSALS = {
-  conflict: [409, "Cet identifiant porte déjà une autre image."],
-  quota: [507, "Le stockage est plein."],
+  conflict: [409, "This identifier already holds another image."],
+  quota: [507, "Storage is full."],
 } as const;
 
 const putPhoto: Handler = async (context, request) => {
   const { req, res } = request;
   const id = photoId(request);
-  if (req.headers["content-type"] !== "image/jpeg") throw new HttpError(415, "Seul un JPEG est accepté.");
+  if (req.headers["content-type"] !== "image/jpeg") throw new HttpError(415, "Only JPEG is accepted.");
   const body = await readBody(req, MAX_UPLOAD_BYTES);
   const label = parseLabel(headerLabel(req), context.cards);
-  const outcome = await context.store.put(id, stripJpegMetadata(body), label);
+  const outcome = await context.store.put(id, stripJpegMetadata(body), label, request.user.name);
   if (!("record" in outcome)) {
     const [status, message] = PUT_REFUSALS[outcome.status];
     throw new HttpError(status, message);
@@ -131,24 +148,22 @@ const putPhoto: Handler = async (context, request) => {
 };
 
 const patchPhoto: Handler = async (context, request) => {
-  const id = photoId(request);
   const changes = await jsonBody(request.req);
-  const existing = context.store.get(id);
-  if (!existing) throw new HttpError(404, "Photo introuvable.");
+  const existing = ownPhoto(context, request);
   const label = parseLabel({ ...existing, ...changes }, context.cards);
-  const record = await context.store.relabel(id, label);
-  if (!record) throw new HttpError(404, "Photo introuvable.");
+  const record = await context.store.relabel(existing.id, label);
+  if (!record) throw new HttpError(404, "Photo not found.");
   sendJson(request.res, 200, photoView(context, record));
 };
 
 const deletePhoto: Handler = async (context, request) => {
-  if (!(await context.store.remove(photoId(request)))) throw new HttpError(404, "Photo introuvable.");
+  if (!(await context.store.remove(ownPhoto(context, request).id))) throw new HttpError(404, "Photo not found.");
   send(request.res, 204, "text/plain", "");
 };
 
 const getImage: Handler = async (context, request) => {
-  const image = await context.store.image(photoId(request));
-  if (!image) throw new HttpError(404, "Photo introuvable.");
+  const image = await context.store.image(ownPhoto(context, request).id);
+  if (!image) throw new HttpError(404, "Photo not found.");
   send(request.res, 200, "image/jpeg", image);
 };
 
@@ -165,19 +180,20 @@ const listBenches: Handler = (context, { res }) => {
 
 const benchLabels: Handler = (context, { res, params }) => {
   const bench = findBench(params[0]!);
-  if (!bench) throw new HttpError(404, "Banc inconnu.");
+  if (!bench) throw new HttpError(404, "Unknown test set.");
   const labels = bench.select(benchPhotos(context)).map((photo) => corpusLabel(context.store.get(photo.id)!));
   sendJson(res, 200, labels);
 };
 
-const openSession: Handler = async ({ auth }, { req, res }) => {
-  const { code } = await jsonBody(req);
-  if (!auth.codeMatches(code)) throw new HttpError(401, "Code d'accès refusé.");
-  sendJson(res, 200, { status: "ok" }, { "Set-Cookie": auth.sessionCookie() });
-};
+async function openSession({ auth }: Context, { req, res }: LoginRequest): Promise<void> {
+  const { name, password } = await jsonBody(req);
+  const user = auth.login(name, password);
+  if (!user) throw new HttpError(401, "Wrong name or password.");
+  sendJson(res, 200, { status: "ok" }, { "Set-Cookie": auth.sessionCookie(user) });
+}
 
 /** La seule route de l'API ouverte sans session. */
-const LOGIN: Route = { method: "POST", path: /^\/api\/session$/, handler: openSession };
+const LOGIN = { method: "POST", path: /^\/api\/session$/ };
 
 const ROUTES: Route[] = [
   {
@@ -188,7 +204,8 @@ const ROUTES: Route[] = [
   {
     method: "GET",
     path: /^\/api\/options$/,
-    handler: (_, { res }) => sendJson(res, 200, { languages: LANGUAGES, conditions: CONDITIONS, noteMax: NOTE_MAX }),
+    handler: (_, { res, user }) =>
+      sendJson(res, 200, { user, languages: LANGUAGES, conditions: CONDITIONS, noteMax: NOTE_MAX }),
   },
   {
     method: "GET",
@@ -199,15 +216,17 @@ const ROUTES: Route[] = [
   {
     method: "GET",
     path: /^\/api\/photos$/,
-    handler: (context, { res }) =>
-      sendJson(res, 200, context.store.list().reverse().map((record) => photoView(context, record))),
+    handler: (context, { res, user }) => {
+      const photos = context.store.list().filter((record) => owns(user, record));
+      sendJson(res, 200, photos.reverse().map((record) => photoView(context, record)));
+    },
   },
   { method: "PUT", path: /^\/api\/photos\/([^/]+)$/, handler: putPhoto },
   { method: "PATCH", path: /^\/api\/photos\/([^/]+)$/, handler: patchPhoto },
   { method: "DELETE", path: /^\/api\/photos\/([^/]+)$/, handler: deletePhoto },
   { method: "GET", path: /^\/api\/photos\/([^/]+)\/image$/, handler: getImage },
   { method: "GET", path: /^\/api\/benches$/, handler: listBenches },
-  { method: "GET", path: /^\/api\/benches\/([a-z0-9-]+)\/labels$/, handler: benchLabels },
+  { method: "GET", path: /^\/api\/benches\/([a-z0-9-]+)\/labels$/, handler: benchLabels, admin: true },
 ];
 
 /** Une écriture venue d'une page d'un autre hôte est refusée. */
@@ -220,14 +239,14 @@ function checkOrigin(req: IncomingMessage): void {
   } catch {
     // « null » et autres valeurs illisibles : refusées.
   }
-  if (host !== req.headers.host) throw new HttpError(403, "Origine refusée.");
+  if (host !== req.headers.host) throw new HttpError(403, "Origin refused.");
 }
 
 function servePublic(context: Context, req: IncomingMessage, res: ServerResponse, path: string): void {
-  if (req.method !== "GET" && req.method !== "HEAD") throw new HttpError(405, "Méthode non permise.");
+  if (req.method !== "GET" && req.method !== "HEAD") throw new HttpError(405, "Method not allowed.");
   if (path === "/healthz") return sendJson(res, 200, { status: "ok" });
   const asset = context.assets.get(path);
-  if (!asset) throw new HttpError(404, "Introuvable.");
+  if (!asset) throw new HttpError(404, "Not found.");
   send(res, 200, asset.type, asset.body, { "Cache-Control": "no-cache" });
 }
 
@@ -236,13 +255,15 @@ async function dispatch(context: Context, req: IncomingMessage, res: ServerRespo
   if (!url.pathname.startsWith("/api/")) return servePublic(context, req, res, url.pathname);
   checkOrigin(req);
   const login = req.method === LOGIN.method && LOGIN.path.test(url.pathname);
-  if (login) return LOGIN.handler(context, { req, res, url, params: [] });
-  if (!context.auth.hasSession(req.headers.cookie)) throw new HttpError(401, "Session absente.");
+  if (login) return openSession(context, { req, res, url, params: [] });
+  const user = context.auth.user(req.headers.cookie);
+  if (!user) throw new HttpError(401, "Not signed in.");
   const matching = ROUTES.filter((route) => route.path.test(url.pathname));
-  if (matching.length === 0) throw new HttpError(404, "Introuvable.");
+  if (matching.length === 0) throw new HttpError(404, "Not found.");
   const route = matching.find((candidate) => candidate.method === req.method);
-  if (!route) throw new HttpError(405, "Méthode non permise.");
-  await route.handler(context, { req, res, url, params: route.path.exec(url.pathname)!.slice(1) });
+  if (!route) throw new HttpError(405, "Method not allowed.");
+  if (route.admin && user.role !== "admin") throw new HttpError(403, "Administrators only.");
+  await route.handler(context, { req, res, url, user, params: route.path.exec(url.pathname)!.slice(1) });
 }
 
 function statusOf(error: unknown): number {
@@ -256,7 +277,7 @@ function fail(res: ServerResponse, error: unknown): void {
   const status = statusOf(error);
   if (status === 500) console.error(error);
   if (res.headersSent || res.destroyed) return void res.destroy();
-  const message = status < 500 || error instanceof HttpError ? (error as Error).message : "Erreur du serveur.";
+  const message = status < 500 || error instanceof HttpError ? (error as Error).message : "Server error.";
   sendJson(res, status, { error: message });
 }
 
@@ -279,7 +300,7 @@ export async function createCollector(config: CollectorConfig): Promise<Collecto
     throw new ConfigError(`Catalogue illisible (${config.catalogPath}) : ${error.message}`);
   });
   const context: Context = {
-    auth: createAuth(config.accessCode, config.secureCookie),
+    auth: createAuth(config.accounts, config.secureCookie),
     store: await openStore(config.dataDir, config.maxTotalBytes),
     cards: new Map(catalog.map((card) => [card.id, card])),
     search: createCardSearch(catalog),

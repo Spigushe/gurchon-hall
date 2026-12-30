@@ -2,14 +2,13 @@
 import { call } from "./api.js";
 import { announce, button, el } from "./dom.js";
 
-const UNKNOWN = "Je ne sais pas";
+const UNKNOWN = "I don't know";
 const DEBOUNCE_MS = 250;
 
 function cardTitle(card) {
   const group = card.group ? `, ${card.group}` : "";
   const advanced = card.advanced ? " (ADV)" : "";
-  const french = card.translatedNames.fr;
-  return `${card.name}${advanced}${group}${french && french !== card.name ? ` / ${french}` : ""}`;
+  return `${card.name}${advanced}${group}`;
 }
 
 function printingTitle(printing) {
@@ -25,8 +24,8 @@ function select(id, choices) {
 
 /** Champ de recherche : attend la fin de la frappe et ignore les réponses dépassées. */
 function cardSearch(prefix, onChoose) {
-  const input = el("input", { id: `${prefix}-search`, type: "search", autocomplete: "off", placeholder: "Nom anglais ou traduit" });
-  const results = el("ul", { class: "results", "aria-label": "Cartes trouvées" });
+  const input = el("input", { id: `${prefix}-search`, type: "search", autocomplete: "off", placeholder: "English or translated name" });
+  const results = el("ul", { class: "results", "aria-label": "Cards found" });
   let timer;
   let latest = 0;
   const clear = () => {
@@ -36,7 +35,7 @@ function cardSearch(prefix, onChoose) {
   };
   const show = (cards) => {
     const items = cards.map((card) => el("li", {}, button(cardTitle(card), () => onChoose(card))));
-    results.replaceChildren(...(items.length ? items : [el("li", {}, "Aucune carte trouvée.")]));
+    results.replaceChildren(...(items.length ? items : [el("li", {}, "No card found.")]));
   };
   input.addEventListener("input", () => {
     clear();
@@ -56,7 +55,7 @@ function cardSearch(prefix, onChoose) {
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter") event.preventDefault();
   });
-  const label = el("label", { for: `${prefix}-search` }, "Carte");
+  const label = el("label", { for: `${prefix}-search` }, "Card");
   const box = el("div", { class: "field" }, label, input, results);
   return {
     box,
@@ -71,9 +70,9 @@ function cardSearch(prefix, onChoose) {
 export function createLabelForm(root, options, prefix) {
   let card = null;
   const chosenName = el("p");
-  const chosen = el("div", { class: "field" }, el("strong", {}, "Carte choisie"), chosenName);
+  const chosen = el("div", { class: "field" }, el("strong", {}, "Selected card"), chosenName);
   const search = cardSearch(prefix, (found) => setCard(found));
-  chosen.append(button("Changer de carte", () => { setCard(null); search.focus(); }));
+  chosen.append(button("Change card", () => { setCard(null); search.focus(); }));
 
   const extension = select(`${prefix}-set`, []);
   const language = select(`${prefix}-language`, options.languages.map((l) => [l.code, l.label]));
@@ -90,10 +89,10 @@ export function createLabelForm(root, options, prefix) {
   root.replaceChildren(
     search.box,
     chosen,
-    field("Extension", extension, "En cas de doute, laisser « Je ne sais pas » : une étiquette fausse fausse tous les essais."),
-    field("Langue", language),
-    el("fieldset", {}, el("legend", {}, "Conditions (rien de coché : normale)"), el("div", { class: "checks" }, ...conditions.map((c) => c.label))),
-    field("Note (facultative)", note),
+    field("Set", extension, "If in doubt, leave “I don't know”: one wrong label skews every test."),
+    field("Language", language),
+    el("fieldset", {}, el("legend", {}, "Conditions (none ticked: normal)"), el("div", { class: "checks" }, ...conditions.map((c) => c.label))),
+    field("Note (optional)", note),
   );
 
   function setCard(next, setCode = null) {

@@ -1,56 +1,68 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="robots" content="noindex, nofollow">
-  <title>Collecte de cartes</title>
+  <title>Card photo collection</title>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <header>
-    <h1>Collecte de cartes</h1>
-    <button type="button" id="logout" class="quiet" hidden>Se déconnecter</button>
+    <h1>Card photo collection</h1>
+    <button type="button" id="logout" class="quiet" hidden>Sign out</button>
   </header>
 
   <p id="status" role="status" aria-live="polite"></p>
-  <noscript><p>Cette page a besoin de JavaScript.</p></noscript>
+  <noscript><p>This page needs JavaScript.</p></noscript>
 
   <form id="login" hidden>
-    <label for="code">Code d'accès</label>
-    <input id="code" type="password" autocomplete="current-password" required>
-    <button type="submit" class="primary">Entrer</button>
+    <label for="name">Name</label>
+    <input id="name" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button type="submit" class="primary">Sign in</button>
   </form>
 
   <main id="main" hidden>
-    <nav aria-label="Vues">
-      <button type="button" data-view="add" aria-current="page">Ajouter</button>
-      <button type="button" data-view="benches">Bancs</button>
+    <nav aria-label="Views">
+      <button type="button" data-view="add" aria-current="page">Add</button>
+      <button type="button" data-view="benches">Progress</button>
       <button type="button" data-view="photos">Photos</button>
     </nav>
 
-    <section id="view-add" aria-label="Ajouter une photo">
+    <section id="view-add" aria-label="Add a photo">
+      <details>
+        <summary>Guidelines</summary>
+        <ul>
+          <li>One card per photo: whole card, right way up, in focus.</li>
+          <li>Otherwise, keep it natural: your usual table, light and angle.</li>
+          <li>Nothing personal in the frame. GPS location is removed on upload.</li>
+          <li>If you are unsure about the set or language, leave “I don't know”.</li>
+        </ul>
+        <p class="hint">The photos are used to tune card recognition for Gurchon Hall. You see and manage your own; the administrator sees them all.</p>
+      </details>
       <div class="row">
-        <button type="button" id="take" class="primary">Prendre une photo</button>
-        <button type="button" id="pick">Choisir dans la galerie</button>
+        <button type="button" id="take" class="primary">Take a photo</button>
+        <button type="button" id="pick">Choose from gallery</button>
       </div>
       <input type="file" id="camera" accept="image/*" capture="environment" hidden>
       <input type="file" id="gallery" accept="image/*" hidden>
-      <img id="preview" alt="Aperçu de la photo à envoyer" hidden>
+      <img id="preview" alt="Preview of the photo to upload" hidden>
       <form id="add-form">
         <div id="add-label"></div>
-        <label class="check"><input type="checkbox" id="keep"> Garder la carte pour la photo suivante</label>
-        <button type="submit" id="save" class="primary">Enregistrer</button>
+        <label class="check"><input type="checkbox" id="keep"> Keep this card for the next photo</label>
+        <button type="submit" id="save" class="primary">Save</button>
       </form>
     </section>
 
-    <section id="view-benches" aria-label="Avancement des bancs" hidden>
+    <section id="view-benches" aria-label="Progress by test set" hidden>
       <ul id="benches" class="cards"></ul>
     </section>
 
-    <section id="view-photos" aria-label="Photos envoyées" hidden>
+    <section id="view-photos" aria-label="Uploaded photos" hidden>
       <p id="photos-count"></p>
       <ul id="photos" class="cards"></ul>
     </section>
@@ -58,19 +70,19 @@
 
   <dialog id="edit" aria-labelledby="edit-title">
     <form id="edit-form">
-      <h2 id="edit-title">Corriger l'étiquette</h2>
+      <h2 id="edit-title">Edit label</h2>
       <div id="edit-label"></div>
       <p id="edit-error" role="alert"></p>
       <div class="row">
-        <button type="submit" class="primary">Corriger</button>
-        <button type="button" id="edit-cancel">Annuler</button>
+        <button type="submit" class="primary">Save changes</button>
+        <button type="button" id="edit-cancel">Cancel</button>
       </div>
     </form>
   </dialog>
 
-  <dialog id="viewer" aria-label="Photo envoyée">
+  <dialog id="viewer" aria-label="Uploaded photo">
     <img id="viewer-image" alt="">
-    <button type="button" id="viewer-close">Fermer</button>
+    <button type="button" id="viewer-close">Close</button>
   </dialog>
 </body>
 </html>
