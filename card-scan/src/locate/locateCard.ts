@@ -85,7 +85,9 @@ export const SURE_CARD = 0.6;
  * Carte nettement de travers : les lignes ne se suivent plus, rien n'en ressort.
  * La recherche reprend alors sur la photo tournée de ces angles.
  */
-const WIDE_TILTS = [-16, 16, -24, 24];
+const WIDE_TILTS = [-16, 16, -32, 32, -45, 45];
+/** Posée de travers, la carte est souvent cadrée de plus loin : on l'accepte plus petite. */
+const WIDE_MIN_WIDTH = 0.38;
 
 /** Cumuls, le long de chaque colonne ou de chaque ligne, des points de bord. */
 function edgeSums(image: GrayImage, vertical: boolean, slack: number): Int32Array {
@@ -321,7 +323,7 @@ function locateRectangle(image: GrayImage): Rectangle | null {
   let best = locateNearlyStraight(image);
   if (best && best.score >= SURE_CARD) return best;
   for (const turn of WIDE_TILTS) {
-    const found = locateNearlyStraight(deskew(image, turn));
+    const found = locateNearlyStraight(deskew(image, turn), WIDE_MIN_WIDTH);
     // Une carte sûre seulement : à défaut, le premier rectangle reste.
     if (found && found.score >= SURE_CARD && found.score > (best?.score ?? 0)) {
       best = { ...found, tilt: found.tilt + turn };
@@ -331,12 +333,12 @@ function locateRectangle(image: GrayImage): Rectangle | null {
 }
 
 /** La carte à peu près droite, dans la limite de l'inclinaison que `estimateTilt` cherche. */
-function locateNearlyStraight(image: GrayImage): Rectangle | null {
-  const upright = locateUpright(image, 0);
+function locateNearlyStraight(image: GrayImage, minWidth = MIN_WIDTH): Rectangle | null {
+  const upright = locateUpright(image, 0, minWidth);
   let best = upright;
   const sideways: Rectangle[] = [];
   for (const rotation of [90, 270] as const) {
-    const found = locateUpright(rotateGray(image, rotation), rotation);
+    const found = locateUpright(rotateGray(image, rotation), rotation, minWidth);
     if (!found) continue;
     sideways.push(found.box);
     if (upright && found.box.width < upright.box.width) continue;
@@ -348,7 +350,7 @@ function locateNearlyStraight(image: GrayImage): Rectangle | null {
   const turned = rotateGray(image, box.rotation);
   const tilt = estimateTilt(turned, box);
   if (Math.abs(tilt) < MIN_TILT) return box;
-  const straight = locateUpright(deskew(turned, tilt), box.rotation);
+  const straight = locateUpright(deskew(turned, tilt), box.rotation, minWidth);
   return straight ? { ...straight.box, tilt } : box;
 }
 
@@ -373,14 +375,14 @@ function rightWayUp(image: GrayImage, candidates: Rectangle[]): Rectangle {
  * contrastes de la photo. À accord comparable, la plus grande l'emporte : un
  * cadre intérieur (illustration, texte) ne doit pas passer devant.
  */
-function locateUpright(image: GrayImage, rotation: CardBox["rotation"]): Found | null {
+function locateUpright(image: GrayImage, rotation: CardBox["rotation"], minWidth: number): Found | null {
   const { width, height } = image;
   const short = Math.min(width, height);
   const coarse = reader(image, SLACK);
 
   let best: Rectangle | null = null;
   let bestRank = 0;
-  for (let w = Math.ceil(short * MIN_WIDTH); w < width; w += 2) {
+  for (let w = Math.ceil(short * minWidth); w < width; w += 2) {
     const h = Math.round(w / CARD_RATIO);
     if (h >= height) break;
     const score = frameLines(coarse, w);

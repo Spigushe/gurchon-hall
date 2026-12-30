@@ -35,12 +35,16 @@ export function guideRect(width, height) {
 /** En dessous, les lignes trouvées ne disent pas assez sûrement que c'est une carte. */
 const SURE_CARD = 0.6;
 
+export function isSureCard(box) {
+  return Boolean(box) && box.score >= SURE_CARD;
+}
+
 /**
  * L'angle, en degrés dans le sens horaire, qui remet debout la carte trouvée par
  * `locateCard` ; 0 pour laisser la photo telle quelle.
  */
 export function straightenAngle(box) {
-  if (!box || box.score < SURE_CARD) return 0;
+  if (!isSureCard(box)) return 0;
   const angle = box.rotation - box.tilt;
   return angle > 180 ? angle - 360 : angle;
 }

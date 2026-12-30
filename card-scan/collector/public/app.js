@@ -19,6 +19,19 @@ let queue = null;
 let shown = null;
 /** Le redressement de la photo à l'écran : promesse de `{ blob, angle }`, ou de nul. */
 let straightening = Promise.resolve(null);
+const STRAIGHTEN_STATUS = {
+  searching: "Looking for the card…",
+  straight: "Card already straight: photo sent as taken.",
+  "not-found": "Card not found: photo sent as taken.",
+  failed: "Straightening failed on this device: photo sent as taken.",
+  timeout: "Straightening took too long: photo sent as taken.",
+};
+
+function showStraightenStatus(status) {
+  const line = byId("straighten-status");
+  line.textContent = STRAIGHTEN_STATUS[status] ?? "";
+  line.hidden = !line.textContent;
+}
 const autoCamera = createAutoCamera({
   onPhoto: async (blob, mode, zoom) => {
     if (await usePhoto(blob, mode, zoom)) announce("");
@@ -98,10 +111,13 @@ function showNext() {
   showPreview(next?.blob);
   byId("straighten-field").hidden = true;
   byId("straighten").checked = true;
+  showStraightenStatus(next ? "searching" : null);
   straightening = next ? straighten(next.blob) : Promise.resolve(null);
   straightening.then((result) => {
     // La photo a pu changer pendant le calcul.
     if (shown !== next || !result) return;
+    showStraightenStatus(result.status);
+    if (!result.blob) return;
     byId("straighten-label").textContent = `Straightened by ${result.angle}° (untick to send the photo as taken)`;
     byId("straighten-field").hidden = false;
     showPreview(byId("straighten").checked ? result.blob : next.blob);
@@ -155,7 +171,7 @@ async function save(event) {
   announce("Uploading…");
   try {
     const found = await straightening;
-    const result = byId("straighten").checked ? found : null;
+    const result = found?.blob && byId("straighten").checked ? found : null;
     const photo = await call(`/api/photos/${sent.id}`, {
       method: "PUT",
       body: result?.blob ?? sent.blob,
@@ -340,7 +356,7 @@ byId("discard").addEventListener("click", discard);
 byId("straighten").addEventListener("change", async () => {
   const sent = shown;
   const result = await straightening;
-  if (shown === sent && result) showPreview(byId("straighten").checked ? result.blob : sent.blob);
+  if (shown === sent && result?.blob) showPreview(byId("straighten").checked ? result.blob : sent.blob);
 });
 byId("edit-cancel").addEventListener("click", () => byId("edit").close());
 byId("viewer-close").addEventListener("click", () => byId("viewer").close());

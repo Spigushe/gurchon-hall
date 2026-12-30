@@ -1,6 +1,6 @@
 // Hors du fil principal : localise la carte sur la photo et rend la photo
 // redressée. Rien n'est recadré : la photo tourne en entier, sur fond noir.
-import { straightenAngle, toGray, turnedSize } from "./detect.js";
+import { isSureCard, straightenAngle, toGray, turnedSize } from "./detect.js";
 import { locateCard } from "./locate-card.js";
 
 /** Petit côté de l'image sur laquelle la carte se cherche. */
@@ -31,8 +31,10 @@ async function turned(bitmap, angle) {
 async function straighten(blob) {
   const bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" });
   try {
-    const angle = straightenAngle(locateCard(grayOf(bitmap)));
-    return angle ? { blob: await turned(bitmap, angle), angle } : null;
+    const box = locateCard(grayOf(bitmap));
+    if (!isSureCard(box)) return { status: "not-found" };
+    const angle = straightenAngle(box);
+    return angle ? { status: "turned", blob: await turned(bitmap, angle), angle } : { status: "straight" };
   } finally {
     bitmap.close();
   }
@@ -43,6 +45,6 @@ self.addEventListener("message", async ({ data }) => {
     self.postMessage({ id: data.id, result: await straighten(data.blob) });
   } catch {
     // Au moindre échec, la photo partira telle qu'elle a été prise.
-    self.postMessage({ id: data.id, result: null });
+    self.postMessage({ id: data.id, result: { status: "failed" } });
   }
 });

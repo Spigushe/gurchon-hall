@@ -403,6 +403,12 @@ sur la photo tournée de ±16° et ±24°. Cette photo est retrouvée (18,25°, 
 résultat. Sur ce PC, la localisation d'une photo sous le seuil passe d'environ
 0,25 à 1,3 s. Non mesuré : au-delà de 30°, et sur téléphone.
 
+Le même jour, une photo à 45° prise avec l'appareil du téléphone n'était pas
+retrouvée : au-delà de 32°, et la carte plus petite que 45 % du petit côté. La
+reprise va maintenant à ±16°, ±32° et ±45°, et accepte une carte de 38 %. Les
+deux photos sont remises à plat proprement, en 1,3 à 1,4 s sur PC pour la
+localisation. La page de collecte dit désormais ce qu'elle a fait de la photo.
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg

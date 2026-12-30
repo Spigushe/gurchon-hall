@@ -90,9 +90,10 @@ describe("locateCard", () => {
     expectCard(box);
   });
 
-  it.each([-22, -15, 18])("retrouve une carte nettement de travers (%i°)", (tilt) => {
+  it.each([-40, -22, -15, 18, 40])("retrouve une carte nettement de travers (%i°)", (tilt) => {
     const box = locateCard(drawn(tilt));
-    expect(Math.abs(box!.tilt - tilt)).toBeLessThanOrEqual(0.5);
+    // Sous 1,5° d'écart, la photo n'est pas tournée de plus : les quatre coins suivent.
+    expect(Math.abs(box!.tilt - tilt)).toBeLessThan(1.5);
     expectCard(box);
   });
 
