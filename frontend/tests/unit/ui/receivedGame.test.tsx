@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { navigate } from "../../../src/app/routes";
 import { receiveGameLink, resetGameLinks } from "../../../src/features/games/gameLinkStore";
 import { createFakeServer } from "../offline/fakeServer";
 import { renderApp } from "./harness";
@@ -58,7 +59,7 @@ describe("partie reçue d'un lien", () => {
 
     await receive(LINK);
     await receive("action=nouvelle&v=2");
-    expect(screen.getByTestId("game-form-pending-link").textContent).toContain("2 parties reçues");
+    expect(screen.getByTestId("pending-game-link").textContent).toContain("2 parties reçues");
     expect(screen.getByTestId<HTMLTextAreaElement>("game-form-notes").value).toBe("en cours");
     expect(screen.queryByTestId("received-game")).toBeNull();
 
@@ -66,6 +67,25 @@ describe("partie reçue d'un lien", () => {
     await screen.findByTestId("received-game");
     fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
     await screen.findByTestId("received-game-unsupported");
+  });
+
+  it("attend aussi la fermeture d'une autre feuille, puis mène à Parties", async () => {
+    await openSeeded("#/decks?action=nouveau");
+    const sheet = await screen.findByRole("dialog");
+    await receive(LINK);
+    expect(within(sheet).getByTestId("pending-game-link")).toBeDefined();
+    expect(window.location.hash).toMatch(/^#\/decks/);
+
+    fireEvent.click(within(sheet).getByRole("button", { name: "Fermer" }));
+    await screen.findByTestId("received-game");
+    expect(window.location.hash).toBe("#/parties");
+
+    // Quitter la page n'y ramène pas de force ; la partie se rouvre à la visite suivante.
+    await act(async () => navigate({ name: "decks" }));
+    await waitFor(() => expect(screen.queryByTestId("received-game")).toBeNull());
+    expect(window.location.hash).toBe("#/decks");
+    await act(async () => navigate({ name: "games" }));
+    await screen.findByTestId("received-game");
   });
 
   it("ouvre un lien collé hors d'un champ, depuis une autre page", async () => {

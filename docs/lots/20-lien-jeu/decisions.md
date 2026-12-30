@@ -16,12 +16,16 @@ le jeu doit ouvrir le lien avec `target="_blank" rel="noopener"`. L'absence de
 rechargement quand seul le `#` change découle des règles de navigation du HTML, sans
 que Chrome la documente pour ce cas : à vérifier à la recette.
 
-**P3, remplacée : une file d'attente.** Un lien reçu pendant la saisie d'une partie, où
-que son formulaire soit ouvert, ne démonte rien et ne remplace rien. L'adresse
-précédente est rétablie, le formulaire annonce la partie en attente, et celle-ci s'ouvre
+**P3, remplacée : une file d'attente.** Un lien reçu pendant une saisie ne démonte rien
+et ne remplace rien. D'abord réservée à la saisie d'une partie, l'attente vaut depuis le
+même jour pour toute feuille ouverte (deck, tournoi, collection, prêt…), la note d'un
+compte-rendu et les noms du Carnet, à la demande de l'utilisateur. L'adresse
+précédente est rétablie, la feuille annonce la partie en attente, et celle-ci s'ouvre
 quand la saisie en cours est enregistrée ou fermée. Plusieurs liens se suivent dans
 l'ordre de réception ; un lien identique à un lien déjà en attente n'est pas ajouté. La
-file reste en mémoire : un rechargement la vide.
+file est copiée dans `sessionStorage` : elle survit à un rechargement, pas à la fermeture
+de l'onglet. Les corrections déjà faites sur une partie reçue, elles, ne survivent pas au
+rechargement : elle se rouvre telle que le lien la décrit.
 
 **P4, seuils arrêtés à 10 et 10.** Mesurés sur la sauvegarde du 2026-12-29 : 13 decks,
 dont les deux plus proches d'un même compte sont à 137 l'un de l'autre.
@@ -50,11 +54,7 @@ la CI de la PR ; en local, seuls les fichiers touchés sont joués.
 - [ ] Jeu Android, PWA installée depuis Chrome, fermée puis ouverte
 - [ ] Jeu web, PWA installée sur ordinateur
 
-## Limites connues
+## Limite connue
 
 Un partage désigne une version par son numéro. Un écran resté ouvert pendant un décalage
 (cas D de P11) peut donc partager l'autre liste.
-
-Seule la saisie d'une partie fait patienter un lien reçu. Une autre saisie en cours
-(deck, tournoi) est perdue quand l'application passe à Parties. La file est vidée par un
-rechargement.

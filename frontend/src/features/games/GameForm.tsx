@@ -60,8 +60,6 @@ import {
   type GameDraft,
   type OpponentDraft,
 } from "./gameFormModel";
-import { registerManualGameForm } from "./gameLinkStore";
-import { PendingLinkNotice } from "./PendingLinkNotice";
 import {
   createFromForm,
   receivedDraft,
@@ -356,9 +354,6 @@ export function GameForm({
   const clans = useLocalClans();
   const loadingId = useId();
   const loadingRef = useRef<HTMLHeadingElement>(null);
-  // Une saisie ouverte ailleurs que sur une partie reçue fait patienter la file des liens (Lot 20).
-  const isReceived = initial?.received !== undefined;
-  useEffect(() => (isReceived ? undefined : registerManualGameForm()), [isReceived]);
 
   if (!games || !venues || !tournaments || !players || !decks || !clans) {
     return (
@@ -764,7 +759,6 @@ function GameFormBody({
         data-testid="game-form"
         aria-label={title}
       >
-        <PendingLinkNotice received={received !== undefined} />
         {received && (
           <ReceivedGamePanel
             received={received}

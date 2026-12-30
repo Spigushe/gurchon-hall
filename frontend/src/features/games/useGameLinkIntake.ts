@@ -1,17 +1,12 @@
 import { useEffect } from "react";
 import { navigate, parseHash } from "../../app/routes";
+import { getOpenEditors, useOpenEditors } from "../../components/openEditors";
 import { gameLinkQueryOf } from "./gameLink";
-import {
-  getGameLinkQueue,
-  getManualGameForms,
-  receiveGameLink,
-  useGameLinkQueue,
-  useManualGameForms,
-} from "./gameLinkStore";
+import { isHeadWaiting, receiveGameLink, useGameLinkQueue } from "./gameLinkStore";
 
 /** Ouvre Parties quand un lien attend et qu'aucune saisie n'est ouverte. */
 function openPendingLink(): void {
-  if (getGameLinkQueue().length === 0 || getManualGameForms() > 0) return;
+  if (!isHeadWaiting() || getOpenEditors() > 0) return;
   if (parseHash(window.location.hash).name !== "games") navigate({ name: "games" });
 }
 
@@ -30,9 +25,9 @@ function onPaste(event: ClipboardEvent): void {
 /** Les liens de partie, côté coquille (Lot 20, P1 et P3). */
 export function useGameLinkIntake(): void {
   const head = useGameLinkQueue()[0]?.seq;
-  const manualForms = useManualGameForms();
+  const openEditors = useOpenEditors();
 
-  useEffect(openPendingLink, [head, manualForms]);
+  useEffect(openPendingLink, [head, openEditors]);
 
   useEffect(() => {
     document.addEventListener("paste", onPaste);

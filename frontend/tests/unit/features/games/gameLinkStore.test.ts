@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { installGameLinkCapture } from "../../../../src/features/games/gameLinkCapture";
 import {
   getGameLinkQueue,
@@ -37,6 +37,14 @@ describe("file des liens de partie", () => {
     expect(queries()).toEqual(["a", "b"]);
     releaseGameLink(first.seq);
     expect(queries()).toEqual(["b"]);
+  });
+
+  it("retrouve la file après un rechargement", async () => {
+    receiveGameLink("a");
+    receiveGameLink("b");
+    vi.resetModules();
+    const reloaded = await import("../../../../src/features/games/gameLinkStore");
+    expect(reloaded.getGameLinkQueue().map((item) => item.query)).toEqual(["a", "b"]);
   });
 
   it("retire le lien de l'adresse, au démarrage comme ensuite", async () => {

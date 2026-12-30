@@ -1,6 +1,8 @@
 import { useId, useState } from "react";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
+import { useOpenEditor } from "../../components/openEditors";
 import { useGuardedAction } from "../../components/useGuardedAction";
+import { PendingLinkNotice } from "../games/PendingLinkNotice";
 import { NotesText } from "./ReportView";
 
 /**
@@ -25,6 +27,7 @@ export function NotesEditor({
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const action = useGuardedAction();
+  useOpenEditor(draft !== null);
   const save = async () => {
     const value = draft?.trim() === "" ? null : draft;
     if (await action.run(() => onSave(value))) setDraft(null);
@@ -51,6 +54,7 @@ export function NotesEditor({
   }
   return (
     <div className="report__notes-editor" data-testid={testId}>
+      <PendingLinkNotice />
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
