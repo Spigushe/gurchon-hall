@@ -30,7 +30,8 @@ export interface Bench {
   select(photos: BenchPhoto[]): BenchPhoto[];
 }
 
-const DEFAULT_TARGET = 30;
+/** Un objectif, pas une limite : les photos au-delà comptent aussi. */
+const TARGET = 100;
 
 const inLanguage = (language: string) => (photo: BenchPhoto): boolean => photo.language === language;
 
@@ -65,49 +66,56 @@ export const BENCHES: Bench[] = [
     name: "all",
     label: "All",
     description: "Every photo.",
-    target: DEFAULT_TARGET,
+    target: TARGET,
     select: (photos) => photos,
   },
   {
     name: "all-en",
     label: "English",
     description: "Cards in English.",
-    target: DEFAULT_TARGET,
+    target: TARGET,
     select: (photos) => photos.filter(inLanguage("en")),
   },
   {
     name: "all-fr",
     label: "French",
     description: "Cards in French.",
-    target: DEFAULT_TARGET,
+    target: TARGET,
     select: (photos) => photos.filter(inLanguage("fr")),
+  },
+  {
+    name: "all-es",
+    label: "Spanish",
+    description: "Cards in Spanish.",
+    target: TARGET,
+    select: (photos) => photos.filter(inLanguage("es")),
   },
   {
     name: "mixed",
     label: "Mixed languages",
     description: "As many English as French cards, plus up to as many in other languages.",
-    target: 60,
+    target: TARGET,
     select: balanced,
   },
   {
     name: "set-extract",
     label: "Set recognition",
     description: "Known set, on a card printed in at least two sets.",
-    target: DEFAULT_TARGET,
+    target: TARGET,
     select: (photos) => photos.filter(extensionToFind),
   },
   {
     name: "old-prints",
     label: "Old printings",
     description: "Sets published before Paradox (White Wolf, Wizards of the Coast).",
-    target: DEFAULT_TARGET,
+    target: TARGET,
     select: (photos) => photos.filter(oldPrint),
   },
   {
     name: "hard",
     label: "Difficult",
     description: "At least one condition ticked.",
-    target: DEFAULT_TARGET,
+    target: TARGET,
     select: (photos) => photos.filter((photo) => photo.conditions.length > 0),
   },
 ];

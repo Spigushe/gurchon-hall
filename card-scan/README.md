@@ -81,12 +81,15 @@ règles de `collector/benches.ts` :
 
 | Banc | Contient | Cible |
 | --- | --- | --- |
-| `all` | toutes les photos | 30 |
-| `all-en`, `all-fr` | les cartes en anglais, en français | 30 |
-| `mixed` | autant d'anglaises que de françaises, plus au plus autant d'autres langues, dans l'ordre d'envoi | 60 |
-| `set-extract` | extension connue, carte imprimée dans au moins deux extensions | 30 |
-| `old-prints` | extension d'un titulaire autre que Paradox d'après krcg ; Promo et POD, sans titulaire, n'y entrent pas | 30 |
-| `hard` | au moins une condition cochée | 30 |
+| `all` | toutes les photos | 100 |
+| `all-en`, `all-fr`, `all-es` | les cartes en anglais, en français, en espagnol | 100 |
+| `mixed` | autant d'anglaises que de françaises, plus au plus autant d'autres langues, dans l'ordre d'envoi | 100 |
+| `set-extract` | extension connue, carte imprimée dans au moins deux extensions | 100 |
+| `old-prints` | extension d'un titulaire autre que Paradox d'après krcg ; Promo et POD, sans titulaire, n'y entrent pas | 100 |
+| `hard` | au moins une condition cochée | 100 |
+
+La cible est un objectif, pas une limite. La progression s'affiche aussi sur la
+page de connexion, sans compte : des effectifs, jamais une photo ni un nom.
 
 Rapatrier le jeu d'étude, depuis `card-scan/`. La commande se connecte avec le
 premier compte `admin` de `ops/secrets/card_scan/accounts.txt` (`--accounts` pour

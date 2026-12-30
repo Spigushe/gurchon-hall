@@ -26,6 +26,7 @@ rapports complets restent hors du dépôt.
 | 2026-12-30 | Une photo se prend et s'étiquette une fois ; les bancs s'en déduisent : `all`, `all-en`, `all-fr`, `mixed` (langues mélangées, une carte par photo), `set-extract` (trouver l'extension sur une carte entière), `old-prints`, `hard`. Cible de 30 photos par banc, 60 pour `mixed`. |
 | 2026-12-30 | L'outil de collecte est temporaire : il sera détruit une fois l'OCR publié, si l'étude est concluante (liste ci-dessous). |
 | 2026-12-30 | La collecte s'ouvre à cinq autres personnes : un compte chacune (nom et mot de passe), qui ne donne accès qu'à ses propres photos ; seul l'administrateur voit et rapatrie tout. La page est en anglais, exception aux libellés en français, comme le nom de l'application. |
+| 2026-12-30 | Cible portée à 100 photos par banc, `mixed` compris, banc `all-es` ajouté, et progression visible sans compte sur la page de connexion (effectifs seulement) pour encourager les envois. |
 
 ## Retrait de l'outil de collecte
 

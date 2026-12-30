@@ -21,7 +21,18 @@ function newId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+/** Les compteurs, visibles sans connexion. Leur échec ne gêne pas l'entrée. */
+async function showPublicProgress() {
+  try {
+    await loadBenches("public-benches");
+    byId("public-progress").hidden = !byId("main").hidden;
+  } catch {
+    byId("public-progress").hidden = true;
+  }
+}
+
 function showLogin() {
+  showPublicProgress();
   byId("login").hidden = false;
   byId("main").hidden = true;
   byId("logout").hidden = true;
@@ -50,6 +61,7 @@ async function start() {
   addForm ??= createLabelForm(byId("add-label"), options, "add");
   editForm ??= createLabelForm(byId("edit-label"), options, "edit");
   byId("login").hidden = true;
+  byId("public-progress").hidden = true;
   byId("main").hidden = false;
   byId("logout").hidden = false;
   byId("logout").textContent = `Sign out (${options.user.name})`;
@@ -110,9 +122,9 @@ async function save(event) {
   }
 }
 
-async function loadBenches() {
+async function loadBenches(list = "benches") {
   const benches = await call("/api/benches");
-  byId("benches").replaceChildren(
+  byId(list).replaceChildren(
     ...benches.map((bench) => {
       const count = `${bench.count} / ${bench.target}`;
       const extensions = bench.name === "set-extract" ? ` (${bench.extensions} different sets)` : "";
@@ -192,7 +204,7 @@ async function loadPhotos() {
   );
 }
 
-const VIEWS = { add: async () => {}, benches: loadBenches, photos: loadPhotos };
+const VIEWS = { add: async () => {}, benches: () => loadBenches(), photos: loadPhotos };
 
 async function open(name) {
   announce("");
@@ -255,8 +267,9 @@ byId("add-form").addEventListener("submit", save);
 byId("edit-cancel").addEventListener("click", () => byId("edit").close());
 byId("viewer-close").addEventListener("click", () => byId("viewer").close());
 document.addEventListener("session-lost", () => {
-  showLogin();
-  announce("Session expired: please sign in again.");
+  // Première visite : rien à perdre, start() ouvre la connexion sans message.
+  // Sinon, l'appel en cours annonce la session expirée.
+  if (options) showLogin();
 });
 window.addEventListener("beforeunload", (event) => {
   if (pending) event.preventDefault();

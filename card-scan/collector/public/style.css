@@ -65,6 +65,9 @@ label, legend { font-weight: 600; }
 .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
 .row > * { flex: 1 1 10rem; }
 
+#public-progress { margin-top: 1.5rem; }
+#public-progress .hint { margin-bottom: 0.75rem; }
+
 details { margin-bottom: 0.75rem; }
 summary { min-height: 2.75rem; padding: 0.6rem 0; font-weight: 600; cursor: pointer; }
 details ul { margin: 0 0 0.5rem; padding-left: 1.25rem; }

@@ -18,22 +18,24 @@ const select = (name: string, photos: BenchPhoto[]): string[] => findBench(name)
 describe("bancs", () => {
   it("sont définis une fois, avec une cible", () => {
     expect(BENCHES.map((bench) => [bench.name, bench.target])).toEqual([
-      ["all", 30],
-      ["all-en", 30],
-      ["all-fr", 30],
-      ["mixed", 60],
-      ["set-extract", 30],
-      ["old-prints", 30],
-      ["hard", 30],
+      ["all", 100],
+      ["all-en", 100],
+      ["all-fr", 100],
+      ["all-es", 100],
+      ["mixed", 100],
+      ["set-extract", 100],
+      ["old-prints", 100],
+      ["hard", 100],
     ]);
   });
 
-  it("all, all-en et all-fr suivent la langue", () => {
-    const photos = [photo({ language: "en" }), photo({ language: "fr" }), photo()];
+  it("all, all-en, all-fr et all-es suivent la langue", () => {
+    const photos = [photo({ language: "en" }), photo({ language: "fr" }), photo(), photo({ language: "es" })];
     const ids = photos.map((p) => p.id);
     expect(select("all", photos)).toEqual(ids);
     expect(select("all-en", photos)).toEqual([ids[0]]);
     expect(select("all-fr", photos)).toEqual([ids[1]]);
+    expect(select("all-es", photos)).toEqual([ids[3]]);
   });
 
   it("mixed prend autant d'en que de fr, au plus autant d'autres, dans l'ordre d'envoi", () => {

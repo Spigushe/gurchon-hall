@@ -32,7 +32,10 @@ export async function call(path, { method = "GET", json, body, headers = {}, sig
     throw new ApiError(0, "No network, or the server can't be reached. Nothing is lost, try again.");
   }
   if (!response.ok) {
-    if (response.status === 401 && path !== "/api/session") document.dispatchEvent(new Event("session-lost"));
+    if (response.status === 401 && path !== "/api/session") {
+      document.dispatchEvent(new Event("session-lost"));
+      throw new ApiError(401, "Session expired: please sign in again.");
+    }
     throw new ApiError(response.status, await errorOf(response));
   }
   return response.status === 204 ? null : response.json();

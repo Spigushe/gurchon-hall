@@ -167,7 +167,8 @@ const getImage: Handler = async (context, request) => {
   send(request.res, 200, "image/jpeg", image);
 };
 
-const listBenches: Handler = (context, { res }) => {
+/** Ouvert sans session : des effectifs seulement, pour la page de connexion. */
+function listBenches(context: Context, res: ServerResponse): void {
   const photos = benchPhotos(context);
   const benches = BENCHES.map((bench) => {
     const selected = bench.select(photos);
@@ -176,7 +177,7 @@ const listBenches: Handler = (context, { res }) => {
     return { name, label, description, target, count: selected.length, extensions };
   });
   sendJson(res, 200, benches);
-};
+}
 
 const benchLabels: Handler = (context, { res, params }) => {
   const bench = findBench(params[0]!);
@@ -192,7 +193,8 @@ async function openSession({ auth }: Context, { req, res }: LoginRequest): Promi
   sendJson(res, 200, { status: "ok" }, { "Set-Cookie": auth.sessionCookie(user) });
 }
 
-/** La seule route de l'API ouverte sans session. */
+/** Les deux routes de l'API ouvertes sans session. */
+const PROGRESS = { method: "GET", path: /^\/api\/benches$/ };
 const LOGIN = { method: "POST", path: /^\/api\/session$/ };
 
 const ROUTES: Route[] = [
@@ -225,7 +227,6 @@ const ROUTES: Route[] = [
   { method: "PATCH", path: /^\/api\/photos\/([^/]+)$/, handler: patchPhoto },
   { method: "DELETE", path: /^\/api\/photos\/([^/]+)$/, handler: deletePhoto },
   { method: "GET", path: /^\/api\/photos\/([^/]+)\/image$/, handler: getImage },
-  { method: "GET", path: /^\/api\/benches$/, handler: listBenches },
   { method: "GET", path: /^\/api\/benches\/([a-z0-9-]+)\/labels$/, handler: benchLabels, admin: true },
 ];
 
@@ -256,6 +257,7 @@ async function dispatch(context: Context, req: IncomingMessage, res: ServerRespo
   checkOrigin(req);
   const login = req.method === LOGIN.method && LOGIN.path.test(url.pathname);
   if (login) return openSession(context, { req, res, url, params: [] });
+  if (req.method === PROGRESS.method && PROGRESS.path.test(url.pathname)) return listBenches(context, res);
   const user = context.auth.user(req.headers.cookie);
   if (!user) throw new HttpError(401, "Not signed in.");
   const matching = ROUTES.filter((route) => route.path.test(url.pathname));

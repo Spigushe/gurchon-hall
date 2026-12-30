@@ -52,11 +52,24 @@ describe("accès", () => {
 
   it("refuse tout le reste de l'API sans session", async () => {
     server.cookie = "collector_session=faux";
-    for (const path of ["/api/photos", "/api/cards?q=con", "/api/benches", "/api/benches/all/labels", "/api/options", `/api/photos/${ID}/image`, "/api/inconnu"]) {
+    for (const path of ["/api/photos", "/api/cards?q=con", "/api/benches/all/labels", "/api/options", `/api/photos/${ID}/image`, "/api/inconnu"]) {
       expect((await server.api(path)).status, path).toBe(401);
     }
     expect((await server.put(ID, jpeg(), label)).status).toBe(401);
     expect((await server.api("/api/session", { method: "DELETE" })).status).toBe(401);
+  });
+
+  it("montre la progression sans session, en effectifs seulement", async () => {
+    await server.put(ID, jpeg(), label);
+    server.cookie = "";
+    const response = await server.api("/api/benches");
+    expect(response.status).toBe(200);
+    const benches = (await response.json()) as object[];
+    expect(benches).toContainEqual(expect.objectContaining({ name: "all-fr", count: 1, target: 100 }));
+    for (const bench of benches) {
+      expect(Object.keys(bench).sort()).toEqual(["count", "description", "extensions", "label", "name", "target"]);
+    }
+    expect((await server.api("/api/benches", { method: "POST" })).status).toBe(401);
   });
 
   it("ouvre une session au bon nom et au bon mot de passe seulement", async () => {

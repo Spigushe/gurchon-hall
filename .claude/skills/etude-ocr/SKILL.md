@@ -35,8 +35,8 @@ Une idée ne vaut que mesurée sur le jeu d'étude complet. Le banc transforme
 L'outil de collecte (`card-scan/collector/`, en ligne sur
 `https://ocr-staging.spigushe.com`, temporaire) reçoit chaque photo avec son
 étiquette, une seule fois. Les bancs s'en déduisent (`collector/benches.ts`) :
-`all`, `all-en`, `all-fr`, `mixed` (cible 60), `set-extract`, `old-prints` et
-`hard`, cible 30 pour les autres.
+`all`, `all-en`, `all-fr`, `all-es`, `mixed`, `set-extract`, `old-prints` et
+`hard`, cible 100 chacun.
 
 `npm run corpus:pull`, connecté avec le compte admin de `ops/secrets/card_scan/accounts.txt`, écrit
 `corpus/photos/` et un `corpus/<banc>/labels.json` par banc. Le banc se lance
