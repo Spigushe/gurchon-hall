@@ -456,7 +456,8 @@ function GameFormBody({
   const lastPlayed = data.games.find((candidate) => candidate.key !== game?.key && candidate.me.deckKey !== null);
   const chosenDeck = deckOf(draft.deckKey);
 
-  const advice = gameWinAdvice(draft.playerCount, draft.vp ?? 0, draft.gameWin === true, lockAttempt);
+  const isFinal = draft.roundType === "final";
+  const advice = gameWinAdvice(draft.playerCount, draft.vp ?? 0, draft.gameWin === true, lockAttempt, isFinal);
   // Les erreurs vérifiables sur place bloquent l'envoi (décision de l'utilisateur, 2026-11-02).
   const errors = tableKnown ? formErrors(draft) : [];
   const errorOf = (id: FormErrorId) => errors.find((error) => error.id === id)?.message ?? null;
@@ -469,7 +470,6 @@ function GameFormBody({
 
   const { kicker, title, submitLabel: baseLabel } = formTexts(game, tournament, draft);
   const submitLabel = refTaken ? "Enregistrer quand même" : baseLabel;
-  const isFinal = draft.roundType === "final";
 
   // --- Choix de valeurs ---------------------------------------------------------
 

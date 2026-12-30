@@ -191,6 +191,14 @@ def test_game_win_below_two_victory_points_is_refused():
     assert issue == "Game Win avec 1,5 VP : il en faut au moins 2."
 
 
+def test_a_final_is_won_below_two_victory_points():
+    # 3.7.5 : à égalité de VP, le mieux classé des préliminaires gagne la finale.
+    assert game_win_issues(5, 1.5, True, is_final=True) == []
+    assert game_win_issues(5, 0.5, True, is_final=True) == []
+    (issue,) = game_win_issues(5, 0, True, is_final=True)
+    assert issue == "Game Win avec 0 VP : il en faut au moins 0,5."
+
+
 def test_game_win_without_victory_points_is_refused():
     (issue,) = game_win_issues(5, None, True)
     assert "sans VP saisis" in issue

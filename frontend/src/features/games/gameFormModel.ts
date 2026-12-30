@@ -1,6 +1,7 @@
 import {
   certainGameWin,
   DECK_ARCHETYPE_LABELS,
+  FINAL_WIN_MINIMUM_VP,
   GAME_WIN_MINIMUM_VP,
   type ClanOption,
   type DeckArchetype,
@@ -84,13 +85,15 @@ export interface GameWinAdvice {
 
 /**
  * Aide du Game Win (écran 13). `lockAttempt` : l'utilisateur vient d'essayer de
- * décocher un GW certain, l'aide dit alors que le serveur refuserait.
+ * décocher un GW certain, l'aide dit alors que le serveur refuserait. `isFinal` : le GW
+ * d'une finale est la victoire du tournoi, départagée par le classement des rondes.
  */
 export function gameWinAdvice(
   playerCount: number,
   vp: number,
   declared: boolean,
   lockAttempt = false,
+  isFinal = false,
 ): GameWinAdvice {
   const certain = certainGameWin(playerCount, vp) === true;
   if (certain) {
@@ -103,19 +106,22 @@ export function gameWinAdvice(
       error: null,
     };
   }
-  if (vp >= GAME_WIN_MINIMUM_VP) {
+  const minimum = isFinal ? FINAL_WIN_MINIMUM_VP : GAME_WIN_MINIMUM_VP;
+  if (vp >= minimum) {
     return {
       locked: false,
       checked: declared,
-      help: `À vous de le dire : ${formatVp(vp)} VP à ${playerCount} ne suffisent pas à le savoir.`,
+      help: isFinal
+        ? "En finale, à égalité de VP, la victoire va au mieux classé à l'issue des rondes."
+        : `À vous de le dire : ${formatVp(vp)} VP à ${playerCount} ne suffisent pas à le savoir.`,
       error: null,
     };
   }
   return {
     locked: false,
     checked: declared,
-    help: `Possible à partir de ${formatVp(GAME_WIN_MINIMUM_VP)} VP.`,
-    error: declared ? `Un Game Win demande au moins ${formatVp(GAME_WIN_MINIMUM_VP)} VP.` : null,
+    help: `Possible à partir de ${formatVp(minimum)} VP.`,
+    error: declared ? `Un Game Win demande au moins ${formatVp(minimum)} VP.` : null,
   };
 }
 
@@ -144,7 +150,7 @@ export interface FormError {
 /** Les erreurs vérifiables sur place de la saisie ; tant qu'il y en a, l'envoi est refusé. */
 export function formErrors(draft: GameDraft): FormError[] {
   const errors: FormError[] = [];
-  const gw = gameWinAdvice(draft.playerCount, draft.vp ?? 0, draft.gameWin === true);
+  const gw = gameWinAdvice(draft.playerCount, draft.vp ?? 0, draft.gameWin === true, false, draft.roundType === "final");
   if (gw.error) errors.push({ id: "gw", message: gw.error });
   const over = vpOverTable(draft.playerCount, draft.vp ?? 0);
   if (over) errors.push({ id: "vp", message: over });

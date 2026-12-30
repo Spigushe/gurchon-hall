@@ -360,7 +360,9 @@ def _resolve_table(
     ]
 
 
-def _check_table(player_count: int, lines: list[Line]) -> list[Line]:
+def _check_table(
+    round_type: RoundType, player_count: int, lines: list[Line]
+) -> list[Line]:
     """Table, VP et GW sur l'état fusionné (A2, A4, A5, A13) ; rend les lignes
     avec le GW à enregistrer sur la mienne."""
     issues = vtes_rules.table_issues(
@@ -372,7 +374,10 @@ def _check_table(player_count: int, lines: list[Line]) -> list[Line]:
         me = mine[0]
         issues += vtes_rules.vp_issues(player_count, me.victory_points)
         issues += vtes_rules.game_win_issues(
-            player_count, me.victory_points, me.game_win
+            player_count,
+            me.victory_points,
+            me.game_win,
+            is_final=round_type is RoundType.FINAL,
         )
     if issues:
         raise InvalidRequestError(" ".join(issues), loc=("body", "participations"))
@@ -494,7 +499,7 @@ def _validate(
     )
     if issues:
         raise InvalidRequestError(" ".join(issues), loc=("body", "round_type"))
-    lines = _check_table(player_count, lines)
+    lines = _check_table(round_type, player_count, lines)
     game_id = None if game is None else game.id
     if tournament is not None:
         _check_round_slot(

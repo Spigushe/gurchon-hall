@@ -26,7 +26,7 @@ Chaque adversaire peut être nommé, avec son siège, le clan et l'archétype de
 - Un joueur gagne 1 VP chaque fois que sa proie est évincée, 1 VP s'il est le dernier survivant, 0,5 VP s'il est encore en lice à la fin du temps ou s'il se retire.
 - Le **Game Win** revient au joueur qui a au moins 2 VP et strictement plus que chacun des autres.
 
-L'outil ne connaît pas les VP des autres. Quand les vôtres suffisent à prouver le Game Win, il le coche et le verrouille. Il refuse un Game Win sous 2 VP.
+L'outil ne connaît pas les VP des autres. Quand les vôtres suffisent à prouver le Game Win, il le coche et le verrouille. Il refuse un Game Win sous 2 VP, sauf en finale : à égalité de VP, la victoire va au joueur le mieux classé à l'issue des rondes, et vous pouvez alors cocher le Game Win.
 
 ## La liste jouée
 

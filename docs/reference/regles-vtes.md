@@ -90,7 +90,7 @@ distribue au plus *n* VP ; un joueur seul n'en dépasse jamais *n* (`vp_issues`)
 
 Au joueur qui a **au moins 2 VP** (`GAME_WIN_MINIMUM_VP`) et **strictement plus**
 que chacun des autres ; pas de GW en cas d'égalité en tête. Le seuil vaut 2 VP à
-toute table.
+toute table, hors finale (partie 2, « GW en finale »).
 
 ### Points de tournoi (3.7.3)
 
@@ -162,7 +162,17 @@ les fins de partie (`backend/tests/test_vtes_rules_play.py`) ; jumelle
 TypeScript dans `frontend/src/offline/vtes/playRules.ts`, table de cas commune
 `backend/tests/fixtures/certain_game_win_cases.json`. Le serveur pose le GW
 quand il est certain et refuse alors un `false` ; ailleurs, la déclaration fait
-foi. Le GW est refusé sous 2 VP ou sans VP (`game_win_issues`).
+foi. Le GW est refusé sous 2 VP ou sans VP (`game_win_issues`), sauf en finale.
+
+### GW en finale (Lot 20, 2026-12-30)
+
+Le GW d'une finale note la victoire du tournoi. Elle va à qui a le plus de VP de la
+finale et, à égalité, au mieux classé des préliminaires (3.7.5), donc parfois avec
+moins de 2 VP. Le calcul des points de classement compte de même un « GW or final
+round victory » (annexe A.2). L'outil ne connaît ni les VP des autres ni le rang
+d'entrée en finale : il accepte la déclaration dès 0,5 VP (`FINAL_WIN_MINIMUM_VP`),
+le vainqueur ne pouvant pas en avoir 0. Une finale changée en ronde retrouve le
+seuil de 2 VP.
 
 ### Contrôles de tournoi
 
