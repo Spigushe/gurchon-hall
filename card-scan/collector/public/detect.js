@@ -18,7 +18,9 @@ const WEAKEST = 0.35;
 const MAX_MOTION = 8;
 /** Décalage, en pixels d'analyse, encore tenu pour un simple tremblement de la main. */
 const SHAKE = 3;
-const SHARP_ENOUGH = 0.75;
+/** La netteté s'est posée quand les dernières images se tiennent à cet écart de la meilleure. */
+const SETTLED = 0.85;
+const SHARP_ENOUGH = 0.9;
 
 export function guideRect(width, height) {
   let h = height * FILL;
@@ -154,6 +156,22 @@ const BLOCK = 6;
 /** Au-delà de cet écart, c'est une autre carte. Réglé sur les photos du jeu d'étude. */
 const OTHER_CARD = 18;
 
+/**
+ * La netteté d'un morceau de la trame en pleine résolution : réduite à la taille
+ * d'analyse, un léger flou ne se voit plus.
+ */
+export function sharpnessOf(gray, width) {
+  const height = gray.length / width;
+  let sum = 0;
+  for (let y = 1; y < height - 1; y += 1) {
+    for (let x = 1; x < width - 1; x += 1) {
+      const i = y * width + x;
+      sum += Math.abs(4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - width] - gray[i + width]);
+    }
+  }
+  return sum / ((width - 2) * (height - 2));
+}
+
 /** La miniature du cadre, pour reconnaître la carte qu'on vient de photographier. */
 export function cardPrint(gray, width, rect) {
   const columns = Math.floor(rect.width / BLOCK);
@@ -209,11 +227,11 @@ export function createBurstMemory(empties = 2) {
 }
 
 /**
- * Déclenche après `frames` images avec une carte immobile, sur une image presque
- * aussi nette que les dernières (la mise au point a fini). Une image ratée ne
- * remet rien à zéro, deux de suite si ; et après deux fois `frames` images, la
- * netteté ne retient plus. `waiting` dit ce qui manque : `frame`, `motion`,
- * `focus` ou `hold`.
+ * Déclenche après `frames` images avec une carte immobile et une netteté posée
+ * (la mise au point a fini). Une image ratée ne remet rien à zéro, deux de suite
+ * si. Une netteté qui ne se pose pas ne bloque pas : après trois fois `frames`
+ * images, la première proche de la meilleure part, et au pire après quatre fois.
+ * `waiting` dit ce qui manque : `frame`, `motion`, `focus` ou `hold`.
  */
 export function createShutterGate(frames = 4) {
   let held = 0;
@@ -232,9 +250,11 @@ export function createShutterGate(frames = 4) {
       missed = 0;
       held += 1;
       recent = [...recent, sharpness].slice(-frames);
-      const sharp = sharpness >= Math.max(...recent) * SHARP_ENOUGH;
-      const fire = held >= frames && (sharp || held >= frames * 2);
-      return { progress: Math.min(held / frames, 1), fire, sharp, waiting: held >= frames ? "focus" : "hold" };
+      const best = Math.max(...recent);
+      const settled = Math.min(...recent) >= best * SETTLED && sharpness >= best * SHARP_ENOUGH;
+      const late = held >= frames * 4 || (held >= frames * 3 && sharpness >= best * SHARP_ENOUGH);
+      const fire = held >= frames && (settled || late);
+      return { progress: Math.min(held / frames, 1), fire, waiting: held >= frames ? "focus" : "hold" };
     },
   };
 }

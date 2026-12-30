@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardPrint, createBurstMemory, createShutterGate, printDistance, guideRect, hasCard, looksLikeCard, measure } from "../collector/public/detect.js";
+import { cardPrint, createBurstMemory, createShutterGate, printDistance, sharpnessOf, guideRect, hasCard, looksLikeCard, measure } from "../collector/public/detect.js";
 import type { Rect } from "../collector/public/detect.js";
 
 const WIDTH = 180;
@@ -97,6 +97,14 @@ describe("measure", () => {
   });
 });
 
+describe("sharpnessOf", () => {
+  it("baisse quand l'image est floue", () => {
+    const sharp = Uint8Array.from({ length: 400 }, (_, i) => (i % 20 < 10 ? 40 : 200));
+    const blurred = sharp.map((_, i) => ((sharp[i - 1] ?? 40) + (sharp[i] ?? 40) + (sharp[i + 1] ?? 40)) / 3);
+    expect(sharpnessOf(blurred, 20)).toBeLessThan(sharpnessOf(sharp, 20) * 0.8);
+  });
+});
+
 describe("createShutterGate", () => {
   const still = { found: true, motion: 1, sharpness: 10 };
 
@@ -117,18 +125,19 @@ describe("createShutterGate", () => {
     expect(gate.push({ ...still, found: false })).toMatchObject({ progress: 0, waiting: "frame" });
   });
 
-  it("attend une image nette", () => {
-    const gate = createShutterGate(2);
+  it("attend que la netteté se pose", () => {
+    const gate = createShutterGate(3);
+    // La mise au point monte : chaque image est la meilleure, aucune ne doit partir.
+    for (const sharpness of [4, 6, 8]) expect(gate.push({ ...still, sharpness }).fire).toBe(false);
+    expect(gate.push({ ...still, sharpness: 10 })).toMatchObject({ fire: false, waiting: "focus" });
     gate.push(still);
-    expect(gate.push({ ...still, sharpness: 5 })).toMatchObject({ fire: false, waiting: "focus" });
     expect(gate.push(still).fire).toBe(true);
   });
 
-  it("finit par déclencher même si la netteté reste sous la meilleure", () => {
+  it("finit par déclencher même si la netteté ne se pose jamais", () => {
     const gate = createShutterGate(3);
-    gate.push({ ...still, sharpness: 100 });
-    const fires = [2, 3, 4, 5, 6].map(() => gate.push(still).fire);
-    expect(fires).toContain(true);
+    const fires = Array.from({ length: 12 }, (_, i) => gate.push({ ...still, sharpness: i % 2 ? 10 : 5 }).fire);
+    expect(fires.indexOf(true)).toBeGreaterThanOrEqual(8);
   });
 });
 

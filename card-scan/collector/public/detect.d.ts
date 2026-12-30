@@ -27,6 +27,7 @@ export function createBurstMemory(empties?: number): {
   taken(print: CardPrint): void;
   isNew(found: boolean, print: CardPrint): boolean;
 };
+export function sharpnessOf(gray: Uint8Array, width: number): number;
 export function createShutterGate(frames?: number): {
   push(sample: { found: boolean; motion: number; sharpness: number }): {
     progress: number;

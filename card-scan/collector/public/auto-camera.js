@@ -1,9 +1,13 @@
 // La caméra dans la page : un cadre de visée, et la photo part seule quand une
 // carte y tient immobile.
 import { byId, el } from "./dom.js";
-import { cardPrint, createBurstMemory, createShutterGate, guideRect, looksLikeCard, measure, sideCoverages, toGray } from "./detect.js";
+import { cardPrint, createBurstMemory, createShutterGate, guideRect, looksLikeCard, measure, sharpnessOf, sideCoverages, toGray } from "./detect.js";
 
 const ANALYSIS_SIDE = 320;
+/** Le morceau lu en pleine résolution pour juger la netteté, en pixels de la vidéo. */
+const DETAIL = { width: 480, height: 320 };
+/** Sa hauteur dans le cadre : le texte de la carte, plus parlant que l'illustration. */
+const TEXT_AT = 0.72;
 /** De près, les bords de la carte sont flous et bombés : on zoome pour s'éloigner. */
 const DEFAULT_ZOOM = 2;
 const MIN_ZOOM = 1;
@@ -51,6 +55,9 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
   let shots = 0;
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d", { willReadFrequently: true });
+  const detail = document.createElement("canvas");
+  Object.assign(detail, DETAIL);
+  const detailContext = detail.getContext("2d", { willReadFrequently: true });
   let stream = null;
   let timer;
   let gate;
@@ -184,6 +191,24 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
     return toGray(context.getImageData(0, 0, width, height).data);
   }
 
+  /** La netteté du texte de la carte, lu sans réduction. */
+  async function focusOf() {
+    const rect = guideRect(video.videoWidth, video.videoHeight);
+    const { width, height } = DETAIL;
+    const x = Math.max(0, Math.round(rect.x + (rect.width - width) / 2));
+    const y = Math.max(0, Math.round(rect.y + rect.height * TEXT_AT - height / 2));
+    let part = null;
+    try {
+      part = await createImageBitmap(video, x, y, width, height);
+    } catch {
+      // Navigateur sans découpe : la vidéo se dessine directement.
+    }
+    if (part) detailContext.drawImage(part, 0, 0);
+    else detailContext.drawImage(video, x, y, width, height, 0, 0, width, height);
+    part?.close();
+    return sharpnessOf(toGray(detailContext.getImageData(0, 0, width, height).data), width);
+  }
+
   async function analyse() {
     const started = performance.now();
     const turn = session;
@@ -200,6 +225,7 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
         for (const [name, value] of Object.entries(guideRect(width, height))) frame.setAttribute(name, String(value));
       }
       const gray = await grab(width, height);
+      const focus = await focusOf();
       // Fermée, ou photo prise à la main, pendant l'attente.
       if (turn !== session || closing) return;
       const grabbed = performance.now() - started;
@@ -207,7 +233,7 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
       const coverages = sideCoverages(gray, width, height, rect);
       const found = looksLikeCard(coverages);
       print = cardPrint(gray, width, rect);
-      const sample = { found, ...measure(gray, previous, width, rect) };
+      const sample = { found, ...measure(gray, previous, width, rect), sharpness: focus };
       // Les chiffres bruts, pour régler les seuils sur un vrai téléphone.
       const sides = coverages.map((value) => Math.round(value * 100)).join(" ");
       const move = Number.isFinite(sample.motion) ? sample.motion.toFixed(1) : "-";
