@@ -16,7 +16,9 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "catalog": "node bench/catalog-from-krcg.ts",
-    "bench": "node bench/run.ts"
+    "bench": "node bench/run.ts",
+    "collector": "node collector/server.ts",
+    "corpus:pull": "node collector/pull.ts"
   },
   "dependencies": {
     "tesseract.js": "^7.0.0"

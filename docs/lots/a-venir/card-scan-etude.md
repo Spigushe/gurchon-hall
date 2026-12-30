@@ -22,6 +22,33 @@ rapports complets restent hors du dépôt.
 | 2026-12-12 | `ci.yml` ne tourne plus sur les PR qui visent `feat/card-scan` (`branches-ignore` sous `pull_request`), pour que les itérations ne relancent pas le backend et les e2e. Exclusion à retirer à la mise en production, avec la fusion de `card-scan.yml`. |
 | 2026-12-12 | Symboles d'extension : les modèles se tirent des scans de krcg, faute de meilleure source, et se rangent en PNG (pas de SVG, qui ne serait qu'un tracé redessiné). |
 | 2026-12-12 | Droits sur les images : une mention unique, sur la page d'accueil et en pied de page du compte, ajoutée par l'utilisateur sur une autre branche. |
+| 2026-12-30 | Pour le jeu d'étude seulement, les photos sont envoyées sur le VPS de l'utilisateur (`ocr-staging.spigushe.com`), derrière un code d'accès, pour un seul utilisateur. Le scan de l'application reste entièrement local. |
+| 2026-12-30 | Une photo se prend et s'étiquette une fois ; les bancs s'en déduisent : `all`, `all-en`, `all-fr`, `mixed` (langues mélangées, une carte par photo), `set-extract` (trouver l'extension sur une carte entière), `old-prints`, `hard`. Cible de 30 photos par banc, 60 pour `mixed`. |
+| 2026-12-30 | L'outil de collecte est temporaire : il sera détruit une fois l'OCR publié, si l'étude est concluante (liste ci-dessous). |
+
+## Retrait de l'outil de collecte
+
+Préalable : un dernier `npm run corpus:pull`, vérifié (autant de fichiers dans
+`corpus/photos/` que le banc `all` compte d'entrées, et un banc qui tourne sur
+`corpus/all`), et une copie de `corpus/` en lieu sûr. La suppression des données
+du serveur est définitive.
+
+Dans le dépôt :
+
+- `card-scan/collector/` et `card-scan/tests/collector-*` ;
+- les scripts npm `collector` et `corpus:pull`, et `"collector"` dans
+  `include` de `card-scan/tsconfig.json` ;
+- la section « Collecter les photos » et la ligne `collector/` du README, les
+  passages correspondants des skills `etude-ocr` et `card-scan` et de l'agent ;
+- `ops/card_scan_collector.yml`, `ops/roles/card_scan_collector/`,
+  `ops/secrets/card_scan/` et leurs mentions dans `ops/README.md` et
+  `docs/reference/deploiement.md`.
+
+Sur le VPS et chez le registraire : le service, le site nginx, le certificat, le
+clone, les dossiers de données et l'enregistrement DNS, selon
+[`deploiement.md`](../../reference/deploiement.md).
+
+Le jeu rapatrié dans `corpus/` reste utilisable par le banc.
 
 ## Mesures
 

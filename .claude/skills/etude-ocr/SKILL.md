@@ -10,8 +10,9 @@ Une idée ne vaut que mesurée sur le jeu d'étude complet. Le banc transforme
 
 ## Le jeu d'étude
 
-- Hors du dépôt : un dossier local (par exemple `card-scan/corpus/`, ignoré par
-  git), jamais commité, jamais envoyé ailleurs.
+- Hors du dépôt : un dossier local (`card-scan/corpus/`, ignoré par git),
+  jamais commité. Les photos du jeu d'étude passent par le seul serveur de
+  l'utilisateur (outil ci-dessous) et ne vont nulle part ailleurs.
 - Une photo par carte, prise au téléphone dans les conditions réelles : table,
   lumière ordinaire, cadrage approximatif.
 - Un `labels.json` à la racine du dossier :
@@ -28,6 +29,23 @@ Une idée ne vaut que mesurée sur le jeu d'étude complet. Le banc transforme
   réimprimées dont on connaît l'extension.
 - Étiqueter avec soin : une étiquette fausse fausse tous les essais suivants.
   En cas de doute sur une extension, laisser `setCode` nul.
+
+## Collecter et rapatrier
+
+L'outil de collecte (`card-scan/collector/`, en ligne sur
+`https://ocr-staging.spigushe.com`, temporaire) reçoit chaque photo avec son
+étiquette, une seule fois. Les bancs s'en déduisent (`collector/benches.ts`) :
+`all`, `all-en`, `all-fr`, `mixed` (cible 60), `set-extract`, `old-prints` et
+`hard`, cible 30 pour les autres.
+
+`npm run corpus:pull`, code d'accès dans la variable `CARD_SCAN_CODE`, écrit
+`corpus/photos/` et un `corpus/<banc>/labels.json` par banc. Le banc se lance
+ensuite par dossier : `--corpus corpus/<banc>`.
+
+Un jeu qui grandit rend l'ancienne référence incomparable : après chaque
+rapatriement qui apporte des photos, refaire la mesure de référence avec le code
+inchangé, puis seulement comparer un essai. Noter dans le journal le banc et son
+effectif.
 
 ## Mesurer
 

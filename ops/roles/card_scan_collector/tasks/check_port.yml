@@ -1,0 +1,23 @@
+---
+- name: Lire l'état du service de collecte
+  ansible.builtin.command:
+    argv: [systemctl, is-active, "{{ card_scan_collector_service }}"]
+  register: card_scan_collector_state
+  changed_when: false
+  failed_when: false
+
+- name: Chercher qui écoute sur le port
+  ansible.builtin.command:
+    argv: [ss, -Hltnp, "sport = :{{ card_scan_collector_port }}"]
+  register: card_scan_collector_listeners
+  changed_when: false
+
+- name: Exiger un port libre tant que le service ne tourne pas
+  ansible.builtin.assert:
+    that: >-
+      card_scan_collector_state.stdout == 'active'
+      or card_scan_collector_listeners.stdout | length == 0
+    fail_msg: >-
+      Le port {{ card_scan_collector_port }} est déjà pris par un autre service :
+      {{ card_scan_collector_listeners.stdout }}
+    quiet: true

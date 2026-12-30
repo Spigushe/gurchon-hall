@@ -1,0 +1,177 @@
+---
+- name: Préparer le dossier du clone
+  ansible.builtin.file:
+    path: "{{ card_scan_collector_app_root }}"
+    state: directory
+    owner: "{{ username }}"
+    mode: "0755"
+
+- name: Cloner ou mettre à jour le dépôt
+  become: false
+  no_log: true
+  ansible.builtin.git:
+    repo: "https://{{ card_scan_collector_github_token | default(github_token) }}@github.com/{{ card_scan_collector_repo }}.git"
+    dest: "{{ card_scan_collector_app_root }}"
+    version: "{{ card_scan_collector_git_branch }}"
+    update: true
+    force: true
+
+# L'adresse du dépôt distant, dans .git/config, porte le jeton.
+- name: Réserver le dossier .git au compte de service
+  ansible.builtin.file:
+    path: "{{ card_scan_collector_app_root }}/.git"
+    state: directory
+    mode: "0700"
+
+- name: Vérifier que la branche contient le serveur de collecte
+  ansible.builtin.stat:
+    path: "{{ card_scan_collector_app_root }}/card-scan/collector/server.ts"
+  register: card_scan_collector_server
+
+- name: Exiger le serveur de collecte
+  ansible.builtin.assert:
+    that: card_scan_collector_server.stat.exists
+    fail_msg: >-
+      card-scan/collector/server.ts manque sur la branche {{ card_scan_collector_git_branch }}
+      de GitHub. La branche a-t-elle été poussée ?
+    quiet: true
+
+- name: Préparer le dossier de nvm
+  ansible.builtin.file:
+    path: /opt/nvm
+    state: directory
+    mode: "0755"
+
+- name: Installer nvm s'il manque
+  environment:
+    NVM_DIR: /opt/nvm
+  ansible.builtin.shell: |
+    set -o pipefail
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+  args:
+    executable: /bin/bash
+    creates: /opt/nvm/nvm.sh
+
+# nvm ne change pas la version par défaut quand il en existe déjà une (Node 22,
+# posé par react_frontend). Le service appelle Node 24 par son chemin complet.
+- name: Installer Node par nvm
+  ansible.builtin.shell: |
+    export NVM_DIR=/opt/nvm
+    source "$NVM_DIR/nvm.sh" --no-use
+    nvm install {{ card_scan_collector_node_version }}
+  args:
+    executable: /bin/bash
+  register: card_scan_collector_nvm_install
+  changed_when: "'is already installed' not in card_scan_collector_nvm_install.stderr"
+
+- name: Résoudre le chemin de Node
+  ansible.builtin.shell: |
+    export NVM_DIR=/opt/nvm
+    source "$NVM_DIR/nvm.sh" --no-use
+    nvm which {{ card_scan_collector_node_version }}
+  args:
+    executable: /bin/bash
+  register: card_scan_collector_node
+  changed_when: false
+
+- name: Vérifier que le compte de service peut lancer Node
+  become: false
+  ansible.builtin.command:
+    argv: ["{{ card_scan_collector_node.stdout }}", --version]
+  changed_when: false
+
+- name: Préparer le parent des dossiers de données
+  ansible.builtin.file:
+    path: "/home/{{ username }}/data"
+    state: directory
+    owner: "{{ username }}"
+    mode: "0755"
+
+- name: Préparer les dossiers des photos et de la configuration
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ username }}"
+    mode: "0700"
+  loop:
+    - "{{ card_scan_collector_data_dir }}"
+    - "{{ card_scan_collector_config_dir }}"
+
+- name: Déposer le code d'accès
+  no_log: true
+  ansible.builtin.copy:
+    content: "{{ lookup('ansible.builtin.file', card_scan_collector_access_code_src) | trim }}\n"
+    dest: "{{ card_scan_collector_config_dir }}/access_code.txt"
+    owner: "{{ username }}"
+    mode: "0600"
+
+# Écrit à côté puis renommé : le service ne lit jamais un catalogue à moitié écrit.
+- name: Générer le catalogue des cartes
+  block:
+    - name: Télécharger et convertir le catalogue de krcg
+      become: false
+      timeout: 300
+      ansible.builtin.command:
+        argv:
+          - "{{ card_scan_collector_node.stdout }}"
+          - bench/catalog-from-krcg.ts
+          - --out
+          - "{{ card_scan_collector_config_dir }}/catalog.json.tmp"
+        chdir: "{{ card_scan_collector_app_root }}/card-scan"
+      changed_when: true
+
+    - name: Mettre le nouveau catalogue en place
+      become: false
+      ansible.builtin.command:
+        argv:
+          - mv
+          - "{{ card_scan_collector_config_dir }}/catalog.json.tmp"
+          - "{{ card_scan_collector_config_dir }}/catalog.json"
+      changed_when: true
+
+  rescue:
+    - name: Chercher un catalogue précédent
+      ansible.builtin.stat:
+        path: "{{ card_scan_collector_config_dir }}/catalog.json"
+      register: card_scan_collector_catalog
+
+    - name: Échouer faute de tout catalogue
+      ansible.builtin.fail:
+        msg: >-
+          Le catalogue n'a pas pu être généré (static.krcg.org injoignable ?) et
+          aucun catalogue précédent n'existe.
+      when: not card_scan_collector_catalog.stat.exists
+
+    - name: Signaler que le catalogue précédent reste en service
+      ansible.builtin.debug:
+        msg: "Catalogue non régénéré : le précédent reste en service. Relancer le playbook plus tard."
+
+  always:
+    - name: Retirer un catalogue partiel
+      ansible.builtin.file:
+        path: "{{ card_scan_collector_config_dir }}/catalog.json.tmp"
+        state: absent
+
+- name: Installer l'unité systemd
+  ansible.builtin.template:
+    src: service.j2
+    dest: "/etc/systemd/system/{{ card_scan_collector_service }}.service"
+    mode: "0644"
+
+- name: Redémarrer le service
+  ansible.builtin.systemd:
+    name: "{{ card_scan_collector_service }}"
+    daemon_reload: true
+    enabled: true
+    state: restarted
+
+- name: Vérifier que l'outil répond
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ card_scan_collector_port }}/healthz"
+    return_content: true
+  register: card_scan_collector_health
+  until: >-
+    card_scan_collector_health.status == 200
+    and card_scan_collector_health.json.status | default('') == 'ok'
+  retries: 10
+  delay: 2

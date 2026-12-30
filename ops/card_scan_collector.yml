@@ -1,0 +1,97 @@
+---
+# Outil de collecte de photos de cartes (card-scan/collector), pour le banc OCR.
+# Playbook à part : il ne rejoue rien de gurchon_hall.yml et ne touche ni à la
+# production ni au staging de l'application (docs/reference/deploiement.md).
+- name: Déployer l'outil de collecte de photos (card-scan)
+  hosts: spigushe
+  become: true
+  gather_facts: false
+  vars:
+    username: spigushe
+    github_token_file: "{{ playbook_dir }}/secrets/github/token.txt"
+    letsencrypt_contact: "{{ lookup('ansible.builtin.env', 'LETSENCRYPT_CONTACT') }}"
+
+    card_scan_domain: ocr-staging.spigushe.com
+    card_scan_repo: Spigushe/gurchon-hall
+    card_scan_git_branch: feat/card-scan
+    card_scan_port: 8541
+    card_scan_service: card-scan-collector
+
+  pre_tasks:
+    # Les deux contrôles passent avant toute modification du serveur.
+    - name: Vérifier le code d'accès sur le poste
+      ansible.builtin.include_role:
+        name: card_scan_collector
+        tasks_from: check_access_code
+        apply:
+          tags: [always]
+      tags: [always]
+
+    - name: Vérifier que le port de l'outil est disponible
+      ansible.builtin.include_role:
+        name: card_scan_collector
+        tasks_from: check_port
+        apply:
+          tags: [always]
+      vars:
+        card_scan_collector_port: "{{ card_scan_port }}"
+        card_scan_collector_service: "{{ card_scan_service }}"
+      tags: [always]
+
+    - name: Chercher le certificat déjà émis
+      ansible.builtin.stat:
+        path: "/etc/letsencrypt/live/{{ card_scan_domain }}/fullchain.pem"
+      register: card_scan_certificate
+      tags: [always]
+
+    - name: Exiger une adresse de contact pour Let's Encrypt si le certificat manque
+      ansible.builtin.assert:
+        that: letsencrypt_contact | length > 0
+        fail_msg: >-
+          Le certificat de {{ card_scan_domain }} reste à émettre.
+          Passer l'adresse de contact de Let's Encrypt par LETSENCRYPT_CONTACT=<adresse>
+          ou -e letsencrypt_contact=<adresse>.
+      when: not card_scan_certificate.stat.exists
+      tags: [always]
+
+  roles:
+    - role: github_token
+      tags: [always]
+
+    - role: register_ssl
+      register_ssl_server_name: "{{ card_scan_domain }}"
+      register_ssl_contact_name: "{{ letsencrypt_contact }}"
+
+    - role: card_scan_collector
+      card_scan_collector_repo: "{{ card_scan_repo }}"
+      card_scan_collector_git_branch: "{{ card_scan_git_branch }}"
+      card_scan_collector_server_name: "{{ card_scan_domain }}"
+      card_scan_collector_port: "{{ card_scan_port }}"
+      card_scan_collector_service: "{{ card_scan_service }}"
+
+    # Le vhost vient en dernier : il ne relaie qu'un service qui répond.
+    - role: backend_website
+      backend_website_server_name: "{{ card_scan_domain }}"
+      backend_website_port: "{{ card_scan_port }}"
+      # Freine les essais répétés du code d'accès.
+      backend_website_rate_limited_paths:
+        - path: /api/session
+          zone: session
+          rate: 10r/m
+          burst: 5
+
+  post_tasks:
+    - name: Vérifier la configuration nginx
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+    - name: Vérifier l'outil en HTTPS depuis le poste
+      delegate_to: localhost
+      become: false
+      ansible.builtin.uri:
+        url: "https://{{ card_scan_domain }}/healthz"
+        return_content: true
+      register: card_scan_public_health
+      until: card_scan_public_health.status == 200 and card_scan_public_health.json.status | default('') == 'ok'
+      retries: 5
+      delay: 3

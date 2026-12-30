@@ -21,6 +21,9 @@ piste de la réserve, prévue pour une version majeure : rien n'entre dans
 
 - **Tout en local** : la lecture se fait sur l'appareil. Aucune photo ne part
   vers un serveur ou un service externe, aucune route ne s'ajoute au contrat.
+  Seule exception, pour le jeu d'étude et non pour le scan : ses photos vont sur
+  le serveur de l'utilisateur, par l'outil temporaire `card-scan/collector/`
+  (2026-12-30).
 - **Un formulaire par scan** : scanner trois fois la même carte ouvre trois
   formulaires. Le scan ne regroupe rien et ne change pas la règle du formulaire
   de stock.
