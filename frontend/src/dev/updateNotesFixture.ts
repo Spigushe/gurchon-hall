@@ -7,7 +7,7 @@ import type { AppUpdateStore, ReleaseNotes } from "../offline/core/appUpdate";
  * Le serveur de dev n'a pas de service worker : aucune mise à jour ne s'y
  * présente jamais. Le script copie `frontend/dev/release-notes.fixture.json`
  * dans `public/release-notes.json` et pose `VITE_UPDATE_NOTES_FIXTURE=1` ;
- * `main.tsx` appelle alors ce module, qui lit les notes par le même chemin
+ * `bootstrap.tsx` appelle alors ce module, qui lit les notes par le même chemin
  * qu'en production (`fetchReleaseNotes`) et offre une version factice.
  *
  * « Mettre à jour » recharge la page et marque l'onglet comme « à jour »
@@ -15,7 +15,7 @@ import type { AppUpdateStore, ReleaseNotes } from "../offline/core/appUpdate";
  * l'état « en attente », couper le réseau (DevTools), faire une saisie, puis
  * ouvrir un nouvel onglet.
  *
- * Jamais dans un build : `main.tsx` ne l'importe que sous `import.meta.env.DEV`.
+ * Jamais dans un build : `bootstrap.tsx` ne l'importe que sous `import.meta.env.DEV`.
  */
 
 export const UPDATE_FIXTURE_APPLIED_KEY = "gurchon:update-notes-fixture-applied";
