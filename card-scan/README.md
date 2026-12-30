@@ -58,6 +58,19 @@ dans `unmatched`.
 Le catalogue date par ailleurs de 2024 les réimpressions V5 des decks Lasombra
 et Hecata, que krcg range sous la Fifth Edition de 2020.
 
+## Le symbole d'extension
+
+`npm run symbols` découpe les symboles dans les scans de krcg et écrit
+`symbols.json`, hors du dépôt. Avec l'option `symbols` de `scanCard` (la carte à
+plat en gris et ces modèles), la zone du symbole se compare par corrélation des
+contours aux seules extensions de la carte trouvée. Un symbole nettement
+reconnu (0,55 au moins, et 0,06 d'avance sur le suivant) met ses extensions en
+tête, sous le motif `set-symbol` ; le copyright les départage entre elles. Le
+banc le fait avec `--symbols symbols.json`.
+
+La comparaison se fait en gris : le pion gris de First Blood et le pion rouge de
+New Blood sont deux modèles, sans aide de la couleur.
+
 ## Comment la carte est trouvée
 
 Avec l’option `card` de `scanCard`, le moteur lit d'abord la carte

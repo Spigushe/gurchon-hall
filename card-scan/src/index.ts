@@ -16,4 +16,6 @@ export { fitCorners, homography } from "./locate/corners.ts";
 export type { Corners, Point } from "./locate/corners.ts";
 export { createScanner, interpretLines, scanCard } from "./scan.ts";
 export type { ScanOptions } from "./scan.ts";
-export type { SetSymbolMatch, SetSymbolMatcher } from "./symbols/setSymbol.ts";
+export { matchSetSymbol, symbolOf } from "./symbols/setSymbol.ts";
+export type { SetSymbolMatch, SymbolTemplate } from "./symbols/setSymbol.ts";
+export { preferSymbol } from "./printing/preferSymbol.ts";

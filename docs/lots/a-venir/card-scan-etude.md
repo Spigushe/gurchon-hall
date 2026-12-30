@@ -451,6 +451,42 @@ les départage. Les deux nouvelles cartes manquées sont des essais de biais sur
 « Information Highway » : sur l'une la carte est bien remise à plat mais le
 moteur ne lit pas le titre, sur l'autre la localisation échoue.
 
+### 2026-12-30 : symbole d'extension sur la carte à plat, 124 photos
+
+Modèles tirés des scans de krcg (741, trois cartes par extension et par type,
+les cartes du jeu d'étude écartées), corrélation des contours à la place fixe du
+symbole, parmi les seules extensions de la carte trouvée.
+
+| | Extension en tête | Rapprochement, moyenne |
+| --- | --- | --- |
+| sans symbole | 97/119 | 0,37 s |
+| avec symbole | 103/119 (8 gagnées, 2 perdues) | 0,56 s |
+
+Carte, année et langue inchangées. Les deux pertes sont deux photos d'une même
+promo (Jake Washington). Restent faux notamment des DM, HttB, SP, BL et deux
+réimpressions de 2024 et 2025. Les seuils (0,55 et 0,06) ont été choisis sur
+ces mêmes photos, dans un essai jetable qui donnait 105/119 : le gain sur des
+photos nouvelles reste à vérifier. Poids des modèles en JSON : 6,5 Mo, à réduire
+avant la PWA. Droits sur ces découpes à vérifier.
+
+Décision : garder.
+
+### 2026-12-30 : l'absence de symbole comme indice de promo, 124 photos
+
+Les promos portent rarement un symbole (remarque de l'utilisateur). Une promo
+descend déjà quand le symbole d'une autre extension est reconnu. L'inverse,
+proposer la promo quand aucun symbole ne se voit, a été essayé de deux façons,
+sur 16 photos sans symbole et 105 avec :
+
+- la note de ressemblance : 0,30 à 0,60 sans symbole, mais sous 0,55 pour 37
+  photos avec symbole ;
+- le contraste du coin : un coin vide est fréquent sans symbole, mais un quart
+  des photos avec symbole en montrent aussi peu (symboles blancs, flou).
+
+Aucun des deux ne sépare les cas. Une règle ferait passer à tort des promos
+devant des extensions à symbole pâle. Décision : écarter, à reprendre avec la
+couleur ou des photos plus nettes.
+
 ## Pistes pour le temps de scan
 
 Notées le 2026-12-30. Aujourd'hui les étapes se suivent : décodage,

@@ -13,7 +13,7 @@ const CARD_WIDTH = 1000;
 /** Petit côté de la photo entière à lire : en pleine résolution, elle coûte le plus pour rien. */
 const PHOTO_SIDE = 1200;
 /** Marge autour des coins trouvés : la localisation n'est pas au pixel. */
-const MARGIN = 1.04;
+export const MARGIN = 1.04;
 
 /** La photo réduite pour que son petit côté fasse `side`, chaque pixel moyennant sa case. */
 export function shrink(image: GrayImage, side: number): GrayImage {

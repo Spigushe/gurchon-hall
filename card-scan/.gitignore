@@ -3,5 +3,7 @@ corpus/
 reports/
 # Catalogue converti depuis krcg, régénéré par `npm run catalog`.
 scan-catalog.json
+# Modèles des symboles d'extension, des morceaux de scans : `npm run symbols`.
+symbols.json
 # Modèles de langue téléchargés par Tesseract.js en Node.
 *.traineddata

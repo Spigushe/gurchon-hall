@@ -14,6 +14,8 @@ const RANK: Record<PrintingReason, number> = {
   "copyright-year": 1,
   "copyright-holder": 2,
   fallback: 3,
+  // Posé après coup par `preferSymbol`, jamais trié ici.
+  "set-symbol": 0,
 };
 
 function years(printing: ScanPrinting): number[] {

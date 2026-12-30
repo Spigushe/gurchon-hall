@@ -4,7 +4,12 @@ import { findCards } from "./match/findCards.ts";
 import { guessLanguage } from "./language/guessLanguage.ts";
 import { languageOfCard } from "./language/languageOfCard.ts";
 import { parseCopyright } from "./printing/copyright.ts";
+import { preferSymbol } from "./printing/preferSymbol.ts";
 import { proposePrintings } from "./printing/proposePrintings.ts";
+import { MARGIN } from "./locate/cardImage.ts";
+import type { GrayImage } from "./locate/locateCard.ts";
+import { matchSetSymbol } from "./symbols/setSymbol.ts";
+import type { SymbolTemplate } from "./symbols/setSymbol.ts";
 import type { ProposeOptions } from "./printing/proposePrintings.ts";
 import type { ImageInput, OcrEngine, OcrLine, ScanCard, ScanResult } from "./types.ts";
 
@@ -18,6 +23,11 @@ export interface ScanOptions {
    * photo ne l'est ensuite que si la carte ou l'année manque.
    */
   card?: ImageInput;
+  /**
+   * De quoi reconnaître le symbole d'extension : la carte à plat en gris, telle
+   * que la rend `cardImage`, et les modèles.
+   */
+  symbols?: { card: GrayImage; templates: SymbolTemplate[] };
 }
 
 /** Interprète des lignes déjà lues. Pure : c'est elle que les tests et le banc mesurent. */
@@ -72,6 +82,15 @@ export async function scanCard(
   let interpreted = await read(options.card ?? image);
   if (options.card && (interpreted.candidates.length === 0 || !interpreted.copyright)) {
     interpreted = complete(interpreted, await read(image), options);
+  }
+  const first = interpreted.candidates[0];
+  if (options.symbols && first) {
+    const start = now();
+    const { card, templates } = options.symbols;
+    const codes = interpreted.printings.map((proposal) => proposal.printing.setCode);
+    const matches = matchSetSymbol(card, first.card.kind, codes, templates, MARGIN);
+    interpreted = { ...interpreted, printings: preferSymbol(interpreted.printings, matches) };
+    matchMs += now() - start;
   }
   return { ...interpreted, ocrMs, matchMs };
 }

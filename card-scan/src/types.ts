@@ -84,7 +84,9 @@ export type PrintingReason =
   | "only-printing"
   | "copyright-year"
   | "copyright-holder"
-  | "fallback";
+  | "fallback"
+  /** Le symbole d'extension reconnu sur la carte. */
+  | "set-symbol";
 
 export interface PrintingProposal {
   printing: ScanPrinting;
