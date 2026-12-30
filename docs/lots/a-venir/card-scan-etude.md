@@ -319,6 +319,41 @@ Réglages choisis sur ces mêmes photos.
 Décision : garder. La carte remise à plat permet de lire le copyright et de
 chercher le symbole à une place connue : prochain essai.
 
+### 2026-12-30 : lecture de la carte remise à plat, 78 photos
+
+La localisation entre dans la lecture. `cardImage` découpe la carte (coins
+élargis de 4 %), la remet à plat sur 1 400 px de large, et `scanCard` la lit à
+la place de la photo. La photo entière n'est lue ensuite que s'il manque la carte
+ou l'année, soit 1,33 lecture par carte en moyenne. Le banc décode les JPEG avec
+`jpeg-js`, ajouté en dépendance de développement.
+
+Banc complet (`reports/2026-12-30-all-78-carte.json`, nouvelle référence),
+comparé au même banc sur la photo seule.
+
+| Taux | Photo entière | Carte à plat |
+| --- | --- | --- |
+| Carte en tête | 70 sur 78 | 74 sur 78 |
+| Carte dans les trois | 73 | 76 |
+| Année lue | 56 | 62 |
+| Langue juste | 74 | 75 |
+| Extension en tête | 58 sur 70 | 58 sur 74 |
+
+Le taux `setTop1` baisse (83 % à 78 %) parce qu'il se mesure sur les cartes
+reconnues, quatre de plus ; le nombre d'extensions justes ne change pas. La
+baisse est acceptée.
+
+Essayé aussi : la carte à plat seule (74 cartes, mais 52 années), et une relecture
+de la seule bande du copyright, agrandie (41 années sur 78 à elle seule, une de
+plus en appoint). La bande est écartée : le flou de la prise de vue y domine, la
+remise à plat n'y change rien.
+
+Lecture moyenne de 7,7 s sur PC, du même ordre qu'avant (8,3 s), hors décodage
+et localisation (environ 1,3 s en JavaScript pur sur une photo de 12 millions de
+pixels).
+
+Décision : garder. Restent l'année illisible (16 photos) et le symbole
+d'extension, à chercher à sa place sur la carte à plat.
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg

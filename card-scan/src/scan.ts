@@ -13,6 +13,11 @@ export interface ScanOptions {
   printings?: ProposeOptions;
   /** Horloge injectable, pour des tests déterministes. */
   now?: () => number;
+  /**
+   * La carte seule, remise à plat (`locate/cardImage.ts`) : lue d'abord. La
+   * photo ne l'est ensuite que si la carte ou l'année manque.
+   */
+  card?: ImageInput;
 }
 
 /** Interprète des lignes déjà lues. Pure : c'est elle que les tests et le banc mesurent. */
@@ -35,6 +40,16 @@ export function interpretLines(
   };
 }
 
+type Interpreted = ReturnType<typeof interpretLines>;
+
+/** La carte lue seule fait foi ; la photo entière comble ce qui lui manque. */
+function complete(card: Interpreted, photo: Interpreted, options: ScanOptions): Interpreted {
+  const found = card.candidates.length > 0 ? card : photo;
+  const copyright = card.copyright ?? photo.copyright;
+  const first = found.candidates[0];
+  return { ...found, copyright, printings: first ? proposePrintings(first.card, copyright, options.printings) : [] };
+}
+
 /** Lit une photo avec le moteur fourni, puis l'interprète. */
 export async function scanCard(
   image: ImageInput,
@@ -43,11 +58,22 @@ export async function scanCard(
   options: ScanOptions = {},
 ): Promise<ScanResult> {
   const now = options.now ?? (() => performance.now());
-  const start = now();
-  const lines = await engine.recognize(image);
-  const read = now();
-  const interpreted = interpretLines(lines, index, options);
-  return { ...interpreted, ocrMs: read - start, matchMs: now() - read };
+  let ocrMs = 0;
+  let matchMs = 0;
+  const read = async (input: ImageInput): Promise<Interpreted> => {
+    const start = now();
+    const lines = await engine.recognize(input);
+    const done = now();
+    const interpreted = interpretLines(lines, index, options);
+    ocrMs += done - start;
+    matchMs += now() - done;
+    return interpreted;
+  };
+  let interpreted = await read(options.card ?? image);
+  if (options.card && (interpreted.candidates.length === 0 || !interpreted.copyright)) {
+    interpreted = complete(interpreted, await read(image), options);
+  }
+  return { ...interpreted, ocrMs, matchMs };
 }
 
 /** Raccourci : construit l'index à partir du catalogue. */

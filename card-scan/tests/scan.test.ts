@@ -137,3 +137,45 @@ describe("identification par le texte", () => {
     expect(found("Alpha", "a weapon")).toEqual(["Alpha"]);
   });
 });
+
+describe("scanCard avec la carte remise à plat", () => {
+  const index = buildCardIndex(sampleCatalog);
+  const lines = (...texts: string[]): OcrLine[] => texts.map((text) => ({ text, confidence: null }));
+
+  /** Rend les lignes selon ce qu'on lui donne à lire, et note l'ordre des lectures. */
+  function reader(pages: Record<string, OcrLine[]>) {
+    const seen: string[] = [];
+    const engine: OcrEngine = {
+      recognize: async (image) => {
+        seen.push(image as string);
+        return pages[image as string]!;
+      },
+      terminate: async () => {},
+    };
+    return { engine, seen };
+  }
+
+  it("ne lit que la carte quand elle donne le nom et l'année", async () => {
+    const { engine, seen } = reader({ carte: lines("Conditioning", "© 2022 Paradox Interactive AB") });
+    const result = await scanCard("photo", engine, index, { card: "carte" });
+    expect(seen).toEqual(["carte"]);
+    expect(result.copyright?.year).toBe(2022);
+  });
+
+  it("prend à la photo l'année qui manque, sans changer de carte", async () => {
+    const { engine, seen } = reader({
+      carte: lines("Conditioning"),
+      photo: lines("Fiorenza Savona", "© 2022 Paradox Interactive AB"),
+    });
+    const result = await scanCard("photo", engine, index, { card: "carte" });
+    expect(seen).toEqual(["carte", "photo"]);
+    expect(result.candidates[0]?.card.name).toBe("Conditioning");
+    expect(result.printings[0]?.printing.setCode).toBe("NB");
+  });
+
+  it("se replie sur la photo quand la carte découpée ne donne rien", async () => {
+    const { engine } = reader({ carte: lines("~~"), photo: lines("Conditioning") });
+    const result = await scanCard("photo", engine, index, { card: "carte" });
+    expect(result.candidates[0]?.card.name).toBe("Conditioning");
+  });
+});

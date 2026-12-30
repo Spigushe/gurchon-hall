@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { homography, type Corners } from "../src/locate/corners.ts";
+import { cardImage, toBmp } from "../src/locate/cardImage.ts";
 import { flatten, locateCard, rotateGray, type GrayImage } from "../src/locate/locateCard.ts";
 
 const WIDTH = 360;
@@ -117,5 +118,24 @@ describe("locateCard", () => {
 
   it("ne voit pas de carte sur une image unie", () => {
     expect(locateCard({ width: WIDTH, height: HEIGHT, data: new Uint8Array(WIDTH * HEIGHT).fill(40) })).toBeNull();
+  });
+});
+
+describe("cardImage", () => {
+  it("découpe la carte et la remet à plat", () => {
+    const card = cardImage(drawn())!;
+    expect(card).toMatchObject({ width: 1400, height: 1956 });
+    // Le cadre clair au centre, le fond sombre hors de la marge.
+    expect(card.data[card.width * 1000 + 700]).toBe(150);
+  });
+
+  it("ne rend rien sans carte", () => {
+    expect(cardImage({ width: WIDTH, height: HEIGHT, data: new Uint8Array(WIDTH * HEIGHT).fill(40) })).toBeNull();
+  });
+
+  it("écrit un BMP gris aux lignes alignées sur quatre octets", () => {
+    const bytes = toBmp({ width: 3, height: 2, data: new Uint8Array([1, 2, 3, 4, 5, 6]) });
+    expect(bytes.length).toBe(14 + 40 + 1024 + 8);
+    expect([...bytes.subarray(1078)]).toEqual([4, 5, 6, 0, 1, 2, 3, 0]);
   });
 });

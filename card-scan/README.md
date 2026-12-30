@@ -46,6 +46,16 @@ await engine.terminate();
 
 ## Comment la carte est trouvée
 
+Avec l’option `card` de `scanCard`, le moteur lit d'abord la carte
+seule, découpée et remise à plat par `cardImage` : le titre d'une carte qui
+dépasse dessous n'y est plus. La photo entière n'est lue ensuite que s'il manque
+la carte ou l'année.
+
+```ts
+const flat = cardImage({ width, height, data: gray });   // pixels décodés par l'appelant
+await scanCard(photo, engine, scanner.index, flat ? { card: toBmp(flat) } : {});
+```
+
 1. Le moteur d'OCR rend des lignes de texte (`OcrEngine`, Tesseract.js pour
    l'instant).
 2. Les mots lus sont comparés aux textes des cartes (anglais, français,
@@ -163,7 +173,7 @@ seule l'orientation reste.
 | --- | --- | --- |
 | `src/` | cœur pur (texte, rapprochement, impressions, langue, scan) et types | oui |
 | `src/engines/` | adaptateurs de moteurs d'OCR | oui |
-| `src/locate/` | place de la carte dans la photo (rectangle, quart de tour, inclinaison, quatre coins) et remise à plat, pas encore branchées sur la lecture | oui |
+| `src/locate/` | place de la carte dans la photo (rectangle, quart de tour, inclinaison, quatre coins), remise à plat et image de la carte à lire | oui |
 | `src/symbols/` | contrat de la reconnaissance du symbole d'extension, non implémenté | plus tard |
 | `bench/` | conversion du catalogue krcg, banc, métriques | non |
 | `collector/` | outil temporaire de collecte des photos ; rien d'autre n'en dépend | non |
@@ -185,4 +195,5 @@ l'extension et `language` le code de langue ; les deux derniers peuvent être
 nuls. Le banc rend `cardTop1`, `cardTop3`, `setTop1`, `copyrightRead`,
 `languageCorrect`, les temps de lecture (`ocrMs…`) et ceux du rapprochement
 (`matchMs…`). Avec `--baseline`, il échoue si un taux
-baisse. Le protocole complet est dans la skill `etude-ocr`.
+baisse. Le banc lit la carte découpée (`--photo-only` pour la photo seule), en
+décodant les JPEG avec `jpeg-js`. Le protocole complet est dans la skill `etude-ocr`.

@@ -2,14 +2,16 @@
 //
 //   node bench/run.ts --corpus <dossier> [--catalog scan-catalog.json]
 //                     [--languages eng,fra] [--out reports/<date>.json]
-//                     [--baseline <rapport.json>]
+//                     [--baseline <rapport.json>] [--photo-only]
 //
 // Le dossier du jeu d'étude contient les photos et un `labels.json` (format
 // dans le README). Avec --baseline, le banc échoue si un taux baisse.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
+import jpeg from "jpeg-js";
 import { createTesseractEngine } from "../src/engines/tesseract.ts";
+import { cardImage, toBmp } from "../src/locate/cardImage.ts";
 import { buildCardIndex } from "../src/match/cardMatcher.ts";
 import { scanCard } from "../src/scan.ts";
 import type { ScanCard } from "../src/types.ts";
@@ -23,6 +25,8 @@ const { values } = parseArgs({
     languages: { type: "string", default: "eng,fra" },
     out: { type: "string" },
     baseline: { type: "string" },
+    // Lit la photo seule, sans localiser la carte : pour comparer.
+    "photo-only": { type: "boolean", default: false },
   },
 });
 
@@ -38,11 +42,23 @@ const labels = await readJson<CorpusLabel[]>(join(values.corpus, "labels.json"))
 const index = buildCardIndex(catalog);
 const engine = await createTesseractEngine({ languages: values.languages.split(",") });
 
+/** La carte découpée dans la photo ; dans la PWA, le navigateur décodera. */
+function cardOf(photo: Buffer): Uint8Array | undefined {
+  const { width, height, data } = jpeg.decode(photo, { useTArray: true, maxMemoryUsageInMB: 1024 });
+  const gray = new Uint8Array(width * height);
+  for (let i = 0; i < gray.length; i += 1) {
+    gray[i] = (data[i * 4]! * 77 + data[i * 4 + 1]! * 150 + data[i * 4 + 2]! * 29) >> 8;
+  }
+  const card = cardImage({ width, height, data: gray });
+  return card ? toBmp(card) : undefined;
+}
+
 const outcomes: SampleOutcome[] = [];
 try {
   for (const label of labels) {
     const image = await readFile(join(values.corpus, label.file));
-    const result = await scanCard(image, engine, index);
+    const card = values["photo-only"] ? undefined : cardOf(image);
+    const result = await scanCard(image, engine, index, card ? { card } : {});
     const outcome = outcomeOf(label, result);
     outcomes.push({ ...outcome, lines: result.lines.map((line) => line.text) });
     const found = outcome.cardRank === null ? "absente" : `rang ${outcome.cardRank}`;
