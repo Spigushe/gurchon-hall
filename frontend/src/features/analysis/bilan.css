@@ -1,0 +1,159 @@
+/* Bilan (Lot 20) : un axe à la fois, en cartes, et au bureau les parties de la ligne choisie. */
+.bilan-axis-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bilan-axis-chips .chip {
+  border-radius: 999px;
+}
+
+.bilan-sort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: var(--color-neutral-400);
+}
+
+.bilan-sort button {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bilan-sort button[aria-pressed="true"] {
+  color: var(--color-text);
+}
+
+.bilan-card {
+  padding: 14px 16px;
+}
+
+.bilan-card--selectable {
+  cursor: pointer;
+}
+
+.bilan-card__line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bilan-card__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.bilan-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.bilan-card__head .glyph--clans {
+  font-size: 20px;
+  color: var(--color-neutral-200);
+}
+
+.bilan-card__figures {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.play-card .bilan-card__toggle {
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  min-height: 44px;
+  margin-left: -6px;
+}
+
+.bilan-card .bilan-bars {
+  grid-template-columns: 1fr;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.bilan-card .bilan-bar {
+  height: 5px;
+  border-radius: 3px;
+}
+
+.bilan-card .bilan-versions {
+  position: relative;
+  z-index: 1;
+  margin: 12px 0 0;
+  cursor: default;
+}
+
+.bilan-card--compact {
+  padding: 10px 16px;
+}
+
+.bilan-card--compact .play-card__name {
+  font-size: 15px;
+}
+
+.bilan-card--compact .result-mark__value {
+  font-size: 18px;
+}
+
+.bilan-card__select {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  pointer-events: none;
+}
+
+.bilan-card__select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.bilan-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.bilan-panel__title {
+  margin: 0;
+  font-size: 28px;
+  overflow-wrap: anywhere;
+}
+
+.bilan-panel .btn {
+  align-self: flex-start;
+}
+
+.bilan-fact {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+}
+
+.bilan-fact .round-card__num {
+  font-size: 14px;
+}
+
+.bilan-fact .round-card__name {
+  font-size: 15px;
+}

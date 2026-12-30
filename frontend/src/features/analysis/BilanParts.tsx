@@ -4,7 +4,7 @@ import { Link } from "../../app/Link";
 import { GlyphIcon } from "../../components/glyphs/Glyph";
 import { clanGlyph } from "../../components/glyphs/glyphs";
 import { DECK_ARCHETYPE_LABELS, type DeckArchetype } from "../../offline/vtes";
-import { formatVp } from "../games/gameFormat";
+import { ResultMark } from "../games/ResultMark";
 import { averageVp, type GameFact, type Stats } from "./bilanModel";
 import { gameContext } from "./bilanView";
 
@@ -75,35 +75,30 @@ function shortDay(day: string): string {
   return `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 }
 
-/** « 3 VP · GW ». */
-function factResult(fact: GameFact): string {
-  const vp = `${formatVp(fact.victoryPoints)} VP`;
-  return fact.gameWin ? `${vp} · GW` : vp;
-}
-
-/** Une partie d'un groupe, dans le panneau du bureau : date, deck · version, contexte, résultat. */
-export function FactLine({ fact, deckName }: { fact: GameFact; deckName: string | null }) {
+/**
+ * Une partie d'un groupe, dans le panneau du bureau : date, deck · version, contexte, résultat.
+ * Quand le panneau est celui du deck (`ownDeck`), son nom ne se répète pas : le contexte passe devant.
+ */
+export function FactLine({ fact, deckName, ownDeck }: { fact: GameFact; deckName: string | null; ownDeck: boolean }) {
   const version = fact.versionNumber !== null ? `v${fact.versionNumber}` : fact.pending ? "à la synchro" : null;
   const time = new Date(fact.playedAt);
   const clock = Number.isNaN(time.getTime()) ? "" : ` ${pad(time.getHours())}:${pad(time.getMinutes())}`;
   return (
-    <li className="bilan-fact" data-testid="bilan-panel-game">
-      <Link to={{ name: "game", key: fact.key }} className="bilan-fact__link">
-        <span className="bilan-fact__date">
+    <li data-testid="bilan-panel-game">
+      <Link to={{ name: "game", key: fact.key }} className="round-card bilan-fact">
+        <span className="round-card__num">
           {shortDay(fact.day)}
-          <span className="bilan-fact__time">{clock}</span>
+          <span className="sr-only">{clock}</span>
         </span>
-        <span className="bilan-fact__main">
-          <span className="bilan-fact__deck">
-            {deckName ?? "Sans deck"}
-            {version && <span className="bilan-fact__version"> · {version}</span>}
+        <span className="round-card__main">
+          <span className="round-card__name">
+            {ownDeck ? gameContext(fact) : (deckName ?? "Sans deck")}
+            {version && <span className="round-card__meta"> · {version}</span>}
             {fact.pending && <ClockCountdownIcon size={13} aria-label="En attente de synchronisation" role="img" />}
           </span>
-          <span className="bilan-fact__context">{gameContext(fact)}</span>
+          {!ownDeck && <span className="round-card__meta">{gameContext(fact)}</span>}
         </span>
-        <span className={fact.gameWin ? "bilan-fact__result bilan-fact__result--gw" : "bilan-fact__result"}>
-          {factResult(fact)}
-        </span>
+        <ResultMark victoryPoints={fact.victoryPoints} gameWin={fact.gameWin} />
       </Link>
     </li>
   );

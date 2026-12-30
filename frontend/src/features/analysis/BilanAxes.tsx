@@ -1,181 +1,50 @@
-import { useId, useState, type ReactNode } from "react";
-import { CaretDownIcon, CaretRightIcon, ClockCountdownIcon } from "@phosphor-icons/react";
-import { Link } from "../../app/Link";
-import type { DeckKey } from "../../offline/vtes";
+import { useId, type ReactNode } from "react";
+import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
 import {
-  averageVp,
-  dayLabel,
-  formatAverage,
   gamesCount,
-  groupMeta,
   positionAxis,
-  versionLabel,
-  type DeckGroup,
   type GameFact,
-  type Group,
   type PositionAxis,
   type PositionGrouping,
-  type VersionGroup,
 } from "./bilanModel";
-import { ArchetypeTag, ClanMark, StatBars } from "./BilanParts";
-import type { Decorate, GroupDecoration, PositionState } from "./bilanView";
+import type { PositionState } from "./bilanView";
 
 const NEAR_LABELS: Record<PositionState["near"], string> = { prey: "Ma proie", predator: "Mon prédateur" };
 const FAR_LABELS: Record<PositionState["far"], string> = { grandPrey: "Grande proie", grandPredator: "Grand prédateur" };
 const GROUPING_LABELS: Record<PositionGrouping, string> = { archetype: "Archétype", clan: "Clan" };
 
-// --- Ligne d'un axe (mobile, 1b-46) -------------------------------------------
+// --- Choix de l'axe ------------------------------------------------------------
 
-function GroupHead({ group, decoration, compact }: { group: Group; decoration: GroupDecoration; compact: boolean }) {
-  return (
-    <span className="bilan-row__head">
-      {decoration.clan && <ClanMark clan={decoration.clan} />}
-      <span className={group.unknown ? "bilan-row__name bilan-row__name--unknown" : "bilan-row__name"}>
-        {group.label}
-      </span>
-      {decoration.archetype && <ArchetypeTag archetype={decoration.archetype} />}
-      {decoration.sub && <span className="bilan-row__sub">{decoration.sub}</span>}
-      <span className="bilan-row__avg">
-        <strong data-testid="bilan-row-average">{formatAverage(averageVp(group.stats))}</strong>
-        {!compact && <small>VP / partie</small>}
-      </span>
-    </span>
-  );
-}
-
-export function GroupRow({
-  group,
-  decoration,
-  compact = false,
-  children,
-  toggle,
-}: {
-  group: Group;
-  decoration: GroupDecoration;
-  /** « Plus loin à la table » : lignes plus basses, sans barre. */
-  compact?: boolean;
-  children?: ReactNode;
-  toggle?: ReactNode;
-}) {
-  return (
-    <li
-      className={compact ? "bilan-row bilan-row--compact" : "bilan-row"}
-      data-testid="bilan-row"
-      data-group={group.key}
-      data-games={group.stats.games}
-      data-game-wins={group.stats.gameWins}
-    >
-      <div className="bilan-row__line">
-        {toggle}
-        <div className="bilan-row__body">
-          <GroupHead group={group} decoration={decoration} compact={compact} />
-          <span className="bilan-row__meta" data-testid="bilan-row-meta">
-            {groupMeta(group.stats)}
-          </span>
-          {!compact && <StatBars stats={group.stats} />}
-        </div>
-      </div>
-      {children}
-    </li>
-  );
-}
-
-export function GroupList({
-  groups,
-  decorate,
-  compact,
+/** Un axe à la fois, en capsules : elles passent à la ligne, sans défilement de côté. */
+export function AxisChips<T extends string>({
+  options,
+  labels,
+  value,
+  onChange,
   testId,
 }: {
-  groups: readonly Group[];
-  decorate: Decorate;
-  compact?: boolean;
+  options: readonly T[];
+  labels: Record<T, string>;
+  value: T;
+  onChange: (value: T) => void;
   testId: string;
 }) {
+  const name = useId();
   return (
-    <ul className="bilan-list" data-testid={testId}>
-      {groups.map((group) => (
-        <GroupRow key={group.key} group={group} decoration={decorate(group)} compact={compact} />
+    <fieldset className="bilan-axis-chips" aria-label="Axe du bilan" data-testid={testId}>
+      {options.map((option) => (
+        <label key={option} className="chip">
+          <input
+            type="radio"
+            name={name}
+            checked={value === option}
+            onChange={() => onChange(option)}
+            data-testid={`bilan-axis-tab-${option}`}
+          />
+          {labels[option]}
+        </label>
       ))}
-    </ul>
-  );
-}
-
-// --- Versions sous un deck -----------------------------------------------------
-
-/** « v2 · depuis le 10 octobre », son bilan et « Voir la liste ». */
-export function VersionLine({ deckKey, version, now }: { deckKey: DeckKey; version: VersionGroup; now: Date }) {
-  const label = versionLabel(version);
-  return (
-    <li className="bilan-version" data-testid="bilan-version" data-version={version.key}>
-      <span className="bilan-version__head">
-        {version.pending && <ClockCountdownIcon size={14} className="bilan-version__pending" aria-hidden="true" />}
-        <span className="bilan-version__label">{label}</span>
-        {version.number !== null && (
-          <span className="bilan-version__since"> · depuis le {dayLabel(version.since, now)}</span>
-        )}
-        {version.number !== null && (
-          <Link
-            to={{ name: "deckVersion", key: deckKey, number: version.number }}
-            className="bilan-version__link"
-            data-testid="bilan-version-link"
-          >
-            Voir la liste
-          </Link>
-        )}
-      </span>
-      <span className="bilan-version__meta">
-        {groupMeta(version.stats)} · {formatAverage(averageVp(version.stats))} VP / partie
-      </span>
-    </li>
-  );
-}
-
-export function DeckList({ groups, decorate, now }: { groups: readonly DeckGroup[]; decorate: Decorate; now: Date }) {
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const toggle = (key: string) =>
-    setOpen((current) => {
-      const next = new Set(current);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
-  return (
-    <ul className="bilan-list" data-testid="bilan-axis-deck">
-      {groups.map((group) => {
-        const expanded = open.has(group.key);
-        const canExpand = !group.unknown;
-        return (
-          <GroupRow
-            key={group.key}
-            group={group}
-            decoration={decorate(group)}
-            toggle={
-              canExpand ? (
-                <button
-                  type="button"
-                  className="bilan-row__toggle"
-                  aria-expanded={expanded}
-                  aria-label={`Versions de ${group.label}`}
-                  onClick={() => toggle(group.key)}
-                  data-testid="bilan-deck-toggle"
-                >
-                  {expanded ? <CaretDownIcon size={16} /> : <CaretRightIcon size={16} />}
-                </button>
-              ) : (
-                <span className="bilan-row__toggle-space" />
-              )
-            }
-          >
-            {expanded && (
-              <ul className="bilan-versions">
-                {group.versions.map((version) => (
-                  <VersionLine key={version.key} deckKey={group.key as DeckKey} version={version} now={now} />
-                ))}
-              </ul>
-            )}
-          </GroupRow>
-        );
-      })}
-    </ul>
+    </fieldset>
   );
 }
 
@@ -251,8 +120,6 @@ function UnderlineTabs<T extends string>({
   );
 }
 
-export { UnderlineTabs };
-
 const NEAR_OPTIONS = ["prey", "predator"] as const;
 const FAR_OPTIONS = ["grandPrey", "grandPredator"] as const;
 const GROUPING_OPTIONS = ["archetype", "clan"] as const;
@@ -299,8 +166,7 @@ const withoutGrandNote = (count: number) =>
 /**
  * Corps de l'axe Position : groupes de la position proche, note des parties
  * sans siège, puis « Plus loin à la table », replié par défaut et atténué
- * (P8). `renderGroups` dessine les groupes à la manière de la disposition
- * (liste au mobile, tableau au bureau).
+ * (P8). `renderGroups` dessine les groupes en cartes.
  */
 export function PositionBody({
   facts,
