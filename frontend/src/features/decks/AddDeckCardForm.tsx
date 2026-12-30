@@ -346,11 +346,11 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
           />
           <SearchForDeckLink deck={deck} desktop />
 
+          {chosen && <InlineEditorHold />}
           {chosen && (
             <div className="deck-card-form-selected" data-testid="deck-card-form-selected">
               <ChosenCardImage card={chosen} cardSetId={effectiveCardSetId} />
               <div className="deck-card-form-selected__body">
-                <InlineEditorHold />
                 <div className="deck-card-form-selected__title">
                   <p className="row__name">{chosen.label}</p>
                   {/* Même geste que « Changer » du mobile ; `Échap` fait la même chose. */}

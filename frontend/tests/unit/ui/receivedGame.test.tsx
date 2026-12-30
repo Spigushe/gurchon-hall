@@ -98,10 +98,10 @@ describe("partie reçue d'un lien", () => {
       const picker = await screen.findByTestId("deck-builder-picker");
       fireEvent.change(within(picker).getByLabelText("Rechercher une carte"), { target: { value: "élan" } });
       fireEvent.click((await within(picker).findAllByTestId("card-picker-option"))[0]);
-      const chosen = await screen.findByTestId("deck-card-form-selected");
+      await screen.findByTestId("deck-card-form-selected");
 
       await receive(LINK);
-      expect(within(chosen).getByTestId("pending-game-link")).toBeDefined();
+      expect(within(picker).getByTestId("pending-game-link")).toBeDefined();
       expect(screen.queryByTestId("received-game")).toBeNull();
 
       fireEvent.click(screen.getByTestId("deck-card-form-clear"));
@@ -114,10 +114,12 @@ describe("partie reçue d'un lien", () => {
   it("n'oblige pas la coquille à relire l'adresse quand une feuille se ferme", async () => {
     await openSeeded("#/decks?action=nouveau");
     const sheet = await screen.findByRole("dialog");
+    await act(async () => {});
     // Une page réécrit l'adresse en silence ; seul un `hashchange` doit la faire relire.
+    // Rien d'asynchrone d'ici la fin : une relecture sans rapport avec la feuille fausserait le test.
     window.history.replaceState(null, "", "#/collection");
     fireEvent.click(within(sheet).getByRole("button", { name: "Fermer" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByTestId("nav-decks").getAttribute("aria-current")).toBe("page");
   });
 
