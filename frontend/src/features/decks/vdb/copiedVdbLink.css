@@ -27,11 +27,8 @@
   overflow-wrap: anywhere;
 }
 
-/* « Coller un lien VDB », sous les actions de l'accueil mobile. */
+/* « Coller un lien VDB », sous les actions de l'accueil mobile, en capsule comme elles. */
 .home-paste-link {
   align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
 }
