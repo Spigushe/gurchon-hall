@@ -93,7 +93,7 @@ mise en page. Le résultat vient en grand, « Game Win » en étiquette, le rest
 Les styles communs sont dans `playModule.css`, `tournamentPage.css` et `bilan.css`.
 Le recensement des `data-testid` signale deux lignes, `static bilan-axis-deck` et
 `dynamic bilan-axis-*` : l'identifiant est toujours posé, mais il est désormais écrit
-en prop. La référence sera refaite à la v2.7.0.
+en prop. La référence est refaite à la v2.7.0 (`docs/qa-baselines/testids-v2.7.0.txt`).
 
 **Compte-rendu et onglets**, repris après la recette du staging. Le compte-rendu d'un
 tournoi, à l'écran et sur sa page publique, suit le même style : place en grand, chiffres

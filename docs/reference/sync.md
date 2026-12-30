@@ -16,7 +16,7 @@ un code d'erreur ou un effet de bord d'une opération ajoute une ligne au
 journal ci-dessous et, si besoin, une section en fin de fichier. Une release qui
 ne touche pas `/sync` n'ajoute rien.
 
-## État en v2.6.0
+## État en v2.7.0
 
 - 30 types d'opérations depuis la v2.6.0 (29 en v2.5.0 et v2.5.1, 25 en v2.4.0, 24 en v2.0.0, 20 en
   v1.2.2), un par écriture de la collection, des rangements, des decks, des
