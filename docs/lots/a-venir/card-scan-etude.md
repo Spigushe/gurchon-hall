@@ -493,6 +493,35 @@ photos tirées au hasard et jugés sur les 59 autres, 500 tirages. Gain moyen de
 gain ne tient donc pas au choix des seuils. Reste à voir des photos prises
 après l'écriture du code, sans tri par extension.
 
+### 2026-12-30 : lecture par zones, essai sur 124 photos
+
+Essai jetable sur les cartes à plat (piste 1 ci-dessous). Bandes lues en mode
+bloc (`psm 6`), `eng+fra`.
+
+**Titre** (haut de la carte, y de 0,02 à 0,14). Telle quelle, la bande donne la
+bonne carte 54 fois sur 121. En ne gardant que l'encre claire (les 12 % de
+pixels les plus clairs deviennent noirs, le reste blanc) : 83. Cascade retenue,
+12 % puis 6 % : **88 cartes acceptées sur 121** (ressemblance d'au moins 0,75 et
+0,1 d'avance), **toutes justes**, 0,36 s en moyenne.
+
+**Copyright** (bas droit). Trois passes (contraste étiré, puis seuils à 15 % et
+8 %) donnent l'année 64 fois sur 121, contre 96 sur 124 par la lecture entière.
+
+**Scan complet simulé** : raccourci quand le titre est accepté et que l'année est
+lue (ou que la carte n'a qu'une impression), sinon lecture actuelle.
+
+| Sur 124 photos | Lecture actuelle | Avec raccourci |
+| --- | --- | --- |
+| Carte | 119 | 120 |
+| Extension en tête (cartes trouvées) | 103/119 | 105/120 |
+| Année lue | 96 | 95 |
+| Langue | 118 | 114 |
+| Temps moyen, médian (PC) | 4,8 s, 4,0 s | 3,7 s, 2,4 s |
+
+Le raccourci sert 59 photos, en 0,8 s. La langue baisse : sur une carte
+française, la bande du titre rend parfois le seul sous-titre anglais (7 cas).
+À corriger avant d'écrire le code. Seuils choisis sur ces mêmes photos.
+
 ## Pistes pour le temps de scan
 
 Notées le 2026-12-30. Aujourd'hui les étapes se suivent : décodage,
