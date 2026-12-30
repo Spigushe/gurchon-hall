@@ -487,6 +487,29 @@ describe("bureau (≥ 1024px) : disposition à deux colonnes", () => {
     expect(screen.getByTestId("rejected-operation")).toHaveAttribute("data-selected", "true");
   });
 
+  it("passer d'un refus à un autre montre un seul formulaire, aux valeurs de l'opération choisie", async () => {
+    const app = await renderApp({ online: false, catalog: true });
+    for (const [name, quantity] of [["Gangrel", 3], ["Ravnos", 4]] as const) {
+      const { key } = await app.runtime.actions.createDeck({ name });
+      await app.runtime.actions.saveDeckCard(key, { cardId: 2, languageCode: "EN", cardSetId: 9, quantity });
+    }
+    act(() => setOnline(true));
+    await waitFor(() => expect(screen.getByTestId("sync-status")).toHaveAttribute("data-rejected", "2"));
+    act(() => {
+      window.location.hash = hrefFor({ name: "sync" });
+    });
+    await app.settle();
+    await refreshMirrors(app);
+
+    const quantity = () => within(screen.getByTestId("correction-form")).getByLabelText<HTMLInputElement>("Quantité");
+    const rows = await screen.findAllByTestId("rejected-operation");
+    fireEvent.change(quantity(), { target: { value: "2" } });
+    for (const [row, value] of [[1, "4"], [0, "3"], [1, "4"]] as const) {
+      fireEvent.click(within(rows[row]).getByRole("button"));
+      expect(quantity().value).toBe(value);
+    }
+  });
+
   it("le raccourci « S » déclenche l'envoi manuel, comme le bouton", async () => {
     const app = await renderApp({ online: true, catalog: true, hash: "#/synchronisation" });
     app.server.next.networkFailure = true;
