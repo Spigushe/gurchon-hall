@@ -6,6 +6,8 @@ export interface Rect {
 }
 
 export function guideRect(width: number, height: number): Rect;
+export function straightenAngle(box: { rotation: number; tilt: number; score: number } | null): number;
+export function turnedSize(width: number, height: number, angle: number): { width: number; height: number };
 export function toGray(rgba: Uint8ClampedArray | Uint8Array): Uint8Array;
 export function sideCoverages(gray: Uint8Array, width: number, height: number, rect: Rect): number[];
 export function looksLikeCard(coverages: number[]): boolean;

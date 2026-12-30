@@ -5,6 +5,7 @@ import { announce, button, byId, el } from "./dom.js";
 import { prepareJpeg } from "./image.js";
 import { createLabelForm } from "./label-form.js";
 import { openQueue } from "./queue.js";
+import { straighten } from "./straighten.js";
 
 let options = null;
 let addForm = null;
@@ -16,6 +17,8 @@ let editing = null;
  */
 let queue = null;
 let shown = null;
+/** Le redressement de la photo à l'écran : promesse de `{ blob, angle }`, ou de nul. */
+let straightening = Promise.resolve(null);
 const autoCamera = createAutoCamera({
   onPhoto: async (blob, mode, zoom) => {
     if (await usePhoto(blob, mode, zoom)) announce("");
@@ -90,10 +93,25 @@ function showNext() {
   byId("queue").hidden = !next;
   byId("queue-count").textContent = next ? `${queue.items.length} to label, oldest first.` : "";
   if (next === shown) return;
-  if (shown) URL.revokeObjectURL(preview.src);
   shown = next;
   preview.hidden = !next;
-  if (next) preview.src = URL.createObjectURL(next.blob);
+  showPreview(next?.blob);
+  byId("straighten-field").hidden = true;
+  byId("straighten").checked = true;
+  straightening = next ? straighten(next.blob) : Promise.resolve(null);
+  straightening.then((result) => {
+    // La photo a pu changer pendant le calcul.
+    if (shown !== next || !result) return;
+    byId("straighten-label").textContent = `Straightened by ${result.angle}° (untick to send the photo as taken)`;
+    byId("straighten-field").hidden = false;
+    showPreview(byId("straighten").checked ? result.blob : next.blob);
+  });
+}
+
+function showPreview(blob) {
+  const preview = byId("preview");
+  if (preview.src) URL.revokeObjectURL(preview.src);
+  if (blob) preview.src = URL.createObjectURL(blob);
   else preview.removeAttribute("src");
 }
 
@@ -136,10 +154,12 @@ async function save(event) {
   byId("save").disabled = true;
   announce("Uploading…");
   try {
+    const found = await straightening;
+    const result = byId("straighten").checked ? found : null;
     const photo = await call(`/api/photos/${sent.id}`, {
       method: "PUT",
-      body: sent.blob,
-      headers: { "Content-Type": "image/jpeg", "X-Card-Label": encodeURIComponent(JSON.stringify(label)), "X-Capture": sent.capture, ...(sent.zoom ? { "X-Zoom": sent.zoom.toFixed(2) } : {}) },
+      body: result?.blob ?? sent.blob,
+      headers: { "Content-Type": "image/jpeg", "X-Card-Label": encodeURIComponent(JSON.stringify(label)), "X-Capture": sent.capture, ...(sent.zoom ? { "X-Zoom": sent.zoom.toFixed(2) } : {}), ...(result ? { "X-Straightened": String(result.angle) } : {}) },
     });
     // La photo a pu être écartée pendant l'envoi.
     if (shown === sent) await drop(sent.id);
@@ -190,6 +210,7 @@ function photoSummary(photo) {
     ...photo.conditions.map((code) => labelOf(options.conditions, code)),
     ...(photo.capture ? [CAPTURE_LABELS[photo.capture]] : []),
     ...(photo.zoom ? [`zoom ${photo.zoom}×`] : []),
+    ...(photo.straightened ? [`straightened ${photo.straightened}°`] : []),
   ].join(" · ");
 }
 
@@ -316,6 +337,11 @@ byId("auto").addEventListener("click", () => {
 });
 byId("add-form").addEventListener("submit", save);
 byId("discard").addEventListener("click", discard);
+byId("straighten").addEventListener("change", async () => {
+  const sent = shown;
+  const result = await straightening;
+  if (shown === sent && result) showPreview(byId("straighten").checked ? result.blob : sent.blob);
+});
 byId("edit-cancel").addEventListener("click", () => byId("edit").close());
 byId("viewer-close").addEventListener("click", () => byId("viewer").close());
 document.addEventListener("session-lost", () => {

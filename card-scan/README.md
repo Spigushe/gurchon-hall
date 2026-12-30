@@ -104,6 +104,12 @@ par mode (`byCapture` dans le rapport), pour voir si les photos automatiques,
 mieux cadrées, les flattent. Une photo de la visée garde aussi son `zoom`, et
 le banc donne ses taux par valeur (`byZoom`).
 
+Avant l'envoi, la page redresse la photo quand la carte est couchée ou penchée
+d'au moins 1,5° (`src/locate/`, servie à la page sans ses types, dans un worker).
+Rien n'est recadré, l'aperçu montre ce qui partira, et décocher « Straightened »
+envoie la photo telle qu'elle a été prise. L'angle appliqué est gardé avec la
+photo (`straightened` dans `labels.json`, en degrés, sens horaire).
+
 Cet envoi ne concerne que le jeu d'étude. La reconnaissance, elle, reste sur
 l'appareil.
 

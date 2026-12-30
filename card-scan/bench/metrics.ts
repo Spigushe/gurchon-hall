@@ -21,6 +21,8 @@ export interface CorpusLabel {
   capture?: Capture;
   /** Zoom de la prise ; absent quand on l'ignore. */
   zoom?: number;
+  /** Angle appliqué avant l'envoi, en degrés ; absent sur une photo envoyée telle quelle. */
+  straightened?: number;
 }
 
 export interface SampleOutcome {

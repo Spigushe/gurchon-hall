@@ -31,6 +31,7 @@ rapports complets restent hors du dépôt.
 | 2026-12-30 | Détecteur du déclenchement réglé sur les 21 premières photos (Xiaomi 15T Pro pour les trois prises dans la page) : contraste minimal 16, tolérance de 14 % autour du cadre, trois côtés à 55 % et le quatrième à 35 %. L'ancien réglage, fait sur des dessins, n'en reconnaissait aucune ; le nouveau les reconnaît toutes et refuse 18 contre-exemples tirés des mêmes photos. Mesure faite sur les images qui ont servi au réglage : à confirmer sur le téléphone. |
 | 2026-12-30 | Rafale accélérée : détection des bords précalculée, 4 images au lieu de 5, et carte suivante posée sur la précédente sans vider le cadre (miniature recalée, seuil 18 réglé sur 55 photos). La visée devra suivre dans `src/` à l'intégration : elle vit aujourd'hui dans `collector/`, qui sera retiré. |
 | 2026-12-30 | 2 des 11 premières photos de la rafale accélérée floues, plusieurs autres molles : la netteté se jugeait sur l'image réduite à 320 px. Elle se mesure désormais sur le texte en pleine résolution, et la photo attend qu'elle se pose. Effet à vérifier sur téléphone. |
+| 2026-12-30 | La page de collecte redresse la photo avant l'envoi (carte couchée ou penchée d'au moins 1,5°), sans recadrer, et garde l'angle appliqué avec la photo (`straightened`). La photo redressée est réencodée et l'original n'est pas envoyé, sauf si la case est décochée. |
 
 ## Retrait de l'outil de collecte
 

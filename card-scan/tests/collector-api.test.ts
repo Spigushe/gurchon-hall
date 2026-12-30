@@ -40,7 +40,7 @@ describe("accès", () => {
   });
 
   it("sert la page avec ses en-têtes de protection", async () => {
-    for (const path of ["/", "/style.css", "/app.js", "/api.js", "/dom.js", "/label-form.js", "/image.js"]) {
+    for (const path of ["/", "/style.css", "/app.js", "/api.js", "/dom.js", "/label-form.js", "/image.js", "/straighten.js", "/straighten-worker.js", "/locate-card.js"]) {
       const response = await fetch(`${server.url}${path}`);
       expect(response.status, path).toBe(200);
       expect(response.headers.get("x-robots-tag")).toContain("noindex");
@@ -48,6 +48,12 @@ describe("accès", () => {
       expect(response.headers.get("referrer-policy")).toBe("no-referrer");
       expect(response.headers.get("content-security-policy")).not.toContain("unsafe");
     }
+  });
+
+  it("sert la localisation de la librairie en JavaScript", async () => {
+    const source = await (await fetch(`${server.url}/locate-card.js`)).text();
+    expect(source).toContain("export function locateCard(image");
+    expect(source).not.toContain("interface GrayImage");
   });
 
   it("refuse tout le reste de l'API sans session", async () => {
@@ -295,6 +301,28 @@ describe("mode de prise de vue", () => {
       },
       body: jpeg(),
     });
+
+  it("garde l'angle appliqué avant l'envoi et refuse un angle illisible", async () => {
+    const server = await startCollector();
+    const put = (angle: string) =>
+      server.api(`/api/photos/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "image/jpeg",
+          "X-Card-Label": encodeURIComponent(JSON.stringify(label)),
+          "X-Straightened": angle,
+        },
+        body: jpeg(),
+      });
+    try {
+      for (const angle of ["0", "400", "droit"]) expect((await put(angle)).status, angle).toBe(400);
+      expect((await put("-2.25")).status).toBe(201);
+      const labels = await (await server.api("/api/benches/all/labels")).json();
+      expect(labels).toMatchObject([{ straightened: -2.25 }]);
+    } finally {
+      await server.stop();
+    }
+  });
 
   it("se garde à l'envoi, se retrouve dans le banc et survit à une correction", async () => {
     const server = await startCollector();

@@ -5,6 +5,7 @@
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
+import { stripTypeScriptTypes } from "node:module";
 import type { ScanCard } from "../src/types.ts";
 import type { CorpusLabel } from "../bench/metrics.ts";
 import { createAuth } from "./auth.ts";
@@ -17,7 +18,7 @@ import { ConfigError } from "./config.ts";
 import type { CollectorConfig } from "./config.ts";
 import { HttpError, parseJson, readBody, send, sendJson } from "./http.ts";
 import { InvalidJpegError, stripJpegMetadata } from "./jpeg.ts";
-import { CONDITIONS, LabelError, LANGUAGES, NOTE_MAX, parseCapture, parseLabel, parseZoom } from "./labels.ts";
+import { CONDITIONS, LabelError, LANGUAGES, NOTE_MAX, parseCapture, parseLabel, parseStraightened, parseZoom } from "./labels.ts";
 import { openStore, PHOTO_ID } from "./store.ts";
 import type { PhotoRecord, PhotoStore } from "./store.ts";
 
@@ -35,6 +36,8 @@ const STATIC_FILES: Record<string, [file: string, type: string]> = {
   "/queue.js": ["queue.js", "text/javascript; charset=utf-8"],
   "/detect.js": ["detect.js", "text/javascript; charset=utf-8"],
   "/auto-camera.js": ["auto-camera.js", "text/javascript; charset=utf-8"],
+  "/straighten.js": ["straighten.js", "text/javascript; charset=utf-8"],
+  "/straighten-worker.js": ["straighten-worker.js", "text/javascript; charset=utf-8"],
 };
 
 interface Context {
@@ -95,6 +98,7 @@ function corpusLabel(record: PhotoRecord): CorpusLabel {
     ...(note ? { note } : {}),
     ...(record.capture ? { capture: record.capture } : {}),
     ...(record.zoom ? { zoom: record.zoom } : {}),
+    ...(record.straightened ? { straightened: record.straightened } : {}),
   };
 }
 
@@ -144,7 +148,11 @@ const putPhoto: Handler = async (context, request) => {
   if (req.headers["content-type"] !== "image/jpeg") throw new HttpError(415, "Only JPEG is accepted.");
   const body = await readBody(req, MAX_UPLOAD_BYTES);
   const label = parseLabel(headerLabel(req), context.cards);
-  const shot = { capture: parseCapture(req.headers["x-capture"]), zoom: parseZoom(req.headers["x-zoom"]) };
+  const shot = {
+    capture: parseCapture(req.headers["x-capture"]),
+    zoom: parseZoom(req.headers["x-zoom"]),
+    straightened: parseStraightened(req.headers["x-straightened"]),
+  };
   const outcome = await context.store.put(id, stripJpegMetadata(body), label, request.user.name, shot);
   if (!("record" in outcome)) {
     const [status, message] = PUT_REFUSALS[outcome.status];
@@ -294,7 +302,14 @@ async function loadAssets(): Promise<Context["assets"]> {
     const body = await readFile(new URL(`./public/${file}`, import.meta.url));
     return [path, { body, type }] as const;
   });
-  return new Map(await Promise.all(entries));
+  return new Map([...(await Promise.all(entries)), await libraryAsset()]);
+}
+
+/** La localisation de la librairie, servie à la page : les types retirés, sans copie à tenir. */
+async function libraryAsset() {
+  const source = await readFile(new URL("../src/locate/locateCard.ts", import.meta.url), "utf8");
+  const body = Buffer.from(stripTypeScriptTypes(source));
+  return ["/locate-card.js", { body, type: "text/javascript; charset=utf-8" }] as const;
 }
 
 export interface Collector {

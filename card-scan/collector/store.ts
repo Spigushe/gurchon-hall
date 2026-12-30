@@ -18,6 +18,8 @@ export interface PhotoRecord extends PhotoLabel {
   /** Mode de prise de vue ; absent sur les photos d'avant la marque. */
   capture?: Capture;
   zoom?: number;
+  /** Angle appliqué par la page avant l'envoi ; absent sur une photo envoyée telle quelle. */
+  straightened?: number;
   uploadedAt: string;
   /** Empreinte de l'image stockée, métadonnées déjà retirées. */
   sha256: string;
@@ -25,7 +27,7 @@ export interface PhotoRecord extends PhotoLabel {
 }
 
 /** Les conditions de la prise, fixées à l'envoi et jamais corrigées. */
-export type Shot = Pick<PhotoRecord, "capture" | "zoom">;
+export type Shot = Pick<PhotoRecord, "capture" | "zoom" | "straightened">;
 
 export type PutOutcome =
   | { status: "created" | "same"; record: PhotoRecord }

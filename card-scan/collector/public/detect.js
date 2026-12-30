@@ -32,6 +32,26 @@ export function guideRect(width, height) {
   return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h };
 }
 
+/** En dessous, les lignes trouvées ne disent pas assez sûrement que c'est une carte. */
+const SURE_CARD = 0.6;
+
+/**
+ * L'angle, en degrés dans le sens horaire, qui remet debout la carte trouvée par
+ * `locateCard` ; 0 pour laisser la photo telle quelle.
+ */
+export function straightenAngle(box) {
+  if (!box || box.score < SURE_CARD) return 0;
+  const angle = box.rotation - box.tilt;
+  return angle > 180 ? angle - 360 : angle;
+}
+
+/** Les dimensions qui contiennent toute la photo une fois tournée : rien n'est rogné. */
+export function turnedSize(width, height, angle) {
+  const cos = Math.abs(Math.cos((angle * Math.PI) / 180));
+  const sin = Math.abs(Math.sin((angle * Math.PI) / 180));
+  return { width: Math.round(width * cos + height * sin), height: Math.round(width * sin + height * cos) };
+}
+
 export function toGray(rgba) {
   const gray = new Uint8Array(rgba.length / 4);
   for (let i = 0; i < gray.length; i += 1) {

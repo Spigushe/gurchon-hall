@@ -259,18 +259,38 @@ interface Found {
 export function locateCard(image: GrayImage): CardBox | null {
   const upright = locateUpright(image, 0);
   let best = upright;
+  const sideways: CardBox[] = [];
   for (const rotation of [90, 270] as const) {
     const found = locateUpright(rotateGray(image, rotation), rotation);
-    if (!found || (upright && found.box.width < upright.box.width)) continue;
+    if (!found) continue;
+    sideways.push(found.box);
+    if (upright && found.box.width < upright.box.width) continue;
     if (!best || found.rank > best.rank) best = found;
   }
   if (!best) return null;
 
-  const turned = rotateGray(image, best.box.rotation);
-  const tilt = estimateTilt(turned, best.box);
-  if (Math.abs(tilt) < MIN_TILT) return best.box;
-  const straight = locateUpright(deskew(turned, tilt), best.box.rotation);
-  return straight ? { ...straight.box, tilt } : best.box;
+  const box = best.box.rotation === 0 ? best.box : rightWayUp(image, sideways);
+  const turned = rotateGray(image, box.rotation);
+  const tilt = estimateTilt(turned, box);
+  if (Math.abs(tilt) < MIN_TILT) return box;
+  const straight = locateUpright(deskew(turned, tilt), box.rotation);
+  return straight ? { ...straight.box, tilt } : box;
+}
+
+/**
+ * Le sens d'une carte couchée. Le cadre est presque le même à l'envers, et les
+ * deux notes se valent : on départage sur ce qui ne l'est pas, la colonne à
+ * gauche et les lignes de la bibliothèque, là où chaque sens place la carte.
+ */
+function rightWayUp(image: GrayImage, candidates: CardBox[]): CardBox {
+  const marks = ({ rotation, x, y, width: w, height: h }: CardBox) => {
+    const { side, edge } = reader(rotateGray(image, rotation), FINE_SLACK);
+    const [from, to] = inner(y + Math.round(h * FRAME.top), Math.round(h * (FRAME.bottom - FRAME.top)));
+    const [start, end] = inner(x + Math.round(w * FRAME.column), Math.round(w * (FRAME.right - FRAME.column)));
+    const column = side(x + Math.round(w * FRAME.column), from, to);
+    return LIBRARY_LINES.reduce((sum, part) => sum + edge(y + Math.round(h * part), start, end), column);
+  };
+  return candidates.reduce((best, candidate) => (marks(candidate) > marks(best) ? candidate : best));
 }
 
 /**

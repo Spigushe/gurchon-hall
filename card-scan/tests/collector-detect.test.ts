@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardPrint, createBurstMemory, createShutterGate, printDistance, sharpnessOf, guideRect, hasCard, looksLikeCard, measure } from "../collector/public/detect.js";
+import { cardPrint, createBurstMemory, createShutterGate, printDistance, sharpnessOf, guideRect, hasCard, looksLikeCard, measure, straightenAngle, turnedSize } from "../collector/public/detect.js";
 import type { Rect } from "../collector/public/detect.js";
 
 const WIDTH = 180;
@@ -162,5 +162,26 @@ describe("createBurstMemory", () => {
     memory.isNew(false, taken);
     memory.isNew(false, taken);
     expect(memory.isNew(true, shifted)).toBe(true);
+  });
+});
+
+describe("redressement avant envoi", () => {
+  it("remet debout : quart de tour moins l'inclinaison, par le plus court", () => {
+    expect(straightenAngle({ rotation: 0, tilt: 0, score: 0.9 })).toBe(0);
+    expect(straightenAngle({ rotation: 0, tilt: 2.25, score: 0.9 })).toBe(-2.25);
+    expect(straightenAngle({ rotation: 270, tilt: 0, score: 0.9 })).toBe(-90);
+    expect(straightenAngle({ rotation: 90, tilt: -1.5, score: 0.9 })).toBe(91.5);
+  });
+
+  it("laisse la photo quand la carte est absente ou incertaine", () => {
+    expect(straightenAngle(null)).toBe(0);
+    expect(straightenAngle({ rotation: 90, tilt: 0, score: 0.4 })).toBe(0);
+  });
+
+  it("agrandit la photo tournée pour ne rien rogner", () => {
+    expect(turnedSize(2160, 3840, -90)).toEqual({ width: 3840, height: 2160 });
+    const tilted = turnedSize(1000, 2000, 3);
+    expect(tilted.width).toBeGreaterThan(1000);
+    expect(tilted.height).toBeGreaterThan(2000);
   });
 });
