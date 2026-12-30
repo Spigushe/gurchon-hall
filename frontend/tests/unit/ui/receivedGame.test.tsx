@@ -88,6 +88,29 @@ describe("partie reçue d'un lien", () => {
     await screen.findByTestId("received-game");
   });
 
+  it("attend l'ajout d'une carte commencé dans le volet bureau d'un deck", async () => {
+    const width = window.innerWidth;
+    window.innerWidth = 1440;
+    try {
+      const app = await renderApp({ hash: "#/decks", catalog: true, online: false });
+      const { key } = await act(() => app.runtime.actions.createDeck({ name: "Brujah" }));
+      await act(async () => navigate({ name: "deck", key }));
+      const picker = await screen.findByTestId("deck-builder-picker");
+      fireEvent.change(within(picker).getByLabelText("Rechercher une carte"), { target: { value: "élan" } });
+      fireEvent.click((await within(picker).findAllByTestId("card-picker-option"))[0]);
+      const chosen = await screen.findByTestId("deck-card-form-selected");
+
+      await receive(LINK);
+      expect(within(chosen).getByTestId("pending-game-link")).toBeDefined();
+      expect(screen.queryByTestId("received-game")).toBeNull();
+
+      fireEvent.click(screen.getByTestId("deck-card-form-clear"));
+      await screen.findByTestId("received-game");
+    } finally {
+      window.innerWidth = width;
+    }
+  });
+
   it("n'oblige pas la coquille à relire l'adresse quand une feuille se ferme", async () => {
     await openSeeded("#/decks?action=nouveau");
     const sheet = await screen.findByRole("dialog");

@@ -364,7 +364,7 @@ export function RejectedDetailPanel({
         Saisie du {formatDateTime(entry.recordedAt)}
       </p>
       {correctable ? (
-        <CorrectionForm entry={entry} onDone={onCorrected} />
+        <CorrectionForm key={entry.operationId} entry={entry} onDone={onCorrected} />
       ) : (
         <div className="accent-block">
           <p className="accent-block__detail" data-testid="rejected-description">

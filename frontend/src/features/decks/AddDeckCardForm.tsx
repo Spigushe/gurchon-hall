@@ -11,6 +11,7 @@ import { useKeyboardShortcuts } from "../../components/useKeyboardShortcuts";
 import { CATEGORY_LABELS, cardLabel, cardSetLabel, plural } from "../../labels";
 import { useVtesOffline, type CardRow, type LocalDeck } from "../../offline/vtes";
 import { CardPicker } from "../catalog/CardPicker";
+import { InlineEditorHold } from "../games/InlineEditorHold";
 import { BorrowedField } from "../loans/BorrowedField";
 import { ChosenCardImage } from "../catalog/ChosenCardImage";
 import { SearchForDeckLink } from "./SearchForDeckLink";
@@ -349,6 +350,7 @@ export function AddDeckCardForm({ deck, onClose }: { deck: LocalDeck; onClose?: 
             <div className="deck-card-form-selected" data-testid="deck-card-form-selected">
               <ChosenCardImage card={chosen} cardSetId={effectiveCardSetId} />
               <div className="deck-card-form-selected__body">
+                <InlineEditorHold />
                 <div className="deck-card-form-selected__title">
                   <p className="row__name">{chosen.label}</p>
                   {/* Même geste que « Changer » du mobile ; `Échap` fait la même chose. */}

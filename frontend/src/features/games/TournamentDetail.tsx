@@ -17,6 +17,7 @@ import {
   type LocalTournament,
 } from "../../offline/vtes";
 import { GameForm } from "./GameForm";
+import { InlineEditorHold } from "./InlineEditorHold";
 import { TournamentDecks } from "./TournamentDecks";
 import { formatVp, opponentName, roundLabel, timeOfDay } from "./gameFormat";
 import { TournamentForm } from "./TournamentForm";
@@ -131,6 +132,7 @@ function RankingSection({ tournament, final }: { tournament: LocalTournament; fi
       <p className="kicker" id={`${id}-title`}>
         Classement final
       </p>
+      {!saved && (rankingDraft !== undefined || playersDraft !== undefined) && <InlineEditorHold />}
       <div className="ranking__row">
         <label htmlFor={`${id}-place`} className="ranking__label">
           Ma place

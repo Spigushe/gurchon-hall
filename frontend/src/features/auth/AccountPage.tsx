@@ -14,6 +14,7 @@ import { AccountSessions } from "./AccountSessions";
 import { ChangePasswordSheet } from "./ChangePasswordSheet";
 import { LogoutControl } from "./LogoutControl";
 import "../sync/releaseNotes.css";
+import { InlineEditorHold } from "../games/InlineEditorHold";
 import { AccountReports } from "../report/AccountReports";
 import { AccountShares } from "../share/AccountShares";
 
@@ -225,6 +226,7 @@ function DisplayNameSection({ account, online }: { account: LocalAccount | null;
       <h3 id="account-display-name-title" className="kicker">
         Comptes-rendus
       </h3>
+      {!unchanged && <InlineEditorHold />}
       <form
         className="field"
         onSubmit={(event) => {

@@ -11,6 +11,7 @@ import {
   type ReprintOwned,
   type ReprintPart,
 } from "../../../offline/vtes";
+import { InlineEditorHold } from "../../games/InlineEditorHold";
 import {
   REPRINT_BUTTON_TEXT,
   REPRINT_CANCEL,
@@ -417,6 +418,7 @@ export function ReprintPanel({
   const choices = useReprintChoices(deckKey, { cardId: line.cardId, languageCode: line.languageCode, cardSetId: line.cardSetId });
   return (
     <div className="deck-card-reprint" id={id} data-testid="deck-card-reprint-panel">
+      <InlineEditorHold />
       {choices === undefined ? (
         <p className="hint">{REPRINT_LOADING}</p>
       ) : (

@@ -27,6 +27,15 @@ file est copiée dans `sessionStorage` : elle survit à un rechargement, pas à 
 de l'onglet. Les corrections déjà faites sur une partie reçue, elles, ne survivent pas au
 rechargement : elle se rouvre telle que le lien la décrit.
 
+La recette du 2026-12-30 a montré que les saisies sur place, hors feuille, étaient
+perdues. Six d'entre elles font maintenant attendre le lien et l'annoncent
+(`InlineEditorHold`) : l'ajout d'une carte dans le volet bureau d'un deck, une fois la
+carte choisie, le retour d'un emprunt et le changement d'impression dans une ligne de
+deck, le classement d'un tournoi, le nom affiché du compte et la correction d'une
+opération refusée sur bureau. Une simple recherche dans le volet d'un deck, sans carte
+choisie, ne retient pas le lien. Au passage, la correction sur bureau repart des valeurs
+de l'opération choisie : elle gardait celles de l'opération affichée avant.
+
 **P4, seuils arrêtés à 10 et 10.** Mesurés sur la sauvegarde du 2026-12-29 : 13 decks,
 dont les deux plus proches d'un même compte sont à 137 l'un de l'autre.
 

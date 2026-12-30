@@ -11,6 +11,7 @@ import {
   type LocalDeckCard,
 } from "../../offline/vtes";
 import { useLastDefined } from "../decks/useLastDefined";
+import { InlineEditorHold } from "../games/InlineEditorHold";
 import { loansServing } from "./borrowDeckModel";
 import { formatDay, personName } from "./loansModel";
 
@@ -70,6 +71,7 @@ export function ReturnFromDeck({
   const quantity = Math.min(count, max);
   return (
     <div className="deck-card-borrow" data-testid="deck-card-return">
+      <InlineEditorHold />
       {serving.length > 1 && (
         <div className="field">
           <label htmlFor={`${id}-loan`}>Emprunt à rendre</label>
