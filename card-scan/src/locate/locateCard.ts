@@ -7,6 +7,8 @@
  * Prévu pour une image d'environ 360 px de large : assez pour les bords, et la
  * recherche reste courte.
  */
+import { fitCorners, homography } from "./corners.ts";
+import type { Corners } from "./corners.ts";
 
 export interface GrayImage {
   width: number;
@@ -33,6 +35,11 @@ export interface CardBox {
   height: number;
   /** Part moyenne des cinq lignes cherchées qui suit un contraste, de 0 à 1. */
   score: number;
+  /**
+   * Les coins de la carte dans la photo redressée : ils suivent la perspective,
+   * que le rectangle ignore.
+   */
+  corners: Corners;
 }
 
 /** Largeur sur hauteur d'une carte (63 × 88 mm). */
@@ -47,6 +54,14 @@ const FRAME = { left: 0.039, right: 0.957, top: 0.029, bottom: 0.93, column: 0.1
  * l'illustration, haut de la boîte de texte. Très franches, elles fixent la hauteur.
  */
 const LIBRARY_LINES = [0.105, 0.572, 0.624];
+/**
+ * Bords latéraux de l'illustration d'une carte de bibliothèque, qui commencent à
+ * sa hauteur. Leur place varie un peu d'une extension à l'autre.
+ */
+const ART_SIDES = [
+  [0.199, 0.211, 0.222],
+  [0.94, 0.951],
+];
 /** Contraste minimal d'un bord, en niveaux de gris sur deux pixels. */
 const EDGE = 14;
 /** Écart toléré d'un bord à la droite : inclinaison et perspective légères. */
@@ -113,6 +128,21 @@ export function rotateGray(image: GrayImage, rotation: CardBox["rotation"]): Gra
   return { width: height, height: width, data: turned };
 }
 
+/** Le gris en un point quelconque, interpolé entre les pixels voisins ; hors de la photo, le bord. */
+function sample({ width, height, data }: GrayImage, x: number, y: number): number {
+  const sx = Math.min(width - 1, Math.max(0, x));
+  const sy = Math.min(height - 1, Math.max(0, y));
+  const left = Math.floor(sx);
+  const top = Math.floor(sy);
+  const right = Math.min(width - 1, left + 1);
+  const bottom = Math.min(height - 1, top + 1);
+  const fx = sx - left;
+  const fy = sy - top;
+  const above = data[top * width + left]! * (1 - fx) + data[top * width + right]! * fx;
+  const below = data[bottom * width + left]! * (1 - fx) + data[bottom * width + right]! * fx;
+  return Math.round(above * (1 - fy) + below * fy);
+}
+
 /**
  * La photo redressée de `tilt` degrés autour de son centre, en interpolant entre
  * les pixels voisins. Ce qui vient de hors de la photo en prolonge le bord, pour
@@ -128,17 +158,7 @@ function deskew(image: GrayImage, tilt: number): GrayImage {
     const dy = y - height / 2;
     for (let x = 0; x < width; x += 1) {
       const dx = x - width / 2;
-      const sx = Math.min(width - 1, Math.max(0, width / 2 + dx * cos - dy * sin));
-      const sy = Math.min(height - 1, Math.max(0, height / 2 + dx * sin + dy * cos));
-      const left = Math.floor(sx);
-      const top = Math.floor(sy);
-      const right = Math.min(width - 1, left + 1);
-      const bottom = Math.min(height - 1, top + 1);
-      const fx = sx - left;
-      const fy = sy - top;
-      const above = data[top * width + left]! * (1 - fx) + data[top * width + right]! * fx;
-      const below = data[bottom * width + left]! * (1 - fx) + data[bottom * width + right]! * fx;
-      straight[y * width + x] = Math.round(above * (1 - fy) + below * fy);
+      straight[y * width + x] = sample(image, width / 2 + dx * cos - dy * sin, height / 2 + dx * sin + dy * cos);
     }
   }
   return { width, height, data: straight };
@@ -153,7 +173,7 @@ export function straighten(image: GrayImage, { rotation, tilt }: Pick<CardBox, "
  * Angle des lignes de la carte : celui sous lequel les points de bord situés dans
  * le rectangle se rassemblent le mieux en colonnes et en rangées.
  */
-function estimateTilt(image: GrayImage, box: CardBox): number {
+function estimateTilt(image: GrayImage, box: Rectangle): number {
   const { width, height, data } = image;
   // Positions des points de bord par rapport au centre, x puis y.
   const vertical: number[] = [];
@@ -243,8 +263,11 @@ function frameLines({ side, edge }: ReturnType<typeof reader>, w: number) {
   };
 }
 
+/** Le rectangle seul : les coins s'ajustent une fois l'orientation arrêtée. */
+type Rectangle = Omit<CardBox, "corners">;
+
 interface Found {
-  box: CardBox;
+  box: Rectangle;
   /** Accord des lignes, pondéré par la taille : sert à choisir entre orientations. */
   rank: number;
 }
@@ -257,9 +280,40 @@ interface Found {
  * vue debout : sinon c'est un cadre intérieur de cette dernière.
  */
 export function locateCard(image: GrayImage): CardBox | null {
+  const box = locateRectangle(image);
+  return box && { ...box, corners: fitCorners(straighten(image, box), box, { ...FRAME, art: LIBRARY_LINES[0]! }) };
+}
+
+/**
+ * La carte remise à plat d'après ses coins, sur `width` pixels de large : le
+ * titre, le symbole et le copyright y sont toujours à la même place.
+ */
+export function flatten(image: GrayImage, box: CardBox, width = image.width): GrayImage {
+  const source = straighten(image, box);
+  const height = Math.round(width / CARD_RATIO);
+  const onPhoto = homography(
+    [
+      { x: 0, y: 0 },
+      { x: width, y: 0 },
+      { x: width, y: height },
+      { x: 0, y: height },
+    ],
+    box.corners,
+  );
+  const flat = new Uint8Array(width * height);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const point = onPhoto({ x: x + 0.5, y: y + 0.5 });
+      flat[y * width + x] = sample(source, point.x - 0.5, point.y - 0.5);
+    }
+  }
+  return { width, height, data: flat };
+}
+
+function locateRectangle(image: GrayImage): Rectangle | null {
   const upright = locateUpright(image, 0);
   let best = upright;
-  const sideways: CardBox[] = [];
+  const sideways: Rectangle[] = [];
   for (const rotation of [90, 270] as const) {
     const found = locateUpright(rotateGray(image, rotation), rotation);
     if (!found) continue;
@@ -282,8 +336,8 @@ export function locateCard(image: GrayImage): CardBox | null {
  * deux notes se valent : on départage sur ce qui ne l'est pas, la colonne à
  * gauche et les lignes de la bibliothèque, là où chaque sens place la carte.
  */
-function rightWayUp(image: GrayImage, candidates: CardBox[]): CardBox {
-  const marks = ({ rotation, x, y, width: w, height: h }: CardBox) => {
+function rightWayUp(image: GrayImage, candidates: Rectangle[]): Rectangle {
+  const marks = ({ rotation, x, y, width: w, height: h }: Rectangle) => {
     const { side, edge } = reader(rotateGray(image, rotation), FINE_SLACK);
     const [from, to] = inner(y + Math.round(h * FRAME.top), Math.round(h * (FRAME.bottom - FRAME.top)));
     const [start, end] = inner(x + Math.round(w * FRAME.column), Math.round(w * (FRAME.right - FRAME.column)));
@@ -303,7 +357,7 @@ function locateUpright(image: GrayImage, rotation: CardBox["rotation"]): Found |
   const short = Math.min(width, height);
   const coarse = reader(image, SLACK);
 
-  let best: CardBox | null = null;
+  let best: Rectangle | null = null;
   let bestRank = 0;
   for (let w = Math.ceil(short * MIN_WIDTH); w < width; w += 2) {
     const h = Math.round(w / CARD_RATIO);
@@ -326,7 +380,7 @@ function locateUpright(image: GrayImage, rotation: CardBox["rotation"]): Found |
 }
 
 /** Reprend au pixel près la largeur et la position autour du rectangle trouvé. */
-function adjust(image: GrayImage, fine: ReturnType<typeof reader>, rough: CardBox): CardBox {
+function adjust(image: GrayImage, fine: ReturnType<typeof reader>, rough: Rectangle): Rectangle {
   let best = rough;
   let strength = 0;
   for (let w = Math.max(1, rough.width - 18); w <= rough.width + 4; w += 1) {
@@ -349,7 +403,7 @@ function adjust(image: GrayImage, fine: ReturnType<typeof reader>, rough: CardBo
  * Un fond sombre efface souvent le haut du cadre : la hauteur se cale alors sur
  * l'endroit où les lignes verticales du cadre commencent et s'arrêtent.
  */
-function alignVertically(image: GrayImage, { side, edge }: ReturnType<typeof reader>, box: CardBox): CardBox {
+function alignVertically(image: GrayImage, { side, edge }: ReturnType<typeof reader>, box: Rectangle): Rectangle {
   const { height } = image;
   const { x, width: w, height: h } = box;
   const verticals = [FRAME.left, FRAME.right, FRAME.column].map((part) => x + Math.round(w * part));
@@ -360,11 +414,23 @@ function alignVertically(image: GrayImage, { side, edge }: ReturnType<typeof rea
     return last > first ? verticals.reduce((sum, v) => sum + side(v, first, last), 0) / verticals.length : 0;
   };
   const [start, end] = inner(x + Math.round(w * FRAME.left), Math.round(w * (FRAME.right - FRAME.left)));
+  const artSides = (y: number, from: number, to: number) => {
+    const first = Math.max(0, Math.round(y + h * from));
+    const last = Math.min(height, Math.round(y + h * to));
+    if (last <= first) return 0;
+    const best = (places: number[]) => Math.max(...places.map((part) => side(x + Math.round(w * part), first, last)));
+    return (best(ART_SIDES[0]!) + best(ART_SIDES[1]!)) / 2;
+  };
+  const artTop = LIBRARY_LINES[0]!;
   const ends = (y: number) =>
     along(y, FRAME.top + 0.005, FRAME.top + 0.09) -
     along(y, FRAME.top - 0.07, FRAME.top - 0.005) +
     along(y, FRAME.bottom - 0.07, FRAME.bottom - 0.005) -
     along(y, FRAME.bottom + 0.005, FRAME.bottom + 0.065) +
+    // Les bords de l'illustration sont là sous son haut, et pas au-dessus : pris
+    // pour le haut du cadre, il mettrait le titre hors de la carte.
+    artSides(y, artTop + 0.01, artTop + 0.085) -
+    artSides(y, artTop - 0.075, artTop - 0.01) +
     edge(y + Math.round(h * FRAME.top), start, end) +
     edge(y + Math.round(h * FRAME.bottom), start, end) +
     // Absentes d'un vampire, ces lignes n'y pèsent alors pour aucune hauteur.

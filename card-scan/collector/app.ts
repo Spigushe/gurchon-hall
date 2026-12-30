@@ -302,14 +302,20 @@ async function loadAssets(): Promise<Context["assets"]> {
     const body = await readFile(new URL(`./public/${file}`, import.meta.url));
     return [path, { body, type }] as const;
   });
-  return new Map([...(await Promise.all(entries)), await libraryAsset()]);
+  return new Map([...(await Promise.all(entries)), ...(await Promise.all(LIBRARY_FILES.map(libraryAsset)))]);
 }
 
 /** La localisation de la librairie, servie à la page : les types retirés, sans copie à tenir. */
-async function libraryAsset() {
-  const source = await readFile(new URL("../src/locate/locateCard.ts", import.meta.url), "utf8");
-  const body = Buffer.from(stripTypeScriptTypes(source));
-  return ["/locate-card.js", { body, type: "text/javascript; charset=utf-8" }] as const;
+const LIBRARY_FILES: [path: string, file: string][] = [
+  ["/locate-card.js", "locateCard.ts"],
+  ["/corners.js", "corners.ts"],
+];
+
+async function libraryAsset([path, file]: [string, string]) {
+  const source = await readFile(new URL(`../src/locate/${file}`, import.meta.url), "utf8");
+  // Les imports entre ces fichiers visent les noms servis.
+  const served = stripTypeScriptTypes(source).replaceAll('"./corners.ts"', '"./corners.js"');
+  return [path, { body: Buffer.from(served), type: "text/javascript; charset=utf-8" }] as const;
 }
 
 export interface Collector {

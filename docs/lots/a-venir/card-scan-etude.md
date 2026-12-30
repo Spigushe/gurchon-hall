@@ -294,6 +294,31 @@ la perspective, qui n'est pas corrigée.
 Décision : garder, à peu de frais, pour les photos prises de travers, que ce jeu
 représente mal.
 
+### 2026-12-30 : bords de l'illustration et quatre coins, 78 photos
+
+Deux défauts relevés sur les planches. Des rectangles posés trop bas, le haut de
+l'illustration pris pour le haut du cadre : la passe verticale demande
+maintenant que les bords latéraux de l'illustration commencent à leur hauteur.
+Des rectangles trop grands sur les cartes vues de biais : chaque côté du cadre
+s'ajuste désormais séparément, avec sa pente (`src/locate/corners.ts`), et
+`CardBox.corners` rend les quatre coins. En bibliothèque, le haut se cale sur le
+haut de l'illustration quand on le voit. `flatten` remet la carte à plat.
+
+Même repère que les essais précédents (45 photos).
+
+| Critère | Rectangle | Quatre coins |
+| --- | --- | --- |
+| Écart horizontal sous 4 % | 33 | 40 |
+| Et écart vertical sous 3,5 % | 25 | 34 |
+
+À l'œil, les contours suivent la carte sur la grande majorité des 78 photos ;
+quelques-unes restent décalées (piles de cartes, haut très sombre, reflets).
+Environ 135 ms par photo sur PC. Contours dans `reports/2026-12-30-coins-78.json`.
+Réglages choisis sur ces mêmes photos.
+
+Décision : garder. La carte remise à plat permet de lire le copyright et de
+chercher le symbole à une place connue : prochain essai.
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg

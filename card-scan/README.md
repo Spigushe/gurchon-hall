@@ -163,7 +163,7 @@ seule l'orientation reste.
 | --- | --- | --- |
 | `src/` | cœur pur (texte, rapprochement, impressions, langue, scan) et types | oui |
 | `src/engines/` | adaptateurs de moteurs d'OCR | oui |
-| `src/locate/` | place de la carte dans la photo (rectangle, quart de tour et inclinaison), pas encore branchée sur la lecture | oui |
+| `src/locate/` | place de la carte dans la photo (rectangle, quart de tour, inclinaison, quatre coins) et remise à plat, pas encore branchées sur la lecture | oui |
 | `src/symbols/` | contrat de la reconnaissance du symbole d'extension, non implémenté | plus tard |
 | `bench/` | conversion du catalogue krcg, banc, métriques | non |
 | `collector/` | outil temporaire de collecte des photos ; rien d'autre n'en dépend | non |

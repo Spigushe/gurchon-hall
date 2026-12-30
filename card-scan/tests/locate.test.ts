@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { locateCard, rotateGray, type GrayImage } from "../src/locate/locateCard.ts";
+import { homography, type Corners } from "../src/locate/corners.ts";
+import { flatten, locateCard, rotateGray, type GrayImage } from "../src/locate/locateCard.ts";
 
 const WIDTH = 360;
 const HEIGHT = 640;
@@ -43,6 +44,28 @@ function expectCard(box: ReturnType<typeof locateCard>) {
   }
 }
 
+/** La carte dessinée, vue de biais : ses quatre coins vont où dit `corners`. */
+function skewed(corners: Corners): GrayImage {
+  const flat = drawn();
+  const { x, y, width, height } = CARD;
+  const back = homography(corners, [
+    { x, y },
+    { x: x + width, y },
+    { x: x + width, y: y + height },
+    { x, y: y + height },
+  ]);
+  const data = new Uint8Array(WIDTH * HEIGHT);
+  for (let row = 0; row < HEIGHT; row += 1) {
+    for (let column = 0; column < WIDTH; column += 1) {
+      const from = back({ x: column, y: row });
+      const [sx, sy] = [Math.round(from.x), Math.round(from.y)];
+      const inside = sx >= 0 && sx < WIDTH && sy >= 0 && sy < HEIGHT;
+      data[row * WIDTH + column] = inside ? flat.data[sy * WIDTH + sx]! : 40;
+    }
+  }
+  return { width: WIDTH, height: HEIGHT, data };
+}
+
 describe("locateCard", () => {
   it("trouve le contour d'une carte debout d'après son cadre", () => {
     const box = locateCard(drawn());
@@ -64,6 +87,32 @@ describe("locateCard", () => {
     const box = locateCard(drawn(tilt));
     expect(Math.abs(box!.tilt - tilt)).toBeLessThanOrEqual(0.5);
     expectCard(box);
+  });
+
+  // Le bas plus étroit que le haut : le téléphone penchait vers la carte.
+  const trapezoid: Corners = [
+    { x: 56, y: 122 },
+    { x: 304, y: 122 },
+    { x: 296, y: 455 },
+    { x: 64, y: 455 },
+  ];
+
+  it("suit les quatre coins d'une carte vue de biais", () => {
+    const box = locateCard(skewed(trapezoid))!;
+    box.corners.forEach((corner, i) => {
+      expect(Math.hypot(corner.x - trapezoid[i]!.x, corner.y - trapezoid[i]!.y)).toBeLessThanOrEqual(5);
+    });
+  });
+
+  it("remet la carte à plat : la colonne tombe à la même place en haut et en bas", () => {
+    const image = skewed(trapezoid);
+    const flat = flatten(image, locateCard(image)!, 240);
+    expect(flat).toMatchObject({ width: 240, height: 335 });
+    for (const row of [40, 290]) {
+      const column = flat.data.subarray(row * 240, row * 240 + 240);
+      const edge = column.findIndex((value, x) => x > 25 && value > 120);
+      expect(Math.abs(edge - 0.175 * 240)).toBeLessThanOrEqual(3);
+    }
   });
 
   it("ne voit pas de carte sur une image unie", () => {

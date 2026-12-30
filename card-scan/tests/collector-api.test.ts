@@ -40,7 +40,7 @@ describe("accès", () => {
   });
 
   it("sert la page avec ses en-têtes de protection", async () => {
-    for (const path of ["/", "/style.css", "/app.js", "/api.js", "/dom.js", "/label-form.js", "/image.js", "/straighten.js", "/straighten-worker.js", "/locate-card.js"]) {
+    for (const path of ["/", "/style.css", "/app.js", "/api.js", "/dom.js", "/label-form.js", "/image.js", "/straighten.js", "/straighten-worker.js", "/locate-card.js", "/corners.js"]) {
       const response = await fetch(`${server.url}${path}`);
       expect(response.status, path).toBe(200);
       expect(response.headers.get("x-robots-tag")).toContain("noindex");
@@ -54,6 +54,7 @@ describe("accès", () => {
     const source = await (await fetch(`${server.url}/locate-card.js`)).text();
     expect(source).toContain("export function locateCard(image");
     expect(source).not.toContain("interface GrayImage");
+    expect(source).toContain('from "./corners.js"');
   });
 
   it("refuse tout le reste de l'API sans session", async () => {
