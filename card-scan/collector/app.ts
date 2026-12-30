@@ -17,7 +17,7 @@ import { ConfigError } from "./config.ts";
 import type { CollectorConfig } from "./config.ts";
 import { HttpError, parseJson, readBody, send, sendJson } from "./http.ts";
 import { InvalidJpegError, stripJpegMetadata } from "./jpeg.ts";
-import { CONDITIONS, LabelError, LANGUAGES, NOTE_MAX, parseCapture, parseLabel } from "./labels.ts";
+import { CONDITIONS, LabelError, LANGUAGES, NOTE_MAX, parseCapture, parseLabel, parseZoom } from "./labels.ts";
 import { openStore, PHOTO_ID } from "./store.ts";
 import type { PhotoRecord, PhotoStore } from "./store.ts";
 
@@ -94,6 +94,7 @@ function corpusLabel(record: PhotoRecord): CorpusLabel {
     language: record.language === "xx" ? null : record.language,
     ...(note ? { note } : {}),
     ...(record.capture ? { capture: record.capture } : {}),
+    ...(record.zoom ? { zoom: record.zoom } : {}),
   };
 }
 
@@ -143,8 +144,8 @@ const putPhoto: Handler = async (context, request) => {
   if (req.headers["content-type"] !== "image/jpeg") throw new HttpError(415, "Only JPEG is accepted.");
   const body = await readBody(req, MAX_UPLOAD_BYTES);
   const label = parseLabel(headerLabel(req), context.cards);
-  const capture = parseCapture(req.headers["x-capture"]);
-  const outcome = await context.store.put(id, stripJpegMetadata(body), label, request.user.name, capture);
+  const shot = { capture: parseCapture(req.headers["x-capture"]), zoom: parseZoom(req.headers["x-zoom"]) };
+  const outcome = await context.store.put(id, stripJpegMetadata(body), label, request.user.name, shot);
   if (!("record" in outcome)) {
     const [status, message] = PUT_REFUSALS[outcome.status];
     throw new HttpError(status, message);

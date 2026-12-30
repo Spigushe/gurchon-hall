@@ -17,8 +17,8 @@ let editing = null;
 let queue = null;
 let shown = null;
 const autoCamera = createAutoCamera({
-  onPhoto: async (blob, mode) => {
-    if (await usePhoto(blob, mode)) announce("");
+  onPhoto: async (blob, mode, zoom) => {
+    if (await usePhoto(blob, mode, zoom)) announce("");
   },
   onBusy: announce,
   onError: announce,
@@ -97,10 +97,10 @@ function showNext() {
   else preview.removeAttribute("src");
 }
 
-async function usePhoto(file, capture) {
+async function usePhoto(file, capture, zoom) {
   try {
     const blob = await prepareJpeg(file);
-    await queue.add({ id: newId(), blob, capture });
+    await queue.add({ id: newId(), blob, capture, zoom });
     showNext();
     return true;
   } catch {
@@ -139,7 +139,7 @@ async function save(event) {
     const photo = await call(`/api/photos/${sent.id}`, {
       method: "PUT",
       body: sent.blob,
-      headers: { "Content-Type": "image/jpeg", "X-Card-Label": encodeURIComponent(JSON.stringify(label)), "X-Capture": sent.capture },
+      headers: { "Content-Type": "image/jpeg", "X-Card-Label": encodeURIComponent(JSON.stringify(label)), "X-Capture": sent.capture, ...(sent.zoom ? { "X-Zoom": sent.zoom.toFixed(2) } : {}) },
     });
     // La photo a pu être écartée pendant l'envoi.
     if (shown === sent) await drop(sent.id);
@@ -189,6 +189,7 @@ function photoSummary(photo) {
     photo.language ? labelOf(options.languages, photo.language) : "unknown language",
     ...photo.conditions.map((code) => labelOf(options.conditions, code)),
     ...(photo.capture ? [CAPTURE_LABELS[photo.capture]] : []),
+    ...(photo.zoom ? [`zoom ${photo.zoom}×`] : []),
   ].join(" · ");
 }
 

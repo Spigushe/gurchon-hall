@@ -19,6 +19,8 @@ export interface CorpusLabel {
   note?: string;
   /** Absent sur les photos d'avant la marque. */
   capture?: Capture;
+  /** Zoom de la prise ; absent quand on l'ignore. */
+  zoom?: number;
 }
 
 export interface SampleOutcome {
@@ -35,6 +37,7 @@ export interface SampleOutcome {
   ocrMs: number;
   matchMs: number;
   capture?: Capture;
+  zoom?: number;
 }
 
 export interface BenchMetrics {
@@ -78,6 +81,7 @@ export function outcomeOf(label: CorpusLabel, result: ScanResult): SampleOutcome
     ocrMs: Math.round(result.ocrMs),
     matchMs: Math.round(result.matchMs),
     ...(label.capture ? { capture: label.capture } : {}),
+    ...(label.zoom ? { zoom: label.zoom } : {}),
   };
 }
 
@@ -122,6 +126,14 @@ export function metricsByCapture(outcomes: SampleOutcome[]): Record<string, Benc
   );
   return Object.fromEntries(
     groups.filter(([, group]) => group.length > 0).map(([name, group]) => [name, computeMetrics(group)]),
+  );
+}
+
+/** Les mêmes taux par valeur de zoom (`2x`), `unknown` sans valeur. Pure. */
+export function metricsByZoom(outcomes: SampleOutcome[]): Record<string, BenchMetrics> {
+  const zooms = [...new Set(outcomes.map((o) => o.zoom))].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
+  return Object.fromEntries(
+    zooms.map((zoom) => [zoom ? `${zoom}x` : "unknown", computeMetrics(outcomes.filter((o) => o.zoom === zoom))]),
   );
 }
 

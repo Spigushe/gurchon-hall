@@ -88,6 +88,14 @@ export function parseCapture(value: unknown): Capture | undefined {
   return capture;
 }
 
+/** Le zoom de la prise, fixé à l'envoi comme le mode ; absent hors de la visée. */
+export function parseZoom(value: unknown): number | undefined {
+  if (value === undefined) return undefined;
+  const zoom = typeof value === "string" && /^\d{1,2}(\.\d{1,2})?$/.test(value) ? Number(value) : 0;
+  if (zoom <= 0 || zoom > 20) throw new LabelError("Unreadable zoom.");
+  return zoom;
+}
+
 /** Valide une étiquette reçue et la rend normalisée. */
 export function parseLabel(input: unknown, cards: ReadonlyMap<number, ScanCard>): PhotoLabel {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {

@@ -17,11 +17,15 @@ export interface PhotoRecord extends PhotoLabel {
   author?: string;
   /** Mode de prise de vue ; absent sur les photos d'avant la marque. */
   capture?: Capture;
+  zoom?: number;
   uploadedAt: string;
   /** Empreinte de l'image stockée, métadonnées déjà retirées. */
   sha256: string;
   bytes: number;
 }
+
+/** Les conditions de la prise, fixées à l'envoi et jamais corrigées. */
+export type Shot = Pick<PhotoRecord, "capture" | "zoom">;
 
 export type PutOutcome =
   | { status: "created" | "same"; record: PhotoRecord }
@@ -31,7 +35,7 @@ export interface PhotoStore {
   /** Les photos dans l'ordre d'envoi. */
   list(): PhotoRecord[];
   get(id: string): PhotoRecord | undefined;
-  put(id: string, image: Uint8Array, label: PhotoLabel, author: string, capture?: Capture): Promise<PutOutcome>;
+  put(id: string, image: Uint8Array, label: PhotoLabel, author: string, shot?: Shot): Promise<PutOutcome>;
   relabel(id: string, label: PhotoLabel): Promise<PhotoRecord | undefined>;
   remove(id: string): Promise<boolean>;
   image(id: string): Promise<Buffer | undefined>;
@@ -106,7 +110,7 @@ export async function openStore(dataDir: string, maxTotalBytes: number): Promise
         (a, b) => a.uploadedAt.localeCompare(b.uploadedAt) || a.id.localeCompare(b.id),
       ),
     get: (id) => records.get(id),
-    put: (id, image, label, author, capture) =>
+    put: (id, image, label, author, shot) =>
       exclusive(async () => {
         const sha256 = createHash("sha256").update(image).digest("hex");
         const existing = records.get(id);
@@ -117,7 +121,7 @@ export async function openStore(dataDir: string, maxTotalBytes: number): Promise
         if (total + image.length > maxTotalBytes) return { status: "quota" };
         await writeAtomic(dir, `${id}.jpg`, image);
         const uploadedAt = new Date().toISOString();
-        const record = await save({ id, author, capture, ...label, uploadedAt, sha256, bytes: image.length });
+        const record = await save({ id, author, ...shot, ...label, uploadedAt, sha256, bytes: image.length });
         total += record.bytes;
         return { status: "created", record };
       }),

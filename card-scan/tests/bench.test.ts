@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { catalogFromKrcg } from "../bench/krcg.ts";
-import { computeMetrics, metricsByCapture, outcomeOf, regressions } from "../bench/metrics.ts";
+import { computeMetrics, metricsByCapture, metricsByZoom, outcomeOf, regressions } from "../bench/metrics.ts";
 import type { SampleOutcome } from "../bench/metrics.ts";
 import { buildCardIndex } from "../src/match/cardMatcher.ts";
 import { interpretLines } from "../src/scan.ts";
@@ -122,5 +122,13 @@ describe("metricsByCapture", () => {
     expect(Object.keys(groups)).toEqual(["auto", "unknown"]);
     expect(groups.auto?.cardTop1).toBe(1);
     expect(groups.unknown?.cardTop1).toBe(0);
+  });
+});
+
+describe("metricsByZoom", () => {
+  it("sépare les taux par zoom, les photos sans valeur en dernier", () => {
+    const groups = metricsByZoom([outcome({}), outcome({ zoom: 2 }), outcome({ zoom: 1, cardRank: null })]);
+    expect(Object.keys(groups)).toEqual(["1x", "2x", "unknown"]);
+    expect(groups["1x"]?.cardTop1).toBe(0);
   });
 });

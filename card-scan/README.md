@@ -94,7 +94,8 @@ Chaque photo garde son mode de prise de vue (`capture` dans `labels.json`) :
 une image dont on ignore l'origine. La correction d'une étiquette ne le change
 pas, et les photos envoyées avant la marque n'en ont pas. Le banc donne ses taux
 par mode (`byCapture` dans le rapport), pour voir si les photos automatiques,
-mieux cadrées, les flattent.
+mieux cadrées, les flattent. Une photo de la visée garde aussi son `zoom`, et
+le banc donne ses taux par valeur (`byZoom`).
 
 Cet envoi ne concerne que le jeu d'étude. La reconnaissance, elle, reste sur
 l'appareil.

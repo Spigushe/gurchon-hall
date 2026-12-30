@@ -82,7 +82,8 @@ function checkedLabel(raw: unknown): { id: string; label: CorpusLabel } {
     isCode(entry.setCode, /^[A-Za-z0-9]{1,12}$/) &&
     isCode(entry.language, /^[a-z]{2}$/) &&
     (entry.note === undefined || typeof entry.note === "string") &&
-    (entry.capture === undefined || CAPTURES.includes(entry.capture));
+    (entry.capture === undefined || CAPTURES.includes(entry.capture)) &&
+    (entry.zoom === undefined || (typeof entry.zoom === "number" && entry.zoom > 0));
   if (!valid) throw new Error("Étiquette reçue invalide, rapatriement arrêté.");
   const label: CorpusLabel = {
     file: `../photos/${id}.jpg`,
@@ -91,6 +92,7 @@ function checkedLabel(raw: unknown): { id: string; label: CorpusLabel } {
     language: entry.language,
     ...(entry.note === undefined ? {} : { note: entry.note }),
     ...(entry.capture === undefined ? {} : { capture: entry.capture }),
+    ...(entry.zoom === undefined ? {} : { zoom: entry.zoom }),
   };
   return { id, label };
 }

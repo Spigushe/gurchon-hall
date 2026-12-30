@@ -291,6 +291,7 @@ describe("mode de prise de vue", () => {
         "Content-Type": "image/jpeg",
         "X-Card-Label": encodeURIComponent(JSON.stringify(label)),
         "X-Capture": capture,
+        "X-Zoom": "2.00",
       },
       body: jpeg(),
     });
@@ -306,7 +307,7 @@ describe("mode de prise de vue", () => {
       });
       expect(await patched.json()).toMatchObject({ capture: "auto", note: "corrigée" });
       const labels = await (await server.api("/api/benches/all/labels")).json();
-      expect(labels).toMatchObject([{ capture: "auto" }]);
+      expect(labels).toMatchObject([{ capture: "auto", zoom: 2 }]);
       const benches = await (await server.api("/api/benches")).json();
       expect(benches[0]).toMatchObject({ name: "all", count: 1, auto: 1 });
     } finally {

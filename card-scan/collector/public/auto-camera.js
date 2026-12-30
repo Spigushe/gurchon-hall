@@ -29,7 +29,7 @@ function remembered(key, value) {
 }
 
 /**
- * `onPhoto(blob, mode)` reçoit l'image entière, `auto` ou `shutter` ; `onError(message)`
+ * `onPhoto(blob, mode, zoom)` reçoit l'image entière, `auto` ou `shutter` ; `onError(message)`
  * si la caméra manque. En rafale, elle reste ouverte et attend que la carte
  * quitte le cadre avant de viser la suivante.
  */
@@ -113,6 +113,8 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
 
   function shoot(mode) {
     if (!video.videoWidth) return;
+    // Lu avant que la caméra ne ferme ; nul si l'appareil n'a pas de zoom.
+    const level = byId("camera-zoom-field").hidden ? null : Number(zoom.value);
     const full = document.createElement("canvas");
     full.width = video.videoWidth;
     full.height = video.videoHeight;
@@ -128,7 +130,7 @@ export function createAutoCamera({ onPhoto, onBusy, onError }) {
       stop();
       onBusy("Preparing the photo…");
     }
-    full.toBlob((blob) => (blob ? onPhoto(blob, mode) : onError("Capture failed.")), "image/jpeg", 0.95);
+    full.toBlob((blob) => (blob ? onPhoto(blob, mode, level) : onError("Capture failed.")), "image/jpeg", 0.95);
   }
 
   // Réécrire le même texte le ferait relire à chaque image.

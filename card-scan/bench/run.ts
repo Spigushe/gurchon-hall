@@ -13,7 +13,7 @@ import { createTesseractEngine } from "../src/engines/tesseract.ts";
 import { buildCardIndex } from "../src/match/cardMatcher.ts";
 import { scanCard } from "../src/scan.ts";
 import type { ScanCard } from "../src/types.ts";
-import { computeMetrics, metricsByCapture, outcomeOf, regressions } from "./metrics.ts";
+import { computeMetrics, metricsByCapture, metricsByZoom, outcomeOf, regressions } from "./metrics.ts";
 import type { BenchMetrics, CorpusLabel, SampleOutcome } from "./metrics.ts";
 
 const { values } = parseArgs({
@@ -56,10 +56,12 @@ const metrics = computeMetrics(outcomes);
 console.table(metrics);
 const byCapture = metricsByCapture(outcomes);
 console.table(byCapture);
+const byZoom = metricsByZoom(outcomes);
+console.table(byZoom);
 
 const out = values.out ?? join("reports", `${new Date().toISOString().slice(0, 10)}.json`);
 await mkdir(dirname(out), { recursive: true });
-await writeFile(out, JSON.stringify({ languages: values.languages, metrics, byCapture, outcomes }, null, 2));
+await writeFile(out, JSON.stringify({ languages: values.languages, metrics, byCapture, byZoom, outcomes }, null, 2));
 console.log(`Rapport écrit dans ${out}`);
 
 if (values.baseline) {

@@ -111,6 +111,36 @@ Décision : garder. Le gain (÷ 3,3) est à confirmer sur le vrai catalogue avec
 `npm run bench`, puis sur un téléphone. Un index par trigrammes ne se justifie
 que si le temps reste trop long sur téléphone.
 
+### 2026-12-30 : première mesure sur le jeu collecté, 40 photos
+
+Banc `all` (37 cartes françaises, 3 anglaises, 38 cartes distinctes, Xiaomi 15T
+Pro pour les prises dans la page), code inchangé depuis le préfiltre. C'est la
+référence : `reports/2026-12-30-all.json`, gardée hors du dépôt.
+
+| Taux | Toutes (40) | `auto` (11) | `shutter` (11) | sans marque (18) |
+| --- | --- | --- | --- | --- |
+| Carte en tête | 55 % | 82 % | 27 % | 56 % |
+| Carte dans les trois | 63 % | 82 % | 27 % | 72 % |
+| Extension en tête | 45 % (22) | 67 % (9) | 33 % (3) | 30 % (10) |
+| Année lue | 58 % | 100 % | 73 % | 22 % |
+| Langue juste | 73 % | 91 % | 64 % | 67 % |
+
+Lecture : 8,4 s en moyenne sur PC (36,6 s au pire), rapprochement : 0,7 s.
+
+Les écarts entre modes ne disent pas que le déclenchement automatique lit
+mieux. Les photos `shutter` datent d'avant le zoom, et la plupart sont marquées
+floues ; les `auto` ont toutes été prises après sa mise en ligne. Le zoom est la
+cause probable, sur des cartes et un effectif trop différents pour l'établir.
+
+Zoom de ces 40 photos, d'après l'utilisateur et inscrit ensuite sur le serveur :
+1× (prises de près) pour les 18 sans marque et les 11 `shutter`, 2× pour les 11
+`auto`. Les photos suivantes de la visée enregistrent leur zoom.
+
+Conclusion : la netteté de la prise de vue pèse plus que tout réglage fait
+jusqu'ici. Décision : compléter le jeu avec le zoom avant de changer la lecture ;
+la piste suivante reste le recadrage (titre et ligne de droits lus à part), qui
+vise aussi le temps de lecture.
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg
