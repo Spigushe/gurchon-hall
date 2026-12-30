@@ -1,7 +1,7 @@
 // La caméra dans la page : un cadre de visée, et la photo part seule quand une
 // carte y tient immobile.
 import { byId } from "./dom.js";
-import { createRearm, createShutterGate, guideRect, hasCard, measure, toGray } from "./detect.js";
+import { createRearm, createShutterGate, guideRect, looksLikeCard, measure, sideCoverages, toGray } from "./detect.js";
 
 const ANALYSIS_SIDE = 320;
 const INTERVAL_MS = 120;
@@ -18,7 +18,7 @@ const HINTS = {
  * si la caméra manque. En rafale, elle reste ouverte et attend que la carte
  * quitte le cadre avant de viser la suivante.
  */
-export function createAutoCamera({ onPhoto, onError }) {
+export function createAutoCamera({ onPhoto, onBusy, onError }) {
   const panel = byId("camera-panel");
   const video = byId("camera-video");
   const guide = byId("camera-guide");
@@ -26,6 +26,7 @@ export function createAutoCamera({ onPhoto, onError }) {
   const hint = byId("camera-hint");
   const burst = byId("burst");
   const close = byId("camera-cancel");
+  const readout = byId("camera-readout");
   let rearm = null;
   let shots = 0;
   const canvas = document.createElement("canvas");
@@ -58,7 +59,10 @@ export function createAutoCamera({ onPhoto, onError }) {
       close.textContent = `Done (${shots} taken)`;
       say("remove");
       navigator.vibrate?.(60);
-    } else stop();
+    } else {
+      stop();
+      onBusy("Preparing the photo…");
+    }
     full.toBlob((blob) => (blob ? onPhoto(blob, mode) : onError("Capture failed.")), "image/jpeg", 0.95);
   }
 
@@ -95,8 +99,13 @@ export function createAutoCamera({ onPhoto, onError }) {
       context.drawImage(video, 0, 0, width, height);
       const gray = toGray(context.getImageData(0, 0, width, height).data);
       const rect = guideRect(width, height);
-      const found = hasCard(gray, width, height, rect);
+      const coverages = sideCoverages(gray, width, height, rect);
+      const found = looksLikeCard(coverages);
       const sample = { found, ...measure(gray, previous, width, rect) };
+      // Les chiffres bruts, pour régler les seuils sur un vrai téléphone.
+      const sides = coverages.map((value) => Math.round(value * 100)).join(" ");
+      const move = Number.isFinite(sample.motion) ? sample.motion.toFixed(1) : "-";
+      readout.textContent = `sides ${sides} · move ${move} · sharp ${sample.sharpness.toFixed(1)} · ${videoWidth}x${videoHeight}`;
       previous = gray;
       frame.classList.toggle("found", found);
       aim(sample);

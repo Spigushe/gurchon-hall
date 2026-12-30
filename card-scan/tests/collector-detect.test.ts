@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRearm, createShutterGate, guideRect, hasCard, measure } from "../collector/public/detect.js";
+import { createRearm, createShutterGate, guideRect, hasCard, looksLikeCard, measure } from "../collector/public/detect.js";
 import type { Rect } from "../collector/public/detect.js";
 
 const WIDTH = 180;
@@ -72,6 +72,14 @@ function detailed(dx: number, dy: number, cell = 8): Uint8Array {
   }
   return gray;
 }
+
+describe("looksLikeCard", () => {
+  it("tolère un côté faible, pas deux, ni un côté absent", () => {
+    expect(looksLikeCard([0.4, 0.9, 1, 0.6])).toBe(true);
+    expect(looksLikeCard([0.4, 0.5, 1, 1])).toBe(false);
+    expect(looksLikeCard([0.2, 0.9, 1, 1])).toBe(false);
+  });
+});
 
 describe("measure", () => {
   it("rend un mouvement nul entre deux images identiques", () => {

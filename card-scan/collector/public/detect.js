@@ -5,11 +5,16 @@
 const CARD_RATIO = 63 / 88;
 const FILL = 0.8;
 /** Écart toléré entre un bord de la carte et le cadre, en part de sa largeur. */
-const BAND = 0.1;
+const BAND = 0.14;
 const SLOPES = [-0.08, -0.06, -0.04, -0.02, 0, 0.02, 0.04, 0.06, 0.08];
-const EDGE = 28;
-/** Part d'un côté qui doit suivre une même ligne. */
-const COVERAGE = 0.7;
+const EDGE = 16;
+/**
+ * Part d'un côté qui doit suivre une même ligne. Trois côtés l'atteignent, le
+ * quatrième peut être faible : sur fond sombre, la bordure noire d'une carte se
+ * voit mal. Réglé sur les premières photos du jeu d'étude.
+ */
+const COVERAGE = 0.55;
+const WEAKEST = 0.35;
 const MAX_MOTION = 8;
 /** Décalage, en pixels d'analyse, encore tenu pour un simple tremblement de la main. */
 const SHAKE = 3;
@@ -67,8 +72,8 @@ function sideCoverage(pixel, from, length, position, band) {
   return best;
 }
 
-/** Vrai si un bord se voit sur les quatre côtés du cadre. */
-export function hasCard(gray, width, height, rect) {
+/** La part de chaque côté du cadre (gauche, droite, haut, bas) où un bord se voit. */
+export function sideCoverages(gray, width, height, rect) {
   const clamp = (value, max) => Math.min(Math.max(value, 0), max - 1);
   const across = (y, x) => gray[clamp(y, height) * width + clamp(x, width)];
   const down = (x, y) => gray[clamp(y, height) * width + clamp(x, width)];
@@ -79,7 +84,16 @@ export function hasCard(gray, width, height, rect) {
     [down, rect.x, rect.width, rect.y],
     [down, rect.x, rect.width, rect.y + rect.height],
   ];
-  return sides.every(([pixel, from, length, position]) => sideCoverage(pixel, from, length, position, band) >= COVERAGE);
+  return sides.map(([pixel, from, length, position]) => sideCoverage(pixel, from, length, position, band));
+}
+
+export function looksLikeCard(coverages) {
+  const [weakest, second] = [...coverages].sort((a, b) => a - b);
+  return weakest >= WEAKEST && second >= COVERAGE;
+}
+
+export function hasCard(gray, width, height, rect) {
+  return looksLikeCard(sideCoverages(gray, width, height, rect));
 }
 
 /** L'écart moyen avec l'image précédente, décalée de (dx, dy), un pixel sur deux. */
@@ -159,7 +173,7 @@ export function createShutterGate(frames = 5) {
       recent = [...recent, sharpness].slice(-frames);
       const sharp = sharpness >= Math.max(...recent) * SHARP_ENOUGH;
       const fire = held >= frames && (sharp || held >= frames * 2);
-      return { progress: Math.min(held / frames, 1), fire, waiting: held >= frames ? "focus" : "hold" };
+      return { progress: Math.min(held / frames, 1), fire, sharp, waiting: held >= frames ? "focus" : "hold" };
     },
   };
 }

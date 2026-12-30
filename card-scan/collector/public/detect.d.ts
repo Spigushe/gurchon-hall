@@ -7,6 +7,8 @@ export interface Rect {
 
 export function guideRect(width: number, height: number): Rect;
 export function toGray(rgba: Uint8ClampedArray | Uint8Array): Uint8Array;
+export function sideCoverages(gray: Uint8Array, width: number, height: number, rect: Rect): number[];
+export function looksLikeCard(coverages: number[]): boolean;
 export function hasCard(gray: Uint8Array, width: number, height: number, rect: Rect): boolean;
 export function measure(
   gray: Uint8Array,

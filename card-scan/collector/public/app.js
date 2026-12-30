@@ -17,7 +17,10 @@ let editing = null;
 let queue = null;
 let shown = null;
 const autoCamera = createAutoCamera({
-  onPhoto: (blob, mode) => usePhoto(blob, mode),
+  onPhoto: async (blob, mode) => {
+    if (await usePhoto(blob, mode)) announce("");
+  },
+  onBusy: announce,
   onError: announce,
 });
 
