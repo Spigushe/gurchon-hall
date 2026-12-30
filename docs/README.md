@@ -111,6 +111,7 @@ corrections hors lot).
 | Synchronisation Archon (v3) | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposition, non commencé |
 | Centre d'aide et domaine dédié (v3.0.0) | [`aide-plan.md`](lots/a-venir/aide-plan.md) | première réflexion, reprise par le Lot 19 (V23) |
 | Lot 19, suite : domaine dédié et PostgreSQL (v3) | [`plan.md`](lots/19-aide-utilisateur/plan.md) | cadrage proposé, à valider ; centre d'aide et deux tutoriels livrés en v2.6.0 (V24, V25) ; Identity et SSO retardés (V23) |
+| Ouvrir un deck depuis un autre site | [`liens-et-partage.md`](lots/a-venir/liens-et-partage.md) | proposition : `registerProtocolHandler` à écarter, `share_target` comme piste |
 
 ## Incidents
 
