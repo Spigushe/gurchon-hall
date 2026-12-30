@@ -3,7 +3,7 @@
  * place de la photo : le titre ou le texte d'une carte qui dépasse dessous n'y
  * est plus. Fonctions pures.
  */
-import { flatten, locateCard } from "./locateCard.ts";
+import { flatten, locateCard, SURE_CARD } from "./locateCard.ts";
 import type { CardBox, GrayImage } from "./locateCard.ts";
 
 /** Petit côté de l'image sur laquelle la carte se cherche. */
@@ -14,8 +14,6 @@ const CARD_WIDTH = 1000;
 const PHOTO_SIDE = 1200;
 /** Marge autour des coins trouvés : la localisation n'est pas au pixel. */
 const MARGIN = 1.04;
-/** En dessous, les lignes trouvées ne disent pas assez sûrement que c'est une carte. */
-const SURE_CARD = 0.6;
 
 /** La photo réduite pour que son petit côté fasse `side`, chaque pixel moyennant sa case. */
 export function shrink(image: GrayImage, side: number): GrayImage {

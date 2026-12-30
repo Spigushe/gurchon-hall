@@ -393,6 +393,16 @@ l'écart.
 gagnent du temps en perdant des années. Les temps sur téléphone ne sont pas
 mesurés.
 
+### 2026-12-30 : cartes nettement de travers
+
+Une photo prise à environ 18° sur la page de collecte n'était pas redressée :
+l'inclinaison ne se cherche que jusqu'à 8°, et la carte n'était pas reconnue
+(note 0,40, seuil 0,6). Quand la note reste sous le seuil, la recherche reprend
+sur la photo tournée de ±16° et ±24°. Cette photo est retrouvée (18,25°, note
+0,80). Les 78 photos du jeu, toutes au-dessus du seuil, gardent le même
+résultat. Sur ce PC, la localisation d'une photo sous le seuil passe d'environ
+0,25 à 1,3 s. Non mesuré : au-delà de 30°, et sur téléphone.
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg

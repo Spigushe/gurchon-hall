@@ -90,6 +90,12 @@ describe("locateCard", () => {
     expectCard(box);
   });
 
+  it.each([-22, -15, 18])("retrouve une carte nettement de travers (%i°)", (tilt) => {
+    const box = locateCard(drawn(tilt));
+    expect(Math.abs(box!.tilt - tilt)).toBeLessThanOrEqual(0.5);
+    expectCard(box);
+  });
+
   // Le bas plus étroit que le haut : le téléphone penchait vers la carte.
   const trapezoid: Corners = [
     { x: 56, y: 122 },

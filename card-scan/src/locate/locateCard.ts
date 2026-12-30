@@ -79,6 +79,13 @@ const MAX_TILT = 8;
 const TILT_STEP = 0.25;
 /** En dessous, la tolérance sur les bords suffit : la photo n'est pas rééchantillonnée. */
 const MIN_TILT = 1.5;
+/** En dessous, la carte n'est pas trouvée avec assurance. */
+export const SURE_CARD = 0.6;
+/**
+ * Carte nettement de travers : les lignes ne se suivent plus, rien n'en ressort.
+ * La recherche reprend alors sur la photo tournée de ces angles.
+ */
+const WIDE_TILTS = [-16, 16, -24, 24];
 
 /** Cumuls, le long de chaque colonne ou de chaque ligne, des points de bord. */
 function edgeSums(image: GrayImage, vertical: boolean, slack: number): Int32Array {
@@ -311,6 +318,20 @@ export function flatten(image: GrayImage, box: CardBox, width = image.width): Gr
 }
 
 function locateRectangle(image: GrayImage): Rectangle | null {
+  let best = locateNearlyStraight(image);
+  if (best && best.score >= SURE_CARD) return best;
+  for (const turn of WIDE_TILTS) {
+    const found = locateNearlyStraight(deskew(image, turn));
+    // Une carte sûre seulement : à défaut, le premier rectangle reste.
+    if (found && found.score >= SURE_CARD && found.score > (best?.score ?? 0)) {
+      best = { ...found, tilt: found.tilt + turn };
+    }
+  }
+  return best;
+}
+
+/** La carte à peu près droite, dans la limite de l'inclinaison que `estimateTilt` cherche. */
+function locateNearlyStraight(image: GrayImage): Rectangle | null {
   const upright = locateUpright(image, 0);
   let best = upright;
   const sideways: Rectangle[] = [];
