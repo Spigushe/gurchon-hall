@@ -49,7 +49,8 @@ function reasonFor(printing: ScanPrinting, copyright: CopyrightInfo, tolerance: 
 
 /**
  * Ordonne les impressions d'une carte, la plus probable en tête : à motif égal,
- * celle de l'année du copyright, puis la plus récente. Toutes les
+ * celle de l'année du copyright, une extension avant une promo ajoutée, puis la
+ * plus récente. Toutes les
  * impressions restent dans la liste : l'utilisateur choisit, le scan propose.
  */
 export function proposePrintings(
@@ -70,6 +71,7 @@ export function proposePrintings(
       (a, b) =>
         RANK[a.reason] - RANK[b.reason] ||
         Number(sameYear(b.printing, copyright)) - Number(sameYear(a.printing, copyright)) ||
+        Number(a.printing.promo ?? false) - Number(b.printing.promo ?? false) ||
         latestDate(b.printing).localeCompare(latestDate(a.printing)),
     );
 }

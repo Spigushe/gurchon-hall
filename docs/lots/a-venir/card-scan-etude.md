@@ -429,6 +429,10 @@ Black Chantry donne 202 lignes identifiées et 20 non identifiées ; 91 cartes y
 ont une promo alors que krcg ne leur en connaît aucune (comptage par nom, non
 relu ligne à ligne).
 
+Ces promos sont ensuite ajoutées au catalogue (121, les autres étant déjà chez
+krcg) et proposées après les extensions de la même année. Banc sur les 78
+photos : taux inchangés.
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg

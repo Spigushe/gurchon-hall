@@ -19,6 +19,8 @@ export interface ScanPrinting {
    * l'extension, et celles des occurrences datées (promos, POD). Peut être vide.
    */
   dates: string[];
+  /** Une promo ajoutée en complément de krcg : elle ne passe pas devant une extension. */
+  promo?: boolean;
 }
 
 export type CardKind = "crypt" | "library";

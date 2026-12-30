@@ -2,6 +2,8 @@
  * Lecture de la page des promos de Black Chantry, qui complète krcg : une ligne
  * par promo, « Nom (précision) (précision) AAAA-MM-JJ ». Pure.
  */
+import { createHash } from "node:crypto";
+import type { ScanCard, ScanPrinting } from "../src/types.ts";
 import type { KrcgCard } from "./krcg.ts";
 
 export interface Promo {
@@ -77,4 +79,46 @@ export function parsePromos(page: string, cards: PromoCard[]): PromoPage {
     promos.push({ cardId: found[0]!.id, name: found[0]!.printed_name, details, listed });
   }
   return { promos, unmatched };
+}
+
+/**
+ * Le code d'une promo, stable d'une lecture à l'autre : il est écrit dans les
+ * étiquettes du jeu d'étude, qui n'admettent que douze lettres et chiffres.
+ */
+export function promoCode({ cardId, details, listed }: Promo): string {
+  return `BC${createHash("sha256").update(JSON.stringify([cardId, details, listed])).digest("hex").slice(0, 8)}`;
+}
+
+/** L'année que la promo annonce (« April 2025 Promo »), sinon la date de la page. */
+function promoDate({ details, listed }: Promo): string {
+  const year = /\b(?:19|20)\d{2}\b/.exec(details.join(" "))?.[0];
+  return year && !listed.startsWith(year) ? `${year}-01-01` : listed;
+}
+
+/** Vrai si krcg porte déjà cette promo : un Promo Pack, ou une promo de la même année. */
+function known(printings: ScanPrinting[], promo: Promo): boolean {
+  const year = promoDate(promo).slice(0, 4);
+  const pack = promo.details.some((detail) => /promo pack/i.test(detail));
+  return printings.some(
+    ({ setCode, dates }) =>
+      (pack && setCode.startsWith("PP")) || (setCode === "Promo" && dates.some((date) => date.startsWith(year))),
+  );
+}
+
+/** Le catalogue, les promos que krcg ignore ajoutées aux impressions de leur carte. Pure. */
+export function withPromos(catalog: ScanCard[], promos: Promo[]): ScanCard[] {
+  const byCard = new Map<number, Promo[]>();
+  for (const promo of promos) byCard.set(promo.cardId, [...(byCard.get(promo.cardId) ?? []), promo]);
+  return catalog.map((card) => {
+    const added = (byCard.get(card.id) ?? [])
+      .filter((promo) => !known(card.printings, promo))
+      .map((promo) => ({
+        setCode: promoCode(promo),
+        setName: `Promo: ${promo.details.join(", ") || promo.listed}`,
+        company: "",
+        dates: [promoDate(promo)],
+        promo: true,
+      }));
+    return added.length ? { ...card, printings: [...card.printings, ...added] } : card;
+  });
 }

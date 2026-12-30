@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { catalogFromKrcg } from "../bench/krcg.ts";
-import { parsePromos, type PromoCard } from "../bench/promos.ts";
+import { parsePromos, promoCode, withPromos, type Promo, type PromoCard } from "../bench/promos.ts";
+import { proposePrintings } from "../src/printing/proposePrintings.ts";
 
 const cards: PromoCard[] = [
   { id: 1, printed_name: "Parijat, the Dark Oracle", advanced: false },
@@ -45,5 +46,35 @@ describe("catalogFromKrcg", () => {
       [{ code: "V5", name: "Fifth Edition", release_date: "2020-11-30" }],
     );
     expect(card!.printings[0]!.dates).toEqual(dates);
+  });
+});
+
+describe("withPromos", () => {
+  const catalog = catalogFromKrcg(
+    [{ id: 1, printed_name: "X", kind: "Library", prints: [{ set: { code: "V5" } }, { set: { code: "Promo" }, occurrences: [{ date: "2018-05-01" }] }] }],
+    [{ code: "V5", name: "Fifth Edition", release_date: "2020-11-30" }],
+  );
+  const promo = (details: string[], listed: string): Promo => ({ cardId: 1, name: "X", details, listed });
+  const art = promo(["Full art", "April 2025 Promo"], "2025-06-30");
+  const [card] = withPromos(catalog, [art, promo(["Brazil promo 2020"], "2025-07-11"), promo(["Old"], "2018-09-09")]);
+
+  it("ajoute les promos que krcg ignore, sous un code stable et accepté par les étiquettes", () => {
+    expect(card!.printings.map((printing) => printing.setName)).toEqual([
+      "Fifth Edition",
+      "Promo",
+      "Promo: Full art, April 2025 Promo",
+      "Promo: Brazil promo 2020",
+    ]);
+    expect(card!.printings[2]!.setCode).toBe(promoCode(art));
+    expect(promoCode(art)).toMatch(/^BC[0-9a-f]{8}$/);
+  });
+
+  it("date la promo de l'année qu'elle annonce", () => {
+    expect(card!.printings[3]!.dates).toEqual(["2020-01-01"]);
+  });
+
+  it("ne la propose pas avant une extension de la même année", () => {
+    const [first] = proposePrintings(card!, { year: 2020, holder: null, line: "© 2020" });
+    expect(first!.printing.setCode).toBe("V5");
   });
 });

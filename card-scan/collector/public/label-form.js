@@ -13,7 +13,9 @@ function cardTitle(card) {
 
 function printingTitle(printing) {
   const years = [...new Set(printing.dates.map((date) => date.slice(0, 4)))];
-  return `${printing.setName} (${printing.setCode}${years.length ? `, ${years.join(", ")}` : ""})`;
+  // Le code d'une promo ajoutée (`BC…`) n'apprend rien : son nom suffit.
+  const code = /^BC[0-9a-f]{8}$/.test(printing.setCode) ? "" : printing.setCode;
+  return `${printing.setName} (${[code, years.join(", ")].filter(Boolean).join(", ")})`;
 }
 
 function select(id, choices) {

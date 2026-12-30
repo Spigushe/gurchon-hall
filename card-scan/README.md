@@ -49,7 +49,9 @@ await engine.terminate();
 `node bench/promos-from-blackchantry.ts` lit la page des promos de Black
 Chantry et écrit `data/promos.json` : carte, précisions et date de chaque ligne.
 La date est celle que la page affiche, sans dire ce qu'elle date. krcg reste la
-source principale, et rien ne lit encore ce fichier. Les lignes dont la carte
+source principale : `npm run catalog` ajoute aux cartes les promos qu'il ignore,
+sous un code `BC` suivi de huit caractères, stable d'une lecture à l'autre. Le
+scan les propose après les extensions de la même année. Les lignes dont la carte
 n'est pas sûre, souvent un vampire présent dans plusieurs groupes, sont rangées
 dans `unmatched`.
 
