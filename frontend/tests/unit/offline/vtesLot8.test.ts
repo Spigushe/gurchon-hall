@@ -545,6 +545,20 @@ describe("miroir des versions (`refreshDeckVersions`)", () => {
     db.close();
   });
 
+  it("relit un deck dont le numéro d'une version désignée a changé (Lot 20, cas D)", async () => {
+    const server = serverWithDecks();
+    const db = new VtesOfflineDb(freshDbName("versions-renumber"));
+    await db.games.put(game(7));
+    await db.deckVersions.put(
+      { id: 12, deckId: 4, number: 1, createdAt: "t", cryptCount: 1, libraryCount: 1, cards: [] },
+    );
+
+    await refreshDeckVersions(server.client, db);
+
+    expect((await db.deckVersions.get(12))?.number).toBe(2);
+    db.close();
+  });
+
   it("un deck introuvable est omis ; une ligne de deck créé hors ligne se lit par sa référence", async () => {
     const server = serverWithDecks();
     const db = new VtesOfflineDb(freshDbName("versions-404"));

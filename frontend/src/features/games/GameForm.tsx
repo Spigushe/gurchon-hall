@@ -22,6 +22,7 @@ import {
   useVtesOffline,
   type ClanOption,
   type DeckKey,
+  type GameInput,
   type GamePatch,
   type GameRoundType,
   type LocalDeck,
@@ -59,11 +60,26 @@ import {
   type GameDraft,
   type OpponentDraft,
 } from "./gameFormModel";
+import { registerManualGameForm } from "./gameLinkStore";
+import { PendingLinkNotice } from "./PendingLinkNotice";
+import {
+  createFromForm,
+  receivedDraft,
+  receivedInput,
+  REF_TAKEN,
+  venueLabel,
+  withCandidatesFirst,
+  type ReceivedInfo,
+} from "./receivedDraft";
+import { ReceivedGamePanel } from "./ReceivedGamePanel";
+import { ReceivedRefreshSheet, type RefreshRequest } from "./ReceivedRefreshSheet";
 
 /** Ce qu'un écran appelant (la fiche d'un tournoi, D2) peut imposer au départ d'une nouvelle partie. */
 export interface GameFormInitial {
   tournamentKey?: ResourceKey;
   roundType?: GameRoundType;
+  /** Partie reçue de Master of the Night (Lot 20). */
+  received?: ReceivedInfo;
 }
 
 interface PlayData {
@@ -340,6 +356,9 @@ export function GameForm({
   const clans = useLocalClans();
   const loadingId = useId();
   const loadingRef = useRef<HTMLHeadingElement>(null);
+  // Une saisie ouverte ailleurs que sur une partie reçue fait patienter la file des liens (Lot 20).
+  const isReceived = initial?.received !== undefined;
+  useEffect(() => (isReceived ? undefined : registerManualGameForm()), [isReceived]);
 
   if (!games || !venues || !tournaments || !players || !decks || !clans) {
     return (
@@ -388,7 +407,12 @@ function GameFormBody({
   const titleId = `${formId}-title`;
   const titleRef = useRef<HTMLHeadingElement>(null);
   const opponentsRef = useRef<HTMLDivElement>(null);
-  const [draft, setDraft] = useState<GameDraft>(() => initialDraft(data, game, initial));
+  const received = initial?.received;
+  const [draft, setDraft] = useState<GameDraft>(() =>
+    received ? receivedDraft(data.venues, received) : initialDraft(data, game, initial),
+  );
+  const [refTaken, setRefTaken] = useState(false);
+  const [refresh, setRefresh] = useState<RefreshRequest | null>(null);
   const [view, setView] = useState<View>("form");
   const [lockAttempt, setLockAttempt] = useState(false);
   const [opponentsOpen, setOpponentsOpen] = useState(adversariesOpen);
@@ -430,7 +454,10 @@ function GameFormBody({
   const monoDeckKey = tournament?.deckPolicy === "mono" ? priorDeckOf(data, tournament, game) : null;
   const restrictedKeys =
     tournament?.deckPolicy === "multi" && draft.roundType === "final" ? tournament.admissibleFinalDecks : null;
-  const deckChoices = restrictedKeys ? decksSorted.filter((deck) => restrictedKeys.includes(deck.key)) : decksSorted;
+  const deckChoices = withCandidatesFirst(
+    restrictedKeys ? decksSorted.filter((deck) => restrictedKeys.includes(deck.key)) : decksSorted,
+    received,
+  );
   const lastPlayed = data.games.find((candidate) => candidate.key !== game?.key && candidate.me.deckKey !== null);
   const chosenDeck = deckOf(draft.deckKey);
 
@@ -445,7 +472,8 @@ function GameFormBody({
     if (adversariesOpen) opponentsRef.current?.scrollIntoView?.({ block: "center" });
   }, [adversariesOpen]);
 
-  const { kicker, title, submitLabel } = formTexts(game, tournament, draft);
+  const { kicker, title, submitLabel: baseLabel } = formTexts(game, tournament, draft);
+  const submitLabel = refTaken ? "Enregistrer quand même" : baseLabel;
   const isFinal = draft.roundType === "final";
 
   // --- Choix de valeurs ---------------------------------------------------------
@@ -581,24 +609,17 @@ function GameFormBody({
     const notes = draft.notes.trim() === "" ? null : draft.notes.trim();
 
     if (!game) {
-      const saved: { key: ResourceKey | null } = { key: null };
-      const done = await action.run(async () => {
-        const created = await actions.createGame({
-          playedAt: playedIso,
-          venue: draft.venueKey ?? undefined,
-          tournament: draft.tournamentKey ?? undefined,
-          roundType,
-          roundNumber,
-          playerCount: draft.playerCount,
-          notes,
-          participations: buildParticipations(draft),
-        });
-        saved.key = created.key;
+      await create({
+        playedAt: playedIso,
+        venue: draft.venueKey ?? undefined,
+        tournament: draft.tournamentKey ?? undefined,
+        roundType,
+        roundNumber,
+        playerCount: draft.playerCount,
+        notes,
+        participations: buildParticipations(draft),
+        ...receivedInput(received, draft.deckKey, refTaken),
       });
-      if (done) {
-        if (saved.key) onSaved?.(saved.key);
-        onClose();
-      }
       return;
     }
 
@@ -639,6 +660,20 @@ function GameFormBody({
     }
   };
 
+  const create = async (input: GameInput) => {
+    const saved: { result: ResourceKey | typeof REF_TAKEN | null } = { result: null };
+    const done = await action.run(async () => {
+      saved.result = await createFromForm(actions, input);
+    });
+    if (!done) return;
+    if (saved.result === REF_TAKEN) {
+      setRefTaken(true);
+      return;
+    }
+    if (saved.result) onSaved?.(saved.result);
+    onClose();
+  };
+
   const onFormSubmit = (event: FormEvent) => {
     event.preventDefault();
     void submit();
@@ -647,6 +682,8 @@ function GameFormBody({
   const closeSheet = view === "form" ? onClose : () => setView("form");
 
   // --- Panneaux de choix --------------------------------------------------------
+
+  if (refresh) return <ReceivedRefreshSheet request={refresh} onClose={() => setRefresh(null)} />;
 
   if (view !== "form") {
     return (
@@ -727,6 +764,18 @@ function GameFormBody({
         data-testid="game-form"
         aria-label={title}
       >
+        <PendingLinkNotice received={received !== undefined} />
+        {received && (
+          <ReceivedGamePanel
+            received={received}
+            draft={draft}
+            decks={data.decks}
+            games={data.games}
+            tournament={tournament}
+            onRefresh={setRefresh}
+          />
+        )}
+
         <GameContextFields
           formId={formId}
           data={data}
@@ -811,6 +860,12 @@ function GameFormBody({
         {invalid && (
           <p className="error-text" role="alert" data-testid="game-form-error">
             {invalid}
+          </p>
+        )}
+        {refTaken && (
+          <p className="error-text" role="alert" data-testid="game-form-ref-taken">
+            Une partie reçue avec ce lien a déjà été enregistrée, puis supprimée ou refusée. Vous pouvez
+            l'enregistrer quand même.
           </p>
         )}
         {action.error && (
@@ -1200,7 +1255,7 @@ function GameContextFields({
           data-testid="game-form-venue"
         >
           <span id={`${formId}-venue`}>
-            {draft.venueKey ? (findByKey(data.venues, draft.venueKey)?.name ?? "Lieu inconnu") : "Aucun lieu"}
+            {venueLabel(data.venues, draft.venueKey)}
           </span>
         </button>
       </div>

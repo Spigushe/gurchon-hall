@@ -63,7 +63,7 @@ export function TournamentDecks({
                   </span>
                 )}
               </span>
-              <VersionLegalityTag deckId={entry.deckId} number={entry.deckVersionNumber} on={tournament.startDate} />
+              <VersionLegalityTag key={entry.deckVersionId} deckId={entry.deckId} number={entry.deckVersionNumber} on={tournament.startDate} />
               <Link
                 to={{ name: "deckVersion", key: entry.deckKey, number: entry.deckVersionNumber }}
                 className="bilan-version__link"

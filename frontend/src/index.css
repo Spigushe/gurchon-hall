@@ -4403,6 +4403,44 @@ select option {
   gap: 10px;
 }
 
+/* Partie reçue d'un lien (Lot 20) : collage de secours et encart du formulaire. */
+.games-paste {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.games-paste .btn-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.games-paste__form {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 8px;
+}
+
+.games-paste__form .underline-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.received-game {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.received-game__changes {
+  margin: 0;
+  padding-left: 16px;
+}
+
 /* Liste des tournois */
 .tournament-row__main {
   display: flex;

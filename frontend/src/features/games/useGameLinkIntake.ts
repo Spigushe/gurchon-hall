@@ -1,0 +1,41 @@
+import { useEffect } from "react";
+import { navigate, parseHash } from "../../app/routes";
+import { gameLinkQueryOf } from "./gameLink";
+import {
+  getGameLinkQueue,
+  getManualGameForms,
+  receiveGameLink,
+  useGameLinkQueue,
+  useManualGameForms,
+} from "./gameLinkStore";
+
+/** Ouvre Parties quand un lien attend et qu'aucune saisie n'est ouverte. */
+function openPendingLink(): void {
+  if (getGameLinkQueue().length === 0 || getManualGameForms() > 0) return;
+  if (parseHash(window.location.hash).name !== "games") navigate({ name: "games" });
+}
+
+const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+
+/** Un lien collé hors d'un champ de saisie ; tout autre texte est laissé tel quel. */
+function onPaste(event: ClipboardEvent): void {
+  if (event.target instanceof Element && event.target.closest(EDITABLE)) return;
+  const query = gameLinkQueryOf(event.clipboardData?.getData("text") ?? "");
+  if (query === null) return;
+  event.preventDefault();
+  receiveGameLink(query);
+  openPendingLink();
+}
+
+/** Les liens de partie, côté coquille (Lot 20, P1 et P3). */
+export function useGameLinkIntake(): void {
+  const head = useGameLinkQueue()[0]?.seq;
+  const manualForms = useManualGameForms();
+
+  useEffect(openPendingLink, [head, manualForms]);
+
+  useEffect(() => {
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, []);
+}

@@ -78,6 +78,8 @@ export default defineConfig({
         start_url: "/",
         scope: "/",
         display: "standalone",
+        // Lot 20 : un lien ouvert vers la PWA installée réutilise sa fenêtre.
+        launch_handler: { client_mode: "navigate-existing" },
         theme_color: "#161826",
         background_color: "#161826",
         icons: [

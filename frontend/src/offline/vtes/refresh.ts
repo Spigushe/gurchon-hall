@@ -679,22 +679,28 @@ export async function refreshGames(client: ApiClient, db: VtesOfflineDb): Promis
 
 // --- Versions de deck jouées (Lot 8) ----------------------------------------
 
-/** Versions que le miroir des parties et des tournois désigne, par deck. */
-async function referencedVersions(db: VtesOfflineDb): Promise<Map<number, Set<number>>> {
-  const byDeck = new Map<number, Set<number>>();
-  const note = (deckId: number | null, versionId: number | null | undefined) => {
+/** Versions que le miroir des parties et des tournois désigne, par deck : identifiant → numéro porté. */
+async function referencedVersions(db: VtesOfflineDb): Promise<Map<number, Map<number, number | null>>> {
+  const byDeck = new Map<number, Map<number, number | null>>();
+  const note = (
+    deckId: number | null,
+    versionId: number | null | undefined,
+    number: number | null | undefined,
+  ) => {
     if (deckId === null) return;
-    const versions = byDeck.get(deckId) ?? new Set<number>();
-    if (versionId != null) versions.add(versionId);
+    const versions = byDeck.get(deckId) ?? new Map<number, number | null>();
+    if (versionId != null) versions.set(versionId, number ?? null);
     byDeck.set(deckId, versions);
   };
   const [games, tournaments] = await Promise.all([db.games.toArray(), db.tournaments.toArray()]);
   for (const game of games) {
-    note(game.me.deckId, game.me.deckVersionId);
-    for (const line of game.table ?? []) note(line.deckId, line.deckVersionId);
+    note(game.me.deckId, game.me.deckVersionId, game.me.deckVersionNumber);
+    for (const line of game.table ?? []) note(line.deckId, line.deckVersionId, line.deckVersionNumber);
   }
   for (const tournament of tournaments) {
-    for (const version of tournament.deckVersions ?? []) note(version.deckId, version.deckVersionId);
+    for (const version of tournament.deckVersions ?? []) {
+      note(version.deckId, version.deckVersionId, version.deckVersionNumber);
+    }
   }
   return byDeck;
 }
@@ -714,8 +720,11 @@ function deckVersionRow(version: Schemas["DeckVersionRead"]): DeckVersionRow {
 /**
  * Versions des decks joués (A6), lues par `GET /decks/{id}/versions` pour les
  * seuls decks que désignent les parties ou les tournois du miroir : à appeler
- * **après** eux (`runtime.ts`). Une version ne change jamais : un deck dont
- * toutes les versions désignées sont déjà au miroir n'est pas relu. Un deck
+ * **après** eux (`runtime.ts`). La liste d'une version ne change jamais ; son
+ * numéro peut avancer d'un quand une liste reçue d'une partie prend sa place
+ * (Lot 20, cas D). Un deck dont toutes les versions désignées sont au miroir
+ * sous le même numéro n'est donc pas relu ; une version inconnue ou un numéro
+ * différent le fait relire en entier. Un deck
  * qui n'est plus joué sort du magasin. Un deck introuvable (404) est omis,
  * comme une partie disparue entre la liste et le détail ; toute autre erreur
  * annule le rafraîchissement, l'ancien miroir restant intact.
@@ -723,11 +732,13 @@ function deckVersionRow(version: Schemas["DeckVersionRead"]): DeckVersionRow {
 export async function refreshDeckVersions(client: ApiClient, db: VtesOfflineDb): Promise<number> {
   const referenced = await referencedVersions(db);
   const known = await db.deckVersions.toArray();
-  const knownIds = new Set(known.map((row) => row.id));
+  const knownNumbers = new Map(known.map((row) => [row.id, row.number]));
   const rows: DeckVersionRow[] = [];
-  for (const [deckId, versionIds] of referenced) {
+  for (const [deckId, versions] of referenced) {
     // Une ligne sans version (partie d'avant le gel) n'oblige pas à relire le deck.
-    const upToDate = [...versionIds].every((id) => knownIds.has(id));
+    const upToDate = [...versions].every(
+      ([id, number]) => knownNumbers.has(id) && (number === null || knownNumbers.get(id) === number),
+    );
     if (upToDate) {
       rows.push(...known.filter((row) => row.deckId === deckId));
       continue;

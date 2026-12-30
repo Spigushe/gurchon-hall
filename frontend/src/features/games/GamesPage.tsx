@@ -24,6 +24,9 @@ import {
 import { GameDetail } from "./GameDetail";
 import { GameForm } from "./GameForm";
 import { dayHeading, dayKey, formatVp, roundLabel, shortDateTime, timeOfDay } from "./gameFormat";
+import { PasteGameLink } from "./PasteGameLink";
+import { useReceivedHead } from "./gameLinkStore";
+import { ReceivedSlot } from "./ReceivedGame";
 import { PlaySwitcher } from "./PlaySwitcher";
 
 type GameType = "all" | "tournament" | "casual";
@@ -339,6 +342,10 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
     if (intent) consumeIntent({ name: "games", intent });
   }, [intent]);
 
+  // Lot 20 : la partie reçue en tête de file s'ouvre quand aucune autre feuille n'est ouverte.
+  const received = useReceivedHead(creating || filtersOpen || detailEditing);
+  const entering = creating || received !== undefined;
+
   const sorted = useMemo(() => {
     if (!games) return undefined;
     const ordered = [...games].sort(compareGames(sort.column, lookups));
@@ -359,7 +366,7 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
 
   // `N` ouvre la saisie ; inactif pendant qu'une feuille est ouverte (elle a ses propres raccourcis).
   useKeyboardShortcuts([{ keys: ["n"], onTrigger: () => setCreating(true), legend: "Nouvelle partie" }], {
-    enabled: !creating && !filtersOpen && !detailEditing,
+    enabled: !entering && !filtersOpen && !detailEditing,
   });
 
   const filtered = isGameFiltered(type, deckFilter, venueFilter);
@@ -430,6 +437,8 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
             </div>
           </div>
 
+          <PasteGameLink />
+
           <div className="games-toolbar">
             <PlaySwitcher active="games" gameCount={total} tournamentCount={tournaments?.length} />
             {isDesktop && desktopFilters}
@@ -493,7 +502,7 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
                 key={selectedGame.key}
                 game={selectedGame}
                 dense
-                shortcuts={!creating}
+                shortcuts={!entering}
                 onEditingChange={setDetailEditing}
               />
             ) : (
@@ -524,6 +533,7 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
         />
       )}
       {creating && <GameForm onClose={() => setCreating(false)} onSaved={setSelectedKey} />}
+      <ReceivedSlot head={received} onSaved={setSelectedKey} />
     </div>
   );
 }

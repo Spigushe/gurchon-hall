@@ -5,6 +5,7 @@ import "@fontsource/inter/latin-500.css";
 import "./index.css";
 import { preloadGlyphFonts } from "./components/glyphs/preloadGlyphFonts";
 import { Root } from "./app/Root";
+import { installGameLinkCapture } from "./features/games/gameLinkCapture";
 import { requestPersistentStorage } from "./offline/core/storage";
 import { apiClient } from "./api-client/client";
 import { readServerVersion } from "./features/auth/accountApi";
@@ -22,6 +23,10 @@ import { registerServiceWorker } from "./offline/registerServiceWorker";
 // échéant, et affiche le mur de connexion sinon. Rien ici n'attend le réseau :
 // le premier rendu ne dépend ni de la file ni de l'API (`docs/lots/06-comptes/plan.md`,
 // § P3).
+// Lot 20 : avant le rendu, pour traiter l'adresse de démarrage et passer devant
+// les abonnés de React à `hashchange`.
+installGameLinkCapture();
+
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <Root />

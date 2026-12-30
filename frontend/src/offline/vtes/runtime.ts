@@ -1150,7 +1150,7 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
         const myDeck = myDeckOf(input.participations, decks);
         await guardChampionship(tournament, () => [myDeck], { lent: true, proxies: true });
       }
-      const clientRef = newUuid();
+      const clientRef = input.clientRef ?? newUuid();
       return created(gameCreate(clock, clientRef, input), clientRef);
     },
     async updateGame(game, update) {
