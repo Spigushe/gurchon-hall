@@ -433,6 +433,24 @@ Ces promos sont ensuite ajoutées au catalogue (121, les autres étant déjà ch
 krcg) et proposées après les extensions de la même année. Banc sur les 78
 photos : taux inchangés.
 
+### 2026-12-30 : 124 photos
+
+Nouvelle référence, code et catalogue inchangés depuis la mesure précédente
+(`reports/2026-12-30-all-124.json`).
+
+| Photos | Carte en tête | Année lue | Langue | Extension en tête |
+| --- | --- | --- | --- | --- |
+| les 78 déjà mesurées | 75 | 62 | 75 | 66/75 |
+| les 46 nouvelles | 44 | 34 | 43 | 31/44 |
+| les 124 | 119 (96 %) | 96 | 118 | 97/119 (82 %) |
+
+Lecture : 4,4 s en moyenne, 10,8 s au pire, sur PC. Treize des nouvelles photos
+ont la bonne carte et la mauvaise extension, dont huit avec l'année lue : deux
+extensions sortent la même année (V5 et 30th, NB3 et SV5), et seul le symbole
+les départage. Les deux nouvelles cartes manquées sont des essais de biais sur
+« Information Highway » : sur l'une la carte est bien remise à plat mais le
+moteur ne lit pas le titre, sur l'autre la localisation échoue.
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg
