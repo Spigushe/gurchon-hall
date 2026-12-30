@@ -239,6 +239,39 @@ rudimentaire. La suite est de localiser la carte, ce qui fixe la position et la
 taille du symbole, puis de mesurer à nouveau avant d'écrire `src/symbols/`.
 Seuils choisis sur ces mêmes photos.
 
+### 2026-12-30 : localisation de la carte, 78 photos
+
+`src/locate/locateCard.ts` cherche, sur la photo en gris ramenée à 360 px de
+large, le cadre coloré et la ligne de la colonne des symboles : la bordure noire
+se voit mal sur un fond sombre. Une passe fine reprend la taille, puis une passe
+verticale cale la hauteur, avec les lignes propres à la bibliothèque. La carte
+couchée est cherchée aussi, et retenue seulement si elle n'est pas plus petite
+que la carte vue debout.
+
+Mesure : la place du symbole d'extension, là où il est reconnu avec la même
+famille que l'étiquette et un score d'au moins 0,6 (45 photos), comparée à sa
+place sur les scans (x 0,909 ; y 0,065 en bibliothèque, 0,124 sur un vampire).
+
+| Critère | Photos sur 45 |
+| --- | --- |
+| Écart horizontal sous 4 % de la largeur | 34 |
+| Et écart vertical sous 3,5 % de la hauteur | 26 |
+
+La seule carte couchée du jeu est redressée, sans fausse rotation. Environ 120 ms
+par photo sur PC, les trois orientations comprises. Rectangles dans
+`reports/2026-12-30-cadres-78.json`, hors du dépôt.
+
+Limites : rectangle droit, sans correction de l'inclinaison ni de la
+perspective, ce qui explique une bonne part des écarts restants ; carte à
+l'envers non cherchée ; réglages choisis sur ces mêmes photos.
+
+Le relevé des symboles de l'essai précédent portait sur des scans de vampires
+seulement, à cause d'un filtre fautif : sur une carte de bibliothèque, le
+symbole est nettement plus haut (0,065).
+
+Décision : garder et approfondir (inclinaison), puis recadrer pour lire la ligne
+de copyright et chercher le symbole à sa place.
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg

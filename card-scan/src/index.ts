@@ -9,6 +9,8 @@ export { parseCopyright } from "./printing/copyright.ts";
 export { proposePrintings } from "./printing/proposePrintings.ts";
 export type { ProposeOptions } from "./printing/proposePrintings.ts";
 export { guessLanguage } from "./language/guessLanguage.ts";
+export { locateCard, rotateGray } from "./locate/locateCard.ts";
+export type { CardBox, GrayImage } from "./locate/locateCard.ts";
 export { createScanner, interpretLines, scanCard } from "./scan.ts";
 export type { ScanOptions } from "./scan.ts";
 export type { SetSymbolMatch, SetSymbolMatcher } from "./symbols/setSymbol.ts";
