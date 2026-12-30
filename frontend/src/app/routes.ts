@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { DeckKey, GameKey, InventoryKey, ResourceKey } from "../offline/vtes";
+import { gameLinkQueryOfHash } from "../features/games/gameLink";
 import { SHARE_TOKEN_PATTERN } from "../features/share/publicListRoute";
 
 /**
@@ -425,7 +426,18 @@ function subscribe(listener: () => void): () => void {
   return () => window.removeEventListener("hashchange", listener);
 }
 
-const getHash = () => window.location.hash;
+/**
+ * Un lien de partie (Lot 20) n'est jamais une adresse de page : `gameLinkCapture`
+ * le range en file et rétablit l'adresse précédente. Un rendu qui tombe entre le
+ * changement de hash et son événement garde donc la page en cours, sans quoi une
+ * saisie ouverte serait démontée.
+ */
+let pageHash = "";
+function getHash(): string {
+  const hash = window.location.hash;
+  if (gameLinkQueryOfHash(hash) === null) pageHash = hash;
+  return pageHash;
+}
 
 /** La route courante ; se met à jour à chaque changement du hash. */
 export function useRoute(): Route {

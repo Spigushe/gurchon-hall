@@ -736,7 +736,7 @@ describe("détail d'un tournoi", () => {
     expect(rounds[0]).toHaveTextContent("Ronde 1");
     expect(rounds[0]).toHaveTextContent("Toreador Mass Vote");
     expect(rounds[0]).toHaveTextContent("1,5 VP");
-    expect(rounds[1]).toHaveTextContent("3 VP · GW");
+    expect(rounds[1]).toHaveTextContent("3 VP · Game Win");
     expect(screen.getByTestId("tournament-final-idle")).toHaveTextContent("pas encore jouée");
     expect(screen.getByTestId("tournament-add-round")).toHaveTextContent("Ajouter la ronde 3");
     expect(screen.getByTestId("tournament-add-final")).toHaveTextContent("Saisir la finale");
@@ -814,6 +814,7 @@ describe("détail d'un tournoi", () => {
     await editRoundCount(-1);
     await waitFor(() => expect(screen.queryByTestId("tournament-add-round")).not.toBeInTheDocument());
     expect(screen.getByTestId("tournament-add-final")).toHaveClass("btn-primary");
+    expect(screen.getByTestId("tournament-go-ranking")).toHaveClass("btn-secondary");
     expect(await queuedOps(app)).toHaveLength(1);
 
     // Hausse à 4 : la ronde 3 revient, la finale repasse en secondaire.
@@ -897,6 +898,9 @@ describe("classement final", () => {
     const app = await openWithFinal(true);
     const place = screen.getByTestId("tournament-ranking-place");
     expect(place).toHaveValue(1);
+    // « Saisir le classement » mène au champ, puis disparaît une fois le tournoi terminé.
+    fireEvent.click(screen.getByTestId("tournament-go-ranking"));
+    expect(place).toHaveFocus();
     expect(screen.getByTestId("tournament-ranking-players-help")).toHaveTextContent(
       "Le nombre de joueurs n'avait pas été saisi : renseignez-le en même temps.",
     );
@@ -908,6 +912,7 @@ describe("classement final", () => {
     const update = ops.find((op) => op.type === "tournament.update");
     if (!update || update.type !== "tournament.update") throw new Error("tournament.update attendu");
     expect(update.data).toEqual({ my_ranking: 1, player_count: 27 });
+    await waitFor(() => expect(screen.queryByTestId("tournament-go-ranking")).not.toBeInTheDocument());
   });
 
   it("une place effacée grise l'envoi, et un envoi forcé n'écrit rien", async () => {

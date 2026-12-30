@@ -1,0 +1,166 @@
+/* Détail d'un tournoi (Lot 20) : même principe que la page d'une partie, le classement
+   d'abord. La largeur du bloc décide de la mise en page, pas l'écran. */
+.tournament-detail {
+  container-type: inline-size;
+}
+
+.tournament-body {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.tournament-body__side {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+}
+
+.tournament-hero__rank {
+  margin: 12px 0 0;
+}
+
+.play-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
+}
+
+.play-figures__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.play-figures__value {
+  font-family: var(--font-heading);
+  font-size: 26px;
+  font-weight: var(--font-heading-weight);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.play-figures__label {
+  font-size: 13px;
+  color: var(--color-neutral-400);
+}
+
+.tournament-final-line {
+  margin: 10px 0 0;
+}
+
+.round-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.round-cards + .round-cards {
+  margin-top: 6px;
+}
+
+.round-card {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.round-card:hover {
+  background: color-mix(in srgb, var(--color-text) 5%, var(--color-surface));
+}
+
+.round-card--final {
+  background: var(--color-accent-800);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.round-card--idle {
+  color: var(--color-neutral-400);
+}
+
+.round-card__num {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: var(--font-heading-weight);
+  color: var(--color-neutral-400);
+}
+
+.round-card__main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.round-card__name {
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.round-card__meta {
+  font-size: 13px;
+  color: var(--color-neutral-400);
+  overflow-wrap: anywhere;
+}
+
+.round-card--final .round-card__num,
+.round-card--final .round-card__meta {
+  color: var(--color-accent-200);
+}
+
+.round-card__pending {
+  color: var(--color-accent-300);
+  vertical-align: -2px;
+}
+
+.play-decks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.play-decks .game-deck {
+  flex-wrap: wrap;
+}
+
+.play-decks .game-deck__main {
+  flex: 1 1 12rem;
+}
+
+@container (max-width: 480px) {
+  .round-card .result-mark {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+}
+
+@container (min-width: 800px) {
+  .tournament-body {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 28px 40px;
+    align-items: start;
+  }
+
+  .tournament-body__rounds:only-child {
+    grid-column: 1 / -1;
+  }
+}

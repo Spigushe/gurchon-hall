@@ -25,11 +25,11 @@ Quand un tournoi est en cours, l'accueil affiche une carte avec la dernière ron
 
 ## Le classement final
 
-Sur la page du tournoi, **Classement final** enregistre votre place et le nombre de joueurs. Il est contrôlé : de 1 à 5 si vous avez joué la finale, et 1 si vous y avez gagné.
+Un tournoi reste « en cours » tant que votre place n'est pas enregistrée. Une fois les rondes jouées, **Saisir le classement**, en haut de la page du tournoi, mène à **Classement final**, où vous donnez votre place et le nombre de joueurs. Il est contrôlé : de 1 à 5 si vous avez joué la finale, et 1 si vous y avez gagné.
 
 ## Le bilan
 
-L'onglet **Bilan** résume vos parties : par deck, par lieu, par mois, par adversaire et par position à la table, avec les GW, les VP et les filtres. Les chiffres ne sont jamais convertis en pourcentage.
+L'onglet **Bilan** résume vos parties, avec les GW, les VP et les filtres. Les boutons **Decks**, **Position**, **Adversaires**, **Lieux** et **Mois** choisissent comment elles sont regroupées. Une flèche devant un deck déplie ses versions. Sur ordinateur, choisissez une ligne pour voir ses parties à droite. Les chiffres ne sont jamais convertis en pourcentage.
 
 ## Le compte-rendu
 

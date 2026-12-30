@@ -359,7 +359,8 @@ export function RejectedDetailPanel({
 
   const correctable = isCorrectable(entry.operation);
   return (
-    <div data-testid="sync-detail-content">
+    // Une clé pour tout le panneau : changer d'opération repart de ses valeurs, sans saisie héritée.
+    <div key={entry.operationId} data-testid="sync-detail-content">
       <p className="row__meta" data-testid="sync-detail-recorded-at">
         Saisie du {formatDateTime(entry.recordedAt)}
       </p>
@@ -377,7 +378,7 @@ export function RejectedDetailPanel({
           </p>
         </div>
       )}
-      <RejectedActions entry={entry} key={entry.operationId} />
+      <RejectedActions entry={entry} />
     </div>
   );
 }

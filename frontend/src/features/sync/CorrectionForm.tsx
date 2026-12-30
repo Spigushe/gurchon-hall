@@ -8,6 +8,7 @@ import { useIsDesktop } from "../../components/useIsDesktop";
 import { REJECTION_LABELS } from "../../labels";
 import type { OutboxEntry } from "../../offline/core";
 import { useLocalInventories, useVtesOffline, type VtesOperation } from "../../offline/vtes";
+import { InlineEditorHold } from "../games/InlineEditorHold";
 import { collectionCorrection, type CorrectionResult } from "./collectionCorrection";
 import { InventoryCorrectionFields } from "./InventoryCorrectionFields";
 import { inventoryFields, isInventoryTargeted, KEEP, type InventoryPick } from "./inventoryCorrection";
@@ -105,6 +106,9 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
     return "";
   });
   const [invalid, setInvalid] = useState<string | null>(null);
+  // Le panneau bureau est toujours affiché : il ne compte comme saisie qu'une fois touché.
+  const [touched, setTouched] = useState(false);
+  const touch = () => setTouched(true);
   // Pratique de jeu (Lot 7) : un brouillon par opération, champs limités à ce qu'elle porte.
   const playCorrectable = isPlayCorrectable(operation);
   const [playDraft, setPlayDraft] = useState<PlayDraft>(() => initialDraft(operation));
@@ -137,7 +141,7 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
   );
 
   const form = (
-    <form onSubmit={submit} noValidate data-testid="correction-form" aria-label="Corriger l'opération refusée">
+    <form onSubmit={submit} onChange={touch} onClick={touch} noValidate data-testid="correction-form" aria-label="Corriger l'opération refusée">
       {(operation.type === "stock.upsert" ||
           operation.type === "deck_card.upsert" ||
           operation.type === "bundle.deposit") && (
@@ -227,6 +231,7 @@ export function CorrectionForm({ entry, onDone }: { entry: Entry; onDone: () => 
   if (isDesktop) {
     return (
       <div className="sync-correction" data-testid="sync-correction">
+        {touched && <InlineEditorHold />}
         {header}
         {form}
       </div>

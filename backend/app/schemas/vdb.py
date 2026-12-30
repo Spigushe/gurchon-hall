@@ -101,6 +101,14 @@ class VdbDeckRead(ReadModel):
         default=[],
         description="Les cartes du deck, par identifiant VEKN croissant.",
     )
+    snapshot: bool = Field(
+        default=False,
+        description=(
+            "Copie figée d'un deck (« Snapshot URL » de VDB) : elle ne suivra "
+            "aucune modification, l'import ne garde donc pas de lien. Toujours "
+            "faux pour un deck de la TWDA ou un précon (Lot 20)."
+        ),
+    )
     fetched_at: datetime = Field(
         description="Instant (UTC) où le serveur a lu le deck chez VDB."
     )

@@ -234,7 +234,6 @@ describe("compte-rendu dans l'application, hors ligne", () => {
       const edit = within(group).getByTestId("tournament-edit");
       expect(edit.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(within(group).getByTestId("tournament-report-status")).toHaveTextContent("Pas encore de version");
-      expect(within(detail).queryByTestId("tournament-report-entry")).toBeNull();
     } finally {
       window.innerWidth = original;
     }

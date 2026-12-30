@@ -1,5 +1,5 @@
-import { useId, useMemo, useRef, useState, type ChangeEvent } from "react";
-import { FileTextIcon } from "@phosphor-icons/react";
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { ClipboardTextIcon, FileTextIcon } from "@phosphor-icons/react";
 import { Link } from "../../../app/Link";
 import { useConnectivity } from "../../../offline/react";
 import { readDecks, useLocalDecks, useVtesOffline } from "../../../offline/vtes";
@@ -106,6 +106,7 @@ export function ImportInputStep({
   catalogEmpty,
   text,
   onTextChange,
+  autoRead = false,
   onContinue,
   onRefresh,
   onCancel,
@@ -115,6 +116,8 @@ export function ImportInputStep({
   /** Texte saisi, gardé par la feuille : un retour depuis l'aperçu le retrouve. */
   text: string;
   onTextChange: (text: string) => void;
+  /** Le texte vient d'un lien copié : le lire dès que possible, sans clic (Lot 20). */
+  autoRead?: boolean;
   onContinue: (selection: ImportSelection) => void;
   /** Un deck déjà lié : la feuille passe à sa mise à jour (P8, D3). */
   onRefresh: (linked: LinkedRefresh) => void;
@@ -127,6 +130,8 @@ export function ImportInputStep({
   const reader = useReadVdbDeck();
   const fileInput = useRef<HTMLInputElement>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [pasteRefused, setPasteRefused] = useState(false);
+  const readNext = useRef(autoRead);
   const [fetchedLinked, setFetchedLinked] = useState<LinkedRefresh | null>(null);
   const source = useMemo(() => parseImportInput(text), [text]);
   const linkedDeck = source.kind === "vdb-deck" ? linkedDeckOf(decks, source.vdbDeckId) : null;
@@ -140,6 +145,8 @@ export function ImportInputStep({
   });
 
   const changeText = (value: string) => {
+    readNext.current = false;
+    setPasteRefused(false);
     onTextChange(value);
     setFetchedLinked(null);
     reader.reset();
@@ -166,7 +173,29 @@ export function ImportInputStep({
     // Relu dans la base : la liste du rendu du clic peut être périmée après la lecture chez VDB.
     const already = linkedDeckOf(await readDecks(db, { state: "all" }), deck.vdb_deck_id);
     if (already) return setFetchedLinked({ deck: already, vdbDeck: deck });
-    onContinue({ decklist: decklistFromVdbDeck(deck), vdbDeckId: deck.vdb_deck_id });
+    onContinue({
+      decklist: decklistFromVdbDeck(deck),
+      vdbDeckId: deck.snapshot ? null : deck.vdb_deck_id,
+      snapshot: deck.snapshot,
+    });
+  };
+
+  // Hors ligne ou sans catalogue, la lecture attend que « Continuer » se dégrise.
+  useEffect(() => {
+    if (!readNext.current || blocked) return;
+    readNext.current = false;
+    void proceed();
+  });
+
+  const pasteCopied = async () => {
+    try {
+      const value = await navigator.clipboard.readText();
+      changeText(value);
+      const pasted = parseImportInput(value);
+      readNext.current = pasted.kind === "vdb-deck" || (pasted.kind === "list" && pasted.decklist.lines.length > 0);
+    } catch {
+      setPasteRefused(true);
+    }
   };
 
   return (
@@ -184,6 +213,22 @@ export function ImportInputStep({
           placeholder={"https://vdb.im/decks/…\nou\n3x Count Germaine\n2x Blur"}
           data-testid="deck-import-text"
         />
+      </div>
+      <div className="deck-import__file">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          data-testid="deck-import-paste"
+          onClick={() => void pasteCopied()}
+        >
+          <ClipboardTextIcon size={16} />
+          Coller le lien copié
+        </button>
+        {pasteRefused && (
+          <span className="hint" role="status">
+            Le navigateur refuse la lecture : collez le lien dans le champ.
+          </span>
+        )}
       </div>
       <div className="deck-import__file">
         <input

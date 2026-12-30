@@ -1,15 +1,16 @@
-import { useMemo, type CSSProperties, type ReactNode } from "react";
-import { useIsDesktop } from "../../components/useIsDesktop";
+import { useMemo, type ReactNode } from "react";
 import type { LocalDeckCard } from "../../offline/vtes";
 import { CardNamePreview } from "../decks/CardNamePreview";
 import { DeckTables } from "../decks/DeckTables";
 import { buildDeckTables, type DeckCardFacts, type DeckTableRow } from "../decks/deckTablesModel";
+import { formatVp } from "../games/gameFormat";
+import { ResultMark } from "../games/ResultMark";
+import "../games/gamePage.css";
+import "../games/tournamentPage.css";
 import {
   deckTitle,
-  finalLabel,
   headerFacts,
   myPositions,
-  myScore,
   preliminaryScore,
   rankingParts,
   roundsPlayedLabel,
@@ -22,6 +23,7 @@ import {
   type ReportSeat,
   type ReportSnapshot,
 } from "./reportModel";
+import "./reportView.css";
 
 /**
  * La trame du compte-rendu (lot Compte-rendu, P2, P3) : elle met en page un
@@ -80,6 +82,7 @@ function ReportHeader({
 }) {
   const { tournament } = snapshot;
   const facts = headerFacts(tournament).join(" · ");
+  const ranking = rankingParts(tournament.my_ranking, tournament.player_count);
   return (
     <header className="report__header">
       <div className="report__kicker-row">
@@ -93,6 +96,15 @@ function ReportHeader({
       <h1 className="page-title report__title" data-testid="report-title">
         {tournament.name}
       </h1>
+      {ranking && (
+        <p className="game-hero__result report__rank">
+          <span className="game-hero__vp" data-testid="report-ranking">
+            {ranking.place}
+            {ranking.of && <small> {ranking.of}</small>}
+          </span>
+          {snapshot.summary.final_victory_points !== null && <span className="game-hero__win">Finaliste</span>}
+        </p>
+      )}
       {snapshot.decks.length > 0 && (
         <p className="report__decks" data-testid="report-decks">
           {snapshot.decks.map(deckTitle).join(" · ")}
@@ -112,46 +124,31 @@ function ReportHeader({
   );
 }
 
-function ResultCell({ kind, label, children }: { kind: string; label: string; children: ReactNode }) {
-  return (
-    <div className={`report__result-cell report__result-cell--${kind}`}>
-      <span className="report__result-label">{label}</span>
-      {children}
-    </div>
-  );
-}
-
+/** Les chiffres du tournoi, dans les mêmes cases que sa page (Lot 20). */
 function ReportResult({ snapshot }: { snapshot: ReportSnapshot }) {
-  const ranking = rankingParts(snapshot.tournament.my_ranking, snapshot.tournament.player_count);
-  const final = finalLabel(snapshot.summary);
-  const cells = 1 + (ranking ? 1 : 0) + (final ? 1 : 0);
+  const { summary } = snapshot;
+  const hasFinal = summary.final_victory_points !== null || summary.final_game_win === true;
   return (
-    <section
-      className="report__result-grid"
-      style={{ "--report-cells": cells } as CSSProperties}
-      aria-label="Résultat"
-      data-testid="report-result"
-    >
-      {ranking && (
-        <ResultCell kind="ranking" label="Classement">
-          <span className="report__result-value" data-testid="report-ranking">
-            {ranking.place}
-            {ranking.of && <span className="report__result-sub"> {ranking.of}</span>}
-          </span>
-        </ResultCell>
-      )}
-      <ResultCell kind="prelim" label="Préliminaires">
-        <span className="report__result-value" data-testid="report-preliminaries">
-          {preliminaryScore(snapshot.summary)}
-          <span className="report__result-sub"> {roundsPlayedLabel(snapshot.summary)}</span>
+    <section className="play-figures report__figures" aria-label="Résultat" data-testid="report-result">
+      <div className="play-figures__item">
+        <span className="play-figures__value" data-testid="report-preliminaries">
+          {preliminaryScore(summary)}
         </span>
-      </ResultCell>
-      {final && (
-        <ResultCell kind="final" label="Finale">
-          <span className="report__result-value" data-testid="report-final">
-            {final}
+        <span className="play-figures__label">Préliminaires, {roundsPlayedLabel(summary)}</span>
+      </div>
+      {hasFinal && (
+        <div className="play-figures__item">
+          <span className="play-figures__value report__final" data-testid="report-final">
+            {summary.final_victory_points !== null && `${formatVp(summary.final_victory_points)} VP`}
+            {summary.final_game_win && (
+              <>
+                <span className="sr-only"> · </span>
+                <span className="result-mark__win">Game Win</span>
+              </>
+            )}
           </span>
-        </ResultCell>
+          <span className="play-figures__label">Finale</span>
+        </div>
       )}
     </section>
   );
@@ -184,16 +181,18 @@ function RoundSeat({
   const label = seatLabel(seat, author, displayName);
   const deck = seatDeck(seat);
   return (
-    <li className={seat.is_me ? "report__seat report__seat--me" : "report__seat"} data-testid="report-seat">
-      <span className="report__seat-number">{seat.seat ?? "–"}</span>
-      <span className="report__seat-name">{label.name}</span>
-      {deck && <span className="report__seat-deck">{deck}</span>}
+    <li data-testid="report-seat" data-me={seat.is_me}>
+      <span className="seat-rows__num">{seat.seat ?? "–"}</span>
+      <span className="report__seat-main">
+        <span className="seat-rows__name">{label.name}</span>
+        {deck && <span className="seat-list__sub">{deck}</span>}
+        <NotesText notes={seat.notes} testId="report-seat-notes" />
+      </span>
       {label.badge && (
-        <span className="report__badge report__seat-badge" data-testid="report-seat-me-badge">
+        <span className="report__badge" data-testid="report-seat-me-badge">
           Moi
         </span>
       )}
-      <NotesText notes={seat.notes} testId="report-seat-notes" />
     </li>
   );
 }
@@ -214,30 +213,29 @@ function RoundSection({
   const me = round.seats.find((seat) => seat.is_me);
   const myDeck = me?.deck_id == null ? undefined : snapshot.decks.find((deck) => deck.deck_id === me.deck_id);
   const displayName = snapshot.my_display_name ?? null;
-  const desktop = useIsDesktop();
-  const score = myScore(round);
   const { prey, predator } = myPositions(round, author, displayName);
   const multi = snapshot.tournament.deck_policy === "multi";
   const positionsText = [prey && `Proie : ${prey}`, predator && `Prédateur : ${predator}`].filter(Boolean).join(" · ");
-  const positions = positionsText ? (
-    <p className="page-meta report__positions" data-testid="report-positions">
-      {positionsText}
-    </p>
-  ) : null;
+  const scored = me !== undefined && (me.victory_points !== null || me.game_win === true);
   return (
-    <section className="report__section report__round" data-testid="report-round">
-      <div className="report__heading-row">
-        <h2 className="report__heading">
-          {roundTitle(round)}
-          {score && <span className="report__score"> · {score}</span>}
-        </h2>
-        {desktop && positions}
+    <section
+      className={round.round_type === "final" ? "report__card report__card--final" : "report__card"}
+      data-testid="report-round"
+    >
+      <div className="report__card-head">
+        <div>
+          <h2 className="report__heading">{roundTitle(round)}</h2>
+          {positionsText && (
+            <p className="report__positions" data-testid="report-positions">
+              {positionsText}
+            </p>
+          )}
+          {multi && myDeck && <p className="report__positions">Deck joué : {deckTitle(myDeck)}</p>}
+        </div>
+        {scored && <ResultMark victoryPoints={me.victory_points} gameWin={me.game_win} />}
       </div>
-      <hr className="rule--faded report__rule" />
-      {!desktop && positions}
-      {multi && myDeck && <p className="report__round-deck">Deck joué : {deckTitle(myDeck)}</p>}
       {round.seats.length > 1 && (
-        <ol className="report__table" aria-label={`Table, ${round.player_count} joueurs`}>
+        <ol className="seat-rows report__seats" aria-label={`Table, ${round.player_count} joueurs`}>
           {round.seats.map((seat, position) => (
             <RoundSeat key={position} seat={seat} author={author} displayName={displayName} />
           ))}
@@ -254,7 +252,6 @@ function PlayedLists({ decks, facts }: { decks: readonly ReportDeck[]; facts: Re
   return (
     <section className="report__section report__lists" data-testid="report-lists">
       <h2 className="report__heading">{decks.length === 1 ? "Liste jouée" : "Listes jouées"}</h2>
-      <hr className="rule--faded report__rule" />
       {decks.map((deck, index) => (
         <div key={deck.deck_id} className="report__list" data-testid="report-list">
           <h3 className="report__list-title">
@@ -292,22 +289,25 @@ export function ReportView({
       <ReportHeader snapshot={snapshot} author={author} versionLabel={versionLabel} showVersionBadge={showVersionBadge} />
       <ReportResult snapshot={snapshot} />
       {(renderTournamentNotes || (notes && notes.trim() !== "")) && (
-        <section className="report__section" data-testid="report-tournament-notes">
+        <section className="report__card" data-testid="report-tournament-notes">
           <h2 className="report__heading">Notes</h2>
-          <hr className="rule--faded report__rule" />
           {renderTournamentNotes ? renderTournamentNotes(notes) : <NotesText notes={notes} />}
         </section>
       )}
-      {snapshot.rounds.map((round, index) => (
-        <RoundSection
-          key={index}
-          round={round}
-          index={index}
-          snapshot={snapshot}
-          author={author}
-          renderNotes={renderRoundNotes}
-        />
-      ))}
+      {snapshot.rounds.length > 0 && (
+        <div className="report__rounds">
+          {snapshot.rounds.map((round, index) => (
+            <RoundSection
+              key={index}
+              round={round}
+              index={index}
+              snapshot={snapshot}
+              author={author}
+              renderNotes={renderRoundNotes}
+            />
+          ))}
+        </div>
+      )}
       <PlayedLists decks={snapshot.decks} facts={facts} />
       <footer className="report__footer page-meta" data-testid="report-footer">
         Compte-rendu de {snapshot.tournament.name} · {versionLabel} · Gurchon Hall

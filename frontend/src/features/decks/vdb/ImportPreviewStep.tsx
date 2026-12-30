@@ -62,7 +62,7 @@ export function ImportPreviewStep({
   const { actions } = useVtesOffline();
   const action = useGuardedAction();
   const languages = useLanguageOptions();
-  const { decklist, vdbDeckId } = selection;
+  const { decklist, vdbDeckId, snapshot } = selection;
   const [importedOn] = useState(() => localDay(new Date()));
   const [name, setName] = useState(() => importedDeckName(decklist.header));
   const [archetype, setArchetype] = useState<DeckArchetype | null>(null);
@@ -103,6 +103,7 @@ export function ImportPreviewStep({
       <p className="hint" data-testid="deck-import-source">
         {FORMAT_LABELS[decklist.format]}
         {vdbDeckId && ` · le deck restera lié à VDB (${vdbDeckId}) pour se mettre à jour`}
+        {snapshot && " · copie figée chez VDB, sans mise à jour ensuite"}
         {" · "}
         <button type="button" className="btn-text" data-testid="deck-import-back" onClick={onBack}>
           changer la liste

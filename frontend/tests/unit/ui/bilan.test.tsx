@@ -261,7 +261,7 @@ describe("bilan au mobile", () => {
 });
 
 describe("bilan au bureau", () => {
-  it("filtre sur un deck depuis l'adresse, trie au clic d'en-tête et ouvre le panneau des parties", async () => {
+  it("filtre sur un deck depuis l'adresse, trie par colonne et choisit le panneau des parties", async () => {
     await openPlayed("#/bilan?deck=id:1");
     const bar = await screen.findByTestId("bilan-filterbar");
     fireEvent.click(within(bar).getByTestId("bilan-period-all"));

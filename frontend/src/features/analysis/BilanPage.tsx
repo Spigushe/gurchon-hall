@@ -3,24 +3,27 @@ import { AddressBookIcon, PlusIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
 import { LoadingState } from "../../components/Loading";
 import { useIsDesktop } from "../../components/useIsDesktop";
-import type { DeckKey, ResourceKey } from "../../offline/vtes";
+import { useLocalTournaments, type DeckKey, type ResourceKey } from "../../offline/vtes";
+import "../games/gamePage.css";
 import { PlaySwitcher } from "../games/PlaySwitcher";
 import {
   bilanSummary,
   deckAxis,
   DEFAULT_BILAN_FILTERS,
   filterFacts,
-  gameWinsLine,
+  gamesCount,
   monthAxis,
   opponentAxis,
   pointsLine,
+  positionAxis,
   tournamentsLine,
   venueAxis,
   type BilanFilters,
   type GameFact,
   type Group,
 } from "./bilanModel";
-import { DeckList, GroupList, PositionBody, PositionControls, UnderlineTabs } from "./BilanAxes";
+import { AxisChips, PositionBody, PositionControls } from "./BilanAxes";
+import { GroupCards, SelectionPanel, type Selection } from "./BilanCards";
 import { BilanFilterBar, BilanFilterLine, BilanFilterSheet } from "./BilanFilters";
 import {
   DEFAULT_POSITION_STATE,
@@ -31,17 +34,29 @@ import {
   type PositionState,
 } from "./bilanView";
 import { BarsLegend } from "./BilanParts";
-import { AxisTable, SelectionPanel, type Selection } from "./BilanTables";
 import { useBilanData, type BilanData } from "./useBilanData";
 
-type AxisKey = "deck" | "venue" | "month" | "position" | "opponents";
-const AXES: readonly AxisKey[] = ["deck", "venue", "month", "position", "opponents"];
+type AxisKey = "deck" | "position" | "opponents" | "venue" | "month";
+const AXES: readonly AxisKey[] = ["deck", "position", "opponents", "venue", "month"];
 const AXIS_LABELS: Record<AxisKey, string> = {
-  deck: "Deck",
-  venue: "Lieu",
-  month: "Mois",
+  deck: "Decks",
   position: "Position",
   opponents: "Adversaires",
+  venue: "Lieux",
+  month: "Mois",
+};
+/** Le nom d'un seul élément de l'axe, en tête du panneau, et l'identifiant de sa liste. */
+const LISTS: Record<Exclude<AxisKey, "position">, { title: string; testId: string }> = {
+  deck: { title: "Deck", testId: "bilan-axis-deck" },
+  opponents: { title: "Adversaire", testId: "bilan-axis-opponents" },
+  venue: { title: "Lieu", testId: "bilan-axis-venue" },
+  month: { title: "Mois", testId: "bilan-axis-month" },
+};
+const POSITION_TITLES: Record<PositionState["near"] | PositionState["far"], string> = {
+  prey: "Ma proie",
+  predator: "Mon prédateur",
+  grandPrey: "Grande proie",
+  grandPredator: "Grand prédateur",
 };
 
 /** Les axes calculés sur les parties filtrées, et la décoration de leurs lignes. */
@@ -67,22 +82,22 @@ function useAxes(data: BilanData, facts: readonly GameFact[]) {
   }, [data, facts]);
 }
 
+/** Les Game Wins en grand, puis les VP et les tournois ; jamais de pourcentage (P8). */
 function Summary({ facts }: { facts: readonly GameFact[] }) {
   const summary = bilanSummary(facts);
   return (
-    <div className="bilan-summary" data-testid="bilan-summary">
-      <div>
-        <p className="bilan-summary__headline" data-testid="bilan-summary-games">
-          {gameWinsLine(summary)}
-        </p>
-        <p className="bilan-summary__line" data-testid="bilan-summary-points">
-          {pointsLine(summary)}
-        </p>
-        <p className="bilan-summary__line" data-testid="bilan-summary-tournaments">
-          {tournamentsLine(summary)}
-        </p>
-      </div>
-      <BarsLegend />
+    <div data-testid="bilan-summary">
+      <h3 className="game-hero__result" data-testid="bilan-summary-games">
+        <span className="game-hero__vp">
+          {summary.gameWins}
+          <small> GW sur {gamesCount(summary.games)}</small>
+        </span>
+      </h3>
+      <p className="game-hero__meta">
+        <span data-testid="bilan-summary-points">{pointsLine(summary)}</span>
+        {" · "}
+        <span data-testid="bilan-summary-tournaments">{tournamentsLine(summary)}</span>
+      </p>
     </div>
   );
 }
@@ -115,124 +130,99 @@ function NoMatch({ onClear }: { onClear: () => void }) {
   );
 }
 
-interface AxesProps {
-  data: BilanData;
-  facts: readonly GameFact[];
-  position: PositionState;
-  onPosition: (state: PositionState) => void;
-  now: Date;
+/** Les listes affichées par l'axe Position : la position proche, puis la lointaine si elle est dépliée. */
+function positionLists(facts: readonly GameFact[], state: PositionState): AxisList[] {
+  const list = (position: PositionState["near"] | PositionState["far"]): AxisList => ({
+    axis: `${position}-${state.grouping}`,
+    title: POSITION_TITLES[position],
+    groups: positionAxis(facts, position, state.grouping).groups,
+  });
+  return state.farOpen ? [list(state.near), list(state.far)] : [list(state.near)];
 }
 
-/** Mobile (1b-46) : un axe à la fois, sous des onglets soulignés défilants. */
-function MobileAxes({ data, facts, position, onPosition, now }: AxesProps) {
+interface AxisList {
+  axis: string;
+  title: string;
+  groups: readonly Group[];
+}
+
+/** La ligne choisie si elle est encore affichée, sinon la première : le panneau n'est jamais vide. */
+function selectedGroup(lists: readonly AxisList[], selection: Selection | null) {
+  for (const list of lists) {
+    const group = list.axis === selection?.axis && list.groups.find(({ key }) => key === selection.key);
+    if (group) return { ...list, group };
+  }
+  const first = lists.find((list) => list.groups.length > 0);
+  return first ? { ...first, group: first.groups[0] } : null;
+}
+
+/** Un axe à la fois, en cartes ; au bureau, la carte choisie ouvre ses parties à droite. */
+function Axes({ data, facts, isDesktop, now }: { data: BilanData; facts: readonly GameFact[]; isDesktop: boolean; now: Date }) {
   const [axis, setAxis] = useState<AxisKey>("deck");
+  const [position, setPosition] = useState<PositionState>(DEFAULT_POSITION_STATE);
+  const [selection, setSelection] = useState<Selection | null>(null);
   const axes = useAxes(data, facts);
-  const lists: Record<Exclude<AxisKey, "deck" | "position">, { groups: Group[]; decorate: Decorate }> = {
-    venue: { groups: axes.venue, decorate: axes.venueDecoration },
-    month: { groups: axes.month, decorate: noDecoration },
-    opponents: { groups: axes.opponents, decorate: noDecoration },
+  const lists = axis === "position" ? positionLists(facts, position) : [{ axis, title: LISTS[axis].title, groups: axes[axis] }];
+  const selected = isDesktop ? selectedGroup(lists, selection) : null;
+  const cardSelection = isDesktop
+    ? { current: selected && { axis: selected.axis, key: selected.group.key }, onSelect: setSelection }
+    : null;
+  const decorations: Record<Exclude<AxisKey, "position">, Decorate> = {
+    deck: axes.deckDecoration,
+    venue: axes.venueDecoration,
+    opponents: noDecoration,
+    month: noDecoration,
   };
   return (
-    <div className="bilan-axes">
-      <UnderlineTabs
-        legend="Axe du bilan"
-        options={AXES}
-        labels={AXIS_LABELS}
-        value={axis}
-        onChange={setAxis}
-        testId="bilan-axis-tab"
-        className="bilan-axis-tabs"
-      />
-      {axis === "deck" && <DeckList groups={axes.deck} decorate={axes.deckDecoration} now={now} />}
-      {axis === "position" && (
-        <>
-          <PositionControls state={position} onChange={onPosition} />
-          <PositionBody
-            facts={facts}
-            state={position}
-            onChange={onPosition}
-            renderGroups={(result, far) => (
-              <GroupList
-                groups={result.groups}
-                decorate={positionDecoration(position.grouping)}
-                compact={far}
-                testId={far ? "bilan-far-list" : "bilan-position-list"}
+    <>
+      <AxisChips testId="bilan-axis-tab" options={AXES} labels={AXIS_LABELS} value={axis} onChange={setAxis} />
+      <div className="play-grid">
+        <div className="play-list">
+          {axis === "opponents" && <p className="bilan-note">Mes résultats aux tables où il était.</p>}
+          {axis === "position" ? (
+            <>
+              <PositionControls state={position} onChange={setPosition} />
+              <PositionBody
+                facts={facts}
+                state={position}
+                onChange={setPosition}
+                renderGroups={(result, far) => (
+                  <GroupCards
+                    axis={`${far ? position.far : position.near}-${position.grouping}`}
+                    groups={result.groups}
+                    decorate={positionDecoration(position.grouping)}
+                    compact={far}
+                    selection={cardSelection}
+                    now={now}
+                    testId={far ? "bilan-far-list" : "bilan-position-list"}
+                  />
+                )}
               />
-            )}
-          />
-        </>
-      )}
-      {axis === "opponents" && <p className="bilan-note">Mes résultats aux tables où il était.</p>}
-      {axis !== "deck" && axis !== "position" && (
-        <GroupList groups={lists[axis].groups} decorate={lists[axis].decorate} testId={`bilan-axis-${axis}`} />
-      )}
-    </div>
-  );
-}
-
-/** Bureau (d25) : axes en grille, la position sur toute la largeur, une ligne ouvre le panneau des parties. */
-function DesktopAxes({
-  data,
-  facts,
-  position,
-  onPosition,
-  now,
-  selection,
-  onSelect,
-}: AxesProps & { selection: Selection | null; onSelect: (selection: Selection) => void }) {
-  const axes = useAxes(data, facts);
-  const common = { selection, onSelect, now };
-  return (
-    <div className="bilan-grid">
-      <AxisTable
-        axis="deck"
-        title="Deck"
-        groups={axes.deck}
-        decorate={axes.deckDecoration}
-        testId="bilan-axis-deck"
-        {...common}
-      />
-      <AxisTable
-        axis="venue"
-        title="Lieu"
-        groups={axes.venue}
-        decorate={axes.venueDecoration}
-        testId="bilan-axis-venue"
-        {...common}
-      />
-      <AxisTable axis="month" title="Mois" groups={axes.month} decorate={noDecoration} testId="bilan-axis-month" {...common} />
-      <AxisTable
-        axis="opponents"
-        title="Adversaires"
-        groups={axes.opponents}
-        decorate={noDecoration}
-        testId="bilan-axis-opponents"
-        headerExtra={<span className="bilan-section__hint">Mes résultats aux tables où il était</span>}
-        {...common}
-      />
-      <section className="bilan-section bilan-section--wide">
-        <header className="bilan-section__head">
-          <h3 className="bilan-section__title">Position</h3>
-          <PositionControls state={position} onChange={onPosition} />
-        </header>
-        <PositionBody
-          facts={facts}
-          state={position}
-          onChange={onPosition}
-          renderGroups={(result, far) => (
-            <AxisTable
-              axis={far ? `far-${position.far}-${position.grouping}` : `near-${position.near}-${position.grouping}`}
-              title={far ? (position.far === "grandPrey" ? "Grande proie" : "Grand prédateur") : position.near === "prey" ? "Ma proie" : "Mon prédateur"}
-              groups={result.groups}
-              decorate={positionDecoration(position.grouping)}
-              compact={far}
-              testId={far ? "bilan-far-list" : "bilan-position-list"}
-              {...common}
+            </>
+          ) : (
+            <GroupCards
+              key={axis}
+              axis={axis}
+              groups={axes[axis]}
+              decorate={decorations[axis]}
+              selection={cardSelection}
+              now={now}
+              testId={LISTS[axis].testId}
             />
           )}
-        />
-      </section>
-    </div>
+          <BarsLegend />
+        </div>
+        {selected && (
+          <SelectionPanel
+            key={`${selected.axis}:${selected.group.key}`}
+            axis={selected.axis}
+            title={selected.title}
+            group={selected.group}
+            deckName={(fact) => (fact.deckKey ? data.deckName(fact.deckKey) : null)}
+          />
+        )}
+      </div>
+    </>
   );
 }
 
@@ -245,74 +235,58 @@ function DesktopAxes({
 export function BilanPage({ initialDeck }: { initialDeck: DeckKey | null }) {
   const isDesktop = useIsDesktop();
   const data = useBilanData();
+  const tournaments = useLocalTournaments();
   const [now] = useState(() => new Date());
   const [filters, setFilters] = useState<BilanFilters>({ ...DEFAULT_BILAN_FILTERS, deckKey: initialDeck });
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [position, setPosition] = useState<PositionState>(DEFAULT_POSITION_STATE);
-  const [selection, setSelection] = useState<Selection | null>(null);
   const facts = useMemo(() => (data ? filterFacts(data.facts, filters, now) : []), [data, filters, now]);
 
-  const changeFilters = (next: BilanFilters) => {
-    setFilters(next);
-    setSelection(null);
-  };
-  const deckNameOfFact = (fact: GameFact) => (fact.deckKey && data ? data.deckName(fact.deckKey) : null);
-  const axesProps = data ? { data, facts, position, onPosition: setPosition, now } : null;
 
   return (
     <div className="page page--games" data-testid="bilan-page">
-      <div className={selection && isDesktop ? "bilan-layout bilan-layout--panel" : "bilan-layout"}>
-        <div className="bilan-main">
-          <div className="decks-header play-header">
-            <div>
-              <h2 className="page-title">Parties</h2>
-              <p className="page-meta">Bilan</p>
-            </div>
-            <div className="play-header__actions">
-              <Link to={{ name: "notebook" }} className="btn btn-secondary" data-testid="notebook-open">
-                <AddressBookIcon size={16} />
-                Carnet
-              </Link>
-            </div>
+      <div className="bilan-main">
+        <div className="decks-header play-header">
+          <div>
+            <h2 className="page-title">Parties</h2>
+            <p className="page-meta">Bilan</p>
           </div>
-          <div className="games-toolbar">
-            <PlaySwitcher active="bilan" gameCount={data?.games.length} />
+          <div className="play-header__actions">
+            <Link to={{ name: "notebook" }} className="btn btn-secondary" data-testid="notebook-open">
+              <AddressBookIcon size={16} />
+              Carnet
+            </Link>
           </div>
-
-          {!data || !axesProps ? (
-            <LoadingState variant={isDesktop ? "table" : "list"} caption="Lecture des parties…" />
-          ) : data.facts.length === 0 ? (
-            <NoGames />
-          ) : (
-            <>
-              {isDesktop ? (
-                <BilanFilterBar
-                  filters={filters}
-                  onChange={changeFilters}
-                  decks={data.playedDecks}
-                  deckClan={data.deckClan}
-                  now={now}
-                />
-              ) : (
-                <BilanFilterLine summary={filtersSummary(filters, data.deckName)} onOpen={() => setSheetOpen(true)} />
-              )}
-              {facts.length === 0 ? (
-                <NoMatch onClear={() => changeFilters(DEFAULT_BILAN_FILTERS)} />
-              ) : (
-                <>
-                  <Summary facts={facts} />
-                  {isDesktop ? (
-                    <DesktopAxes {...axesProps} selection={selection} onSelect={setSelection} />
-                  ) : (
-                    <MobileAxes {...axesProps} />
-                  )}
-                </>
-              )}
-            </>
-          )}
         </div>
-        {isDesktop && selection && (
-          <SelectionPanel selection={selection} onClose={() => setSelection(null)} deckName={deckNameOfFact} />
+        <div className="games-toolbar">
+          <PlaySwitcher active="bilan" gameCount={data?.games.length} tournaments={tournaments} />
+        </div>
+
+        {!data ? (
+          <LoadingState variant={isDesktop ? "table" : "list"} caption="Lecture des parties…" />
+        ) : data.facts.length === 0 ? (
+          <NoGames />
+        ) : (
+          <>
+            {isDesktop ? (
+              <BilanFilterBar
+                filters={filters}
+                onChange={setFilters}
+                decks={data.playedDecks}
+                deckClan={data.deckClan}
+                now={now}
+              />
+            ) : (
+              <BilanFilterLine summary={filtersSummary(filters, data.deckName)} onOpen={() => setSheetOpen(true)} />
+            )}
+            {facts.length === 0 ? (
+              <NoMatch onClear={() => setFilters(DEFAULT_BILAN_FILTERS)} />
+            ) : (
+              <>
+                <Summary facts={facts} />
+                <Axes data={data} facts={facts} isDesktop={isDesktop} now={now} />
+              </>
+            )}
+          </>
         )}
       </div>
 
@@ -320,7 +294,7 @@ export function BilanPage({ initialDeck }: { initialDeck: DeckKey | null }) {
         <BilanFilterSheet
           filters={filters}
           onApply={(next) => {
-            changeFilters(next);
+            setFilters(next);
             setSheetOpen(false);
           }}
           onClose={() => setSheetOpen(false)}

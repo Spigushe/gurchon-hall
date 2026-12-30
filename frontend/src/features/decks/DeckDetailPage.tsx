@@ -1,5 +1,5 @@
 import { useCallback, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { CaretRightIcon, ClockCountdownIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, ClockCountdownIcon, PlusIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
 import { navigate } from "../../app/routes";
 import { LoadingState } from "../../components/Loading";
@@ -8,7 +8,6 @@ import { BackRow, Sheet, SheetHeader } from "../../components/Sheet";
 import { Switch } from "../../components/Switch";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { useIsDesktop } from "../../components/useIsDesktop";
-import { useConnectivity } from "../../offline/react";
 import { DECK_STATUS_LABELS, plural } from "../../labels";
 import { LentDeckNote } from "../loans/LentMark";
 import {
@@ -26,15 +25,14 @@ import { DeckComposition } from "./DeckComposition";
 import { SearchForDeckLink } from "./SearchForDeckLink";
 import { DeckResults } from "./DeckResults";
 import { DeckLegalityBadge } from "./DeckLegalityBadge";
+import { DeckMenus, type DeckSheet } from "./DeckMenus";
 import { showsProxyAllowed } from "./showsProxyAllowed";
 import { LiveDeckExport } from "./export/DeckExport";
 import { vdbDeckUrl } from "./import/vdbLinks";
 import { hasProxies } from "./stockServe/stockServeNeeds";
 import { TakeFromStockSheet } from "./stockServe/TakeFromStockSheet";
 import { DeckRefreshSheet } from "./vdb/DeckRefreshSheet";
-import { refreshBlockedReason } from "./vdb/deckRefreshModel";
-import { DeleteSharesNote } from "../share/DeleteSharesNote";
-import { ShareButton, ShareOfflineHint } from "../share/ShareButton";
+import { ShareSheet } from "../share/ShareSheet";
 
 /** Feuille « Modifier le deck » (handoff Nocturne) : nom, archétype, notes, autorisation de proxy. */
 function DeckEditForm({ deck, onClose }: { deck: LocalDeck; onClose: () => void }) {
@@ -131,134 +129,15 @@ function DeckEditForm({ deck, onClose }: { deck: LocalDeck; onClose: () => void 
   );
 }
 
-/** « Mettre à jour depuis VDB » d'un deck lié (Lot 9, D3) : grisée hors connexion ou archivé, la raison dite dessous. */
-function VdbRefreshButton({ deck, pending, onRefresh }: { deck: LocalDeck; pending: boolean; onRefresh: () => void }) {
-  const online = useConnectivity();
-  const blocked = refreshBlockedReason(deck, online);
-  return (
-    <button
-      type="button"
-      className="btn btn-secondary"
-      disabled={blocked !== null || pending}
-      title={blocked ?? undefined}
-      data-testid="deck-vdb-refresh"
-      onClick={onRefresh}
-    >
-      Mettre à jour depuis VDB
-    </button>
-  );
-}
-
-/** Raison affichée sous les actions quand la mise à jour depuis VDB est grisée hors connexion. */
-function VdbRefreshHint({ deck }: { deck: LocalDeck }) {
-  const online = useConnectivity();
-  if (deck.archivedAt !== null || online) return null;
-  return (
-    <p className="hint" data-testid="deck-vdb-refresh-offline">
-      {refreshBlockedReason(deck, online)}
-    </p>
-  );
-}
-
-/**
- * Statut, archivage, modification, export et mise à jour depuis VDB : dans
- * l'en-tête au bureau (handoff `DECKS.md` d23), sous la composition au mobile.
- */
-function DeckActions({
-  deck,
-  action,
-  onEdit,
-  onExport,
-  onRefresh,
-  onTakeFromStock,
-  proxies,
-}: {
-  deck: LocalDeck;
-  action: ReturnType<typeof useGuardedAction>;
-  onEdit: () => void;
-  onExport: () => void;
-  onRefresh: () => void;
-  onTakeFromStock: () => void;
-  /** Le deck joue au moins un proxy. */
-  proxies: boolean;
-}) {
-  const { actions } = useVtesOffline();
-  const archived = deck.archivedAt !== null;
-  return (
-    <div className="deck-actions">
-      <div className="confirm-row" role="group" aria-label="Actions sur le deck">
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={archived || action.pending}
-          data-testid="deck-edit"
-          onClick={onEdit}
-        >
-          Modifier
-        </button>
-        {archived ? (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={action.pending}
-            data-testid="deck-unarchive"
-            onClick={() => void action.run(() => actions.archiveDeck(deck.key, false))}
-          >
-            Désarchiver
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={action.pending}
-            data-testid="deck-archive"
-            onClick={() => void action.run(() => actions.archiveDeck(deck.key, true))}
-          >
-            Archiver
-          </button>
-        )}
-        {/* L'export ne modifie rien : il reste possible pour un deck archivé (Lot 9, P9). */}
-        <button type="button" className="btn btn-secondary" data-testid="deck-export" onClick={onExport}>
-          Exporter
-        </button>
-        {/* Un lien se crée en ligne, y compris pour un deck archivé (Lot 13, D2). */}
-        <ShareButton deck={deck} />
-        {deck.vdbDeckId && <VdbRefreshButton deck={deck} pending={action.pending} onRefresh={onRefresh} />}
-        {/* Lot Import VDB (P7) : le deck entier, absent sans proxy ou archivé. */}
-        {proxies && !archived && (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={action.pending}
-            data-testid="deck-take-stock"
-            onClick={onTakeFromStock}
-          >
-            Prendre au stock
-          </button>
-        )}
-        {/* P12 (étendu) : masqué sans proxy, il n'y a rien à assembler ; Lot 18, D17 : masqué
-            aussi sur un deck archivé, qui ne s'assemble plus. La route reste ouverte. */}
-        {proxies && !archived && (
-          <Link to={{ name: "deckChecklist", key: deck.key }} className="btn btn-secondary" data-testid="deck-checklist-link">
-            Checklist d'assemblage
-          </Link>
-        )}
-      </div>
-      {deck.vdbDeckId && <VdbRefreshHint deck={deck} />}
-      <ShareOfflineHint deck={deck} testId="deck-share-offline" />
-    </div>
-  );
-}
-
 /**
  * Détail d'un deck (handoff Nocturne §4) : kicker + nom, verdict de légalité en
  * règle verticale accent, composition, actions.
  *
- * Écart au handoff : le menu overflow (48px, `ph-dots-three`) qui devait porter
- * statut / archivage / renommage est disproportionné pour la portée de ce lot
- * (un seul niveau d'actions, pas de sous-menu) ; ces actions restent des
- * boutons explicites sous la composition, comme au Lot 3 (`docs/lots/05-design-mobile/decisions.md`).
- * Seule l'action principale (« Ajouter des cartes ») est une pilule flottante.
+ * Les actions sont regroupées en trois menus, « Éditer », « Collection » et
+ * « Partager » (`DeckMenus`, 2026-12-30) : dans l'en-tête au bureau, sous le titre
+ * et la légalité au téléphone, où chacun ouvre une feuille. Le menu overflow
+ * unique du handoff n'est pas repris. Seule l'action principale (« Ajouter des
+ * cartes ») est une pilule flottante.
  *
  * Bureau (≥ 1024px, Lot 5bis étape 11, `docs/lots/05bis-design-bureau/handoff/DESKTOP.md`
  * « d01 ») : même page, même logique, deux différences de présentation
@@ -271,30 +150,17 @@ function DeckActions({
  * s'ouvrant au survol ou au toucher ; aucun recalcul manuel.
  */
 function DeckView({ deck }: { deck: LocalDeck }) {
-  const { actions } = useVtesOffline();
   const lines = useLocalDeckCards(deck.key);
   const action = useGuardedAction();
   const isDesktop = useIsDesktop();
-  const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [taking, setTaking] = useState(false);
+  // Une seule feuille d'action à la fois ; le menu qui l'ouvre s'est refermé.
+  const [sheet, setSheet] = useState<DeckSheet | null>(null);
+  const closeSheet = () => setSheet(null);
   const [pickerOpen, setPickerOpen] = usePickerOpen();
   const archived = deck.archivedAt !== null;
 
-  const actionsBlock = (
-    <DeckActions
-      deck={deck}
-      action={action}
-      onEdit={() => setEditing(true)}
-      onExport={() => setExporting(true)}
-      onRefresh={() => setRefreshing(true)}
-      onTakeFromStock={() => setTaking(true)}
-      proxies={hasProxies(lines)}
-    />
-  );
+  const menus = <DeckMenus deck={deck} lines={lines} action={action} open={setSheet} proxies={hasProxies(lines)} />;
 
   return (
     <div
@@ -327,7 +193,7 @@ function DeckView({ deck }: { deck: LocalDeck }) {
               <DeckLegalityBadge deck={deck} lines={lines} />
             </div>
           </div>
-          {actionsBlock}
+          {menus}
         </div>
       ) : (
         <>
@@ -346,6 +212,8 @@ function DeckView({ deck }: { deck: LocalDeck }) {
             <p className="page-meta">{deckMeta(deck, archived, true)}</p>
             <DeckLegalityBadge deck={deck} lines={lines} />
           </div>
+
+          {menus}
         </>
       )}
 
@@ -427,60 +295,6 @@ function DeckView({ deck }: { deck: LocalDeck }) {
         </>
       )}
 
-      {!isDesktop && actionsBlock}
-
-      {archived && (
-        <div>
-          <p className="kicker">Supprimer le deck</p>
-          <p className="hint">
-            La suppression est définitive côté decks : la composition est figée et les exemplaires
-            réservés sont rendus à la collection. L'historique des parties reste.
-          </p>
-          {confirmingDelete && deck.borrowedCount > 0 && (
-            <p className="hint" role="alert" data-testid="deck-delete-borrowed">
-              {`${plural(deck.borrowedCount, "carte empruntée", "cartes empruntées")} ${deck.borrowedCount > 1 ? "servent" : "sert"} ce deck : ${deck.borrowedCount > 1 ? "elles quittent" : "elle quitte"} le deck mais ${deck.borrowedCount > 1 ? "restent" : "reste"} dans « Mes prêts », jusqu'à leur retour.`}
-            </p>
-          )}
-          {confirmingDelete && <DeleteSharesNote deck={deck} />}
-          {confirmingDelete ? (
-            <div className="confirm-row" role="group" aria-label="Confirmer la suppression">
-              <button
-                type="button"
-                className="chip-action chip-action--accent"
-                disabled={action.pending}
-                data-testid="deck-delete-confirm"
-                onClick={() =>
-                  void action
-                    .run(() => actions.deleteDeck(deck.key))
-                    .then((done) => done && navigate({ name: "decks" }))
-                }
-              >
-                Oui, supprimer ce deck
-              </button>
-              <button
-                type="button"
-                className="chip-action chip-action--neutral"
-                disabled={action.pending}
-                onClick={() => setConfirmingDelete(false)}
-              >
-                Garder
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="btn-danger-text"
-              disabled={action.pending}
-              data-testid="deck-delete"
-              onClick={() => setConfirmingDelete(true)}
-            >
-              <TrashIcon size={16} />
-              Supprimer
-            </button>
-          )}
-        </div>
-      )}
-
       {!archived && !isDesktop && (
         <div className="floating-actions">
           <Pill onClick={() => setAdding(true)} data-testid="deck-card-add">
@@ -490,13 +304,38 @@ function DeckView({ deck }: { deck: LocalDeck }) {
         </div>
       )}
 
-      {editing && <DeckEditForm deck={deck} onClose={() => setEditing(false)} />}
-      {exporting && <LiveDeckExport deck={deck} lines={lines} onClose={() => setExporting(false)} />}
-      {refreshing && <DeckRefreshSheet deck={deck} onClose={() => setRefreshing(false)} />}
-      {taking && <TakeFromStockSheet deck={deck} onClose={() => setTaking(false)} />}
+      <DeckActionSheet deck={deck} lines={lines} sheet={sheet} onClose={closeSheet} />
       {!isDesktop && adding && <AddDeckCardForm deck={deck} onClose={() => setAdding(false)} />}
     </div>
   );
+}
+
+/** La feuille de l'action choisie dans un menu. */
+function DeckActionSheet({
+  deck,
+  lines,
+  sheet,
+  onClose,
+}: {
+  deck: LocalDeck;
+  lines: ReturnType<typeof useLocalDeckCards>;
+  sheet: DeckSheet | null;
+  onClose: () => void;
+}) {
+  switch (sheet) {
+    case "edit":
+      return <DeckEditForm deck={deck} onClose={onClose} />;
+    case "export":
+      return <LiveDeckExport deck={deck} lines={lines} onClose={onClose} />;
+    case "share":
+      return <ShareSheet deck={deck} onClose={onClose} />;
+    case "refresh":
+      return <DeckRefreshSheet deck={deck} onClose={onClose} />;
+    case "take":
+      return <TakeFromStockSheet deck={deck} onClose={onClose} />;
+    default:
+      return null;
+  }
 }
 
 const PICKER_OPEN_KEY = "gurchon-hall:deck-picker-open";

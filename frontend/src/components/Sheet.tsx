@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeftIcon, XIcon } from "@phosphor-icons/react";
+import { PendingLinkNotice } from "../features/games/PendingLinkNotice";
 import { Kbd } from "./Kbd";
+import { useOpenEditor } from "./openEditors";
 import { PORTAL_MARKER_ATTR } from "./sheetPortal";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 
@@ -83,6 +85,8 @@ export function Sheet({
   "data-testid"?: string;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  // Une feuille ouverte fait attendre les parties reçues d'un lien (Lot 20).
+  useOpenEditor();
   const [portalNode] = useState(() => {
     const node = document.createElement("div");
     node.setAttribute(PORTAL_MARKER_ATTR, "");
@@ -168,7 +172,10 @@ export function Sheet({
       aria-labelledby={titleId}
       data-testid={testId}
     >
-      <div className="sheet__inner">{children}</div>
+      <div className="sheet__inner">
+        <PendingLinkNotice />
+        {children}
+      </div>
     </div>,
     portalNode,
   );

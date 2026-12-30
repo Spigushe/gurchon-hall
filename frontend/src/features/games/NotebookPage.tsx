@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { navigate } from "../../app/routes";
+import { useOpenEditor } from "../../components/openEditors";
 import { LoadingState } from "../../components/Loading";
 import { BackRow } from "../../components/Sheet";
 import { useGuardedAction } from "../../components/useGuardedAction";
@@ -56,6 +57,7 @@ function NotebookAdd({ prefix, noun, entries, add }: Pick<SectionProps, "prefix"
   const id = useId();
   const action = useGuardedAction();
   const [value, setValue] = useState("");
+  useOpenEditor(value.trim() !== "");
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
@@ -124,6 +126,7 @@ function NotebookSection({ prefix, noun, entries, add, rename, remove }: Section
   const action = useGuardedAction();
   const inputRef = useRef<HTMLInputElement>(null);
   const [renaming, setRenaming] = useState<ResourceKey | null>(null);
+  useOpenEditor(renaming !== null);
   const [value, setValue] = useState("");
   const [renameError, setRenameError] = useState<string | null>(null);
   const [refusedKey, setRefusedKey] = useState<ResourceKey | null>(null);

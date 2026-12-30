@@ -58,6 +58,7 @@ VDB_NOT_FOUND_STATUSES = frozenset({400, 404})
 le 2026-11-13) ; 404 est pris pour le même sens, au cas où il s'y mettrait."""
 
 _DECK_ID_RE = re.compile(VDB_DECK_ID_PATTERN)
+_USER_DECK_ID_RE = re.compile(r"^[0-9a-f]{9}$")
 _VEKN_ID_RE = re.compile(r"^[1-9][0-9]{0,9}$")
 
 
@@ -237,11 +238,20 @@ def _cards(payload: Mapping[str, Any]) -> list[VdbDeckCardRead]:
     ]
 
 
+def _is_snapshot(payload: Mapping[str, Any]) -> bool:
+    """« Snapshot URL » : un deck d'utilisateur sans propriétaire, que VDB dit
+    non modifiable (relevé dans son code et son API le 2026-12-30). La TWDA et
+    les précons le sont aussi : la forme de l'identifiant les écarte."""
+    return payload.get("isNonEditable") is True and bool(
+        _USER_DECK_ID_RE.fullmatch(_deck_id(payload))
+    )
+
+
 def parse_vdb_deck(body: bytes, *, fetched_at: datetime) -> VdbDeckRead:
     """Réduit une réponse de l'API de VDB aux champs communs aux trois genres
     de deck (d'utilisateur, de la TWDA, précon). Les autres champs
-    (`tags`, `timestamp`, `creation_date`, `isNonEditable`…) sont ignorés,
-    quelle que soit leur forme."""
+    (`tags`, `timestamp`, `creation_date`…) sont ignorés, quelle que soit leur
+    forme ; `isNonEditable` ne sert qu'à reconnaître une copie figée."""
     payload = _decode_object(body)
     return VdbDeckRead(
         vdb_deck_id=_deck_id(payload),
@@ -249,6 +259,7 @@ def parse_vdb_deck(body: bytes, *, fetched_at: datetime) -> VdbDeckRead:
         author=_optional_text(payload, "author"),
         description=_optional_text(payload, "description"),
         cards=_cards(payload),
+        snapshot=_is_snapshot(payload),
         fetched_at=fetched_at,
     )
 

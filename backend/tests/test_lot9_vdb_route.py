@@ -172,6 +172,21 @@ def test_unread_fields_are_ignored_whatever_their_shape(tags):
     assert deck.name == "Deck"
 
 
+@pytest.mark.parametrize(
+    ("deck_id", "non_editable", "expected"),
+    [
+        ("5f014f27c", True, True),
+        ("e63cf2a03", False, False),
+        ("5f014f27c", "x", False),
+        ("12761", True, False),
+        ("SV5:PCaine", True, False),
+    ],
+)
+def test_only_a_frozen_user_deck_is_a_snapshot(deck_id, non_editable, expected):
+    deck = _parse(MINIMAL | {"deckid": deck_id, "isNonEditable": non_editable})
+    assert deck.snapshot is expected
+
+
 def test_the_bounds_are_accepted():
     deck = _parse(MINIMAL | {"cards": {str(MAX_DB_INT): MAX_DB_INT}})
     assert deck.cards[0].vekn_id == MAX_DB_INT
@@ -446,8 +461,10 @@ def test_the_route_relays_a_real_deck(me_api, vdb):
         "author",
         "description",
         "cards",
+        "snapshot",
         "fetched_at",
     }
+    assert body["snapshot"] is False
     assert body["vdb_deck_id"] == "4fc0ee5e9"
     assert body["name"] == "Guns and shit (Mostly guns)"
     assert body["cards"][0] == {"vekn_id": 100001, "quantity": 7}

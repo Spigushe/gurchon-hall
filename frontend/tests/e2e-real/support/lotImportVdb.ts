@@ -19,6 +19,7 @@ import { FRONTEND_DIR } from "./env";
 import type { Lot14Nav } from "./lot14";
 import { openImportSheet, pasteIntoImport } from "./lot9";
 import { waitForServiceWorkerControlAt } from "./play";
+import { deckAction } from "./deckMenu";
 
 /**
  * Scénarios de bout en bout du lot Import VDB (A4, `docs/lots/14c-import-vdb/plan.md`), écrits une
@@ -288,8 +289,8 @@ export async function takeFromStockDropsProxyPermission(f: Fixtures, nav: Lot14N
   await openReady(nav, f);
   await context.setOffline(true);
   await nav.openDeck(page, "Tout en proxy");
-  await expect(page.getByTestId("deck-take-stock")).toBeVisible();
-  await page.getByTestId("deck-take-stock").click();
+  await expect(page.getByTestId("deck-menu-collection")).toBeVisible();
+  await (await deckAction(page, "deck-take-stock")).click();
   const sheet = page.getByTestId("deck-take-stock-sheet");
   await expect(sheet).toBeVisible();
   const form = sheet.getByTestId("stock-serve");
@@ -307,7 +308,7 @@ export async function takeFromStockDropsProxyPermission(f: Fixtures, nav: Lot14N
   await expect(sheet).toHaveCount(0);
 
   // Écrit sur place : l'autorisation et les lignes de proxy disparaissent de l'écran, avant tout réseau.
-  await expect(page.getByTestId("deck-take-stock")).toHaveCount(0);
+  await expect(page.getByTestId("deck-menu-collection")).toHaveCount(0);
   const upsert = "deck_card.upsert";
   // P12 (revu le 2026-12-12) : plus de retrait envoyé par le client (le serveur s'en charge) ; la pose de l'autorisation précède la première ligne en proxy.
   const expectedTypes = ["deck.update", upsert, "deck_card.delete", upsert, upsert];
@@ -332,7 +333,7 @@ export async function takeFromStockDropsProxyPermission(f: Fixtures, nav: Lot14N
   expect(rows).toHaveLength(2);
   expect(quantityIn(rows, awe.id, "EN", awe.latest_card_set_id, unsorted.id)).toBe(2);
   expect(quantityIn(rows, aura.id, "FR", aura.latest_card_set_id, unsorted.id)).toBe(1);
-  await expect(page.getByTestId("deck-take-stock")).toHaveCount(0);
+  await expect(page.getByTestId("deck-menu-collection")).toHaveCount(0);
   await expect(page.locator(`[data-testid="deck-card"][data-card-id="${awe.id}"]`)).toHaveAttribute("data-quantity", "2");
   await expect(page.locator(`[data-testid="deck-card"][data-card-id="${aura.id}"]`)).toHaveAttribute("data-quantity", "1");
 }
@@ -355,12 +356,12 @@ export async function refusedTakeKeepsTheProxyLine(f: Fixtures, nav: Lot14Nav): 
   await openReady(nav, f);
   await context.setOffline(true);
   await nav.openDeck(page, "Prise refusée");
-  await page.getByTestId("deck-take-stock").click();
+  await (await deckAction(page, "deck-take-stock")).click();
   const sheet = page.getByTestId("deck-take-stock-sheet");
   await sheet.getByTestId("stock-serve-take-all").click();
   await sheet.getByTestId("deck-take-stock-apply").click();
   await expect(sheet).toHaveCount(0);
-  await expect(page.getByTestId("deck-take-stock")).toHaveCount(0); // le miroir croit les proxies remplacés
+  await expect(page.getByTestId("deck-menu-collection")).toHaveCount(0); // le miroir croit les proxies remplacés
   await expectPending(page, 1);
   expect((await readOutbox(page)).map((row) => row.type)).toEqual(["deck_card.upsert"]);
 
@@ -393,7 +394,7 @@ export async function refusedTakeKeepsTheProxyLine(f: Fixtures, nav: Lot14Nav): 
   await expect(page.getByTestId("rejected-operation")).toHaveCount(1);
   await nav.openDeck(page, "Prise refusée");
   await expect(page.locator(`[data-testid="deck-card"][data-card-id="${awe.id}"]`)).toHaveAttribute("data-quantity", "2");
-  await expect(page.getByTestId("deck-take-stock")).toBeVisible();
+  await expect(page.getByTestId("deck-menu-collection")).toBeVisible();
 }
 
 // --- 4. La mise à jour depuis VDB servie par la collection -----------------------
@@ -439,7 +440,7 @@ export async function refreshServedByCollection(f: Fixtures, nav: Lot14Nav): Pro
   await page.reload();
   await expectSynced(page);
   await nav.openDeck(page, deckName);
-  await page.getByTestId("deck-vdb-refresh").click();
+  await (await deckAction(page, "deck-vdb-refresh")).click();
   const refresh = page.getByTestId("deck-refresh-sheet");
   await expect(refresh.getByTestId("deck-refresh-changes")).toBeVisible();
   const change = (id: number) => refresh.locator(`[data-testid="deck-refresh-change"][data-card-id="${id}"]`);

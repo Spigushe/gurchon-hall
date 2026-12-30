@@ -4,7 +4,7 @@ import { LoadingState } from "../../../components/Loading";
 import { Sheet, SheetHeader } from "../../../components/Sheet";
 import { DeckRefreshStep } from "./DeckRefreshStep";
 import { ImportInputStep } from "./ImportInputStep";
-import type { ImportSelection, LinkedRefresh } from "./importSheetModel";
+import type { ImportSelection, ImportStart, LinkedRefresh } from "./importSheetModel";
 import { ImportPreviewStep } from "./ImportPreviewStep";
 import { useImportCardIndex } from "./useImportCardIndex";
 
@@ -15,15 +15,26 @@ import { useImportCardIndex } from "./useImportCardIndex";
  *
  * Un lien vers un deck VDB déjà lié à un deck du compte mène à sa mise à jour
  * (P8, D3, écran 4), dans la même feuille, plutôt qu'à un second import.
+ *
+ * `start` ouvre la feuille sur un lien copié (Lot 20) : elle le lit sans autre geste.
  */
-export function DeckImportSheet({ onClose }: { onClose: () => void }) {
+export function DeckImportSheet({ start, onClose }: { start?: ImportStart; onClose: () => void }) {
   const id = useId();
   const titleId = `${id}-title`;
   const titleRef = useRef<HTMLHeadingElement>(null);
   const { index, catalogEmpty } = useImportCardIndex();
   const [selection, setSelection] = useState<ImportSelection | null>(null);
-  const [refresh, setRefresh] = useState<LinkedRefresh | null>(null);
-  const [text, setText] = useState("");
+  const [refresh, setRefresh] = useState<LinkedRefresh | null>(
+    start?.refresh ? { deck: start.refresh, vdbDeck: null } : null,
+  );
+  const [text, setText] = useState(start?.text ?? "");
+  const [autoRead, setAutoRead] = useState(start !== undefined);
+
+  const preview = (next: ImportSelection) => {
+    // Un retour depuis l'aperçu sert à changer la liste : elle ne se relit pas d'elle-même.
+    setAutoRead(false);
+    setSelection(next);
+  };
 
   const refreshed = () => {
     if (refresh) navigate({ name: "deck", key: refresh.deck.key });
@@ -57,7 +68,8 @@ export function DeckImportSheet({ onClose }: { onClose: () => void }) {
           catalogEmpty={catalogEmpty}
           text={text}
           onTextChange={setText}
-          onContinue={setSelection}
+          autoRead={autoRead}
+          onContinue={preview}
           onRefresh={setRefresh}
           onCancel={onClose}
         />

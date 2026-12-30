@@ -2753,8 +2753,9 @@ export interface components {
          * @description Une liste d'un deck telle qu'elle a été jouée (Lot 8, P1).
          *
          *     Coupée par le serveur quand une partie désigne le deck et que sa liste
-         *     diffère de la dernière version ; jamais modifiée ensuite. Un deck jamais
-         *     joué n'a aucune version.
+         *     diffère de la dernière version, ou quand la partie apporte une liste jouée
+         *     nouvelle (Lot 20). Sa liste ne change jamais ; son numéro peut avancer d'un,
+         *     `id` la désigne donc seul durablement. Un deck jamais joué n'a aucune version.
          */
         DeckVersionRead: {
             /** Id */
@@ -3433,6 +3434,11 @@ export interface components {
              * @description La table entière, ma ligne comprise (exactement une). Les adversaires sont facultatifs : une table peut se réduire à ma seule participation.
              */
             participations: components["schemas"]["ParticipationCreate"][];
+            /**
+             * Played Decklist
+             * @description Liste réellement jouée avec le deck de ma ligne, chaque carte une seule fois (Lot 20). Le serveur la compare aux versions du deck et reprend ou crée la version correspondante, sauf si le tournoi en a déjà une pour ce deck : elle prime. Omise ou nulle, la liste actuelle du deck est figée. 422 si ma ligne n'a pas de deck, 404 pour une carte inconnue.
+             */
+            played_decklist?: components["schemas"]["PlayedDecklistLine"][] | null;
         };
         /**
          * GameCreateOperation
@@ -4651,6 +4657,17 @@ export interface components {
              * @description Au moins 12 caractères, dont une minuscule, une majuscule, un chiffre et un symbole ; 128 au plus.
              */
             new_password: string;
+        };
+        /**
+         * PlayedDecklistLine
+         * @description Une carte de la liste jouée et sa quantité totale (Lot 20, P11), dans la
+         *     forme des versions : ni langue, ni extension, ni proxy.
+         */
+        PlayedDecklistLine: {
+            /** Card Id */
+            card_id: number;
+            /** Quantity */
+            quantity: number;
         };
         /**
          * PlayerCreate
@@ -6254,6 +6271,12 @@ export interface components {
              * @default []
              */
             cards: components["schemas"]["VdbDeckCardRead"][];
+            /**
+             * Snapshot
+             * @description Copie figée d'un deck (« Snapshot URL » de VDB) : elle ne suivra aucune modification, l'import ne garde donc pas de lien. Toujours faux pour un deck de la TWDA ou un précon (Lot 20).
+             * @default false
+             */
+            snapshot: boolean;
             /**
              * Fetched At
              * Format: date-time

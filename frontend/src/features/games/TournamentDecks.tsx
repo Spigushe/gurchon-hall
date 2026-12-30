@@ -14,7 +14,7 @@ function VersionLegalityTag({ deckId, number, on }: { deckId: number; number: nu
   const { kind, label, detail } = versionLegalityTag(on, online, outcome);
   return (
     <span
-      className={`legality-tag legality-tag--${kind} tournament-decks__legality`}
+      className={`legality-tag legality-tag--${kind}`}
       data-testid="tournament-deck-legality"
       data-legal={kind === "unknown" ? undefined : kind === "legal"}
       title={detail ?? undefined}
@@ -34,39 +34,37 @@ export function TournamentDecks({
   tournament,
   games,
   deckName,
-  dense,
 }: {
   tournament: LocalTournament;
   games: readonly LocalGame[];
   deckName: (key: DeckKey) => string | null;
-  dense: boolean;
 }) {
   if (tournament.deckVersions.length === 0) return null;
   return (
-    <section className={dense ? "tournament-decks tournament-decks--dense" : "tournament-decks"} data-testid="tournament-decks">
-      <p className="kicker">Decks joués</p>
-      <ul className="tournament-decks__list">
+    <section className="game-page__deck" data-testid="tournament-decks">
+      <h3 className="game-page__heading">{tournament.deckVersions.length > 1 ? "Decks joués" : "Mon deck"}</h3>
+      <ul className="play-decks">
         {tournament.deckVersions.map((entry) => {
           const played = games.filter((game) => game.me.deckKey === entry.deckKey);
           const sub = [frozenAtLabel(findByKey(games, entry.frozenByGameKey)), roundsPlayedLabel(played)]
             .filter(Boolean)
             .join(" · ");
           return (
-            <li key={entry.deckKey} className="tournament-decks__item" data-testid="tournament-deck" data-deck-key={entry.deckKey}>
-              <span className="tournament-decks__main">
-                <span className="tournament-decks__name">
+            <li key={entry.deckKey} className="game-deck" data-testid="tournament-deck" data-deck-key={entry.deckKey}>
+              <div className="game-deck__main">
+                <p className="game-deck__name">
                   {deckName(entry.deckKey) ?? "Deck"} · v{entry.deckVersionNumber}
-                </span>
+                </p>
                 {sub && (
-                  <span className="tournament-decks__sub" data-testid="tournament-deck-frozen">
+                  <p className="facts__note" data-testid="tournament-deck-frozen">
                     {sub}
-                  </span>
+                  </p>
                 )}
-              </span>
-              <VersionLegalityTag deckId={entry.deckId} number={entry.deckVersionNumber} on={tournament.startDate} />
+              </div>
+              <VersionLegalityTag key={entry.deckVersionId} deckId={entry.deckId} number={entry.deckVersionNumber} on={tournament.startDate} />
               <Link
                 to={{ name: "deckVersion", key: entry.deckKey, number: entry.deckVersionNumber }}
-                className="bilan-version__link"
+                className="btn btn-secondary"
                 data-testid="tournament-deck-version-link"
               >
                 Voir la liste

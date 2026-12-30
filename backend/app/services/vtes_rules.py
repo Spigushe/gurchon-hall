@@ -262,6 +262,12 @@ GAME_WIN_MINIMUM_VP = 2.0
 règlement ne touche que cette ligne et son double TypeScript
 (`frontend/src/offline/vtes/`, A14 du plan du Lot 7)."""
 
+FINAL_WIN_MINIMUM_VP = 0.5
+"""Seuil du Game Win en finale. Le vainqueur a le plus de VP de la finale, et une
+égalité se départage par le classement des préliminaires (3.7.5) : il peut avoir
+moins de 2 VP, jamais 0, une partie finie au temps en donnant 0,5 à chaque
+survivant. Double TypeScript dans `frontend/src/offline/vtes/`."""
+
 VP_STEP = 0.5
 """Tous les VP sont des multiples de 0,5 (3.7.2)."""
 
@@ -336,19 +342,23 @@ def certain_game_win(
 
 
 def game_win_issues(
-    player_count: int, vp: float | None, declared: bool | None
+    player_count: int,
+    vp: float | None,
+    declared: bool | None,
+    *,
+    is_final: bool = False,
 ) -> list[str]:
     """Ce qui contredit le GW déclaré (A4).
 
     Un GW suppose au moins 2 VP, donc des VP saisis ; un GW certain ne peut pas
     être déclaré absent. Un GW laissé vide n'est jamais une erreur : le service
-    le résout par `resolved_game_win`.
+    le résout par `resolved_game_win`. En finale, le GW est la victoire du
+    tournoi (3.7.5) : elle se déclare dès `FINAL_WIN_MINIMUM_VP`.
     """
-    if declared is True and (vp is None or vp < GAME_WIN_MINIMUM_VP):
+    minimum = FINAL_WIN_MINIMUM_VP if is_final else GAME_WIN_MINIMUM_VP
+    if declared is True and (vp is None or vp < minimum):
         shown = "sans VP saisis" if vp is None else f"avec {_vp(vp)} VP"
-        return [
-            f"Game Win {shown} : il en faut au moins {_vp(GAME_WIN_MINIMUM_VP)}."
-        ]
+        return [f"Game Win {shown} : il en faut au moins {_vp(minimum)}."]
     if declared is False and certain_game_win(player_count, vp):
         return [
             f"{_vp(vp)} VP à une table de {player_count} joueurs : seul en tête "

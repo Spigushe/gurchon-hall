@@ -1703,32 +1703,6 @@ fieldset:disabled .chip {
   flex-direction: column;
 }
 
-.facts__row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--color-divider);
-}
-
-.facts__row:last-child {
-  border-bottom: none;
-}
-
-.facts__label {
-  font-size: 14px;
-  color: var(--color-neutral-400);
-}
-
-.facts__value {
-  font-family: var(--font-heading);
-  font-weight: var(--font-heading-weight);
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
 .facts__limit {
   font-size: 12px;
   color: var(--color-neutral-500);
@@ -3407,6 +3381,120 @@ fieldset:disabled .chip {
   }
 }
 
+/* — Actions d'un deck en menus (`components/ActionMenu.tsx`) — */
+.deck-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.deck-menus {
+  display: flex;
+  gap: 8px;
+}
+
+.deck-menus .action-menu {
+  /* Largeurs au prorata des libellés : à 320 px, « Collection » garde son chevron. */
+  flex: 1 1 auto;
+}
+
+.action-menu {
+  position: relative;
+}
+
+.action-menu__toggle {
+  width: 100%;
+  gap: 4px;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
+.action-menu__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 330px;
+  max-width: calc(100vw - 32px);
+  /* Une confirmation dépliée dans une fenêtre basse défile dans le panneau. */
+  max-height: calc(100dvh - 160px);
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  z-index: 60;
+}
+
+.action-menu__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.action-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.action-menu__item svg {
+  flex: none;
+}
+
+.action-menu__item:hover:not(:disabled),
+.action-menu__item:focus-visible {
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+}
+
+.action-menu__item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.action-menu__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.action-menu__description {
+  font-size: 12px;
+  color: var(--color-neutral-500);
+}
+
+.action-menu__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* Aligné sur le libellé de l'action, après son icône. */
+  padding: 4px 10px 10px 38px;
+}
+
+.action-menu__confirm p {
+  margin: 0;
+}
+
+.action-menu__reason {
+  margin: 0;
+  /* Aligné sur le libellé, après l'icône de 16 px. */
+  padding: 0 10px 6px 38px;
+}
+
 /*
  * — Deckbuilder bureau (Lot 5bis, étape 11 ; DESKTOP.md « d01 ») —
  * `DeckDetailPage.tsx` (`DeckView`) et `AddDeckCardForm.tsx` : composition à
@@ -3430,11 +3518,17 @@ fieldset:disabled .chip {
      de l'en-tête, légalité en pastille à côté de la méta, son détail (Lot 5c)
      dans une infobulle au survol ou au focus. */
   .deck-actions {
-    display: flex;
-    flex-direction: column;
+    flex: none;
     align-items: flex-end;
-    gap: 8px;
     text-align: right;
+  }
+
+  .deck-menus .action-menu {
+    flex: none;
+  }
+
+  .action-menu__toggle {
+    padding-inline: 16px;
   }
 
   .deck-builder-meta {
@@ -3811,6 +3905,27 @@ fieldset:disabled .chip {
   display: none;
 }
 
+.play-switch__ongoing {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--color-accent-800);
+  color: var(--color-accent-100);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Au téléphone, le nombre seul : « en cours » reste lu par un lecteur d'écran. */
+.play-switch__ongoing-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .games-toolbar {
   display: flex;
   flex-direction: column;
@@ -3819,27 +3934,6 @@ fieldset:disabled .chip {
 
 .games-filters {
   display: none;
-}
-
-.day-group {
-  display: flex;
-  flex-direction: column;
-}
-
-.day-group + .day-group {
-  margin-top: 18px;
-}
-
-.game-result {
-  font-family: var(--font-heading);
-  font-weight: var(--font-heading-weight);
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.game-result__gw {
-  color: var(--color-accent-200);
 }
 
 .games-filter-button {
@@ -3851,54 +3945,11 @@ fieldset:disabled .chip {
 }
 
 /* Le maître/détail partage le patron des Decks : `display: contents` au mobile. */
-.games-grid {
-  display: contents;
-}
-
-.games-master {
-  display: flex;
-  flex-direction: column;
-  gap: 26px;
-}
 
 .game-detail {
   display: flex;
   flex-direction: column;
   gap: 22px;
-}
-
-.seat-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.seat-list__row {
-  display: grid;
-  grid-template-columns: 28px 1fr auto;
-  align-items: baseline;
-  gap: 8px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--color-divider);
-}
-
-.seat-list__num {
-  font-family: var(--font-heading);
-  font-weight: var(--font-heading-weight);
-  font-size: 15px;
-  color: var(--color-neutral-500);
-}
-
-.seat-list__num--me {
-  color: var(--color-accent-300);
-}
-
-.seat-list__name {
-  font-size: 15px;
-}
-
-.seat-list__name--unnamed {
-  color: var(--color-neutral-500);
 }
 
 .seat-list__sub {
@@ -4152,13 +4203,6 @@ select option {
 }
 
 @media (min-width: 1024px) {
-  .games-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 400px;
-    gap: 48px;
-    align-items: start;
-  }
-
   .page--games .floating-actions {
     display: none;
   }
@@ -4196,6 +4240,11 @@ select option {
   .play-switch__count {
     display: inline;
     white-space: pre;
+  }
+
+  .play-switch__ongoing-label {
+    position: static;
+    clip-path: none;
   }
 
   .games-filters {
@@ -4403,46 +4452,51 @@ select option {
   gap: 10px;
 }
 
-/* Liste des tournois */
-.tournament-row__main {
+/* Partie reçue d'un lien (Lot 20) : collage de secours et encart du formulaire. */
+.games-paste {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.games-paste .btn-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.games-paste__form {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 8px;
+}
+
+.games-paste__form .underline-field {
+  flex: 1;
   min-width: 0;
 }
 
-.tournament-row__summary {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--color-neutral-300);
+.received-game {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  overflow-wrap: anywhere;
 }
 
-.tournament-row__rank {
-  font-family: var(--font-heading);
-  font-weight: var(--font-heading-weight);
-  font-size: 16px;
-  white-space: nowrap;
+.received-game__changes {
+  margin: 0;
+  padding-left: 16px;
 }
 
-.tournament-row__rank-total {
-  font-size: 12px;
-  color: var(--color-neutral-500);
-}
-
-.tournament-row__running {
-  font-size: 12px;
-  color: var(--color-accent-300);
-  white-space: nowrap;
-}
+/* Liste des tournois */
 
 /* Détail d'un tournoi */
 .tournament-detail {
   display: flex;
   flex-direction: column;
   gap: 22px;
-}
-
-.tournament-stats .stat__value {
-  font-size: 30px;
 }
 
 .tournament-final-deck {
@@ -4460,68 +4514,6 @@ select option {
   margin-top: 6px;
   font-size: 14px;
   color: var(--color-neutral-300);
-}
-
-.round-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.round-list--final {
-  margin-top: 10px;
-}
-
-.round-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 0;
-  border-top: 1px solid var(--color-divider);
-  color: inherit;
-  text-decoration: none;
-}
-
-.round-list > li:last-child > .round-row,
-.round-row--idle {
-  border-bottom: 1px solid var(--color-divider);
-}
-
-.round-row__name {
-  display: block;
-  font-family: var(--font-heading);
-  font-weight: var(--font-heading-weight);
-  font-size: 17px;
-}
-
-.round-row__meta {
-  display: block;
-  margin-top: 2px;
-  font-size: 13px;
-  color: var(--color-neutral-400);
-}
-
-.round-row__result {
-  font-family: var(--font-heading);
-  font-weight: var(--font-heading-weight);
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.round-row__idle {
-  font-size: 13px;
-  color: var(--color-neutral-500);
-}
-
-.round-row__pending {
-  color: var(--color-accent-300);
-  vertical-align: -2px;
-}
-
-.round-row--head {
-  display: none;
 }
 
 /* Classement final */
@@ -5022,60 +5014,6 @@ select option {
 
   .play-header__actions .btn {
     min-height: 36px;
-  }
-
-  .tournaments-detail {
-    min-width: 0;
-  }
-
-  .tournament-stats {
-    gap: 0;
-  }
-
-  .tournament-stats .stat {
-    flex: 1;
-    padding-left: 0;
-  }
-
-  .tournament-stats .stat + .stat::before {
-    display: none;
-  }
-
-  .tournament-stats .stat__value {
-    font-size: 26px;
-  }
-
-  .round-row--table,
-  .round-row--head {
-    display: grid;
-    grid-template-columns: 90px 1.2fr 56px 1.6fr 84px;
-    gap: 16px;
-    align-items: center;
-    padding: 10px 0;
-    font-size: 13px;
-  }
-
-  .round-row--head {
-    color: var(--color-neutral-500);
-    font-size: 12px;
-    padding: 8px 0;
-    border-top: none;
-  }
-
-  .round-row--table .round-row__name {
-    font-size: 14px;
-  }
-
-  .round-row--table .round-row__table {
-    color: var(--color-neutral-300);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .round-row--table .round-row__result,
-  .round-row--head .round-row__result {
-    text-align: right;
   }
 
   .notebook-grid {
@@ -6572,18 +6510,6 @@ select option {
   color: var(--color-neutral-500);
 }
 
-.facts__row--deck {
-  align-items: flex-start;
-}
-
-.facts__stack {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  min-width: 0;
-}
-
 .facts__discriminator {
   color: var(--color-neutral-500);
 }
@@ -6733,7 +6659,6 @@ select option {
  * en flex-grow à partir des comptes : aucune part sur cent n'est calculée (P8).
  */
 
-.facts__link,
 .bilan-version__link {
   font-size: 12px;
   color: var(--color-accent-300);
@@ -6741,7 +6666,6 @@ select option {
   white-space: nowrap;
 }
 
-.facts__link:hover,
 .bilan-version__link:hover {
   text-decoration: underline;
 }
@@ -6787,22 +6711,6 @@ select option {
 .bilan-filter__deck .glyph--clans {
   font-size: 18px;
   color: var(--color-neutral-200);
-}
-
-.bilan-summary {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-left: 14px;
-  border-left: 2px solid var(--color-accent);
-}
-
-.bilan-summary__headline {
-  font-family: var(--font-heading);
-  font-weight: var(--font-heading-weight);
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
-  margin: 0;
 }
 
 .bilan-summary__line {
@@ -6870,133 +6778,25 @@ select option {
   background: var(--color-neutral-400);
 }
 
-.bilan-axis-tabs {
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.bilan-axis-tabs .tab-option {
-  flex: none;
-}
-
 .tabs--quiet .tab-option input:checked + .tab-option__label {
   color: var(--color-neutral-200);
   border-bottom-color: var(--color-neutral-500);
 }
 
-.bilan-axes {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.bilan-list,
-.bilan-versions,
-.bilan-facts,
-.tournament-decks__list {
+.bilan-versions {
   list-style: none;
-  margin: 0;
+  margin: 10px 0 0 28px;
   padding: 0;
-}
-
-.bilan-row {
-  padding: 14px 0;
-  border-top: 1px solid var(--color-divider);
-}
-
-.bilan-row--compact {
-  padding: 0;
-  min-height: 44px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.bilan-row__line {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-}
-
-.bilan-row__body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.bilan-row__head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-}
-
-.bilan-row__head .glyph--clans,
-.bilan-table__name .glyph--clans {
-  font-size: 20px;
-  color: var(--color-neutral-200);
-  align-self: center;
-}
-
-.bilan-row__name {
-  font-family: var(--font-heading);
-  font-weight: var(--font-heading-weight);
-  font-size: 16px;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bilan-row--compact .bilan-row__name {
-  font-size: 14px;
 }
 
 .bilan-row__name--unknown {
   color: var(--color-neutral-400);
 }
 
-.bilan-row__sub {
-  font-size: 12px;
-  color: var(--color-neutral-500);
-}
-
-.bilan-row__avg {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.bilan-row__avg strong {
-  font-family: var(--font-heading);
-  font-weight: var(--font-heading-weight);
-  font-size: 16px;
-}
-
-.bilan-row__avg small {
-  font-size: 11px;
-  color: var(--color-neutral-500);
-}
-
-.bilan-row__meta {
-  font-size: 12px;
-  color: var(--color-neutral-400);
-  font-variant-numeric: tabular-nums;
-}
-
-.bilan-row__toggle,
-.bilan-row__toggle-space {
+.bilan-row__toggle {
   flex: none;
   width: 20px;
   min-height: 24px;
-}
-
-.bilan-row__toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7016,10 +6816,6 @@ select option {
   color: var(--color-neutral-300);
   font-size: 11px;
   white-space: nowrap;
-}
-
-.bilan-versions {
-  margin: 10px 0 0 28px;
 }
 
 .bilan-version {
@@ -7122,102 +6918,6 @@ select option {
 }
 
 /* Tableaux et panneau du bureau (d25). */
-.bilan-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 24px;
-}
-
-.bilan-section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-.bilan-section__head {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-}
-
-.bilan-section__title {
-  font-family: var(--font-heading);
-  font-weight: var(--font-heading-weight);
-  font-size: 16px;
-  margin: 0;
-}
-
-.bilan-section__hint {
-  font-size: 12px;
-  color: var(--color-neutral-500);
-}
-
-.bilan-table__row {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px 44px 54px 64px;
-  gap: 8px;
-  align-items: center;
-  min-height: 40px;
-  border-top: 1px solid var(--color-divider);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.bilan-table__row--head {
-  min-height: 30px;
-  border-top: none;
-  cursor: default;
-  font-size: 11px;
-  color: var(--color-neutral-500);
-}
-
-.bilan-table__row--compact {
-  color: var(--color-neutral-300);
-}
-
-.bilan-table__row--version {
-  cursor: default;
-  border-top-style: dashed;
-  color: var(--color-neutral-300);
-}
-
-.bilan-table__row--version .bilan-table__name {
-  padding-left: 28px;
-}
-
-.bilan-table__row[aria-selected="true"] {
-  background: var(--color-accent-900);
-}
-
-.bilan-table__th button {
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  padding: 0;
-}
-
-.bilan-table__th[aria-sort="ascending"] button,
-.bilan-table__th[aria-sort="descending"] button {
-  color: var(--color-text);
-}
-
-.bilan-table__th:not(:first-child) {
-  text-align: right;
-}
-
-.bilan-table__name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-}
 
 .bilan-table__num {
   text-align: right;
@@ -7241,27 +6941,6 @@ select option {
   font-weight: var(--font-heading-weight);
 }
 
-.bilan-table__select {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  border: none;
-  background: none;
-  pointer-events: none;
-}
-
-.bilan-table__select:focus-visible {
-  opacity: 1;
-  outline: 2px solid var(--color-accent);
-  outline-offset: -2px;
-}
-
-.bilan-table__row .bilan-row__toggle,
-.bilan-table__row a {
-  position: relative;
-  z-index: 1;
-}
-
 .bilan-panel {
   display: flex;
   flex-direction: column;
@@ -7270,51 +6949,11 @@ select option {
   border-left: 1px solid var(--color-divider);
 }
 
-.bilan-panel__head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .bilan-panel__title {
   font-family: var(--font-heading);
   font-weight: var(--font-heading-weight);
   font-size: 20px;
   margin: 0;
-}
-
-.bilan-fact__link {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: baseline;
-  padding: 10px 0;
-  border-top: 1px solid var(--color-divider);
-  color: inherit;
-  text-decoration: none;
-  font-size: 13px;
-}
-
-.bilan-fact__date,
-.bilan-fact__result {
-  font-variant-numeric: tabular-nums;
-}
-
-.bilan-fact__time,
-.bilan-fact__context,
-.bilan-fact__version {
-  color: var(--color-neutral-500);
-  font-size: 12px;
-}
-
-.bilan-fact__main {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.bilan-fact__result--gw {
-  color: var(--color-accent-200);
 }
 
 /* Liste d'une version (1b-52, d30). */
@@ -7476,50 +7115,14 @@ select option {
 }
 
 /* Decks joués d'un tournoi (1b-54, d32). */
-.tournament-decks__item {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 12px;
-  padding: 10px 0;
-  border-top: 1px solid var(--color-divider);
-}
-
-.tournament-decks__main {
-  display: flex;
-  flex: 1 1 12rem;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
 
 /* Pastille de légalité à la date du tournoi (P11) : élément à part. */
-.tournament-decks__legality {
-  flex-shrink: 0;
-  align-self: center;
-}
-
-.tournament-decks__name {
-  font-size: 15px;
-}
-
-.tournament-decks__sub {
-  font-size: 12px;
-  color: var(--color-neutral-400);
-}
 
 .deck-archetype-chips .filter-help {
   margin: 0;
 }
 
 @media (min-width: 1024px) {
-  .bilan-layout--panel {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    gap: 24px;
-  }
-
   .bilan-filterbar {
     display: flex;
     flex-wrap: wrap;
@@ -7557,27 +7160,6 @@ select option {
     flex-direction: row;
     align-items: center;
     gap: 6px;
-  }
-
-  .bilan-summary {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .bilan-summary > div {
-    display: flex;
-    align-items: baseline;
-    gap: 18px;
-  }
-
-  .bilan-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .bilan-section--wide,
-  .bilan-grid > [data-testid="bilan-axis-deck"] {
-    grid-column: 1 / -1;
   }
 
   .bilan-position__controls {
@@ -9491,9 +9073,9 @@ button.revision-search__result:focus-visible {
   flex: 1 1 320px;
   max-width: 380px;
   min-width: 0;
-  padding: 22px;
-  background: var(--color-surface);
-  border-radius: var(--radius-md);
+  padding: 24px;
+  background: color-mix(in srgb, var(--color-surface) 45%, var(--color-bg));
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
 }
 
@@ -9612,14 +9194,6 @@ button.revision-search__result:focus-visible {
   gap: var(--space-2);
 }
 
-.tournament-report-entry {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin: var(--space-4) 0;
-}
-
 .account-reports {
   display: flex;
   flex-direction: column;
@@ -9640,325 +9214,6 @@ button.revision-search__result:focus-visible {
   display: inline-flex;
   gap: var(--space-2);
   margin-left: auto;
-}
-
-.report {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-  max-width: 960px;
-}
-
-.report__header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.report__kicker-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.report__kicker {
-  margin: 0;
-}
-
-.report__badge {
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  background: var(--color-accent-900);
-  color: var(--color-accent-200);
-  font-size: 12px;
-}
-
-.report__title {
-  margin: 0;
-  font-size: 26px;
-}
-
-.report__decks {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 500;
-  color: var(--color-neutral-300);
-}
-
-.report__meta,
-.report__author {
-  margin: 0;
-  font-size: 13px;
-  color: var(--color-neutral-400);
-}
-
-.report__dates::first-letter {
-  text-transform: uppercase;
-}
-
-/* Résultat : trois cellules entre deux filets, deux colonnes au mobile. */
-.report__result-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-top: 1px solid var(--color-divider);
-  border-bottom: 1px solid var(--color-divider);
-}
-
-.report__result-cell {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: 14px 0;
-}
-
-.report__result-cell--ranking {
-  order: 1;
-}
-
-.report__result-cell--final {
-  order: 2;
-  padding-left: 16px;
-  border-left: 1px solid var(--color-divider);
-}
-
-.report__result-cell--prelim {
-  order: 3;
-  grid-column: 1 / -1;
-  flex-direction: row;
-  align-items: baseline;
-  justify-content: space-between;
-  border-top: 1px solid var(--color-divider);
-}
-
-.report__result-label {
-  font-size: 12px;
-  color: var(--color-neutral-500);
-}
-
-.report__result-value {
-  font-size: 22px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.report__result-sub {
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--color-neutral-400);
-}
-
-.report__section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  position: relative;
-}
-
-.report__heading-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-6);
-}
-
-.report__heading {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-
-.report__rule {
-  flex: none;
-}
-
-.report__score {
-  font-weight: 400;
-  color: var(--color-neutral-400);
-}
-
-.report__round-deck,
-.report__positions {
-  margin: 0;
-}
-
-.report__table {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Une ligne par siège : numéro, nom, badge sur la première rangée ; deck et note dessous (mobile). */
-.report__seat {
-  display: grid;
-  grid-template-columns: 22px 1fr auto;
-  gap: 2px var(--space-3);
-  align-items: baseline;
-  padding: 10px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-divider) 50%, transparent);
-}
-
-.report__seat:last-child {
-  border-bottom: 0;
-}
-
-.report__seat-number {
-  grid-column: 1;
-  grid-row: 1;
-  color: var(--color-neutral-500);
-  font-variant-numeric: tabular-nums;
-}
-
-.report__seat-name {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.report__seat--me .report__seat-name {
-  font-weight: 500;
-}
-
-.report__seat-badge {
-  grid-column: 3;
-  grid-row: 1;
-  align-self: center;
-}
-
-.report__seat-deck {
-  grid-column: 2 / -1;
-  grid-row: 2;
-  color: var(--color-neutral-300);
-}
-
-.report__seat .report__notes {
-  grid-column: 2 / -1;
-  grid-row: 3;
-  font-size: 13px;
-  color: var(--color-neutral-400);
-}
-
-.report__notes {
-  margin: 0;
-  white-space: pre-line;
-  line-height: 1.55;
-}
-
-.report__notes-editor {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-2);
-}
-
-.report__notes-empty {
-  margin: 0;
-  font-style: italic;
-}
-
-.report__edit {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-end;
-  gap: var(--space-1);
-  min-height: 44px;
-  font-size: 13px;
-}
-
-/* « Modifier » les notes du tournoi remonte au bout de la ligne du titre. */
-.report__section[data-testid="report-tournament-notes"] .report__edit {
-  position: absolute;
-  top: -9px;
-  right: 0;
-}
-
-.report__textarea {
-  width: 100%;
-  min-height: 8rem;
-  padding: var(--space-2);
-  border: 1px solid var(--color-neutral-700);
-  border-radius: var(--radius-sm);
-  background: var(--color-neutral-900);
-  color: var(--color-text);
-  font: inherit;
-  resize: vertical;
-}
-
-.report__editor-actions {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.report__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.report__list-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.report__footer {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-neutral-800);
-}
-
-@media (min-width: 1024px) {
-  .report__title {
-    font-size: 30px;
-  }
-
-  .report__result-grid {
-    grid-template-columns: repeat(var(--report-cells, 3), minmax(0, 1fr));
-  }
-
-  .report__result-cell {
-    padding-right: 16px;
-  }
-
-  .report__result-cell--ranking,
-  .report__result-cell--prelim,
-  .report__result-cell--final {
-    order: 0;
-    grid-column: auto;
-    flex-direction: column;
-    justify-content: flex-start;
-    border-top: 0;
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .report__result-cell:not(:first-child) {
-    padding-left: 16px;
-    border-left: 1px solid var(--color-divider);
-  }
-
-  .report__result-cell--prelim .report__result-sub {
-    display: block;
-  }
-
-  .report__seat {
-    grid-template-columns: 28px minmax(9rem, max-content) 1fr auto;
-  }
-
-  .report__seat-deck {
-    grid-column: 3;
-    grid-row: 1;
-  }
-
-  .report__seat-badge {
-    grid-column: 4;
-  }
-
-  .report__seat .report__notes {
-    grid-row: 2;
-  }
 }
 
 /*

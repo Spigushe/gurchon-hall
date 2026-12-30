@@ -783,6 +783,20 @@ def _multi(api, rule):
     return _tournament(api, deck_policy="multi", final_deck_rule=rule)
 
 
+def test_a_final_won_on_seeding_keeps_its_game_win_only_as_a_final(me_api):
+    tournament = _tournament(me_api)
+    final = _final(me_api, tournament, vp=1.5, gw=True)
+    assert final.status_code == 201, final.text
+    assert final.json()["me"]["game_win"] is True
+    # Redevenue une ronde, la partie retrouve le seuil de 2 VP (3.7.1).
+    refused = me_api.patch(
+        f"/parties/{final.json()['id']}",
+        json={"round_type": "preliminary", "round_number": 1},
+    )
+    assert refused.status_code == 422
+    assert "au moins 2" in refused.text
+
+
 def test_free_choice_final_must_use_a_preliminary_deck(me_api):
     first, second, outsider = (_deck(me_api, n) for n in ("A", "B", "Hors tournoi"))
     tournament = _multi(me_api, "free_choice")

@@ -1,7 +1,8 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { navigateFallbackDenylist } from "./src/offline/apiRoutes.ts";
+import { appIdentity, stagingIdentity } from "./stagingBuild.ts";
 import packageJson from "./package.json" with { type: "json" };
 
 // PWA minimale (Lot 0) : app shell installable et utilisable hors-ligne.
@@ -33,6 +34,11 @@ import packageJson from "./package.json" with { type: "json" };
 // affichée en pied de l'écran Compte à côté de celle de l'API (`/health`).
 const appVersion: string = packageJson.version;
 
+// Lue ici et non dans une configuration en fonction, que `mergeConfig` refuse
+// (`tests/visual-baseline/vite.before.config.ts`). Le playbook la pose dans `.env`.
+const staging = loadEnv("production", import.meta.dirname, "VITE_").VITE_APP_ENV === "staging";
+const identity = appIdentity(staging);
+
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
   // Découpage du chunk d'entrée (2026-12-08) : React et Dexie, chargés d'emblée,
@@ -55,6 +61,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    staging && stagingIdentity(),
     VitePWA({
       // prompt (Lot 12, A6) : une nouvelle version installée attend que
       // l'utilisateur la prenne, depuis la popup « nouvelle version » (un
@@ -70,31 +77,33 @@ export default defineConfig({
       // `globPatterns` (extension png), qui precache tout fichier de build
       // réel — inutile de le lister deux fois dans le manifeste de precache.
       manifest: {
-        name: "Gurchon Hall: VTES collection, decks and results",
-        short_name: "Gurchon Hall",
+        name: identity.name,
+        short_name: identity.shortName,
         description:
           "Suivi de collection, decks, parties et tournois Vampire: The Eternal Struggle — utilisable hors-ligne.",
         lang: "fr",
         start_url: "/",
         scope: "/",
         display: "standalone",
+        // Lot 20 : un lien ouvert vers la PWA installée réutilise sa fenêtre.
+        launch_handler: { client_mode: "navigate-existing" },
         theme_color: "#161826",
         background_color: "#161826",
         icons: [
           {
-            src: "pwa-192.png",
+            src: identity.icon192,
             sizes: "192x192",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: "pwa-512.png",
+            src: identity.icon512,
             sizes: "512x512",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: "pwa-maskable-512.png",
+            src: identity.maskable,
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",

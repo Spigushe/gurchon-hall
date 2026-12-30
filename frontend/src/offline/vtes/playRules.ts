@@ -9,6 +9,12 @@
 /** Seuil du Game Win (VEKN 3.7.1), à toute table : au moins 2 VP. */
 export const GAME_WIN_MINIMUM_VP = 2;
 
+/**
+ * Seuil du Game Win en finale (VEKN 3.7.5), comme `FINAL_WIN_MINIMUM_VP` côté serveur : à
+ * égalité de VP, le mieux classé des rondes gagne, donc parfois avec moins de 2 VP.
+ */
+export const FINAL_WIN_MINIMUM_VP = 0.5;
+
 /** Tous les VP sont des multiples de 0,5 (VEKN 3.7.2), comme `VP_STEP` côté serveur. */
 export const VP_STEP = 0.5;
 

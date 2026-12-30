@@ -21,13 +21,15 @@ Les cartes que vous possédez se prennent dans la collection, qui sait ce qu'un 
 
 Un **proxy** est une copie de remplacement d'une carte que vous n'avez pas. Il n'enlève rien à la collection. Un deck ne peut en contenir que si la case **Proxies autorisés** est cochée, ce qui dépend du tournoi visé.
 
+Les actions d'un deck sont rangées dans trois menus, **Éditer**, **Collection** et **Partager** : en haut de la page, sous le titre au téléphone, à droite du titre au bureau.
+
 Pour remplacer des proxies par de vrais exemplaires, la page du deck propose :
 
-- **Prendre au stock** : prend dans la collection les exemplaires libres qui remplacent des proxies ;
+- **Collection, puis Prendre au stock** : prend dans la collection les exemplaires libres qui remplacent des proxies ;
 - **Remplacer des proxies**, dans le détail d'une carte : prend au stock ou convertit les proxies en cartes nouvellement acquises ;
-- **Checklist d'assemblage** : une case par exemplaire, pour préparer le deck carte en main. Elle distingue les exemplaires déjà dans le deck, les proxies qu'un exemplaire libre pourrait remplacer et les autres.
+- **Collection, puis Checklist d'assemblage** : une case par exemplaire, pour préparer le deck carte en main. Elle distingue les exemplaires déjà dans le deck, les proxies qu'un exemplaire libre pourrait remplacer et les autres.
 
-Ces boutons n'apparaissent que si le deck joue au moins un proxy.
+Le menu **Collection** n'apparaît que si le deck joue au moins un proxy et n'est pas archivé.
 
 ## La légalité
 
@@ -44,6 +46,8 @@ Quand un deck passe à « Complet », l'autorisation de proxy est retirée. Hors
 
 ## Autres actions
 
-**Modifier** change le nom, les notes et l'autorisation de proxy. **Archiver** met le deck de côté sans le supprimer. **Exporter** produit la liste pour VDB, et les liens de partage donnent une page publique de la liste.
+**Éditer, puis Modifier** change le nom, les notes et l'autorisation de proxy. **Éditer, puis Archiver** met le deck de côté sans le supprimer ; un deck archivé peut alors être désarchivé ou supprimé depuis le même menu : la confirmation de suppression se déplie sous **Supprimer**. **Partager, puis Exporter** produit la liste pour VDB, et **Partager, puis Partager un lien** donne une page publique de la liste.
+
+Une action indisponible reste grisée, sa raison écrite dessous.
 
 Voir aussi [Ma collection](#/aide/ma-collection) et [Enregistrer une partie](#/aide/enregistrer-une-partie).

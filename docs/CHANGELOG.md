@@ -9,6 +9,43 @@ production ; la release GitHub porte sa propre date de publication, parfois le
 lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
 version est dans les notes de sa release et dans le `decisions.md` du lot.
 
+## v2.7.0, 2026-12-31
+
+Lot 20, lien avec Master of the Night, placé avant le Lot 16 (V27 de
+[roadmap-v3.md](roadmap-v3.md)), sur la branche `feat/lien-jeu` (PR #110). Aucune
+révision, aucune route, aucun type `/sync` ni version Dexie nouveaux : la base reste à
+`e5c9a1f37b24` et le contrat à 86 opérations sur 54 chemins. Deux champs s'ajoutent au
+contrat : `played_decklist`, facultatif, dans `GameCreate` et `game.create`, et
+`snapshot` dans `VdbDeckRead`.
+
+- Lien avec le jeu. « Copier pour Master of the Night » donne au jeu un deck et sa
+  liste ; à la fin d'une partie, « Envoyer à Gurchon » ouvre une saisie déjà remplie,
+  enregistrée seulement après validation. Le deck est retrouvé par sa référence, par VDB ou
+  par sa liste, et la partie garde la liste réellement jouée. Un lien reçu pendant une
+  saisie attend qu'elle soit finie. « Coller un lien » reste le secours quand la PWA
+  ne capte pas le lien. Format : [reference/lien-jeu.md](reference/lien-jeu.md).
+- Lien VDB copié. L'application propose d'importer le deck dont l'adresse vient d'être
+  copiée sur VDB, ou de le mettre à jour s'il est déjà lié, sur toute page. Un deck vivant
+  reste lié à VDB, un snapshot ou une liste portée par l'adresse non.
+- Parties, Tournois, Bilan et compte-rendu dans le même style : le résultat en grand,
+  « Game Win » en étiquette, des cartes au téléphone, une liste et un panneau au bureau.
+  Le Bilan montre un axe à la fois. L'impression d'un compte-rendu ne change pas.
+- Tournoi en cours : une pastille les compte dans l'onglet « Tournois », et « Saisir le
+  classement » mène, en haut de page, à l'étape qui termine le tournoi.
+- Finale gagnée au classement : le Game Win d'une finale s'enregistre dès 0,5 VP, une
+  égalité de VP se départageant par le classement des rondes (VEKN 3.7.5). Les autres
+  parties gardent le seuil de 2 VP.
+- Actions d'un deck regroupées en trois menus, Éditer, Collection et Partager, en haut
+  de l'éditeur au téléphone.
+- Synchronisation : la correction d'une opération refusée, au bureau, repart des valeurs
+  de l'opération choisie, et non de celle affichée avant.
+- Staging : nom et icône propres à la PWA du staging.
+- Une file écrite par la v2.6.0 se rejoue telle quelle. Une partie avec
+  `played_decklist`, envoyée à un serveur v2.6, y est refusée : back et front se
+  déploient ensemble, et avant la sortie publique du bouton dans le jeu.
+
+Décisions : [lots/20-lien-jeu/decisions.md](lots/20-lien-jeu/decisions.md).
+
 ## v2.6.0, 2026-12-30
 
 Lots 15 et 19 repris en parallèle le 2026-12-19 (V24 de

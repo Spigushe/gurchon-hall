@@ -140,6 +140,11 @@ laissait ouvert ; V22, qui le plaçait en v2.6, ne vaut plus pour ce lot. Son
 contenu ne change pas (V17, V18) et il ferme toujours l'issue #49. Il ne reste
 que le Lot 16 à livrer avant la coupure vers la v3 (V21).
 
+**V27. Le Lot 20 passe avant le Lot 16, en v2.7.0**, sur décision de
+l'utilisateur le même jour (D3 du lot) : le lien avec Master of the Night, point
+29 de [roadmap-v2.md](roadmap-v2.md). Le Lot 16 est retardé et reste à livrer avant
+la coupure vers la v3 (V21).
+
 ## 1. Intention
 
 La v3 est envisagée comme une étape de changement d'échelle : faire évoluer Gurchon Hall d'un outil aujourd'hui principalement francophone vers un produit plus abouti, plus robuste et partageable avec un public plus large dans la communauté VTES.

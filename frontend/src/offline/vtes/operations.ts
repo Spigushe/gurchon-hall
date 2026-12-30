@@ -839,6 +839,10 @@ export interface GameInput {
   notes?: string | null;
   /** La table complète, avec ma ligne. */
   participations: readonly ParticipationInput[];
+  /** Référence client imposée (Lot 20, `jeu-<id>`) ; un UUID neuf sans elle. */
+  clientRef?: string;
+  /** Liste réellement jouée avec le deck de ma ligne (Lot 20) : le serveur décide de la version. */
+  playedDecklist?: ReadonlyArray<{ cardId: number; quantity: number }>;
 }
 
 export function gameCreate(
@@ -860,6 +864,7 @@ export function gameCreate(
       player_count: input.playerCount,
       notes: input.notes,
       participations: input.participations.map(participation),
+      played_decklist: input.playedDecklist?.map(({ cardId, quantity }) => ({ card_id: cardId, quantity })),
     }),
   };
 }

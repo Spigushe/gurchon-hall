@@ -16,6 +16,7 @@ import type { Api } from "./backend";
 import type { Lot14Nav } from "./lot14";
 import { newFullDeck, vdbCatalog } from "./lot17";
 import { chooseDeck, goToGamesAt, localDay, waitForServiceWorkerControlAt } from "./play";
+import { deckAction } from "./deckMenu";
 
 /**
  * Scénarios de bout en bout du Lot 14b, prêts de cartes (E1, `docs/lots/14b-prets/plan.md`), écrits
@@ -1007,8 +1008,8 @@ export async function offlineLoans(f: Fixtures, nav: Lot14Nav): Promise<void> {
 
   // 3. Un refus hors ligne : « À archiver » est archivé sur l'appareil, puis on veut y mettre une carte empruntée de plus.
   await nav.openDeck(page, "À archiver");
-  await page.getByTestId("deck-archive").click();
-  await expect(page.getByTestId("deck-unarchive")).toBeVisible();
+  await (await deckAction(page, "deck-archive")).click();
+  await expect(page.getByTestId("deck-archived-note")).toBeVisible();
   await expectPending(page, 3);
   const queued = (await readOutbox(page)).map((row) => row.type);
   await openLoans(page);
@@ -1101,7 +1102,7 @@ export async function borrowedByPickerThenStock(f: Fixtures, nav: Lot14Nav): Pro
   await expect(page.getByTestId("deck-card-borrowed-option")).toBeVisible(); // sans proxy : la puce nomme le prêteur
   await page.getByTestId("deck-card-add-proxy").click();
   await expect(cardRow(page, aura.id)).toHaveAttribute("data-proxy-quantity", "1");
-  await page.getByTestId("deck-take-stock").click();
+  await (await deckAction(page, "deck-take-stock")).click();
   const group = page.getByTestId("stock-serve-borrowed");
   await expect(group.getByTestId("stock-serve-borrowed-source")).toContainText("Empruntée à Marc · EN");
   await expect(page.getByTestId("deck-take-stock-apply")).toBeDisabled();

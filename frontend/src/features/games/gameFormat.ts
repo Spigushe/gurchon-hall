@@ -95,6 +95,14 @@ export function fullDateTime(iso: string): string {
   return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)} ${day}, ${timeOfDay(iso)}`;
 }
 
+/** « Samedi 24 octobre 2026 à 16:35 » : la date de la page d'une partie. */
+export function longDateTime(iso: string): string {
+  const date = validDate(iso);
+  if (!date) return iso;
+  const day = date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return `${day.charAt(0).toUpperCase()}${day.slice(1)} à ${timeOfDay(iso)}`;
+}
+
 /** Valeur d'un `<input type="datetime-local">` (heure locale, à la minute) pour un instant. */
 export function toLocalInput(value: string | Date): string {
   const date = typeof value === "string" ? validDate(value) : value;

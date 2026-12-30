@@ -608,8 +608,9 @@ class DeckVersionRead(ReadModel):
     """Une liste d'un deck telle qu'elle a été jouée (Lot 8, P1).
 
     Coupée par le serveur quand une partie désigne le deck et que sa liste
-    diffère de la dernière version ; jamais modifiée ensuite. Un deck jamais
-    joué n'a aucune version.
+    diffère de la dernière version, ou quand la partie apporte une liste jouée
+    nouvelle (Lot 20). Sa liste ne change jamais ; son numéro peut avancer d'un,
+    `id` la désigne donc seul durablement. Un deck jamais joué n'a aucune version.
     """
 
     id: int

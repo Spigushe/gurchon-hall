@@ -16,6 +16,7 @@ import type { Lot14Nav } from "./lot14";
 import { openImportSheet, pasteIntoImport } from "./lot9";
 import { waitForServiceWorkerControlAt } from "./play";
 import { goToDecksDesktop } from "../../e2e-desktop-real/support/nav";
+import { deckAction } from "./deckMenu";
 
 /**
  * Scénarios de bout en bout du Lot 17 (A4, `docs/lots/17-manques-assemblage/plan.md`), écrits une
@@ -250,7 +251,7 @@ export async function checklistScreen(f: Fixtures, nav: Lot14Nav): Promise<void>
   await openReady(nav, f);
 
   await nav.openDeck(page, "Manques A");
-  await page.getByTestId("deck-checklist-link").click();
+  await (await deckAction(page, "deck-checklist-link")).click();
   await expect(page.getByTestId("deck-checklist-page")).toBeVisible();
   await expect(page.getByTestId("checklist-title")).toHaveText("Manques A");
   await expect(page.getByTestId("checklist-counts")).toContainText(/Crypte : 4 cartes · Bibliothèque : 5 cartes/);
@@ -506,14 +507,14 @@ export async function completeWhenLegalWithoutProxy(f: Fixtures, nav: Lot14Nav):
   await expect(page.getByTestId("deck-status")).toHaveText("Deck en préparation");
   await expect(page.getByTestId("deck-status-toggle")).toHaveCount(0);
   // P12 : tant qu'il joue un proxy, le deck montre la checklist et la mention « proxies autorisés ».
-  await expect(page.getByTestId("deck-checklist-link")).toBeVisible();
+  await expect(page.getByTestId("deck-menu-collection")).toBeVisible();
   await expect(page.getByTestId("deck-proxy-allowed")).toBeVisible();
   await nav.openDeck(page, "Deck complet e2e");
   await expect(page.getByTestId("deck-status")).toHaveAttribute("data-status", "active");
   await expect(page.getByTestId("deck-status")).toHaveText("Deck complet");
   await expect(page.getByTestId("deck-status-toggle")).toHaveCount(0);
   // P12 : complet, il n'a plus ni bouton checklist ni mention « proxies autorisés » (le serveur a retiré l'autorisation au passage à Complet).
-  await expect(page.getByTestId("deck-checklist-link")).toHaveCount(0);
+  await expect(page.getByTestId("deck-menu-collection")).toHaveCount(0);
   await expect(page.getByTestId("deck-proxy-allowed")).toHaveCount(0);
   expect((await api.get<DeckRead>(`/decks/${complete}`)).proxy_allowed).toBe(false);
   await capture(page, nav, "deck-complet");
@@ -535,7 +536,7 @@ export async function takeStockMakesComplete(f: Fixtures, nav: Lot14Nav): Promis
   await nav.openDeck(page, "Dernier proxy e2e");
   await expect(page.getByTestId("deck-status")).toHaveAttribute("data-status", "draft");
   await context.setOffline(true);
-  await page.getByTestId("deck-take-stock").click();
+  await (await deckAction(page, "deck-take-stock")).click();
   const sheet = page.getByTestId("deck-take-stock-sheet");
   await sheet.getByTestId("stock-serve-take-all").click();
   await expect(sheet.getByTestId("stock-serve-summary")).toContainText("Plus aucun proxy à remplacer");
@@ -553,7 +554,7 @@ export async function takeStockMakesComplete(f: Fixtures, nav: Lot14Nav): Promis
   // P12 : le dernier proxy a disparu, l'autorisation de proxy est retirée par le serveur ; la page
   // n'affiche plus ni la checklist ni la mention.
   expect(after.proxy_allowed).toBe(false);
-  await expect(page.getByTestId("deck-checklist-link")).toHaveCount(0);
+  await expect(page.getByTestId("deck-menu-collection")).toHaveCount(0);
   await expect(page.getByTestId("deck-proxy-allowed")).toHaveCount(0);
 }
 
@@ -586,7 +587,7 @@ export async function illegalDeckKeepsProxyPermission(f: Fixtures, nav: Lot14Nav
   expect(after.proxy_allowed).toBe(true);
   await expect(page.getByTestId("deck-status")).toHaveAttribute("data-status", "draft");
   await expect(page.getByTestId("deck-proxy-allowed")).toBeVisible();
-  await page.getByTestId("deck-edit").click();
+  await (await deckAction(page, "deck-edit")).click();
   await expect(page.getByTestId("deck-edit-proxy-allowed")).toBeChecked();
   await page.keyboard.press("Escape");
 }
@@ -625,7 +626,7 @@ export async function refreshAddingProxyMakesPreparation(f: Fixtures, nav: Lot14
   await page.reload();
   await expectSynced(page);
   await nav.openDeck(page, VDB_DECK_NAME);
-  await page.getByTestId("deck-vdb-refresh").click();
+  await (await deckAction(page, "deck-vdb-refresh")).click();
   const refresh = page.getByTestId("deck-refresh-sheet");
   await expect(refresh.getByTestId("deck-refresh-changes")).toBeVisible();
   // Rien n'est pris : les cartes qui entrent restent en proxy.

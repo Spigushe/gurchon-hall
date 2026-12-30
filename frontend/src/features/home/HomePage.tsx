@@ -8,6 +8,7 @@ import {
   PlusIcon,
   TrophyIcon,
 } from "@phosphor-icons/react";
+import { PasteVdbLinkButton } from "../decks/vdb/PasteVdbLinkButton";
 import { Link } from "../../app/Link";
 import { DarkPackNotice } from "../../components/DarkPackNotice";
 import { LoadingState } from "../../components/Loading";
@@ -688,6 +689,7 @@ export function HomePage() {
               <HomeLoansButton short className="btn btn-secondary btn--pill home-actions__side" />
             </div>
           )}
+          {!isDesktop && <PasteVdbLinkButton />}
 
           <OverdueLoansAlert />
 

@@ -38,6 +38,7 @@ réécrire ses renvois dans la même PR.
 | [`reference/contrat-api.md`](reference/contrat-api.md) | rôle des routes, authentification, erreurs, conventions de contrat |
 | [`reference/routes.md`](reference/routes.md) | suivi global des routes : accès, codes, lot d'origine |
 | [`reference/sync.md`](reference/sync.md) | suivi de `POST /sync` release par release : types, idempotence, conflits, verrou, références client, journal des évolutions |
+| [`reference/lien-jeu.md`](reference/lien-jeu.md) | format des liens échangés avec Master of the Night, qui engage un partenaire |
 | [`reference/deploiement.md`](reference/deploiement.md) | mise en service sur le VPS, staging, sauvegardes et restauration |
 | [`reference/qa-crap.md`](reference/qa-crap.md) | score CRAP : barème, seuil, références dans `qa-baselines/crap/` |
 | [`reference/vision-architecturale-ecosysteme.md`](reference/vision-architecturale-ecosysteme.md) | proposition : vision cible de Gurchon Hall comme cœur technique et produits métier interconnectés (v3) |
@@ -60,7 +61,7 @@ est aujourd'hui dans `reference/`.
 | [`roadmap-v1.md`](roadmap-v1.md) | feuille de route de la v1 (v1.0.0 à v1.2.2), close : Lots 0 à 13, points 1 à 16 |
 | [`roadmap-v2.md`](roadmap-v2.md) | feuille de route de la v2, en cours, fait foi : points 17 à 28, Lot 16 à livrer avant la v3 ; décisions V1 à V22 |
 | [`roadmap-v3.md`](roadmap-v3.md) | feuille de route de la v3, en préparation : Lot 19, i18n, PostgreSQL, domaine dédié, RGPD, commentaires, Archon conditionnel ; décisions à partir de V23 |
-| [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v2.6.0 |
+| [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v2.7.0 |
 
 ## Lots, dans l'ordre de livraison
 
@@ -91,6 +92,7 @@ est aujourd'hui dans `reference/`.
 | Suites des prêts et corrections | v2.5.1 | [plan](lots/14d-suites-prets/plan.md), [recette](lots/14d-suites-prets/recette.md), [décisions](lots/14d-suites-prets/decisions.md) | livré le 2026-12-29 (en production, PR #107), issues #100 à #106 |
 | 15 : Refonte de l'accueil | v2.6.0 | [plan](lots/15-accueil/plan.md), [recette](lots/19-aide-utilisateur/recette.md) (commune avec le Lot 19), [décisions](lots/15-accueil/decisions.md) | livré le 2026-12-30 (en production, PR #97) |
 | 19 : Centre d'aide et tutoriels (première livraison) | v2.6.0 | [plan](lots/19-aide-utilisateur/plan.md), [recette](lots/19-aide-utilisateur/recette.md), [décisions](lots/19-aide-utilisateur/decisions.md) | livré le 2026-12-30 (en production, PR #97) ; le reste du lot est en v3 |
+| 20 : Lien avec Master of the Night | v2.7.0 | [plan](lots/20-lien-jeu/plan.md), [décisions](lots/20-lien-jeu/decisions.md), [format](reference/lien-jeu.md) | en cours, ouvert le 2026-12-30 |
 
 Les Lots 0 à 2 n'ont pas de plan propre ; leurs décisions sont dans
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Le Lot 10 a été
@@ -109,6 +111,7 @@ corrections hors lot).
 | Synchronisation Archon (v3) | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposition, non commencé |
 | Centre d'aide et domaine dédié (v3.0.0) | [`aide-plan.md`](lots/a-venir/aide-plan.md) | première réflexion, reprise par le Lot 19 (V23) |
 | Lot 19, suite : domaine dédié et PostgreSQL (v3) | [`plan.md`](lots/19-aide-utilisateur/plan.md) | cadrage proposé, à valider ; centre d'aide et deux tutoriels livrés en v2.6.0 (V24, V25) ; Identity et SSO retardés (V23) |
+| Ouvrir un deck depuis un autre site | [`liens-et-partage.md`](lots/a-venir/liens-et-partage.md) | proposition : `registerProtocolHandler` à écarter, `share_target` comme piste |
 
 ## Incidents
 

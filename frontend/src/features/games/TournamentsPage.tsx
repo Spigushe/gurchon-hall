@@ -18,6 +18,7 @@ import {
   type ResourceKey,
 } from "../../offline/vtes";
 import { PlaySwitcher } from "./PlaySwitcher";
+import "./playModule.css";
 import { TournamentDetail } from "./TournamentDetail";
 import { TournamentForm } from "./TournamentForm";
 import { ordinal, summaryLine, tournamentMeta } from "./tournamentModel";
@@ -26,15 +27,17 @@ import { ordinal, summaryLine, tournamentMeta } from "./tournamentModel";
 function RankingCell({ tournament }: { tournament: LocalTournament }) {
   if (tournament.myRanking === null) {
     return (
-      <span className="tournament-row__running" data-testid="tournament-ranking-cell">
+      <span className="result-mark__win" data-testid="tournament-ranking-cell">
         en cours
       </span>
     );
   }
   return (
-    <span className="tournament-row__rank" data-testid="tournament-ranking-cell">
-      {ordinal(tournament.myRanking)}
-      {tournament.playerCount !== null && <span className="tournament-row__rank-total"> / {tournament.playerCount}</span>}
+    <span className="result-mark" data-testid="tournament-ranking-cell">
+      <span className="result-mark__value">
+        {ordinal(tournament.myRanking)}
+        {tournament.playerCount !== null && <small> / {tournament.playerCount}</small>}
+      </span>
     </span>
   );
 }
@@ -54,12 +57,12 @@ function TournamentItem({
   const venueName = tournament.venueKey && venues ? (findByKey(venues, tournament.venueKey)?.name ?? null) : null;
   const content = (
     <>
-      <span className="tournament-row__main">
-        <span className="row__name">{tournament.name}</span>
-        <span className="row__meta" data-testid="tournament-meta">
+      <span className="play-card__main">
+        <span className="play-card__name">{tournament.name}</span>
+        <span className="play-card__meta" data-testid="tournament-meta">
           {tournamentMeta(tournament, venueName)}
         </span>
-        <span className="tournament-row__summary" data-testid="tournament-summary-line">
+        <span className="play-card__meta" data-testid="tournament-summary-line">
           {summaryLine(tournament)}
         </span>
         {tournament.pending && (
@@ -74,7 +77,7 @@ function TournamentItem({
   );
   return (
     <li
-      className="row"
+      className="play-card"
       data-testid="tournament-item"
       data-tournament-key={tournament.key}
       data-pending={tournament.pending}
@@ -83,7 +86,7 @@ function TournamentItem({
       {onSelect ? (
         <button
           type="button"
-          className="row__link"
+          className="play-card__link"
           aria-current={selected ? "true" : undefined}
           onClick={onSelect}
           data-testid="tournament-select"
@@ -91,7 +94,7 @@ function TournamentItem({
           {content}
         </button>
       ) : (
-        <Link to={{ name: "tournament", key: tournament.key }} className="row__link" data-testid="tournament-link">
+        <Link to={{ name: "tournament", key: tournament.key }} className="play-card__link" data-testid="tournament-link">
           {content}
         </Link>
       )}
@@ -101,7 +104,7 @@ function TournamentItem({
 
 /**
  * Tournois (Lot 7, D2 ; écran 17, d12) : liste locale, création, détail. Mobile : une ligne
- * ouvre `#/tournois/<clé>` et la création y mène ; bureau : maître/détail `380px / 1fr`, une
+ * ouvre `#/tournois/<clé>` et la création y mène ; bureau : liste et panneau, une
  * ligne sélectionne et la création sélectionne le nouveau tournoi. Le sélecteur
  * « Parties | Tournois » est une route à part. `N` ouvre ici la création d'un tournoi.
  */
@@ -130,40 +133,40 @@ export function TournamentsPage() {
 
   return (
     <div className="page page--with-floating page--games" data-testid="tournaments-page">
-      <div className="decks-grid tournaments-grid">
-        <div className="decks-master">
-          <div className="decks-header play-header">
-            <div>
-              <h2 className="page-title">Parties</h2>
-              <p className="page-meta" data-testid="tournaments-count">
-                {tournaments ? plural(tournaments.length, "tournoi") : "…"}
-              </p>
-            </div>
-            <div className="play-header__actions">
-              <Link to={{ name: "notebook" }} className="btn btn-secondary" data-testid="notebook-open">
-                <AddressBookIcon size={16} />
-                Carnet
-              </Link>
-              {isDesktop && (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  data-testid="tournaments-new-desktop"
-                  aria-keyshortcuts="n"
-                  onClick={() => setCreating(true)}
-                >
-                  <PlusIcon size={16} />
-                  Nouveau tournoi
-                  <Kbd>N</Kbd>
-                </button>
-              )}
-            </div>
-          </div>
+      <div className="decks-header play-header">
+        <div>
+          <h2 className="page-title">Parties</h2>
+          <p className="page-meta" data-testid="tournaments-count">
+            {tournaments ? plural(tournaments.length, "tournoi") : "…"}
+          </p>
+        </div>
+        <div className="play-header__actions">
+          <Link to={{ name: "notebook" }} className="btn btn-secondary" data-testid="notebook-open">
+            <AddressBookIcon size={16} />
+            Carnet
+          </Link>
+          {isDesktop && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              data-testid="tournaments-new-desktop"
+              aria-keyshortcuts="n"
+              onClick={() => setCreating(true)}
+            >
+              <PlusIcon size={16} />
+              Nouveau tournoi
+              <Kbd>N</Kbd>
+            </button>
+          )}
+        </div>
+      </div>
 
-          <div className="games-toolbar">
-            <PlaySwitcher active="tournaments" gameCount={games?.length} tournamentCount={tournaments?.length} />
-          </div>
+      <div className="games-toolbar">
+        <PlaySwitcher active="tournaments" gameCount={games?.length} tournaments={tournaments} />
+      </div>
 
+      <div className="play-grid play-grid--wide-panel">
+        <div className="play-list">
           {tournaments === undefined ? (
             <LoadingState variant={isDesktop ? "table" : "list"} caption="Lecture des tournois…" />
           ) : tournaments.length === 0 ? (
@@ -183,7 +186,7 @@ export function TournamentsPage() {
               </div>
             </div>
           ) : (
-            <ul className="list" data-testid="tournament-list">
+            <ul className="play-cards" data-testid="tournament-list">
               {tournaments.map((tournament) => (
                 <TournamentItem
                   key={tournament.key}
@@ -198,7 +201,7 @@ export function TournamentsPage() {
         </div>
 
         {isDesktop && (
-          <div className="decks-detail tournaments-detail" data-testid="tournaments-detail">
+          <div className="play-panel" data-testid="tournaments-detail">
             {selected ? (
               <TournamentDetail
                 key={selected.key}

@@ -1,0 +1,37 @@
+/* Lien VDB copié (Lot 20) : au-dessus de la barre d'onglets sur mobile. */
+.copied-vdb-link {
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  border-color: var(--color-accent);
+}
+
+@media (min-width: 1024px) {
+  .copied-vdb-link {
+    bottom: var(--space-6);
+  }
+}
+
+.copied-vdb-link__title,
+.copied-vdb-link__detail {
+  margin: 0;
+}
+
+.copied-vdb-link__title {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.copied-vdb-link__detail {
+  margin: 2px 0 12px;
+  font-size: 13px;
+  color: var(--color-accent-200);
+  overflow-wrap: anywhere;
+}
+
+/* « Coller un lien VDB », sous les actions de l'accueil mobile. */
+.home-paste-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { hrefFor } from "../../../src/app/routes";
 import { todayLocal, type DeckKey } from "../../../src/offline/vtes";
 import { CARD_SET_ID, createFakeServer } from "../offline/fakeServer";
-import { renderApp } from "./harness";
+import { renderApp, deckAction } from "./harness";
 
 /**
  * Lot 14b, D2 : emprunter ou prêter depuis la fiche d'une carte (D17), « Suivre mes prêts »
@@ -614,7 +614,8 @@ describe("deckbuilder : une carte empruntée remplace un proxy (D19)", () => {
     await app.runtime.actions.createLoan({ direction: "in", player: { name: "Marc" }, lentOn: "2026-12-01", lines: [{ ...FR, quantity: 1, deck: deck.key }] });
     await go({ name: "deck", key: deck.key });
     await screen.findByTestId("deck-page");
-    fireEvent.click(await screen.findByTestId("deck-edit"));
+    await screen.findByTestId("deck-menu-edit");
+    fireEvent.click(deckAction("deck-edit"));
     const sheet = await screen.findByTestId("deck-edit-form");
     expect(within(sheet).queryByTestId("deck-edit-borrowed-hint")).not.toBeInTheDocument();
     fireEvent.click(within(sheet).getByRole("switch", { name: /Proxies autorisés/ }));

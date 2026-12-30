@@ -23,7 +23,11 @@ import {
 } from "../../offline/vtes";
 import { GameDetail } from "./GameDetail";
 import { GameForm } from "./GameForm";
-import { dayHeading, dayKey, formatVp, roundLabel, shortDateTime, timeOfDay } from "./gameFormat";
+import { dayHeading, dayKey, roundLabel, shortDateTime, timeOfDay } from "./gameFormat";
+import { PasteGameLink } from "./PasteGameLink";
+import { useReceivedHead } from "./gameLinkStore";
+import { ReceivedSlot } from "./ReceivedGame";
+import { ResultMark } from "./ResultMark";
 import { PlaySwitcher } from "./PlaySwitcher";
 
 type GameType = "all" | "tournament" | "casual";
@@ -82,36 +86,21 @@ function compareGames(column: SortColumn, lookups: Lookups) {
   return (a: LocalGame, b: LocalGame): number => compare(a, b, lookups);
 }
 
-/** « 3 VP » puis « · GW » en accent, comme l'écran 12. */
-function ResultCell({ game }: { game: LocalGame }) {
-  const vp = game.me.victoryPoints;
-  return (
-    <span className="game-result" data-testid="game-result">
-      {vp === null ? "—" : `${formatVp(vp)} VP`}
-      {game.me.gameWin === true && <span className="game-result__gw"> · GW</span>}
-    </span>
-  );
-}
-
 /** Ligne mobile : lien vers le détail. */
 function GameItem({ game, lookups }: { game: LocalGame; lookups: Lookups }) {
-  const meta = [
-    game.tournamentName ?? "Amicale",
-    game.tournamentName ? roundLabel(game) : null,
-    timeOfDay(game.playedAt),
-    lookups.venueName(game),
-  ]
+  const meta = [timeOfDay(game.playedAt), lookups.venueName(game), plural(game.playerCount, "joueur")]
     .filter(Boolean)
     .join(" · ");
   return (
-    <li className="row" data-testid="game-item" data-game-key={game.key} data-pending={game.pending}>
-      <Link to={{ name: "game", key: game.key }} className="row__link" data-testid="game-link">
-        <span>
-          <span className="row__name">
+    <li className="play-card" data-testid="game-item" data-game-key={game.key} data-pending={game.pending}>
+      <Link to={{ name: "game", key: game.key }} className="play-card__link" data-testid="game-link">
+        <span className="play-card__main">
+          <span className="play-card__name">
             {lookups.deckName(game)}
             <VersionMark game={game} />
           </span>
-          <span className="row__meta">{meta}</span>
+          <span className="play-card__meta">{lookups.tournamentText(game)}</span>
+          <span className="play-card__meta">{meta}</span>
           {game.pending && (
             <span className="row__pending" data-testid="pending-badge">
               <ClockCountdownIcon size={14} />
@@ -119,7 +108,7 @@ function GameItem({ game, lookups }: { game: LocalGame; lookups: Lookups }) {
             </span>
           )}
         </span>
-        <ResultCell game={game} />
+        <ResultMark victoryPoints={game.me.victoryPoints} gameWin={game.me.gameWin} data-testid="game-result" />
       </Link>
     </li>
   );
@@ -208,9 +197,9 @@ function DayGroups({ games, lookups }: { games: LocalGame[]; lookups: Lookups })
   return (
     <div data-testid="game-list">
       {groups.map((group) => (
-        <section key={group.day} className="day-group" data-testid="game-day">
-          <p className="kicker">{group.heading}</p>
-          <ul className="list">
+        <section key={group.day} className="play-day-group" data-testid="game-day">
+          <h3 className="play-day">{group.heading}</h3>
+          <ul className="play-cards">
             {group.games.map((game) => (
               <GameItem key={game.key} game={game} lookups={lookups} />
             ))}
@@ -290,7 +279,7 @@ function GamesTable({
               </span>
               <span className="games-table__cell">{lookups.venueName(game) ?? "—"}</span>
               <span className="games-table__cell games-table__cell--end">
-                <ResultCell game={game} />
+                <ResultMark victoryPoints={game.me.victoryPoints} gameWin={game.me.gameWin} data-testid="game-result" />
               </span>
             </button>
           </li>
@@ -339,6 +328,10 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
     if (intent) consumeIntent({ name: "games", intent });
   }, [intent]);
 
+  // Lot 20 : la partie reçue en tête de file s'ouvre quand aucune autre feuille n'est ouverte.
+  const received = useReceivedHead(creating || filtersOpen || detailEditing);
+  const entering = creating || received !== undefined;
+
   const sorted = useMemo(() => {
     if (!games) return undefined;
     const ordered = [...games].sort(compareGames(sort.column, lookups));
@@ -359,7 +352,7 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
 
   // `N` ouvre la saisie ; inactif pendant qu'une feuille est ouverte (elle a ses propres raccourcis).
   useKeyboardShortcuts([{ keys: ["n"], onTrigger: () => setCreating(true), legend: "Nouvelle partie" }], {
-    enabled: !creating && !filtersOpen && !detailEditing,
+    enabled: !entering && !filtersOpen && !detailEditing,
   });
 
   const filtered = isGameFiltered(type, deckFilter, venueFilter);
@@ -399,42 +392,49 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
 
   return (
     <div className="page page--with-floating page--games" data-testid="games-page">
-      <div className="games-grid">
-        <div className="games-master">
-          <div className="decks-header play-header">
-            <div>
-              <h2 className="page-title">Parties</h2>
-              <p className="page-meta" data-testid="games-count">
-                {games ? plural(games.length, "partie") : "…"}
-                {isDesktop && tournaments ? ` · ${plural(tournaments.length, "tournoi")}` : ""}
-              </p>
-            </div>
-            <div className="play-header__actions">
-              <Link to={{ name: "notebook" }} className="btn btn-secondary" data-testid="notebook-open">
-                <AddressBookIcon size={16} />
-                Carnet
-              </Link>
-              {isDesktop && (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  data-testid="games-new-desktop"
-                  aria-keyshortcuts="n"
-                  onClick={() => setCreating(true)}
-                >
-                  <PlusIcon size={16} />
-                  Nouvelle partie
-                  <Kbd>N</Kbd>
-                </button>
-              )}
-            </div>
-          </div>
+      <div className="decks-header play-header">
+        <div>
+          <h2 className="page-title">Parties</h2>
+          <p className="page-meta" data-testid="games-count">
+            {games ? plural(games.length, "partie") : "…"}
+            {isDesktop && tournaments ? ` · ${plural(tournaments.length, "tournoi")}` : ""}
+          </p>
+        </div>
+        <div className="play-header__actions">
+          <Link to={{ name: "notebook" }} className="btn btn-secondary" data-testid="notebook-open">
+            <AddressBookIcon size={16} />
+            Carnet
+          </Link>
+          {isDesktop && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              data-testid="games-new-desktop"
+              aria-keyshortcuts="n"
+              onClick={() => setCreating(true)}
+            >
+              <PlusIcon size={16} />
+              Nouvelle partie
+              <Kbd>N</Kbd>
+            </button>
+          )}
+        </div>
+      </div>
 
-          <div className="games-toolbar">
-            <PlaySwitcher active="games" gameCount={total} tournamentCount={tournaments?.length} />
-            {isDesktop && desktopFilters}
-          </div>
+      {!isDesktop && <PasteGameLink />}
 
+      <div className="games-toolbar">
+        <PlaySwitcher active="games" gameCount={total} tournaments={tournaments} />
+      </div>
+
+      <div className="play-grid">
+        <div className="play-list">
+          {isDesktop && (
+            <div className="play-listbar">
+              {desktopFilters}
+              <PasteGameLink />
+            </div>
+          )}
           {!isDesktop && (
             <div className="filter-row">
               {typeTabs}
@@ -487,13 +487,13 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
         </div>
 
         {isDesktop && (
-          <div className="decks-detail games-detail" data-testid="games-detail">
+          <div className="play-panel" data-testid="games-detail">
             {selectedGame ? (
               <GameDetail
                 key={selectedGame.key}
                 game={selectedGame}
                 dense
-                shortcuts={!creating}
+                shortcuts={!entering}
                 onEditingChange={setDetailEditing}
               />
             ) : (
@@ -524,6 +524,7 @@ export function GamesPage({ intent }: { intent?: GamesIntent } = {}) {
         />
       )}
       {creating && <GameForm onClose={() => setCreating(false)} onSaved={setSelectedKey} />}
+      <ReceivedSlot head={received} onSaved={setSelectedKey} />
     </div>
   );
 }

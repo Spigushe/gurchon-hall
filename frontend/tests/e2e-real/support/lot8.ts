@@ -185,7 +185,7 @@ export async function bilanFilteredOnADeck(width: Lot8Width, { page, context, ap
     await bilan.locator("label", { has: page.getByTestId(testId) }).click();
     await expect(bilan.getByTestId(testId)).toBeChecked();
   };
-  if (!width.desktop) await choose("bilan-axis-tab-position");
+  await choose("bilan-axis-tab-position");
   const position = () => bilan.getByTestId("bilan-position-list");
   expect(await groupsOf(position())).toEqual([["bleed", "2"]]);
   await choose("bilan-position-predator");

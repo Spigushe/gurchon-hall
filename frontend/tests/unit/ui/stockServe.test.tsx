@@ -4,7 +4,7 @@ import { hrefFor } from "../../../src/app/routes";
 import type { DeckCardInput, DeckKey } from "../../../src/offline/vtes";
 import { createFakeServer, type FakeServer } from "../offline/fakeServer";
 import { crypt, library } from "../offline/fixtures/syntheticCatalog";
-import { renderApp, setOnline } from "./harness";
+import { renderApp, setOnline, deckAction } from "./harness";
 
 /**
  * Lot Import VDB, A3 : le formulaire commun de service des cartes par la
@@ -222,20 +222,21 @@ describe("« Prendre au stock »", () => {
     const noProxy = await deckWithProxies({ lines: [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 0 }] });
     await openDeck(noProxy.key);
     await screen.findByTestId("deck-card");
-    expect(screen.queryByTestId("deck-take-stock")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("deck-menu-collection")).not.toBeInTheDocument();
   });
 
   it("le bouton est absent d'un deck archivé", async () => {
     const archived = await deckWithProxies({ archived: true });
     await openDeck(archived.key);
     await screen.findByTestId("deck-archived-note");
-    expect(screen.queryByTestId("deck-take-stock")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("deck-menu-collection")).not.toBeInTheDocument();
   });
 
   it("rien de libre : la feuille explique, sans « Appliquer »", async () => {
     const app = await deckWithProxies();
     await openDeck(app.key);
-    fireEvent.click(await screen.findByTestId("deck-take-stock"));
+    await screen.findByTestId("deck-menu-collection");
+    fireEvent.click(deckAction("deck-take-stock"));
     const sheet = await screen.findByTestId("deck-take-stock-sheet");
     expect(await within(sheet).findByTestId("deck-take-stock-nothing")).toHaveTextContent("Aucun exemplaire libre");
     expect(within(sheet).getByTestId("stock-serve-idle-summary")).toHaveTextContent("1 carte reste en proxy, rien de libre");
@@ -251,7 +252,8 @@ describe("« Prendre au stock »", () => {
       const app = await deckWithProxies();
       await app.runtime.actions.saveStock({ cardId: 20, languageCode: "FR", cardSetId: 9, quantityOwned: 2 });
       await openDeck(app.key);
-      fireEvent.click(await screen.findByTestId("deck-take-stock"));
+      await screen.findByTestId("deck-menu-collection");
+    fireEvent.click(deckAction("deck-take-stock"));
       const sheet = await screen.findByTestId("deck-take-stock-sheet");
       const apply = await within(sheet).findByTestId("deck-take-stock-apply");
       expect(apply).toBeDisabled(); // rien n'est choisi d'office
@@ -277,7 +279,8 @@ describe("« Prendre au stock »", () => {
     const app = await deckWithProxies({ lines: [{ cardId: 20, languageCode: "EN", cardSetId: 31, quantity: 2, proxyQuantity: 2 }] });
     await app.runtime.actions.saveStock({ cardId: 20, languageCode: "EN", cardSetId: 31, quantityOwned: 2 });
     await openDeck(app.key);
-    fireEvent.click(await screen.findByTestId("deck-take-stock"));
+    await screen.findByTestId("deck-menu-collection");
+    fireEvent.click(deckAction("deck-take-stock"));
     const sheet = await screen.findByTestId("deck-take-stock-sheet");
     fireEvent.click(await within(sheet).findByTestId("stock-serve-take-all"));
     expect(within(sheet).getByTestId("stock-serve-summary")).not.toHaveTextContent("l'autorisation sera retirée");
@@ -285,7 +288,7 @@ describe("« Prendre au stock »", () => {
     await waitFor(() => expect(screen.queryByTestId("deck-take-stock-sheet")).not.toBeInTheDocument());
     const ops = await operations(app);
     expect(ops.some((op) => op.type === "deck.update" && dataOf(op).proxy_allowed === false)).toBe(false);
-    await waitFor(() => expect(screen.queryByTestId("deck-take-stock")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByTestId("deck-menu-collection")).not.toBeInTheDocument());
   });
 });
 
@@ -312,7 +315,7 @@ describe("mise à jour depuis VDB : le formulaire sert ce qui entre", () => {
     // La lecture chez VDB demande le réseau ; la saisie, non.
     setOnline(true);
     await openDeck(key);
-    fireEvent.click(screen.getByTestId("deck-vdb-refresh"));
+    fireEvent.click(deckAction("deck-vdb-refresh"));
     const sheet = await screen.findByTestId("deck-refresh-sheet");
     const card = await within(sheet).findByTestId("stock-serve-card");
     expect(card).toHaveTextContent("Blur");

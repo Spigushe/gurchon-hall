@@ -20,6 +20,8 @@ import { focusSearch } from "./features/search/globalSearch";
 import { AccountMenu } from "./features/auth/AccountMenu";
 import { ReconnectBanner } from "./features/auth/ReconnectBanner";
 import { CatalogProvider } from "./features/catalog/CatalogProvider";
+import { CopiedVdbLinkIntake } from "./features/decks/vdb/CopiedVdbLinkIntake";
+import { GameLinkIntake } from "./features/games/GameLinkIntake";
 import { AppUpdateDialog } from "./features/sync/AppUpdateDialog";
 import { SyncStatusBar } from "./features/sync/SyncStatusBar";
 import { TourProvider } from "./features/tour/TourProvider";
@@ -545,6 +547,8 @@ function AppShell() {
 
   return (
     <CatalogProvider>
+      <GameLinkIntake />
+      <CopiedVdbLinkIntake />
       <div className="app-shell">
         <a
           className="skip-link"

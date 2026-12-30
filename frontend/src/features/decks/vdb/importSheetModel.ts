@@ -11,6 +11,14 @@ import type { VdbDeckRead } from "./useReadVdbDeck";
 export interface ImportSelection {
   decklist: ParsedDecklist;
   vdbDeckId: string | null;
+  /** Copie figée de VDB (« snapshot ») : elle ne changera plus, le deck n'y reste pas lié (Lot 20). */
+  snapshot?: boolean;
+}
+
+/** Une feuille ouverte sur un lien copié (Lot 20) : le texte à lire, ou le deck déjà lié à mettre à jour. */
+export interface ImportStart {
+  text: string;
+  refresh: LocalDeck | null;
 }
 
 /**

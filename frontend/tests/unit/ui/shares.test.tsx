@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hrefFor } from "../../../src/app/routes";
 import type { DeckKey } from "../../../src/offline/vtes";
 import { createFakeServer, type FakeServer } from "../offline/fakeServer";
-import { renderApp, setOnline, type AppOptions, type UiServer } from "./harness";
+import { renderApp, setOnline, type AppOptions, type UiServer, deckAction } from "./harness";
 
 /**
  * Lot 13, D2 : feuille de partage d'un deck et d'une version jouée, « Listes
@@ -52,7 +52,7 @@ async function openDeck(key: DeckKey) {
 
 async function openSheet(key: DeckKey) {
   await openDeck(key);
-  fireEvent.click(screen.getByTestId("deck-share"));
+  fireEvent.click(deckAction("deck-share"));
   return screen.findByTestId("share-sheet");
 }
 
@@ -79,10 +79,10 @@ describe("bouton « Partager » du détail d'un deck", () => {
     const { app, key } = await syncedDeck();
     await openDeck(key);
     act(() => setOnline(false));
-    expect(screen.getByTestId("deck-share")).toBeDisabled();
+    expect(deckAction("deck-share")).toBeDisabled();
     expect(screen.getByTestId("deck-share-offline")).toHaveTextContent("Partager demande le réseau");
     act(() => setOnline(true));
-    await waitFor(() => expect(screen.getByTestId("deck-share")).toBeEnabled());
+    await waitFor(() => expect(deckAction("deck-share")).toBeEnabled());
     expect(screen.queryByTestId("deck-share-offline")).not.toBeInTheDocument();
     expect(app.ui.requests.filter((request) => request.path.endsWith("/partages"))).toEqual([]);
   });
@@ -91,22 +91,22 @@ describe("bouton « Partager » du détail d'un deck", () => {
     const app = await renderApp({ account: ACCOUNT, catalog: true, online: false });
     const { key } = await app.runtime.actions.createDeck({ name: "Brouillon" });
     await openDeck(key);
-    expect(screen.getByTestId("deck-share")).toBeDisabled();
+    expect(deckAction("deck-share")).toBeDisabled();
   });
 
   it("reste présent pour un deck archivé", async () => {
     const { key } = await syncedDeck();
     await openDeck(key);
-    fireEvent.click(screen.getByTestId("deck-archive"));
+    fireEvent.click(deckAction("deck-archive"));
     await screen.findByTestId("deck-archived-note");
-    expect(screen.getByTestId("deck-share")).toBeEnabled();
+    expect(deckAction("deck-share")).toBeEnabled();
   });
 
   it("au mobile aussi", async () => {
     setViewportWidth(390);
     const { key } = await syncedDeck();
     await openDeck(key);
-    expect(screen.getByTestId("deck-share")).toBeEnabled();
+    expect(deckAction("deck-share")).toBeEnabled();
   });
 });
 
@@ -360,7 +360,7 @@ describe("confirmation de suppression d'un deck", () => {
   async function archivedDeck() {
     const { app, key, deckId } = await syncedDeck();
     await openDeck(key);
-    fireEvent.click(screen.getByTestId("deck-archive"));
+    fireEvent.click(deckAction("deck-archive"));
     await screen.findByTestId("deck-archived-note");
     return { app, key, deckId };
   }
@@ -373,7 +373,7 @@ describe("confirmation de suppression d'un deck", () => {
       shareOf(deckId, 2, { kind: "frozen" }),
       shareOf(deckId, 1),
     );
-    fireEvent.click(screen.getByTestId("deck-delete"));
+    fireEvent.click(deckAction("deck-delete"));
     const note = await screen.findByTestId("deck-delete-shares");
     expect(note).toHaveTextContent("2 liens figés resteront publics après la suppression.");
     expect(note).toHaveTextContent("1 lien vivant sera révoqué.");
@@ -383,7 +383,7 @@ describe("confirmation de suppression d'un deck", () => {
 
   it("ne dit rien d'un deck sans lien", async () => {
     await archivedDeck();
-    fireEvent.click(screen.getByTestId("deck-delete"));
+    fireEvent.click(deckAction("deck-delete"));
     await screen.findByTestId("deck-delete-confirm");
     await waitFor(() => expect(screen.queryByTestId("deck-delete-shares")).not.toBeInTheDocument());
   });
@@ -392,7 +392,7 @@ describe("confirmation de suppression d'un deck", () => {
     const { app } = await archivedDeck();
     seed(app.ui);
     act(() => setOnline(false));
-    fireEvent.click(screen.getByTestId("deck-delete"));
+    fireEvent.click(deckAction("deck-delete"));
     const note = await screen.findByTestId("deck-delete-shares");
     expect(note.textContent ?? "").not.toMatch(/\d/);
     expect(note).toHaveTextContent("resteront publics");

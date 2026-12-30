@@ -224,3 +224,17 @@ Tranchée hors lot (2026-12-12) : **mention du Dark Pack**.
   garde hors ligne, et la page ne demande rien à un autre domaine.
 - Rouge sombre sur fond transparent, il se perdait sur le fond de l'application :
   il est posé sur une pastille claire et garde ses couleurs d'origine.
+
+Tranchée hors lot (2026-12-30) : **les actions d'un deck regroupées en trois menus**.
+
+- **Éditer** : « Modifier » (nom, archétype, notes, proxies), « Mettre à jour depuis
+  VDB » pour un deck lié, « Archiver » ou « Désarchiver », et « Supprimer » pour un deck
+  archivé. Sa confirmation se déplie sur place, sous le bouton, sans autre feuille.
+- **Collection** : « Prendre au stock » et « Checklist d'assemblage ». Le menu est
+  absent sans proxy ou sur un deck archivé, comme ses deux actions jusque-là.
+- **Partager** : le lien de partage, « Copier pour Master of the Night » (Lot 20), qui
+  sort de la feuille d'export, et l'export aux formats existants.
+- L'ordre des boutons est Éditer, Collection, Partager, aux deux largeurs.
+- Sur téléphone, les trois menus passent en haut de la page, sous le titre et la
+  légalité, au lieu de suivre la composition. « Ajouter des cartes » ne bouge pas.
+- Une action indisponible reste visible, grisée, avec sa raison.

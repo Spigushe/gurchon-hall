@@ -1,7 +1,7 @@
 # Feuille de route de la v2
 
 > Statut : en cours, fait foi pour la portée et l'ordre des lots ; v2.0.0 en production le 2026-12-08, v2.5.0 le 2026-12-28, v2.5.1 le 2026-12-29, v2.6.0 le 2026-12-30 ; à terminer avant la coupure vers la v3 (V21)
-> Lot : livrés, Lots 14, 14b, 15 (avec l'aide et les tutoriels du Lot 19, v2.6.0, V25 de [roadmap-v3.md](roadmap-v3.md)), 17 et 18 et lot Import VDB ; à livrer : Lot 16 ; Lot 15b passé en v3 (V26 de [roadmap-v3.md](roadmap-v3.md))
+> Lot : livrés, Lots 14, 14b, 15 (avec l'aide et les tutoriels du Lot 19, v2.6.0, V25 de [roadmap-v3.md](roadmap-v3.md)), 17 et 18 et lot Import VDB ; en cours : Lot 20 (v2.7.0, V27 de [roadmap-v3.md](roadmap-v3.md)) ; à livrer : Lot 16 ; Lot 15b passé en v3 (V26 de [roadmap-v3.md](roadmap-v3.md))
 > Voir aussi : [roadmap.md](roadmap.md), [roadmap-v1.md](roadmap-v1.md), [CHANGELOG.md](CHANGELOG.md), [lots/a-venir/inventaires-plan.md](lots/a-venir/inventaires-plan.md)
 
 Découpée de `docs/roadmap.md` le 2026-12-16 (V21), en vue de la coupure vers la v3, sans
@@ -273,6 +273,13 @@ changeant ; les lots suivants donnent des v2.x.
     `wiki.gurchon-hall.org` et peut-être `share.gurchon-hall.org`. Première
     réflexion, écrite pour le Lot 15 avant le report :
     `docs/lots/a-venir/aide-plan.md`.
+29. **Lot 20 : Lien avec Master of the Night (v2.7, V27 de
+    [roadmap-v3.md](roadmap-v3.md))**, *ouvert le 2026-12-30, avant le Lot 16.* Le
+    jeu ouvre une partie déjà remplie dans l'outil, avec le bon deck et la liste
+    réellement jouée ; un deck se copie vers le jeu, et l'adresse d'un deck copiée
+    sur VDB propose son import. Plan et décisions dans
+    [lots/20-lien-jeu/](lots/20-lien-jeu/plan.md), format dans
+    [reference/lien-jeu.md](reference/lien-jeu.md).
 
 ## Décisions de la v2
 
@@ -897,6 +904,7 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 | Import VDB | v2.2 : servir une ligne en proxy depuis la collection, sans la supprimer (V13, P10 du lot) | Lot 14 | |
 | … | entre v2.3 et v2.4 : relecture de la branche de refonte d'apparence (V16), livrée avec le Lot 18 | Lot 17 | |
 | 18 | v2.4 : changer l'impression d'une ligne de deck, proxies et possédés, d'un bloc (`deck_card.reprint`, R21) ; « Remplacer des proxies » replié (V13, V15, D15 du lot) | relecture de la refonte d'apparence (V16) | |
+| 20 | v2.7 : lien avec Master of the Night, partie reçue et liste jouée (V27) | Lots 7, 8 et 9 | |
 | 16 | import d'une collection VDB, reporté (V11) ; à livrer en dernier, seul lot restant de la v2 (V21, V26) | Lot 14, un export avec extension et langue | |
 | … | Archon, en v3 (V20) | rôle DEV (V6), support des comptes de la v3 (V19) | conditionnel |
 

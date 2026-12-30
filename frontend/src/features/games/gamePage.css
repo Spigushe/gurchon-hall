@@ -1,0 +1,260 @@
+/* Détail d'une partie (Lot 20) : résultat, mon deck, table. La même mise en page sert à
+   la page et au panneau de la liste : c'est la largeur du bloc qui décide, pas l'écran. */
+.game-detail {
+  container-type: inline-size;
+}
+
+.game-page__head,
+.game-page__body {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.game-page__heading {
+  margin: 0;
+  font-size: 18px;
+}
+
+.game-hero__result {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.game-hero__vp {
+  font-size: 56px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-hero__vp small {
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--color-neutral-400);
+}
+
+.game-hero__empty {
+  font-size: 36px;
+  line-height: 1.2;
+}
+
+.game-hero__win {
+  padding: 6px 12px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-800);
+  color: var(--color-accent-100);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+
+.game-hero__meta {
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: var(--color-neutral-300);
+  overflow-wrap: anywhere;
+}
+
+.game-page__deck,
+.game-page__table,
+.game-page__notes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.game-page__notes p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-neutral-200);
+  overflow-wrap: anywhere;
+}
+
+.game-page__table-edit {
+  align-self: flex-start;
+}
+
+.game-deck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.game-deck .btn {
+  flex: none;
+}
+
+.game-deck__main {
+  min-width: 0;
+}
+
+.game-deck__main p {
+  margin: 0;
+  text-align: left;
+}
+
+.game-deck__name {
+  font-family: var(--font-heading);
+  font-weight: var(--font-heading-weight);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.game-deck__name .facts__discriminator {
+  white-space: nowrap;
+}
+
+.game-deck__main .facts__note {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.seat-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.seat-strip li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 2px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: 12px;
+  color: var(--color-neutral-400);
+  text-align: center;
+}
+
+.seat-strip b {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: var(--font-heading-weight);
+  color: var(--color-text);
+}
+
+.seat-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.seat-rows li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.seat-rows__num {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: var(--font-heading-weight);
+  color: var(--color-neutral-400);
+}
+
+.seat-rows__name {
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.seat-rows li[data-unnamed="true"] .seat-rows__name {
+  font-weight: 400;
+  color: var(--color-neutral-400);
+}
+
+.seat-rows .seat-list__sub {
+  font-size: 13px;
+  color: var(--color-neutral-400);
+}
+
+.seat-rows .seat-list__position {
+  max-width: 110px;
+}
+
+.seat-rows .seat-list__position--far {
+  color: var(--color-neutral-400);
+}
+
+.seat-strip li[data-me="true"],
+.seat-rows li[data-me="true"] {
+  background: var(--color-accent-800);
+  box-shadow: 0 0 0 1px var(--color-accent);
+  color: var(--color-accent-200);
+}
+
+.seat-rows li[data-me="true"] .seat-rows__num,
+.seat-rows li[data-me="true"] .seat-list__sub {
+  color: var(--color-accent-200);
+}
+
+/* Cinq ou six sièges : trois par rangée quand la place manque, pour que « prédateur » tienne. */
+@container (max-width: 560px) {
+  .seat-strip[data-many="true"] {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 800px) {
+  .game-page__head {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .game-page__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 16px;
+  }
+
+  .game-hero__vp {
+    font-size: 72px;
+  }
+
+  .game-page__body {
+    display: grid;
+    grid-template: "deck table" auto "notes table" 1fr / minmax(0, 5fr) minmax(0, 7fr);
+    gap: 28px 40px;
+    align-items: start;
+  }
+
+  .game-page__deck {
+    grid-area: deck;
+  }
+
+  .game-page__table {
+    grid-area: table;
+  }
+
+  .game-page__notes {
+    grid-area: notes;
+  }
+}

@@ -16,7 +16,7 @@ un code d'erreur ou un effet de bord d'une opération ajoute une ligne au
 journal ci-dessous et, si besoin, une section en fin de fichier. Une release qui
 ne touche pas `/sync` n'ajoute rien.
 
-## État en v2.6.0
+## État en v2.7.0
 
 - 30 types d'opérations depuis la v2.6.0 (29 en v2.5.0 et v2.5.1, 25 en v2.4.0, 24 en v2.0.0, 20 en
   v1.2.2), un par écriture de la collection, des rangements, des decks, des
@@ -59,6 +59,7 @@ ne touche pas `/sync` n'ajoute rien.
 | v2.5.0 | Lot 14b | quatre types de plus (`loan.create`, `loan.update`, `loan.return`, `loan.delete`), vingt-neuf en tout, genre `loan` et colonne `loan_id` au journal (R22) ; aucune forme existante changée ; D12 et D20 ajoutent un motif de `conflict` à `game.*` et `tournament.update` ; une ligne d'emprunt peut nommer un deck (D19) ; le « − » d'une ligne qui tient des cartes empruntées y écrit un proxy, l'autorisation devant, sans forme nouvelle (D23) | « Lot 14b » |
 | v2.5.1, en production depuis le 2026-12-29 | suites des prêts | aucun type changé ; un champ facultatif, `base_lines`, ajouté à `loan.update` : le serveur ne réécrit que les lignes que le geste a changées, et rend `conflict` sans rien écrire si l'une d'elles a changé ailleurs depuis (D37) ; une carte empruntée entre dans un deck par une ligne en proxy puis un `loan.update`, en dernier dans la transaction (D24) ; les motifs d'un refus se séparent par un saut de ligne, et D12 et D20 disent leur nombre de cartes (D25) | « v2.5.1 » |
 | v2.6.0, en production depuis le 2026-12-30 | Lot 19 | un type de plus, `tutorial.record` (issue d'un tutoriel, par compte), trente en tout, et un genre, `tutorial` ; aucune forme existante changée ; CHECK du journal élargis par R23 | « Lot 19 » |
+| v2.7.0, en préparation | Lot 20 | aucun type changé ; un champ facultatif, `played_decklist`, dans `game.create` : la liste jouée avec le deck de ma ligne | « Lot 20 » |
 
 Les lots 3 à 8 ont été livrés avant la première release (v1.0.0, 2026-11-17).
 
@@ -746,7 +747,8 @@ l'étape A2, appliqué par le service à B1 ; les tests de la file sont dans
 | idem | `opponent_deck_name` (120 caractères), `opponent_deck_archetype` (les six codes), `opponent_clan_id` | deck d'un adversaire (P5) |
 | `data` de `game.update` (`GameUpdate`) | `refreeze_decklists`, faux par défaut | « Figer sur la liste actuelle » (P3) |
 
-**Aucune version n'est envoyée par le client.** La version d'un deck se fige
+**Aucune version n'est envoyée par le client** (depuis le Lot 20, une partie peut
+apporter la liste jouée, jamais un numéro). La version d'un deck se fige
 côté serveur, quand il applique l'écriture d'une partie : création, remplacement
 de la table, modification qui change le deck d'une ligne, ou drapeau
 `refreeze_decklists`. Une ligne qui porte `deck_version_id` est refusée par le
@@ -1550,3 +1552,37 @@ avec la base locale à la déconnexion.
 
 Tests : `backend/tests/test_lot19_tutorials.py` (contrat, service, route et
 `/sync`), `backend/tests/test_migrations.py` (R23).
+
+## Lot 20 : la liste jouée d'une partie reçue
+
+Le Lot 20 (`docs/lots/20-lien-jeu/plan.md`, P11 et P12) n'ajoute aucun type.
+`GameCreate`, donc `game.create` et `POST /parties`, gagne un champ facultatif :
+
+| Champ | Forme | Omis ou `null` |
+| --- | --- | --- |
+| `played_decklist` | liste non vide de `{card_id, quantity}`, quantité d'au moins 1, chaque carte une seule fois | la liste actuelle du deck est figée, comme avant |
+
+La liste vaut pour le deck de ma ligne. Le serveur la compare au moment où il
+applique l'opération : une mise à jour du deck placée avant dans la file est donc
+prise en compte. Il reprend ou crée une version selon les cas A à D de
+[regles-vtes.md](regles-vtes.md). Dans un tournoi qui a déjà une version de ce deck,
+celle-ci prime, la liste reçue est ignorée et aucune version n'est créée.
+
+**Numéros décalés.** Au cas D, la dernière version avance d'un numéro. Le serveur
+touche `updated_at` des parties et des tournois qui la portent, pour que le miroir
+relise son numéro. Une version se garde par son identifiant, pas par son numéro.
+
+**Les refus.**
+
+| Cas | Verdict |
+| --- | --- |
+| liste vide, quantité nulle, carte répétée, champ en trop | 422 du lot, avant toute écriture |
+| ma ligne n'a pas de deck | `invalid` |
+| carte inconnue du catalogue | `not_found` |
+
+**Compatibilité.** L'empreinte ne compte que les champs fournis : une `game.create`
+en attente depuis la v2.6 se rejoue telle quelle. Un rejeu rend le verdict mémorisé
+et ne touche à aucune version. Un serveur plus ancien refuse le champ en 422 : le
+back se déploie avant le front, ou avec lui.
+
+Tests : `backend/tests/test_lot20_played_decklist.py`.

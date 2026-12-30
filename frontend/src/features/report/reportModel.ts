@@ -349,12 +349,6 @@ export function roundTitle(round: Pick<ReportRound, "round_type" | "round_number
   return round.round_number === null ? "Ronde" : `Ronde ${round.round_number}`;
 }
 
-/** Mon score d'une ronde : « 3 VP · GW », « 0 VP », ou `null`. */
-export function myScore(round: ReportRound): string | null {
-  const me = round.seats.find((seat) => seat.is_me);
-  return me ? scoreLabel(me.victory_points, me.game_win) : null;
-}
-
 /** Le deck d'une ligne : « Ventrue · Vote · Princes de Paris ». */
 export function seatDeck(seat: ReportSeat): string | null {
   const parts = [

@@ -16,9 +16,10 @@ interface Settled {
 /**
  * Légalité d'une version jouée à une date (Lot 8, P11), lue **depuis le
  * serveur** (`GET /decks/{id}/versions/{numero}/legalite?on=`), comme toute
- * légalité : les règles VtES ne sont pas recodées côté client. Une version ne
- * change jamais, donc la lecture ne se relance que si la version ou la date
- * changent.
+ * légalité : les règles VtES ne sont pas recodées côté client. La liste d'une
+ * version ne change jamais, mais son numéro peut avancer (Lot 20, cas D) :
+ * l'appelant remonte le lecteur quand l'identifiant de version change, et la
+ * lecture se relance si le numéro ou la date changent.
  *
  * `null` hors ligne ou tant que la lecture est en cours.
  */

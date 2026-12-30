@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hrefFor } from "../../../src/app/routes";
 import { createFakeServer, type FakeServer } from "../offline/fakeServer";
 import { crypt, library } from "../offline/fixtures/syntheticCatalog";
-import { renderApp } from "./harness";
+import { renderApp, deckAction } from "./harness";
 
 /** Lot 9, D4 : la feuille d'export au format `TEXT` de VDB, depuis un deck et depuis une version jouée. */
 
@@ -47,7 +47,7 @@ async function openExport() {
   });
   await go({ name: "deck", key });
   await screen.findByTestId("deck-page");
-  fireEvent.click(screen.getByTestId("deck-export"));
+  fireEvent.click(deckAction("deck-export"));
   const sheet = await screen.findByTestId("deck-export-sheet");
   const text = await within(sheet).findByTestId("deck-export-text");
   return { ...app, sheet, text: text as HTMLTextAreaElement };
@@ -138,7 +138,7 @@ describe("export d'un deck", () => {
     await app.runtime.actions.archiveDeck(key, true);
     await go({ name: "deck", key });
     await screen.findByTestId("deck-archived-note");
-    expect(screen.getByTestId("deck-export")).toBeEnabled();
+    expect(deckAction("deck-export")).toBeEnabled();
   });
 });
 

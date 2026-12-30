@@ -148,6 +148,8 @@
       react_frontend_keep_assets_days: 90
       react_frontend_build_env:
         VITE_API_BASE_URL: "https://{{ backend_domain }}"
+        # « staging » donne à la PWA son propre nom et ses icônes (frontend/stagingBuild.ts).
+        VITE_APP_ENV: "{{ deploy_env }}"
 
   post_tasks:
     - name: Réserver la base au compte de service

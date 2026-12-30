@@ -3,7 +3,7 @@
   "info": {
     "title": "Suivi VtES API",
     "description": "API du suivi de pratique VtES (collection EN/FR, decks, parties, tournois). Pilote d'une PWA offline-first destinée à être portée sur barrins-project.",
-    "version": "2.6.0"
+    "version": "2.7.0"
   },
   "paths": {
     "/health": {
@@ -10058,7 +10058,7 @@
           "cards"
         ],
         "title": "DeckVersionRead",
-        "description": "Une liste d'un deck telle qu'elle a été jouée (Lot 8, P1).\n\nCoupée par le serveur quand une partie désigne le deck et que sa liste\ndiffère de la dernière version ; jamais modifiée ensuite. Un deck jamais\njoué n'a aucune version."
+        "description": "Une liste d'un deck telle qu'elle a été jouée (Lot 8, P1).\n\nCoupée par le serveur quand une partie désigne le deck et que sa liste\ndiffère de la dernière version, ou quand la partie apporte une liste jouée\nnouvelle (Lot 20). Sa liste ne change jamais ; son numéro peut avancer d'un,\n`id` la désigne donc seul durablement. Un deck jamais joué n'a aucune version."
       },
       "DisciplineRead": {
         "properties": {
@@ -11435,6 +11435,22 @@
             "minItems": 1,
             "title": "Participations",
             "description": "La table entière, ma ligne comprise (exactement une). Les adversaires sont facultatifs : une table peut se réduire à ma seule participation."
+          },
+          "played_decklist": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PlayedDecklistLine"
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Played Decklist",
+            "description": "Liste réellement jouée avec le deck de ma ligne, chaque carte une seule fois (Lot 20). Le serveur la compare aux versions du deck et reprend ou crée la version correspondante, sauf si le tournoi en a déjà une pour ce deck : elle prime. Omise ou nulle, la liste actuelle du deck est figée. 422 si ma ligne n'a pas de deck, 404 pour une carte inconnue."
           }
         },
         "additionalProperties": false,
@@ -13611,6 +13627,30 @@
         ],
         "title": "PasswordChange",
         "description": "Corps de `POST /moi/mot-de-passe`.\n\nL'actuel est un `SubmittedPassword`, sans règle de complexité, comme à la\nconnexion : un secret posé sous une règle plus ancienne doit pouvoir être\nremplacé. Le nouveau suit la règle de l'inscription. Un actuel faux rend\n**422**, jamais 401 : le client lit un 401 comme une session perdue (pause\ndu moteur de sync, bandeau de reconnexion), alors que la session est\nintacte."
+      },
+      "PlayedDecklistLine": {
+        "properties": {
+          "card_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Card Id"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "card_id",
+          "quantity"
+        ],
+        "title": "PlayedDecklistLine",
+        "description": "Une carte de la liste jouée et sa quantité totale (Lot 20, P11), dans la\nforme des versions : ni langue, ni extension, ni proxy."
       },
       "PlayerCreate": {
         "properties": {
@@ -16719,6 +16759,12 @@
             "description": "Les cartes du deck, par identifiant VEKN croissant.",
             "default": []
           },
+          "snapshot": {
+            "type": "boolean",
+            "title": "Snapshot",
+            "description": "Copie figée d'un deck (« Snapshot URL » de VDB) : elle ne suivra aucune modification, l'import ne garde donc pas de lien. Toujours faux pour un deck de la TWDA ou un précon (Lot 20).",
+            "default": false
+          },
           "fetched_at": {
             "type": "string",
             "format": "date-time",
@@ -16733,6 +16779,7 @@
           "author",
           "description",
           "cards",
+          "snapshot",
           "fetched_at"
         ],
         "title": "VdbDeckRead",

@@ -1,0 +1,39 @@
+/* Partie reçue en attente (Lot 20, P3). */
+.pending-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-800);
+  box-shadow: var(--shadow-md);
+  color: var(--color-text);
+}
+
+.pending-link__icon {
+  flex: none;
+  color: var(--color-accent-300);
+}
+
+.pending-link__title,
+.pending-link__detail {
+  margin: 0;
+}
+
+.pending-link__title {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.pending-link__detail {
+  font-size: 13px;
+  color: var(--color-accent-200);
+}
+
+/* Dans une feuille, elle reste visible quand on fait défiler la saisie. */
+.sheet .pending-link {
+  position: sticky;
+  top: 12px;
+  z-index: 2;
+}

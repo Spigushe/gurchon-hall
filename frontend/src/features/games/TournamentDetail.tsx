@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { ClockCountdownIcon, NotebookIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
 import { Kbd } from "../../components/Kbd";
@@ -17,18 +17,23 @@ import {
   type LocalTournament,
 } from "../../offline/vtes";
 import { GameForm } from "./GameForm";
+import { plural } from "../../labels";
+import { InlineEditorHold } from "./InlineEditorHold";
+import { ResultMark } from "./ResultMark";
 import { TournamentDecks } from "./TournamentDecks";
 import { formatVp, opponentName, roundLabel, timeOfDay } from "./gameFormat";
 import { TournamentForm } from "./TournamentForm";
+import "./gamePage.css";
+import "./tournamentPage.css";
 import {
   canAddRound,
   defaultRanking,
   deleteRefusal,
   finalDeckInfo,
   nextRoundOf,
+  ordinal,
   provisionalLine,
   rankingProblem,
-  roundResult,
   roundsOf,
   tournamentDetailMeta,
   tournamentKicker,
@@ -37,59 +42,51 @@ import {
 
 type Editing = null | "tournament" | "round" | "final";
 
-/** Ligne d'une ronde : lien vers la partie. Mobile : nom, deck · heure, résultat ; bureau : tableau. */
-function RoundRow({
-  game,
-  deckName,
-  opponents,
-  dense,
-}: {
-  game: LocalGame;
-  deckName: string | null;
-  opponents: string;
-  dense: boolean;
-}) {
+/** Ligne d'une ronde, lien vers la partie : son numéro, les adversaires ou à défaut son nom, le résultat. */
+function RoundRow({ game, deckName, opponents }: { game: LocalGame; deckName: string | null; opponents: string }) {
+  const final = game.roundType === "final";
   const label = roundLabel(game) ?? "ronde";
   const title = label.charAt(0).toUpperCase() + label.slice(1);
-  const pending = game.pending && (
-    <ClockCountdownIcon size={14} className="round-row__pending" data-testid="pending-badge" aria-label="En attente de synchronisation" />
-  );
-  if (dense) {
-    return (
-      <li data-testid="tournament-round" data-game-key={game.key} data-pending={game.pending}>
-        <Link to={{ name: "game", key: game.key }} className="round-row round-row--table" data-testid="tournament-round-link">
-          <span className="round-row__name">
-            {title} {pending}
-          </span>
-          <span className="round-row__deck">{deckName ?? "Sans deck"}</span>
-          <span className="round-row__time">{timeOfDay(game.playedAt)}</span>
-          <span className="round-row__table">
-            {game.playerCount} joueurs{opponents ? ` · ${opponents}` : ""}
-          </span>
-          <span className="round-row__result">{roundResult(game)}</span>
-        </Link>
-      </li>
-    );
-  }
+  const name = final ? title : opponents || title;
+  const meta = [deckName ?? "Sans deck", timeOfDay(game.playedAt), plural(game.playerCount, "joueur")].join(" · ");
   return (
     <li data-testid="tournament-round" data-game-key={game.key} data-pending={game.pending}>
-      <Link to={{ name: "game", key: game.key }} className="round-row" data-testid="tournament-round-link">
-        <span>
-          <span className="round-row__name">
-            {title} {pending}
-          </span>
-          <span className="round-row__meta">
-            {[deckName ?? "Sans deck", timeOfDay(game.playedAt)].join(" · ")}
-          </span>
+      <Link
+        to={{ name: "game", key: game.key }}
+        className={final ? "round-card round-card--final" : "round-card"}
+        data-testid="tournament-round-link"
+      >
+        <span className="round-card__num" aria-hidden="true">
+          {final ? "F" : (game.roundNumber ?? "·")}
         </span>
-        <span className="round-row__result">{roundResult(game)}</span>
+        <span className="round-card__main">
+          <span className="round-card__name">
+            {name !== title && <span className="sr-only">{title} : </span>}
+            {name}{" "}
+            {game.pending && (
+              <ClockCountdownIcon size={14} className="round-card__pending" data-testid="pending-badge" aria-label="En attente de synchronisation" />
+            )}
+          </span>
+          {final && opponents && <span className="round-card__meta">{opponents}</span>}
+          <span className="round-card__meta">{meta}</span>
+        </span>
+        <ResultMark victoryPoints={game.me.victoryPoints} gameWin={game.me.gameWin} />
       </Link>
     </li>
   );
 }
 
 /** Classement final (écran 20, d12) : « Ma place [ ] sur [ ] joueurs », envoi refusé tant qu'une erreur s'affiche. */
-function RankingSection({ tournament, final }: { tournament: LocalTournament; final: LocalGame | null }) {
+function RankingSection({
+  tournament,
+  final,
+  placeRef,
+}: {
+  tournament: LocalTournament;
+  final: LocalGame | null;
+  /** « Saisir le classement », en haut de la page, y pose le focus. */
+  placeRef: RefObject<HTMLInputElement | null>;
+}) {
   const { actions } = useVtesOffline();
   const action = useGuardedAction();
   const id = useId();
@@ -128,9 +125,10 @@ function RankingSection({ tournament, final }: { tournament: LocalTournament; fi
 
   return (
     <section className="ranking" data-testid="tournament-ranking" aria-labelledby={`${id}-title`}>
-      <p className="kicker" id={`${id}-title`}>
+      <h3 className="game-page__heading" id={`${id}-title`}>
         Classement final
-      </p>
+      </h3>
+      {!saved && (rankingDraft !== undefined || playersDraft !== undefined) && <InlineEditorHold />}
       <div className="ranking__row">
         <label htmlFor={`${id}-place`} className="ranking__label">
           Ma place
@@ -138,6 +136,7 @@ function RankingSection({ tournament, final }: { tournament: LocalTournament; fi
         <span className="ranking__field">
           <input
             id={`${id}-place`}
+            ref={placeRef}
             type="number"
             inputMode="numeric"
             min={1}
@@ -213,7 +212,7 @@ function RankingSection({ tournament, final }: { tournament: LocalTournament; fi
 
 /**
  * Détail d'un tournoi (écrans 19 et 20, d12). Utilisé par la page `#/tournois/<clé>` et par
- * le panneau de droite de la liste au bureau (`dense` : tableau des rondes, quatre chiffres,
+ * le panneau de droite de la liste au bureau (`dense` : quatre chiffres, sans la ligne de finale,
  * actions sous le titre). Tout part par la file ; le bilan et le deck de finale se lisent
  * sur l'appareil (le bilan se recalcule, les decks admis restent ceux du dernier
  * rafraîchissement).
@@ -244,6 +243,7 @@ export function TournamentDetail({
   const venues = useLocalVenues();
   const players = useLocalPlayers();
   const [editing, setEditing] = useState<Editing>(null);
+  const placeRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     onEditingChange?.(editing !== null);
@@ -278,47 +278,31 @@ export function TournamentDetail({
   const deckInfo = finalDeckInfo(tournament, rounds, (key) => deckName(key) ?? "deck");
   const gameCount = games?.length ?? 0;
 
-  const reportEntry = (
-    <>
-      <Link
-        to={{ name: "tournamentReport", key: tournament.key }}
-        className="btn btn-secondary"
-        data-testid="tournament-report-link"
-      >
-        <NotebookIcon size={16} aria-hidden="true" /> Compte-rendu
-      </Link>
-      <span className="page-meta" data-testid="tournament-report-status">
-        {reportStatus(tournament)}
-      </span>
-    </>
-  );
-
-  // Au bureau, le compte-rendu rejoint les actions, à côté de « Modifier ».
-  const actionsBlock = (
-    <TournamentActions
+  // Tournoi en cours : la ronde suivante est ce qu'on vient faire, elle passe en tête.
+  const running = tournament.myRanking === null;
+  const nextRound = (
+    <NextRoundActions
       addNumber={addNumber}
       canFinal={canFinal}
       finalIsNext={finalIsNext}
       pending={action.pending}
+      running={running}
       isDesktop={isDesktop}
       onEdit={setEditing}
-      extra={dense ? reportEntry : undefined}
+      onRank={() => {
+        placeRef.current?.scrollIntoView?.({ block: "center" });
+        placeRef.current?.focus({ preventScroll: true });
+      }}
     />
   );
 
   return (
     <div className="tournament-detail" data-testid="tournament-detail" data-tournament-key={tournament.key}>
-      <div>
-        <p className="kicker" data-testid="tournament-detail-kicker">
-          {tournamentKicker(tournament)}
-        </p>
-        <h2 className="page-title" data-testid="tournament-detail-title">
-          {tournament.name}
-        </h2>
-        <p className="page-meta" data-testid="tournament-detail-meta">
-          {tournamentDetailMeta(tournament, venue?.name ?? null, dense)}
-        </p>
-      </div>
+      <TournamentHero
+        tournament={tournament}
+        meta={tournamentDetailMeta(tournament, venue?.name ?? null, dense)}
+        finalist={rounds.final !== null}
+      />
 
       {tournament.pending && (
         <p className="row__pending" data-testid="pending-badge">
@@ -327,38 +311,65 @@ export function TournamentDetail({
         </p>
       )}
 
-      {dense && actionsBlock}
+      {running && nextRound}
 
       <TournamentSummary tournament={tournament} rounds={rounds} dense={dense} />
 
-      {deckInfo && (
-        <div className="tournament-final-deck" data-testid="tournament-final-deck">
-          <p className="tournament-final-deck__title" data-testid="tournament-final-deck-title">
-            {deckInfo.title}
-          </p>
-          {deckInfo.help && (
-            <p className="tournament-final-deck__help" data-testid="tournament-final-deck-help">
-              {deckInfo.help}
-            </p>
-          )}
+      <div className="tournament-body">
+        {(deckInfo || tournament.deckVersions.length > 0) && (
+          <div className="tournament-body__side">
+            {deckInfo && (
+              <div className="tournament-final-deck" data-testid="tournament-final-deck">
+                <p className="tournament-final-deck__title" data-testid="tournament-final-deck-title">
+                  {deckInfo.title}
+                </p>
+                {deckInfo.help && (
+                  <p className="tournament-final-deck__help" data-testid="tournament-final-deck-help">
+                    {deckInfo.help}
+                  </p>
+                )}
+              </div>
+            )}
+            {games !== undefined && <TournamentDecks tournament={tournament} games={games} deckName={deckName} />}
+          </div>
+        )}
+        <div className="tournament-body__rounds">
+          <TournamentRoundList games={games} rounds={rounds} deckName={deckName} opponentsOf={opponentsOf} />
         </div>
+      </div>
+
+      {tournament.notes && (
+        <section className="game-page__notes">
+          <h3 className="game-page__heading">Notes</h3>
+          <p>{tournament.notes}</p>
+        </section>
       )}
 
-      <TournamentRoundList games={games} rounds={rounds} dense={dense} deckName={deckName} opponentsOf={opponentsOf} />
+      {!running && nextRound}
 
-      {games !== undefined && <TournamentDecks tournament={tournament} games={games} deckName={deckName} dense={dense} />}
+      <div className="confirm-row" role="group" aria-label="Actions sur le tournoi" data-testid="tournament-report-entry">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={action.pending}
+          onClick={() => setEditing("tournament")}
+          data-testid="tournament-edit"
+        >
+          Modifier
+        </button>
+        <Link
+          to={{ name: "tournamentReport", key: tournament.key }}
+          className="btn btn-secondary"
+          data-testid="tournament-report-link"
+        >
+          <NotebookIcon size={16} aria-hidden="true" /> Compte-rendu
+        </Link>
+        <span className="page-meta" data-testid="tournament-report-status">
+          {reportStatus(tournament)}
+        </span>
+      </div>
 
-      {!dense && (
-        <div className="tournament-report-entry" data-testid="tournament-report-entry">
-          {reportEntry}
-        </div>
-      )}
-
-      {!dense && actionsBlock}
-
-      {games !== undefined && <RankingSection tournament={tournament} final={rounds.final} />}
-
-      {tournament.notes && <p className="hint">{tournament.notes}</p>}
+      {games !== undefined && <RankingSection tournament={tournament} final={rounds.final} placeRef={placeRef} />}
 
       {action.error && (
         <p className="error-text" role="alert">
@@ -379,27 +390,62 @@ export function TournamentDetail({
   );
 }
 
-/** Ajouter la ronde, saisir la finale, modifier le tournoi ; au bureau, le compte-rendu. */
-function TournamentActions({
+/** Le tournoi, puis ma place en grand, ou « En cours » tant qu'elle n'est pas saisie. */
+function TournamentHero({ tournament, meta, finalist }: { tournament: LocalTournament; meta: string; finalist: boolean }) {
+  return (
+    <div>
+      <p className="kicker" data-testid="tournament-detail-kicker">
+        {tournamentKicker(tournament)}
+      </p>
+      <h2 className="page-title" data-testid="tournament-detail-title">
+        {tournament.name}
+      </h2>
+      <p className="game-hero__result tournament-hero__rank" data-testid="tournament-detail-rank">
+        {tournament.myRanking === null ? (
+          <span className="game-hero__empty">En cours</span>
+        ) : (
+          <span className="game-hero__vp">
+            {ordinal(tournament.myRanking)}
+            {tournament.playerCount !== null && <small> / {tournament.playerCount}</small>}
+          </span>
+        )}
+        {finalist && <span className="game-hero__win">Finaliste</span>}
+      </p>
+      <p className="game-hero__meta" data-testid="tournament-detail-meta">
+        {meta}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Ajouter la ronde, saisir la finale, puis le classement, qui seul termine le tournoi :
+ * proposé après la finale, ou à côté d'elle quand les rondes prévues sont jouées (on
+ * n'est pas toujours finaliste). Rien quand tout est saisi.
+ */
+function NextRoundActions({
   addNumber,
   canFinal,
   finalIsNext,
   pending,
+  running,
   isDesktop,
   onEdit,
-  extra,
+  onRank,
 }: {
   addNumber: number | null;
   canFinal: boolean;
   finalIsNext: boolean;
   pending: boolean;
+  running: boolean;
   isDesktop: boolean;
   onEdit: (editing: Exclude<Editing, null>) => void;
-  /** Ce qui suit « Modifier » dans la rangée (le compte-rendu, au bureau). */
-  extra?: ReactNode;
+  onRank: () => void;
 }) {
+  const canRank = running && (!canFinal || finalIsNext);
+  if (addNumber === null && !canFinal && !canRank) return null;
   return (
-    <div className="confirm-row" role="group" aria-label="Actions sur le tournoi">
+    <div className="confirm-row" role="group" aria-label="Ronde suivante">
       {addNumber !== null && (
         <button
           type="button"
@@ -427,23 +473,30 @@ function TournamentActions({
           {isDesktop && <Kbd>F</Kbd>}
         </button>
       )}
-      <button
-        type="button"
-        className="btn btn-secondary"
-        disabled={pending}
-        onClick={() => onEdit("tournament")}
-        data-testid="tournament-edit"
-      >
-        Modifier
-      </button>
-      {extra}
+      {canRank && (
+        <button
+          type="button"
+          className={canFinal ? "btn btn-secondary" : "btn btn-primary"}
+          onClick={onRank}
+          data-testid="tournament-go-ranking"
+        >
+          Saisir le classement
+        </button>
+      )}
     </div>
   );
 }
 
-const statValue = (value: string | number | null) => (value === null ? "—" : value);
+function Figure({ value, label, "data-testid": testId }: { value: string | number; label: string; "data-testid": string }) {
+  return (
+    <span className="play-figures__item" data-testid={testId}>
+      <span className="play-figures__value">{value}</span>
+      <span className="play-figures__label">{label}</span>
+    </span>
+  );
+}
 
-/** Bilan : GW et VP des préliminaires, résultat de la finale. */
+/** GW et VP des rondes, résultat de la finale. */
 function TournamentSummary({
   tournament,
   rounds,
@@ -453,34 +506,28 @@ function TournamentSummary({
   rounds: TournamentRounds;
   dense: boolean;
 }) {
-  const { summary } = tournament;
+  const { preliminaryGameWins, preliminaryVictoryPoints, finalVictoryPoints, finalGameWin } = tournament.summary;
   return (
     <div data-testid="tournament-summary">
-      <div className="stat-row tournament-stats">
-        <span className="stat" data-testid="tournament-stat-gw">
-          <span className="stat__value">{summary.preliminaryGameWins}</span>
-          <span className="stat__label">{dense ? "GW en préliminaires" : "GW"}</span>
-        </span>
-        <span className="stat" data-testid="tournament-stat-vp">
-          <span className="stat__value">{formatVp(summary.preliminaryVictoryPoints)}</span>
-          <span className="stat__label">{dense ? "VP en préliminaires" : "VP préliminaires"}</span>
-        </span>
-        <span className="stat" data-testid="tournament-stat-final-vp">
-          <span className="stat__value">{statValue(summary.finalVictoryPoints === null ? null : formatVp(summary.finalVictoryPoints))}</span>
-          <span className="stat__label">{dense ? "VP en finale" : "finale"}</span>
-        </span>
+      <div className="play-figures">
+        <Figure value={preliminaryGameWins} label="GW en rondes" data-testid="tournament-stat-gw" />
+        <Figure value={formatVp(preliminaryVictoryPoints)} label="VP en rondes" data-testid="tournament-stat-vp" />
+        <Figure
+          value={finalVictoryPoints === null ? "—" : formatVp(finalVictoryPoints)}
+          label="VP en finale"
+          data-testid="tournament-stat-final-vp"
+        />
         {dense && (
-          <span className="stat" data-testid="tournament-stat-final-gw">
-            <span className="stat__value">
-              {summary.finalGameWin === null ? "—" : summary.finalGameWin ? "GW" : "non"}
-            </span>
-            <span className="stat__label">GW en finale</span>
-          </span>
+          <Figure
+            value={finalGameWin === null ? "—" : finalGameWin ? "GW" : "non"}
+            label="GW en finale"
+            data-testid="tournament-stat-final-gw"
+          />
         )}
       </div>
-      {!dense && summary.finalVictoryPoints !== null && (
-        <p className="hint" data-testid="tournament-final-line">
-          {formatVp(summary.finalVictoryPoints)} VP en finale · {summary.finalGameWin ? "Game Win" : "sans GW"}
+      {!dense && finalVictoryPoints !== null && (
+        <p className="hint tournament-final-line" data-testid="tournament-final-line">
+          {formatVp(finalVictoryPoints)} VP en finale · {finalGameWin ? "Game Win" : "sans GW"}
         </p>
       )}
       {tournament.summaryProvisional && (
@@ -502,50 +549,45 @@ function withVersion(name: string | null, game: LocalGame): string | null {
 function TournamentRoundList({
   games,
   rounds,
-  dense,
   deckName,
   opponentsOf,
 }: {
   games: LocalGame[] | undefined;
   rounds: TournamentRounds;
-  dense: boolean;
   deckName: (key: LocalGame["me"]["deckKey"]) => string | null;
   opponentsOf: (game: LocalGame) => string;
 }) {
+  const row = (game: LocalGame) => (
+    <RoundRow key={game.key} game={game} deckName={withVersion(deckName(game.me.deckKey), game)} opponents={opponentsOf(game)} />
+  );
   return (
-    <div>
-      <p className="kicker">Mes rondes</p>
+    <section className="game-page__table">
+      <h3 className="game-page__heading">Mes rondes</h3>
       {games === undefined ? (
         <p className="hint">Lecture des rondes…</p>
       ) : (
-        <>
-          {dense && rounds.preliminaries.length > 0 && (
-            <div className="round-row round-row--head" aria-hidden="true">
-              <span>Ronde</span>
-              <span>Mon deck</span>
-              <span>Heure</span>
-              <span>Table</span>
-              <span className="round-row__result">Résultat</span>
-            </div>
-          )}
-          <ul className="round-list" data-testid="tournament-rounds">
-            {rounds.preliminaries.map((game) => (
-              <RoundRow key={game.key} game={game} deckName={withVersion(deckName(game.me.deckKey), game)} opponents={opponentsOf(game)} dense={dense} />
-            ))}
+        <div>
+          <ul className="round-cards" data-testid="tournament-rounds">
+            {rounds.preliminaries.map(row)}
           </ul>
-          <ul className="round-list round-list--final" data-testid="tournament-final">
+          <ul className="round-cards" data-testid="tournament-final">
             {rounds.final ? (
-              <RoundRow game={rounds.final} deckName={withVersion(deckName(rounds.final.me.deckKey), rounds.final)} opponents={opponentsOf(rounds.final)} dense={dense} />
+              row(rounds.final)
             ) : (
-              <li className="round-row round-row--idle" data-testid="tournament-final-idle">
-                <span className="round-row__name">Finale</span>
-                <span className="round-row__idle">pas encore jouée</span>
+              <li className="round-card round-card--idle" data-testid="tournament-final-idle">
+                <span className="round-card__num" aria-hidden="true">
+                  F
+                </span>
+                <span className="round-card__main">
+                  <span className="round-card__name">Finale</span>
+                  <span className="round-card__meta">pas encore jouée</span>
+                </span>
               </li>
             )}
           </ul>
-        </>
+        </div>
       )}
-    </div>
+    </section>
   );
 }
 

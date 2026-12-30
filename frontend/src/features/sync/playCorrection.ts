@@ -330,6 +330,8 @@ function correctGameCreate(
   const data = { ...operation.data, player_count: draft.playerCount };
   if (fields.roundNumber) data.round_number = numbers.round;
   if (fields.meLine) data.participations = correctMe(operation.data.participations, numbers, draft);
+  // Lot 20 : sans deck sur ma ligne, le serveur refuse la liste jouée.
+  if (!data.participations.some((line) => line.player?.me === true && line.deck)) delete data.played_decklist;
   return { ...operation, data };
 }
 

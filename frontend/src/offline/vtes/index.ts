@@ -74,6 +74,7 @@ export type {
   VenueRow,
 } from "./db";
 export {
+  FINAL_WIN_MINIMUM_VP,
   GAME_WIN_MINIMUM_VP,
   certainGameWin,
   nextRoundNumber,

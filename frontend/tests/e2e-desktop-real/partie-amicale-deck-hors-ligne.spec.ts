@@ -64,7 +64,7 @@ test("partie amicale avec un deck créé hors ligne : deck, adversaire et partie
   await expect(row).toHaveCount(1);
   await expect(row).toHaveAttribute("data-pending", "true");
   await expect(row).toContainText("Deck du bar");
-  await expect(row.getByTestId("game-result")).toContainText("2,5 VP · GW");
+  await expect(row.getByTestId("game-result")).toContainText("2,5 VP · Game Win");
 
   // Trois opérations dans l'ordre : le deck d'abord, puis l'adversaire, puis la partie qui les cite.
   const queued = await readOutbox(page);

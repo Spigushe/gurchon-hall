@@ -55,7 +55,7 @@ test("saisit une partie hors ligne, la voit en attente, puis la retrouve synchro
   await expect(item).toHaveCount(1);
   await expect(item).toHaveAttribute("data-pending", "true");
   await expect(item).toContainText("Banu Princes");
-  await expect(item.getByTestId("game-result")).toContainText("3 VP · GW");
+  await expect(item.getByTestId("game-result")).toContainText("3 VP · Game Win");
 
   // Le réseau revient : la file part, la partie existe côté serveur, l'écran la garde.
   await context.setOffline(false);
