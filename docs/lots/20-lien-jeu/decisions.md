@@ -102,6 +102,11 @@ en cases, une carte par ronde avec l'étiquette « Game Win », finale souligné
 avec le nombre de tournois en cours, ceux dont le classement n'est pas saisi, sur les trois
 pages ; dans le Bilan, il ne montrait aucun nombre.
 
+**« Saisir le classement »** s'ajoute aux actions en haut d'un tournoi en cours : seul après
+la finale, à côté de « Saisir la finale » quand les rondes prévues sont jouées, pour qui n'est
+pas finaliste. Il mène au champ de la place, en bas de page. Sans lui, rien ne disait
+qu'un tournoi ne se termine qu'une fois son classement saisi.
+
 ## Lien VDB copié (2026-12-30)
 
 Ajout au lot, demandé par l'utilisateur : copier l'adresse d'un deck sur VDB suffit pour

@@ -25,7 +25,7 @@ Quand un tournoi est en cours, l'accueil affiche une carte avec la dernière ron
 
 ## Le classement final
 
-Sur la page du tournoi, **Classement final** enregistre votre place et le nombre de joueurs. Il est contrôlé : de 1 à 5 si vous avez joué la finale, et 1 si vous y avez gagné.
+Un tournoi reste « en cours » tant que votre place n'est pas enregistrée. Une fois les rondes jouées, **Saisir le classement**, en haut de la page du tournoi, mène à **Classement final**, où vous donnez votre place et le nombre de joueurs. Il est contrôlé : de 1 à 5 si vous avez joué la finale, et 1 si vous y avez gagné.
 
 ## Le bilan
 

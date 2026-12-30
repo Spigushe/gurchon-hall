@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { ClockCountdownIcon, NotebookIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { Link } from "../../app/Link";
 import { Kbd } from "../../components/Kbd";
@@ -77,7 +77,16 @@ function RoundRow({ game, deckName, opponents }: { game: LocalGame; deckName: st
 }
 
 /** Classement final (écran 20, d12) : « Ma place [ ] sur [ ] joueurs », envoi refusé tant qu'une erreur s'affiche. */
-function RankingSection({ tournament, final }: { tournament: LocalTournament; final: LocalGame | null }) {
+function RankingSection({
+  tournament,
+  final,
+  placeRef,
+}: {
+  tournament: LocalTournament;
+  final: LocalGame | null;
+  /** « Saisir le classement », en haut de la page, y pose le focus. */
+  placeRef: RefObject<HTMLInputElement | null>;
+}) {
   const { actions } = useVtesOffline();
   const action = useGuardedAction();
   const id = useId();
@@ -127,6 +136,7 @@ function RankingSection({ tournament, final }: { tournament: LocalTournament; fi
         <span className="ranking__field">
           <input
             id={`${id}-place`}
+            ref={placeRef}
             type="number"
             inputMode="numeric"
             min={1}
@@ -233,6 +243,7 @@ export function TournamentDetail({
   const venues = useLocalVenues();
   const players = useLocalPlayers();
   const [editing, setEditing] = useState<Editing>(null);
+  const placeRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     onEditingChange?.(editing !== null);
@@ -275,8 +286,13 @@ export function TournamentDetail({
       canFinal={canFinal}
       finalIsNext={finalIsNext}
       pending={action.pending}
+      running={running}
       isDesktop={isDesktop}
       onEdit={setEditing}
+      onRank={() => {
+        placeRef.current?.scrollIntoView?.({ block: "center" });
+        placeRef.current?.focus({ preventScroll: true });
+      }}
     />
   );
 
@@ -353,7 +369,7 @@ export function TournamentDetail({
         </span>
       </div>
 
-      {games !== undefined && <RankingSection tournament={tournament} final={rounds.final} />}
+      {games !== undefined && <RankingSection tournament={tournament} final={rounds.final} placeRef={placeRef} />}
 
       {action.error && (
         <p className="error-text" role="alert">
@@ -402,23 +418,32 @@ function TournamentHero({ tournament, meta, finalist }: { tournament: LocalTourn
   );
 }
 
-/** Ajouter la ronde, saisir la finale : rien quand tout est joué. */
+/**
+ * Ajouter la ronde, saisir la finale, puis le classement, qui seul termine le tournoi :
+ * proposé après la finale, ou à côté d'elle quand les rondes prévues sont jouées (on
+ * n'est pas toujours finaliste). Rien quand tout est saisi.
+ */
 function NextRoundActions({
   addNumber,
   canFinal,
   finalIsNext,
   pending,
+  running,
   isDesktop,
   onEdit,
+  onRank,
 }: {
   addNumber: number | null;
   canFinal: boolean;
   finalIsNext: boolean;
   pending: boolean;
+  running: boolean;
   isDesktop: boolean;
   onEdit: (editing: Exclude<Editing, null>) => void;
+  onRank: () => void;
 }) {
-  if (addNumber === null && !canFinal) return null;
+  const canRank = running && (!canFinal || finalIsNext);
+  if (addNumber === null && !canFinal && !canRank) return null;
   return (
     <div className="confirm-row" role="group" aria-label="Ronde suivante">
       {addNumber !== null && (
@@ -446,6 +471,16 @@ function NextRoundActions({
         >
           Saisir la finale
           {isDesktop && <Kbd>F</Kbd>}
+        </button>
+      )}
+      {canRank && (
+        <button
+          type="button"
+          className={canFinal ? "btn btn-secondary" : "btn btn-primary"}
+          onClick={onRank}
+          data-testid="tournament-go-ranking"
+        >
+          Saisir le classement
         </button>
       )}
     </div>
