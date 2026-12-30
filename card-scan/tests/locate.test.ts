@@ -5,8 +5,11 @@ const WIDTH = 360;
 const HEIGHT = 640;
 const CARD = { x: 60, y: 120, width: 240, height: 335 };
 
-/** Une carte dessinée sur fond sombre : bordure noire, cadre clair, colonne des symboles. */
-function drawn(): GrayImage {
+/**
+ * Une carte dessinée sur fond sombre : bordure noire, cadre clair, colonne des
+ * symboles, penchée de `tilt` degrés (sens horaire) autour du centre de l'image.
+ */
+function drawn(tilt = 0): GrayImage {
   const data = new Uint8Array(WIDTH * HEIGHT).fill(40);
   const fill = (left: number, top: number, right: number, bottom: number, value: number) => {
     for (let y = Math.round(CARD.y + top * CARD.height); y < CARD.y + bottom * CARD.height; y += 1) {
@@ -18,7 +21,19 @@ function drawn(): GrayImage {
   fill(0, 0, 1, 1, 10);
   fill(0.039, 0.029, 0.957, 0.93, 150);
   fill(0.039, 0.029, 0.175, 0.93, 90);
-  return { width: WIDTH, height: HEIGHT, data };
+  if (tilt === 0) return { width: WIDTH, height: HEIGHT, data };
+  const cos = Math.cos((tilt * Math.PI) / 180);
+  const sin = Math.sin((tilt * Math.PI) / 180);
+  const tilted = new Uint8Array(data.length).fill(40);
+  for (let y = 0; y < HEIGHT; y += 1) {
+    for (let x = 0; x < WIDTH; x += 1) {
+      const [dx, dy] = [x - WIDTH / 2, y - HEIGHT / 2];
+      const sx = Math.round(WIDTH / 2 + dx * cos + dy * sin);
+      const sy = Math.round(HEIGHT / 2 - dx * sin + dy * cos);
+      if (sx >= 0 && sx < WIDTH && sy >= 0 && sy < HEIGHT) tilted[y * WIDTH + x] = data[sy * WIDTH + sx]!;
+    }
+  }
+  return { width: WIDTH, height: HEIGHT, data: tilted };
 }
 
 function expectCard(box: ReturnType<typeof locateCard>) {
@@ -31,7 +46,7 @@ function expectCard(box: ReturnType<typeof locateCard>) {
 describe("locateCard", () => {
   it("trouve le contour d'une carte debout d'après son cadre", () => {
     const box = locateCard(drawn());
-    expect(box?.rotation).toBe(0);
+    expect(box).toMatchObject({ rotation: 0, tilt: 0 });
     expectCard(box);
   });
 
@@ -42,6 +57,12 @@ describe("locateCard", () => {
   ] as const)("redresse une carte couchée (photo tournée de %i°)", (turned, expected) => {
     const box = locateCard(rotateGray(drawn(), turned));
     expect(box?.rotation).toBe(expected);
+    expectCard(box);
+  });
+
+  it.each([-5, -2, 3, 6])("mesure une inclinaison de %i° et redresse la carte", (tilt) => {
+    const box = locateCard(drawn(tilt));
+    expect(Math.abs(box!.tilt - tilt)).toBeLessThanOrEqual(0.5);
     expectCard(box);
   });
 

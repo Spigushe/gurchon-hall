@@ -18,10 +18,15 @@ export interface GrayImage {
 export interface CardBox {
   /**
    * Quart de tour, en degrés dans le sens horaire, à appliquer à la photo pour
-   * mettre la carte debout. `x`, `y`, `width` et `height` sont donnés dans la
-   * photo ainsi tournée.
+   * mettre la carte debout.
    */
   rotation: 0 | 90 | 270;
+  /**
+   * Inclinaison restante de la carte après ce quart de tour, en degrés, positive
+   * dans le sens horaire ; 0 si elle est négligeable. `x`, `y`, `width` et
+   * `height` sont donnés dans la photo redressée (`straighten`).
+   */
+  tilt: number;
   x: number;
   y: number;
   width: number;
@@ -52,6 +57,13 @@ const FINE_SLACK = 1;
 const MIN_WIDTH = 0.45;
 /** Glissement vertical corrigé au second passage, en part de la hauteur. */
 const SHIFT = 0.1;
+
+/** Inclinaison cherchée de part et d'autre de la verticale, en degrés. */
+const MAX_TILT = 8;
+/** L'angle se cherche au degré, puis au quart de degré autour du meilleur. */
+const TILT_STEP = 0.25;
+/** En dessous, la tolérance sur les bords suffit : la photo n'est pas rééchantillonnée. */
+const MIN_TILT = 1.5;
 
 /** Cumuls, le long de chaque colonne ou de chaque ligne, des points de bord. */
 function edgeSums(image: GrayImage, vertical: boolean, slack: number): Int32Array {
@@ -99,6 +111,101 @@ export function rotateGray(image: GrayImage, rotation: CardBox["rotation"]): Gra
     }
   }
   return { width: height, height: width, data: turned };
+}
+
+/**
+ * La photo redressée de `tilt` degrés autour de son centre, en interpolant entre
+ * les pixels voisins. Ce qui vient de hors de la photo en prolonge le bord, pour
+ * ne pas y créer de contraste.
+ */
+function deskew(image: GrayImage, tilt: number): GrayImage {
+  if (tilt === 0) return image;
+  const { width, height, data } = image;
+  const straight = new Uint8Array(data.length);
+  const cos = Math.cos((tilt * Math.PI) / 180);
+  const sin = Math.sin((tilt * Math.PI) / 180);
+  for (let y = 0; y < height; y += 1) {
+    const dy = y - height / 2;
+    for (let x = 0; x < width; x += 1) {
+      const dx = x - width / 2;
+      const sx = Math.min(width - 1, Math.max(0, width / 2 + dx * cos - dy * sin));
+      const sy = Math.min(height - 1, Math.max(0, height / 2 + dx * sin + dy * cos));
+      const left = Math.floor(sx);
+      const top = Math.floor(sy);
+      const right = Math.min(width - 1, left + 1);
+      const bottom = Math.min(height - 1, top + 1);
+      const fx = sx - left;
+      const fy = sy - top;
+      const above = data[top * width + left]! * (1 - fx) + data[top * width + right]! * fx;
+      const below = data[bottom * width + left]! * (1 - fx) + data[bottom * width + right]! * fx;
+      straight[y * width + x] = Math.round(above * (1 - fy) + below * fy);
+    }
+  }
+  return { width, height, data: straight };
+}
+
+/** La photo comme `locateCard` l'a vue : carte debout et redressée. */
+export function straighten(image: GrayImage, { rotation, tilt }: Pick<CardBox, "rotation" | "tilt">): GrayImage {
+  return deskew(rotateGray(image, rotation), tilt);
+}
+
+/**
+ * Angle des lignes de la carte : celui sous lequel les points de bord situés dans
+ * le rectangle se rassemblent le mieux en colonnes et en rangées.
+ */
+function estimateTilt(image: GrayImage, box: CardBox): number {
+  const { width, height, data } = image;
+  // Positions des points de bord par rapport au centre, x puis y.
+  const vertical: number[] = [];
+  const horizontal: number[] = [];
+  const margin = Math.round(box.width * 0.04);
+  const [left, right] = [Math.max(1, box.x - margin), Math.min(width - 1, box.x + box.width + margin)];
+  const [top, bottom] = [Math.max(1, box.y - margin), Math.min(height - 1, box.y + box.height + margin)];
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  for (let y = top; y < bottom; y += 1) {
+    for (let x = left; x < right; x += 1) {
+      const i = y * width + x;
+      const gx = Math.abs(data[i + 1]! - data[i - 1]!);
+      const gy = Math.abs(data[i + width]! - data[i - width]!);
+      if (gx > EDGE && gx >= gy) vertical.push(x - cx, y - cy);
+      else if (gy > EDGE) horizontal.push(x - cx, y - cy);
+    }
+  }
+  const size = 2 * (width + height);
+  const columns = new Int32Array(size);
+  const rows = new Int32Array(size);
+  const agreement = (tilt: number) => {
+    const slope = Math.tan((tilt * Math.PI) / 180);
+    columns.fill(0);
+    rows.fill(0);
+    for (let i = 0; i < vertical.length; i += 2) {
+      const bin = Math.round(vertical[i]! + vertical[i + 1]! * slope) + size / 2;
+      columns[bin] = columns[bin]! + 1;
+    }
+    for (let i = 0; i < horizontal.length; i += 2) {
+      const bin = Math.round(horizontal[i + 1]! - horizontal[i]! * slope) + size / 2;
+      rows[bin] = rows[bin]! + 1;
+    }
+    let score = 0;
+    for (let bin = 0; bin < size; bin += 1) score += columns[bin]! ** 2 + rows[bin]! ** 2;
+    return score;
+  };
+  // Le droit d'abord : à accord égal, il reste.
+  let best = 0;
+  let bestScore = agreement(0);
+  const search = (from: number, to: number, step: number) => {
+    for (let tilt = from; tilt <= to; tilt += step) {
+      const score = agreement(tilt);
+      if (score > bestScore) {
+        bestScore = score;
+        best = tilt;
+      }
+    }
+  };
+  search(-MAX_TILT, MAX_TILT, 1);
+  search(best - 1 + TILT_STEP, best + 1 - TILT_STEP, TILT_STEP);
+  return best;
 }
 
 /** Part d'une colonne ou d'une rangée qui suit un contraste. */
@@ -157,7 +264,13 @@ export function locateCard(image: GrayImage): CardBox | null {
     if (!found || (upright && found.box.width < upright.box.width)) continue;
     if (!best || found.rank > best.rank) best = found;
   }
-  return best?.box ?? null;
+  if (!best) return null;
+
+  const turned = rotateGray(image, best.box.rotation);
+  const tilt = estimateTilt(turned, best.box);
+  if (Math.abs(tilt) < MIN_TILT) return best.box;
+  const straight = locateUpright(deskew(turned, tilt), best.box.rotation);
+  return straight ? { ...straight.box, tilt } : best.box;
 }
 
 /**
@@ -182,7 +295,7 @@ function locateUpright(image: GrayImage, rotation: CardBox["rotation"]): Found |
         const rank = found.strength * Math.sqrt(w / short);
         if (rank > bestRank) {
           bestRank = rank;
-          best = { rotation, x, y, width: w, height: h, score: found.score };
+          best = { rotation, tilt: 0, x, y, width: w, height: h, score: found.score };
         }
       }
     }

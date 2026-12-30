@@ -261,8 +261,7 @@ La seule carte couchée du jeu est redressée, sans fausse rotation. Environ 120
 par photo sur PC, les trois orientations comprises. Rectangles dans
 `reports/2026-12-30-cadres-78.json`, hors du dépôt.
 
-Limites : rectangle droit, sans correction de l'inclinaison ni de la
-perspective, ce qui explique une bonne part des écarts restants ; carte à
+Limites : rectangle droit, sans correction de la perspective ; carte à
 l'envers non cherchée ; réglages choisis sur ces mêmes photos.
 
 Le relevé des symboles de l'essai précédent portait sur des scans de vampires
@@ -271,6 +270,28 @@ symbole est nettement plus haut (0,065).
 
 Décision : garder et approfondir (inclinaison), puis recadrer pour lire la ligne
 de copyright et chercher le symbole à sa place.
+
+### 2026-12-30 : inclinaison de la carte, 78 photos
+
+L'angle se mesure dans le rectangle trouvé : celui sous lequel les points de
+bord se rassemblent le mieux en colonnes et en rangées, au degré puis au quart
+de degré, sur ±8°. À partir de 1,5°, la photo est redressée et la carte
+relocalisée. `CardBox.tilt` garde l'angle, `straighten` rend l'image sur
+laquelle le rectangle est donné.
+
+Sur des cartes dessinées, l'angle est juste à 0,5° près. Sur les 78 photos, 5
+sont redressées (2 à 2° ou plus, 2,75° au plus), et les deux plus penchées sont
+mieux cadrées à l'œil. Le repère du symbole ne bouge pas vraiment : 25 bien
+placées sur 45 contre 26, les photos penchées n'en faisant pas partie pour la
+plupart. Redresser dès 0,5° touchait 25 photos, sans gain (25 sur 45). Environ
+130 ms par photo sur PC contre 120.
+
+L'inclinaison n'explique donc pas les écarts restants. Ils sont surtout
+verticaux (bord haut peu contrasté, piles de cartes) ou viennent sans doute de
+la perspective, qui n'est pas corrigée.
+
+Décision : garder, à peu de frais, pour les photos prises de travers, que ce jeu
+représente mal.
 
 ## Relevés
 
