@@ -186,6 +186,59 @@ répond en 2 ms par photo sur PC. Le catalogue du banc passe de 1,6 à 3,2 Mo.
 Décision : garder. L'extension devient le point le plus faible (63 % des cartes
 trouvées), puis le temps de lecture (8 s sur PC).
 
+### 2026-12-30 : classement des extensions, 78 photos
+
+Mêmes lectures de Tesseract, rejouées (le banc complet n'a pas été relancé).
+Parmi les impressions que l'année lue permet, celle de l'année même du copyright
+passe désormais devant celle de l'année suivante, et « White Wolf » lu seul ne
+contredit plus « White Wolf Entertainment AB ».
+
+| Taux | Avant | Après |
+| --- | --- | --- |
+| Extension en tête | 44 sur 70 | 58 sur 70 |
+
+L'ancien ordre donnait la plus récente, d'où V5A à la place de V5 et V5C à la
+place de NB2. Trier à motif égal par la taille de l'extension a été essayé puis
+écarté (51 sur 70 seul, 52 avec l'année exacte). Les règles ont été choisies sur
+ces mêmes photos.
+
+Des 12 erreurs restantes, 7 viennent d'une année illisible. Les 5 autres :
+deux extensions de la même année (SP et FB en 2019, NB3 et SV5 en 2025), une
+année mal lue (2024 pour une promo de 2023) et deux copyrights lisibles qui
+désignent une autre impression que l'étiquette (V5C lue 2023, SP lue 2020).
+
+Décision : garder. Pour aller plus loin, il faut mieux lire la ligne de
+copyright (recadrage du bas de la carte) ou le symbole d'extension.
+
+### 2026-12-30 : symboles d'extension, premier essai sur 78 photos
+
+Essai jetable, hors de la librairie : corrélation du gradient entre le quart
+haut droit de la photo (ramenée à 540 px de large) et des modèles découpés dans
+deux scans de krcg par extension (arche, pion, ankh, ankh inversé, « 25 »,
+« 30 »), à dix tailles. La couleur sépare ensuite le pion gris du pion rouge.
+Détail dans `reports/2026-12-30-symboles-78.json`, hors du dépôt.
+
+| Famille | Symbole en tête |
+| --- | --- |
+| Pion (FB, NB, NB2, NB3) | 26 sur 29 ; rouge ou gris : aucune erreur sur les pions trouvés |
+| Ankh (V5, V5A, V5C) | 17 sur 26 |
+| Arche (SP) | 3 sur 7 |
+
+Les erreurs sont presque toutes un « 30 » vu à tort, avec un score faible ; les
+promos sans symbole en reçoivent un aussi. Ajouté au classement, en ne gardant
+que les symboles des impressions de la carte trouvée :
+
+| Seuil retenu (score, écart) | Extension en tête |
+| --- | --- |
+| sans symbole | 58 sur 70 |
+| 0,65 et aucun écart | 61 sur 70 (4 gagnées, 1 perdue) |
+| 0,6 et 0,05 | 60 sur 70 (2 gagnées, aucune perdue) |
+
+Décision : approfondir. Les modèles sont distincts et la recherche est
+rudimentaire. La suite est de localiser la carte, ce qui fixe la position et la
+taille du symbole, puis de mesurer à nouveau avant d'écrire `src/symbols/`.
+Seuils choisis sur ces mêmes photos.
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg

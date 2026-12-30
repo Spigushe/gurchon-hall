@@ -24,9 +24,19 @@ function latestDate(printing: ScanPrinting): string {
   return [...printing.dates].sort().at(-1) ?? "";
 }
 
-/** Un titulaire inconnu d'un côté ou de l'autre ne contredit rien. */
+/**
+ * Un titulaire inconnu d'un côté ou de l'autre ne contredit rien. « White Wolf »
+ * lu seul peut être la ligne « White Wolf Entertainment AB » mal lue : il ne
+ * contredit pas non plus ce titulaire.
+ */
 function holderCompatible(printing: ScanPrinting, holder: string | null): boolean {
-  return !holder || !printing.company || printing.company === holder;
+  if (!holder || !printing.company) return true;
+  return printing.company === holder || printing.company.startsWith(`${holder} `);
+}
+
+/** Vrai si l'impression est sortie l'année même du copyright. */
+function sameYear(printing: ScanPrinting, copyright: CopyrightInfo | null): boolean {
+  return copyright !== null && years(printing).includes(copyright.year);
 }
 
 function reasonFor(printing: ScanPrinting, copyright: CopyrightInfo, tolerance: number): PrintingReason {
@@ -38,7 +48,8 @@ function reasonFor(printing: ScanPrinting, copyright: CopyrightInfo, tolerance: 
 }
 
 /**
- * Ordonne les impressions d'une carte, la plus probable en tête. Toutes les
+ * Ordonne les impressions d'une carte, la plus probable en tête : à motif égal,
+ * celle de l'année du copyright, puis la plus récente. Toutes les
  * impressions restent dans la liste : l'utilisateur choisit, le scan propose.
  */
 export function proposePrintings(
@@ -57,6 +68,8 @@ export function proposePrintings(
     }))
     .sort(
       (a, b) =>
-        RANK[a.reason] - RANK[b.reason] || latestDate(b.printing).localeCompare(latestDate(a.printing)),
+        RANK[a.reason] - RANK[b.reason] ||
+        Number(sameYear(b.printing, copyright)) - Number(sameYear(a.printing, copyright)) ||
+        latestDate(b.printing).localeCompare(latestDate(a.printing)),
     );
 }

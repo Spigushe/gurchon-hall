@@ -61,8 +61,10 @@ await engine.terminate();
 4. Une ligne de copyright lisible (« © 2022 Paradox Interactive AB ») donne une
    année et un titulaire. Croisés avec les dates d'impression et les titulaires
    de krcg, ils classent les impressions : `only-printing`, `copyright-year`,
-   `copyright-holder`, puis `fallback`, de la plus récente à la plus ancienne.
-   Toutes les impressions restent proposées.
+   `copyright-holder`, puis `fallback`. À motif égal, l'impression sortie
+   l'année même du copyright passe devant, puis la plus récente. « White Wolf »
+   lu seul ne contredit pas « White Wolf Entertainment AB ». Toutes les
+   impressions restent proposées.
 5. La langue est celle du texte de la carte trouvée qui ressemble le plus à la
    lecture, sinon celle du titre traduit reconnu, sinon elle se devine d'après
    les mots courts. Sans indice net, elle reste nulle.

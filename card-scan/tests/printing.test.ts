@@ -71,6 +71,34 @@ describe("proposePrintings", () => {
     expect(strict[0]?.reason).toBe("copyright-holder");
   });
 
+  const printed = (setCode: string, year: number, company: string) => ({
+    ...card("Conditioning").printings[0]!,
+    setCode,
+    company,
+    dates: [`${year}-01-01`],
+  });
+  const twoSets = (...printings: ReturnType<typeof printed>[]) => ({ ...card("Conditioning"), printings });
+
+  it("préfère l'année du copyright à l'année suivante", () => {
+    const reprinted = twoSets(
+      printed("V5A", 2021, "Paradox Interactive AB"),
+      printed("V5", 2020, "Paradox Interactive AB"),
+    );
+    expect(proposePrintings(reprinted, paradox(2020)).map((p) => p.printing.setCode)).toEqual(["V5", "V5A"]);
+  });
+
+  it("ne tient pas « White Wolf » pour contraire à « White Wolf Entertainment AB »", () => {
+    const whiteWolf = twoSets(
+      printed("LoB", 2005, "White Wolf"),
+      printed("FB", 2019, "White Wolf Entertainment AB"),
+    );
+    const read: CopyrightInfo = { year: 2019, holder: "White Wolf", line: "" };
+    expect(proposePrintings(whiteWolf, read)[0]).toMatchObject({
+      printing: { setCode: "FB" },
+      reason: "copyright-year",
+    });
+  });
+
   it("écarte un titulaire contraire même si l'année tombe", () => {
     const wotc: CopyrightInfo = { year: 2022, holder: "Wizards of the Coast", line: "" };
     const proposals = proposePrintings(card("Conditioning"), wotc);
