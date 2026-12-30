@@ -29,7 +29,7 @@ Sur la page du tournoi, **Classement final** enregistre votre place et le nombre
 
 ## Le bilan
 
-L'onglet **Bilan** résume vos parties : par deck, par lieu, par mois, par adversaire et par position à la table, avec les GW, les VP et les filtres. Les chiffres ne sont jamais convertis en pourcentage.
+L'onglet **Bilan** résume vos parties, avec les GW, les VP et les filtres. Les boutons **Decks**, **Position**, **Adversaires**, **Lieux** et **Mois** choisissent comment elles sont regroupées. Une flèche devant un deck déplie ses versions. Sur ordinateur, choisissez une ligne pour voir ses parties à droite. Les chiffres ne sont jamais convertis en pourcentage.
 
 ## Le compte-rendu
 

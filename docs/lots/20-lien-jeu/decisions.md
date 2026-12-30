@@ -69,8 +69,31 @@ la CI de la PR ; en local, seuls les fichiers touchés sont joués.
 (`GamePageView`) : les VP en grand, « Game Win » en étiquette, la date et le lieu dessous,
 puis mon deck et la table. Sans adversaire saisi, ce qui est le cas d'une partie reçue,
 les sièges se lisent en une rangée, avec ma place, ma proie et mon prédateur, et « Modifier
-la table » devient « Nommer les adversaires ». Le panneau étroit à droite de la liste, au
-bureau, garde sa mise en page.
+la table » devient « Nommer les adversaires ». Le panneau à droite de la liste, au bureau,
+l'a reprise ensuite (section suivante).
+
+## Parties, Tournois et Bilan dans le même style (2026-12-30)
+
+Demandé par l'utilisateur après la page d'une partie : les trois onglets reprennent sa
+mise en page. Le résultat vient en grand, « Game Win » en étiquette, le reste en cartes.
+
+- **Bureau.** La liste reste à gauche et le détail dans un panneau à droite. Les parties
+  gardent leur tableau triable, les tournois passent en cartes. La largeur du panneau, et
+  non celle de l'écran, décide de sa mise en page (`@container`).
+- **Téléphone.** Des cartes partout, regroupées par jour pour les parties.
+- **Tournoi.** Ma place en grand, ou « En cours » tant qu'elle n'est pas saisie : dans ce
+  cas, « Ajouter la ronde » et « Saisir la finale » passent en haut. Une ronde se lit par
+  les noms des adversaires, le deck dessous.
+- **Bilan.** Un axe à la fois, au bureau comme au téléphone, dans l'ordre Decks, Position,
+  Adversaires, Lieux, Mois. Les capsules passent à la ligne, sans défilement de côté. Au
+  bureau, la première ligne est choisie d'office et le panneau montre ses huit dernières
+  parties, puis toutes à la demande. Le tri, qui était dans l'en-tête des tableaux, devient
+  une rangée « Trier par ». Toujours aucun pourcentage (P8 du Lot 8).
+
+Les styles communs sont dans `playModule.css`, `tournamentPage.css` et `bilan.css`.
+Le recensement des `data-testid` signale deux lignes, `static bilan-axis-deck` et
+`dynamic bilan-axis-*` : l'identifiant est toujours posé, mais il est désormais écrit
+en prop. La référence sera refaite à la v2.7.0.
 
 ## Lien VDB copié (2026-12-30)
 
