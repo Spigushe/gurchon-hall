@@ -8,6 +8,7 @@ import { cardInfo, expectCatalogDownloaded, expectPending, expectSynced, openDec
 import { backendPython, sqliteUrl, type Api } from "./backend";
 import { BACKEND_DIR } from "./env";
 import { expectNoHorizontalOverflow } from "./overflow";
+import { deckAction } from "./deckMenu";
 
 /**
  * Les écrans contrôlés contre le débordement et le chevauchement de colonnes (recette v2.5.1, T21),
@@ -232,7 +233,7 @@ export async function walkScreens(
   await expect(page.getByTestId("stock-serve-borrowed-source").first()).toContainText("Empruntée à");
   await check("« Prendre au stock » d'une carte");
   await closeSheet("stock-serve-card");
-  await page.getByTestId("deck-take-stock").click();
+  await (await deckAction(page, "deck-take-stock")).click();
   await expect(page.getByTestId("stock-serve-card").first()).toBeVisible();
   await check("« Prendre au stock » du deck");
   await closeSheet("stock-serve-card");

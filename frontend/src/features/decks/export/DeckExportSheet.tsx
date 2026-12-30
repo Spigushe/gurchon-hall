@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState } from "react";
 import { CopyIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { LoadingState } from "../../../components/Loading";
 import { Sheet, SheetHeader } from "../../../components/Sheet";
@@ -29,7 +29,6 @@ export function DeckExportSheet({
   fileNameFor,
   texts,
   onClose,
-  extra,
 }: {
   title: string;
   /** Nom du fichier pour un suffixe de format (`null` pour `TEXT`). */
@@ -37,8 +36,6 @@ export function DeckExportSheet({
   /** `undefined` tant que la liste n'est pas lue dans le miroir. */
   texts: Record<ExportFormat, string> | undefined;
   onClose: () => void;
-  /** Action propre à la liste vivante, sous les formats. */
-  extra?: ReactNode;
 }) {
   const id = useId();
   const titleId = `${id}-title`;
@@ -126,7 +123,6 @@ export function DeckExportSheet({
         <p className="hint" aria-live="polite" data-testid="deck-export-outcome" data-outcome={outcome ?? undefined}>
           {outcome === "downloaded" ? `Fichier ${fileName} téléchargé.` : outcome ? COPY_MESSAGES[outcome] : ""}
         </p>
-        {extra}
       </div>
     </Sheet>
   );

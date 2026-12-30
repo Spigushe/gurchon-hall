@@ -640,7 +640,7 @@ describe("images et lien depuis un deck (D3), mobile", () => {
     const server = seededServer();
     server.state.decks[0].archived_at = "2026-10-01T10:00:00Z";
     await renderSeeded("#/decks/id:4", server);
-    await screen.findByTestId("deck-edit");
+    await screen.findByTestId("deck-menu-edit");
     expect(screen.queryByTestId("search-from-deck")).not.toBeInTheDocument();
   });
 

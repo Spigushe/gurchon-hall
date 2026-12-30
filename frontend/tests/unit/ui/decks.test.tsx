@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hrefFor } from "../../../src/app/routes";
 import type { DeckKey } from "../../../src/offline/vtes";
-import { flushEffects, renderApp, setOnline, type AppOptions } from "./harness";
+import { flushEffects, renderApp, setOnline, type AppOptions, deckAction } from "./harness";
 
 type App = Awaited<ReturnType<typeof renderApp>>;
 
@@ -140,7 +140,7 @@ describe("decks : liste et création", () => {
       data: { name: "Gangrel", proxy_allowed: true },
     });
 
-    fireEvent.click(screen.getByTestId("deck-edit"));
+    fireEvent.click(deckAction("deck-edit"));
     const editForm = await screen.findByTestId("deck-edit-form");
     expect(within(editForm).getByTestId("deck-edit-proxy-allowed")).toBeChecked();
     fireEvent.click(within(editForm).getByTestId("deck-edit-proxy-allowed"));
@@ -931,23 +931,24 @@ describe("decks : cycle de vie", () => {
     await runtime.actions.saveStock({ cardId: 1, languageCode: "FR", cardSetId: 9, quantityOwned: 2 });
     await runtime.actions.saveDeckCard(key, { cardId: 1, languageCode: "FR", cardSetId: 9, quantity: 1 });
     await screen.findByTestId("deck-card");
+    deckAction("deck-edit");
     expect(screen.queryByTestId("deck-delete")).not.toBeInTheDocument(); // pas de suppression d'un deck vivant
 
-    fireEvent.click(screen.getByTestId("deck-archive"));
+    fireEvent.click(deckAction("deck-archive"));
     expect(await screen.findByTestId("deck-archived-note")).toBeInTheDocument();
     // Deck archivé : plus de stepper, la quantité se lit seulement.
     expect(screen.queryByRole("button", { name: /Ajouter un exemplaire de Élan vital/ })).not.toBeInTheDocument();
     expect(screen.getByTestId("deck-card")).toHaveTextContent("1×");
-    expect(screen.getByTestId("deck-edit")).toBeDisabled();
+    expect(deckAction("deck-edit")).toBeDisabled();
     expect(screen.queryByTestId("deck-card-form")).not.toBeInTheDocument();
     expect(screen.getByTestId("deck-unarchive")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("deck-unarchive"));
+    fireEvent.click(deckAction("deck-unarchive"));
     await waitFor(() => expect(screen.queryByTestId("deck-archived-note")).not.toBeInTheDocument());
-    fireEvent.click(screen.getByTestId("deck-archive"));
+    fireEvent.click(deckAction("deck-archive"));
     await screen.findByTestId("deck-archived-note");
 
-    fireEvent.click(screen.getByTestId("deck-delete"));
+    fireEvent.click(deckAction("deck-delete"));
     expect(
       (await runtime.outbox.list()).some((entry) => entry.operation.type === "deck.delete"),
     ).toBe(false);
@@ -960,7 +961,7 @@ describe("decks : cycle de vie", () => {
 
   it("renomme par la file, en n'envoyant que les champs modifiés", async () => {
     const { runtime } = await withDeck();
-    fireEvent.click(screen.getByTestId("deck-edit"));
+    fireEvent.click(deckAction("deck-edit"));
     const form = await screen.findByTestId("deck-edit-form");
     fireEvent.change(within(form).getByLabelText("Nom du deck"), { target: { value: "Malkavien 2023" } });
     fireEvent.click(within(form).getByTestId("deck-edit-submit"));
@@ -976,7 +977,7 @@ describe("decks : cycle de vie, modifier et supprimer", () => {
   it("modifier : un nom vide est refusé, un formulaire inchangé se referme sans rien écrire", async () => {
     const { runtime } = await withDeck();
     const before = (await runtime.outbox.list()).length;
-    fireEvent.click(screen.getByTestId("deck-edit"));
+    fireEvent.click(deckAction("deck-edit"));
     const form = await screen.findByTestId("deck-edit-form");
     fireEvent.change(within(form).getByLabelText("Nom du deck"), { target: { value: "   " } });
     fireEvent.click(within(form).getByTestId("deck-edit-submit"));
@@ -989,7 +990,7 @@ describe("decks : cycle de vie, modifier et supprimer", () => {
 
   it("modifier : l'archétype et les notes partent, et les notes vidées s'effacent", async () => {
     const { runtime } = await withDeck();
-    fireEvent.click(screen.getByTestId("deck-edit"));
+    fireEvent.click(deckAction("deck-edit"));
     let form = await screen.findByTestId("deck-edit-form");
     fireEvent.click(within(form).getByTestId("deck-edit-archetype-bleed"));
     fireEvent.change(within(form).getByLabelText("Notes"), { target: { value: "Plan B" } });
@@ -998,7 +999,7 @@ describe("decks : cycle de vie, modifier et supprimer", () => {
     let ops = (await runtime.outbox.list()).map((entry) => entry.operation);
     expect(ops.at(-1)).toMatchObject({ type: "deck.update", data: { archetype: "bleed", notes: "Plan B" } });
     expect(await screen.findByText("Plan B")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("deck-edit"));
+    fireEvent.click(deckAction("deck-edit"));
     form = await screen.findByTestId("deck-edit-form");
     fireEvent.change(within(form).getByLabelText("Notes"), { target: { value: "  " } });
     fireEvent.click(within(form).getByTestId("deck-edit-submit"));
@@ -1020,15 +1021,15 @@ describe("decks : cycle de vie, modifier et supprimer", () => {
 
   it("« Exporter » ouvre la feuille d'export du deck vivant", async () => {
     await withDeck();
-    fireEvent.click(screen.getByTestId("deck-export"));
+    fireEvent.click(deckAction("deck-export"));
     expect(await screen.findByTestId("deck-export-sheet")).toBeInTheDocument();
   });
 
   it("« Garder » renonce à la suppression d'un deck archivé", async () => {
     const { runtime } = await withDeck();
-    fireEvent.click(screen.getByTestId("deck-archive"));
+    fireEvent.click(deckAction("deck-archive"));
     await screen.findByTestId("deck-archived-note");
-    fireEvent.click(screen.getByTestId("deck-delete"));
+    fireEvent.click(deckAction("deck-delete"));
     fireEvent.click(await screen.findByRole("button", { name: "Garder" }));
     expect(screen.queryByTestId("deck-delete-confirm")).not.toBeInTheDocument();
     expect((await runtime.outbox.list()).some((entry) => entry.operation.type === "deck.delete")).toBe(false);
@@ -1111,11 +1112,11 @@ describe("decks : légalité", () => {
     const app = await renderApp({ online: true, catalog: true });
     app.ui.legality = { status: 200, body: { ...LEGALITY, is_legal: true, issues: [] } };
     const key = await withSyncedDeck(app);
-    expect(screen.queryByTestId("deck-checklist-link")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("deck-menu-collection")).not.toBeInTheDocument();
     await act(async () => {
       await app.runtime.actions.saveDeckCard(key, { cardId: 1, languageCode: "EN", cardSetId: 9, quantity: 1, proxyQuantity: 1 });
     });
-    expect(await screen.findByTestId("deck-checklist-link")).toBeInTheDocument();
+    expect(await screen.findByTestId("deck-menu-collection")).toBeInTheDocument();
   });
 
   it("Lot 18, D17 : un deck archivé qui joue un proxy n'a pas de bouton checklist", async () => {
@@ -1125,10 +1126,10 @@ describe("decks : légalité", () => {
     await act(async () => {
       await app.runtime.actions.saveDeckCard(key, { cardId: 1, languageCode: "EN", cardSetId: 9, quantity: 1, proxyQuantity: 1 });
     });
-    expect(await screen.findByTestId("deck-checklist-link")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("deck-archive"));
+    expect(await screen.findByTestId("deck-menu-collection")).toBeInTheDocument();
+    fireEvent.click(deckAction("deck-archive"));
     await screen.findByTestId("deck-archived-note");
-    expect(screen.queryByTestId("deck-checklist-link")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("deck-menu-collection")).not.toBeInTheDocument();
   });
 
   it("P12 : un deck illégal sans proxy n'a pas de bouton checklist", async () => {
@@ -1136,7 +1137,7 @@ describe("decks : légalité", () => {
     app.ui.legality = { status: 200, body: LEGALITY };
     await withSyncedDeck(app);
     await screen.findByTestId("deck-status-explain");
-    expect(screen.queryByTestId("deck-checklist-link")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("deck-menu-collection")).not.toBeInTheDocument();
   });
 
   it("P12 : mention des proxies présente en préparation, absente sur un deck complet (sans checklist ; la case reste)", async () => {
@@ -1151,7 +1152,7 @@ describe("decks : légalité", () => {
     await screen.findByTestId("deck-page");
 
     expect(await screen.findByTestId("deck-proxy-allowed")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("deck-edit"));
+    fireEvent.click(deckAction("deck-edit"));
     const editForm = await screen.findByTestId("deck-edit-form");
     expect(within(editForm).getByTestId("deck-edit-proxy-allowed")).toBeInTheDocument();
     fireEvent.click(within(screen.getByTestId("deck-edit-sheet")).getByRole("button", { name: "Fermer" }));
@@ -1159,9 +1160,9 @@ describe("decks : légalité", () => {
 
     await serverRendersComplete(app);
     await waitFor(() => expect(screen.getByTestId("deck-status")).toHaveAttribute("data-status", "active"));
-    expect(screen.queryByTestId("deck-checklist-link")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("deck-menu-collection")).not.toBeInTheDocument();
     expect(screen.queryByTestId("deck-proxy-allowed")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("deck-edit"));
+    fireEvent.click(deckAction("deck-edit"));
     const completeForm = await screen.findByTestId("deck-edit-form");
     // Décision de l'utilisateur : la case reste, pour pouvoir réautoriser les proxies.
     expect(within(completeForm).getByTestId("deck-edit-proxy-allowed")).toBeInTheDocument();

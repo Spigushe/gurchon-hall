@@ -6,6 +6,7 @@ import { FRONTEND_DIR } from "./env";
 import { expectCatalogDownloaded, expectPending, expectSynced, type DeckRead } from "./app";
 import { openAppAt, waitForServiceWorkerControlAt } from "./play";
 import { goToDecksDesktop } from "../../e2e-desktop-real/support/nav";
+import { deckAction } from "./deckMenu";
 
 /**
  * Scénarios du Lot 9 (étape E), contre le VRAI back et partagés entre `real-backend` (390 px) et
@@ -205,7 +206,7 @@ export async function linkedDeckIsUpdatedFromVdb(width: Lot9Width, f: Fixtures):
     "8",
   );
 
-  await page.getByTestId("deck-vdb-refresh").click();
+  await (await deckAction(page, "deck-vdb-refresh")).click();
   const refresh = page.getByTestId("deck-refresh-sheet");
   await expect(refresh.getByTestId("deck-refresh-changes")).toBeVisible();
   await expect(refresh.getByTestId("deck-refresh-change")).toHaveCount(5);

@@ -34,7 +34,7 @@ La partie garde la liste que le deck avait au moment où elle a été jouée. Si
 
 ## Une partie jouée sur Master of the Night
 
-1. Sur la page du deck, copiez-le avec **Copier pour Master of the Night**, puis jouez-le dans le jeu.
+1. Sur la page du deck, copiez-le avec **Partager, puis Copier pour Master of the Night**, puis jouez-le dans le jeu.
 2. À la fin de la partie, choisissez **Envoyer à Gurchon** dans le jeu : une nouvelle partie s'ouvre, déjà remplie.
 3. Vérifiez le deck et le résultat, puis enregistrez. Rien n'est gardé avant.
 

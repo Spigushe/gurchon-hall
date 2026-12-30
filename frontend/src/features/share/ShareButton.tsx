@@ -6,8 +6,8 @@ import { shareBlockedReason } from "./shareModel";
 import { ShareSheet } from "./ShareSheet";
 
 /**
- * « Partager » (Lot 13, D2) : à côté d'« Exporter » dans le détail d'un deck, et
- * sur la page d'une version jouée (`versionNumber`). Grisé hors ligne, la raison
+ * « Partager » (Lot 13, D2) sur la page d'une version jouée (`versionNumber`) ;
+ * le détail d'un deck ouvre la même feuille depuis son menu « Partager ». Grisé hors ligne, la raison
  * en infobulle et dessous (`ShareOfflineHint`), comme « Mettre à jour depuis VDB ».
  * Un deck archivé se partage ; un deck supprimé n'a pas de page où le faire.
  */

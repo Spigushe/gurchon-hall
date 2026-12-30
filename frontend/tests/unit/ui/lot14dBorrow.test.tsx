@@ -5,7 +5,7 @@ import type { DeckKey } from "../../../src/offline/vtes";
 import { createFakeServer } from "../offline/fakeServer";
 import { library } from "../offline/fixtures/syntheticCatalog";
 import { CARD_SET_ID } from "../offline/fakeServer";
-import { renderApp, setOnline } from "./harness";
+import { renderApp, setOnline, deckAction } from "./harness";
 
 /**
  * v2.5.1, D24 : une carte empruntée sans deck entre dans un deck par le picker, le `+`,
@@ -114,7 +114,8 @@ describe.each([
     const deck = await deckPlaying(app, 2, 2);
     await borrow(app);
     await openDeck(deck.key);
-    fireEvent.click(await screen.findByTestId("deck-take-stock", {}, LOADED));
+    await screen.findByTestId("deck-menu-collection", {}, LOADED);
+    fireEvent.click(deckAction("deck-take-stock"));
     const group = await screen.findByTestId("stock-serve-borrowed", {}, LOADED);
     expect(within(group).getByTestId("stock-serve-borrowed-source")).toHaveTextContent(/Empruntée à Paul · FR/);
     expect(screen.getByTestId("deck-take-stock-apply")).toBeDisabled();

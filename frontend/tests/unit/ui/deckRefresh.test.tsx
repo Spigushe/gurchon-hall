@@ -4,7 +4,7 @@ import { hrefFor } from "../../../src/app/routes";
 import type { DeckCardInput, DeckInput, DeckKey } from "../../../src/offline/vtes";
 import { createFakeServer, type FakeServer } from "../offline/fakeServer";
 import { crypt, library } from "../offline/fixtures/syntheticCatalog";
-import { renderApp, setOnline } from "./harness";
+import { renderApp, setOnline, deckAction } from "./harness";
 
 /**
  * Lot 9, D3 : « Mettre à jour depuis VDB » d'un deck lié (P7, écran 4), depuis
@@ -116,7 +116,7 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
     const app = await linkedDeck();
     app.ui.vdbDecks.set(VDB_ID, vdbBody(CHANGED_CARDS));
     await openDeck(app.key);
-    fireEvent.click(screen.getByTestId("deck-vdb-refresh"));
+    fireEvent.click(deckAction("deck-vdb-refresh"));
 
     const sheet = await screen.findByTestId("deck-refresh-sheet");
     const changes = await within(sheet).findAllByTestId("deck-refresh-change");
@@ -174,7 +174,7 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
     // Pursuit retiré : rien n'entre, aucun proxy n'est écrit.
     app.ui.vdbDecks.set(VDB_ID, vdbBody(SAME_CARDS.filter((card) => card.vekn_id !== 100023)));
     await openDeck(app.key);
-    fireEvent.click(screen.getByTestId("deck-vdb-refresh"));
+    fireEvent.click(deckAction("deck-vdb-refresh"));
     const sheet = await screen.findByTestId("deck-refresh-sheet");
     await within(sheet).findAllByTestId("deck-refresh-change");
 
@@ -190,7 +190,7 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
     const app = await linkedDeck();
     app.ui.vdbDecks.set(VDB_ID, vdbBody([...SAME_CARDS, { vekn_id: 200011, quantity: 1 }]));
     await openDeck(app.key);
-    fireEvent.click(screen.getByTestId("deck-vdb-refresh"));
+    fireEvent.click(deckAction("deck-vdb-refresh"));
     const sheet = await screen.findByTestId("deck-refresh-sheet");
     await within(sheet).findAllByTestId("deck-refresh-change");
 
@@ -208,7 +208,7 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
     const app = await linkedDeck();
     app.ui.vdbDecks.set(VDB_ID, vdbBody(SAME_CARDS));
     await openDeck(app.key);
-    fireEvent.click(screen.getByTestId("deck-vdb-refresh"));
+    fireEvent.click(deckAction("deck-vdb-refresh"));
 
     const sheet = await screen.findByTestId("deck-refresh-sheet");
     expect(await within(sheet).findByTestId("deck-refresh-effect")).toHaveTextContent(
@@ -225,7 +225,7 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
     const app = await linkedDeck();
     app.ui.vdbDecks.set(VDB_ID, { status: 502, body: { detail: "VDB est injoignable." } });
     await openDeck(app.key);
-    fireEvent.click(screen.getByTestId("deck-vdb-refresh"));
+    fireEvent.click(deckAction("deck-vdb-refresh"));
 
     expect(await screen.findByTestId("deck-refresh-error")).toHaveTextContent(
       "Lecture chez VDB impossible : VDB est injoignable.",
@@ -241,7 +241,7 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
     const app = await linkedDeck();
     setOnline(false);
     await openDeck(app.key);
-    const button = screen.getByTestId("deck-vdb-refresh");
+    const button = deckAction("deck-vdb-refresh");
     expect(button).toBeDisabled();
     expect(screen.getByTestId("deck-vdb-refresh-offline")).toHaveTextContent("demande le réseau");
     expect(vdbReads(app)).toEqual([]);
@@ -250,7 +250,7 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
   it("un deck archivé ne se met pas à jour", async () => {
     const app = await linkedDeck({ archived: true });
     await openDeck(app.key);
-    const button = screen.getByTestId("deck-vdb-refresh");
+    const button = deckAction("deck-vdb-refresh");
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("title", "Désarchivez le deck pour le mettre à jour.");
   });
@@ -258,7 +258,7 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
   it("un deck non lié n'a pas l'action", async () => {
     const app = await linkedDeck({ deck: { vdbDeckId: undefined } });
     await openDeck(app.key);
-    expect(screen.getByTestId("deck-export")).toBeInTheDocument();
+    expect(deckAction("deck-edit")).toBeInTheDocument();
     expect(screen.queryByTestId("deck-vdb-refresh")).not.toBeInTheDocument();
   });
 
@@ -270,7 +270,7 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
     });
     app.ui.vdbDecks.set(VDB_ID, vdbBody([{ vekn_id: 100020, quantity: 1 }, { vekn_id: 200010, quantity: 1 }]));
     await openDeck(app.key);
-    fireEvent.click(screen.getByTestId("deck-vdb-refresh"));
+    fireEvent.click(deckAction("deck-vdb-refresh"));
     expect(await screen.findByTestId("deck-refresh-effect")).toHaveTextContent(
       "Il autorisera de nouveau les proxies, que la mise à jour ajoute.",
     );

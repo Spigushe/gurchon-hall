@@ -99,7 +99,7 @@ export function AccountShares({ online }: { online: boolean }) {
     if (shares.length === 0) {
       return (
         <p className="hint" data-testid="account-shares-empty">
-          Aucun lien de partage. Créez-en depuis le détail d'un deck, avec « Partager ».
+          Aucun lien de partage. Créez-en depuis le détail d'un deck, avec « Partager », puis « Partager un lien ».
         </p>
       );
     }

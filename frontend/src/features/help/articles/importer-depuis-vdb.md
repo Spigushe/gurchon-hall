@@ -23,10 +23,10 @@ L'écran indique ce qui a été reconnu. **Voir l'aperçu** montre ensuite le de
 
 ## Mettre à jour un deck lié
 
-Un deck importé par adresse garde son lien avec VDB. Sur sa page, **Mettre à jour depuis VDB** relit le deck et rapproche votre liste. Importer une seconde fois le même deck propose cette mise à jour plutôt que de créer un doublon. Le bouton demande une connexion et n'existe pas sur un deck archivé.
+Un deck importé par adresse garde son lien avec VDB. Sur sa page, **Éditer, puis Mettre à jour depuis VDB** relit le deck et rapproche votre liste. Importer une seconde fois le même deck propose cette mise à jour plutôt que de créer un doublon. L'action demande une connexion et reste grisée sur un deck archivé.
 
 ## Exporter vers VDB
 
-**Exporter**, dans la page d'un deck, produit la liste aux formats de VDB, de TWD, de JOL ou de Lackey.
+**Partager, puis Exporter**, dans la page d'un deck, produit la liste aux formats de VDB, de TWD, de JOL ou de Lackey.
 
 Voir aussi [Mes decks](#/aide/mes-decks).

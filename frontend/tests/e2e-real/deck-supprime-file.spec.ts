@@ -15,6 +15,7 @@ import {
   stockEntry,
   syncStatus,
 } from "./support/app";
+import { deckAction } from "./support/deckMenu";
 
 /**
  * Deck composé hors ligne, archivé puis supprimé avant que la file se vide
@@ -63,8 +64,8 @@ test("deck supprimé avec une ligne refusée en file : le refus nomme encore le 
   await createDeck(page, "Éphémère");
   await addDeckCard(page, { search: "awe", card: CARDS.awe, language: "EN", quantity: 1 });
   await page.keyboard.press("Escape");
-  await page.getByTestId("deck-archive").click();
-  await page.getByTestId("deck-delete").click();
+  await (await deckAction(page, "deck-archive")).click();
+  await (await deckAction(page, "deck-delete")).click();
   await page.getByTestId("deck-delete-confirm").click();
   await expect(page.getByTestId("decks-page")).toBeVisible();
   await expectPending(page, 4); // création, ligne, archivage, suppression

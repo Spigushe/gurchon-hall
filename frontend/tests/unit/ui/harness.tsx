@@ -1,4 +1,4 @@
-import { act, cleanup, render, waitForElementToBeRemoved } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitForElementToBeRemoved } from "@testing-library/react";
 import createClient from "openapi-fetch";
 import { afterEach } from "vitest";
 import type { paths } from "../../../src/api-client/schema.d.ts";
@@ -328,4 +328,19 @@ export async function renderApp(options: AppOptions = {}) {
   };
 
   return { ...view, runtime, server, ui, settle };
+}
+
+const DECK_MENUS: Record<string, "collection" | "share"> = {
+  "deck-take-stock": "collection",
+  "deck-checklist-link": "collection",
+  "deck-share": "share",
+  "deck-export": "share",
+  "deck-export-game-link": "share",
+};
+
+/** Ouvre le menu du détail d'un deck qui range cette action, et la rend. */
+export function deckAction(testId: string): HTMLElement {
+  const toggle = screen.getByTestId(`deck-menu-${DECK_MENUS[testId] ?? "edit"}`);
+  if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
+  return screen.getByTestId(testId);
 }
