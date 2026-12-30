@@ -15,6 +15,21 @@ LETSENCRYPT_CONTACT=<adresse> ansible-playbook gurchon_hall.yml   # premier pass
 ansible-playbook gurchon_hall.yml -e deploy_env=staging            # staging
 ```
 
+`card_scan_collector.yml` est un second playbook, indépendant et temporaire. Il
+met en ligne l'outil de collecte de photos de `card-scan/` sur
+`ocr-staging.spigushe.com` (service `card-scan-collector`, port 8541, photos
+dans `~/data/ocr-staging`), sans toucher à l'application. La branche
+`feat/card-scan` doit être poussée, puisqu'il clone depuis GitHub.
+
+```bash
+# secrets/card_scan/access_code.txt d'abord (12 caractères au moins)
+LETSENCRYPT_CONTACT=<adresse> ansible-playbook card_scan_collector.yml   # premier passage
+ansible-playbook card_scan_collector.yml                                 # les suivants
+```
+
+Code d'accès, journaux, photos et destruction de l'outil :
+[`docs/reference/deploiement.md`](../docs/reference/deploiement.md#outil-de-collecte-de-photos-card-scan).
+
 `fetch_backups.sh` recopie sur le poste, dans `sauvegardes/` (ignoré par
 git), les sauvegardes SQLite prises sur le VPS, sans jamais rien supprimer :
 

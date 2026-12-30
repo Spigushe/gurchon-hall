@@ -1,0 +1,45 @@
+[Unit]
+Description=Collecte de photos de cartes (card-scan)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ username }}
+WorkingDirectory={{ card_scan_collector_app_root }}/card-scan
+Environment=COLLECTOR_PORT={{ card_scan_collector_port }}
+Environment=COLLECTOR_HOST=127.0.0.1
+Environment=COLLECTOR_DATA_DIR={{ card_scan_collector_data_dir }}
+Environment=COLLECTOR_CATALOG={{ card_scan_collector_config_dir }}/catalog.json
+Environment=COLLECTOR_ACCESS_CODE_FILE={{ card_scan_collector_config_dir }}/access_code.txt
+Environment=COLLECTOR_SECURE_COOKIE=true
+Environment=COLLECTOR_MAX_TOTAL_BYTES={{ card_scan_collector_max_total_bytes }}
+ExecStart={{ card_scan_collector_node.stdout }} collector/server.ts
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+MemoryMax={{ card_scan_collector_memory_max }}
+TasksMax=128
+
+# Tout /home est masqué (API de production et de staging, sauvegardes, clés SSH,
+# jeton du clone) ; seuls reviennent les trois dossiers ci-dessous.
+ProtectHome=tmpfs
+BindReadOnlyPaths={{ card_scan_collector_app_root }}/card-scan {{ card_scan_collector_config_dir }}
+BindPaths={{ card_scan_collector_data_dir }}
+ProtectSystem=strict
+ReadWritePaths={{ card_scan_collector_data_dir }}
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=true
+CapabilityBoundingSet=
+# Pas de MemoryDenyWriteExecute : le compilateur à la volée de V8 en a besoin.
+
+[Install]
+WantedBy=multi-user.target

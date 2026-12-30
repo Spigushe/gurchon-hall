@@ -29,6 +29,10 @@ les faits, puisqu'il décrit le même serveur.
 | Code déployé | dernière release GitHub | branche `main` |
 | Sauvegarde quotidienne | oui, 03:30 UTC | non |
 
+Le même VPS porte aussi, hors de l'application, l'outil de collecte de photos
+de cartes, mis en ligne par un playbook à part (voir « Outil de collecte de
+photos » en fin de page).
+
 Deux domaines parce que les rôles de Barrin écrivent chacun leur vhost nginx :
 `react_frontend` sert le build de la PWA, `backend_website` relaie l'API vers
 uvicorn. C'est la disposition du développement (front sur 5173, API sur 8000),
@@ -612,3 +616,113 @@ perdu, voir « Restaurer une copie »), puis redéployer la v2.5.1. Un
 isolé par la bissection : le refaire après la remontée. La compression nginx
 des fichiers du front vient du rôle et non du code : un retour arrière lancé
 depuis le dépôt à jour la garde.
+
+## Outil de collecte de photos (card-scan)
+
+Outil temporaire, à détruire une fois l'OCR publié (voir « Détruire l'outil »).
+`https://ocr-staging.spigushe.com` sert à envoyer des photos de cartes
+étiquetées pour le banc de reconnaissance de `card-scan/`. Malgré son nom, ce
+n'est pas le staging de l'application. Il a son playbook,
+`ops/card_scan_collector.yml`, qui ne rejoue rien de `gurchon_hall.yml`.
+
+| Quoi | Où, sur le VPS |
+| --- | --- |
+| Service systemd | `card-scan-collector`, Node 24, `127.0.0.1:8541` |
+| Code (branche `feat/card-scan`) | `~/projects/ocr-staging.spigushe.com` |
+| Photos | `~/data/ocr-staging`, seul dossier où le service écrit |
+| Code d'accès et catalogue | `~/data/ocr-staging-config` |
+| nginx | les deux vhosts du domaine et la limite de débit sur `/api/session` |
+
+Les deux dossiers de données sont en `0700`. Le service ne voit rien d'autre
+sous `/home` : ni l'API, ni ses sauvegardes, ni le jeton GitHub du clone. Node 24
+est installé dans `/opt/nvm` à côté du Node 22 du front, qui reste la version
+par défaut. Le partage avec la production tient au serveur lui-même : nginx est
+rechargé, et les photos prennent jusqu'à 5 Gio sur le même disque.
+
+### Premier passage
+
+1. Pousser la branche : le playbook clone depuis GitHub, pas depuis le poste.
+2. Écrire le code d'accès, 12 caractères au moins, dans
+   `ops/secrets/card_scan/access_code.txt` (ignoré par git, modèle à côté).
+3. Vérifier que `ops/secrets/github/token.txt` n'est pas expiré et que
+   `ocr-staging.spigushe.com` pointe sur le VPS.
+4. Lancer, depuis `ops/`, dans WSL :
+
+```bash
+LETSENCRYPT_CONTACT=<adresse> ansible-playbook card_scan_collector.yml
+```
+
+Le playbook s'arrête avant de toucher au serveur si le code manque ou est trop
+court, ou si le port 8541 est pris par un autre service. Il termine en appelant
+`/healthz`, sur le serveur puis en HTTPS depuis le poste.
+
+### Passages suivants
+
+```bash
+ansible-playbook card_scan_collector.yml                                     # met à jour et redémarre
+ansible-playbook card_scan_collector.yml -e card_scan_git_branch=ma-branche  # une autre branche
+```
+
+Chaque passage régénère le catalogue des cartes depuis krcg. Si krcg ne répond
+pas, le précédent reste en service ; au premier passage, le playbook échoue.
+
+Pour changer le code d'accès, modifier `access_code.txt` sur le poste et
+relancer le playbook.
+
+### Journaux et photos
+
+```bash
+journalctl -u card-scan-collector -f
+journalctl -u card-scan-collector --since today
+```
+
+Les photos se rapatrient depuis le poste par `npm run corpus:pull`, dans
+`card-scan/`. Cette copie tient lieu de sauvegarde : il n'y en a pas d'autre,
+et `fetch_backups.sh` ne les prend pas. La lancer après chaque collecte.
+
+### Détruire l'outil
+
+À faire une fois l'OCR publié, si l'étude est concluante. Tout se fait à la
+main, dans cet ordre : aucun playbook ne détruit quoi que ce soit, et la
+suppression des photos est définitive.
+
+1. **Dernier rapatriement.** `npm run corpus:pull` depuis `card-scan/`, puis
+   comparer le nombre de photos reçues sur le poste à celui du serveur. Ne pas
+   continuer si les deux diffèrent. Sur le VPS :
+
+   ```bash
+   find ~/data/ocr-staging -type f \( -iname '*.jpg' -o -iname '*.jpeg' \
+        -o -iname '*.png' -o -iname '*.webp' -o -iname '*.heic' \) | wc -l
+   ```
+
+2. **Service, nginx et certificat**, sur le VPS :
+
+   ```bash
+   sudo systemctl disable --now card-scan-collector
+   sudo rm /etc/systemd/system/card-scan-collector.service
+   sudo systemctl daemon-reload
+   sudo rm /etc/nginx/sites-enabled/ocr-staging.spigushe.com.http.conf \
+           /etc/nginx/sites-enabled/ocr-staging.spigushe.com.https.conf \
+           /etc/nginx/conf.d/ocr-staging.spigushe.com-ratelimit.conf
+   sudo nginx -t && sudo systemctl reload nginx
+   sudo certbot delete --cert-name ocr-staging.spigushe.com
+   ```
+
+3. **Clone et données**, sur le VPS :
+
+   ```bash
+   rm -rf ~/projects/ocr-staging.spigushe.com
+   rm -rf ~/data/ocr-staging ~/data/ocr-staging-config
+   ```
+
+4. **DNS.** Supprimer l'enregistrement A `ocr-staging.spigushe.com` chez le
+   registraire.
+5. **Dépôt.** Supprimer `ops/card_scan_collector.yml`,
+   `ops/roles/card_scan_collector/`, `ops/secrets/card_scan/` (avec le code
+   d'accès, qui n'est que sur le poste), cette section et son renvoi en tête de
+   page, le paragraphe de `ops/README.md`, et le code du collecteur dans
+   `card-scan/`.
+
+Ne pas retirer ce que la production utilise aussi : `/opt/nvm` et son Node 22,
+nginx, `/etc/nginx/snippets/ssl-params.conf` et le jeton GitHub
+(`ops/secrets/github/token.txt`). Node 24 peut rester dans `/opt/nvm`.
