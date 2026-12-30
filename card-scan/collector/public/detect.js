@@ -10,8 +10,10 @@ const SLOPES = [-0.08, -0.06, -0.04, -0.02, 0, 0.02, 0.04, 0.06, 0.08];
 const EDGE = 28;
 /** Part d'un côté qui doit suivre une même ligne. */
 const COVERAGE = 0.7;
-const MAX_MOTION = 6;
-const SHARP_ENOUGH = 0.85;
+const MAX_MOTION = 8;
+/** Décalage, en pixels d'analyse, encore tenu pour un simple tremblement de la main. */
+const SHAKE = 3;
+const SHARP_ENOUGH = 0.75;
 
 export function guideRect(width, height) {
   let h = height * FILL;
@@ -80,39 +82,75 @@ export function hasCard(gray, width, height, rect) {
   return sides.every(([pixel, from, length, position]) => sideCoverage(pixel, from, length, position, band) >= COVERAGE);
 }
 
+/** L'écart moyen avec l'image précédente, décalée de (dx, dy), un pixel sur deux. */
+function difference(gray, previous, width, rect, dx, dy) {
+  let sum = 0;
+  let count = 0;
+  for (let y = Math.ceil(rect.y) + SHAKE; y < rect.y + rect.height - SHAKE; y += 2) {
+    for (let x = Math.ceil(rect.x) + SHAKE; x < rect.x + rect.width - SHAKE; x += 2) {
+      sum += Math.abs(gray[y * width + x] - previous[(y + dy) * width + x + dx]);
+      count += 1;
+    }
+  }
+  return sum / count;
+}
+
+/**
+ * Le mouvement qui reste une fois l'image précédente recalée au mieux : le
+ * tremblement de la main ne compte pas, une carte qu'on pose ou qu'on change, si.
+ */
+function motionSince(gray, previous, width, rect) {
+  let least = Infinity;
+  for (let dy = -SHAKE; dy <= SHAKE; dy += 1) {
+    for (let dx = -SHAKE; dx <= SHAKE; dx += 1) {
+      least = Math.min(least, difference(gray, previous, width, rect, dx, dy));
+    }
+  }
+  return least;
+}
+
 /** Dans le cadre : le mouvement depuis l'image précédente et la netteté. */
 export function measure(gray, previous, width, rect) {
-  let motion = 0;
   let sharpness = 0;
   let count = 0;
   for (let y = Math.ceil(rect.y) + 1; y < rect.y + rect.height - 1; y += 1) {
     for (let x = Math.ceil(rect.x) + 1; x < rect.x + rect.width - 1; x += 1) {
       const i = y * width + x;
-      if (previous) motion += Math.abs(gray[i] - previous[i]);
       sharpness += Math.abs(4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - width] - gray[i + width]);
       count += 1;
     }
   }
-  return { motion: previous ? motion / count : Infinity, sharpness: sharpness / count };
+  const motion = previous ? motionSince(gray, previous, width, rect) : Infinity;
+  return { motion, sharpness: sharpness / count };
 }
 
 /**
- * Déclenche après `frames` images de suite avec une carte immobile, sur une image
- * presque aussi nette que la meilleure de la série (la mise au point a fini).
+ * Déclenche après `frames` images avec une carte immobile, sur une image presque
+ * aussi nette que les dernières (la mise au point a fini). Une image ratée ne
+ * remet rien à zéro, deux de suite si ; et après deux fois `frames` images, la
+ * netteté ne retient plus. `waiting` dit ce qui manque : `frame`, `motion`,
+ * `focus` ou `hold`.
  */
-export function createShutterGate(frames = 6) {
+export function createShutterGate(frames = 5) {
   let held = 0;
-  let sharpest = 0;
+  let missed = 0;
+  let recent = [];
   return {
     push({ found, motion, sharpness }) {
       if (!found || motion > MAX_MOTION) {
-        held = 0;
-        sharpest = 0;
-        return { progress: 0, fire: false };
+        missed += 1;
+        if (missed > 1) {
+          held = 0;
+          recent = [];
+        }
+        return { progress: Math.min(held / frames, 1), fire: false, waiting: found ? "motion" : "frame" };
       }
+      missed = 0;
       held += 1;
-      sharpest = Math.max(sharpest, sharpness);
-      return { progress: Math.min(held / frames, 1), fire: held >= frames && sharpness >= sharpest * SHARP_ENOUGH };
+      recent = [...recent, sharpness].slice(-frames);
+      const sharp = sharpness >= Math.max(...recent) * SHARP_ENOUGH;
+      const fire = held >= frames && (sharp || held >= frames * 2);
+      return { progress: Math.min(held / frames, 1), fire, waiting: held >= frames ? "focus" : "hold" };
     },
   };
 }

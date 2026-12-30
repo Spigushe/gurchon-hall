@@ -15,5 +15,9 @@ export function measure(
   rect: Rect,
 ): { motion: number; sharpness: number };
 export function createShutterGate(frames?: number): {
-  push(sample: { found: boolean; motion: number; sharpness: number }): { progress: number; fire: boolean };
+  push(sample: { found: boolean; motion: number; sharpness: number }): {
+    progress: number;
+    fire: boolean;
+    waiting: "frame" | "motion" | "focus" | "hold";
+  };
 };

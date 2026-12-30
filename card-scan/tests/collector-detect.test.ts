@@ -61,11 +61,31 @@ describe("hasCard", () => {
   });
 });
 
+/** Une carte avec du détail, décalée de quelques pixels comme à main levée. */
+function detailed(dx: number, dy: number, cell = 8): Uint8Array {
+  const gray = scene(null);
+  for (let y = Math.ceil(rect.y); y < rect.y + rect.height; y += 1) {
+    for (let x = Math.ceil(rect.x); x < rect.x + rect.width; x += 1) {
+      const dark = (Math.floor(x / cell) + Math.floor(y / cell)) % 2 === 0;
+      gray[(y + dy) * WIDTH + x + dx] = dark ? 40 : 210;
+    }
+  }
+  return gray;
+}
+
 describe("measure", () => {
   it("rend un mouvement nul entre deux images identiques", () => {
     const gray = scene(rect);
     expect(measure(gray, gray, WIDTH, rect).motion).toBe(0);
     expect(measure(gray, null, WIDTH, rect).motion).toBe(Infinity);
+  });
+
+  it("ignore le tremblement de la main", () => {
+    expect(measure(detailed(2, -1), detailed(0, 0), WIDTH, rect).motion).toBeLessThan(8);
+  });
+
+  it("voit une carte remplacée par une autre", () => {
+    expect(measure(detailed(0, 0, 13), detailed(0, 0), WIDTH, rect).motion).toBeGreaterThan(8);
   });
 });
 
@@ -74,23 +94,32 @@ describe("createShutterGate", () => {
 
   it("déclenche après la série d'images immobiles", () => {
     const gate = createShutterGate(3);
-    expect(gate.push(still).fire).toBe(false);
+    expect(gate.push(still)).toMatchObject({ fire: false, waiting: "hold" });
     expect(gate.push(still).fire).toBe(false);
     expect(gate.push(still).fire).toBe(true);
   });
 
-  it("repart de zéro si la carte bouge ou sort", () => {
-    const gate = createShutterGate(2);
+  it("passe sur une image ratée, repart de zéro après deux", () => {
+    const gate = createShutterGate(3);
     gate.push(still);
-    expect(gate.push({ ...still, motion: 20 })).toEqual({ progress: 0, fire: false });
+    expect(gate.push({ ...still, motion: 20 })).toMatchObject({ fire: false, waiting: "motion" });
     gate.push(still);
-    expect(gate.push({ ...still, found: false }).progress).toBe(0);
+    expect(gate.push(still).fire).toBe(true);
+    gate.push({ ...still, found: false });
+    expect(gate.push({ ...still, found: false })).toMatchObject({ progress: 0, waiting: "frame" });
   });
 
   it("attend une image nette", () => {
     const gate = createShutterGate(2);
     gate.push(still);
-    expect(gate.push({ ...still, sharpness: 5 }).fire).toBe(false);
+    expect(gate.push({ ...still, sharpness: 5 })).toMatchObject({ fire: false, waiting: "focus" });
     expect(gate.push(still).fire).toBe(true);
+  });
+
+  it("finit par déclencher même si la netteté reste sous la meilleure", () => {
+    const gate = createShutterGate(3);
+    gate.push({ ...still, sharpness: 100 });
+    const fires = [2, 3, 4, 5, 6].map(() => gate.push(still).fire);
+    expect(fires).toContain(true);
   });
 });

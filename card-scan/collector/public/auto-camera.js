@@ -5,6 +5,12 @@ import { createShutterGate, guideRect, hasCard, measure, toGray } from "./detect
 
 const ANALYSIS_SIDE = 320;
 const INTERVAL_MS = 120;
+const HINTS = {
+  frame: "Fit the card in the frame.",
+  motion: "Too much movement…",
+  focus: "Focusing…",
+  hold: "Hold still…",
+};
 
 /** `onPhoto(blob, mode)` reçoit l'image entière, `auto` ou `shutter` ; `onError(message)` si la caméra manque. */
 export function createAutoCamera({ onPhoto, onError }) {
@@ -57,10 +63,10 @@ export function createAutoCamera({ onPhoto, onError }) {
       const gray = toGray(context.getImageData(0, 0, width, height).data);
       const rect = guideRect(width, height);
       const found = hasCard(gray, width, height, rect);
-      const { progress, fire } = gate.push({ found, ...measure(gray, previous, width, rect) });
+      const { fire, waiting } = gate.push({ found, ...measure(gray, previous, width, rect) });
       previous = gray;
       frame.classList.toggle("found", found);
-      const text = progress > 0 ? "Hold still…" : "Fit the card in the frame.";
+      const text = HINTS[waiting];
       // Réécrire le même texte le ferait relire à chaque image.
       if (hint.textContent !== text) hint.textContent = text;
       if (fire) return shoot("auto");
@@ -89,7 +95,7 @@ export function createAutoCamera({ onPhoto, onError }) {
     canvas.width = 0;
     video.srcObject = stream;
     panel.hidden = false;
-    hint.textContent = "Fit the card in the frame.";
+    hint.textContent = HINTS.frame;
     await video.play().catch(() => {});
     panel.scrollIntoView({ block: "nearest" });
     if (turn === session) analyse();
