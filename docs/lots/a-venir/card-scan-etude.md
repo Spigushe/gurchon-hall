@@ -451,6 +451,29 @@ les départage. Les deux nouvelles cartes manquées sont des essais de biais sur
 « Information Highway » : sur l'une la carte est bien remise à plat mais le
 moteur ne lit pas le titre, sur l'autre la localisation échoue.
 
+## Pistes pour le temps de scan
+
+Notées le 2026-12-30. Aujourd'hui les étapes se suivent : décodage,
+localisation et remise à plat, lecture de la carte (environ 2,8 s sur PC à
+1000 px), seconde lecture de la photo entière une fois sur trois, puis
+rapprochement (0,4 s). Aucun des gains ci-dessous n'est mesuré, et rien ne
+l'est sur téléphone.
+
+1. **Lire par zones, en cascade** : le titre pour trouver la carte, la ligne de
+   copyright pour l'année, le symbole pour l'extension, et la lecture complète
+   seulement si le titre ne suffit pas ou si la carte est traduite. Réduit le
+   travail au lieu de le répartir : à mesurer en premier. Risque : une zone
+   floue lue seule se lit mal (la ligne de copyright relue seule n'apportait
+   qu'une année de plus).
+2. **Lire les zones en parallèle** : le temps de la plus longue au lieu de la
+   somme, au prix d'un moteur chargé par zone. Deux au plus, les cœurs d'un
+   téléphone étant inégaux et la mémoire comptée.
+3. **Lancer la seconde lecture sans attendre la première** : environ une seconde
+   gagnée en moyenne (estimation), du calcul perdu deux fois sur trois.
+4. **Lire en arrière-plan en rafale**, pendant que l'utilisateur photographie la
+   carte suivante : l'attente ressentie disparaît presque. Se fait à
+   l'intégration dans la PWA.
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg
