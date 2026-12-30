@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { catalogFromKrcg } from "../bench/krcg.ts";
-import { computeMetrics, outcomeOf, regressions } from "../bench/metrics.ts";
+import { computeMetrics, metricsByCapture, outcomeOf, regressions } from "../bench/metrics.ts";
 import type { SampleOutcome } from "../bench/metrics.ts";
 import { buildCardIndex } from "../src/match/cardMatcher.ts";
 import { interpretLines } from "../src/scan.ts";
@@ -113,5 +113,14 @@ describe("regressions", () => {
     const current = computeMetrics([outcome({ cardRank: 2, ocrMs: 900 }), outcome({ cardRank: 2 })]);
     expect(regressions(current, baseline)).toEqual(["cardTop1 : 0.5 → 0"]);
     expect(regressions(baseline, baseline)).toEqual([]);
+  });
+});
+
+describe("metricsByCapture", () => {
+  it("sépare les taux par mode, les photos sans marque à part", () => {
+    const groups = metricsByCapture([outcome({ capture: "auto" }), outcome({ cardRank: null })]);
+    expect(Object.keys(groups)).toEqual(["auto", "unknown"]);
+    expect(groups.auto?.cardTop1).toBe(1);
+    expect(groups.unknown?.cardTop1).toBe(0);
   });
 });

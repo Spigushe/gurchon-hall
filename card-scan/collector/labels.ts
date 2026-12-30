@@ -1,4 +1,6 @@
 /** L'étiquette d'une photo du jeu d'étude : listes fermées et validation. Pur. */
+import { CAPTURES } from "../bench/metrics.ts";
+import type { Capture } from "../bench/metrics.ts";
 import type { ScanCard } from "../src/types.ts";
 
 /**
@@ -73,6 +75,17 @@ function languageOf(value: unknown): string | null {
   const language = LANGUAGES.find((l) => l.code === value);
   if (!language) throw new LabelError("Unknown language.");
   return language.code;
+}
+
+/**
+ * Le mode de prise de vue, fixé à l'envoi et jamais corrigé ensuite : il ne fait
+ * pas partie de l'étiquette. Absent d'une page restée en cache.
+ */
+export function parseCapture(value: unknown): Capture | undefined {
+  if (value === undefined) return undefined;
+  const capture = CAPTURES.find((code) => code === value);
+  if (!capture) throw new LabelError("Unknown capture mode.");
+  return capture;
 }
 
 /** Valide une étiquette reçue et la rend normalisée. */

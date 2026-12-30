@@ -27,6 +27,7 @@ rapports complets restent hors du dépôt.
 | 2026-12-30 | L'outil de collecte est temporaire : il sera détruit une fois l'OCR publié, si l'étude est concluante (liste ci-dessous). |
 | 2026-12-30 | La collecte s'ouvre à cinq autres personnes : un compte chacune (nom et mot de passe), qui ne donne accès qu'à ses propres photos ; seul l'administrateur voit et rapatrie tout. La page est en anglais, exception aux libellés en français, comme le nom de l'application. |
 | 2026-12-30 | Cible portée à 100 photos par banc, `mixed` compris, banc `all-es` ajouté, et progression visible sans compte sur la page de connexion (effectifs seulement) pour encourager les envois. |
+| 2026-12-30 | Déclenchement automatique dans la page de collecte (« Auto capture »). Chaque photo garde son mode de prise de vue (`auto`, `shutter`, `camera`, `gallery`, rien avant cette date) et le banc donne ses taux par mode : les photos automatiques, mieux cadrées, pourraient les flatter. |
 
 ## Retrait de l'outil de collecte
 

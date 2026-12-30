@@ -73,6 +73,20 @@ personne : chacun gère ses photos, l'administrateur les gère toutes. Elle sera
 retirer). La mise en ligne est décrite dans
 [`docs/reference/deploiement.md`](../docs/reference/deploiement.md).
 
+« Auto capture » ouvre la caméra dans la page : la photo part seule quand une
+carte tient immobile dans le cadre de visée (`public/detect.js`, qui cherche un
+bord sur chacun des quatre côtés). « Shoot now » déclenche à la main. L'image a
+la résolution du flux vidéo, en général moindre que celle de l'appareil photo ;
+pour une carte de travers, ou un fond trop proche de sa bordure, il reste « Take
+a photo ».
+
+Chaque photo garde son mode de prise de vue (`capture` dans `labels.json`) :
+`auto`, `shutter` (« Shoot now »), `camera` (« Take a photo ») ou `gallery`, pour
+une image dont on ignore l'origine. La correction d'une étiquette ne le change
+pas, et les photos envoyées avant la marque n'en ont pas. Le banc donne ses taux
+par mode (`byCapture` dans le rapport), pour voir si les photos automatiques,
+mieux cadrées, les flattent.
+
 Cet envoi ne concerne que le jeu d'étude. La reconnaissance, elle, reste sur
 l'appareil.
 

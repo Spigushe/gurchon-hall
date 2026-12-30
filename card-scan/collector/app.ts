@@ -17,7 +17,7 @@ import { ConfigError } from "./config.ts";
 import type { CollectorConfig } from "./config.ts";
 import { HttpError, parseJson, readBody, send, sendJson } from "./http.ts";
 import { InvalidJpegError, stripJpegMetadata } from "./jpeg.ts";
-import { CONDITIONS, LabelError, LANGUAGES, NOTE_MAX, parseLabel } from "./labels.ts";
+import { CONDITIONS, LabelError, LANGUAGES, NOTE_MAX, parseCapture, parseLabel } from "./labels.ts";
 import { openStore, PHOTO_ID } from "./store.ts";
 import type { PhotoRecord, PhotoStore } from "./store.ts";
 
@@ -32,6 +32,8 @@ const STATIC_FILES: Record<string, [file: string, type: string]> = {
   "/dom.js": ["dom.js", "text/javascript; charset=utf-8"],
   "/label-form.js": ["label-form.js", "text/javascript; charset=utf-8"],
   "/image.js": ["image.js", "text/javascript; charset=utf-8"],
+  "/detect.js": ["detect.js", "text/javascript; charset=utf-8"],
+  "/auto-camera.js": ["auto-camera.js", "text/javascript; charset=utf-8"],
 };
 
 interface Context {
@@ -90,6 +92,7 @@ function corpusLabel(record: PhotoRecord): CorpusLabel {
     // « Autre » n'est pas une langue que le banc pourrait deviner.
     language: record.language === "xx" ? null : record.language,
     ...(note ? { note } : {}),
+    ...(record.capture ? { capture: record.capture } : {}),
   };
 }
 
@@ -139,7 +142,8 @@ const putPhoto: Handler = async (context, request) => {
   if (req.headers["content-type"] !== "image/jpeg") throw new HttpError(415, "Only JPEG is accepted.");
   const body = await readBody(req, MAX_UPLOAD_BYTES);
   const label = parseLabel(headerLabel(req), context.cards);
-  const outcome = await context.store.put(id, stripJpegMetadata(body), label, request.user.name);
+  const capture = parseCapture(req.headers["x-capture"]);
+  const outcome = await context.store.put(id, stripJpegMetadata(body), label, request.user.name, capture);
   if (!("record" in outcome)) {
     const [status, message] = PUT_REFUSALS[outcome.status];
     throw new HttpError(status, message);
@@ -174,7 +178,7 @@ function listBenches(context: Context, res: ServerResponse): void {
     const selected = bench.select(photos);
     const extensions = new Set(selected.map((photo) => photo.setCode).filter(Boolean)).size;
     const { name, label, description, target } = bench;
-    return { name, label, description, target, count: selected.length, extensions };
+    return { name, label, description, target, count: selected.length, auto: selected.filter((photo) => photo.capture === "auto").length, extensions };
   });
   sendJson(res, 200, benches);
 }

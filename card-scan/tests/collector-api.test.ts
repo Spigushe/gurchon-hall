@@ -67,7 +67,7 @@ describe("accès", () => {
     const benches = (await response.json()) as object[];
     expect(benches).toContainEqual(expect.objectContaining({ name: "all-fr", count: 1, target: 100 }));
     for (const bench of benches) {
-      expect(Object.keys(bench).sort()).toEqual(["count", "description", "extensions", "label", "name", "target"]);
+      expect(Object.keys(bench).sort()).toEqual(["auto", "count", "description", "extensions", "label", "name", "target"]);
     }
     expect((await server.api("/api/benches", { method: "POST" })).status).toBe(401);
   });
@@ -278,5 +278,39 @@ describe("configuration", () => {
     await expect(readConfig({ ...env, COLLECTOR_DATA_DIR: "" })).rejects.toThrow("COLLECTOR_DATA_DIR");
     await expect(readConfig({ ...env, COLLECTOR_PORT: "abc" })).rejects.toThrow("COLLECTOR_PORT");
     await expect(readConfig({ ...env, COLLECTOR_SECURE_COOKIE: "non" })).rejects.toThrow(ConfigError);
+  });
+});
+
+describe("mode de prise de vue", () => {
+  const id = "0a0a0a0a-1111-4222-8333-444444444444";
+  const label = { cardId: conditioning.id };
+  const send = (server: Harness, capture: string) =>
+    server.api(`/api/photos/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "image/jpeg",
+        "X-Card-Label": encodeURIComponent(JSON.stringify(label)),
+        "X-Capture": capture,
+      },
+      body: jpeg(),
+    });
+
+  it("se garde à l'envoi, se retrouve dans le banc et survit à une correction", async () => {
+    const server = await startCollector();
+    try {
+      expect((await send(server, "magie")).status).toBe(400);
+      expect((await send(server, "auto")).status).toBe(201);
+      const patched = await server.api(`/api/photos/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ note: "corrigée", capture: "gallery" }),
+      });
+      expect(await patched.json()).toMatchObject({ capture: "auto", note: "corrigée" });
+      const labels = await (await server.api("/api/benches/all/labels")).json();
+      expect(labels).toMatchObject([{ capture: "auto" }]);
+      const benches = await (await server.api("/api/benches")).json();
+      expect(benches[0]).toMatchObject({ name: "all", count: 1, auto: 1 });
+    } finally {
+      await server.stop();
+    }
   });
 });

@@ -10,6 +10,7 @@ export interface BenchPrinting {
 }
 
 export interface BenchPhoto {
+  capture?: string;
   id: string;
   /** Date d'envoi, ISO 8601. */
   uploadedAt: string;

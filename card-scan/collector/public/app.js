@@ -1,5 +1,6 @@
 // Page de collecte : connexion, ajout d'une photo, avancement des bancs, photos envoyées.
 import { call } from "./api.js";
+import { createAutoCamera } from "./auto-camera.js";
 import { announce, button, byId, el } from "./dom.js";
 import { prepareJpeg } from "./image.js";
 import { createLabelForm } from "./label-form.js";
@@ -11,6 +12,10 @@ let editing = null;
 /** La photo à envoyer. Son id est fixé au choix : un nouvel essai ne fait pas de doublon. */
 let pending = null;
 let picked = 0;
+const autoCamera = createAutoCamera({
+  onPhoto: (blob, mode) => usePhoto(blob, mode),
+  onError: announce,
+});
 
 /** `crypto.randomUUID` manque hors https, sur un essai en réseau local. */
 function newId() {
@@ -32,6 +37,7 @@ async function showPublicProgress() {
 }
 
 function showLogin() {
+  autoCamera.stop();
   showPublicProgress();
   byId("login").hidden = false;
   byId("main").hidden = true;
@@ -79,14 +85,17 @@ function setPending(next) {
 async function choose(input) {
   const file = input.files[0];
   input.value = "";
-  if (!file) return;
+  if (file) await usePhoto(file, input.id);
+}
+
+async function usePhoto(file, capture) {
   const turn = ++picked;
   byId("save").disabled = true;
   announce("Preparing the photo…");
   try {
     const blob = await prepareJpeg(file);
     if (turn !== picked) return;
-    setPending({ id: newId(), blob });
+    setPending({ id: newId(), blob, capture });
     announce("");
   } catch {
     if (turn === picked) announce("This image can't be read here. Try a JPEG.");
@@ -107,7 +116,7 @@ async function save(event) {
     const photo = await call(`/api/photos/${sent.id}`, {
       method: "PUT",
       body: sent.blob,
-      headers: { "Content-Type": "image/jpeg", "X-Card-Label": encodeURIComponent(JSON.stringify(label)) },
+      headers: { "Content-Type": "image/jpeg", "X-Card-Label": encodeURIComponent(JSON.stringify(label)), "X-Capture": sent.capture },
     });
     // Une autre photo a pu être choisie pendant l'envoi : elle reste.
     if (pending === sent) {
@@ -127,17 +136,25 @@ async function loadBenches(list = "benches") {
   byId(list).replaceChildren(
     ...benches.map((bench) => {
       const count = `${bench.count} / ${bench.target}`;
+      const auto = bench.auto ? `, ${bench.auto} auto capture` : "";
       const extensions = bench.name === "set-extract" ? ` (${bench.extensions} different sets)` : "";
       return el(
         "li",
         {},
-        el("p", {}, el("strong", {}, `${bench.label} (${bench.name})`), `: ${count}${extensions}`),
+        el("p", {}, el("strong", {}, `${bench.label} (${bench.name})`), `: ${count}${extensions}${auto}`),
         el("progress", { max: String(bench.target), value: String(Math.min(bench.count, bench.target)), "aria-label": `${bench.label}: ${count}` }),
         el("p", { class: "hint" }, bench.description),
       );
     }),
   );
 }
+
+const CAPTURE_LABELS = {
+  auto: "auto capture",
+  shutter: "in-page camera",
+  camera: "phone camera",
+  gallery: "from gallery",
+};
 
 const labelOf = (list, code) => list.find((entry) => entry.code === code)?.label ?? code;
 
@@ -147,6 +164,7 @@ function photoSummary(photo) {
     printing?.setName ?? "unknown set",
     photo.language ? labelOf(options.languages, photo.language) : "unknown language",
     ...photo.conditions.map((code) => labelOf(options.conditions, code)),
+    ...(photo.capture ? [CAPTURE_LABELS[photo.capture]] : []),
   ].join(" · ");
 }
 
@@ -208,6 +226,7 @@ const VIEWS = { add: async () => {}, benches: () => loadBenches(), photos: loadP
 
 async function open(name) {
   announce("");
+  autoCamera.stop();
   for (const tab of document.querySelectorAll("nav button")) {
     if (tab.dataset.view === name) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
@@ -260,9 +279,16 @@ byId("edit-form").addEventListener("submit", async (event) => {
 
 for (const tab of document.querySelectorAll("nav button")) tab.addEventListener("click", () => open(tab.dataset.view));
 for (const [trigger, input] of [["take", "camera"], ["pick", "gallery"]]) {
-  byId(trigger).addEventListener("click", () => byId(input).click());
+  byId(trigger).addEventListener("click", () => {
+    autoCamera.stop();
+    byId(input).click();
+  });
   byId(input).addEventListener("change", () => choose(byId(input)));
 }
+byId("auto").addEventListener("click", () => {
+  announce("");
+  autoCamera.start();
+});
 byId("add-form").addEventListener("submit", save);
 byId("edit-cancel").addEventListener("click", () => byId("edit").close());
 byId("viewer-close").addEventListener("click", () => byId("viewer").close());

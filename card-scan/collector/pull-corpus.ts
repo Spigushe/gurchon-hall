@@ -6,6 +6,7 @@
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseAccounts } from "./accounts.ts";
+import { CAPTURES } from "../bench/metrics.ts";
 import type { CorpusLabel } from "../bench/metrics.ts";
 
 const BENCH_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -80,7 +81,8 @@ function checkedLabel(raw: unknown): { id: string; label: CorpusLabel } {
     Number.isInteger(entry.cardId) &&
     isCode(entry.setCode, /^[A-Za-z0-9]{1,12}$/) &&
     isCode(entry.language, /^[a-z]{2}$/) &&
-    (entry.note === undefined || typeof entry.note === "string");
+    (entry.note === undefined || typeof entry.note === "string") &&
+    (entry.capture === undefined || CAPTURES.includes(entry.capture));
   if (!valid) throw new Error("Étiquette reçue invalide, rapatriement arrêté.");
   const label: CorpusLabel = {
     file: `../photos/${id}.jpg`,
@@ -88,6 +90,7 @@ function checkedLabel(raw: unknown): { id: string; label: CorpusLabel } {
     setCode: entry.setCode,
     language: entry.language,
     ...(entry.note === undefined ? {} : { note: entry.note }),
+    ...(entry.capture === undefined ? {} : { capture: entry.capture }),
   };
   return { id, label };
 }

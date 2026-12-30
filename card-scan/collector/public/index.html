@@ -52,10 +52,22 @@
       </details>
       <div class="row">
         <button type="button" id="take" class="primary">Take a photo</button>
+        <button type="button" id="auto">Auto capture</button>
         <button type="button" id="pick">Choose from gallery</button>
       </div>
       <input type="file" id="camera" accept="image/*" capture="environment" hidden>
       <input type="file" id="gallery" accept="image/*" hidden>
+      <div id="camera-panel" hidden>
+        <p id="camera-hint" role="status"></p>
+        <div class="viewfinder">
+          <video id="camera-video" autoplay muted playsinline></video>
+          <svg id="camera-guide" aria-hidden="true"><rect id="camera-frame" rx="8" /></svg>
+        </div>
+        <div class="row">
+          <button type="button" id="camera-shoot">Shoot now</button>
+          <button type="button" id="camera-cancel">Cancel</button>
+        </div>
+      </div>
       <img id="preview" alt="Preview of the photo to upload" hidden>
       <form id="add-form">
         <div id="add-label"></div>
