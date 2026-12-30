@@ -28,11 +28,12 @@ import { isNearPosition, positionLabel, positionsOfSeat } from "../analysis/anal
 import { FreezeDialog } from "./FreezeDialog";
 import { decksOfGame, versionNote } from "./freezeModel";
 import { GameForm } from "./GameForm";
+import { GamePageView } from "./GamePageView";
 import { formatVp, fullDateTime, opponentName, roundLabel } from "./gameFormat";
 
 type Editing = null | "game" | "table" | "freeze";
 
-interface SeatRow {
+export interface SeatRow {
   key: string;
   seat: number | null;
   name: string;
@@ -67,8 +68,8 @@ function opponentDeckText(line: LocalTableLine, clans: readonly ClanOption[] | u
 
 /**
  * Détail d'une partie (écran 16, d10 à droite). Utilisé par la page `#/parties/<clé>`
- * (mobile et bureau) et par le panneau de droite de la liste au bureau (`dense`, qui
- * ajoute le fait « Joueurs » et remonte les actions sous le titre).
+ * (mobile et bureau, mise en page de `GamePageView`) et par le panneau de droite de la
+ * liste au bureau (`dense`).
  *
  * Pas de menu overflow : « Modifier », « Modifier la table » (seulement si la table est
  * connue, une table inconnue ne se remplace pas d'un bloc) et « Supprimer » restent des
@@ -134,7 +135,8 @@ export function GameDetail({
     <GameActions
       pending={action.pending}
       isDesktop={isDesktop}
-      canEditTable={canEditTable}
+      canEditTable={canEditTable && dense}
+      primary={!dense}
       canFreeze={canFreeze}
       confirming={confirming}
       onEdit={setEditing}
@@ -142,132 +144,151 @@ export function GameDetail({
     />
   );
 
+  const confirmation = confirming && (
+    <div data-testid="game-delete-confirmation">
+      <p className="error-text" role="alert">
+        Supprimer cette partie ? Sa table part avec elle.
+      </p>
+      <div className="confirm-row" role="group" aria-label="Confirmer la suppression">
+        <button
+          type="button"
+          className="chip-action chip-action--accent"
+          disabled={action.pending}
+          data-testid="game-delete-confirm"
+          onClick={() =>
+            void action
+              .run(() => actions.deleteGame(game.key))
+              .then((done) => {
+                if (done) {
+                  setConfirming(false);
+                  onDeleted?.();
+                }
+              })
+          }
+        >
+          Confirmer la suppression
+        </button>
+        <button
+          type="button"
+          className="chip-action chip-action--neutral"
+          disabled={action.pending}
+          data-testid="game-delete-keep"
+          onClick={() => setConfirming(false)}
+        >
+          Garder
+        </button>
+      </div>
+    </div>
+  );
+  const errorText = action.error && (
+    <p className="error-text" role="alert">
+      <RefusalMessage message={action.error} />
+    </p>
+  );
+  const myDeck = (
+    <MyDeckValue name={deckName(game.me.deckKey)} deck={myDeckRow} version={versionMark(game.me.deckVersionNumber)} />
+  );
+  const note = versionNote(game, tournaments ?? [], games ?? []);
+
   return (
     <div className="game-detail" data-testid="game-detail" data-game-key={game.key}>
-      <div>
-        <p className="kicker" data-testid="game-detail-kicker">
-          {game.tournamentName ? [game.tournamentName, round].filter(Boolean).join(" · ") : "Amicale"}
-        </p>
-        <h2 className="page-title" data-testid="game-detail-title">
-          {vp === null ? "Sans VP" : `${formatVp(vp)} VP`}
-          {game.me.gameWin === true && <span className="game-result__gw"> · Game Win</span>}
-        </h2>
-        {dense && <p className="page-meta">{fullDateTime(game.playedAt)}</p>}
-      </div>
-
-      {game.pending && (
-        <p className="row__pending" data-testid="pending-badge">
-          <ClockCountdownIcon size={14} />
-          En attente de synchronisation
-        </p>
-      )}
-
-      {dense && actionsBlock}
-
-      <GameFacts
-        game={game}
-        myDeck={
-          <MyDeckValue
-            name={deckName(game.me.deckKey)}
-            deck={myDeckRow}
-            version={versionMark(game.me.deckVersionNumber)}
-          />
-        }
-        versionNote={versionNote(game, tournaments ?? [], games ?? [])}
-        round={round}
-        venue={venue}
-        dense={dense}
-      />
-
-      <div>
-        <p className="kicker">{dense ? "Table par siège" : `Table · ${game.playerCount} joueurs`}</p>
-        {game.table === null ? (
-          <p className="hint" data-testid="game-table-unknown">
-            La table de cette partie s'affichera à la prochaine connexion.
-          </p>
-        ) : (
-          <ul className="seat-list" data-testid="game-table">
-            {seats.map((row) => (
-              <li
-                key={row.key}
-                className="seat-list__row"
-                data-testid="game-seat"
-                data-me={row.me}
-                data-unnamed={row.unnamed}
-              >
-                <span className={row.me ? "seat-list__num seat-list__num--me" : "seat-list__num"}>
-                  {row.seat ?? "·"}
-                </span>
-                <span className="seat-list__main">
-                  <span className={row.unnamed ? "seat-list__name seat-list__name--unnamed" : "seat-list__name"}>
-                    {row.name}
-                  </span>
-                  {row.sub && (
-                    <span className="seat-list__sub" data-testid="game-seat-deck">
-                      {row.clan && <ClanGlyph name={row.clan} decorative />}
-                      {row.sub}
-                    </span>
-                  )}
-                </span>
-                {row.position && (
-                  <span
-                    className={row.near ? "seat-list__position" : "seat-list__position seat-list__position--far"}
-                    data-testid="game-seat-position"
-                  >
-                    {row.position}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {game.notes && <p className="hint">{game.notes}</p>}
-
-      {action.error && (
-        <p className="error-text" role="alert">
-          <RefusalMessage message={action.error} />
-        </p>
-      )}
-
-      {!dense && actionsBlock}
-
-      {confirming && (
-        <div data-testid="game-delete-confirmation">
-          <p className="error-text" role="alert">
-            Supprimer cette partie ? Sa table part avec elle.
-          </p>
-          <div className="confirm-row" role="group" aria-label="Confirmer la suppression">
-            <button
-              type="button"
-              className="chip-action chip-action--accent"
-              disabled={action.pending}
-              data-testid="game-delete-confirm"
-              onClick={() =>
-                void action
-                  .run(() => actions.deleteGame(game.key))
-                  .then((done) => {
-                    if (done) {
-                      setConfirming(false);
-                      onDeleted?.();
-                    }
-                  })
-              }
-            >
-              Confirmer la suppression
-            </button>
-            <button
-              type="button"
-              className="chip-action chip-action--neutral"
-              disabled={action.pending}
-              data-testid="game-delete-keep"
-              onClick={() => setConfirming(false)}
-            >
-              Garder
-            </button>
+      {dense ? (
+        <>
+          <div>
+            <p className="kicker" data-testid="game-detail-kicker">
+              {game.tournamentName ? [game.tournamentName, round].filter(Boolean).join(" · ") : "Amicale"}
+            </p>
+            <h2 className="page-title" data-testid="game-detail-title">
+              {vp === null ? "Sans VP" : `${formatVp(vp)} VP`}
+              {game.me.gameWin === true && <span className="game-result__gw"> · Game Win</span>}
+            </h2>
+            <p className="page-meta">{fullDateTime(game.playedAt)}</p>
           </div>
-        </div>
+
+          {game.pending && (
+            <p className="row__pending" data-testid="pending-badge">
+              <ClockCountdownIcon size={14} />
+              En attente de synchronisation
+            </p>
+          )}
+
+          {actionsBlock}
+
+          <GameFacts
+            game={game}
+            myDeck={myDeck}
+            versionNote={note}
+            round={round}
+            venue={venue}
+          />
+
+          <div>
+            <p className="kicker">Table par siège</p>
+            {game.table === null ? (
+              <p className="hint" data-testid="game-table-unknown">
+                La table de cette partie s'affichera à la prochaine connexion.
+              </p>
+            ) : (
+              <ul className="seat-list" data-testid="game-table">
+                {seats.map((row) => (
+                  <li
+                    key={row.key}
+                    className="seat-list__row"
+                    data-testid="game-seat"
+                    data-me={row.me}
+                    data-unnamed={row.unnamed}
+                  >
+                    <span className={row.me ? "seat-list__num seat-list__num--me" : "seat-list__num"}>
+                      {row.seat ?? "·"}
+                    </span>
+                    <span className="seat-list__main">
+                      <span className={row.unnamed ? "seat-list__name seat-list__name--unnamed" : "seat-list__name"}>
+                        {row.name}
+                      </span>
+                      {row.sub && (
+                        <span className="seat-list__sub" data-testid="game-seat-deck">
+                          {row.clan && <ClanGlyph name={row.clan} decorative />}
+                          {row.sub}
+                        </span>
+                      )}
+                    </span>
+                    {row.position && (
+                      <span
+                        className={row.near ? "seat-list__position" : "seat-list__position seat-list__position--far"}
+                        data-testid="game-seat-position"
+                      >
+                        {row.position}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {game.notes && <p className="hint">{game.notes}</p>}
+
+          {errorText}
+          {confirmation}
+        </>
+      ) : (
+        <GamePageView
+          game={game}
+          myDeck={myDeck}
+          note={note}
+          venueName={venue?.name}
+          rows={seats}
+          isDesktop={isDesktop}
+          disabled={action.pending}
+          onEditTable={() => setEditing("table")}
+          actions={
+            <>
+              {actionsBlock}
+              {errorText}
+              {confirmation}
+            </>
+          }
+        />
       )}
 
       {(editing === "game" || editing === "table") && (
@@ -354,6 +375,7 @@ function GameActions({
   pending,
   isDesktop,
   canEditTable,
+  primary,
   canFreeze,
   confirming,
   onEdit,
@@ -362,6 +384,8 @@ function GameActions({
   pending: boolean;
   isDesktop: boolean;
   canEditTable: boolean;
+  /** « Modifier » mis en avant, sur la page d'une partie. */
+  primary: boolean;
   canFreeze: boolean;
   confirming: boolean;
   onEdit: (editing: Exclude<Editing, null>) => void;
@@ -371,7 +395,7 @@ function GameActions({
     <div className="confirm-row" role="group" aria-label="Actions sur la partie">
       <button
         type="button"
-        className="btn btn-secondary"
+        className={primary ? "btn btn-primary" : "btn btn-secondary"}
         disabled={pending}
         data-testid="game-edit"
         aria-keyshortcuts="e"
@@ -421,14 +445,13 @@ function GameActions({
   );
 }
 
-/** Mon deck, tournoi et ronde, lieu, date (ou nombre de joueurs en panneau dense). */
+/** Mon deck, tournoi et ronde, lieu, nombre de joueurs : les faits du panneau de la liste. */
 function GameFacts({
   game,
   myDeck,
   versionNote: note,
   round,
   venue,
-  dense,
 }: {
   game: LocalGame;
   myDeck: ReactNode;
@@ -436,7 +459,6 @@ function GameFacts({
   versionNote: { text: string; pending: boolean } | null;
   round: string | null;
   venue: LocalVenue | undefined;
-  dense: boolean;
 }) {
   return (
     <ul className="facts" data-testid="game-facts">
@@ -478,18 +500,10 @@ function GameFacts({
           <span className="facts__value">{venue.name}</span>
         </li>
       )}
-      {!dense && (
-        <li className="facts__row">
-          <span className="facts__label">Date</span>
-          <span className="facts__value">{fullDateTime(game.playedAt)}</span>
-        </li>
-      )}
-      {dense && (
-        <li className="facts__row">
-          <span className="facts__label">Joueurs</span>
-          <span className="facts__value">{game.playerCount}</span>
-        </li>
-      )}
+      <li className="facts__row">
+        <span className="facts__label">Joueurs</span>
+        <span className="facts__value">{game.playerCount}</span>
+      </li>
     </ul>
   );
 }

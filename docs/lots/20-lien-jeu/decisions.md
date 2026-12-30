@@ -63,6 +63,15 @@ la CI de la PR ; en local, seuls les fichiers touchés sont joués.
 - [ ] Jeu Android, PWA installée depuis Chrome, fermée puis ouverte
 - [ ] Jeu web, PWA installée sur ordinateur
 
+## Page d'une partie (2026-12-30)
+
+« Voir la partie » mène à la page de détail, refaite pour toutes les parties
+(`GamePageView`) : les VP en grand, « Game Win » en étiquette, la date et le lieu dessous,
+puis mon deck et la table. Sans adversaire saisi, ce qui est le cas d'une partie reçue,
+les sièges se lisent en une rangée, avec ma place, ma proie et mon prédateur, et « Modifier
+la table » devient « Nommer les adversaires ». Le panneau étroit à droite de la liste, au
+bureau, garde sa mise en page.
+
 ## Limite connue
 
 Un partage désigne une version par son numéro. Un écran resté ouvert pendant un décalage

@@ -51,6 +51,18 @@ describe("partie reçue d'un lien", () => {
     // Le même lien rouvert : la partie est déjà là.
     await receive(LINK);
     await screen.findByTestId("received-game-known");
+
+    // « Voir la partie » : sans adversaire saisi, la table montre les sièges autour du mien.
+    fireEvent.click(screen.getByTestId("received-game-open"));
+    const table = within(await screen.findByTestId("game-page")).getByTestId("game-table");
+    expect(within(table).getAllByTestId("game-seat").map((seat) => seat.textContent)).toEqual([
+      "Siège 1 grande proie et grand prédateur",
+      "Siège 2 prédateur",
+      "Siège 3 moi",
+      "Siège 4 proie",
+    ]);
+    expect(screen.getByTestId("game-detail-title").textContent).toBe("2,5 VP · Game Win");
+    expect(screen.getByTestId("game-edit-table").textContent).toBe("Nommer les adversaires");
   });
 
   it("attend la fin de la saisie en cours, sans la toucher", async () => {
