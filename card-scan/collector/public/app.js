@@ -6,6 +6,7 @@ import { prepareJpeg } from "./image.js";
 import { createLabelForm } from "./label-form.js";
 import { openQueue } from "./queue.js";
 import { straighten } from "./straighten.js";
+import { matches } from "./filter.js";
 
 let options = null;
 let addForm = null;
@@ -19,6 +20,8 @@ let queue = null;
 let shown = null;
 /** Le redressement de la photo à l'écran : promesse de `{ blob, angle }`, ou de nul. */
 let straightening = Promise.resolve(null);
+/** Les photos affichées, avec le texte sur lequel on les cherche. */
+let listed = [];
 const STRAIGHTEN_STATUS = {
   searching: "Looking for the card…",
   straight: "Card already straight: photo will be sent as taken.",
@@ -260,12 +263,24 @@ async function remove(photo) {
   }
 }
 
+/** Ce qu'on peut chercher d'une photo : ce que sa fiche affiche, plus le code et les noms traduits. */
+function photoText(photo) {
+  return [
+    photo.cardName,
+    ...Object.values(photo.card?.translatedNames ?? {}),
+    photo.setCode ?? "",
+    photoSummary(photo),
+    photo.note ?? "",
+    photoOrigin(photo),
+  ].join(" ");
+}
+
 async function loadPhotos() {
   const photos = await call("/api/photos");
-  byId("photos-count").textContent = `${photos.length} ${photos.length === 1 ? "photo" : "photos"} uploaded, newest first.`;
-  byId("photos").replaceChildren(
-    ...photos.map((photo) =>
-      el(
+  // La recherche saisie reste après une correction ou une suppression.
+  listed = photos.map((photo) => ({
+    text: photoText(photo),
+    item: el(
         "li",
         {},
         el("p", {}, el("strong", {}, photo.cardName)),
@@ -280,8 +295,22 @@ async function loadPhotos() {
           button("Delete", () => remove(photo)),
         ),
       ),
-    ),
-  );
+  }));
+  byId("photos").replaceChildren(...listed.map(({ item }) => item));
+  filterPhotos();
+}
+
+function filterPhotos() {
+  const query = byId("photos-filter").value;
+  let found = 0;
+  for (const { text, item } of listed) {
+    item.hidden = !matches(text, query);
+    if (!item.hidden) found += 1;
+  }
+  const noun = listed.length === 1 ? "photo" : "photos";
+  byId("photos-count").textContent = query.trim()
+    ? `${found} of ${listed.length} ${noun} shown, newest first.`
+    : `${listed.length} ${noun} uploaded, newest first.`;
 }
 
 const VIEWS = { add: async () => {}, benches: () => loadBenches(), photos: loadPhotos };
@@ -352,6 +381,7 @@ byId("auto").addEventListener("click", () => {
   autoCamera.start();
 });
 byId("add-form").addEventListener("submit", save);
+byId("photos-filter").addEventListener("input", filterPhotos);
 byId("discard").addEventListener("click", discard);
 byId("straighten").addEventListener("change", async () => {
   const sent = shown;

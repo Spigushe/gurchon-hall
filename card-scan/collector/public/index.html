@@ -99,7 +99,11 @@
     </section>
 
     <section id="view-photos" aria-label="Uploaded photos" hidden>
-      <p id="photos-count"></p>
+      <div class="field">
+        <label for="photos-filter">Search the photos</label>
+        <input id="photos-filter" type="search" autocomplete="off" placeholder="Card, set, language, condition…">
+      </div>
+      <p id="photos-count" role="status"></p>
       <ul id="photos" class="cards"></ul>
     </section>
   </main>

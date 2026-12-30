@@ -31,6 +31,7 @@ const STATIC_FILES: Record<string, [file: string, type: string]> = {
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/api.js": ["api.js", "text/javascript; charset=utf-8"],
   "/dom.js": ["dom.js", "text/javascript; charset=utf-8"],
+  "/filter.js": ["filter.js", "text/javascript; charset=utf-8"],
   "/label-form.js": ["label-form.js", "text/javascript; charset=utf-8"],
   "/image.js": ["image.js", "text/javascript; charset=utf-8"],
   "/queue.js": ["queue.js", "text/javascript; charset=utf-8"],
