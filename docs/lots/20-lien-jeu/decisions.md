@@ -72,6 +72,36 @@ les sièges se lisent en une rangée, avec ma place, ma proie et mon prédateur,
 la table » devient « Nommer les adversaires ». Le panneau étroit à droite de la liste, au
 bureau, garde sa mise en page.
 
+## Lien VDB copié (2026-12-30)
+
+Ajout au lot, demandé par l'utilisateur : copier l'adresse d'un deck sur VDB suffit pour
+que l'application propose de l'importer. C'est, comme les liens du jeu, un lien venu
+d'une autre application.
+
+| Adresse | Lecture | Lien gardé avec VDB |
+| --- | --- | --- |
+| `vdb.im/decks/<id>`, deck vivant | par le serveur, en ligne | oui, le deck se met à jour |
+| `vdb.im/decks/<id>`, snapshot | par le serveur, en ligne | non |
+| `vdb.im/decks/deck?…#id=n;…` | sur l'appareil, hors ligne compris | non |
+
+- **Reconnaître un snapshot.** Son adresse a la même forme que celle d'un deck vivant.
+  VDB le signale dans sa réponse par `isNonEditable`, vrai aussi pour la TWDA et les
+  précons, que la forme de leur identifiant écarte. `VdbDeckRead.snapshot` porte le
+  résultat. Le champ de VDB n'est pas documenté : s'il disparaît, un snapshot sera traité
+  comme un deck vivant.
+- **Le plus tôt possible, sur toute page.** Le presse-papiers est lu à l'ouverture de
+  l'application et à chaque retour dessus. Chrome et Edge demandent l'autorisation, au
+  plus une fois par ouverture tant que le joueur n'a pas répondu, et jamais après un
+  refus. Safari et Firefox exigent un geste : « Coller un lien VDB » sur l'accueil mobile,
+  « Coller le lien copié » dans la feuille d'import, ou Ctrl+V hors d'un champ.
+- **Un bandeau, jamais un import d'office.** « Importer » ouvre l'aperçu par-dessus la
+  page en cours, et le deck n'est créé qu'à sa validation. Un deck déjà lié propose
+  « Mettre à jour ». Le bandeau attend la fin de la saisie en cours, et un lien importé ou
+  ignoré n'est plus proposé tant qu'un autre ne l'a pas remplacé.
+- **Vie privée.** Tout contenu qui n'est pas un lien de deck VDB est ignoré, ni gardé ni
+  envoyé. L'appareil ne retient du dernier lien que l'identifiant du deck, ou une empreinte
+  de la liste.
+
 ## Limite connue
 
 Un partage désigne une version par son numéro. Un écran resté ouvert pendant un décalage

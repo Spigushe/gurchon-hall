@@ -6272,6 +6272,12 @@ export interface components {
              */
             cards: components["schemas"]["VdbDeckCardRead"][];
             /**
+             * Snapshot
+             * @description Copie figée d'un deck (« Snapshot URL » de VDB) : elle ne suivra aucune modification, l'import ne garde donc pas de lien. Toujours faux pour un deck de la TWDA ou un précon (Lot 20).
+             * @default false
+             */
+            snapshot: boolean;
+            /**
              * Fetched At
              * Format: date-time
              * @description Instant (UTC) où le serveur a lu le deck chez VDB.

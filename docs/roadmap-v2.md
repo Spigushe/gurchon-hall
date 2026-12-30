@@ -276,7 +276,8 @@ changeant ; les lots suivants donnent des v2.x.
 29. **Lot 20 : Lien avec Master of the Night (v2.7, V27 de
     [roadmap-v3.md](roadmap-v3.md))**, *ouvert le 2026-12-30, avant le Lot 16.* Le
     jeu ouvre une partie déjà remplie dans l'outil, avec le bon deck et la liste
-    réellement jouée ; un deck se copie vers le jeu. Plan et décisions dans
+    réellement jouée ; un deck se copie vers le jeu, et l'adresse d'un deck copiée
+    sur VDB propose son import. Plan et décisions dans
     [lots/20-lien-jeu/](lots/20-lien-jeu/plan.md), format dans
     [reference/lien-jeu.md](reference/lien-jeu.md).
 

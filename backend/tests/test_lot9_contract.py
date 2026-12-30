@@ -266,7 +266,15 @@ def test_deck_create_takes_an_optional_link_with_the_closed_pattern(contract):
 def test_vdb_deck_read_has_only_the_fields_common_to_every_kind_of_deck(contract):
     schemas = contract["components"]["schemas"]
     read = schemas["VdbDeckRead"]
-    fields = {"vdb_deck_id", "name", "author", "description", "cards", "fetched_at"}
+    fields = {
+        "vdb_deck_id",
+        "name",
+        "author",
+        "description",
+        "cards",
+        "snapshot",
+        "fetched_at",
+    }
     assert set(read["properties"]) == fields
     assert set(read["required"]) == fields
     card = schemas["VdbDeckCardRead"]
