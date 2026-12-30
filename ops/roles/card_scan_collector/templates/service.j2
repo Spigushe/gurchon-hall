@@ -11,7 +11,7 @@ Environment=COLLECTOR_PORT={{ card_scan_collector_port }}
 Environment=COLLECTOR_HOST=127.0.0.1
 Environment=COLLECTOR_DATA_DIR={{ card_scan_collector_data_dir }}
 Environment=COLLECTOR_CATALOG={{ card_scan_collector_config_dir }}/catalog.json
-Environment=COLLECTOR_ACCESS_CODE_FILE={{ card_scan_collector_config_dir }}/access_code.txt
+Environment=COLLECTOR_ACCOUNTS_FILE={{ card_scan_collector_config_dir }}/accounts.txt
 Environment=COLLECTOR_SECURE_COOKIE=true
 Environment=COLLECTOR_MAX_TOTAL_BYTES={{ card_scan_collector_max_total_bytes }}
 ExecStart={{ card_scan_collector_node.stdout }} collector/server.ts

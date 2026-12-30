@@ -19,10 +19,10 @@
 
   pre_tasks:
     # Les deux contrôles passent avant toute modification du serveur.
-    - name: Vérifier le code d'accès sur le poste
+    - name: Vérifier les comptes sur le poste
       ansible.builtin.include_role:
         name: card_scan_collector
-        tasks_from: check_access_code
+        tasks_from: check_accounts
         apply:
           tags: [always]
       tags: [always]
@@ -73,7 +73,7 @@
     - role: backend_website
       backend_website_server_name: "{{ card_scan_domain }}"
       backend_website_port: "{{ card_scan_port }}"
-      # Freine les essais répétés du code d'accès.
+      # Freine les essais répétés de mots de passe.
       backend_website_rate_limited_paths:
         - path: /api/session
           zone: session

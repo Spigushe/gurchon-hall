@@ -7,7 +7,9 @@ import { createCollector } from "../collector/app.ts";
 import type { CollectorConfig } from "../collector/config.ts";
 import { sampleCatalog } from "./fixtures/sample.ts";
 
-export const CODE = "code-de-test-0123";
+export const ADMIN = { name: "martin", role: "admin", password: "admin-de-test-0123" } as const;
+export const ALICE = { name: "alice", role: "member", password: "alice-de-test-0123" } as const;
+export const BRUNO = { name: "bruno", role: "member", password: "bruno-de-test-0123" } as const;
 
 export const ascii = (text: string): number[] => [...text].map((c) => c.charCodeAt(0));
 
@@ -65,6 +67,8 @@ export interface Harness {
   dir: string;
   config: CollectorConfig;
   cookie: string;
+  /** Se connecte et garde la session pour les appels suivants. */
+  as(account: { name: string; password: string }): Promise<void>;
   api(path: string, init?: RequestInit): Promise<Response>;
   put(id: string, image: Uint8Array<ArrayBuffer>, label: unknown, type?: string): Promise<Response>;
   restart(): Promise<void>;
@@ -80,7 +84,7 @@ export async function startCollector(overrides: Partial<CollectorConfig> = {}): 
     host: "127.0.0.1",
     dataDir: join(dir, "data"),
     catalogPath,
-    accessCode: CODE,
+    accounts: [ADMIN, ALICE, BRUNO],
     secureCookie: false,
     maxTotalBytes: 100 * 1024 * 1024,
     ...overrides,
@@ -107,6 +111,10 @@ export async function startCollector(overrides: Partial<CollectorConfig> = {}): 
         headers: { "Content-Type": type, "X-Card-Label": encodeURIComponent(JSON.stringify(label)) },
         body: image,
       }),
+    async as({ name, password }) {
+      const login = await harness.api("/api/session", { method: "POST", body: JSON.stringify({ name, password }) });
+      harness.cookie = login.headers.getSetCookie()[0]!.split(";")[0]!;
+    },
     async restart() {
       await close();
       collector = await createCollector(config);
@@ -117,7 +125,6 @@ export async function startCollector(overrides: Partial<CollectorConfig> = {}): 
       await rm(dir, { recursive: true, force: true });
     },
   };
-  const login = await harness.api("/api/session", { method: "POST", body: JSON.stringify({ code: CODE }) });
-  harness.cookie = login.headers.getSetCookie()[0]!.split(";")[0]!;
+  await harness.as(ADMIN);
   return harness;
 }

@@ -630,7 +630,7 @@ n'est pas le staging de l'application. Il a son playbook,
 | Service systemd | `card-scan-collector`, Node 24, `127.0.0.1:8541` |
 | Code (branche `feat/card-scan`) | `~/projects/ocr-staging.spigushe.com` |
 | Photos | `~/data/ocr-staging`, seul dossier où le service écrit |
-| Code d'accès et catalogue | `~/data/ocr-staging-config` |
+| Comptes et catalogue | `~/data/ocr-staging-config` |
 | nginx | les deux vhosts du domaine et la limite de débit sur `/api/session` |
 
 Les deux dossiers de données sont en `0700`. Le service ne voit rien d'autre
@@ -642,8 +642,8 @@ rechargé, et les photos prennent jusqu'à 5 Gio sur le même disque.
 ### Premier passage
 
 1. Pousser la branche : le playbook clone depuis GitHub, pas depuis le poste.
-2. Écrire le code d'accès, 12 caractères au moins, dans
-   `ops/secrets/card_scan/access_code.txt` (ignoré par git, modèle à côté).
+2. Écrire les comptes dans `ops/secrets/card_scan/accounts.txt` (ignoré par git,
+   modèle à côté), avec au moins un `admin` ; voir « Comptes » plus bas.
 3. Vérifier que `ops/secrets/github/token.txt` n'est pas expiré et que
    `ocr-staging.spigushe.com` pointe sur le VPS.
 4. Lancer, depuis `ops/`, dans WSL :
@@ -666,8 +666,23 @@ ansible-playbook card_scan_collector.yml -e card_scan_git_branch=ma-branche  # u
 Chaque passage régénère le catalogue des cartes depuis krcg. Si krcg ne répond
 pas, le précédent reste en service ; au premier passage, le playbook échoue.
 
-Pour changer le code d'accès, modifier `access_code.txt` sur le poste et
-relancer le playbook.
+### Comptes
+
+Une ligne par personne dans `accounts.txt`, « rôle nom mot-de-passe ». Un
+`member` ajoute des photos, et ne voit et ne gère que les siennes ; un `admin`
+les voit toutes, avec leur auteur, et lui seul peut les rapatrier. Depuis
+`card-scan/`, cette commande ajoute des comptes `member`, tire leurs mots de
+passe et les affiche :
+
+```bash
+npm run collector:accounts -- alice bruno
+```
+
+Rien ne change en ligne avant le passage suivant du playbook. Modifier un mot de
+passe ou retirer une ligne ferme les sessions de ce compte et d'aucun autre ; ses
+photos restent. Donner à chacun son mot de passe en privé. Le fichier les garde en
+clair, sur le poste comme sur le serveur (`0600`) : ne pas y mettre un mot de
+passe qui sert ailleurs.
 
 ### Journaux et photos
 
@@ -718,8 +733,8 @@ suppression des photos est définitive.
 4. **DNS.** Supprimer l'enregistrement A `ocr-staging.spigushe.com` chez le
    registraire.
 5. **Dépôt.** Supprimer `ops/card_scan_collector.yml`,
-   `ops/roles/card_scan_collector/`, `ops/secrets/card_scan/` (avec le code
-   d'accès, qui n'est que sur le poste), cette section et son renvoi en tête de
+   `ops/roles/card_scan_collector/`, `ops/secrets/card_scan/` (avec
+   `accounts.txt`, qui n'est que sur le poste), cette section et son renvoi en tête de
    page, le paragraphe de `ops/README.md`, et le code du collecteur dans
    `card-scan/`.
 

@@ -1,0 +1,44 @@
+---
+- name: Chercher le fichier des comptes
+  delegate_to: localhost
+  become: false
+  ansible.builtin.stat:
+    path: "{{ card_scan_collector_accounts_src }}"
+  register: card_scan_collector_accounts_stat
+
+- name: Exiger le fichier des comptes
+  ansible.builtin.assert:
+    that: card_scan_collector_accounts_stat.stat.exists
+    fail_msg: >-
+      {{ card_scan_collector_accounts_src }} manque. L'écrire sur le modèle
+      accounts.txt.example, ou par « npm run collector:accounts » depuis card-scan/.
+    quiet: true
+
+# Mêmes règles que card-scan/collector/accounts.ts : un fichier refusé par le
+# service ne doit pas arriver jusqu'au serveur.
+- name: Lire les comptes
+  no_log: true
+  ansible.builtin.set_fact:
+    card_scan_collector_accounts_lines: >-
+      {{ lookup('ansible.builtin.file', card_scan_collector_accounts_src).splitlines()
+      | map('trim') | reject('match', '^(#.*)?$') | list }}
+
+# no_log censure aussi le message d'un assert : on en tire un booléen.
+- name: Contrôler les comptes
+  no_log: true
+  ansible.builtin.set_fact:
+    card_scan_collector_accounts_ok: >-
+      {{ card_scan_collector_accounts_lines
+      | reject('match', '^(admin|member)\s+[A-Za-z0-9][A-Za-z0-9-]{1,19}\s+\S.{11,}$') | list | length == 0
+      and card_scan_collector_accounts_lines | select('match', '^admin\s') | list | length > 0
+      and card_scan_collector_accounts_lines | map('regex_replace', '^\S+\s+(\S+)\s.*$', '\1')
+      | map('lower') | unique | list | length == card_scan_collector_accounts_lines | length }}
+
+- name: Exiger des comptes valides
+  ansible.builtin.assert:
+    that: card_scan_collector_accounts_ok | bool
+    fail_msg: >-
+      {{ card_scan_collector_accounts_src }} est refusé : une ligne par compte,
+      « admin|member nom mot-de-passe » (12 caractères au moins), sans doublon,
+      avec au moins un admin.
+    quiet: true

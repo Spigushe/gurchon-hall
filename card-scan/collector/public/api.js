@@ -12,7 +12,7 @@ async function errorOf(response) {
     return (await response.json()).error;
   } catch {
     // Réponse du proxy, sans JSON.
-    return `Erreur ${response.status}.`;
+    return `Error ${response.status}.`;
   }
 }
 
@@ -29,7 +29,7 @@ export async function call(path, { method = "GET", json, body, headers = {}, sig
     response = await fetch(path, init);
   } catch (error) {
     if (error.name === "AbortError") throw error;
-    throw new ApiError(0, "Pas de réseau ou serveur injoignable. Rien n'est perdu, réessayez.");
+    throw new ApiError(0, "No network, or the server can't be reached. Nothing is lost, try again.");
   }
   if (!response.ok) {
     if (response.status === 401 && path !== "/api/session") document.dispatchEvent(new Event("session-lost"));

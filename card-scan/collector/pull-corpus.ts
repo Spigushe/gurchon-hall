@@ -3,17 +3,31 @@
  * `labels.json` par banc dans `<out>/<banc>/`. Rien n'est supprimé en local.
  * Tout ce que le serveur envoie est vérifié avant de devenir un chemin.
  */
-import { mkdir, rename, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { parseAccounts } from "./accounts.ts";
 import type { CorpusLabel } from "../bench/metrics.ts";
 
 const BENCH_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const PHOTO_FILE = /^\.\.\/photos\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jpg$/;
 
-export interface PullOptions {
+/** Le fichier des comptes sur le poste, depuis `card-scan/` (ignoré par git). */
+export const ACCOUNTS_FILE = "../ops/secrets/card_scan/accounts.txt";
+
+export interface Credentials {
+  name: string;
+  password: string;
+}
+
+export interface PullOptions extends Credentials {
   url: string;
   out: string;
-  code: string;
+}
+
+/** Le premier administrateur du fichier des comptes : lui seul peut tout rapatrier. */
+export async function adminFrom(path: string): Promise<Credentials> {
+  const accounts = parseAccounts(await readFile(path, "utf8"));
+  return accounts.find((account) => account.role === "admin")!;
 }
 
 export interface PullReport {
@@ -25,24 +39,29 @@ export interface PullReport {
 function baseUrl(raw: string): URL {
   const url = new URL(raw);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  if (url.protocol !== "https:" && !local) throw new Error("Le code d'accès ne part qu'en https (ou vers ce poste).");
+  if (url.protocol !== "https:" && !local) throw new Error("Le mot de passe ne part qu'en https (ou vers ce poste).");
   return url;
 }
+
+const REFUSALS: Record<number, string> = {
+  401: "nom ou mot de passe refusé",
+  403: "réservé à un compte admin",
+};
 
 async function request(url: URL, init: RequestInit = {}): Promise<Response> {
   const response = await fetch(url, { ...init, redirect: "error" });
   if (!response.ok) {
-    const reason = response.status === 401 ? "code d'accès refusé" : `HTTP ${response.status}`;
+    const reason = REFUSALS[response.status] ?? `HTTP ${response.status}`;
     throw new Error(`${url.pathname} : ${reason}`);
   }
   return response;
 }
 
-async function login(base: URL, code: string): Promise<string> {
+async function login(base: URL, { name, password }: Credentials): Promise<string> {
   const response = await request(new URL("/api/session", base), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code }),
+    body: JSON.stringify({ name, password }),
   });
   const cookie = response.headers.getSetCookie()[0]?.split(";")[0];
   if (!cookie) throw new Error("Le serveur n'a pas rendu de session.");
@@ -119,7 +138,7 @@ async function download(get: Get, out: string, id: string): Promise<boolean> {
 
 export async function pullCorpus(options: PullOptions): Promise<PullReport> {
   const base = baseUrl(options.url);
-  const cookie = await login(base, options.code);
+  const cookie = await login(base, options);
   const get: Get = (path) => request(new URL(path, base), { headers: { Cookie: cookie } });
   const { benches, ids } = await fetchBenches(get);
 

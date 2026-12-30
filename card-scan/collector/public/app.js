@@ -28,7 +28,16 @@ function showLogin() {
   for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
 }
 
+/** Une autre personne se connecte sur le même appareil : rien ne lui reste de la précédente. */
+function forget() {
+  setPending(null);
+  addForm.next(false);
+  byId("photos").replaceChildren();
+  open("add");
+}
+
 async function start() {
+  const previous = options?.user.name;
   try {
     options = await call("/api/options");
   } catch (error) {
@@ -36,12 +45,14 @@ async function start() {
     showLogin();
     return;
   }
+  if (previous && previous !== options.user.name) forget();
   // Les formulaires se créent une fois : une session perdue ne vide rien.
   addForm ??= createLabelForm(byId("add-label"), options, "add");
   editForm ??= createLabelForm(byId("edit-label"), options, "edit");
   byId("login").hidden = true;
   byId("main").hidden = false;
   byId("logout").hidden = false;
+  byId("logout").textContent = `Sign out (${options.user.name})`;
 }
 
 function setPending(next) {
@@ -59,14 +70,14 @@ async function choose(input) {
   if (!file) return;
   const turn = ++picked;
   byId("save").disabled = true;
-  announce("Préparation de la photo…");
+  announce("Preparing the photo…");
   try {
     const blob = await prepareJpeg(file);
     if (turn !== picked) return;
     setPending({ id: newId(), blob });
     announce("");
   } catch {
-    if (turn === picked) announce("Cette image ne peut pas être lue ici. Essayez en JPEG.");
+    if (turn === picked) announce("This image can't be read here. Try a JPEG.");
   } finally {
     if (turn === picked) byId("save").disabled = false;
   }
@@ -75,11 +86,11 @@ async function choose(input) {
 async function save(event) {
   event.preventDefault();
   const label = addForm.value();
-  if (!pending) return announce("Prenez ou choisissez d'abord une photo.");
-  if (!label) return announce("Choisissez la carte.");
+  if (!pending) return announce("Take or choose a photo first.");
+  if (!label) return announce("Choose the card.");
   const sent = pending;
   byId("save").disabled = true;
-  announce("Envoi…");
+  announce("Uploading…");
   try {
     const photo = await call(`/api/photos/${sent.id}`, {
       method: "PUT",
@@ -91,7 +102,7 @@ async function save(event) {
       setPending(null);
       addForm.next(byId("keep").checked);
     }
-    announce(`Enregistrée : ${photo.cardName}.`);
+    announce(`Saved: ${photo.cardName}.`);
   } catch (error) {
     announce(error.message);
   } finally {
@@ -104,12 +115,12 @@ async function loadBenches() {
   byId("benches").replaceChildren(
     ...benches.map((bench) => {
       const count = `${bench.count} / ${bench.target}`;
-      const extensions = bench.name === "set-extract" ? ` (${bench.extensions} extensions différentes)` : "";
+      const extensions = bench.name === "set-extract" ? ` (${bench.extensions} different sets)` : "";
       return el(
         "li",
         {},
-        el("p", {}, el("strong", {}, `${bench.label} (${bench.name})`), ` : ${count}${extensions}`),
-        el("progress", { max: String(bench.target), value: String(Math.min(bench.count, bench.target)), "aria-label": `${bench.label} : ${count}` }),
+        el("p", {}, el("strong", {}, `${bench.label} (${bench.name})`), `: ${count}${extensions}`),
+        el("progress", { max: String(bench.target), value: String(Math.min(bench.count, bench.target)), "aria-label": `${bench.label}: ${count}` }),
         el("p", { class: "hint" }, bench.description),
       );
     }),
@@ -121,10 +132,15 @@ const labelOf = (list, code) => list.find((entry) => entry.code === code)?.label
 function photoSummary(photo) {
   const printing = photo.card?.printings.find((p) => p.setCode === photo.setCode);
   return [
-    printing?.setName ?? "extension inconnue",
-    photo.language ? labelOf(options.languages, photo.language) : "langue inconnue",
+    printing?.setName ?? "unknown set",
+    photo.language ? labelOf(options.languages, photo.language) : "unknown language",
     ...photo.conditions.map((code) => labelOf(options.conditions, code)),
   ].join(" · ");
+}
+
+function photoOrigin(photo) {
+  const date = new Date(photo.uploadedAt).toLocaleString("en-GB");
+  return options.user.role === "admin" && photo.author ? `${date}, by ${photo.author}` : date;
 }
 
 function view(photo) {
@@ -142,10 +158,10 @@ function edit(photo) {
 }
 
 async function remove(photo) {
-  if (!confirm(`Supprimer la photo de « ${photo.cardName} » ? C'est définitif.`)) return;
+  if (!confirm(`Delete the photo of “${photo.cardName}”? This can't be undone.`)) return;
   try {
     await call(`/api/photos/${photo.id}`, { method: "DELETE" });
-    announce("Photo supprimée.");
+    announce("Photo deleted.");
     await loadPhotos();
   } catch (error) {
     announce(error.message);
@@ -154,7 +170,7 @@ async function remove(photo) {
 
 async function loadPhotos() {
   const photos = await call("/api/photos");
-  byId("photos-count").textContent = `${photos.length} photo(s) envoyée(s), la plus récente en tête.`;
+  byId("photos-count").textContent = `${photos.length} ${photos.length === 1 ? "photo" : "photos"} uploaded, newest first.`;
   byId("photos").replaceChildren(
     ...photos.map((photo) =>
       el(
@@ -163,13 +179,13 @@ async function loadPhotos() {
         el("p", {}, el("strong", {}, photo.cardName)),
         el("p", {}, photoSummary(photo)),
         photo.note ? el("p", {}, photo.note) : null,
-        el("p", { class: "hint" }, new Date(photo.uploadedAt).toLocaleString("fr-FR")),
+        el("p", { class: "hint" }, photoOrigin(photo)),
         el(
           "div",
           { class: "row" },
-          button("Voir", () => view(photo)),
-          button("Corriger", () => edit(photo)),
-          button("Supprimer", () => remove(photo)),
+          button("View", () => view(photo)),
+          button("Edit", () => edit(photo)),
+          button("Delete", () => remove(photo)),
         ),
       ),
     ),
@@ -195,8 +211,8 @@ async function open(name) {
 byId("login").addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
-    await call("/api/session", { method: "POST", json: { code: byId("code").value } });
-    byId("code").value = "";
+    await call("/api/session", { method: "POST", json: { name: byId("name").value, password: byId("password").value } });
+    byId("password").value = "";
     announce("");
     await start();
   } catch (error) {
@@ -217,13 +233,13 @@ byId("edit-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const label = editForm.value();
   if (!label) {
-    byId("edit-error").textContent = "Choisissez la carte.";
+    byId("edit-error").textContent = "Choose the card.";
     return;
   }
   try {
     await call(`/api/photos/${editing}`, { method: "PATCH", json: label });
     byId("edit").close();
-    announce("Étiquette corrigée.");
+    announce("Label updated.");
     await loadPhotos();
   } catch (error) {
     byId("edit-error").textContent = error.message;
@@ -240,7 +256,7 @@ byId("edit-cancel").addEventListener("click", () => byId("edit").close());
 byId("viewer-close").addEventListener("click", () => byId("viewer").close());
 document.addEventListener("session-lost", () => {
   showLogin();
-  announce("Session expirée : saisissez à nouveau le code.");
+  announce("Session expired: please sign in again.");
 });
 window.addEventListener("beforeunload", (event) => {
   if (pending) event.preventDefault();

@@ -65,6 +65,10 @@ label, legend { font-weight: 600; }
 .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
 .row > * { flex: 1 1 10rem; }
 
+details { margin-bottom: 0.75rem; }
+summary { min-height: 2.75rem; padding: 0.6rem 0; font-weight: 600; cursor: pointer; }
+details ul { margin: 0 0 0.5rem; padding-left: 1.25rem; }
+
 fieldset { margin: 0; padding: 0.5rem; border: 1px solid var(--line); border-radius: 0.5rem; }
 .checks { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 400; }

@@ -22,12 +22,12 @@ dans `~/data/ocr-staging`), sans toucher à l'application. La branche
 `feat/card-scan` doit être poussée, puisqu'il clone depuis GitHub.
 
 ```bash
-# secrets/card_scan/access_code.txt d'abord (12 caractères au moins)
+# secrets/card_scan/accounts.txt d'abord (npm run collector:accounts, depuis card-scan/)
 LETSENCRYPT_CONTACT=<adresse> ansible-playbook card_scan_collector.yml   # premier passage
 ansible-playbook card_scan_collector.yml                                 # les suivants
 ```
 
-Code d'accès, journaux, photos et destruction de l'outil :
+Comptes, journaux, photos et destruction de l'outil :
 [`docs/reference/deploiement.md`](../docs/reference/deploiement.md#outil-de-collecte-de-photos-card-scan).
 
 `fetch_backups.sh` recopie sur le poste, dans `sauvegardes/` (ignoré par

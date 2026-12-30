@@ -3,7 +3,7 @@
 //   node collector/server.ts      (depuis card-scan/)
 //
 // Variables : COLLECTOR_DATA_DIR, COLLECTOR_CATALOG et
-// COLLECTOR_ACCESS_CODE_FILE obligatoires ; COLLECTOR_PORT (8541),
+// COLLECTOR_ACCOUNTS_FILE obligatoires ; COLLECTOR_PORT (8541),
 // COLLECTOR_HOST (127.0.0.1), COLLECTOR_SECURE_COOKIE (true),
 // COLLECTOR_MAX_TOTAL_BYTES (5 Gio).
 import { createCollector } from "./app.ts";
