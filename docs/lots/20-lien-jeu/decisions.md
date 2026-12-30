@@ -50,7 +50,11 @@ la CI de la PR ; en local, seuls les fichiers touchés sont joués.
 - [ ] Jeu Android, PWA installée depuis Chrome, fermée puis ouverte
 - [ ] Jeu web, PWA installée sur ordinateur
 
-## Limite connue
+## Limites connues
 
 Un partage désigne une version par son numéro. Un écran resté ouvert pendant un décalage
 (cas D de P11) peut donc partager l'autre liste.
+
+Seule la saisie d'une partie fait patienter un lien reçu. Une autre saisie en cours
+(deck, tournoi) est perdue quand l'application passe à Parties. La file est vidée par un
+rechargement.

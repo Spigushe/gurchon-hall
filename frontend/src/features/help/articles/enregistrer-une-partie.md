@@ -32,6 +32,16 @@ L'outil ne connaît pas les VP des autres. Quand les vôtres suffisent à prouve
 
 La partie garde la liste que le deck avait au moment où elle a été jouée. Si le deck change ensuite, la partie reste liée à l'ancienne version, visible depuis la page du deck.
 
+## Une partie jouée sur Master of the Night
+
+1. Sur la page du deck, copiez-le avec **Copier pour Master of the Night**, puis jouez-le dans le jeu.
+2. À la fin de la partie, choisissez **Envoyer à Gurchon** dans le jeu : une nouvelle partie s'ouvre, déjà remplie.
+3. Vérifiez le deck et le résultat, puis enregistrez. Rien n'est gardé avant.
+
+Si le lien s'ouvre au mauvais endroit, copiez-le, puis touchez **Coller un lien** dans **Parties**. Sur iPhone, l'application installée ne reçoit pas les liens : c'est la seule voie.
+
+Quand la liste jouée diffère de celle du deck, le formulaire montre les écarts, et la partie garde la liste jouée. Une partie reçue pendant une autre saisie s'ouvre une fois celle-ci terminée.
+
 ## Hors ligne
 
 Une partie se note sans réseau : voir [Synchronisation et hors ligne](#/aide/synchronisation-et-hors-ligne). Pour les rondes d'un tournoi, voir [Tournois et bilans](#/aide/tournois-et-bilans).
