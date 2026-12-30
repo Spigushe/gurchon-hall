@@ -143,6 +143,27 @@ jusqu'ici. Décision : compléter le jeu avec le zoom avant de changer la lectur
 la piste suivante reste le recadrage (titre et ligne de droits lus à part), qui
 vise aussi le temps de lecture.
 
+### 2026-12-30 : deuxième mesure, 78 photos
+
+Banc `all` (71 françaises, 7 anglaises), même code de lecture : c'est la nouvelle
+référence (`reports/2026-12-30-all-78.json`), l'ancienne ne portant que sur 40
+photos.
+
+| Taux | Toutes (78) | Non floues (62) | Floues (16) | Zoom 1× (29) | Zoom 2× et plus (49) |
+| --- | --- | --- | --- | --- | --- |
+| Carte en tête | 62 % | 71 % | 25 % | 45 % | 71 % |
+
+Dans les trois premières : 68 %. Extension en tête : 30 sur 48. Année lue :
+72 %. Langue juste : 69 %. Lecture : 8,3 s en moyenne sur PC.
+
+Déclenchement automatique : 85 % de cartes en tête avant l'accélération de la
+rafale (26 photos), 57 % après (23 photos). La rafale accélérée déclenchait avant
+la fin de la mise au point. La netteté en pleine résolution, mise en ligne
+ensuite, n'a encore aucune photo pour être jugée.
+
+Conclusion : le flou reste le premier facteur d'échec. Décision : mesurer une
+série prise avec la nouvelle netteté avant de toucher à la lecture.
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg
