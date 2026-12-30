@@ -82,9 +82,13 @@ const MIN_TILT = 1.5;
 /** En dessous, la carte n'est pas trouvée avec assurance. */
 export const SURE_CARD = 0.6;
 /**
- * Carte nettement de travers : les lignes ne se suivent plus, rien n'en ressort.
- * La recherche reprend alors sur la photo tournée de ces angles.
+ * Carte nettement de travers : les lignes ne se suivent plus, et il n'en sort
+ * rien, ou un cadre intérieur à peine noté. Sous `CONFIDENT`, la recherche
+ * reprend sur la photo tournée de ces angles.
  */
+const CONFIDENT = 0.72;
+/** Ce qu'une reprise doit gagner pour remplacer une carte déjà sûre. */
+const BETTER = 0.08;
 const WIDE_TILTS = [-16, 16, -32, 32, -45, 45];
 /** Posée de travers, la carte est souvent cadrée de plus loin : on l'accepte plus petite. */
 const WIDE_MIN_WIDTH = 0.38;
@@ -321,11 +325,13 @@ export function flatten(image: GrayImage, box: CardBox, width = image.width): Gr
 
 function locateRectangle(image: GrayImage): Rectangle | null {
   let best = locateNearlyStraight(image);
-  if (best && best.score >= SURE_CARD) return best;
+  if (best && best.score >= CONFIDENT) return best;
+  // La barre à dépasser : le seuil de sûreté, ou mieux que la carte déjà sûre.
+  const bar = best && best.score >= SURE_CARD ? best.score + BETTER : SURE_CARD;
   for (const turn of WIDE_TILTS) {
     const found = locateNearlyStraight(deskew(image, turn), WIDE_MIN_WIDTH);
     // Une carte sûre seulement : à défaut, le premier rectangle reste.
-    if (found && found.score >= SURE_CARD && found.score > (best?.score ?? 0)) {
+    if (found && found.score >= bar && (!best || (found.score > best.score && found.width >= best.width * 0.9))) {
       best = { ...found, tilt: found.tilt + turn };
     }
   }

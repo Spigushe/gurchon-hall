@@ -21,10 +21,10 @@ let shown = null;
 let straightening = Promise.resolve(null);
 const STRAIGHTEN_STATUS = {
   searching: "Looking for the card…",
-  straight: "Card already straight: photo sent as taken.",
-  "not-found": "Card not found: photo sent as taken.",
-  failed: "Straightening failed on this device: photo sent as taken.",
-  timeout: "Straightening took too long: photo sent as taken.",
+  straight: "Card already straight: photo will be sent as taken.",
+  "not-found": "Card not found: photo will be sent as taken.",
+  failed: "Straightening failed on this device: photo will be sent as taken.",
+  timeout: "Straightening took too long: photo will be sent as taken.",
 };
 
 function showStraightenStatus(status) {

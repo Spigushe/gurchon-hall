@@ -409,6 +409,13 @@ reprise va maintenant à ±16°, ±32° et ±45°, et accepte une carte de 38 %.
 deux photos sont remises à plat proprement, en 1,3 à 1,4 s sur PC pour la
 localisation. La page de collecte dit désormais ce qu'elle a fait de la photo.
 
+Ensuite, une carte à 45° était annoncée « déjà droite » : un cadre intérieur,
+noté 0,64, passait le seuil et empêchait la reprise. Sous 0,72, la reprise a
+maintenant lieu aussi, et ne remplace le premier rectangle que s'il est battu de
+0,08 sans être nettement plus petit. Les 78 photos sont inchangées ; la
+localisation passe de 146 à 180 ms en moyenne sur PC. La photo de ce cas est un
+découpage d'une capture d'écran, faute d'avoir été envoyée.
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg
