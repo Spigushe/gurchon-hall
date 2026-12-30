@@ -24,6 +24,8 @@ export interface CorpusLabel {
 }
 
 export interface SampleOutcome {
+  /** Les lignes lues, pour rejouer l'interprétation sans relire la photo. */
+  lines?: string[];
   file: string;
   cardId: number;
   /** Rang de la bonne carte parmi les propositions (1 = en tête), nul si absente. */

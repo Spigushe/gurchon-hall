@@ -1,6 +1,8 @@
-import { buildCardIndex, findCardCandidates } from "./match/cardMatcher.ts";
+import { buildCardIndex } from "./match/cardMatcher.ts";
 import type { CardIndex, MatchOptions } from "./match/cardMatcher.ts";
+import { findCards } from "./match/findCards.ts";
 import { guessLanguage } from "./language/guessLanguage.ts";
+import { languageOfCard } from "./language/languageOfCard.ts";
 import { parseCopyright } from "./printing/copyright.ts";
 import { proposePrintings } from "./printing/proposePrintings.ts";
 import type { ProposeOptions } from "./printing/proposePrintings.ts";
@@ -20,7 +22,7 @@ export function interpretLines(
   options: ScanOptions = {},
 ): Omit<ScanResult, "ocrMs" | "matchMs"> {
   const texts = lines.map((line) => line.text);
-  const candidates = findCardCandidates(texts, index, options.match);
+  const candidates = findCards(texts, index, options.match);
   const copyright = parseCopyright(texts);
   const first = candidates[0];
   return {
@@ -28,7 +30,8 @@ export function interpretLines(
     candidates,
     printings: first ? proposePrintings(first.card, copyright, options.printings) : [],
     copyright,
-    languageHint: guessLanguage(texts),
+    // Les textes de la carte trouvée d'abord ; sans eux, les mots courants.
+    languageHint: (first ? languageOfCard(texts, first) : null) ?? guessLanguage(texts),
   };
 }
 

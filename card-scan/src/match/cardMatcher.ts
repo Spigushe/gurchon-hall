@@ -1,5 +1,7 @@
 import { foldText } from "../text/fold.ts";
 import { similarity, similarityAtLeast } from "../text/similarity.ts";
+import { buildTextIndex } from "./textMatcher.ts";
+import type { TextIndex } from "./textMatcher.ts";
 import type { CardCandidate, ScanCard } from "../types.ts";
 
 /** Un nom cherchable : le nom anglais d'une carte ou l'une de ses traductions. */
@@ -13,6 +15,8 @@ interface IndexEntry {
 
 export interface CardIndex {
   entries: IndexEntry[];
+  /** Les textes des cartes, quand le catalogue les porte. */
+  texts: TextIndex;
 }
 
 export interface MatchOptions {
@@ -43,7 +47,7 @@ export function buildCardIndex(cards: ScanCard[]): CardIndex {
       if (translated.folded !== english.folded) entries.push(translated);
     }
   }
-  return { entries };
+  return { entries, texts: buildTextIndex(cards) };
 }
 
 /**

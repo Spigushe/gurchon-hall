@@ -7,7 +7,9 @@ export interface KrcgCard {
   kind: string;
   group?: string | null;
   advanced?: boolean | null;
-  i18n?: Record<string, { name: string }>;
+  text?: string | null;
+  flavor?: string | null;
+  i18n?: Record<string, { name: string; text?: string | null; flavor?: string | null }>;
   prints?: {
     set: { code: string };
     occurrences?: { date?: string | null }[];
@@ -39,18 +41,30 @@ function printingOf(
   };
 }
 
+/** Les textes d'une carte par langue, ceux qui existent. */
+function textsOf(card: KrcgCard): Record<string, string> {
+  const versions = Object.entries({ en: card, ...card.i18n }).map(
+    ([language, version]) => [language, [version.text, version.flavor].filter(Boolean).join("\n")] as const,
+  );
+  return Object.fromEntries(versions.filter(([, text]) => text));
+}
+
 /** Convertit le catalogue de krcg au format de card-scan. Pure. */
 export function catalogFromKrcg(cards: KrcgCard[], expansionList: KrcgExpansion[]): ScanCard[] {
   const expansions = new Map(expansionList.map((expansion) => [expansion.code, expansion]));
-  return cards.map((card) => ({
-    id: card.id,
-    name: card.printed_name,
-    kind: card.kind === "Crypt" ? "crypt" : "library",
-    group: card.group ?? null,
-    advanced: Boolean(card.advanced),
-    translatedNames: Object.fromEntries(
-      Object.entries(card.i18n ?? {}).map(([language, translation]) => [language, translation.name]),
-    ),
-    printings: (card.prints ?? []).map((print) => printingOf(print, expansions)),
-  }));
+  return cards.map((card) => {
+    const texts = textsOf(card);
+    return {
+      id: card.id,
+      name: card.printed_name,
+      kind: card.kind === "Crypt" ? "crypt" : "library",
+      group: card.group ?? null,
+      advanced: Boolean(card.advanced),
+      translatedNames: Object.fromEntries(
+        Object.entries(card.i18n ?? {}).map(([language, translation]) => [language, translation.name]),
+      ),
+      printings: (card.prints ?? []).map((print) => printingOf(print, expansions)),
+      ...(Object.keys(texts).length ? { texts } : {}),
+    };
+  });
 }

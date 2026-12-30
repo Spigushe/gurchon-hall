@@ -48,19 +48,24 @@ await engine.terminate();
 
 1. Le moteur d'OCR rend des lignes de texte (`OcrEngine`, Tesseract.js pour
    l'instant).
-2. Chaque ligne est repliée (minuscules, sans accents ni ponctuation), puis
+2. Les mots lus sont comparés aux textes des cartes (anglais, français,
+   espagnol, ceux que krcg porte), les mots rares comptant davantage. C'est le
+   premier indice : un texte long se lit mieux qu'un titre. Le titre, ci-dessous,
+   vient le confirmer, et décide seul quand aucun texte ne ressort.
+3. Chaque ligne est repliée (minuscules, sans accents ni ponctuation), puis
    comparée par distance d'édition aux noms anglais du catalogue et à leurs
    traductions. Un préfiltre sans perte écarte d'abord les noms dont la longueur
    seule rend le seuil inatteignable, puis arrête le calcul dès qu'il est dépassé. Le début de la ligne est aussi comparé seul, parce que l'OCR
    colle souvent des débris après un titre. Sur une carte traduite, c'est en
    général le petit titre anglais imprimé sous le titre qui donne la carte.
-3. Une ligne de copyright lisible (« © 2022 Paradox Interactive AB ») donne une
+4. Une ligne de copyright lisible (« © 2022 Paradox Interactive AB ») donne une
    année et un titulaire. Croisés avec les dates d'impression et les titulaires
    de krcg, ils classent les impressions : `only-printing`, `copyright-year`,
    `copyright-holder`, puis `fallback`, de la plus récente à la plus ancienne.
    Toutes les impressions restent proposées.
-4. La langue se devine d'après les mots courts du texte de la carte ; sans
-   indice net, elle reste nulle.
+5. La langue est celle du texte de la carte trouvée qui ressemble le plus à la
+   lecture, sinon celle du titre traduit reconnu, sinon elle se devine d'après
+   les mots courts. Sans indice net, elle reste nulle.
 
 ## Collecter les photos (outil temporaire)
 

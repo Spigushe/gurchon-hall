@@ -164,6 +164,28 @@ ensuite, n'a encore aucune photo pour être jugée.
 Conclusion : le flou reste le premier facteur d'échec. Décision : mesurer une
 série prise avec la nouvelle netteté avant de toucher à la lecture.
 
+### 2026-12-30 : langue et carte d'après le texte, 78 photos
+
+Mêmes photos et mêmes lectures de Tesseract que la référence de 78 photos, seule
+l'interprétation change (`reports/2026-12-30-all-78-texte.json`, nouvelle
+référence).
+
+| Taux | Avant | Après |
+| --- | --- | --- |
+| Carte en tête | 62 % | 90 % |
+| Carte dans les trois | 68 % | 94 % |
+| Extension en tête | 30 sur 48 | 44 sur 70 |
+| Année lue | 72 % | 72 % |
+| Langue juste | 69 % | 95 % |
+
+Le texte seul donnait déjà 90 % de cartes en tête, sans réglage. La combinaison
+avec le titre (poids 0,5) a été choisie sur ces mêmes photos : l'écart entre
+réglages voisins, une à deux photos, n'est pas significatif. L'index de texte
+répond en 2 ms par photo sur PC. Le catalogue du banc passe de 1,6 à 3,2 Mo.
+
+Décision : garder. L'extension devient le point le plus faible (63 % des cartes
+trouvées), puis le temps de lecture (8 s sur PC).
+
 ## Relevés
 
 ### 2026-12-12 : symboles d'extension sur les scans de krcg

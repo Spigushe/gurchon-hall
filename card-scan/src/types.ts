@@ -35,6 +35,8 @@ export interface ScanCard {
   advanced: boolean;
   /** Noms traduits par code de langue (`fr`, `es`…). */
   translatedNames: Record<string, string>;
+  /** Texte imprimé (règle et ambiance) par code de langue, `en` compris. */
+  texts?: Record<string, string>;
   printings: ScanPrinting[];
 }
 
@@ -57,9 +59,9 @@ export interface OcrEngine {
 /** Une carte proposée, avec la ligne qui l'a fait trouver. */
 export interface CardCandidate {
   card: ScanCard;
-  /** Similarité de 0 à 1 entre la ligne lue et le nom retenu. */
+  /** De 0 à 1 : accord du texte, confirmé par le titre. Sert à classer. */
   score: number;
-  /** Ligne d'OCR qui a donné la correspondance. */
+  /** Ligne d'OCR du titre reconnu, vide si la carte vient du texte seul. */
   matchedLine: string;
   /** Nom du catalogue rapproché : le nom anglais, ou une traduction. */
   matchedName: string;

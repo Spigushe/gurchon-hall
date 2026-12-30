@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { guessLanguage } from "../src/language/guessLanguage.ts";
+import { languageOfCard } from "../src/language/languageOfCard.ts";
 import { buildCardIndex } from "../src/match/cardMatcher.ts";
 import { createScanner, interpretLines, scanCard } from "../src/scan.ts";
 import type { OcrEngine, OcrLine } from "../src/types.ts";
@@ -86,5 +87,53 @@ describe("scanCard", () => {
     const scanner = createScanner(sampleCatalog, fakeEngine(ocrFiorenza));
     const result = await scanner.scan(new Uint8Array([1, 2, 3]));
     expect(result.printings.map((p) => p.printing.setCode)).toEqual(["PP3", "Promo"]);
+  });
+});
+
+describe("languageOfCard", () => {
+  // Textes de krcg pour Conditioning (règle seule).
+  const texts = {
+    en: "Only usable during a bleed action.\n[dom] +2 bleed (limited).\n[DOM] +3 bleed (limited).",
+    fr: "Utilisable seulement durant une action de morsure.\n[dom] +2 en morsure (limité).",
+    es: "Sólo utilizable durante una acción de sangrado.\n[dom] +2 de sangrado (limitada).",
+  };
+  const candidate = (matchedLanguage: string) => ({
+    card: { ...sampleCatalog[0]!, texts },
+    score: 1,
+    matchedLine: "",
+    matchedName: "",
+    matchedLanguage,
+  });
+
+  it("retient la langue du texte le plus proche, malgré les fautes de lecture", () => {
+    expect(languageOfCard(["Utilisable seu1ement durant une action de morsure"], candidate("en"))).toBe("fr");
+    expect(languageOfCard(["Only usable during a b1eed action"], candidate("en"))).toBe("en");
+  });
+
+  it("sans texte lisible, se fie au titre traduit et à lui seul", () => {
+    expect(languageOfCard(["| ~"], candidate("fr"))).toBe("fr");
+    expect(languageOfCard(["| ~"], candidate("en"))).toBeNull();
+  });
+});
+
+describe("identification par le texte", () => {
+  const made = (id: number, name: string, text: string) => ({ ...sampleCatalog[0]!, id, name, translatedNames: {}, texts: { en: text } });
+  const index = buildCardIndex([
+    made(1, "Alpha", "Only usable during a bleed action against your prey."),
+    made(2, "Bravo", "Strike with a weapon and inflict additional damage."),
+  ]);
+  const found = (...lines: string[]) =>
+    interpretLines(lines.map((text) => ({ text, confidence: null })), index).candidates.map((c) => c.card.name);
+
+  it("trouve la carte sans son titre, malgré du bruit", () => {
+    expect(found("~| Strike with a weapon ;:", "inflict additiona1 damage")).toEqual(["Bravo"]);
+  });
+
+  it("préfère le texte à un titre lu dans une autre ligne", () => {
+    expect(found("Alpha", "Strike with a weapon and inflict additional damage.")[0]).toBe("Bravo");
+  });
+
+  it("garde le titre quand le texte ne dit rien", () => {
+    expect(found("Alpha", "a weapon")).toEqual(["Alpha"]);
   });
 });

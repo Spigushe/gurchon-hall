@@ -44,7 +44,7 @@ try {
     const image = await readFile(join(values.corpus, label.file));
     const result = await scanCard(image, engine, index);
     const outcome = outcomeOf(label, result);
-    outcomes.push(outcome);
+    outcomes.push({ ...outcome, lines: result.lines.map((line) => line.text) });
     const found = outcome.cardRank === null ? "absente" : `rang ${outcome.cardRank}`;
     console.log(`${label.file} : carte ${found}, lecture ${outcome.ocrMs} ms, rapprochement ${outcome.matchMs} ms`);
   }
