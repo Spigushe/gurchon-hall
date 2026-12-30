@@ -217,6 +217,12 @@ tâche qui choisit la release ou la branche n'a pas ce tag, si bien que le
 clone partirait sans référence.
 `--tags backend` et `--tags frontend` font le même travail sans ce piège.
 
+Au staging, le playbook construit le front avec `VITE_APP_ENV=staging` : la PWA s'appelle
+« STAGING Gurchon Hall » (« GH Staging » sous l'icône) et son icône est turquoise au lieu
+de rouge, pour ne pas la confondre avec celle de la production quand les deux sont
+installées. Une PWA déjà installée peut garder longtemps son ancien nom : la désinstaller
+puis la réinstaller.
+
 ## Ce que fait un passage
 
 Dans l'ordre : sauvegarde de la base en place (s'il y en a une) sous
