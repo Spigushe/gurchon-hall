@@ -65,3 +65,6 @@ ops/secrets/**
 
 # --- Sauvegardes SQLite recopiées du VPS (ops/fetch_backups.sh) : données des comptes ---
 ops/sauvegardes/
+
+# Backups made by scripts/publish-release-notes.mjs
+/release-notes-backup-*/
