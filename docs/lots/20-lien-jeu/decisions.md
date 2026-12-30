@@ -102,6 +102,10 @@ d'une autre application.
   envoyé. L'appareil ne retient du dernier lien que l'identifiant du deck, ou une empreinte
   de la liste.
 
+Recette faite par l'utilisateur sur le staging le 2026-12-30 (`8d6be31`) : bandeau sur
+Chrome, deck déjà lié, snapshot, liste lue hors ligne, attente pendant une saisie et
+bouton de l'accueil sur iPhone, tout est conforme.
+
 ## Limite connue
 
 Un partage désigne une version par son numéro. Un écran resté ouvert pendant un décalage
