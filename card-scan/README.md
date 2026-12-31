@@ -6,7 +6,9 @@ et la langue devinée. L'utilisateur confirme dans le formulaire de stock.
 
 Projet annexe de Gurchon Hall, développé à côté de l'application jusqu'à son
 intégration dans la PWA, prévue pour une version majeure. Il n'est relié ni au
-front, ni à la CI, ni à `scripts/run.ps1`. Le cadre et les décisions sont dans la
+front, ni à `scripts/run.ps1`. Une CI temporaire (`.github/workflows/card-scan.yml`)
+contrôle types, tests et liens de la documentation sur `feat/card-scan` et sur les
+PR qui la visent. Le cadre et les décisions sont dans la
 fiche « Saisir une carte par photo (OCR) » de [`docs/roadmap.md`](../docs/roadmap.md),
 les mesures dans [`docs/lots/a-venir/card-scan-etude.md`](../docs/lots/a-venir/card-scan-etude.md).
 L'agent `card-scan` en a la charge, avec les skills `card-scan` et `etude-ocr`.
@@ -22,12 +24,13 @@ npm test              # vitest (sous Windows, depuis PowerShell en C:\…)
 npm run typecheck
 npm run catalog       # écrit scan-catalog.json depuis static.krcg.org
 npm run catalog -- --from-dir <dossier>   # depuis vtes.json et expansions.json locaux
-npm run bench -- --corpus <dossier> [--out <rapport.json>] [--baseline <rapport.json>]
+npm run symbols       # écrit symbols.json, les modèles des symboles, depuis les scans de krcg
+npm run bench -- --corpus <dossier> [--symbols symbols.json] [--out <rapport.json>] [--baseline <rapport.json>]
 ```
 
 Au premier lancement du banc, Tesseract.js télécharge ses modèles de langue
 (`eng.traineddata`, `fra.traineddata`) dans le dossier courant. Ils sont ignorés
-par git, comme `scan-catalog.json`, `corpus/` et `reports/`.
+par git, comme `scan-catalog.json`, `symbols.json`, `corpus/` et `reports/`.
 
 ## Utilisation
 
@@ -63,7 +66,9 @@ et Hecata, que krcg range sous la Fifth Edition de 2020.
 `npm run symbols` découpe les symboles dans les scans de krcg et écrit
 `symbols.json`, hors du dépôt. Avec l'option `symbols` de `scanCard` (la carte à
 plat en gris et ces modèles), la zone du symbole se compare par corrélation des
-contours aux seules extensions de la carte trouvée. Un symbole nettement
+contours aux seules extensions de la carte trouvée. Pour une mesure, écarter les
+cartes du jeu d'étude (`npm run symbols -- --exclude corpus/all/labels.json`), sans
+quoi une photo se compare au scan de sa propre carte. Un symbole nettement
 reconnu (0,55 au moins, et 0,06 d'avance sur le suivant) met ses extensions en
 tête, sous le motif `set-symbol` ; le copyright les départage entre elles. Le
 banc le fait avec `--symbols symbols.json`.
@@ -204,7 +209,7 @@ seule l'orientation reste.
 | `src/` | cœur pur (texte, rapprochement, impressions, langue, scan) et types | oui |
 | `src/engines/` | adaptateurs de moteurs d'OCR | oui |
 | `src/locate/` | place de la carte dans la photo (rectangle, quart de tour, inclinaison, quatre coins), remise à plat et image de la carte à lire | oui |
-| `src/symbols/` | contrat de la reconnaissance du symbole d'extension, non implémenté | plus tard |
+| `src/symbols/` | reconnaissance du symbole d'extension sur la carte à plat ; les modèles, tirés de scans, restent hors du dépôt | oui, une fois les modèles allégés et leurs droits vérifiés |
 | `bench/` | conversion du catalogue krcg, banc, métriques | non |
 | `collector/` | outil temporaire de collecte des photos ; rien d'autre n'en dépend | non |
 | `tests/` | vitest, sur un échantillon réel de krcg et des lectures réelles de Tesseract | non |

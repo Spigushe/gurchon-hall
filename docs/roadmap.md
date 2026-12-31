@@ -213,6 +213,14 @@ juste, temps de lecture. Les mesures et décisions sont tenues dans
 `card-scan` en a la charge, avec les skills `card-scan` et `etude-ocr`. Rien
 n'entre dans `frontend/` avant l'ouverture du lot.
 
+**Où en est l'étude (2026-12-31).** Sur 180 photos, la bonne carte sort en tête
+169 fois et, parmi elles, la bonne extension 145 fois. La langue est juste 167
+fois, l'année de copyright lue 134 fois. La carte est localisée et remise à plat
+avant la lecture, puis reconnue par son texte autant que par son titre ; le
+symbole d'extension aide à classer les impressions. Avant d'ouvrir un lot, il
+reste à mesurer le temps de scan sur un téléphone, à alléger les modèles de
+symboles (6,5 Mo) et à vérifier les droits sur ces découpes de scans.
+
 Le jeu d'étude vise au moins trente photos des cartes de l'utilisateur : anglais
 et autres langues, crypte et bibliothèque, impressions anciennes, titres sur fond
 clair, photos de travers. Les pistes s'essaient de la moins chère à la plus

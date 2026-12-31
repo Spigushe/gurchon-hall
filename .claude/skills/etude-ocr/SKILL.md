@@ -50,8 +50,10 @@ effectif.
 ## Mesurer
 
 1. Depuis `card-scan/` : `npm run catalog` si le catalogue a plus d'un mois.
-2. `npm run bench -- --corpus <dossier> --out reports/<date>-<essai>.json`.
-3. Pour un essai : `--baseline <rapport de référence>`. Le banc échoue si un
+2. `npm run symbols -- --exclude corpus/all/labels.json`, à refaire quand le jeu
+   grandit : une photo ne doit pas se mesurer contre le scan de sa propre carte.
+3. `npm run bench -- --corpus <dossier> --symbols symbols.json --out reports/<date>-<essai>.json`.
+4. Pour un essai : `--baseline <rapport de référence>`. Le banc échoue si un
    taux baisse.
 
 Taux rendus : `cardTop1` et `cardTop3` (carte en tête, dans les trois
@@ -77,12 +79,12 @@ précédente plafonne :
    `matchMsMean` sur un téléphone ; un index par trigrammes ne vaudrait que si
    ce temps reste trop long.
 2. Vocabulaire limité aux noms du catalogue (liste de mots de Tesseract).
-3. Recadrage : redresser la carte, lire à part la zone du titre et le bas de la
-   carte agrandi (ligne de copyright).
-4. Symboles d'extension, modèles tirés des scans de krcg (décision du
-   2026-12-12) : le relevé du journal dit où ils figurent et quels groupes
-   d'extensions les partagent ; reste à mesurer la reconnaissance sur de vraies
-   photos.
+3. Recadrage : carte redressée et remise à plat, fait le 2026-12-30. La lecture
+   par zones (titre, puis ligne de copyright) a été essayée le même jour et fait
+   gagner du temps ; reste à corriger la langue avant de l'écrire.
+4. Symboles d'extension, modèles tirés des scans de krcg : fait le 2026-12-30.
+   Restent le poids des modèles, leurs droits et les groupes d'extensions au même
+   symbole.
 5. Empreinte de l'illustration contre les images d'impression de krcg.
 6. Entraînement de Tesseract sur la police des titres, à partir des images de
    krcg dégradées (flou, angle, lumière).

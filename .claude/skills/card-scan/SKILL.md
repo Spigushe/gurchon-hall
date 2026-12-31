@@ -7,7 +7,8 @@ description: Développer la librairie gurchon-card-scan (`card-scan/`), qui reco
 
 Projet annexe, développé à côté de l'application jusqu'à son intégration (fiche
 « Saisir une carte par photo (OCR) », `docs/roadmap.md`). Il n'est relié ni au
-front, ni à la CI, ni à `run.ps1` : on lance ses commandes depuis `card-scan/`.
+front, ni à `run.ps1` : on lance ses commandes depuis `card-scan/`. Sa CI est
+temporaire et à part (`.github/workflows/card-scan.yml`).
 
 ## Structure
 
@@ -16,9 +17,12 @@ front, ni à la CI, ni à `run.ps1` : on lance ses commandes depuis `card-scan/`
 - `src/engines/` : un adaptateur par moteur d'OCR, derrière `OcrEngine`
   (`recognize`, `terminate`). Tesseract.js aujourd'hui ; un autre moteur ou un
   modèle entraîné s'ajoute ici sans toucher au cœur.
-- `src/symbols/` : contrat de la reconnaissance du symbole d'extension, non
-  implémenté (modèles à tirer des scans de krcg, en PNG ; relevé du 2026-12-12
-  dans le journal).
+- `src/locate/` : place de la carte dans la photo, remise à plat, image à lire.
+  La page de collecte s'en sert aussi, servie sans ses types.
+- `src/symbols/` : reconnaissance du symbole d'extension sur la carte à plat, par
+  corrélation des contours avec des modèles tirés des scans de krcg
+  (`symbols.json`, hors du dépôt). `printing/preferSymbol.ts` en tire l'ordre des
+  impressions.
 - `bench/` : ce qui ne sert qu'à l'étude (conversion du catalogue krcg, banc,
   métriques). N'ira pas dans la PWA.
 - `collector/` : outil web temporaire qui collecte les photos du jeu d'étude
@@ -33,7 +37,10 @@ front, ni à la CI, ni à `run.ps1` : on lance ses commandes depuis `card-scan/`
 - `npm test`, `npm run typecheck` : à garder verts à chaque changement.
 - `npm run catalog` (ou `-- --from-dir <dossier>`) : écrit `scan-catalog.json`
   depuis krcg.
-- `npm run bench -- --corpus <dossier> [--baseline <rapport>]` : skill `etude-ocr`.
+- `npm run symbols -- --exclude corpus/all/labels.json` : écrit `symbols.json`,
+  sans les cartes du jeu d'étude.
+- `npm run bench -- --corpus <dossier> [--symbols symbols.json] [--baseline <rapport>]` :
+  skill `etude-ocr`.
 - `npm run collector` : lance la collecte en local (variables dans le README).
 - `npm run corpus:pull` : rapatrie le jeu d'étude (skill `etude-ocr`).
 
@@ -59,8 +66,8 @@ une PR vers la branche du projet.
 ## Conventions
 
 - Le scan **propose**, il ne décide pas : cartes classées, impressions classées
-  avec leur raison (`only-printing`, `copyright-year`, `copyright-holder`,
-  `fallback`), langue devinée ou nulle. Toutes les impressions restent dans la
+  avec leur raison (`set-symbol`, `only-printing`, `copyright-year`,
+  `copyright-holder`, `fallback`), langue devinée ou nulle. Toutes les impressions restent dans la
   liste.
 - Une lecture douteuse rend nul plutôt qu'une valeur fausse (année hors bornes,
   langue sur une égalité).

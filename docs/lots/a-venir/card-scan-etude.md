@@ -553,6 +553,35 @@ essai de biais sur « Information Highway », manqué.
 - Alamut POD : l'utilisateur pense que le copyright d'un tirage POD suit
   l'année d'impression. À vérifier avant d'en tenir compte.
 
+### 2026-12-31 : banc complet sur 180 photos
+
+Banc `all` relu en entier au commit `c456ce0`, catalogue et modèles de symboles
+reconstruits le jour même, sans les cartes du jeu. Deux photos s'ajoutent aux 178
+de la mesure précédente. C'est la nouvelle référence
+(`reports/2026-12-31-all-180.json`, hors du dépôt).
+
+| | Carte en tête | Dans les trois | Extension en tête | Année | Langue |
+| --- | --- | --- | --- | --- | --- |
+| les 178 déjà mesurées | 168 | 171 | 144/168 | 134 | 165 |
+| les 2 nouvelles | 1 | 1 | 1/1 | 0 | 2 |
+| les 180 | 169 (94 %) | 172 | 145/169 (86 %) | 134 (74 %) | 167 (93 %) |
+
+Le départage des cartes au même texte se confirme sur une lecture réelle : 168
+cartes contre 166, 144 extensions justes contre 142, aucun taux en baisse.
+
+Les photos automatiques donnent 140 cartes sur 147, avec 121 extensions justes
+sur 140. Les autres modes ont trop peu de photos (13, 2 et 18 sans marque) pour
+être comparés.
+
+Onze cartes ne sont pas en tête, dont trois au deuxième rang. Quatre de ces
+onze photos sont marquées floues et une de travers. Sur les 24 extensions fausses, 12
+n'ont pas d'année lue, et 13 ont la bonne extension au deuxième rang.
+
+Lecture : 5,3 s en moyenne, 19 s au pire, avec deux bancs en parallèle sur un PC
+portable chargé. Ces temps ne se comparent pas à ceux des mesures précédentes.
+
+Décision : garder. La moitié des extensions fausses vient d'une année illisible.
+
 ## Pistes pour le temps de scan
 
 Notées le 2026-12-30. Aujourd'hui les étapes se suivent : décodage,
@@ -637,10 +666,9 @@ montrent qu'ils viennent de plusieurs sites.
 
 ## Questions ouvertes
 
-- Symboles d'extension : le relevé du 2026-12-12 dit où ils figurent et quels
-  groupes d'extensions les partagent. Restent à mesurer : la reconnaissance
-  sur de vraies photos, où le symbole est plus petit et plus flou que sur un
-  scan, et le cas de PP2.
+- Symboles d'extension : reconnus sur de vraies photos depuis le 2026-12-30.
+  Restent le poids des modèles (6,5 Mo en JSON), les droits sur ces découpes de
+  scans et le cas de PP2.
 - Cartes anciennes : leur ligne de droits (White Wolf, Wizards of the Coast) et
   la présence du titre anglais sous un titre traduit restent à observer.
 - Temps de lecture sur un vrai téléphone, et poids des modèles à télécharger.
