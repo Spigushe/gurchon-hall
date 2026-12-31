@@ -1,23 +1,23 @@
 name: Ordre des types de VDB
 
-# L'ordre des groupes de bibliothèque de toutes les decklists (tableaux d'un
-# deck, exports, liste publique, compte-rendu) est celui de VDB, lu dans une
-# copie de son fichier : frontend/src/assets/data/cardtypeSortedFull.json
-# (frontend/src/features/decks/libraryTypeOrder.ts). Ce workflow compare chaque
-# mois la copie au fichier de VDB et, s'il a changé, pousse la nouvelle copie
-# sur la branche `chore/vdb-cardtype-order` et ouvre une PR. Rien d'autre à
-# modifier : le code lit l'ordre dans le fichier.
+# The order of the library groups in every decklist (tables of a
+# deck, exports, public list, report) is that of VDB, read from a
+# copy of its file: frontend/src/assets/data/cardtypeSortedFull.json
+# (frontend/src/features/decks/libraryTypeOrder.ts). Each month this workflow
+# compares the copy with VDB's file and, if it has changed, pushes the new copy
+# to the branch `chore/vdb-cardtype-order` and opens a PR. Nothing else to
+# change: the code reads the order from the file.
 #
-# Deux réglages du dépôt à connaître :
-# - l'ouverture de la PR exige « Allow GitHub Actions to create and approve
-#   pull requests » (Settings > Actions > General) ; sans lui, la branche est
-#   poussée et l'étape échoue en le disant ;
-# - une PR ouverte avec GITHUB_TOKEN ne déclenche pas la CI : la fermer puis la
-#   rouvrir (ou pousser un commit) la lance.
+# Two repository settings to know:
+# - opening the PR requires "Allow GitHub Actions to create and approve
+#   pull requests" (Settings > Actions > General); without it, the branch is
+#   pushed and the step fails, saying so;
+# - a PR opened with GITHUB_TOKEN does not trigger the CI: closing then
+#   reopening it (or pushing a commit) starts it.
 
 on:
   schedule:
-    # Le 1er de chaque mois, 06:17 UTC.
+    # The 1st of each month, 06:17 UTC.
     - cron: "17 6 1 * *"
   workflow_dispatch:
 
@@ -43,14 +43,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Lire le fichier de VDB
+      - name: Read the VDB file
         run: |
           curl --fail --silent --show-error --location --max-time 30 \
             --output "$RUNNER_TEMP/vdb.json" "$SOURCE_URL"
 
-      # Une forme inattendue fait échouer le workflow, visiblement, plutôt que
-      # de proposer une copie que l'application ne saurait pas lire.
-      - name: Vérifier la forme (liste de libellés uniques et non vides)
+      # An unexpected shape fails the workflow, visibly, rather than
+      # offering a copy the application could not read.
+      - name: Check the shape (list of unique, non-empty labels)
         run: |
           jq -e '
             type == "array" and length > 0
@@ -58,7 +58,7 @@ jobs:
             and (map(split("/") | sort | join("/")) | length == (unique | length))
           ' "$RUNNER_TEMP/vdb.json" > /dev/null
 
-      - name: Comparer à la copie
+      - name: Compare with the copy
         id: diff
         run: |
           if cmp --silent "$RUNNER_TEMP/vdb.json" "$TARGET"; then
@@ -75,7 +75,7 @@ jobs:
             } | tee "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Pousser la copie et ouvrir la PR
+      - name: Push the copy and open the PR
         if: steps.diff.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}

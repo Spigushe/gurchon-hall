@@ -1,20 +1,20 @@
-# Lot 15 et Lot 19 : captures de l'accueil guidé, de l'aide et des tutoriels
+# Lot 15 and Lot 19: screenshots of the guided home page, help and tutorials
 
-> Statut : relevé du 2026-12-27, sur la branche `feat/accueil-guide`
-> Lot : 15 (accueil) et 19 (centre d'aide, tutoriels)
-> Voir aussi : [decisions du Lot 19](../../lots/19-aide-utilisateur/decisions.md), [decisions du Lot 15](../../lots/15-accueil/decisions.md)
+> Status: snapshot of 2026-12-27, on the branch `feat/accueil-guide`
+> Lot: 15 (home page) and 19 (help centre, tutorials)
+> See also: [Lot 19 decisions](../../lots/19-aide-utilisateur/decisions.md), [Lot 15 decisions](../../lots/15-accueil/decisions.md)
 
-Sept écrans à 390 × 844 (`mobile-390x844/`) et à 1440 × 900 (`desktop-1440x900/`),
-pour un compte neuf : accueil au premier lancement avec la proposition du tour,
-centre d'aide, deux étapes du tour « Découvrir l'application », un article, deux
-étapes du tour « Ajouter une carte à sa collection » (feuille d'ajout ouverte).
+Seven screens at 390 × 844 (`mobile-390x844/`) and at 1440 × 900 (`desktop-1440x900/`),
+for a new account: home page at first launch with the tour offer,
+help centre, two steps of the “Discover the app” tour, an article, two
+steps of the “Add a card to your collection” tour (adding sheet open).
 
-Prises avec Chromium sur le serveur de développement, contre une base jetable
-migrée à `d4b7e2a91c6f`, le catalogue de dix cartes de `backend/tests/fixtures` et
-un compte de test, sans service worker. Aucun élément de `backend/vtes.db`.
+Taken with Chromium on the development server, against a throwaway database
+migrated to `d4b7e2a91c6f`, the ten-card catalogue of `backend/tests/fixtures` and
+a test account, without a service worker. No element of `backend/vtes.db`.
 
-À lire avec deux réserves : `01-accueil-premier-lancement.png` est une capture de
-page entière, si bien que la barre d'onglets fixe du téléphone s'y retrouve au
-milieu de la page, ce qu'elle ne fait pas à l'écran ; et `05-article-ma-collection.png`
-montre « Relancer le tour guidé » au bureau, le tour ayant été terminé avant dans la
-même session, et « Lancer le tour guidé » au téléphone.
+To be read with two reservations: `01-accueil-premier-lancement.png` is a full-page
+screenshot, so the phone's fixed tab bar ends up in the
+middle of the page, which it does not do on screen; and `05-article-ma-collection.png`
+shows “Replay the guided tour” on desktop, the tour having been finished before in the
+same session, and “Start the guided tour” on the phone.

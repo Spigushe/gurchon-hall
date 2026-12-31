@@ -1,7 +1,7 @@
 # Stepper
 
-Quantité avec `−` et `+` : boutons de 44px bordés, valeur en 18px tabulaire au centre.
+Quantity with `−` and `+`: bordered 44px buttons, value in tabular 18px in the centre.
 
-`+` en accent (`stepper__btn--accent`), `−` neutre ; `.stepper--form` agrandit le tout (48px, valeur en 30px) dans une feuille. Sans usage au Lot 12.
+`+` in accent (`stepper__btn--accent`), `−` neutral; `.stepper--form` enlarges the whole (48px, value in 30px) in a sheet. Not used in Lot 12.
 
-Source : `frontend/src/components/Stepper.tsx`, `index.css` (`.stepper*`).
+Source: `frontend/src/components/Stepper.tsx`, `index.css` (`.stepper*`).

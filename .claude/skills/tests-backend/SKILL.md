@@ -1,56 +1,56 @@
 ---
 name: tests-backend
-description: Tests backend avec pytest : unités, services, conformité au contrat, avec base SQLite de test isolée. Couvre en priorité les règles VtES et l'idempotence de /sync. À utiliser pour écrire ou vérifier les tests serveur.
+description: Backend tests with pytest: units, services, contract conformity, with an isolated SQLite test database. Covers the VtES rules and the idempotency of /sync first. Use to write or check server tests.
 ---
 
-# Tests backend (pytest)
+# Backend tests (pytest)
 
-## Base de test
-- Fichier SQLite jetable par test (`db_engine`, copié d'un gabarit au schéma
-  vierge créé une fois par session), fixtures dans `backend/tests/conftest.py` :
-  `db`, `api` (`TestClient` sur la base du test), `world` (graphe d'objets déjà
-  persisté), `api_client_factory` (plusieurs clients sur la même base).
-- Session et comptes (Lot 6) : aides dans `tests/auth_helpers.py` ; les compteurs
-  de limitation de débit sont remis à zéro entre deux tests.
-- Lancer depuis `backend/` : `uv run pytest`. En CI, les coûts Argon2 sont
-  abaissés (`ARGON2_MEMORY_COST_KIB=8192`, `ARGON2_TIME_COST=1`) ; en local, les
-  exporter de même si la suite est trop lente.
+## Test database
+- Throwaway SQLite file per test (`db_engine`, copied from a template with a blank
+  schema created once per session), fixtures in `backend/tests/conftest.py`:
+  `db`, `api` (`TestClient` on the test's database), `world` (object graph already
+  persisted), `api_client_factory` (several clients on the same database).
+- Session and accounts (Lot 6): helpers in `tests/auth_helpers.py`; the rate
+  limiting counters are reset between two tests.
+- Run from `backend/`: `uv run pytest`. In CI, the Argon2 costs are
+  lowered (`ARGON2_MEMORY_COST_KIB=8192`, `ARGON2_TIME_COST=1`); locally,
+  export them likewise if the suite is too slow.
 
-## Couverture prioritaire
-- **Règles VtES** (skill `regles-vtes`) : un test par règle.
-  - deck légal / illégal sur les cinq règles (crypt < 12, groupes non
-    adjacents, library < 60 ou > 90, carte bannie, carte pas encore légale,
-    avec les bornes de date jour inclus) ;
-  - tournoi mono-deck respecté / violé ;
-  - calcul VP ; Game Win **[à confirmer]** testé comme paramétrable.
-- **`/sync` idempotent** : rejouer deux fois la même opération (même clé
-  d'idempotence) laisse le même état ; vérifier explicitement.
-- Conformité des réponses au `response_model` (le contrat tient) ;
-  `test_openapi_contract.py` vérifie que `contracts/openapi.json` est à jour.
-- **Isolation entre comptes** (Lot 6) : toute route privée entre dans
-  `test_lot6_authorization_matrix.py` (401 sans session, 404 pour un autre
-  compte, isolation de `/sync`).
-- Limites assumées documentées par `xfail(strict=True)` (2 aujourd'hui, décrits dans `docs/lots/00-02-socle/` et `docs/lots/03-sync/`) :
-  ne pas les « corriger » en retirant le marqueur.
+## Priority coverage
+- **VtES rules** (`regles-vtes` skill): one test per rule.
+  - legal / illegal deck on the five rules (crypt < 12, non-adjacent
+    groups, library < 60 or > 90, banned card, card not yet legal,
+    with the date bounds, that day included);
+  - single-deck tournament respected / violated;
+  - VP computation; Game Win **[à confirmer]** tested as configurable.
+- **Idempotent `/sync`**: replaying the same operation twice (same idempotency
+  key) leaves the same state; check it explicitly.
+- Conformity of responses to the `response_model` (the contract holds);
+  `test_openapi_contract.py` checks that `contracts/openapi.json` is up to date.
+- **Isolation between accounts** (Lot 6): every private route goes into
+  `test_lot6_authorization_matrix.py` (401 without session, 404 for another
+  account, isolation of `/sync`).
+- Accepted limits documented by `xfail(strict=True)` (2 today, described in `docs/lots/00-02-socle/` and `docs/lots/03-sync/`):
+  do not "fix" them by removing the marker.
 
-## Score CRAP
-La suite tourne sous couverture (`uv run coverage run -m pytest`, puis
-`uv run coverage json -q`) et `uv run python scripts/crap_report.py` calcule
-`comp² × (1 − cov)³ + comp` pour chaque fonction de `app/`. Seuil 30, référence
-`docs/qa-baselines/crap/backend.json`, vide au départ : toute fonction qui
-dépasse 30 fait échouer la CI. Règles de comptage dans `docs/reference/qa-crap.md`.
-- Une fonction en défaut de complexité ≤ 30 se corrige par des tests ; au-delà,
-  par un découpage, demandé à backend-fastapi.
-- Le comptage est testé dans `tests/test_crap_report.py`, miroir de
-  `frontend/tests/unit/crapReport.test.ts` : un changement de règle passe dans
-  les deux.
+## CRAP score
+The suite runs under coverage (`uv run coverage run -m pytest`, then
+`uv run coverage json -q`) and `uv run python scripts/crap_report.py` computes
+`comp² × (1 − cov)³ + comp` for each function of `app/`. Threshold 30, baseline
+`docs/qa-baselines/crap/backend.json`, empty at the start: any function that
+exceeds 30 fails the CI. Counting rules in `docs/reference/qa-crap.md`.
+- A failing function of complexity ≤ 30 is fixed by tests; above that,
+  by splitting it, asked of backend-fastapi.
+- The counting is tested in `tests/test_crap_report.py`, mirror of
+  `frontend/tests/unit/crapReport.test.ts`: a rule change goes into
+  both.
 
 ## Organisation
-`backend/tests/`, un fichier par sujet (`test_api_*`, `test_sync_*`,
-`test_models_*`, `test_migrations.py`…) ; fixtures partagées dans `conftest.py`,
-aides dans `helpers.py` et `auth_helpers.py`, fixture krcg figée dans
+`backend/tests/`, one file per subject (`test_api_*`, `test_sync_*`,
+`test_models_*`, `test_migrations.py`…); shared fixtures in `conftest.py`,
+helpers in `helpers.py` and `auth_helpers.py`, frozen krcg fixture in
 `fixtures/`.
 
-## Rôle
-`qa-tests` conçoit et écrit ; les corrections de code reviennent à l'agent de la
-couche concernée (backend-fastapi / architecte-contrat).
+## Role
+`qa-tests` designs and writes; code fixes go back to the agent of the
+layer concerned (backend-fastapi / architecte-contrat).

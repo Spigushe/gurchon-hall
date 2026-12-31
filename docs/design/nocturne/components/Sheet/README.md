@@ -1,11 +1,11 @@
 # Sheet
 
-La feuille : plein écran sur `color-bg` au mobile, panneau latéral de 460px sur `color-surface` au bureau (≥ 1024px), toujours `role="dialog"` et `aria-modal`.
+The sheet: full screen on `color-bg` on mobile, 460px side panel on `color-surface` on desktop (≥ 1024px), always `role="dialog"` and `aria-modal`.
 
-En-tête `SheetHeader` : `.kicker` facultatif, `.sheet__title` (26px, 24px au bureau), fermeture `.sheet__close` (Phosphor `XIcon`, 20px) ; au bureau, la `.kbd` « Échap » s'affiche à côté. Pied `SheetFooter` : `.btn-secondary` « Annuler » puis `.btn-primary` avec la `.kbd` « ⌘↵ ». Variante `pushed` au mobile : la barre d'onglets reste accessible.
+`SheetHeader` header: optional `.kicker`, `.sheet__title` (26px, 24px on desktop), `.sheet__close` close button (Phosphor `XIcon`, 20px); on desktop, the `.kbd` “Esc” shows next to it. `SheetFooter` footer: `.btn-secondary` “Cancel” then `.btn-primary` with the `.kbd` “⌘↵”. `pushed` variant on mobile: the tab bar stays accessible.
 
-Comportements fournis par le composant : focus piégé et rendu au déclencheur, Échap ferme, `⌘↵` / `Ctrl+↵` valide, fond inerte et estompé à 35 % au bureau, entrée animée (16px vers le haut, 24px depuis la droite au bureau). Le consommateur fournit le titre, son id et sa ref, `onClose` et éventuellement `onPrimaryAction`.
+Behaviours provided by the component: focus trapped and returned to the trigger, Esc closes, `⌘↵` / `Ctrl+↵` validates, background inert and faded to 35 % on desktop, animated entrance (16px upwards, 24px from the right on desktop). The consumer provides the title, its id and its ref, `onClose` and possibly `onPrimaryAction`.
 
-L'aperçu montre les deux dispositions côte à côte, à échelle réduite.
+The preview shows the two layouts side by side, at reduced scale.
 
-Source : `frontend/src/components/Sheet.tsx`, `index.css` (`.sheet*`).
+Source: `frontend/src/components/Sheet.tsx`, `index.css` (`.sheet*`).

@@ -1,36 +1,36 @@
 ---
 name: orchestration
-description: Découper une demande projet en tâches, les déléguer aux bons agents, séquencer les dépendances et revoir l'intégration entre couches. À utiliser par le chef d'orchestre pour piloter un lot sans écrire de code.
+description: Break a project request into tasks, delegate them to the right agents, sequence the dependencies and review the integration between layers. Used by the conductor to steer a lot without writing code.
 ---
 
 # Orchestration
 
-## Quand
-Toute demande qui touche plusieurs couches (contrat, back, front, PWA, tests, déploiement).
+## When
+Any request that touches several layers (contract, back end, front end, PWA, tests, deployment).
 
-## Méthode
-1. Lire `CLAUDE.md` (objectif, agents, skills), puis `docs/roadmap.md` et
+## Method
+1. Read `CLAUDE.md` (goal, agents, skills), then `docs/roadmap.md` and
    `docs/README.md`.
-2. Découper la demande en tâches, dans l'ordre de la roadmap, en gardant la
-   **priorité au pilote PWA**.
-3. Ordonner selon les dépendances **contract-first** :
+2. Break the request into tasks, in roadmap order, keeping the
+   **priority on the PWA pilot**.
+3. Order them by the **contract-first** dependencies:
    `architecte-contrat` → `backend-fastapi` / `frontend-react` → `pwa-offline` → `qa-tests` → `devops-deploiement`.
-4. Déléguer chaque tâche via `Task` à l'agent compétent, avec un objectif clair
-   et les artefacts d'entrée (contrat, schémas, couche offline).
-5. Suivre l'avancement avec `TodoWrite`.
-6. Revoir l'intégration entre livrables avant de clore.
+4. Delegate each task through `Task` to the competent agent, with a clear goal
+   and the input artefacts (contract, schemas, offline layer).
+5. Track progress with `TodoWrite`.
+6. Review the integration between deliverables before closing.
 
-## Handoff (à transmettre d'un agent au suivant)
-- Contrat OpenAPI à jour (architecte → back/front).
-- Services de validation VtES (architecte → back/QA).
-- Couche offline packagée (pwa → front/QA/devops).
+## Handoff (to pass from one agent to the next)
+- Up-to-date OpenAPI contract (architect → back end/front end).
+- VtES validation services (architect → back end/QA).
+- Packaged offline layer (pwa → front end/QA/devops).
 
-## Revue d'intégration : checklist
-- Contrat, back et front cohérents (client TS régénéré).
-- Règles VtES testées ; règles « [à confirmer] » signalées, pas figées.
-- Scénario offline de bout en bout vérifié par `qa-tests`.
-- Documentation à jour : `docs/lots/<lot>/decisions.md`, `docs/reference/` si une
-  règle, le modèle, une route ou `/sync` change, `docs/roadmap.md`.
+## Integration review: checklist
+- Contract, back end and front end consistent (TS client regenerated).
+- VtES rules tested; "[à confirmer]" rules flagged, not frozen.
+- End-to-end offline scenario checked by `qa-tests`.
+- Documentation up to date: `docs/lots/<lot>/decisions.md`, `docs/reference/` if a
+  rule, the model, a route or `/sync` changes, `docs/roadmap.md`.
 
-## Ne pas faire
-Écrire du code d'implémentation, modifier le contrat/schéma/règles soi-même.
+## Do not
+Write implementation code, modify the contract/schema/rules yourself.

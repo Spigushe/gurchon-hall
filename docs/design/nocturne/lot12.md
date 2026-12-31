@@ -1,79 +1,79 @@
 # Lot 12
 
-Ce que le brief du Lot 12 demande, écran par écran, et les pièces de ce système qui
-y répondent déjà. Le brief fait foi pour la copie et les états
-(`docs/lots/12-consolidation/handoff/brief-claude-design.md`) ; cette page ne dessine rien,
-elle évite d'inventer une classe ou un token quand l'existant suffit.
+What the Lot 12 brief asks for, screen by screen, and the pieces of this system that
+already answer it. The brief is authoritative for the copy and the states
+(`docs/lots/12-consolidation/handoff/brief-claude-design.md`); this page draws nothing,
+it avoids inventing a class or a token when what exists is enough.
 
-## Compte (`#/compte`)
+## Account (`#/compte`)
 
-- **Entrée** : le nom en `.account-menu__name`, dans la barre haute, devient un lien.
-  « Se déconnecter » reste un `.btn-text` à côté. Au bureau seulement, un second
-  `.btn-text` « Raccourcis ».
-- **En-tête** : `.page-title` pour le nom d'utilisateur, `.page-meta` pour l'adresse,
-  un `.legality-tag--legal` « Administrateur » s'il y a lieu (badge teinté, pas une
-  couleur nouvelle).
-- **Mot de passe** : une `.row--interactive` « Changer le mot de passe » avec
-  `.row__arrow`, qui ouvre une `Sheet`. Trois `.field` + `.underline-field`, les
-  règles en liste sous le nouveau mot de passe (texte `hint`, cochées en
-  `color-accent-300`), pied `.sheet__footer` (Annuler / Enregistrer `⌘↵`). Messages
-  en `.error-text` ; succès en `.feedback-text`.
-- **Sessions ouvertes** : une `.row` par session, `.row__name` pour l'appareil,
-  `.row__meta` pour « Connecté le… · Utilisé… » et « Expire le… ». La session en
-  cours porte « Cet appareil » en `.legality-tag--unknown` et aucun bouton ; les
-  autres un `.chip-action--neutral` « Fermer ». La confirmation légère suit le patron
-  de la déconnexion : `.confirm-row` avec `.hint`, puis
-  `.chip-action--accent` et `.chip-action--neutral`. En pied, un `.btn-text`
-  « Fermer toutes les autres sessions ».
-- **Mes données** : `.btn-secondary` « Exporter mes données », texte `hint` au-dessus ;
-  l'avertissement de saisies non synchronisées en `.hint`, ou en `.sync-alert` s'il
-  doit se voir.
-- **Déconnexion** : le même `AccountMenu`, mêmes avertissements.
-- **Pied** : « Application 1.1.0 · Serveur 1.1.0 » en style `meta`,
-  `color-neutral-500`. Un écart de versions reste dans cette couleur : pas d'alerte.
-- **Hors ligne** : contrôles à 0,45 d'opacité et la raison en `.hint`, sur le modèle
-  de « Déconnexion indisponible hors ligne ».
-- **Bureau** : la colonne `.page` de 1200px ; une colonne centrée ou deux colonnes
-  restent à proposer. Les feuilles deviennent le panneau latéral de 460px.
+- **Entry**: the name in `.account-menu__name`, in the top bar, becomes a link.
+  “Sign out” stays a `.btn-text` next to it. On desktop only, a second
+  `.btn-text` “Shortcuts”.
+- **Header**: `.page-title` for the user name, `.page-meta` for the address,
+  a `.legality-tag--legal` “Administrator” where applicable (tinted badge, not a
+  new colour).
+- **Password**: a `.row--interactive` “Change password” with
+  `.row__arrow`, which opens a `Sheet`. Three `.field` + `.underline-field`, the
+  rules as a list under the new password (`hint` text, ticked in
+  `color-accent-300`), footer `.sheet__footer` (Cancel / Save `⌘↵`). Messages
+  in `.error-text`; success in `.feedback-text`.
+- **Open sessions**: one `.row` per session, `.row__name` for the device,
+  `.row__meta` for “Signed in on… · Used…” and “Expires on…”. The current
+  session carries “This device” as `.legality-tag--unknown` and no button; the
+  others a `.chip-action--neutral` “Close”. The light confirmation follows the pattern
+  of signing out: `.confirm-row` with `.hint`, then
+  `.chip-action--accent` and `.chip-action--neutral`. In the footer, a `.btn-text`
+  “Close all other sessions”.
+- **My data**: `.btn-secondary` “Export my data”, `hint` text above;
+  the warning about unsynced entries as `.hint`, or as `.sync-alert` if it
+  must be seen.
+- **Sign out**: the same `AccountMenu`, same warnings.
+- **Footer**: “Application 1.1.0 · Server 1.1.0” in `meta` style,
+  `color-neutral-500`. A version gap stays in this colour: no alert.
+- **Offline**: controls at 0.45 opacity and the reason as `.hint`, on the model
+  of “Sign out unavailable offline”.
+- **Desktop**: the 1200px `.page` column; a centred column or two columns
+  remain to be proposed. Sheets become the 460px side panel.
 
-## Bandeau « nouvelle version »
+## "New version" banner
 
-Un `.sync-alert` sous la coquille, comme `ReconnectBanner` : titre en
-`.sync-alert__title`, actions en `.btn-ghost` (« Mettre à jour », « Plus tard »,
-« Synchronisation → »). La ligne sur les saisies refusées est un `.hint` dans le même
-bloc. Deux bandeaux affichés : celui de reconnexion d'abord, puis celui-ci, empilés
-avec l'écart de page (26px au mobile).
+A `.sync-alert` under the shell, like `ReconnectBanner`: title as
+`.sync-alert__title`, actions as `.btn-ghost` (“Update”, “Later”,
+“Sync →”). The line about refused entries is a `.hint` in the same
+block. Two banners displayed: the reconnection one first, then this one, stacked
+with the page gap (26px on mobile).
 
-## Légende des raccourcis (bureau)
+## Shortcut legend (desktop)
 
-Une `Sheet` (donc le panneau latéral) : en-tête avec `.kicker` « Raccourcis » et la
-`.kbd` « Échap », puis deux listes, l'écran courant et les globaux, une
-`.sync-pending-row` ou une `.facts__row` par raccourci : la description à gauche, les
-touches en `.kbd` à droite (« G A », « ⌘↵ »).
+A `Sheet` (hence the side panel): header with `.kicker` “Shortcuts” and the
+`.kbd` “Esc”, then two lists, the current screen and the global ones, one
+`.sync-pending-row` or one `.facts__row` per shortcut: the description on the left, the
+keys as `.kbd` on the right (“G A”, “⌘↵”).
 
-## Catalogue en cours de chargement
+## Catalogue loading
 
-À la place des comptes « 0 / 0 » d'une ligne de deck : `.loading-caption` (13px,
-`color-neutral-500`) « Catalogue en cours de chargement ». À la place des tableaux
-d'un aperçu ou d'un détail : `.loading-state` avec quelques `.skeleton-row` et la
-même légende. Le squelette pulse et respecte `prefers-reduced-motion` ; rien ne
-bloque l'écran.
+In place of the “0 / 0” counts of a deck row: `.loading-caption` (13px,
+`color-neutral-500`) “Catalogue loading”. In place of the tables
+of a preview or a detail: `.loading-state` with a few `.skeleton-row` and the
+same caption. The skeleton pulses and respects `prefers-reduced-motion`; nothing
+blocks the screen.
 
-## Corrections demandées
+## Requested corrections
 
-Le brief porte une section « Corrections demandées » pour deux défauts du code, que les maquettes dessinent dans leur état voulu :
+The brief carries a section "Corrections demandées" for two defects of the code, which the mock-ups draw in their wanted state:
 
-- les champs `.underline-field` gardent la bordure inset du navigateur sur trois côtés (constaté sur une capture) ; la feuille du mot de passe en dépend ;
-- `.btn-ghost` et `.chip-action--text` posés sur un `<button>` gardent le fond et la bordure du navigateur (relevé à la lecture du CSS, à confirmer à l'écran) ; les actions du bandeau « nouvelle version » en dépendent.
+- `.underline-field` fields keep the browser's inset border on three sides (observed on a screenshot); the password sheet depends on it;
+- `.btn-ghost` and `.chip-action--text` set on a `<button>` keep the browser's background and border (found by reading the CSS, to be confirmed on screen); the actions of the "new version" banner depend on it.
 
-Ce système montre déjà les deux corrections (règles signalées en fin de `components/bundle.css`).
+This system already shows both corrections (rules marked at the end of `components/bundle.css`).
 
-## Si un token manque vraiment
+## If a token is really missing
 
-Le brief admet un token nouveau « par nécessité ». Les deux cas où la tentation
-viendra, et la réponse de l'existant :
+The brief allows a new token "out of necessity". The two cases where the temptation
+will come, and the answer from what exists:
 
-- un état « danger » pour fermer des sessions : il n'existe pas, l'accent et le texte
-  suffisent (voir Couleur) ;
-- un vert de succès pour « Mot de passe changé » : non plus, `.feedback-text` en
+- a "danger" state for closing sessions: it does not exist, the accent and the text
+  are enough (see Colour);
+- a success green for “Password changed”: no either, `.feedback-text` in
   `color-accent-200`.

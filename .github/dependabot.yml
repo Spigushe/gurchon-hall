@@ -1,10 +1,10 @@
 version: 2
 
-# Une seule PR par écosystème et par semaine : chaque bloc regroupe toutes ses
-# mises à jour de version dans un groupe "*". Des montées liées arrivent ainsi
-# ensemble au lieu de casser la CI chacune de leur côté (react sans react-dom,
-# vitest sans @vitest/coverage-v8, qui exigent la même version). Les alertes de
-# sécurité gardent leurs PR propres, ouvertes dès la publication de l'alerte.
+# A single PR per ecosystem per week: each block gathers all its
+# version updates in a "*" group. Linked upgrades thus arrive
+# together instead of each breaking the CI on its side (react without react-dom,
+# vitest without @vitest/coverage-v8, which require the same version). Security
+# alerts keep their own PRs, opened as soon as the alert is published.
 updates:
   - package-ecosystem: "npm"
     directory: "/frontend"
@@ -14,18 +14,18 @@ updates:
       frontend:
         patterns: ["*"]
     ignore:
-      # openapi-typescript 7 (peer typescript ^5) et typescript-eslint 8
-      # (peer <6.1) refusent TypeScript 7 : npm ci échoue. à retirer quand
-      # les deux le supportent.
+      # openapi-typescript 7 (peer typescript ^5) and typescript-eslint 8
+      # (peer <6.1) refuse TypeScript 7: npm ci fails. To be removed when
+      # both support it.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
 
-  # Écosystème natif "uv" (pas "pip") : backend/uv.lock est le fichier de
-  # verrouillage suivi par Dependabot depuis la migration pip -> uv (Lot 1).
-  # Vérifié dans la doc GitHub (supported-ecosystems-and-repositories) au
-  # 18/09/2026 : "uv" est un package-ecosystem dédié depuis uv >= 0.11 (mises
-  # à jour de version ET de sécurité supportées), distinct de "pip" qui reste
-  # réservé aux projets pip/pipenv/poetry sans uv.lock.
+  # Native "uv" ecosystem (not "pip"): backend/uv.lock is the lock
+  # file followed by Dependabot since the pip -> uv migration (Lot 1).
+  # Checked in the GitHub documentation (supported-ecosystems-and-repositories) on
+  # 18/09/2026: "uv" is a dedicated package-ecosystem since uv >= 0.11 (version
+  # AND security updates supported), distinct from "pip" which remains
+  # reserved for pip/pipenv/poetry projects without uv.lock.
   - package-ecosystem: "uv"
     directory: "/backend"
     schedule:

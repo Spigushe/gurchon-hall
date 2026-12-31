@@ -1,12 +1,12 @@
 # Button
 
-Les actions d'un écran ou d'une feuille : le primaire est un contour accent, jamais un aplat.
+The actions of a screen or a sheet: the primary is an accent outline, never a fill.
 
-- `.btn.btn-primary` : l'action qui valide (« Enregistrer », « Mettre à jour »). Un seul par bloc.
-- `.btn.btn-secondary` : bordure `color-divider`, texte `color-text` (« Annuler », « Exporter mes données »).
-- `.btn-ghost` : texte `color-accent-300`, sans bordure ni hauteur minimale ; actions dans un `.sync-alert`.
-- `.btn-text` : 13px en `color-accent-300`, souligné au survol ; actions discrètes (« Se déconnecter », « Changer »).
+- `.btn.btn-primary`: the action that validates (“Save”, “Update”). Only one per block.
+- `.btn.btn-secondary`: `color-divider` border, `color-text` text (“Cancel”, “Export my data”).
+- `.btn-ghost`: `color-accent-300` text, without border or minimum height; actions in a `.sync-alert`.
+- `.btn-text`: 13px in `color-accent-300`, underlined on hover; discreet actions (“Sign out”, “Change”).
 
-Hauteur minimale 44px pour `.btn`. Survol `hover-accent` ou `hover-neutral`, désactivé à 0,45. Le consommateur fournit le libellé (verbe à l'infinitif) et, au bureau, la `.kbd` « ⌘↵ » de l'action primaire d'une feuille.
+Minimum height 44px for `.btn`. Hover `hover-accent` or `hover-neutral`, disabled at 0.45. The consumer provides the label (infinitive verb) and, on desktop, the `.kbd` “⌘↵” of a sheet's primary action.
 
-Source : `frontend/src/index.css` (`.btn`, `.btn-primary`, `.btn-secondary`, `.btn-ghost`, `.btn-text`).
+Source: `frontend/src/index.css` (`.btn`, `.btn-primary`, `.btn-secondary`, `.btn-ghost`, `.btn-text`).

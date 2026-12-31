@@ -1,575 +1,575 @@
-# Roadmap v3 — Ouverture à la communauté et internationalisation
+# v3 roadmap — Opening up to the community and internationalisation
 
-> Statut : pilotage, en préparation ; premiers arbitrages le 2026-12-17 (V23), reprise des Lots 15 et 19 en parallèle le 2026-12-19 (V24), livraison en v2.6.0 décidée le 2026-12-28 (V25) et en production le 2026-12-30, Lot 15b confirmé en v3 le même jour (V26), le reste du périmètre à arbitrer
-> Lot : v3 — Lots 15, 15b et 19, commentaires, Archon conditionnel ; reprend les points 20, 21, 23, 26 et 28 de la v2
-> Voir aussi : [feuille de route](roadmap.md), [roadmap-v2.md](roadmap-v2.md), [vision architecturale de l'écosystème](reference/vision-architecturale-ecosysteme.md), [proposition de découpage modulaire](reference/proposition-decoupage-modulaire-et-microservices.md), [plan du Lot 19 — aide utilisateur](lots/19-aide-utilisateur/plan.md), [première réflexion sur l'aide](lots/a-venir/aide-plan.md), [brief Archon](lots/a-venir/brief-archon.md)
+> Status: steering, in preparation; first arbitrations on 2026-12-17 (V23), Lots 15 and 19 resumed in parallel on 2026-12-19 (V24), delivery in v2.6.0 decided on 2026-12-28 (V25) and in production on 2026-12-30, Lot 15b confirmed in v3 the same day (V26), the rest of the scope to be arbitrated
+> Lot: v3 — Lots 15, 15b and 19, comments, conditional Archon; takes up points 20, 21, 23, 26 and 28 of v2
+> See also: [roadmap](roadmap.md), [roadmap-v2.md](roadmap-v2.md), [architectural vision of the ecosystem](reference/vision-architecturale-ecosysteme.md), [modular split proposal](reference/proposition-decoupage-modulaire-et-microservices.md), [Lot 19 plan — user help](lots/19-aide-utilisateur/plan.md), [first thoughts on help](lots/a-venir/aide-plan.md), [Archon brief](lots/a-venir/brief-archon.md)
 
-## Synthèse de pilotage
+## Steering summary
 
-La v3 est envisagée comme une version d'ouverture à un public plus large dans la
-communauté VTES. Cette roadmap regroupe les axes de travail proposés ; elle ne
-constitue pas encore une liste de lots engagés. Le périmètre, les priorités, les
-langues, le calendrier et les critères de diffusion restent à arbitrer.
+v3 is envisaged as a version that opens up to a wider audience in the
+VTES community. This roadmap gathers the proposed work streams; it does not
+yet constitute a list of committed lots. The scope, priorities, languages,
+calendar and release criteria remain to be arbitrated.
 
-Axes de la v3 :
+Work streams of v3:
 
-- **Internationalisation (i18n)** : l'interface est aujourd'hui en français ;
-  seuls les noms et textes de cartes, venus du catalogue krcg, sont en anglais. Préparer les fondations i18n et traduire les parcours prioritaires.
-  Les langues à livrer restent à choisir ; l'anglais est un candidat à confirmer.
-  L'i18n couvre l'interface, les formats régionaux, l'aide, les tutoriels et la
-  documentation, tout en préservant l'offline-first.
-- **Expérience utilisateur** : améliorer la prise en main, la navigation,
-  l'accessibilité, les états vides et les parcours principaux à partir de tests
-  avec des joueurs qui ne connaissent pas encore l'application.
-- **Accueil et suggestions** : le Lot 15, refonte de l'accueil, est passé en v3
-  (V23), puis repris le 2026-12-19 avec le Lot 19, pour l'accueil et
-  l'onboarding (V24), et livré avec l'aide et les tutoriels en v2.6.0 le
-  2026-12-30 (V25). Le
-  Lot 15b, suggestions de decklists et inventaire d'un deck (issue #49), passe
-  aussi en v3, après la migration PostgreSQL.
-- **Fiabilité des données** : migration du backend de SQLite vers PostgreSQL,
-  pour lever les contraintes de SQLite décrites au §5, accompagnée de tests de
-  migration, sauvegardes, restauration, supervision et validation de la
-  concurrence et de la synchronisation.
-- **Domaine dédié** : `gurchon-hall.org` (V19), un sous-domaine par service
-  (V23), et le changement d'origine de la PWA installée qu'il entraîne.
-- **Documentation** : centre d'aide web autonome (Lot 19, V23), publication
-  versionnée et optimisation/réduction obligatoire du format actuel. Prévoir
-  l'organisation des contenus par langue et les règles d'accès aux documents
-  privés.
-- **Identité partagée, retardée (V23)** : le service Identity externe et le SSO
-  sortent du chemin de la v3.0.0, qui garde l'authentification par cookie de
-  session du Lot 6. Le cadrage du §6 reste pour le moment où ils reviendront.
-- **Protection des données et RGPD** : cartographier les données personnelles
-  conservées, les champs libres susceptibles de recevoir des données sensibles,
-  les données de tiers dans les comptes-rendus publics, les finalités, bases
-  légales, durées de conservation, droits et règles de sécurité.
-- **Commentaires sur les liens partagés** : commentaires d'abord sur les
-  comptes-rendus, puis sur les decklists ; permissions, identité affichée,
-  rattachement aux versions, modération, suppression, notifications et cycle
-  de vie à détailler. Une version de compte-rendu verrouille les commentaires
-  qui la précèdent.
-- **Archon** : intégration conditionnelle. L'accès développeur requis pour l'API
-  reste à confirmer ; les cas d'usage et la faisabilité doivent être validés
-  avant de l'inclure dans le périmètre engagé.
+- **Internationalisation (i18n)**: the interface is today in French;
+  only the card names and texts, which come from the krcg catalogue, are in English. Prepare the i18n foundations and translate the priority journeys.
+  The languages to deliver remain to be chosen; English is a candidate to be confirmed.
+  i18n covers the interface, regional formats, help, tutorials and
+  documentation, while preserving offline-first.
+- **User experience**: improve onboarding, navigation,
+  accessibility, empty states and main journeys, based on tests
+  with players who do not know the application yet.
+- **Home screen and suggestions**: Lot 15, the home screen redesign, moved to v3
+  (V23), then was resumed on 2026-12-19 with Lot 19, for the home screen and
+  onboarding (V24), and delivered with the help and tutorials in v2.6.0 on
+  2026-12-30 (V25).
+  Lot 15b, decklist suggestions and inventory of a deck (issue #49), also
+  moves to v3, after the PostgreSQL migration.
+- **Data reliability**: migration of the back end from SQLite to PostgreSQL,
+  to lift the constraints of SQLite described in §5, along with tests of
+  migration, backups, restore, monitoring and validation of
+  concurrency and synchronisation.
+- **Dedicated domain**: `gurchon-hall.org` (V19), one subdomain per service
+  (V23), and the change of origin of the installed PWA that it entails.
+- **Documentation**: standalone web help centre (Lot 19, V23), versioned
+  publication and mandatory optimisation/reduction of the current format. Plan for
+  the organisation of content by language and the access rules for private
+  documents.
+- **Shared identity, delayed (V23)**: the external Identity service and SSO
+  leave the path of v3.0.0, which keeps the session cookie authentication
+  of Lot 6. The framing of §6 remains for when they come back.
+- **Data protection and GDPR**: map the personal data
+  held, the free-text fields likely to receive sensitive data,
+  third-party data in public reports, purposes, legal
+  bases, retention periods, rights and security rules.
+- **Comments on shared links**: comments first on
+  reports, then on decklists; permissions, displayed identity,
+  attachment to versions, moderation, deletion, notifications and life
+  cycle to be detailed. A version of a report locks the comments
+  that precede it.
+- **Archon**: conditional integration. The developer access required for the API
+  remains to be confirmed; use cases and feasibility must be validated
+  before including it in the committed scope.
 
-L'ordre proposé, détaillé au §11, est : cadrage et audit, refonte de
-l'accueil (Lot 15), modularisation logique, PostgreSQL, suggestions de
-decklists et inventaire d'un deck (Lot 15b), domaine dédié et
-sous-domaines, fondations i18n, cadrage RGPD et confidentialité des partages,
-traduction et amélioration d'usage, centre d'aide (Lot 19), commentaires, puis
-Archon si ses prérequis sont remplis ; Identity et SSO viennent après, à une
-date non fixée. Des travaux peuvent être menés en parallèle après clarification
-de leurs dépendances.
+The proposed order, detailed in §11, is: scoping and audit, home screen
+redesign (Lot 15), logical modularisation, PostgreSQL, decklist
+suggestions and inventory of a deck (Lot 15b), dedicated domain and
+subdomains, i18n foundations, GDPR scoping and privacy of shares,
+translation and usability improvement, help centre (Lot 19), comments, then
+Archon if its prerequisites are met; Identity and SSO come after, at a
+date not set. Work may be carried out in parallel after clarifying
+its dependencies.
 
-La v3 ne doit pas imposer trois applications ni trois microservices métier :
-la trajectoire privilégiée reste un monolithe modulaire. Le fonctionnement
-offline-first est un acquis à préserver.
+v3 must not impose three applications or three business microservices:
+the favoured path remains a modular monolith. Offline-first
+operation is an achievement to be preserved.
 
-## Décisions de la v3
+## Decisions of v3
 
-Les décisions de la v3 suivent la numérotation de celles de la v2
-([roadmap-v2.md](roadmap-v2.md), V1 à V21).
+The decisions of v3 follow the numbering of those of v2
+([roadmap-v2.md](roadmap-v2.md), V1 to V21).
 
-### Décision du 2026-12-17
+### Decision of 2026-12-17
 
-**V23. Premiers arbitrages de la v3**, sur décision de l'utilisateur, après une
-relecture de cette feuille de route :
+**V23. First arbitrations of v3**, on a decision of the user, after a
+review of this roadmap:
 
-1. **Les Lots 15 et 15b passent en v3**, le Lot 15b après la migration
-   PostgreSQL (étape 3 du §11), pour que ses révisions Alembic soient écrites
-   directement pour PostgreSQL. Ils reviennent sur les
-   points 1 et 2 de V21 : la v2 se termine avec, dans l'ordre, le Lot 14b et le
-   Lot 16. La branche `feat/accueil-guide` reste en l'état jusqu'à la reprise
-   du Lot 15. Le Lot 15b garde son contenu (V17, V18) et ferme toujours
-   l'issue #49 ; jusqu'à lui, tout deck puise dans « Non rangé » (V18).
-2. **Le Lot 19 appartient à la v3.** Son plan
+1. **Lots 15 and 15b move to v3**, Lot 15b after the PostgreSQL
+   migration (step 3 of §11), so that its Alembic revisions are written
+   directly for PostgreSQL. They go back on
+   points 1 and 2 of V21: v2 ends with, in order, Lot 14b and
+   Lot 16. The branch `feat/accueil-guide` stays as it is until Lot 15
+   is resumed. Lot 15b keeps its content (V17, V18) and still closes
+   issue #49; until it, every deck draws from “Unsorted” (V18).
+2. **Lot 19 belongs to v3.** Its plan
    ([lots/19-aide-utilisateur/plan.md](lots/19-aide-utilisateur/plan.md))
-   reprend le point 28 de la v2 (centre d'aide et domaine dédié, V19).
-3. **Le SSO est retardé.** Le service Identity séparé et le SSO sortent du
-   chemin de la v3.0.0 ; l'authentification par cookie de session du Lot 6
-   reste en place. Leur place sera fixée plus tard.
-4. **Le RGPD et les commentaires entrent dans la séquence** du §11, le cadrage
-   RGPD avant toute diffusion élargie.
-5. **PostgreSQL est retenu** pour lever les contraintes de SQLite (§5).
-6. **Un sous-domaine par service**, ce qui généralise les sous-domaines de V19
+   takes up point 28 of v2 (help centre and dedicated domain, V19).
+3. **SSO is delayed.** The separate Identity service and SSO leave the
+   path of v3.0.0; the session cookie authentication of Lot 6
+   stays in place. Their place will be set later.
+4. **GDPR and comments enter the sequence** of §11, the GDPR
+   scoping before any wider release.
+5. **PostgreSQL is chosen** to lift the constraints of SQLite (§5).
+6. **One subdomain per service**, which generalises the subdomains of V19
    (§8).
-7. **La fiabilisation de la file hors ligne** devient un critère de la v3 : une
-   file en attente se rejoue sans perte à travers le changement de domaine, la
-   migration PostgreSQL et tout changement du mécanisme de session (§12).
-
-### Décision du 2026-12-19
-
-**V24. Reprise du Lot 15 et du Lot 19 en parallèle**, sur décision de
-l'utilisateur, pour améliorer l'accueil et l'onboarding :
+7. **Making the offline queue reliable** becomes a criterion of v3: a
+   pending queue replays without loss through the change of domain, the
+   PostgreSQL migration and any change of the session mechanism (§12).
+
+### Decision of 2026-12-19
+
+**V24. Resumption of Lot 15 and Lot 19 in parallel**, on a decision of
+the user, to improve the home screen and onboarding:
 
-1. **Le Lot 15 est repris** sur sa branche `feat/accueil-guide` (accueil
-   guidé, plan et décisions D1 à D6), qui sort de la pause de V23.
-2. **Le Lot 19 est repris en même temps** ([plan](lots/19-aide-utilisateur/plan.md)).
-   Son périmètre ne change pas ; cette livraison n'en aborde que les éléments
-   dont l'aide et les tutoriels ont besoin. Les deux lots visent la même
-   chose : la prise en main de l'application par quelqu'un qui ne la connaît
-   pas encore.
-3. **Le numéro de la livraison n'est pas fixé.** La production est en v2.4.0.
-   Le « v2.5 » du Lot 15 est abandonné ; la livraison sera numérotée selon ce
-   qu'elle embarque, quand son contenu sera connu.
-4. **Les éléments du Lot 19 dont l'aide et les tutoriels n'ont pas besoin**
-   ne sont pas abordés dans cette livraison et gardent leur place (V19, V23).
-   Le tri se fait au plan du lot, à l'ouverture du travail. Ce que devient la
-   v3.0.0 de V19 et V23, qui portait le centre d'aide, est à revoir une fois la
-   livraison numérotée. Le Lot 15b reste après la migration PostgreSQL (V23),
-   et le Lot 14b et le Lot 16 gardent leur place en v2 (V21) ; leurs numéros
-   (v2.6 pour le Lot 14b) sont à revoir de même.
+1. **Lot 15 is resumed** on its branch `feat/accueil-guide` (guided home
+   screen, plan and decisions D1 to D6), which leaves the pause of V23.
+2. **Lot 19 is resumed at the same time** ([plan](lots/19-aide-utilisateur/plan.md)).
+   Its scope does not change; this delivery only tackles the elements
+   that the help and tutorials need. Both lots aim at the same
+   thing: getting started with the application for someone who does not know
+   it yet.
+3. **The number of the delivery is not set.** Production is at v2.4.0.
+   The "v2.5" of Lot 15 is abandoned; the delivery will be numbered according to
+   what it carries, when its content is known.
+4. **The elements of Lot 19 that the help and tutorials do not need**
+   are not tackled in this delivery and keep their place (V19, V23).
+   The sorting is done in the plan of the lot, when the work opens. What becomes of the
+   v3.0.0 of V19 and V23, which carried the help centre, is to be reviewed once the
+   delivery is numbered. Lot 15b remains after the PostgreSQL migration (V23),
+   and Lot 14b and Lot 16 keep their place in v2 (V21); their numbers
+   (v2.6 for Lot 14b) are to be reviewed likewise.
 
-### Décision du 2026-12-28
+### Decision of 2026-12-28
 
-**V25. La branche `feat/accueil-guide` sort en v2.6.0**, sur décision de
-l'utilisateur, à la fusion du Lot 14b (v2.5.0) dans la branche. Le Lot 15 et les
-éléments du Lot 19 repris par V24 sont livrés sous ce numéro. Les décisions
-prises sur la branche sont renumérotées, la V22 publiée sur `main` gardant le
-sien : les anciennes V22 et V23 de la branche sont V23 et V24. V22
-([roadmap-v2.md](roadmap-v2.md)) place le Lot 15b en v2.6 et V23 en v3 : ce
-point reste à confirmer. La révision des tutoriels devient R23
-(`e5c9a1f37b24`) et la base IndexedDB passe en version 12.
+**V25. The branch `feat/accueil-guide` ships in v2.6.0**, on a decision of
+the user, when Lot 14b (v2.5.0) is merged into the branch. Lot 15 and the
+elements of Lot 19 taken up by V24 are delivered under this number. The decisions
+taken on the branch are renumbered, the V22 published on `main` keeping
+its own: the former V22 and V23 of the branch are V23 and V24. V22
+([roadmap-v2.md](roadmap-v2.md)) places Lot 15b in v2.6 and V23 in v3: this
+point remains to be confirmed. The tutorials revision becomes R23
+(`e5c9a1f37b24`) and the IndexedDB database moves to version 12.
 
-### Décision du 2026-12-30
+### Decision of 2026-12-30
 
-**V26. Le Lot 15b est livré en v3**, après la migration PostgreSQL, sur
-décision de l'utilisateur. Elle confirme V23 et tranche le point que V25
-laissait ouvert ; V22, qui le plaçait en v2.6, ne vaut plus pour ce lot. Son
-contenu ne change pas (V17, V18) et il ferme toujours l'issue #49. Il ne reste
-que le Lot 16 à livrer avant la coupure vers la v3 (V21).
+**V26. Lot 15b is delivered in v3**, after the PostgreSQL migration, on a
+decision of the user. It confirms V23 and settles the point that V25
+left open; V22, which placed it in v2.6, no longer applies to this lot. Its
+content does not change (V17, V18) and it still closes issue #49. Only
+Lot 16 remains to be delivered before the split towards v3 (V21).
 
-**V27. Le Lot 20 passe avant le Lot 16, en v2.7.0**, sur décision de
-l'utilisateur le même jour (D3 du lot) : le lien avec Master of the Night, point
-29 de [roadmap-v2.md](roadmap-v2.md). Le Lot 16 est retardé et reste à livrer avant
-la coupure vers la v3 (V21).
+**V27. Lot 20 goes before Lot 16, in v2.7.0**, on a decision of
+the user the same day (D3 of the lot): the link with Master of the Night, point
+29 of [roadmap-v2.md](roadmap-v2.md). Lot 16 is delayed and remains to be delivered before
+the split towards v3 (V21).
 
-## 1. Intention
+## 1. Intent
 
-La v3 est envisagée comme une étape de changement d'échelle : faire évoluer Gurchon Hall d'un outil aujourd'hui principalement francophone vers un produit plus abouti, plus robuste et partageable avec un public plus large dans la communauté VTES.
+v3 is envisaged as a change of scale: moving Gurchon Hall from a tool that today is mainly French-speaking towards a more accomplished, more robust product that can be shared with a wider audience in the VTES community.
 
-L'interface actuelle est entièrement en français ; seuls les noms et textes de cartes, issus du catalogue krcg, sont en anglais. La v3 est le bon moment pour introduire l'internationalisation (i18n) dans les fondations de l'application, plutôt que d'ajouter des traductions tardivement au fil des écrans.
+The current interface is entirely in French; only the card names and texts, from the krcg catalogue, are in English. v3 is the right moment to introduce internationalisation (i18n) into the foundations of the application, rather than adding translations late, screen by screen.
 
-Cette ouverture ne se résume pas à traduire les libellés. Elle suppose de rendre l'expérience plus facile à découvrir et à utiliser, de fiabiliser l'infrastructure et les données, et d'étudier les intégrations communautaires pertinentes.
+This opening up is not just a matter of translating labels. It means making the experience easier to discover and use, making the infrastructure and data more reliable, and studying the relevant community integrations.
 
-**Cette proposition constitue un cadre de préparation, pas un engagement à livrer tous les sujets dans une seule version.** Le périmètre final de la v3, les langues, le contenu exact des améliorations d'usage et l'intégration Archon restent à arbitrer.
+**This proposal is a preparation framework, not a commitment to deliver every subject in a single version.** The final scope of v3, the languages, the exact content of the usability improvements and the Archon integration remain to be arbitrated.
 
-## 2. Objectifs de la v3
+## 2. Objectives of v3
 
-1. **Ouvrir l'application à davantage de joueurs** : réduire les obstacles à la découverte, à la prise en main et à l'utilisation régulière.
-2. **Internationaliser le produit** : permettre plusieurs langues sans dupliquer l'application ni disperser les textes dans le code.
-3. **Renforcer la fiabilité** : remplacer SQLite par PostgreSQL pour le backend partagé, avec migrations, sauvegardes, restauration et exploitation maîtrisées.
-4. **Préparer un écosystème cohérent** : séparer les responsabilités de Gurchon Hall et de ses services, chacun sur son sous-domaine ; le service d'identité partagé est retardé (V23).
-5. **Améliorer l'accompagnement** : fournir une documentation web claire, accessible et à jour, ainsi que des parcours d'aide dans l'application.
-6. **Évaluer l'intégration à Archon** : étudier puis, si les prérequis sont obtenus et le cas d'usage validé, connecter Gurchon Hall à l'API Archon.
-7. **Préserver les acquis** : maintenir les parcours existants et le fonctionnement PWA offline-first.
+1. **Open the application to more players**: reduce the obstacles to discovery, getting started and regular use.
+2. **Internationalise the product**: allow several languages without duplicating the application or scattering texts through the code.
+3. **Strengthen reliability**: replace SQLite with PostgreSQL for the shared back end, with controlled migrations, backups, restore and operations.
+4. **Prepare a coherent ecosystem**: separate the responsibilities of Gurchon Hall and its services, each on its own subdomain; the shared identity service is delayed (V23).
+5. **Improve guidance**: provide clear, accessible and up-to-date web documentation, as well as help journeys within the application.
+6. **Assess the integration with Archon**: study then, if the prerequisites are obtained and the use case validated, connect Gurchon Hall to the Archon API.
+7. **Preserve what has been achieved**: keep the existing journeys and the offline-first PWA operation.
 
-## 3. Internationalisation (i18n) — axe structurant
+## 3. Internationalisation (i18n) — a structuring work stream
 
-### 3.1 Périmètre
+### 3.1 Scope
 
-L'i18n doit couvrir l'ensemble de l'expérience utilisateur, et pas uniquement les textes visibles dans les composants :
+i18n must cover the whole user experience, and not only the texts visible in components:
 
-- libellés, titres, menus, boutons, formulaires, aides contextuelles et messages de confirmation ;
-- états vides, chargement, erreurs, validation et notifications ;
-- pluriels, nombres, dates, heures et formats régionaux ;
-- navigation, accessibilité et contenus des tutoriels ;
-- documentation utilisateur publiée sur le web ;
-- messages d'erreur API présentés à l'utilisateur, sans rendre les contrats techniques dépendants d'une langue.
+- labels, titles, menus, buttons, forms, contextual help and confirmation messages;
+- empty states, loading, errors, validation and notifications;
+- plurals, numbers, dates, times and regional formats;
+- navigation, accessibility and tutorial content;
+- user documentation published on the web;
+- API error messages shown to the user, without making technical contracts depend on a language.
 
-Les textes de règles et les données du catalogue VTES doivent être traités séparément des libellés de l'interface. Les noms propres, noms de cartes, disciplines, clans, titres et textes officiels ne doivent pas être traduits automatiquement ni confondus avec les ressources de traduction de l'interface.
+The rules texts and the VTES catalogue data must be handled separately from the interface labels. Proper nouns, card names, disciplines, clans, titles and official texts must not be translated automatically or confused with the interface translation resources.
 
-### 3.2 Langues
+### 3.2 Languages
 
-- Le français reste une langue prise en charge et ne doit pas être dégradé par l'introduction de l'i18n.
-- La ou les langues supplémentaires à livrer en v3 restent à décider.
-- L'anglais est un candidat naturel pour toucher un public VTES international, mais son adoption comme première langue supplémentaire doit être confirmée.
-- Le mécanisme doit permettre d'ajouter d'autres langues sans refonte de l'architecture.
+- French remains a supported language and must not be degraded by the introduction of i18n.
+- The additional language or languages to deliver in v3 remain to be decided.
+- English is a natural candidate for reaching an international VTES audience, but its adoption as the first additional language must be confirmed.
+- The mechanism must allow other languages to be added without reworking the architecture.
 
-La sélection de langue pourra s'appuyer sur une préférence explicite du compte ou de l'appareil, avec une règle de repli déterministe. Le comportement exact entre préférence utilisateur, langue du navigateur et langue par défaut reste à définir.
+Language selection may rely on an explicit preference of the account or of the device, with a deterministic fallback rule. The exact behaviour between user preference, browser language and default language remains to be defined.
 
-### 3.3 Principes techniques
+### 3.3 Technical principles
 
-- Centraliser les ressources de traduction dans des fichiers ou catalogues dédiés, versionnés.
-- Utiliser des clés stables et explicites ; ne pas construire des phrases en concaténant des fragments traduits.
-- Gérer correctement les pluriels, variables, formats de date, nombres et paramètres régionaux.
-- Éviter les textes visibles codés en dur dans les composants et les messages d'erreur.
-- Distinguer les identifiants techniques stables des libellés localisés.
-- Prévoir une détection des clés manquantes et une vérification automatisée des ressources.
-- Définir une langue de repli et rendre visibles les traductions manquantes en environnement de développement.
-- Prévoir l'évolution des textes sans casser les données déjà enregistrées.
+- Centralise translation resources in dedicated, versioned files or catalogues.
+- Use stable and explicit keys; do not build sentences by concatenating translated fragments.
+- Correctly handle plurals, variables, date formats, numbers and regional settings.
+- Avoid visible texts hard-coded in components and error messages.
+- Distinguish stable technical identifiers from localised labels.
+- Plan for detection of missing keys and automated checking of resources.
+- Define a fallback language and make missing translations visible in the development environment.
+- Plan for texts to evolve without breaking data already recorded.
 
-Le choix de la bibliothèque i18n, du format de ressources et de l'organisation des namespaces sera effectué après un audit du frontend et des dépendances existantes.
+The choice of the i18n library, of the resource format and of the organisation of namespaces will be made after an audit of the front end and of the existing dependencies.
 
-### 3.4 API et données
+### 3.4 API and data
 
-Les API doivent transporter des identifiants, valeurs et codes d'erreur stables, pas des phrases françaises destinées à l'interface.
+The APIs must carry stable identifiers, values and error codes, not French sentences intended for the interface.
 
-- Les erreurs techniques exposent un code stable et, si nécessaire, des paramètres structurés.
-- Le frontend transforme ces codes en messages dans la langue active.
-- Les données métier ne sont localisées que lorsqu'il existe un besoin métier réel et une source de traduction fiable.
-- Les dates sont stockées dans un format non localisé et affichées selon la locale active.
-- Les imports et exports existants doivent conserver leur compatibilité et ne pas dépendre de la langue de l'interface.
+- Technical errors expose a stable code and, if necessary, structured parameters.
+- The front end turns these codes into messages in the active language.
+- Business data is only localised when there is a real business need and a reliable translation source.
+- Dates are stored in a non-localised format and displayed according to the active locale.
+- Existing imports and exports must keep their compatibility and not depend on the interface language.
 
-### 3.5 PWA et mode offline
+### 3.5 PWA and offline mode
 
-L'internationalisation doit rester compatible avec l'offline-first :
+Internationalisation must remain compatible with offline-first:
 
-- les ressources de traduction nécessaires au démarrage et aux parcours essentiels doivent être disponibles hors ligne ;
-- le service worker doit mettre en cache les ressources de langue selon une stratégie explicite ;
-- le changement de langue ne doit pas nécessiter de connexion si les ressources correspondantes sont déjà disponibles ;
-- les opérations /sync restent indépendantes de la langue d'affichage ;
-- les données métier et les messages synchronisés ne doivent pas être stockés sous forme de phrases localisées lorsque des codes ou valeurs structurés suffisent.
+- the translation resources needed at start-up and for the essential journeys must be available offline;
+- the service worker must cache the language resources according to an explicit strategy;
+- changing language must not require a connection if the corresponding resources are already available;
+- /sync operations remain independent of the display language;
+- business data and synced messages must not be stored as localised sentences when codes or structured values are enough.
 
-Il faudra arbitrer entre embarquer toutes les langues et télécharger/cache à la demande les langues supplémentaires. La taille du cache et la disponibilité hors ligne des langues doivent être testées.
+It will be necessary to arbitrate between bundling all the languages and downloading/caching the additional languages on demand. The cache size and the offline availability of the languages must be tested.
 
-### 3.6 Documentation et tutoriels
+### 3.6 Documentation and tutorials
 
-La documentation web et les tutoriels doivent suivre la même stratégie de langue :
+The web documentation and tutorials must follow the same language strategy:
 
-- sources versionnées par langue ;
-- navigation permettant d'identifier clairement la langue et les traductions disponibles ;
-- absence de traduction supposée : un article non traduit doit être signalé et renvoyer proprement vers une langue disponible ;
-- cohérence entre les versions de l'interface et les captures ou instructions documentées.
+- sources versioned by language;
+- navigation that clearly identifies the language and the available translations;
+- no assumed translation: an untranslated article must be flagged and properly point to an available language;
+- consistency between the interface versions and the documented screenshots or instructions.
 
-Le format et le poids des documents actuels doivent être audités et réduits avant publication web, comme prévu dans le cadrage du lot 19.
+The format and weight of the current documents must be audited and reduced before web publication, as planned in the framing of lot 19.
 
-## 4. Expérience utilisateur et ouverture à un public plus large
+## 4. User experience and opening to a wider audience
 
-La v3 doit profiter de l'ouverture internationale pour améliorer la qualité générale de l'expérience, sans présumer d'une refonte complète.
+v3 should take advantage of the international opening to improve the overall quality of the experience, without presuming a complete redesign.
 
-Axes à examiner lors d'un audit d'usage :
+Areas to examine during a usability audit:
 
-- prise en main d'un nouveau compte et compréhension de la proposition de valeur ;
-- clarté de la navigation et des termes métier ;
-- découverte des fonctions Collection, Deck building et Results ;
-- parcours de première utilisation et états vides ;
-- cohérence mobile et bureau ;
-- accessibilité clavier, contraste, focus et lecteurs d'écran ;
-- retours après action, erreurs compréhensibles et récupération ;
-- performance perçue, chargement du catalogue et comportement en réseau dégradé ;
-- documentation, tutoriels et aide contextuelle ;
-- partage public des ressources et gestion des liens sans compte.
+- getting started with a new account and understanding the value proposition;
+- clarity of navigation and business terms;
+- discovery of the Collection, Deck building and Results functions;
+- first-use journey and empty states;
+- mobile and desktop consistency;
+- keyboard accessibility, contrast, focus and screen readers;
+- feedback after actions, understandable errors and recovery;
+- perceived performance, catalogue loading and behaviour on a degraded network;
+- documentation, tutorials and contextual help;
+- public sharing of resources and handling of links without an account.
 
-Les priorités devront être établies à partir de retours de joueurs qui ne connaissent pas le projet, et pas uniquement de l'habitude de son auteur. Prévoir une phase de test avec un petit groupe de joueurs francophones et non francophones avant la diffusion plus large.
+Priorities will have to be set from the feedback of players who do not know the project, and not only from the habits of its author. Plan a test phase with a small group of French-speaking and non-French-speaking players before wider release.
 
-Les améliorations de l'expérience doivent rester compatibles avec la vision de Gurchon Hall comme cœur technique et les trois domaines métier Collection, Deck building et Results. Elles ne nécessitent pas de créer trois applications séparées pour la v3.
+The improvements to the experience must remain compatible with the vision of Gurchon Hall as the technical core and the three business domains Collection, Deck building and Results. They do not require creating three separate applications for v3.
 
-## 5. Fiabilisation de la base de données : SQLite vers PostgreSQL
+## 5. Making the database reliable: SQLite to PostgreSQL
 
-Le remplacement de SQLite par PostgreSQL est retenu (V23) pour lever les contraintes de SQLite et accompagner l'ouverture à davantage d'utilisateurs.
+Replacing SQLite with PostgreSQL is chosen (V23) to lift the constraints of SQLite and support the opening to more users.
 
-### 5.1 Contraintes de SQLite à lever
+### 5.1 SQLite constraints to lift
 
-Relevées dans le dépôt le 2026-12-17 :
+Noted in the repository on 2026-12-17:
 
-- **Un seul écrivain pour toute la base.** Un lot `/sync` est traité sous transaction exclusive, prise avant toute lecture (`app.db.locking`). Si une autre écriture tient la base au-delà de 5 s, délai par défaut du pilote, la route rend un 503 avec `Retry-After` ([reference/sync.md](reference/sync.md)). Le verrou couvre la base entière, donc tous les comptes à la fois : plus il y a d'utilisateurs, plus les lots de comptes différents s'attendent les uns les autres.
-- **Pas de verrou par compte.** La réserve d'idées ([roadmap.md](roadmap.md), « Socle hors ligne ») note qu'un verrou `/sync` par compte se poserait sous PostgreSQL par `pg_advisory_xact_lock(user_id)` ; SQLite ne l'offre pas.
-- **Une base par fichier, sur la machine de l'API.** Les bases séparées logiquement sur un même serveur, voulues pour les services (§6, §8), supposent un serveur de bases joignable par plusieurs processus, ce que SQLite n'est pas.
+- **A single writer for the whole database.** A `/sync` batch is processed under an exclusive transaction, taken before any read (`app.db.locking`). If another write holds the database for more than 5 s, the driver's default delay, the route returns a 503 with `Retry-After` ([reference/sync.md](reference/sync.md)). The lock covers the whole database, hence all accounts at once: the more users there are, the more the batches of different accounts wait for each other.
+- **No per-account lock.** The ideas backlog ([roadmap.md](roadmap.md), "Offline base") notes that a per-account `/sync` lock would be set under PostgreSQL by `pg_advisory_xact_lock(user_id)`; SQLite does not offer it.
+- **One database per file, on the API machine.** Logically separate databases on the same server, wanted for the services (§6, §8), assume a database server reachable by several processes, which SQLite is not.
 
-La taille n'est pas une contrainte à ce jour. Avec des pages de 64 Kio, la taille maximale d'une base SQLite est d'environ 281 To (relevé le 2026-12-17 sur SQLite 3.53.1 : `PRAGMA max_page_count` rend 4 294 967 294 pages). La limite d'environ 1 Go (`SQLITE_MAX_LENGTH`, compilé à 1 000 000 000 octets) porte sur une seule chaîne ou un seul BLOB, pas sur la base.
+Size is not a constraint at this date. With 64 KiB pages, the maximum size of an SQLite database is about 281 TB (measured on 2026-12-17 on SQLite 3.53.1: `PRAGMA max_page_count` returns 4 294 967 294 pages). The limit of about 1 GB (`SQLITE_MAX_LENGTH`, compiled at 1 000 000 000 bytes) applies to a single string or a single BLOB, not to the database.
 
-### 5.2 Travaux
+### 5.2 Work
 
-Le changement de moteur ne garantit pas à lui seul une meilleure fiabilité : il doit s'accompagner d'une stratégie de sauvegarde, de restauration, de supervision et de tests de migration.
+Changing engine does not on its own guarantee better reliability: it must come with a strategy for backup, restore, monitoring and migration tests.
 
-Travaux à prévoir :
+Work to plan:
 
-1. Auditer les usages SQLite actuels, transactions, verrous, contraintes, types et requêtes.
-2. Vérifier la compatibilité des modèles SQLAlchemy et migrations Alembic.
-3. Définir le schéma PostgreSQL, les rôles, les permissions et la configuration.
-4. Tester une migration représentative des données existantes.
-5. Vérifier les invariants et comparer les données avant/après migration.
-6. Tester les opérations concurrentes, notamment les écritures et le traitement de /sync.
-7. Mettre en place des sauvegardes automatisées, une rétention documentée et des tests de restauration.
-8. Définir la supervision, les alertes et les procédures en cas d'incident.
-9. Prévoir un plan de retour arrière avant la bascule de production.
+1. Audit the current SQLite uses, transactions, locks, constraints, types and queries.
+2. Check the compatibility of the SQLAlchemy models and Alembic migrations.
+3. Define the PostgreSQL schema, roles, permissions and configuration.
+4. Test a representative migration of the existing data.
+5. Check the invariants and compare the data before/after migration.
+6. Test concurrent operations, notably writes and the processing of /sync.
+7. Set up automated backups, a documented retention and restore tests.
+8. Define monitoring, alerts and the procedures in case of incident.
+9. Plan a rollback before the production switch.
 
-La base applicative Gurchon Hall et la base du service Identity doivent rester séparées logiquement, même si elles sont hébergées sur le même serveur PostgreSQL. Aucun accès direct du backend métier aux tables Identity ne doit être introduit.
+The Gurchon Hall application database and the database of the Identity service must remain logically separate, even if they are hosted on the same PostgreSQL server. No direct access of the business back end to the Identity tables must be introduced.
 
-Le dimensionnement et le niveau de haute disponibilité devront correspondre à l'usage attendu ; il ne faut pas présumer qu'un cluster complexe est nécessaire pour le lancement communautaire.
+The sizing and level of high availability will have to match the expected use; one must not presume that a complex cluster is needed for the community launch.
 
-## 6. Identité partagée et écosystème (retardée, V23)
+## 6. Shared identity and ecosystem (delayed, V23)
 
-**Le SSO est retardé (V23).** La v3.0.0 garde l'authentification par cookie de session du Lot 6 ([reference/contrat-api.md](reference/contrat-api.md)). Ce qui suit est le cadrage à reprendre quand le service Identity reviendra ; sa place dans la feuille de route n'est pas fixée. D'ici là, le Lot 19 ne crée pas de service Identity, et la synchronisation Archon, que V20 rattachait au futur support des comptes, doit trouver sa place sans lui (§13).
+**SSO is delayed (V23).** v3.0.0 keeps the session cookie authentication of Lot 6 ([reference/contrat-api.md](reference/contrat-api.md)). What follows is the framing to take up again when the Identity service comes back; its place in the roadmap is not set. Until then, Lot 19 does not create an Identity service, and the Archon sync, which V20 attached to the future account support, must find its place without it (§13).
 
-Le service Identity, quand il reviendra, sera un service autonome, extérieur au backend métier de Gurchon Hall, afin de permettre à plusieurs produits de partager l'authentification.
+The Identity service, when it comes back, will be a standalone service, outside the business back end of Gurchon Hall, in order to let several products share authentication.
 
-Orientation déjà envisagée :
+Direction already envisaged:
 
-- service Identity séparé du backend Gurchon Hall ;
-- base de données Identity dédiée, distincte de la base métier ;
-- hébergement possible sur le même serveur PostgreSQL, avec séparation logique et comptes techniques distincts ;
-- SSO pour Gurchon Hall et les éventuels produits futurs ;
-- gestion centralisée de l'authentification et des sessions ;
-- contrôle des autorisations métier conservé par chaque produit ;
-- intégration possible avec les accès à la documentation et, si validé, avec Archon ;
-- son propre sous-domaine (`account.gurchon-hall.org`, envisagé par V19).
+- Identity service separate from the Gurchon Hall back end;
+- dedicated Identity database, distinct from the business database;
+- possible hosting on the same PostgreSQL server, with logical separation and distinct technical accounts;
+- SSO for Gurchon Hall and any future products;
+- centralised management of authentication and sessions;
+- control of business authorisations kept by each product;
+- possible integration with access to the documentation and, if validated, with Archon;
+- its own subdomain (`account.gurchon-hall.org`, envisaged by V19).
 
-Le protocole (OIDC/OAuth 2.0 ou autre standard adapté), le modèle des clients, les scopes, les durées de session et la stratégie de révocation doivent être définis dans un lot d'architecture dédié.
+The protocol (OIDC/OAuth 2.0 or another suitable standard), the client model, the scopes, the session durations and the revocation strategy must be defined in a dedicated architecture lot.
 
-**Contrainte offline :** Identity est nécessaire pour les opérations en ligne et les échanges serveur, mais ne doit pas empêcher le démarrage de la PWA ni l'accès aux données locales déjà disponibles hors connexion. Une révocation ne peut pas être appliquée instantanément à un appareil déconnecté ; cette limite doit être explicitée.
+**Offline constraint:** Identity is needed for online operations and server exchanges, but must not prevent the PWA from starting or access to the local data already available offline. A revocation cannot be applied instantly to a disconnected device; this limit must be made explicit.
 
-**Rejeu des files :** passer du cookie de session actuel à un autre mécanisme invalide les sessions ouvertes. Une file d'opérations en attente sur un appareil doit alors se rejouer sans perte après la reconnexion, comme l'exige le §3 de CLAUDE.md ; c'est un critère de passage (§12).
+**Queue replay:** moving from the current session cookie to another mechanism invalidates open sessions. A queue of pending operations on a device must then replay without loss after reconnection, as §3 of CLAUDE.md requires; this is a gate criterion (§12).
 
-## 7. Intégration Archon — conditionnelle
+## 7. Archon integration — conditional
 
-L'intégration Archon est un objectif à étudier, pas un engagement de livraison de la v3.
+The Archon integration is an objective to study, not a delivery commitment of v3.
 
-La piste actuellement décrite dans [brief-archon.md](lots/a-venir/brief-archon.md) concerne la synchronisation d'un tournoi depuis Archon. Elle dépend notamment de l'accès développeur requis pour l'API, dont l'obtention reste à confirmer.
+The idea currently described in [brief-archon.md](lots/a-venir/brief-archon.md) concerns synchronising a tournament from Archon. It depends notably on the developer access required for the API, whose granting remains to be confirmed.
 
-Avant de planifier une réalisation :
+Before planning an implementation:
 
-- confirmer l'obtention du rôle ou des accès développeur nécessaires ;
-- vérifier l'état actuel de l'API, son périmètre, ses conditions d'utilisation et ses limites ;
-- confirmer les cas d'usage prioritaires ;
-- définir les données qu'il est autorisé et utile d'importer ;
-- documenter l'authentification OAuth2, les scopes et la conservation des secrets ;
-- gérer les indisponibilités, erreurs, quotas et évolutions de l'API ;
-- prévoir un déclenchement explicite par l'utilisateur et un comportement indisponible hors ligne ;
-- vérifier les correspondances entre identifiants Archon, joueurs, tournois et données locales.
+- confirm that the necessary role or developer access is obtained;
+- check the current state of the API, its scope, its terms of use and its limits;
+- confirm the priority use cases;
+- define the data it is permitted and useful to import;
+- document the OAuth2 authentication, the scopes and the storage of secrets;
+- handle unavailability, errors, quotas and changes of the API;
+- plan an explicit trigger by the user and an unavailable behaviour when offline;
+- check the correspondences between Archon identifiers, players, tournaments and local data.
 
-L'identité partagée peut fournir un emplacement d'intégration ou une gestion de clients, mais elle ne doit pas devenir un proxy fourre-tout. Le connecteur Archon doit avoir un périmètre et des permissions dédiés.
+The shared identity can provide an integration point or client management, but it must not become a catch-all proxy. The Archon connector must have a dedicated scope and permissions.
 
-Si les accès ou les cas d'usage ne sont pas validés, le lot Archon reste hors du chemin critique de la v3.
+If the access or use cases are not validated, the Archon lot stays off the critical path of v3.
 
-### 7.1 Piste : les decklists des finalistes pour le Lot 15b
+### 7.1 Idea: the finalists' decklists for Lot 15b
 
-*Piste consignée le 2026-12-17 à la demande de l'utilisateur, non décidée.* Le corpus des suggestions du Lot 15b part de la TWDA de krcg, qui ne contient que des decks gagnants. Archon pourrait y ajouter les decks des finalistes. Le détail, établi d'après le relevé de l'API du 2026-11-02 et non revérifié depuis, est dans le [brief Archon](lots/a-venir/brief-archon.md), section « Piste : les decklists des finalistes ».
+*Idea recorded on 2026-12-17 at the user's request, not decided.* The corpus of the Lot 15b suggestions starts from krcg's TWDA, which only contains winning decks. Archon could add the finalists' decks to it. The detail, established from the survey of the API of 2026-11-02 and not rechecked since, is in the [Archon brief](lots/a-venir/brief-archon.md), section "Piste : les decklists des finalistes".
 
-En résumé :
+In summary:
 
-- `/v1/decks?tournament=…` ne sert les decks d'un tournoi qu'une fois celui-ci terminé, selon son `decklists_mode` (vainqueur seul, finalistes ou tous), et jamais un deck rendu privé ;
-- un jeton d'application (`client_credentials`, portée `api:read`) suffit, appelé depuis le back : cette piste ne dépend pas du service Identity retardé (V23), seulement du rôle DEV ;
-- les decks seraient gardés comme une donnée commune, sans identifiant de joueur ;
-- ordre proposé : le Lot 15b sur la TWDA d'abord, Archon ensuite comme seconde source, une fois le rôle DEV obtenu et un essai fait.
+- `/v1/decks?tournament=…` only serves the decks of a tournament once it is finished, according to its `decklists_mode` (winner only, finalists or all), and never a deck made private;
+- an application token (`client_credentials`, scope `api:read`) is enough, called from the back end: this idea does not depend on the delayed Identity service (V23), only on the DEV role;
+- the decks would be kept as common data, without a player identifier;
+- proposed order: Lot 15b on the TWDA first, Archon afterwards as a second source, once the DEV role is obtained and a trial done.
 
-## 8. Documentation web et domaine dédié
+## 8. Web documentation and dedicated domain
 
-### 8.1 Un sous-domaine par service (V23)
+### 8.1 One subdomain per service (V23)
 
-L'outil quitte `spigushe.com` pour un domaine propre, `gurchon-hall.org` (V19). Chaque service y a son sous-domaine (V23). V19 envisageait :
+The tool leaves `spigushe.com` for a domain of its own, `gurchon-hall.org` (V19). Each service has its subdomain there (V23). V19 envisaged:
 
-| Service | Sous-domaine | Statut |
+| Service | Subdomain | Status |
 | --- | --- | --- |
 | Application | `gurchon-hall.org` | V19 |
-| Centre d'aide | `wiki.gurchon-hall.org` | V19, Lot 19 |
-| Pages publiques (listes partagées, comptes-rendus) | `share.gurchon-hall.org` | « peut-être » dans V19, à confirmer |
-| Comptes | `account.gurchon-hall.org` | V19 ; retardé avec le SSO (V23) |
-| API | à choisir | servie aujourd'hui sous `api-gurchon.spigushe.com` |
+| Help centre | `wiki.gurchon-hall.org` | V19, Lot 19 |
+| Public pages (shared lists, reports) | `share.gurchon-hall.org` | "perhaps" in V19, to be confirmed |
+| Accounts | `account.gurchon-hall.org` | V19; delayed with SSO (V23) |
+| API | to be chosen | served today under `api-gurchon.spigushe.com` |
 
-Points à traiter avec le changement de domaine :
+Points to handle with the change of domain:
 
-- une PWA installée reste liée à son origine : les appareils installés sous `gurchon.spigushe.com` devront rejouer leur file d'attente, puis réinstaller l'application ([lots/a-venir/aide-plan.md](lots/a-venir/aide-plan.md)) ; prévoir la redirection et la communication aux utilisateurs ;
-- le cookie de session, le CORS (`BACKEND_CORS_ORIGINS`) et `API_ROUTE_PREFIXES` dépendent des origines ; à revoir pour chaque sous-domaine ;
-- staging suit le même découpage.
+- an installed PWA remains tied to its origin: devices installed under `gurchon.spigushe.com` will have to replay their queue, then reinstall the application ([lots/a-venir/aide-plan.md](lots/a-venir/aide-plan.md)); plan the redirect and the communication to users;
+- the session cookie, CORS (`BACKEND_CORS_ORIGINS`) and `API_ROUTE_PREFIXES` depend on the origins; to be reviewed for each subdomain;
+- staging follows the same split.
 
-### 8.2 Documentation web
+### 8.2 Web documentation
 
-La v3 doit rendre l'aide consultable indépendamment de l'application :
+v3 must make the help consultable independently of the application:
 
-- site documentaire autonome, responsive et accessible par URL ;
-- sources versionnées dans Git et publication reproductible ;
-- navigation, catégories, recherche et liens profonds ;
-- articles alignés sur les fonctionnalités réellement livrées ;
-- liens contextuels depuis l'application ;
-- contenus organisés par langue ;
-- gestion des contenus publics et privés selon les permissions.
+- standalone documentation site, responsive and reachable by URL;
+- sources versioned in Git and reproducible publication;
+- navigation, categories, search and deep links;
+- articles aligned with the features actually delivered;
+- contextual links from the application;
+- content organised by language;
+- management of public and private content according to permissions.
 
-La réduction et l'optimisation du format documentaire actuel est obligatoire avant publication. Le format cible, le générateur, le nom de domaine, l'hébergement et les règles d'accès restent à décider dans le lot 19.
+Reducing and optimising the current documentation format is mandatory before publication. The target format, the generator, the domain name, the hosting and the access rules remain to be decided in lot 19.
 
-Les pages publiques peuvent être indexables et partageables. Les documents privés ou administratifs ne doivent pas être exposés par le seul fait qu'ils sont publiés sur le même site : leur contrôle d'accès doit être réel, y compris pour les fichiers et pièces jointes.
+Public pages may be indexable and shareable. Private or administrative documents must not be exposed merely because they are published on the same site: their access control must be real, including for files and attachments.
 
-## 9. Protection des données personnelles et RGPD
+## 9. Protection of personal data and GDPR
 
-L'ouverture communautaire et l'ajout d'interactions entre comptes rendent nécessaire un audit formel des traitements de données personnelles avant la diffusion de la v3. La présente section est un cadrage produit et technique ; elle ne constitue ni une qualification juridique définitive ni une attestation de conformité.
+The community opening and the addition of interactions between accounts make a formal audit of personal data processing necessary before v3 is released. This section is a product and technical framing; it is neither a definitive legal characterisation nor an attestation of compliance.
 
-### 9.1 Données actuellement conservées — inventaire fonctionnel
+### 9.1 Data currently held — functional inventory
 
-L'examen du README, du contrat d'API et des modèles actuels fait ressortir les catégories suivantes :
+Examining the README, the API contract and the current models brings out the following categories:
 
-| Catégorie | Données identifiées dans le produit | Points d'attention |
+| Category | Data identified in the product | Points of attention |
 | --- | --- | --- |
-| Compte | Adresse e-mail, nom d'utilisateur, nom d'affichage, rôle, date de création, empreinte du mot de passe | L'adresse e-mail est une donnée personnelle ; le nom d'utilisateur et le nom affiché peuvent identifier publiquement le titulaire. Le mot de passe en clair n'est pas conservé : seul son hachage Argon2id l'est. |
-| Sessions et appareils | Empreinte SHA-256 du jeton de session, dates de création, dernière utilisation et expiration, User-Agent | Le jeton brut n'est pas stocké en base ; aucune adresse IP n'est conservée dans `auth_session`. Le User-Agent peut contribuer à distinguer un appareil. |
-| Identité des joueurs | Nom du compte-joueur « Moi », noms saisis pour les adversaires | Les noms d'adversaires sont des données personnelles de tiers, même si ces personnes n'ont pas de compte Gurchon Hall. |
-| Activité de jeu | Dates et heures, lieux et villes, tournois, rondes, sièges, résultats personnels, decks joués, classements et notes | L'historique peut révéler des habitudes, des déplacements, des fréquentations et des préférences. L'agrégation de dates, lieux et résultats peut rendre une personne identifiable. |
-| Lieux | Nom, ville et notes libres | Les notes peuvent contenir des informations personnelles non prévues par le modèle. |
-| Collection et decks | Cartes détenues par langue et extension, rangements, noms et descriptions de decks, compositions, notes, versions et historique | Ces données décrivent des intérêts et pratiques de loisir. Elles sont personnelles lorsqu'elles sont rattachées à un compte, sans être automatiquement des catégories particulières de données. |
-| Partages publics | Jetons de partage, paramètres de visibilité, decklists vivantes ou figées, auteur, contenu des listes et comptes-rendus | Le jeton donne accès à une ressource publique sans authentification. Une version figée et un compte-rendu peuvent continuer à exposer des données historiques jusqu'à révocation ou suppression. |
-| Données techniques | Journaux applicatifs, journaux du serveur web, erreurs et limites de débit par IP | Le README indique que les journaux applicatifs ne contiennent ni corps de requête ni IP, mais que les journaux nginx conservent le chemin complet. Il faut vérifier si les jetons de partage apparaissent dans ces chemins, ainsi que les durées de conservation et les accès aux journaux. |
-| Données locales | Miroir IndexedDB par compte, opérations hors ligne en attente, caches PWA et ressources consultées | Les données restent présentes sur l'appareil selon le cycle de vie du navigateur et de l'application. La déconnexion et la révocation d'une session ne peuvent pas effacer à distance un appareil déconnecté. |
+| Account | Email address, username, display name, role, creation date, password hash | The email address is personal data; the username and display name can publicly identify the holder. The clear-text password is not kept: only its Argon2id hash is. |
+| Sessions and devices | SHA-256 hash of the session token, creation, last use and expiry dates, User-Agent | The raw token is not stored in the database; no IP address is kept in `auth_session`. The User-Agent can contribute to distinguishing a device. |
+| Player identity | Name of the "Me" player account, names entered for opponents | Opponent names are personal data of third parties, even if those people have no Gurchon Hall account. |
+| Play activity | Dates and times, venues and cities, tournaments, rounds, seats, personal results, decks played, rankings and notes | The history can reveal habits, movements, acquaintances and preferences. Aggregating dates, venues and results can make a person identifiable. |
+| Venues | Name, city and free notes | The notes may contain personal information not anticipated by the model. |
+| Collection and decks | Cards owned by language and set, storage places, deck names and descriptions, compositions, notes, versions and history | This data describes hobby interests and practices. It is personal when attached to an account, without automatically being special categories of data. |
+| Public shares | Share tokens, visibility settings, live or frozen decklists, author, content of lists and reports | The token gives access to a public resource without authentication. A frozen version and a report can continue to expose historical data until revocation or deletion. |
+| Technical data | Application logs, web server logs, errors and per-IP rate limits | The README states that the application logs contain neither request bodies nor IPs, but that the nginx logs keep the full path. It must be checked whether the share tokens appear in these paths, as well as the retention periods and access to the logs. |
+| Local data | IndexedDB mirror per account, pending offline operations, PWA caches and consulted resources | The data remains on the device according to the life cycle of the browser and the application. Signing out and revoking a session cannot remotely erase a disconnected device. |
 
-L'export de compte JSON couvre notamment le compte (sans identifiant interne ni secret), la collection, les decks, joueurs, lieux, tournois, parties et tables, partages et comptes-rendus. Il exclut explicitement les sessions et le journal technique de synchronisation. Il faudra vérifier que cet export est cohérent avec le périmètre des droits d'accès et de portabilité, sans y inclure les données personnelles de tiers au-delà de ce qui est justifié.
+The JSON account export covers notably the account (without internal identifier or secret), the collection, decks, players, venues, tournaments, games and tables, shares and reports. It explicitly excludes sessions and the technical sync log. It will be necessary to check that this export is consistent with the scope of the rights of access and portability, without including third parties' personal data beyond what is justified.
 
-### 9.2 Données sensibles : risque des champs libres
+### 9.2 Sensitive data: the risk of free-text fields
 
-Aucun champ structuré examiné n'a pour finalité de collecter des données de santé, opinions politiques, convictions religieuses ou philosophiques, appartenance syndicale, données génétiques ou biométriques, vie sexuelle ou orientation sexuelle. Les résultats VTES, la collection et les préférences de jeu ne sont pas, par nature, des catégories particulières de données au sens de l'article 9 du RGPD.
+No structured field examined has the purpose of collecting health data, political opinions, religious or philosophical beliefs, trade union membership, genetic or biometric data, sex life or sexual orientation. VTES results, the collection and playing preferences are not, by nature, special categories of data within the meaning of Article 9 of the GDPR.
 
-En revanche, plusieurs champs `notes` sont du texte libre : notes de tournoi, de partie, de participation, de lieu, descriptions ou notes de deck. Les futurs commentaires le seront probablement aussi. Un utilisateur pourrait y inscrire, volontairement ou non, une information relevant de l'article 9 sur lui-même ou sur un tiers.
+On the other hand, several `notes` fields are free text: notes of tournaments, games, participations, venues, deck descriptions or notes. Future comments probably will be too. A user could enter there, intentionally or not, information falling under Article 9 about themselves or a third party.
 
-Garde-fous à étudier :
-- rappeler dans les champs libres de ne pas saisir de données sensibles ni d'informations privées concernant d'autres personnes ;
-- limiter les usages des champs libres à leur finalité métier ; ne pas les réutiliser pour établir des profils ou des statistiques non annoncés ;
-- prévoir une possibilité de rectification et de suppression adaptée à chaque emplacement ;
-- appliquer des règles de visibilité distinctes aux notes privées et aux contenus inclus dans un partage ;
-- examiner si certaines notes peuvent être remplacées par des champs structurés moins intrusifs ;
-- définir une procédure de traitement lorsqu'une donnée sensible ou manifestement excessive est signalée.
+Safeguards to study:
+- remind users in the free-text fields not to enter sensitive data or private information about other people;
+- limit the uses of free-text fields to their business purpose; do not reuse them to build profiles or unannounced statistics;
+- provide a means of rectification and deletion suited to each location;
+- apply distinct visibility rules to private notes and to content included in a share;
+- examine whether some notes can be replaced by less intrusive structured fields;
+- define a handling procedure when sensitive or manifestly excessive data is reported.
 
-Si un traitement de catégories particulières devait être envisagé, il faudrait identifier une exception valable de l'article 9 en plus d'une base légale de l'article 6, et documenter sa nécessité. Il ne faut pas considérer qu'une simple case d'acceptation générale des conditions d'utilisation suffit.
+If processing of special categories were to be considered, a valid Article 9 exception would have to be identified in addition to an Article 6 legal basis, and its necessity documented. A simple box of general acceptance of the terms of use must not be considered sufficient.
 
-### 9.3 Partages publics : vigilance renforcée
+### 9.3 Public shares: heightened vigilance
 
-Les liens de decklists et de comptes-rendus sont consultables sans compte. Le compte-rendu peut actuellement exposer l'auteur, les noms des adversaires, les decks, le tournoi, les dates, le lieu et la ville. Les notes de l'auteur et les notes sur les adversaires disposent de réglages d'inclusion distincts ; les décisions et valeurs par défaut actuelles doivent être réexaminées avant l'ouverture communautaire.
+The links to decklists and reports can be consulted without an account. The report can currently expose the author, the names of opponents, the decks, the tournament, the dates, the venue and the city. The author's notes and the notes about opponents have distinct inclusion settings; the current decisions and default values must be re-examined before the community opening.
 
-Point d'attention prioritaire : **le propriétaire d'un compte ne peut pas, par le seul fait de publier son compte-rendu, être réputé autorisé à rendre publiques toutes les données personnelles des autres joueurs mentionnés.** Il faut distinguer les données du titulaire, celles des adversaires identifiés et celles de personnes qui n'ont aucun compte sur le service.
+Priority point of attention: **the owner of an account cannot, by the mere fact of publishing their report, be deemed authorised to make public all the personal data of the other players mentioned.** A distinction must be made between the data of the holder, that of the identified opponents and that of people who have no account on the service.
 
-Avant diffusion :
-- revoir le caractère public par défaut des noms d'adversaires et des notes les concernant ;
-- envisager la pseudonymisation ou le masquage des tiers par défaut, avec un choix explicite et documenté pour toute exposition nominative ;
-- expliquer clairement, avant création du lien, quelles données seront visibles par toute personne disposant de l'adresse ;
-- permettre à l'auteur de prévisualiser exactement le contenu public ;
-- documenter les conséquences d'une version figée : elle conserve un état historique et ne suit pas les corrections ultérieures ;
-- vérifier qu'une révocation invalide bien les accès publics et définir le comportement des caches, sauvegardes et copies déjà téléchargées ;
-- vérifier les journaux nginx : les jetons présents dans les chemins d'URL sont des secrets d'accès à traiter comme tels, même s'ils ne sont pas des mots de passe.
+Before release:
+- review the public-by-default nature of opponent names and of the notes about them;
+- consider pseudonymising or masking third parties by default, with an explicit and documented choice for any exposure by name;
+- explain clearly, before the link is created, which data will be visible to anyone who has the address;
+- let the author preview the exact public content;
+- document the consequences of a frozen version: it keeps a historical state and does not follow later corrections;
+- check that a revocation does invalidate public access and define the behaviour of caches, backups and copies already downloaded;
+- check the nginx logs: the tokens present in URL paths are access secrets to be treated as such, even though they are not passwords.
 
-Le paramètre `noindex` n'est pas un contrôle d'accès : il demande aux moteurs de ne pas indexer, mais ne rend pas le lien privé. La protection repose sur le caractère difficile à deviner du jeton et sur sa révocation, avec les limites inhérentes à tout lien transmissible.
+The `noindex` setting is not an access control: it asks search engines not to index, but does not make the link private. Protection rests on the token being hard to guess and on its revocation, with the limits inherent in any link that can be passed on.
 
-### 9.4 Exigences de cadrage avant ouverture
+### 9.4 Scoping requirements before opening
 
-La v3 devra au minimum produire :
-1. une cartographie des traitements, des finalités, des catégories de personnes, des données, des destinataires, des sous-traitants et des flux ;
-2. une détermination documentée du responsable de traitement et, le cas échéant, des rôles des prestataires ;
-3. une base légale par finalité, distincte de l'exception éventuellement nécessaire pour l'article 9 ;
-4. une notice d'information accessible lors de l'inscription et au moment des collectes pertinentes, avec finalités, base légale, destinataires, durées ou critères de conservation, droits et point de contact ;
-5. des durées de conservation définies par catégorie, y compris pour les comptes inactifs, les journaux, les sessions expirées, les partages révoqués, les commentaires, les sauvegardes et les données locales ;
-6. des parcours effectifs d'accès, rectification, export, opposition lorsque applicable, limitation et effacement, y compris pour les snapshots publics et les commentaires ;
-7. une politique de sécurité et de gestion des incidents proportionnée aux risques, incluant contrôle d'accès, sauvegardes, restauration, journalisation et traitement des jetons ;
-8. une analyse de la nécessité d'une AIPD (analyse d'impact relative à la protection des données) au regard des traitements et des risques réels.
+v3 must at least produce:
+1. a map of the processing operations, purposes, categories of people, data, recipients, processors and flows;
+2. a documented determination of the data controller and, where applicable, of the roles of service providers;
+3. a legal basis per purpose, distinct from the exception possibly needed for Article 9;
+4. a privacy notice accessible at registration and at the time of the relevant collections, with purposes, legal basis, recipients, retention periods or criteria, rights and point of contact;
+5. retention periods defined by category, including for inactive accounts, logs, expired sessions, revoked shares, comments, backups and local data;
+6. effective journeys for access, rectification, export, objection where applicable, restriction and erasure, including for public snapshots and comments;
+7. a security and incident management policy proportionate to the risks, including access control, backups, restore, logging and handling of tokens;
+8. an analysis of the need for a DPIA (data protection impact assessment) with regard to the processing and the real risks.
 
-L'expiration des sessions (14 jours d'inactivité, 90 jours maximum) ne constitue pas une durée de conservation générale du compte. De même, la révocation d'un lien n'efface pas automatiquement les données source, les copies téléchargées ou les éventuelles sauvegardes. Ces cycles doivent être décrits séparément.
+The expiry of sessions (14 days of inactivity, 90 days maximum) does not constitute a general retention period for the account. Likewise, revoking a link does not automatically erase the source data, downloaded copies or any backups. These cycles must be described separately.
 
-### 9.5 Références officielles à utiliser pour le cadrage
+### 9.5 Official references to use for the scoping
 
-- CNIL, **RGPD — Chapitre II, principes** (articles 5 à 11), notamment les principes de l'article 5 (minimisation, exactitude, limitation de conservation, intégrité et confidentialité) et l'article 9 (catégories particulières de données), tous deux sur la même page : https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre2
-- CNIL, **Les durées de conservation des données** : https://www.cnil.fr/fr/passer-laction/les-durees-de-conservation-des-donnees (date de mise à jour non vérifiée : cnil.fr n'était pas joignable le 2026-12-17 depuis l'environnement de relecture)
-- CNIL, **Conformité RGPD : informer les personnes et assurer la transparence** : https://www.cnil.fr/fr/conformite-rgpd-information-des-personnes-et-transparence
-- CNIL, **Vérifier la pertinence des données**, dont la définition des données sensibles et les questions de minimisation : https://www.cnil.fr/fr/verifier-la-pertinence-des-donnees
+- CNIL, **RGPD — Chapitre II, principes** (GDPR, Chapter II, principles: Articles 5 to 11), notably the principles of Article 5 (minimisation, accuracy, storage limitation, integrity and confidentiality) and Article 9 (special categories of data), both on the same page: https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre2
+- CNIL, **Les durées de conservation des données** (data retention periods): https://www.cnil.fr/fr/passer-laction/les-durees-de-conservation-des-donnees (update date not checked: cnil.fr was not reachable on 2026-12-17 from the review environment)
+- CNIL, **Conformité RGPD : informer les personnes et assurer la transparence** (GDPR compliance: informing people and ensuring transparency): https://www.cnil.fr/fr/conformite-rgpd-information-des-personnes-et-transparence
+- CNIL, **Vérifier la pertinence des données** (checking the relevance of data), including the definition of sensitive data and questions of minimisation: https://www.cnil.fr/fr/verifier-la-pertinence-des-donnees
 
-Ces références servent de point de départ. La qualification des traitements, leur base légale et les obligations applicables doivent être vérifiées au regard de l'organisation réelle qui exploitera le service et de ses usages effectifs.
+These references serve as a starting point. The characterisation of the processing, its legal basis and the applicable obligations must be checked against the actual organisation that will operate the service and its actual uses.
 
-## 10. Commentaires sur les liens partagés
+## 10. Comments on shared links
 
-La roadmap reporte en v3 le système de commentaires initialement écarté du lot Compte-rendu. Le périmètre envisagé commence par les comptes-rendus partagés, puis s'étend aux decklists partagées. Il s'agit de la première interaction entre comptes Gurchon Hall ; ce chantier doit donc être conçu avec l'identité, les autorisations et la protection des données, et non comme un simple champ de texte ajouté aux pages publiques.
+The roadmap postpones to v3 the comment system initially left out of the Report lot. The envisaged scope starts with shared reports, then extends to shared decklists. This is the first interaction between Gurchon Hall accounts; this work must therefore be designed with identity, authorisations and data protection, and not as a mere text field added to the public pages.
 
-La règle déjà inscrite dans la roadmap est à conserver : **une nouvelle version du compte-rendu verrouille également les commentaires qui la précèdent.** Le modèle devra préciser à quel contenu/version chaque commentaire se rattache et distinguer l'historique figé de la conversation encore ouverte.
+The rule already written into the roadmap is to be kept: **a new version of the report also locks the comments that precede it.** The model will have to specify which content/version each comment is attached to and distinguish the frozen history from the conversation still open.
 
-Décisions à prendre à l'ouverture du lot :
-- **Qui peut commenter ?** Comptes authentifiés uniquement, ou visiteurs sans compte. Si les visiteurs sont admis, définir les moyens de limitation des abus et le niveau d'identification affiché.
-- **Où commenter ?** D'abord un compte-rendu partagé, puis une decklist partagée ; préciser si les commentaires sont attachés à la ressource, à une version précise ou aux deux.
-- **Identité affichée :** pseudonyme, nom d'affichage ou anonymat ; ne pas exposer l'adresse e-mail.
-- **Modération :** signalement, masquage, traitement des abus, spam, propos illicites et données personnelles publiées par erreur ; désigner qui peut intervenir et selon quelle procédure.
-- **Modification et suppression :** droits de l'auteur, du propriétaire de la ressource et des modérateurs ; effet d'une suppression sur les versions déjà verrouillées ; conservation minimale d'une trace de modération si nécessaire.
-- **Avis à l'auteur :** notification dans l'application ou par e-mail, réglages et fréquence ; ne pas rendre l'adresse e-mail visible aux commentateurs.
-- **Cycle de vie :** fermeture des commentaires, suppression ou révocation du lien, suppression du compte, conservation des snapshots et purge des commentaires.
-- **Protection des personnes :** avertissement sur les données sensibles et les informations concernant des tiers ; mécanisme de signalement et de retrait rapide ; règles de visibilité explicites.
+Decisions to take when the lot opens:
+- **Who can comment?** Authenticated accounts only, or visitors without an account. If visitors are allowed, define the means of limiting abuse and the level of identification displayed.
+- **Where to comment?** First a shared report, then a shared decklist; specify whether comments are attached to the resource, to a specific version or both.
+- **Displayed identity:** pseudonym, display name or anonymity; do not expose the email address.
+- **Moderation:** reporting, hiding, handling of abuse, spam, unlawful statements and personal data published by mistake; designate who can intervene and according to what procedure.
+- **Editing and deletion:** rights of the author, of the owner of the resource and of moderators; effect of a deletion on versions already locked; minimal retention of a moderation trace if necessary.
+- **Notification to the author:** notification in the application or by email, settings and frequency; do not make the email address visible to commenters.
+- **Life cycle:** closing of comments, deletion or revocation of the link, deletion of the account, retention of snapshots and purging of comments.
+- **Protection of people:** warning about sensitive data and information about third parties; mechanism for reporting and rapid removal; explicit visibility rules.
 
-Les commentaires constituent un traitement de données personnelles supplémentaire : texte publié, auteur, date, ressource et version visées, éventuelles modifications, signalements et actions de modération. Ils doivent être inclus dans la cartographie RGPD, l'export et les parcours de droits pertinents. L'ouverture aux visiteurs anonymes ne doit pas être décidée par défaut.
+Comments constitute an additional processing of personal data: published text, author, date, resource and version targeted, any modifications, reports and moderation actions. They must be included in the GDPR map, the export and the relevant rights journeys. Opening to anonymous visitors must not be decided by default.
 
-Le lot devra définir les permissions côté serveur ; masquer un bouton dans l'interface ne suffit pas. Le fonctionnement hors ligne sera limité à la lecture des contenus déjà disponibles, sauf conception spécifique ultérieure : publier, modérer et notifier nécessitent une connexion. Toute mise en file offline de commentaires devra gérer les doublons, les suppressions et les changements de droits avant rejeu.
+The lot will have to define permissions on the server side; hiding a button in the interface is not enough. Offline operation will be limited to reading content already available, unless a specific design is made later: publishing, moderating and notifying require a connection. Any offline queueing of comments will have to handle duplicates, deletions and changes of rights before replay.
 
-## 11. Séquence de réalisation proposée
+## 11. Proposed sequence of implementation
 
-L'ordre exact dépendra des audits et des ressources disponibles. La séquence suivante vise à éviter de construire l'internationalisation ou l'intégration communautaire sur des fondations instables.
+The exact order will depend on the audits and available resources. The following sequence aims to avoid building internationalisation or community integration on unstable foundations.
 
-| Étape | Chantier | Résultat / condition de passage |
+| Step | Work stream | Result / gate condition |
 | --- | --- | --- |
-| 0 | Cadrage v3 et audit | Périmètre, public cible, langues, usages, état technique et critères de réussite validés |
-| 1 | Refonte de l'accueil (Lot 15, V23) | Livré en v2.6.0 le 2026-12-30 (V24, V25), avec le centre d'aide et deux tutoriels du Lot 19 |
-| 2 | Architecture et modularisation | Frontières Collection / Deck building / Results, place des tournois et des comptes-rendus, contrats et responsabilités transverses clarifiés |
-| 3 | Socle de données PostgreSQL (Lot 19) | Migration testée, sauvegarde/restauration éprouvées, concurrence et /sync validés, files en attente rejouées sans perte |
-| 3b | Suggestions de decklists et inventaire d'un deck (Lot 15b, V23, V26) | Après PostgreSQL : import de la TWDA, suggestions, choix et changement de l'inventaire d'un deck ; issue #49 fermée |
-| 4 | Domaine dédié et sous-domaines (Lot 19, V19, V23) | Un sous-domaine par service, redirections, cookie et CORS revus, réinstallation de la PWA après rejeu des files |
-| 5 | Fondations i18n | Bibliothèque, ressources, gestion des locales, formats, pluriels, fallback et tests intégrés |
-| 6 | Cadrage RGPD et confidentialité des partages | Cartographie et exigences du §9.4 produites ; valeurs par défaut des partages publics revues (§9.3) ; prérequis à toute diffusion élargie |
-| 7 | Traduction et localisation de l'expérience | Parcours prioritaires traduits, terminologie relue, documentation et tutoriels alignés |
-| 8 | Amélioration d'usage | Retours de nouveaux joueurs, corrections prioritaires, accessibilité et cohérence mobile/bureau |
-| 9 | Centre d'aide (Lot 19) | Format allégé, publication sur son sous-domaine, langues et politique d'accès validés |
-| 10 | Commentaires (point 23 de la v2) | Décisions du §10 prises, permissions côté serveur, intégration à la cartographie RGPD |
-| 11 | Archon — si prérequis remplis | Faisabilité et accès confirmés, cas d'usage validé, connecteur sécurisé livré ou explicitement reporté |
-| 12 | Préparation de diffusion | Tests multi-langues, migration de production, sauvegardes, monitoring, documentation et support de lancement |
-| — | Identité partagée et SSO (retardés, V23) | Hors de la séquence ; place à fixer. Service externe, base dédiée, SSO et politique offline définis et testés |
+| 0 | v3 scoping and audit | Scope, target audience, languages, uses, technical state and success criteria validated |
+| 1 | Home screen redesign (Lot 15, V23) | Delivered in v2.6.0 on 2026-12-30 (V24, V25), with the help centre and two tutorials of Lot 19 |
+| 2 | Architecture and modularisation | Collection / Deck building / Results boundaries, place of tournaments and reports, contracts and cross-cutting responsibilities clarified |
+| 3 | PostgreSQL data base (Lot 19) | Migration tested, backup/restore proven, concurrency and /sync validated, pending queues replayed without loss |
+| 3b | Decklist suggestions and inventory of a deck (Lot 15b, V23, V26) | After PostgreSQL: import of the TWDA, suggestions, choosing and changing the inventory of a deck; issue #49 closed |
+| 4 | Dedicated domain and subdomains (Lot 19, V19, V23) | One subdomain per service, redirects, cookie and CORS reviewed, reinstallation of the PWA after replaying the queues |
+| 5 | i18n foundations | Library, resources, locale handling, formats, plurals, fallback and tests integrated |
+| 6 | GDPR scoping and privacy of shares | Map and requirements of §9.4 produced; default values of public shares reviewed (§9.3); prerequisite to any wider release |
+| 7 | Translation and localisation of the experience | Priority journeys translated, terminology reviewed, documentation and tutorials aligned |
+| 8 | Usability improvement | Feedback from new players, priority fixes, accessibility and mobile/desktop consistency |
+| 9 | Help centre (Lot 19) | Lighter format, publication on its subdomain, languages and access policy validated |
+| 10 | Comments (point 23 of v2) | Decisions of §10 taken, server-side permissions, integration into the GDPR map |
+| 11 | Archon — if prerequisites met | Feasibility and access confirmed, use case validated, secure connector delivered or explicitly postponed |
+| 12 | Release preparation | Multi-language tests, production migration, backups, monitoring, documentation and launch support |
+| — | Shared identity and SSO (delayed, V23) | Outside the sequence; place to be set. External service, dedicated database, SSO and offline policy defined and tested |
 
-Certaines étapes peuvent être préparées en parallèle. L'i18n peut être introduite sur les fondations frontend pendant les chantiers d'infrastructure, mais la traduction complète doit suivre une interface et une terminologie stabilisées.
+Some steps can be prepared in parallel. i18n can be introduced on the front-end foundations during the infrastructure work, but the full translation must follow a stabilised interface and terminology.
 
-La v3 ne doit pas être considérée comme prête à être diffusée si les migrations, restaurations, parcours offline, traductions prioritaires et parcours de première utilisation ne sont pas validés.
+v3 must not be considered ready for release if the migrations, restores, offline journeys, priority translations and first-use journeys are not validated.
 
-## 12. Critères de réussite proposés
+## 12. Proposed success criteria
 
 ### Internationalisation
 
-- aucune chaîne d'interface ne reste codée en dur dans les parcours couverts, ce que vérifie un contrôle automatique en CI (règle de lint ou recensement, sur le modèle de `scripts/testid-census.mjs`) ;
-- la langue peut être changée sans perte de données ni reconnexion injustifiée ;
-- les pluriels et formats régionaux sont corrects ;
-- les ressources nécessaires aux parcours essentiels sont disponibles hors ligne ;
-- les traductions manquantes sont détectées et le fallback est cohérent ;
-- les données et contrats métier restent indépendants de la langue d'affichage.
+- no interface string remains hard-coded in the covered journeys, which an automatic check in CI verifies (lint rule or census, on the model of `scripts/testid-census.mjs`);
+- the language can be changed without loss of data or unjustified reconnection;
+- plurals and regional formats are correct;
+- the resources needed for the essential journeys are available offline;
+- missing translations are detected and the fallback is consistent;
+- business data and contracts remain independent of the display language.
 
-### Fiabilité
+### Reliability
 
-- migration SQLite → PostgreSQL répétée sur une copie représentative ;
-- invariants métier et données vérifiés avant/après ;
-- sauvegarde et restauration testées et documentées ;
-- opérations concurrentes et synchronisation validées ;
-- procédure de déploiement et de retour arrière connue ;
-- une file d'opérations en attente sur un appareil se rejoue sans perte après la migration PostgreSQL, après le changement de domaine (rejeu sur l'ancienne origine, puis réinstallation) et après tout changement du mécanisme de session, vérifié par un e2e hors ligne contre un vrai back ;
-- les quatre acquis offline du §3 de CLAUDE.md sont revérifiés sur téléphone en HTTPS sur le nouveau domaine.
+- SQLite → PostgreSQL migration rehearsed on a representative copy;
+- business invariants and data checked before/after;
+- backup and restore tested and documented;
+- concurrent operations and synchronisation validated;
+- deployment and rollback procedure known;
+- a queue of pending operations on a device replays without loss after the PostgreSQL migration, after the change of domain (replay on the old origin, then reinstallation) and after any change of the session mechanism, verified by an offline e2e against a real back end;
+- the four offline achievements of §3 of CLAUDE.md are rechecked on a phone over HTTPS on the new domain.
 
-### Ouverture communautaire
+### Community opening
 
-- un nouveau joueur peut comprendre la proposition de valeur et commencer sans accompagnement direct ;
-- les parcours principaux sont testés par des personnes qui ne connaissent pas l'application ;
-- aide et documentation sont accessibles et cohérentes avec la version diffusée ;
-- les comportements hors ligne et les limites réseau sont compréhensibles ;
-- un canal de retours et un processus de traitement des anomalies sont définis.
+- a new player can understand the value proposition and get started without direct help;
+- the main journeys are tested by people who do not know the application;
+- help and documentation are accessible and consistent with the released version;
+- offline behaviour and network limits are understandable;
+- a feedback channel and a process for handling defects are defined.
 
 ### Archon
 
-- aucun critère de réussite obligatoire tant que l'accès développeur et le cas d'usage ne sont pas confirmés ;
-- si le lot est retenu, les autorisations, erreurs, quotas, données importées et scénarios hors ligne sont testés.
+- no mandatory success criterion as long as the developer access and the use case are not confirmed;
+- if the lot is selected, the authorisations, errors, quotas, imported data and offline scenarios are tested.
 
-## 13. Décisions à prendre avant de figer la v3
+## 13. Decisions to take before freezing v3
 
-1. Confirmer que la v3 vise une diffusion communautaire plus large.
-2. Définir le public cible et les scénarios d'utilisation prioritaires.
-3. Choisir les langues à livrer, et confirmer ou non l'anglais comme première langue supplémentaire.
-4. Définir le niveau de traduction attendu : interface entière, aide, tutoriels, documentation et contenus publics.
-5. Auditer le frontend et choisir la solution technique i18n.
-6. ~~Confirmer la migration PostgreSQL~~ : retenue (V23) ; reste son calendrier.
-7. ~~Définir le service Identity et le SSO~~ : retardés (V23) ; leur place reste à fixer.
-8. Confirmer les exigences de publication et de protection de la documentation.
-9. Confirmer l'accès développeur Archon et les cas d'usage avant de l'inclure dans le périmètre engagé ; dire où vit son client OAuth2 tant qu'Identity est retardé (V20 le rattachait au futur support des comptes).
-10. Définir les indicateurs de préparation à la diffusion : qualité, performance, accessibilité, retours utilisateurs et capacité de support.
-11. Dire où se rangent les tournois et les comptes-rendus dans le découpage Collection / Deck building / Results : la vision ([reference/vision-architecturale-ecosysteme.md](reference/vision-architecturale-ecosysteme.md), §5.3) exclut l'organisation des tournois de Results, alors que l'outil les gère.
-12. Choisir le sous-domaine de l'API et confirmer `share.gurchon-hall.org`.
-13. ~~Placer le Lot 15b par rapport à la migration PostgreSQL~~ : après (V23, V26).
-14. Décider si les decklists des finalistes d'Archon entrent dans le corpus du Lot 15b (§7.1), après lecture des conditions d'utilisation d'Archon et un essai avec le rôle DEV.
-15. Fixer les numéros de version : V19 place le centre d'aide et le domaine dédié en v3.0.0 ; la place des autres étapes du §11 (v3.0.0 ou v3.x) reste à décider.
+1. Confirm that v3 aims at a wider community release.
+2. Define the target audience and the priority usage scenarios.
+3. Choose the languages to deliver, and confirm or not English as the first additional language.
+4. Define the expected level of translation: whole interface, help, tutorials, documentation and public content.
+5. Audit the front end and choose the technical i18n solution.
+6. ~~Confirm the PostgreSQL migration~~: chosen (V23); its calendar remains.
+7. ~~Define the Identity service and SSO~~: delayed (V23); their place remains to be set.
+8. Confirm the publication and protection requirements of the documentation.
+9. Confirm the Archon developer access and the use cases before including it in the committed scope; say where its OAuth2 client lives as long as Identity is delayed (V20 attached it to the future account support).
+10. Define the release-readiness indicators: quality, performance, accessibility, user feedback and support capacity.
+11. Say where tournaments and reports fit in the Collection / Deck building / Results split: the vision ([reference/vision-architecturale-ecosysteme.md](reference/vision-architecturale-ecosysteme.md), §5.3) excludes the organisation of tournaments from Results, whereas the tool manages them.
+12. Choose the API subdomain and confirm `share.gurchon-hall.org`.
+13. ~~Place Lot 15b relative to the PostgreSQL migration~~: after (V23, V26).
+14. Decide whether the decklists of Archon finalists enter the corpus of Lot 15b (§7.1), after reading Archon's terms of use and a trial with the DEV role.
+15. Set the version numbers: V19 places the help centre and the dedicated domain in v3.0.0; the place of the other steps of §11 (v3.0.0 or v3.x) remains to be decided.
 
-## 14. Hors périmètre par défaut
+## 14. Out of scope by default
 
-Sauf décision spécifique, cette proposition ne suppose pas :
+Unless specifically decided, this proposal does not assume:
 
-- la création immédiate de trois applications ou de trois microservices métier ;
-- une refonte complète de l'interface ;
-- la traduction des textes officiels des cartes ou des règles VTES sans source autorisée ;
-- la disponibilité hors ligne de tous les contenus documentaires privés ;
-- une synchronisation bidirectionnelle avec Archon ;
-- une haute disponibilité multi-région ou une infrastructure distribuée complexe ;
-- une ouverture publique sans politique de modération, de confidentialité et de support ;
-- une ouverture des commentaires aux visiteurs anonymes sans décision explicite et garde-fous dédiés.
+- the immediate creation of three applications or three business microservices;
+- a complete redesign of the interface;
+- the translation of the official card texts or VTES rules without an authorised source;
+- offline availability of all private documentation content;
+- two-way synchronisation with Archon;
+- multi-region high availability or a complex distributed infrastructure;
+- a public opening without a moderation, privacy and support policy;
+- opening comments to anonymous visitors without an explicit decision and dedicated safeguards.
 
 ---
 
-**Synthèse :** la v3 doit être préparée comme une version d'ouverture communautaire. L'i18n est un chantier de fondation prioritaire, au même titre que la fiabilisation PostgreSQL et du rejeu hors ligne ; l'identité partagée est retardée (V23). L'amélioration de l'expérience et la documentation facilitent l'adoption. Archon reste une intégration conditionnelle, à confirmer avant de l'engager. L'offline-first demeure un acquis non négociable.
+**Summary:** v3 must be prepared as a community opening version. i18n is a priority foundation work stream, on the same level as making PostgreSQL and offline replay reliable; shared identity is delayed (V23). Improving the experience and the documentation eases adoption. Archon remains a conditional integration, to be confirmed before committing to it. Offline-first remains a non-negotiable achievement.

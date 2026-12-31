@@ -1,129 +1,130 @@
-# Documentation de gurchon-hall
+# gurchon-hall documentation
 
-> Statut : référence, index, à tenir à jour à chaque document ajouté ou clos
-> Lot : aucun
-> Voir aussi : [roadmap.md](roadmap.md), [CHANGELOG.md](CHANGELOG.md)
+> Status: reference, index, to be kept up to date at each document added or closed
+> Lot: none
+> See also: [roadmap.md](roadmap.md), [CHANGELOG.md](CHANGELOG.md)
 
-Point d'entrée de `docs/`. Le brief du projet reste [`CLAUDE.md`](../CLAUDE.md) ;
-ce fichier dit quel document lire selon ce qu'on cherche. Chaque document commence
-par trois lignes, `Statut`, `Lot` et `Voir aussi` :
+Entry point of `docs/`. The project brief remains [`CLAUDE.md`](../CLAUDE.md);
+this file says which document to read depending on what you are looking for. Each document starts
+with three lines, `Status`, `Lot` and `See also`:
 
-- **référence** : vrai aujourd'hui, mis à jour quand ça change ;
-- **clos** : document d'un lot terminé, figé sur le fond (sa ponctuation a été
-  retouchée le 2026-11-29) ; une décision qu'il porte a pu être remplacée depuis
-  (les fichiers de `reference/` font foi) ;
-- **en cours**, **livré** : lot ouvert, ou livré mais pas encore clos ;
-- **proposition** : rien n'est décidé, ou seulement en partie ;
-- **pilotage** : feuille de route et réserve d'idées non décidées.
+- **reference**: true today, updated when it changes;
+- **closed**: document of a finished lot, frozen as to substance (its punctuation was
+  retouched on 2026-11-29); a decision it carries may have been replaced since
+  (the files of `reference/` are authoritative);
+- **in progress**, **delivered**: open lot, or delivered but not yet closed;
+- **proposal**: nothing is decided, or only in part;
+- **steering**: roadmap and backlog of undecided ideas.
 
-Cette organisation (référence, historique, pilotage) date de la réorganisation du
-2026-11-28 ; le document qui la proposait, périmé, a été retiré le 2026-12-12 (il
-se lit au commit `931ffa9`).
-Chaque lot a son dossier dans `lots/` : `plan.md`, `brief.md` s'il y en a un,
-`decisions.md` et `handoff/` (spécification de Claude Design et son brief). Les
-prototypes `.dc.html`, les captures et le design system Nocturne restent ensemble
-dans `design/`, parce que les prototypes s'y chargent par des chemins relatifs.
+This organisation (reference, history, steering) dates from the reorganisation of
+2026-11-28; the document that proposed it, outdated, was removed on 2026-12-12 (it
+can be read at commit `931ffa9`).
+Each lot has its directory in `lots/`: `plan.md`, `brief.md` if there is one,
+`decisions.md` and `handoff/` (Claude Design specification and its brief). The
+`.dc.html` prototypes, the screenshots and the Nocturne design system stay together
+in `design/`, because the prototypes load from there through relative paths.
 
-Les liens relatifs de ces fichiers et les chemins `docs/…` cités dans le dépôt sont
-vérifiés par `node scripts/check-docs-links.mjs`, en CI (job `docs`) et dans
-`scripts/run.ps1 test`. Déplacer ou renommer un fichier ici demande donc de
-réécrire ses renvois dans la même PR.
+The relative links of these files and the `docs/…` paths cited in the repository are
+checked by `node scripts/check-docs-links.mjs`, in CI (job `docs`) and in
+`scripts/run.ps1 test`. Moving or renaming a file here therefore requires
+rewriting its references in the same PR.
 
-## Référence
+## Reference
 
-| Document | Contenu |
+| Document | Content |
 | --- | --- |
-| [`reference/regles-vtes.md`](reference/regles-vtes.md) | règles VEKN appliquées, puis conventions de l'outil |
-| [`reference/modele-donnees.md`](reference/modele-donnees.md) | tables, invariants, révisions Alembic en tableau |
-| [`reference/contrat-api.md`](reference/contrat-api.md) | rôle des routes, authentification, erreurs, conventions de contrat |
-| [`reference/routes.md`](reference/routes.md) | suivi global des routes : accès, codes, lot d'origine |
-| [`reference/sync.md`](reference/sync.md) | suivi de `POST /sync` release par release : types, idempotence, conflits, verrou, références client, journal des évolutions |
-| [`reference/lien-jeu.md`](reference/lien-jeu.md) | format des liens échangés avec Master of the Night, qui engage un partenaire |
-| [`reference/deploiement.md`](reference/deploiement.md) | mise en service sur le VPS, staging, sauvegardes et restauration |
-| [`reference/qa-crap.md`](reference/qa-crap.md) | score CRAP : barème, seuil, références dans `qa-baselines/crap/` |
-| [`reference/vision-architecturale-ecosysteme.md`](reference/vision-architecturale-ecosysteme.md) | proposition : vision cible de Gurchon Hall comme cœur technique et produits métier interconnectés (v3) |
-| [`reference/proposition-decoupage-modulaire-et-microservices.md`](reference/proposition-decoupage-modulaire-et-microservices.md) | proposition : modularisation, ordre des modules et éventuelle extraction en microservices (v3) |
-| [`design/README.md`](design/README.md) | prototypes, captures et design system Nocturne, avec l'index des handoffs |
-| [`../frontend/src/offline/README.md`](../frontend/src/offline/README.md) | couche offline : Dexie, file, moteur de rejeu |
+| [`reference/regles-vtes.md`](reference/regles-vtes.md) | VEKN rules applied, then the tool's conventions |
+| [`reference/modele-donnees.md`](reference/modele-donnees.md) | tables, invariants, Alembic revisions as a table |
+| [`reference/contrat-api.md`](reference/contrat-api.md) | role of the routes, authentication, errors, contract conventions |
+| [`reference/routes.md`](reference/routes.md) | overall tracking of routes: access, codes, lot of origin |
+| [`reference/sync.md`](reference/sync.md) | tracking of `POST /sync` release by release: types, idempotency, conflicts, lock, client references, change log |
+| [`reference/lien-jeu.md`](reference/lien-jeu.md) | format of the links exchanged with Master of the Night, which commits a partner |
+| [`reference/deploiement.md`](reference/deploiement.md) | going live on the VPS, staging, backups and restore |
+| [`reference/qa-crap.md`](reference/qa-crap.md) | CRAP score: scale, threshold, baselines in `qa-baselines/crap/` |
+| [`reference/vision-architecturale-ecosysteme.md`](reference/vision-architecturale-ecosysteme.md) | proposal: target vision of Gurchon Hall as a technical core and interconnected business products (v3) |
+| [`reference/proposition-decoupage-modulaire-et-microservices.md`](reference/proposition-decoupage-modulaire-et-microservices.md) | proposal: modularisation, order of the modules and possible extraction into microservices (v3) |
+| [`design/README.md`](design/README.md) | prototypes, screenshots and Nocturne design system, with the index of handoffs |
+| [`../frontend/src/offline/README.md`](../frontend/src/offline/README.md) | offline layer: Dexie, queue, replay engine |
 
-Les §5, §6 et §7 de CLAUDE.md ne gardent qu'un résumé et renvoient à ces fichiers.
+§5, §6 and §7 of CLAUDE.md only keep a summary and refer to these files.
 
-Les renvois aux sections « Décisions » et « Roadmap » de CLAUDE.md ont été réécrits le 2026-11-29 vers le
-`decisions.md` du lot ou [`roadmap.md`](roadmap.md). Un renvoi « CLAUDE.md §5 » à
-« §7 » resté dans un document clos vise CLAUDE.md au commit `5376a8c`, dont ce texte
-est aujourd'hui dans `reference/`.
+The references to the "Decisions" and "Roadmap" sections of CLAUDE.md were rewritten on 2026-11-29 to the
+lot's `decisions.md` or [`roadmap.md`](roadmap.md). A reference "CLAUDE.md §5" to
+"§7" left in a closed document targets CLAUDE.md at commit `5376a8c`, whose text
+is today in `reference/`.
 
-## Pilotage
+## Steering
 
-| Document | Contenu |
+| Document | Content |
 | --- | --- |
-| [`roadmap.md`](roadmap.md) | sommaire des feuilles de route par version et réserve d'idées non décidées |
-| [`roadmap-v1.md`](roadmap-v1.md) | feuille de route de la v1 (v1.0.0 à v1.2.2), close : Lots 0 à 13, points 1 à 16 |
-| [`roadmap-v2.md`](roadmap-v2.md) | feuille de route de la v2, en cours, fait foi : points 17 à 28, Lot 16 à livrer avant la v3 ; décisions V1 à V22 |
-| [`roadmap-v3.md`](roadmap-v3.md) | feuille de route de la v3, en préparation : Lot 19, i18n, PostgreSQL, domaine dédié, RGPD, commentaires, Archon conditionnel ; décisions à partir de V23 |
-| [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v2.7.0 |
+| [`roadmap.md`](roadmap.md) | table of contents of the roadmaps by version and backlog of undecided ideas |
+| [`roadmap-v1.md`](roadmap-v1.md) | v1 roadmap (v1.0.0 to v1.2.2), closed: Lots 0 to 13, points 1 to 16 |
+| [`roadmap-v2.md`](roadmap-v2.md) | v2 roadmap, in progress, authoritative: points 17 to 28, Lot 16 to be delivered before v3; decisions V1 to V22 |
+| [`roadmap-v3.md`](roadmap-v3.md) | v3 roadmap, in preparation: Lot 19, i18n, PostgreSQL, dedicated domain, GDPR, comments, conditional Archon; decisions from V23 |
+| [`CHANGELOG.md`](CHANGELOG.md) | version log, from v1.0.0 to v2.7.0 |
+| [`releases/`](releases/) | English release notes, one file per version, published with `scripts/publish-release-notes.mjs` |
 
-## Lots, dans l'ordre de livraison
+## Lots, in delivery order
 
-| Lot | Version | Documents | Statut |
+| Lot | Version | Documents | Status |
 | --- | --- | --- | --- |
-| 3 : Offline-first | | [brief](lots/03-sync/brief.md), [décisions](lots/03-sync/decisions.md) | clos (état de la fin du Lot 3) |
-| 4 : Inventaire par impression | | [plan](lots/04-inventaire/plan.md), [décisions](lots/04-inventaire/decisions.md) | clos |
-| 4b : Acquisition depuis un deck | | [plan 4b](lots/04-inventaire/04b-acquisition-depuis-deck.md), [décisions](lots/04-inventaire/decisions.md) | clos |
-| 5 : Design mobile | | [plan](lots/05-design-mobile/plan.md), [handoff](lots/05-design-mobile/handoff/MOBILE.md), [décisions](lots/05-design-mobile/decisions.md) | clos |
-| 5bis : Design bureau | | [plan](lots/05bis-design-bureau/plan.md), [handoff](lots/05bis-design-bureau/handoff/DESKTOP.md), [décisions](lots/05bis-design-bureau/decisions.md) | clos |
-| 5c : Symétrie mobile / bureau | | [plan](lots/05c-symetrie/plan.md), [décisions](lots/05c-symetrie/decisions.md) | clos |
-| 6 : Comptes | | [plan](lots/06-comptes/plan.md), [décisions](lots/06-comptes/decisions.md) | clos |
-| 7 : Parties et tournois | | [plan](lots/07-parties/plan.md), [handoff](lots/07-parties/handoff/LOT7.md), [décisions](lots/07-parties/decisions.md) | clos |
-| Chercher | | [plan](lots/07b-chercher/plan.md), [brief](lots/07b-chercher/brief.md), [handoff](lots/07b-chercher/handoff/CHERCHER.md), [décisions](lots/07b-chercher/decisions.md) | clos le 2026-11-06 |
-| Affichage des decks | | [plan](lots/07c-affichage-decks/plan.md), [handoff](lots/07c-affichage-decks/handoff/DECKS.md), [décisions](lots/07c-affichage-decks/decisions.md) | clos le 2026-11-07 |
-| 8 : Analyse | | [plan](lots/08-analyse/plan.md), [handoff](lots/08-analyse/handoff/LOT8.md), [décisions](lots/08-analyse/decisions.md) | clos le 2026-11-13 |
-| 9 : Import VDB | | [plan](lots/09-import-vdb/plan.md), [décisions](lots/09-import-vdb/decisions.md) | clos le 2026-11-17 |
-| 11 : Déploiement | v1.0.0 | [référence](reference/deploiement.md), [décisions](lots/11-deploiement/decisions.md) | référence |
-| 12 : Consolidation | v1.1.0 | [plan](lots/12-consolidation/plan.md), [handoff](lots/12-consolidation/handoff/LOT12.md), [décisions](lots/12-consolidation/decisions.md) | clos le 2026-11-21 |
-| 13 : Partage | v1.2.0 | [plan](lots/13-partage/plan.md), [décisions](lots/13-partage/decisions.md) | clos le 2026-11-23 |
-| 13b : Compte-rendu | v1.2.1 | [plan](lots/13b-compte-rendu/plan.md), [handoff](lots/13b-compte-rendu/handoff/COMPTE-RENDU.md), [décisions](lots/13b-compte-rendu/decisions.md) | clos le 2026-11-27 |
-| 13c : Retours d'usage | v1.2.2 | [plan](lots/13c-retours-usage/plan.md), [handoff](lots/13c-retours-usage/handoff/COMPTE-RENDU-ECRAN.md), [décisions](lots/13c-retours-usage/decisions.md) | livré le 2026-11-28 |
-| 14 : Inventaires et classeurs | v2.0.0 | [plan](lots/14-inventaires/plan.md), [recette](lots/14-inventaires/recette.md), [décisions](lots/14-inventaires/decisions.md) | livré le 2026-12-08 |
-| Import VDB | v2.2.0 | [plan](lots/14c-import-vdb/plan.md), [recette](lots/14c-import-vdb/recette.md), [décisions](lots/14c-import-vdb/decisions.md) | livré le 2026-12-10 |
-| 17 : Manques et assemblage | v2.3.0 | [plan](lots/17-manques-assemblage/plan.md), [recette](lots/17-manques-assemblage/recette.md), [décisions](lots/17-manques-assemblage/decisions.md) | livré le 2026-12-12 (en production, PR #93) |
-| 18 : Changer l'impression d'une ligne de deck | v2.4.0 | [plan](lots/18-impression-proxy/plan.md), [recette](lots/18-impression-proxy/recette.md), [décisions](lots/18-impression-proxy/decisions.md) | livré le 2026-12-14 (en production, PR #94) |
-| 14b : Prêts | v2.5 | [plan](lots/14b-prets/plan.md), [recette](lots/14b-prets/recette.md), [décisions](lots/14b-prets/decisions.md) | livré le 2026-12-28 (en production, PR #99) |
-| Suites des prêts et corrections | v2.5.1 | [plan](lots/14d-suites-prets/plan.md), [recette](lots/14d-suites-prets/recette.md), [décisions](lots/14d-suites-prets/decisions.md) | livré le 2026-12-29 (en production, PR #107), issues #100 à #106 |
-| 15 : Refonte de l'accueil | v2.6.0 | [plan](lots/15-accueil/plan.md), [recette](lots/19-aide-utilisateur/recette.md) (commune avec le Lot 19), [décisions](lots/15-accueil/decisions.md) | livré le 2026-12-30 (en production, PR #97) |
-| 19 : Centre d'aide et tutoriels (première livraison) | v2.6.0 | [plan](lots/19-aide-utilisateur/plan.md), [recette](lots/19-aide-utilisateur/recette.md), [décisions](lots/19-aide-utilisateur/decisions.md) | livré le 2026-12-30 (en production, PR #97) ; le reste du lot est en v3 |
-| 20 : Lien avec Master of the Night | v2.7.0 | [plan](lots/20-lien-jeu/plan.md), [décisions](lots/20-lien-jeu/decisions.md), [format](reference/lien-jeu.md) | en cours, ouvert le 2026-12-30 |
+| 3: Offline-first | | [brief](lots/03-sync/brief.md), [decisions](lots/03-sync/decisions.md) | closed (state at the end of Lot 3) |
+| 4: Inventory by printing | | [plan](lots/04-inventaire/plan.md), [decisions](lots/04-inventaire/decisions.md) | closed |
+| 4b: Acquisition from a deck | | [plan 4b](lots/04-inventaire/04b-acquisition-depuis-deck.md), [decisions](lots/04-inventaire/decisions.md) | closed |
+| 5: Mobile design | | [plan](lots/05-design-mobile/plan.md), [handoff](lots/05-design-mobile/handoff/MOBILE.md), [decisions](lots/05-design-mobile/decisions.md) | closed |
+| 5bis: Desktop design | | [plan](lots/05bis-design-bureau/plan.md), [handoff](lots/05bis-design-bureau/handoff/DESKTOP.md), [decisions](lots/05bis-design-bureau/decisions.md) | closed |
+| 5c: Mobile / desktop symmetry | | [plan](lots/05c-symetrie/plan.md), [decisions](lots/05c-symetrie/decisions.md) | closed |
+| 6: Accounts | | [plan](lots/06-comptes/plan.md), [decisions](lots/06-comptes/decisions.md) | closed |
+| 7: Games and tournaments | | [plan](lots/07-parties/plan.md), [handoff](lots/07-parties/handoff/LOT7.md), [decisions](lots/07-parties/decisions.md) | closed |
+| Search | | [plan](lots/07b-chercher/plan.md), [brief](lots/07b-chercher/brief.md), [handoff](lots/07b-chercher/handoff/CHERCHER.md), [decisions](lots/07b-chercher/decisions.md) | closed on 2026-11-06 |
+| Deck display | | [plan](lots/07c-affichage-decks/plan.md), [handoff](lots/07c-affichage-decks/handoff/DECKS.md), [decisions](lots/07c-affichage-decks/decisions.md) | closed on 2026-11-07 |
+| 8: Analysis | | [plan](lots/08-analyse/plan.md), [handoff](lots/08-analyse/handoff/LOT8.md), [decisions](lots/08-analyse/decisions.md) | closed on 2026-11-13 |
+| 9: VDB import | | [plan](lots/09-import-vdb/plan.md), [decisions](lots/09-import-vdb/decisions.md) | closed on 2026-11-17 |
+| 11: Deployment | v1.0.0 | [reference](reference/deploiement.md), [decisions](lots/11-deploiement/decisions.md) | reference |
+| 12: Consolidation | v1.1.0 | [plan](lots/12-consolidation/plan.md), [handoff](lots/12-consolidation/handoff/LOT12.md), [decisions](lots/12-consolidation/decisions.md) | closed on 2026-11-21 |
+| 13: Sharing | v1.2.0 | [plan](lots/13-partage/plan.md), [decisions](lots/13-partage/decisions.md) | closed on 2026-11-23 |
+| 13b: Report | v1.2.1 | [plan](lots/13b-compte-rendu/plan.md), [handoff](lots/13b-compte-rendu/handoff/COMPTE-RENDU.md), [decisions](lots/13b-compte-rendu/decisions.md) | closed on 2026-11-27 |
+| 13c: Usage feedback | v1.2.2 | [plan](lots/13c-retours-usage/plan.md), [handoff](lots/13c-retours-usage/handoff/COMPTE-RENDU-ECRAN.md), [decisions](lots/13c-retours-usage/decisions.md) | delivered on 2026-11-28 |
+| 14: Inventories and binders | v2.0.0 | [plan](lots/14-inventaires/plan.md), [acceptance](lots/14-inventaires/recette.md), [decisions](lots/14-inventaires/decisions.md) | delivered on 2026-12-08 |
+| VDB import | v2.2.0 | [plan](lots/14c-import-vdb/plan.md), [acceptance](lots/14c-import-vdb/recette.md), [decisions](lots/14c-import-vdb/decisions.md) | delivered on 2026-12-10 |
+| 17: Missing cards and assembly | v2.3.0 | [plan](lots/17-manques-assemblage/plan.md), [acceptance](lots/17-manques-assemblage/recette.md), [decisions](lots/17-manques-assemblage/decisions.md) | delivered on 2026-12-12 (in production, PR #93) |
+| 18: Change the printing of a deck line | v2.4.0 | [plan](lots/18-impression-proxy/plan.md), [acceptance](lots/18-impression-proxy/recette.md), [decisions](lots/18-impression-proxy/decisions.md) | delivered on 2026-12-14 (in production, PR #94) |
+| 14b: Loans | v2.5 | [plan](lots/14b-prets/plan.md), [acceptance](lots/14b-prets/recette.md), [decisions](lots/14b-prets/decisions.md) | delivered on 2026-12-28 (in production, PR #99) |
+| Loan follow-ups and fixes | v2.5.1 | [plan](lots/14d-suites-prets/plan.md), [acceptance](lots/14d-suites-prets/recette.md), [decisions](lots/14d-suites-prets/decisions.md) | delivered on 2026-12-29 (in production, PR #107), issues #100 to #106 |
+| 15: Home page redesign | v2.6.0 | [plan](lots/15-accueil/plan.md), [acceptance](lots/19-aide-utilisateur/recette.md) (shared with Lot 19), [decisions](lots/15-accueil/decisions.md) | delivered on 2026-12-30 (in production, PR #97) |
+| 19: Help centre and tutorials (first delivery) | v2.6.0 | [plan](lots/19-aide-utilisateur/plan.md), [acceptance](lots/19-aide-utilisateur/recette.md), [decisions](lots/19-aide-utilisateur/decisions.md) | delivered on 2026-12-30 (in production, PR #97); the rest of the lot is in v3 |
+| 20: Link with Master of the Night | v2.7.0 | [plan](lots/20-lien-jeu/plan.md), [decisions](lots/20-lien-jeu/decisions.md), [format](reference/lien-jeu.md) | in progress, opened on 2026-12-30 |
 
-Les Lots 0 à 2 n'ont pas de plan propre ; leurs décisions sont dans
-[`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Le Lot 10 a été
-retiré le 2026-11-17 ; la v1.1.1 (connexion par le nom), la v2.0.1 (popup de
-mise à jour, nom complet de l'application) et la v2.1.0 (suppression groupée dans
-la Collection) sont hors lot
-([`lots/hors-lot/decisions.md`](lots/hors-lot/decisions.md), avec les autres
-corrections hors lot).
+Lots 0 to 2 have no plan of their own; their decisions are in
+[`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Lot 10 was
+dropped on 2026-11-17; v1.1.1 (sign in by name), v2.0.1 (update
+popup, full application name) and v2.1.0 (bulk deletion in
+the Collection) are out of lot
+([`lots/hors-lot/decisions.md`](lots/hors-lot/decisions.md), with the other
+out-of-lot fixes).
 
-## À venir
+## Coming next
 
-| Sujet | Document | Statut |
+| Subject | Document | Status |
 | --- | --- | --- |
-| Inventaires (Lots 14 à 17) | [`inventaires-plan.md`](lots/a-venir/inventaires-plan.md) | référence de conception ; Lot 14 livré ([décisions](lots/14-inventaires/decisions.md)), v2.1.0 (suppression groupée), lot Import VDB livré (v2.2.0), Lot 17 livré (v2.3.0, [décisions](lots/17-manques-assemblage/decisions.md)), Lot 14b livré (v2.5.0, [décisions](lots/14b-prets/decisions.md)), puis Lot 15b en v3, après PostgreSQL (V26) |
-| Prendre au stock (lot Import VDB, v2.2) | [`prendre-au-stock-plan.md`](lots/a-venir/prendre-au-stock-plan.md) | soldé par le lot Import VDB (v2.2.0) : P5 remplacé par P1 du lot, P6 tranché par P6 du lot |
-| Synchronisation Archon (v3) | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposition, non commencé |
-| Centre d'aide et domaine dédié (v3.0.0) | [`aide-plan.md`](lots/a-venir/aide-plan.md) | première réflexion, reprise par le Lot 19 (V23) |
-| Lot 19, suite : domaine dédié et PostgreSQL (v3) | [`plan.md`](lots/19-aide-utilisateur/plan.md) | cadrage proposé, à valider ; centre d'aide et deux tutoriels livrés en v2.6.0 (V24, V25) ; Identity et SSO retardés (V23) |
-| Ouvrir un deck depuis un autre site | [`liens-et-partage.md`](lots/a-venir/liens-et-partage.md) | proposition : `registerProtocolHandler` à écarter, `share_target` comme piste |
+| Inventories (Lots 14 to 17) | [`inventaires-plan.md`](lots/a-venir/inventaires-plan.md) | design reference; Lot 14 delivered ([decisions](lots/14-inventaires/decisions.md)), v2.1.0 (bulk deletion), VDB import lot delivered (v2.2.0), Lot 17 delivered (v2.3.0, [decisions](lots/17-manques-assemblage/decisions.md)), Lot 14b delivered (v2.5.0, [decisions](lots/14b-prets/decisions.md)), then Lot 15b in v3, after PostgreSQL (V26) |
+| Take from stock (VDB import lot, v2.2) | [`prendre-au-stock-plan.md`](lots/a-venir/prendre-au-stock-plan.md) | settled by the VDB import lot (v2.2.0): P5 replaced by P1 of the lot, P6 decided by P6 of the lot |
+| Archon sync (v3) | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposal, not started |
+| Help centre and dedicated domain (v3.0.0) | [`aide-plan.md`](lots/a-venir/aide-plan.md) | first thoughts, taken up by Lot 19 (V23) |
+| Lot 19, continuation: dedicated domain and PostgreSQL (v3) | [`plan.md`](lots/19-aide-utilisateur/plan.md) | proposed scoping, to be approved; help centre and two tutorials delivered in v2.6.0 (V24, V25); Identity and SSO delayed (V23) |
+| Open a deck from another site | [`liens-et-partage.md`](lots/a-venir/liens-et-partage.md) | proposal: `registerProtocolHandler` to be ruled out, `share_target` as a lead |
 
 ## Incidents
 
 | Date | Document |
 | --- | --- |
-| 2026-09-29 | [Ligne de deck 100 % proxy refusée](incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md) |
-| 2026-10-01 | [« Deck inconnu » après la suppression d'un deck](incidents/2026-10-01-deck-inconnu-apres-suppression.md) |
+| 2026-09-29 | [100% proxy deck line refused](incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md) |
+| 2026-10-01 | [“Unknown deck” after deleting a deck](incidents/2026-10-01-deck-inconnu-apres-suppression.md) |
 
-## Références de QA
+## QA baselines
 
-`qa-baselines/` : références CRAP (`crap/`, lues par les scripts et la CI),
-recensements des `data-testid` (`testids-*.txt`) et captures d'écran par lot. Ses
-chemins sont lus par du code : ne pas les déplacer sans mettre à jour
+`qa-baselines/`: CRAP baselines (`crap/`, read by the scripts and the CI),
+censuses of `data-testid` (`testids-*.txt`) and screenshots by lot. Its
+paths are read by code: do not move them without updating
 `backend/scripts/crap_report.py`, `frontend/scripts/crap-report.mjs`,
-`scripts/run.ps1`, `scripts/run.sh` et la CI.
+`scripts/run.ps1`, `scripts/run.sh` and the CI.

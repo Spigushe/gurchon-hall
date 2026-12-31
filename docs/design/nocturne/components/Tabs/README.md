@@ -1,7 +1,7 @@
 # Tabs
 
-Onglets soulignés : 13px en `color-neutral-500`, l'onglet actif en `color-text`, 500, souligné de 2px d'accent.
+Underlined tabs: 13px in `color-neutral-500`, the active tab in `color-text`, 500, underlined with 2px of accent.
 
-Radios natifs masqués dans `label.tab-option`. Une rangée trop longue défile horizontalement (`.filter-row`).
+Native radios hidden in `label.tab-option`. A row that is too long scrolls horizontally (`.filter-row`).
 
-Source : `frontend/src/index.css` (`.tabs`, `.tab-option`).
+Source: `frontend/src/index.css` (`.tabs`, `.tab-option`).

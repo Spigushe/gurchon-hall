@@ -1,11 +1,11 @@
 # SyncAlert
 
-Bandeau d'information à filet gauche accent : reconnexion nécessaire, adoption d'une ancienne base, et au Lot 12 la nouvelle version.
+Information banner with an accent left rule: reconnection required, adoption of an old database, and in Lot 12 the new version.
 
-Un `.sync-alert` contient un `.sync-alert__title` (15px, 500, `color-accent-200`), éventuellement une ligne `.hint`, puis des `.btn-ghost`. Il porte `role="alert"`. Pas de fond, pas d'icône d'alerte : le filet suffit. Combiné à `.floating-banner`, il flotte en bas de l'écran sur `color-surface`.
+A `.sync-alert` contains a `.sync-alert__title` (15px, 500, `color-accent-200`), possibly a `.hint` line, then `.btn-ghost`. It carries `role="alert"`. No background, no alert icon: the rule is enough. Combined with `.floating-banner`, it floats at the bottom of the screen on `color-surface`.
 
-Sur un `<button>`, `.btn-ghost` garde dans l'application le fond et la bordure du navigateur (rien ne les remet à zéro) ; `bundle.css` le corrige par une règle signalée. Ailleurs, le lien d'action est souvent un `<a>` (`HomePage`), qui n'a pas ce défaut.
+On a `<button>`, `.btn-ghost` keeps in the application the browser's background and border (nothing resets them); `bundle.css` fixes it with a marked rule. Elsewhere, the action link is often an `<a>` (`HomePage`), which does not have this defect.
 
-Le premier exemple reprend `ReconnectBanner` à l'identique ; le second est la copie du brief du Lot 12, composée avec les mêmes classes.
+The first example reproduces `ReconnectBanner` identically; the second is the copy of the Lot 12 brief, composed with the same classes.
 
-Source : `frontend/src/index.css` (`.sync-alert`), `features/auth/ReconnectBanner.tsx`.
+Source: `frontend/src/index.css` (`.sync-alert`), `features/auth/ReconnectBanner.tsx`.

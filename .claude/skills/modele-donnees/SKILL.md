@@ -1,28 +1,28 @@
 ---
 name: modele-donnees
-description: Modéliser les entités relationnelles du suivi VtES en SQLAlchemy 2.0 (style Mapped/mapped_column), avec conventions de nommage, clés, relations et clés composites. À utiliser pour créer ou faire évoluer le schéma de données.
+description: Model the relational entities of the VtES tracker in SQLAlchemy 2.0 (Mapped/mapped_column style), with naming conventions, keys, relations and composite keys. Use to create or evolve the data schema.
 ---
 
-# Modèle de données (SQLAlchemy 2.0)
+# Data model (SQLAlchemy 2.0)
 
 ## Conventions
-- Tables et colonnes en **anglais technique**, `snake_case` ; modèles dans
-  `backend/app/models/` (un fichier par domaine : `account`, `reference`,
+- Tables and columns in **technical English**, `snake_case`; models in
+  `backend/app/models/` (one file per domain: `account`, `reference`,
   `catalog`, `collection`, `play`, `sync`).
-- Toutes les tables héritent de `Base` (`app/models/base.py`), qui pose une
-  **convention de nommage des contraintes** : sans elle, SQLite donne des noms
-  anonymes qu'une migration ne sait pas cibler.
-- PK entière `id` par défaut ; PK composites là où l'identité est naturelle
-  (`card_copy` : `user_id`, `card_id`, `language_code`, `card_set_id`).
-- Enums fermés portés par des **CHECK nommés** ; `language` reste une table
-  ouverte, pas un enum.
-- Dates-heures en UTC (`UtcDateTime`, `TimestampMixin` pour les entités saisies).
-- **Propriétaire par compte (Lot 6)** : toute donnée privée porte `user_id`, ses
-  unicités sont par compte, et les FK entre données privées sont composites
-  (`…_id`, `user_id`) pour que la base refuse un lien vers la donnée d'un autre
-  compte. Le catalogue et les tables de référence (sauf `venue`) sont partagés.
+- All tables inherit from `Base` (`app/models/base.py`), which sets a
+  **constraint naming convention**: without it, SQLite gives anonymous
+  names that a migration cannot target.
+- Integer PK `id` by default; composite PKs where identity is natural
+  (`card_copy`: `user_id`, `card_id`, `language_code`, `card_set_id`).
+- Closed enums carried by **named CHECKs**; `language` stays an open
+  table, not an enum.
+- Date-times in UTC (`UtcDateTime`, `TimestampMixin` for entered entities).
+- **Owner per account (Lot 6)**: every private piece of data carries `user_id`, its
+  uniqueness constraints are per account, and FKs between private data are composite
+  (`…_id`, `user_id`) so that the database refuses a link to another
+  account's data. The catalogue and the reference tables (except `venue`) are shared.
 
-## Style 2.0 (typé), extrait réel
+## 2.0 (typed) style, real excerpt
 ```python
 class CardCopy(Base):
     __tablename__ = "card_copy"
@@ -41,19 +41,19 @@ class CardCopy(Base):
     quantity_owned: Mapped[int] = mapped_column(default=0)
 ```
 
-## Entités
-Voir `CLAUDE.md` §6 (25 tables) : comptes (`user_account`, `auth_session`),
-référence, catalogue (`card`, `card_printing`, `card_translation`…), collection
-(`card_copy`, `deck`, `deck_card`, `deleted_deck_card`), pratique (`player`,
-`tournament`, `game`, `participation`, encore vides avant le Lot 7) et
+## Entities
+See `CLAUDE.md` §6 (25 tables): accounts (`user_account`, `auth_session`),
+reference, catalogue (`card`, `card_printing`, `card_translation`…), collection
+(`card_copy`, `deck`, `deck_card`, `deleted_deck_card`), practice (`player`,
+`tournament`, `game`, `participation`, still empty before Lot 7) and
 `sync_operation`.
 
-## Pièges
-- Ne pas encoder dans le schéma les règles portant sur plusieurs lignes (crypt
-  ≥ 12, comptabilité du stock, tournoi mono-deck) : elles vont dans les services
-  de validation (skill `regles-vtes`, `services/stock.py`).
-- Pas de trigger SQLite pour simuler une contrainte conditionnelle : invisible à
-  SQLAlchemy et à l'autogénération, et dette de portage pour Barrin (`docs/lots/hors-lot/decisions.md`, 2026-09-29).
-- Tout changement de schéma → migration Alembic (skill `migrations-alembic`),
-  jamais de modif directe.
-- Vérifier la syntaxe SQLAlchemy 2.0 contre la doc de la version figée au projet.
+## Pitfalls
+- Do not encode in the schema the rules that span several rows (crypt
+  ≥ 12, stock accounting, single-deck tournament): they go into the validation
+  services (`regles-vtes` skill, `services/stock.py`).
+- No SQLite trigger to simulate a conditional constraint: invisible to
+  SQLAlchemy and to autogeneration, and porting debt for Barrin (`docs/lots/hors-lot/decisions.md`, 2026-09-29).
+- Any schema change → Alembic migration (`migrations-alembic` skill),
+  never a direct modification.
+- Check the SQLAlchemy 2.0 syntax against the docs of the version pinned in the project.

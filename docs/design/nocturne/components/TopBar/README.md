@@ -1,9 +1,9 @@
 # TopBar
 
-La barre haute du bureau (≥ 1024px), 56px, sticky, sur `color-bg` avec un filet dessous : marque, cinq onglets soulignés d'accent, puis les actions (alerte de synchronisation, champ global, compte).
+The desktop top bar (≥ 1024px), 56px, sticky, on `color-bg` with a rule below: brand, five tabs underlined with accent, then the actions (sync alert, global field, account).
 
-L'onglet actif passe en `color-text` avec un soulignement intérieur de 2px d'accent ; les autres en `color-neutral-400`. `.account-menu` montre le nom (500, `color-text`) et « Se déconnecter » ; au Lot 12, le nom devient le lien vers `#/compte`.
+The active tab turns `color-text` with a 2px inner accent underline; the others are in `color-neutral-400`. `.account-menu` shows the name (500, `color-text`) and “Sign out”; in Lot 12, the name becomes the link to `#/compte`.
 
-L'aperçu force `display: block` (la barre est masquée sous 1024px) et omet le champ global.
+The preview forces `display: block` (the bar is hidden below 1024px) and omits the global field.
 
-Source : `frontend/src/App.tsx`, `index.css` (`.topbar*`, `.account-menu`).
+Source: `frontend/src/App.tsx`, `index.css` (`.topbar*`, `.account-menu`).

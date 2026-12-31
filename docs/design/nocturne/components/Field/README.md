@@ -1,11 +1,11 @@
 # Field
 
-Champs soulignés : un filet `color-divider` dessous, qui passe à `color-accent` au focus, 44px de haut, texte 15px.
+Underlined fields: a `color-divider` rule below, which turns `color-accent` on focus, 44px high, 15px text.
 
-`.field` empile un `label` (12px, `color-neutral-400`) et un `.underline-field`. `.search-field` ajoute une icône Phosphor qui prend l'accent au focus. `textarea.underline-field` est encadré sur `color-surface`. Dans un panneau bureau, les champs deviennent des boîtes de 40px sur `color-bg`, bordées, `radius-md`.
+`.field` stacks a `label` (12px, `color-neutral-400`) and an `.underline-field`. `.search-field` adds a Phosphor icon that takes the accent on focus. `textarea.underline-field` is framed on `color-surface`. In a desktop panel, fields become 40px boxes on `color-bg`, bordered, `radius-md`.
 
-Le consommateur fournit le libellé (toujours visible, jamais remplacé par le placeholder) et le message d'erreur en `.error-text` sous le champ.
+The consumer provides the label (always visible, never replaced by the placeholder) and the error message as `.error-text` under the field.
 
-**Défaut relevé dans le code.** `.underline-field` ne pose que `border-bottom` et rien ne remet à zéro la bordure des `input` : dans l'application, le navigateur ajoute sa bordure inset en haut, à gauche et à droite (capture `docs/qa-baselines/lot9-mobile-390x844/02-nouveau-deck.png`). Ce système montre l'intention du handoff, un simple soulignement, par une règle ajoutée en fin de `bundle.css` et signalée comme telle. Le correctif côté application tient en une ligne (`border: 0;` avant `border-bottom`), à prendre dans les dettes du Lot 12.
+**Defect found in the code.** `.underline-field` only sets `border-bottom` and nothing resets the `input` border: in the application, the browser adds its inset border at the top, left and right (screenshot `docs/qa-baselines/lot9-mobile-390x844/02-nouveau-deck.png`). This system shows the intent of the handoff, a simple underline, through a rule added at the end of `bundle.css` and marked as such. The fix on the application side takes one line (`border: 0;` before `border-bottom`), to be taken in the Lot 12 debts.
 
-Source : `frontend/src/index.css` (`.field`, `.underline-field`, `.search-field`).
+Source: `frontend/src/index.css` (`.field`, `.underline-field`, `.search-field`).

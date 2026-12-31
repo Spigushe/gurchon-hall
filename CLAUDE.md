@@ -1,485 +1,486 @@
-# CLAUDE.md : suivi VtES (React + FastAPI + PWA)
+# CLAUDE.md: VtES tracker (React + FastAPI + PWA)
 
-> Fichier de contexte projet pour Claude Code. Décrit l'objectif, la stack, le
-> modèle de données, le contrat d'API, les agents et les skills. À lire avant
-> toute intervention.
+> Project context file for Claude Code. Describes the goal, the stack, the data
+> model, the API contract, the agents and the skills. Read it before doing
+> anything.
 
-**État actuel** : v2.6.0 en production depuis le 2026-12-30 (Lots 15 et 19 :
-accueil guidé, centre d'aide `#/aide` et ses deux tutoriels, PR #97 fusionnée en
-`93e74bb`), qui succède à la v2.5.1 du 2026-12-29 (suites du
-Lot 14b, issues #100 à #106 : carte empruntée dans un deck en un geste, refus
-de championnat lisibles, notes de toutes les versions et journal des versions,
-fusion ligne à ligne d'un `loan.update` rejoué, débordements corrigés et job CI
-« Style et débordement », PR #107 fusionnée en `98bc2d2`, tag sur le commit de clôture), à la v2.5.0
-du 2026-12-28 (Lot 14b : prêts de cartes, « Mes prêts » et son journal,
-emprunts qui tiennent la place d'un proxy dans un deck, refus d'un deck à carte
-prêtée ou à proxy en championnat, PR #99, tag sur `ed713c1`) et à la v2.4.0 du
-2026-12-14 (Lot 18 : changer l'impression d'une ligne de deck, PR #94, tag sur
-`d7f6ab7`). La v2 se termine avant la coupure
-vers la v3 (V21 et V22 de [`docs/roadmap-v2.md`](docs/roadmap-v2.md)) : reste
-à livrer le Lot 16, le Lot 15b passant en v3 (V26 de
-[`docs/roadmap-v3.md`](docs/roadmap-v3.md)). Le modèle compte
-37 tables et vingt-trois révisions Alembic, toutes appliquées en production (la
-dernière, R23 `e5c9a1f37b24`, porte la progression des tutoriels) ; le contrat,
-86 opérations sur 54 chemins.
+**Current state**: v2.6.0 in production since 2026-12-30 (Lots 15 and 19: guided
+home page, help centre `#/aide` and its two tutorials, PR #97 merged as
+`93e74bb`), which succeeds v2.5.1 of 2026-12-29 (follow-ups to
+Lot 14b, issues #100 to #106: borrowed card in a deck in one gesture, readable
+championship refusals, notes for every version and version log,
+line-by-line merge of a replayed `loan.update`, fixed overflows and CI job
+"Style et débordement", PR #107 merged as `98bc2d2`, tag on the closing commit), v2.5.0
+of 2026-12-28 (Lot 14b: card loans, “My loans” and its log, borrowings that
+take the place of a proxy in a deck, refusal in championships of a deck with a lent
+card or a proxy, PR #99, tag on `ed713c1`) and v2.4.0 of
+2026-12-14 (Lot 18: changing the printing of a deck line, PR #94, tag on
+`d7f6ab7`). v2 ends before the split
+towards v3 (V21 and V22 of [`docs/roadmap-v2.md`](docs/roadmap-v2.md)): Lot 16
+remains to be delivered, Lot 15b moving to v3 (V26 of
+[`docs/roadmap-v3.md`](docs/roadmap-v3.md)). The model has
+37 tables and twenty-three Alembic revisions, all applied in production (the
+last one, R23 `e5c9a1f37b24`, carries tutorial progress); the contract,
+86 operations on 54 paths.
 
-Où lire le reste : [`docs/README.md`](docs/README.md) indexe toute la
-documentation ; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) dit ce que contient
-chaque version ; [`docs/reference/regles-vtes.md`](docs/reference/regles-vtes.md) décrit l'état
-courant (règles, modèle, contrat, routes, `/sync`) ; `docs/lots/<lot>/decisions.md`
-garde les décisions et limites de chaque lot. La version complète de ce fichier,
-avant ce découpage, est au commit `5376a8c`.
+Where to read the rest: [`docs/README.md`](docs/README.md) indexes all the
+documentation; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) says what each version
+contains; [`docs/reference/regles-vtes.md`](docs/reference/regles-vtes.md) describes the current
+state (rules, model, contract, routes, `/sync`); `docs/lots/<lot>/decisions.md`
+keeps the decisions and limits of each lot. The full version of this file,
+before that split, is at commit `5376a8c`.
 
-Commandes réelles : un seul script par plateforme, `scripts/run.ps1 <install|test|crap|build|dev|preview>`
-(équivalent `scripts/run.sh`) ; `preview` refait le build puis lance le back et
-`vite preview` (port 4173, service worker compris), avec le CORS et le cookie réglés
-pour un téléphone sur le réseau local, comme `dev`. Back (depuis `backend/`, via uv) : `uv sync --extra dev`,
-`uv run pytest` (4053 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
+Actual commands: a single script per platform, `scripts/run.ps1 <install|test|crap|build|dev|preview>`
+(equivalent `scripts/run.sh`); `preview` rebuilds then starts the back end and
+`vite preview` (port 4173, service worker included), with CORS and the cookie set up
+for a phone on the local network, like `dev`. Back end (from `backend/`, via uv): `uv sync --extra dev`,
+`uv run pytest` (4053 green tests and 2 expected `xfail`, described in `docs/lots/00-02-socle/decisions.md` and `docs/lots/03-sync/decisions.md`),
 `uv run ruff check .`, `uv run alembic upgrade head`,
-`uv run python scripts/import_catalog.py` (importe ou met à jour le catalogue krcg et
-les exigences de `vteslibmeta.csv` ;
-`--from-dir` pour des fichiers locaux, le CSV y étant facultatif, `--json` pour un
-rapport lisible par un script ; à lancer une fois la base migrée),
-`uv run python scripts/compare_db.py <backup|snapshot|diff>` (copie d'une base par
-l'API de sauvegarde de SQLite, relevé en lecture seule, comparaison ligne à ligne de
-deux relevés : l'outil des mises en service, depuis le lot Chercher),
+`uv run python scripts/import_catalog.py` (imports or updates the krcg catalogue and
+the requirements from `vteslibmeta.csv`;
+`--from-dir` for local files, the CSV then being optional, `--json` for a
+report readable by a script; to be run once the database is migrated),
+`uv run python scripts/compare_db.py <backup|snapshot|diff>` (copy of a database
+through the SQLite backup API, read-only snapshot, line-by-line comparison of
+two snapshots: the tool for going live, since the Search lot),
 `uv run python scripts/manage_accounts.py <claim-legacy|create|set-password|set-role|revoke-sessions|purge-sessions|check-me>`
-(comptes, Lot 6, `check-me` au Lot 7 ; le mot de passe se saisit au clavier par `getpass`, jamais en argument),
-`uv run python scripts/vdb_stub.py <dossier> [--etat avant|apres]` (Lot 9 : remplit
-un dossier de réponses de VDB tirées des fixtures ; avec `VDB_STUB_DIR` pointé dessus,
-le back lit ce dossier au lieu de joindre vdb.im, ce que font les e2e),
-`uv run python scripts/sync_report.py <base> [--since AAAA-MM-JJ] [--until …] [--user N] [--json]`
-(Lot 12 : refus `/sync` comptés par motif, par type et par jour, base ouverte en
-lecture seule, sur le VPS ou sur une copie).
-Front (depuis `frontend/`) : `npm run lint`, `npm run typecheck:tests` (contrôle de
-types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 3580 tests sur 219 fichiers, à lancer depuis PowerShell en
-`C:\…` et non depuis Git Bash en `/c/…`, où chaque fichier échoue),
-`npm run test:e2e` (Playwright, 205 tests sur quatre projets : à 390 × 844, 10 dans
-`chromium` et 105 contre un vrai back sur base éphémère (projet `real-backend`, cf.
-`frontend/tests/e2e-real/`) ; à 1440 × 900, 5 dans `desktop` et 85 dans
-`desktop-real-backend` ; si un back de développement tourne et que
-`frontend/.env.local` pointe dessus, comme après `run.ps1 preview`, trois tests du
-projet `desktop` (les deux de `navigation.spec.ts` et celui de `side-panel.spec.ts`)
-tombent sur « Reconnexion nécessaire » sans que ce soit un défaut, et passent sur un
-`dist/` reconstruit avec `VITE_API_BASE_URL=http://127.0.0.1:9`, une adresse où rien
-ne répond (même `localhost:8000`, la valeur par défaut, joint ce back) ; il reconstruit `dist/` et `dist-real/` avant de lancer
-Playwright, alors qu'un `npx playwright test` seul tourne sur le dernier build, périmé
-si le code a changé depuis),
-`npm run lint:css` (Stylelint, `stylelint.config.mjs`) et `npm run format:css:check`
-(Prettier sur le CSS seul ; `npm run format:css` reformate), `npm run test:overflow`
-(contrôle de débordement, 4 tests dans les projets Playwright `overflow` et
-`desktop-overflow`, hors de `test:e2e`, à 390, 320 et 1440 px), `npm run test:visual` (comparaison d'images du
-CSS du commit `VB_REF`, obligatoire, contre celui de l'arbre ; hors `run.ps1`), tous
-depuis la v2.5.1 et dans le job « Style et débordement » de la CI (D38,
+(accounts, Lot 6, `check-me` in Lot 7; the password is typed at the keyboard through `getpass`, never passed as an argument),
+`uv run python scripts/vdb_stub.py <dir> [--etat avant|apres]` (Lot 9: fills
+a directory with VDB responses taken from the fixtures; with `VDB_STUB_DIR` pointing at it,
+the back end reads that directory instead of reaching vdb.im, which is what the e2e tests do),
+`uv run python scripts/sync_report.py <database> [--since YYYY-MM-DD] [--until …] [--user N] [--json]`
+(Lot 12: `/sync` refusals counted by reason, by type and by day, database opened
+read-only, on the VPS or on a copy).
+Front end (from `frontend/`): `npm run lint`, `npm run typecheck:tests` (type
+check of `tests/` through `tsconfig.test.json`, since Lot 12), `npm run test` (vitest, 3580 tests in 219 files, to be run from PowerShell in
+`C:\…` and not from Git Bash in `/c/…`, where every file fails),
+`npm run test:e2e` (Playwright, 205 tests over four projects: at 390 × 844, 10 in
+`chromium` and 105 against a real back end on a throwaway database (project `real-backend`, see
+`frontend/tests/e2e-real/`); at 1440 × 900, 5 in `desktop` and 85 in
+`desktop-real-backend`; if a development back end is running and
+`frontend/.env.local` points at it, as after `run.ps1 preview`, three tests of the
+`desktop` project (the two in `navigation.spec.ts` and the one in `side-panel.spec.ts`)
+fail on “Reconnection required” without it being a defect, and pass on a
+`dist/` rebuilt with `VITE_API_BASE_URL=http://127.0.0.1:9`, an address where nothing
+answers (even `localhost:8000`, the default value, reaches that back end); it rebuilds `dist/` and `dist-real/` before launching
+Playwright, whereas a bare `npx playwright test` runs on the last build, stale
+if the code has changed since),
+`npm run lint:css` (Stylelint, `stylelint.config.mjs`) and `npm run format:css:check`
+(Prettier on CSS only; `npm run format:css` reformats), `npm run test:overflow`
+(overflow check, 4 tests in the Playwright projects `overflow` and
+`desktop-overflow`, outside `test:e2e`, at 390, 320 and 1440 px), `npm run test:visual` (image comparison of
+the CSS of the `VB_REF` commit, mandatory, against that of the tree; outside `run.ps1`), all
+since v2.5.1 and in the "Style et débordement" CI job (D38,
 `docs/lots/14d-suites-prets/decisions.md`),
 `node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.7.0.txt`
-(recensement des `data-testid`, échoue si un identifiant a disparu),
-`npx tsc --noEmit -p tsconfig.app.json` (le `tsconfig.json` racine ne liste aucun
-fichier : un `tsc --noEmit` sans `-p` ne vérifie rien),
-`npm run generate:client` (régénère `src/api-client/schema.d.ts`).
-Documentation (depuis la racine) : `node scripts/check-docs-links.mjs` échoue sur un
-lien relatif cassé dans un fichier Markdown ou un chemin `docs/…` qui ne mène à rien,
-n'importe où dans le dépôt ; il tourne dans `run.ps1 test` et dans le job `docs` de la
-CI. Un fichier déplacé ou renommé sous `docs/` demande donc de réécrire ses renvois
-dans la même PR.
-Score CRAP (depuis le 2026-11-02, `docs/reference/qa-crap.md`) : `scripts/run.ps1 crap` pour les
-deux couches ; côté back `uv run coverage run -m pytest`, `uv run coverage json -q` puis
-`uv run python scripts/crap_report.py` ; côté front `npm run test:coverage` puis
-`npm run crap`. Les deux rapports échouent sur une fonction nouvelle au-dessus de 30 ou
-sur un score en hausse par rapport à `docs/qa-baselines/crap/` ; `--update-baseline`
-resserre la référence. `run.ps1 test` et la CI font tourner pytest et vitest sous
-couverture et passent ce contrôle.
+(census of `data-testid`, fails if an identifier has disappeared),
+`npx tsc --noEmit -p tsconfig.app.json` (the root `tsconfig.json` lists no
+file: a `tsc --noEmit` without `-p` checks nothing),
+`npm run generate:client` (regenerates `src/api-client/schema.d.ts`).
+Documentation (from the root): `node scripts/check-docs-links.mjs` fails on a
+broken relative link in a Markdown file or a `docs/…` path that leads nowhere,
+anywhere in the repository; it runs in `run.ps1 test` and in the `docs` job of the
+CI. A file moved or renamed under `docs/` therefore requires rewriting its references
+in the same PR.
+CRAP score (since 2026-11-02, `docs/reference/qa-crap.md`): `scripts/run.ps1 crap` for
+both layers; on the back end side `uv run coverage run -m pytest`, `uv run coverage json -q` then
+`uv run python scripts/crap_report.py`; on the front end side `npm run test:coverage` then
+`npm run crap`. Both reports fail on a new function above 30 or on a score that has
+risen compared with `docs/qa-baselines/crap/`; `--update-baseline`
+tightens the baseline. `run.ps1 test` and the CI run pytest and vitest under
+coverage and apply this check.
 
-**Avant de lancer Alembic** : sans `DATABASE_URL`, la commande vise `backend/vtes.db`,
-la base de développement. Vérifier la variable avant toute migration. Depuis le
-2026-11-02, l'API refuse de démarrer contre une base qui n'est pas à la tête des
-scripts (`backend/app/db/schema_check.py`, lecture seule, aucune migration
-automatique ; `SCHEMA_REVISION_CHECK=false` ramène l'arrêt à un avertissement, réservé
-aux tests). Cette base n'est pas versionnée et ne contient que des données de recette ; son
-historique est en annexe de [`docs/lots/08-analyse/decisions.md`](docs/lots/08-analyse/decisions.md).
-Sur une base neuve migrée à la tête, la réclamation reste à faire avant
-d'ouvrir l'application, depuis `backend/` :
-`uv run python scripts/manage_accounts.py claim-legacy --email <adresse> --username <nom>`
-(les deux options sont obligatoires ; saisie interactive du mot de passe), sans quoi
-personne ne peut se connecter pour accéder à ces données ni rejouer les files des
-appareils existants (elles attendent sans dommage). Une base plus ancienne
-se remet à niveau par ce même `upgrade head` ; une base repartie de zéro se reconstruit
-par `upgrade head` suivi de `uv run python scripts/import_catalog.py`.
+**Before running Alembic**: without `DATABASE_URL`, the command targets `backend/vtes.db`,
+the development database. Check the variable before any migration. Since
+2026-11-02, the API refuses to start against a database that is not at the head of
+the scripts (`backend/app/db/schema_check.py`, read-only, no automatic
+migration; `SCHEMA_REVISION_CHECK=false` reduces the stop to a warning, reserved
+for tests). This database is not versioned and only holds acceptance data; its
+history is in the appendix of [`docs/lots/08-analyse/decisions.md`](docs/lots/08-analyse/decisions.md).
+On a new database migrated to head, the claim still has to be done before
+opening the application, from `backend/`:
+`uv run python scripts/manage_accounts.py claim-legacy --email <address> --username <name>`
+(both options are mandatory; interactive password entry), without which
+nobody can sign in to reach that data or replay the queues of
+existing devices (they wait without harm). An older database
+is brought up to date by that same `upgrade head`; a database restarted from scratch is rebuilt
+by `upgrade head` followed by `uv run python scripts/import_catalog.py`.
 
-**Piège vécu (2026-09-29)** : les deux migrations du Lot 4 (`6c9a178b7a1d`,
-`b7e41d0c9a52`) ne convertissent aucune donnée et refusent de s'exécuter
-(`RuntimeError`) si `card_copy`, `deck_card` ou `deleted_deck_card` contiennent une
-ligne (D3, `docs/lots/04-inventaire/plan.md`). Une base locale restée en retard sur ces
-deux révisions à cause d'une ligne de test oubliée bloque du même coup l'import du
-catalogue : le code sur `main` lit `card_set.is_placeholder` (ajoutée par
-`b7e41d0c9a52`), absente tant que la base n'est pas à la tête, d'où une
-`OperationalError: no such column: card_set.is_placeholder` sur
-`scripts/import_catalog.py`. Remède : vider les trois tables (ou repartir d'une base
-neuve), puis `upgrade head` avant de relancer l'import.
+**Pitfall experienced (2026-09-29)**: the two Lot 4 migrations (`6c9a178b7a1d`,
+`b7e41d0c9a52`) convert no data and refuse to run
+(`RuntimeError`) if `card_copy`, `deck_card` or `deleted_deck_card` contain a
+row (D3, `docs/lots/04-inventaire/plan.md`). A local database left behind on these
+two revisions because of a forgotten test row blocks the catalogue import at the
+same time: the code on `main` reads `card_set.is_placeholder` (added by
+`b7e41d0c9a52`), absent until the database is at head, hence an
+`OperationalError: no such column: card_set.is_placeholder` on
+`scripts/import_catalog.py`. Remedy: empty the three tables (or start again from a new
+database), then `upgrade head` before rerunning the import.
 
-**Routes de l'API** : 86 opérations sur 54 chemins depuis le Lot 19 (v2.6.0),
-suivies une à une dans
-[`docs/reference/routes.md`](docs/reference/routes.md). Une UI
-métier de consultation et de saisie existe pour la collection et ses rangements
-(`#/collection?rangement=<id>|ref:<uuid>|decks`, depuis le Lot 14), les prêts de
-cartes, sous le rangement fictif « Mes prêts »
-(`#/collection?rangement=prets`, avec `&vue=journal` pour le journal des prêts
-clos et `&tri=<clé>` pour le tri, lus par `features/loans/loansHash.ts` et
-ignorés par le routeur, depuis le Lot 14b, qui ajoute aussi « Emprunter » et
-« Prêter » sur la fiche d'une carte et le bouton « Prêter une carte » ou
-« Suivre mes prêts » de l'accueil), les decks, les parties,
-les tournois, le carnet d'adversaires et de lieux, la recherche dans le catalogue
-(`#/chercher`, depuis le lot Chercher), le bilan (`#/bilan`) et la liste d'une
-version jouée (`#/decks/<clé>/versions/<n>`, depuis le Lot 8), l'import et l'export
-VDB (`#/decks?action=importer`, depuis le Lot 9), l'onglet de la liste des decks
-(`#/decks?filtre=actifs|brouillons|archives|tous`, depuis le Lot 12, Joués par
-défaut), la comparaison d'une liste partagée à un deck
-(`#/decks/<clé>/comparer/<jeton>`) et la page publique d'une liste
-(`#/liste/<jeton>`, hors `AuthGate`, depuis le Lot 13), le compte-rendu d'un tournoi
-(`#/tournois/<clé>/compte-rendu`) et sa page publique (`#/compte-rendu/<jeton>`,
-depuis la v1.2.1), le journal des versions (`#/compte/versions`, depuis la v2.5.1),
-le centre d'aide (`#/aide` et `#/aide/<article>`, depuis la v2.6.0),
-la checklist d'assemblage d'un deck
-(`#/decks/<clé>/checklist`, depuis le Lot 17) (`frontend/src/features/`, routeur
-à hash `/#/...`), ainsi que les écrans de compte du Lot 6 (connexion, inscription,
-compte, déconnexion) et l'écran Compte du Lot 12 (`#/compte` : mot de passe,
-sessions, export, accès à Synchronisation, versions, et « Listes partagées » depuis
-le Lot 13), mobile et bureau.
-
----
-
-## 1. Objectif du projet
-
-**Outil VtES** : suivre la pratique de *Vampire: The Eternal Struggle*, soit la
-collection (stock **compté séparément par langue**), les decks et leur composition,
-les parties (quand / où / quel deck / quel résultat) et les **tournois** qui
-regroupent des parties consécutives (mono-deck ou multi-deck). L'outil est en
-production depuis la v1.0.0 (2026-11-17), et c'est son seul objectif : à chaque
-arbitrage, privilégier ce qui sert cette pratique et la sûreté des données de ses
-utilisateurs.
-
-L'**offline-first** est une exigence de l'outil, pas un objet d'expérience : on
-saisit une partie au club, sans réseau fiable. Ses quatre garanties sont des
-acquis de la v1, à ne pas faire régresser (§3, §10).
-
-Historique : jusqu'à la v1, le projet avait un objectif premier, servir de pilote
-à faible enjeu pour dérisquer une PWA offline-first avant de porter l'approche sur
-**barrins-project**, le domaine VtES n'étant qu'un support. Ce pilote est validé
-(§3), et l'utilisateur a **décorrélé les deux projets le 2026-11-17** (V1 de
-`docs/roadmap.md`) : plus de portage prévu (le Lot 10 est retiré),
-plus de critère « transfert vers Barrin ». Les mentions de Barrin dans `docs/lots/` décrivent
-les décisions de leur époque. La séparation de la couche offline entre un cœur
-générique (`core/`, `react/`) et l'adaptateur `vtes/` reste une organisation du
-code, sans contrainte de portage à défendre. Les deux projets ne partagent plus
-que le VPS (`docs/lots/11-deploiement/decisions.md`).
+**API routes**: 86 operations on 54 paths since Lot 19 (v2.6.0),
+tracked one by one in
+[`docs/reference/routes.md`](docs/reference/routes.md). A business UI
+for viewing and entering data exists for the collection and its storage places
+(`#/collection?rangement=<id>|ref:<uuid>|decks`, since Lot 14), card
+loans, under the fictitious storage place “My loans”
+(`#/collection?rangement=prets`, with `&vue=journal` for the log of closed
+loans and `&tri=<key>` for sorting, read by `features/loans/loansHash.ts` and
+ignored by the router, since Lot 14b, which also adds “Borrow” and
+“Lend” on a card's sheet and the “Lend a card” or
+“Track my loans” button on the home page), decks, games,
+tournaments, the address book of opponents and venues, the catalogue search
+(`#/chercher`, since the Search lot), the statistics (`#/bilan`) and the list of a
+played version (`#/decks/<key>/versions/<n>`, since Lot 8), VDB import
+and export (`#/decks?action=importer`, since Lot 9), the tab of the deck
+list (`#/decks?filtre=actifs|brouillons|archives|tous`, since Lot 12, Played by
+default), the comparison of a shared list with a deck
+(`#/decks/<key>/comparer/<token>`) and the public page of a list
+(`#/liste/<token>`, outside `AuthGate`, since Lot 13), the report of a tournament
+(`#/tournois/<key>/compte-rendu`) and its public page (`#/compte-rendu/<token>`,
+since v1.2.1), the version log (`#/compte/versions`, since v2.5.1),
+the help centre (`#/aide` and `#/aide/<article>`, since v2.6.0),
+the assembly checklist of a deck
+(`#/decks/<key>/checklist`, since Lot 17) (`frontend/src/features/`, hash
+router `/#/...`), as well as the Lot 6 account screens (sign in, registration,
+account, sign out) and the Lot 12 Account screen (`#/compte`: password,
+sessions, export, access to Sync, versions, and “Shared lists” since
+Lot 13), mobile and desktop.
 
 ---
 
-## 2. Stack technique
+## 1. Goal of the project
 
-| Couche | Choix | Notes |
+**VtES tool**: keep track of one's practice of *Vampire: The Eternal Struggle*, that is the
+collection (stock **counted separately per language**), the decks and their composition,
+the games (when / where / which deck / what result) and the **tournaments** that
+group consecutive games (single-deck or multi-deck). The tool has been in
+production since v1.0.0 (2026-11-17), and that is its only goal: at each
+trade-off, favour what serves this practice and the safety of its users'
+data.
+
+**Offline-first** is a requirement of the tool, not an object of experiment: a game
+is recorded at the club, without a reliable network. Its four guarantees are
+achievements of v1, not to be regressed (§3, §10).
+
+History: until v1, the project had a primary goal, to serve as a low-stakes
+pilot to de-risk an offline-first PWA before carrying the approach over to
+**barrins-project**, the VtES domain being only a support. That pilot is validated
+(§3), and the user **decoupled the two projects on 2026-11-17** (V1 of
+`docs/roadmap.md`): no more porting planned (Lot 10 is dropped),
+no more "transfer to Barrin" criterion. The mentions of Barrin in `docs/lots/` describe
+the decisions of their time. The separation of the offline layer between a generic
+core (`core/`, `react/`) and the `vtes/` adapter remains a code organisation,
+with no porting constraint to defend. The two projects now share only
+the VPS (`docs/lots/11-deploiement/decisions.md`).
+
+---
+
+## 2. Technical stack
+
+| Layer | Choice | Notes |
 | --- | --- | --- |
-| Front | **React + TypeScript (Vite)** | même socle que barrins-project |
+| Front end | **React + TypeScript (Vite)** | same base as barrins-project |
 | PWA | **vite-plugin-pwa** (Workbox) | manifest + service worker |
-| Stockage client | **IndexedDB** (via Dexie) | données locales + file d'attente offline |
-| Back | **FastAPI + Pydantic v2** | contrat OpenAPI généré |
-| ORM / DB | **SQLAlchemy 2.0 + Alembic + SQLite** | multi-utilisateur depuis le Lot 6 (un propriétaire sur chaque donnée privée) ; migration Postgres possible plus tard |
-| Client API | **client TS typé généré** depuis l'OpenAPI | contract-first, pas de types réécrits à la main |
+| Client storage | **IndexedDB** (via Dexie) | local data + offline queue |
+| Back end | **FastAPI + Pydantic v2** | generated OpenAPI contract |
+| ORM / DB | **SQLAlchemy 2.0 + Alembic + SQLite** | multi-user since Lot 6 (an owner on each private piece of data); Postgres migration possible later |
+| API client | **typed TS client generated** from OpenAPI | contract-first, no types rewritten by hand |
 
-> Versions précises à figer au démarrage (lockfiles). Ne pas épingler ici des
-> numéros de version de mémoire : les fixer via `package.json` / `pyproject.toml`
-> au moment de l'init.
+> Exact versions to be pinned at start-up (lockfiles). Do not pin version numbers
+> here from memory: set them through `package.json` / `pyproject.toml`
+> at project init.
 
-**Rappel factuel PWA** : une PWA relève du **front-end** (manifest + service
-worker + HTTPS). Elle n'impose rien au back-end ; FastAPI sert l'API, le service
-worker gère cache et hors-ligne côté navigateur. **HTTPS est requis** (sauf
-`localhost` en dev).
-
----
-
-## 3. Offline-first : les acquis de la v1
-
-Ces quatre points étaient l'objet du pilote (§1, historique). Ils sont tenus en
-production depuis la v1.0.0 et servent désormais de **critères de
-non-régression** :
-
-1. **App shell en cache** : l'appli s'ouvre et s'affiche sans réseau (precache Workbox).
-2. **Saisie hors-ligne** : enregistrer une partie / un tournoi au club sans
-   connexion fiable, stockée en **IndexedDB**.
-3. **Synchronisation** : rejouer la file d'attente vers l'API au retour du
-   réseau, avec gestion des conflits et de l'idempotence.
-4. **Installabilité** : manifest valide, service worker enregistré, HTTPS,
-   installable sur téléphone. Vérification via le panneau Application de Chrome
-   DevTools : la catégorie PWA de Lighthouse a été retirée en v12, donc pas de
-   « score PWA » à viser.
-
-Ils passent des tests automatisés (vitest, e2e Playwright hors ligne contre un
-vrai back) et la validation d'installabilité (`scripts/check-pwa-installability.mjs`),
-et ont été vérifiés à la main sur téléphone en HTTPS le 2026-11-17. Toute évolution
-qui touche le service worker, le miroir Dexie ou la forme des opérations `/sync`
-les revérifie, en particulier qu'une file en attente sur un appareil se rejoue
-sans perte après une mise à jour.
+**PWA factual reminder**: a PWA belongs to the **front end** (manifest + service
+worker + HTTPS). It imposes nothing on the back end; FastAPI serves the API, the service
+worker handles cache and offline on the browser side. **HTTPS is required** (except
+`localhost` in dev).
 
 ---
 
-## 4. Architecture du dépôt (monorepo)
+## 3. Offline-first: the achievements of v1
+
+These four points were the object of the pilot (§1, history). They have been held in
+production since v1.0.0 and now serve as **non-regression
+criteria**:
+
+1. **App shell cached**: the app opens and displays without network (Workbox precache).
+2. **Offline entry**: record a game / a tournament at the club without a
+   reliable connection, stored in **IndexedDB**.
+3. **Sync**: replay the queue to the API when the network
+   returns, with conflict handling and idempotency.
+4. **Installability**: valid manifest, registered service worker, HTTPS,
+   installable on a phone. Checked through the Chrome DevTools Application panel:
+   the PWA category of Lighthouse was removed in v12, so there is no
+   "PWA score" to aim for.
+
+They pass automated tests (vitest, Playwright e2e offline against a
+real back end) and installability validation (`scripts/check-pwa-installability.mjs`),
+and were verified by hand on a phone over HTTPS on 2026-11-17. Any change
+touching the service worker, the Dexie mirror or the shape of `/sync` operations
+checks them again, in particular that a queue pending on a device replays
+without loss after an update.
+
+---
+
+## 4. Repository architecture (monorepo)
 
 ```text
 /
-├─ CLAUDE.md                  ← ce fichier
-├─ backend/                   ← FastAPI, SQLAlchemy, Alembic, tests pytest
+├─ CLAUDE.md                  ← this file
+├─ backend/                   ← FastAPI, SQLAlchemy, Alembic, pytest tests
 │  ├─ app/ (routers, models, schemas, services, db)
 │  └─ tests/
-├─ frontend/                  ← React + Vite + TS, PWA, tests vitest/playwright
-│  ├─ src/ (features, components, api-client généré, offline/)
+├─ frontend/                  ← React + Vite + TS, PWA, vitest/playwright tests
+│  ├─ src/ (features, components, generated api-client, offline/)
 │  └─ tests/
-├─ contracts/openapi.json     ← source du contrat (généré depuis le back)
-├─ docs/                      ← index (README.md), état courant (reference/, dont
-│                               deploiement.md et qa-crap.md), un dossier par lot (lots/ :
-│                               plan, décisions, handoff ; a-venir/ pour la suite), feuille
-│                               de route (roadmap.md), journal des versions (CHANGELOG.md),
-│                               prototypes et design system (design/), incidents
-│                               (incidents/) et références QA (qa-baselines/)
-├─ scripts/                   ← commandes unifiées (install/test/build/dev, .ps1 + .sh)
-│                               et check-pwa-installability.mjs
-├─ ops/                       ← playbook Ansible de mise en ligne (Lot 11), autonome :
-│                               rôles, inventaire, jeton GitHub (ignoré par git),
-│                               fetch_backups.sh et sauvegardes/ (ignoré, Lot 12)
-├─ .github/                   ← workflows (CI, ordre des types de VDB) + Dependabot
+├─ contracts/openapi.json     ← source of the contract (generated from the back end)
+├─ docs/                      ← index (README.md), current state (reference/, including
+│                               deploiement.md and qa-crap.md), one directory per lot (lots/:
+│                               plan, decisions, handoff; a-venir/ for what comes next), roadmap
+│                               (roadmap.md), version log (CHANGELOG.md),
+│                               prototypes and design system (design/), incidents
+│                               (incidents/) and QA baselines (qa-baselines/)
+├─ scripts/                   ← unified commands (install/test/build/dev, .ps1 + .sh)
+│                               and check-pwa-installability.mjs
+├─ ops/                       ← Ansible go-live playbook (Lot 11), self-contained:
+│                               roles, inventory, GitHub token (ignored by git),
+│                               fetch_backups.sh and sauvegardes/ (ignored, Lot 12)
+├─ .github/                   ← workflows (CI, order of VDB types) + Dependabot
 └─ .claude/
-   ├─ agents/                 ← 1 fichier .md par agent (voir §8)
-   └─ skills/                 ← 1 dossier SKILL.md par skill (voir §9)
+   ├─ agents/                 ← 1 .md file per agent (see §8)
+   └─ skills/                 ← 1 SKILL.md directory per skill (see §9)
 ```
 
 ---
 
-## 5. Glossaire et règles VtES
+## 5. Glossary and VtES rules
 
-Les règles appliquées par l'outil sont dans
-[`docs/reference/regles-vtes.md`](docs/reference/regles-vtes.md), en deux parties :
-les règles VEKN (légalité d'un deck, VP, Game Win, tournoi, mono et multi-deck),
-relues dans le règlement de tournoi de la VEKN le 2026-10-28, puis les conventions
-propres à l'outil (point de vue du joueur, GW certain, proxies, versions jouées,
-archétypes, positions à la table, langues, import VDB, ordre des types). Elles sont
-codées en fonctions pures dans `backend/app/services/vtes_rules.py`, avec une jumelle
-TypeScript dans `frontend/src/offline/vtes/` quand elles servent hors ligne, sur une
-table de cas commune : toute évolution touche les deux.
+The rules applied by the tool are in
+[`docs/reference/regles-vtes.md`](docs/reference/regles-vtes.md), in two parts:
+the VEKN rules (deck legality, VP, Game Win, tournament, single and multi-deck),
+reread in the VEKN tournament rules on 2026-10-28, then the conventions
+specific to the tool (the player's point of view, certain GW, proxies, played versions,
+archetypes, table positions, languages, VDB import, order of types). They are
+coded as pure functions in `backend/app/services/vtes_rules.py`, with a TypeScript
+twin in `frontend/src/offline/vtes/` when they serve offline, on a shared table of
+cases: any change touches both.
 
-Une règle nouvelle encore incertaine se marque **[à confirmer]** et se vérifie dans
-le règlement officiel avant d'être codée.
+A new rule that is still uncertain is marked **[à confirmer]** and is checked in
+the official rules before being coded.
 
-Le serveur MCP **Primogen** (`.mcp.json`, `https://mcp.krcg.org/mcp`) aide les
-assistants à chercher cartes, rulings et règles. Le règlement VEKN reste l'autorité,
-et ce qui est tranché ici prime sur une réponse externe. Son outil `vtes_feedback`
-publie un ticket public : ne l'utiliser que sur demande explicite de l'utilisateur.
-Aucun appel au MCP ne fait partie de l'application.
+The **Primogen** MCP server (`.mcp.json`, `https://mcp.krcg.org/mcp`) helps
+assistants look up cards, rulings and rules. The VEKN rules remain the authority,
+and what is settled here takes precedence over an external answer. Its `vtes_feedback` tool
+publishes a public ticket: use it only at the user's explicit request.
+No call to the MCP is part of the application.
 
-Ces règles relèvent de l'agent **architecte-contrat** (skill `regles-vtes`).
+These rules fall to the **architecte-contrat** agent (`regles-vtes` skill).
 
 ---
 
-## 6. Modèle de données (relationnel)
+## 6. Data model (relational)
 
-Tables, invariants et révisions : [`docs/reference/modele-donnees.md`](docs/reference/modele-donnees.md).
-En bref : SQLAlchemy 2.0 (`backend/app/models/`), 37 tables, vingt-trois
-révisions Alembic de `a59a3613de12` à `e5c9a1f37b24` (R23, Lot 19, en production
-depuis le 2026-12-30), SQLite avec `PRAGMA foreign_keys = ON`
-sur chaque connexion. Chaque donnée privée porte un `user_id` ; le catalogue et les
-référentiels (sauf `venue`) sont partagés. Dates en UTC, enums fermés en CHECK
-nommés. Les règles qui portent sur plusieurs lignes (comptabilité du stock par
-compte, mono-deck, gel des listes jouées…) vivent dans les services et leurs tests.
-Toute révision s'essaie sur une copie de la base servie avant la production
+Tables, invariants and revisions: [`docs/reference/modele-donnees.md`](docs/reference/modele-donnees.md).
+In short: SQLAlchemy 2.0 (`backend/app/models/`), 37 tables, twenty-three
+Alembic revisions from `a59a3613de12` to `e5c9a1f37b24` (R23, Lot 19, in production
+since 2026-12-30), SQLite with `PRAGMA foreign_keys = ON`
+on each connection. Each private piece of data carries a `user_id`; the catalogue and the
+reference tables (except `venue`) are shared. Dates in UTC, closed enums as named
+CHECKs. Rules that span several rows (per-account stock accounting,
+single-deck, freezing of played lists…) live in the services and their tests.
+Any revision is tried on a copy of the served database before production
 (`scripts/compare_db.py`).
 
 ---
 
-## 7. Contrat d'API (contract-first)
+## 7. API contract (contract-first)
 
-Le **contrat OpenAPI est la source de vérité** partagée entre le front et le back :
-schémas Pydantic → `contracts/openapi.json` (généré, jamais écrit à la main) →
-client TS typé. Aucun type d'API n'est réécrit côté front. Toute évolution passe
-par l'agent **architecte-contrat** avant l'implémentation.
+The **OpenAPI contract is the source of truth** shared between front end and back end:
+Pydantic schemas → `contracts/openapi.json` (generated, never written by hand) →
+typed TS client. No API type is rewritten on the front end side. Any change goes
+through the **architecte-contrat** agent before implementation.
 
-- [`docs/reference/contrat-api.md`](docs/reference/contrat-api.md) : rôle de chaque
-  route, authentification, erreurs, conventions de contrat ;
-- [`docs/reference/routes.md`](docs/reference/routes.md) : accès, codes et lot
-  d'origine de chacune des 86 opérations ;
-- [`docs/reference/sync.md`](docs/reference/sync.md) : `POST /sync`, tenu à chaque
+- [`docs/reference/contrat-api.md`](docs/reference/contrat-api.md): role of each
+  route, authentication, errors, contract conventions;
+- [`docs/reference/routes.md`](docs/reference/routes.md): access, codes and lot of
+  origin of each of the 86 operations;
+- [`docs/reference/sync.md`](docs/reference/sync.md): `POST /sync`, maintained at each
   release.
 
-À retenir avant d'écrire une route : toute route hors catalogue, authentification
-et lecture d'un jeton public exige une session ; la ressource d'un autre compte rend
-404, jamais 403 ; le propriétaire vient de la session, jamais du corps ; un nouveau
-préfixe de chemin entre dans `API_ROUTE_PREFIXES` (`frontend/src/offline/apiRoutes.ts`).
+To keep in mind before writing a route: every route outside catalogue, authentication
+and reading of a public token requires a session; another account's resource returns
+404, never 403; the owner comes from the session, never from the body; a new
+path prefix goes into `API_ROUTE_PREFIXES` (`frontend/src/offline/apiRoutes.ts`).
 
 ---
 
 ## 8. Agents
 
-Modèle d'orchestration : le **chef d'orchestre** planifie, découpe et **délègue**
-via l'outil `Task`, puis revoit l'intégration. Il n'écrit pas de code métier. Les
-agents spécialisés travaillent chacun dans leur couche, derrière le contrat d'API.
+Orchestration model: the **conductor** plans, breaks down and **delegates**
+through the `Task` tool, then reviews the integration. It writes no business code. The
+specialised agents each work in their layer, behind the API contract.
 
-Chaque agent est défini dans `.claude/agents/<nom>.md` (frontmatter YAML
-`name` / `description` / `tools` / `model`, puis system prompt).
+Each agent is defined in `.claude/agents/<name>.md` (YAML front matter
+`name` / `description` / `tools` / `model`, then system prompt).
 
-| Agent | Fichier | Périmètre | Modèle |
+| Agent | File | Scope | Model |
 | --- | --- | --- | --- |
-| **Orchestrateur** (chef d'orchestre) | `orchestrateur.md` | plan, découpage, délégation, revue d'intégration, maintien de CLAUDE.md | opus |
-| **Architecte contrat & données** | `architecte-contrat.md` | modèle SQLAlchemy, Alembic, schémas Pydantic, OpenAPI, **règles VtES** | opus |
-| **Backend FastAPI** | `backend-fastapi.md` | routers, services, persistance, validation | sonnet |
-| **Frontend React** | `frontend-react.md` | UI, composants, formulaires, vues, client typé | sonnet |
-| **PWA & Offline** | `pwa-offline.md` | manifest, service worker, IndexedDB, sync, installabilité | sonnet |
-| **QA & Tests** | `qa-tests.md` | stratégie de test, pytest, vitest, e2e Playwright (offline) | sonnet |
-| **DevOps & Déploiement** | `devops-deploiement.md` | monorepo, CI/CD, HTTPS, installabilité, playbook de déploiement (`ops/`) | sonnet |
+| **Orchestrator** (conductor) | `orchestrateur.md` | plan, breakdown, delegation, integration review, upkeep of CLAUDE.md | opus |
+| **Contract & data architect** | `architecte-contrat.md` | SQLAlchemy model, Alembic, Pydantic schemas, OpenAPI, **VtES rules** | opus |
+| **FastAPI backend** | `backend-fastapi.md` | routers, services, persistence, validation | sonnet |
+| **React frontend** | `frontend-react.md` | UI, components, forms, views, typed client | sonnet |
+| **PWA & Offline** | `pwa-offline.md` | manifest, service worker, IndexedDB, sync, installability | sonnet |
+| **QA & Tests** | `qa-tests.md` | test strategy, pytest, vitest, Playwright e2e (offline) | sonnet |
+| **DevOps & Deployment** | `devops-deploiement.md` | monorepo, CI/CD, HTTPS, installability, deployment playbook (`ops/`) | sonnet |
 
-Total : 1 chef d'orchestre + 6 agents spécialisés.
+Total: 1 conductor + 6 specialised agents.
 
 ---
 
-## 9. Skills fondamentales
+## 9. Core skills
 
-Skills = modules `SKILL.md` réutilisables dans `.claude/skills/`, tous créés dans le
-dépôt (sauf `ecriture-naturelle`, qui existe côté utilisateur et non dans le dépôt). Chaque
-skill a un **agent propriétaire** (owner) et des **agents consommateurs**.
+Skills = reusable `SKILL.md` modules in `.claude/skills/`, all created in the
+repository (except `ecriture-naturelle`, which exists on the user side and not in the repository). Each
+skill has an **owner agent** and **consumer agents**.
 
-| Skill | Rôle | Owner | Consommateurs |
+| Skill | Role | Owner | Consumers |
 | --- | --- | --- | --- |
-| `orchestration` | découpage, backlog, handoffs, revue d'intégration | Orchestrateur | — |
-| `modele-donnees` | schéma relationnel, SQLAlchemy 2.0, conventions de nommage | Architecte | Backend |
-| `contrat-openapi` | contract-first : Pydantic ↔ OpenAPI ↔ client TS typé | Architecte | Backend, Frontend |
-| `migrations-alembic` | créer / appliquer / relire des migrations sûres | Architecte | Backend |
-| `regles-vtes` | règles métier (légalité deck, VP/GW, tournoi mono/multi) et recherche sourcée par Primogen | Architecte | Backend, QA |
-| `fastapi-endpoint` | pattern endpoint (router + schema + service + test) | Backend | — |
-| `react-feature` | pattern composant / état / formulaire / consommation client | Frontend | PWA |
-| `pwa-offline` | service worker Workbox, IndexedDB/Dexie, sync, installabilité | PWA | QA, DevOps |
-| `tests-backend` | pytest : unités, services, contrat | QA | Backend |
-| `tests-frontend` | vitest + Testing Library ; Playwright e2e (dont offline) | QA | Frontend |
-| `ci-cd-deploiement` | build, HTTPS, gate Lighthouse PWA, déploiement | DevOps | — |
-| `ecriture-naturelle` *(existant)* | docs / README lisibles, sans marqueurs IA | Orchestrateur | tous (docs) |
+| `orchestration` | breakdown, backlog, handoffs, integration review | Orchestrator | — |
+| `modele-donnees` | relational schema, SQLAlchemy 2.0, naming conventions | Architect | Backend |
+| `contrat-openapi` | contract-first: Pydantic ↔ OpenAPI ↔ typed TS client | Architect | Backend, Frontend |
+| `migrations-alembic` | create / apply / review safe migrations | Architect | Backend |
+| `regles-vtes` | business rules (deck legality, VP/GW, single/multi tournament) and sourced lookup through Primogen | Architect | Backend, QA |
+| `fastapi-endpoint` | endpoint pattern (router + schema + service + test) | Backend | — |
+| `react-feature` | component / state / form / client consumption pattern | Frontend | PWA |
+| `pwa-offline` | Workbox service worker, IndexedDB/Dexie, sync, installability | PWA | QA, DevOps |
+| `tests-backend` | pytest: units, services, contract | QA | Backend |
+| `tests-frontend` | vitest + Testing Library; Playwright e2e (including offline) | QA | Frontend |
+| `ci-cd-deploiement` | build, HTTPS, Lighthouse PWA gate, deployment | DevOps | — |
+| `ecriture-naturelle` *(existing)* | readable docs / README, without AI markers | Orchestrator | all (docs) |
 
-Vue par agent :
+View by agent:
 
-- **Orchestrateur** : `orchestration`, `ecriture-naturelle`.
-- **Architecte contrat** : `modele-donnees`, `contrat-openapi`, `migrations-alembic`, `regles-vtes`.
-- **Backend** : `fastapi-endpoint`, `contrat-openapi`, `migrations-alembic`, `regles-vtes`, `tests-backend`.
-- **Frontend** : `react-feature`, `contrat-openapi`, `tests-frontend`.
-- **PWA & Offline** : `pwa-offline`, `react-feature`.
-- **QA & Tests** : `tests-backend`, `tests-frontend`, `pwa-offline`, `regles-vtes`.
-- **DevOps** : `ci-cd-deploiement`, `pwa-offline`.
+- **Orchestrator**: `orchestration`, `ecriture-naturelle`.
+- **Contract architect**: `modele-donnees`, `contrat-openapi`, `migrations-alembic`, `regles-vtes`.
+- **Backend**: `fastapi-endpoint`, `contrat-openapi`, `migrations-alembic`, `regles-vtes`, `tests-backend`.
+- **Frontend**: `react-feature`, `contrat-openapi`, `tests-frontend`.
+- **PWA & Offline**: `pwa-offline`, `react-feature`.
+- **QA & Tests**: `tests-backend`, `tests-frontend`, `pwa-offline`, `regles-vtes`.
+- **DevOps**: `ci-cd-deploiement`, `pwa-offline`.
 
 ---
 
 ## 10. Conventions
 
-- **Contract-first** : toute évolution d'API commence par le contrat OpenAPI.
-- **Nommage** : code et schéma en anglais technique côté implémentation ;
-  libellés UI et docs en français.
-- **Tests** : toute règle métier VtES a un test dédié (côté back et, si visible, e2e).
-- **Migrations** : jamais de modif de schéma sans migration Alembic.
-- **Offline** : toute écriture front doit fonctionner hors-ligne puis se
-  synchroniser (pas d'appel API bloquant dans le chemin de saisie).
-- **Docs** rédigées avec la skill `ecriture-naturelle`.
-- **Score CRAP** : aucune fonction nouvelle au-dessus de 30, aucun score en hausse par
-  rapport aux références `docs/qa-baselines/crap/` (`docs/reference/qa-crap.md`, propriétaire
-  `qa-tests`). On corrige par des tests ou en découpant la fonction ; ajouter une entrée
-  à une référence est une décision justifiée dans la PR, pas un correctif.
+- **Contract-first**: any API change starts with the OpenAPI contract.
+- **Naming**: code and schema in technical English on the implementation side;
+  interface text in five languages through `frontend/src/i18n` (English is the reference
+  and default), code comments, docs and commit messages in English.
+- **Tests**: every VtES business rule has a dedicated test (back end side and, if visible, e2e).
+- **Migrations**: never a schema change without an Alembic migration.
+- **Offline**: every front end write must work offline then
+  sync (no blocking API call in the entry path).
+- **Docs** written with the `ecriture-naturelle` skill.
+- **CRAP score**: no new function above 30, no score rising compared with
+  the `docs/qa-baselines/crap/` baselines (`docs/reference/qa-crap.md`, owner
+  `qa-tests`). Fix through tests or by splitting the function; adding an entry
+  to a baseline is a decision justified in the PR, not a fix.
 
 ---
 
-## 11. Décisions
+## 11. Decisions
 
-Les décisions, limites connues et mises en service de chaque lot sont dans
-`docs/lots/<lot>/decisions.md`, recopiées de cette section le 2026-11-28, leur
-ponctuation retouchée le 2026-11-29 ; les corrections hors lot dans
-[`docs/lots/hors-lot/decisions.md`](docs/lots/hors-lot/decisions.md). Ce qui vaut
-aujourd'hui est dans `docs/reference/`.
+The decisions, known limits and go-lives of each lot are in
+`docs/lots/<lot>/decisions.md`, copied from this section on 2026-11-28, their
+punctuation retouched on 2026-11-29; out-of-lot fixes are in
+[`docs/lots/hors-lot/decisions.md`](docs/lots/hors-lot/decisions.md). What holds
+today is in `docs/reference/`.
 
-Les renvois à cette section et à la section « Roadmap » écrits avant le découpage ont été réécrits le
-2026-11-29 vers le `decisions.md` du lot cité, ou `docs/roadmap.md`. Un renvoi
-« CLAUDE.md §5 », « §6 » ou « §7 » resté dans un document clos ou un commentaire de
-code vise ce fichier au commit `5376a8c` ; ce texte se lit aujourd'hui dans
+The references to this section and to the "Roadmap" section written before the split were rewritten on
+2026-11-29 to the `decisions.md` of the lot cited, or `docs/roadmap.md`. A reference
+"CLAUDE.md §5", "§6" or "§7" left in a closed document or a code comment
+targets this file at commit `5376a8c`; that text is now read in
 `docs/reference/`.
 
-Pendant un lot, une décision s'écrit dans le `decisions.md` du lot. Si elle change
-une règle, le modèle, une route ou `/sync`, le fichier de `docs/reference/`
-correspondant est mis à jour dans la même PR. Ce fichier-ci ne change que pour une
-convention du §10 ou un piège à connaître avant de coder, comme ceux-ci :
+During a lot, a decision is written in the lot's `decisions.md`. If it changes
+a rule, the model, a route or `/sync`, the matching file in
+`docs/reference/` is updated in the same PR. This file only changes for a
+convention of §10 or a pitfall to know before coding, such as these:
 
-- Python 3.14 : ne pas écrire `from __future__ import annotations` (PEP 649).
-- `ruff format` (0.16.8) corrompt `except (A, B):` sous cible py314 : seul
-  `ruff check` est câblé.
-- Pas de préfixe `/api` : les routes restent hors precache et hors fallback de
-  navigation du service worker, d'où `API_ROUTE_PREFIXES`.
-- `openapi-typescript` tourne avec `--default-non-nullable false`, sans quoi un champ
-  de requête à valeur par défaut devient obligatoire côté TypeScript.
-- Le dépôt n'est plus sous OneDrive : le Bureau est hors du dossier synchronisé
-  (vérifié le 2026-12-28). Les précautions du Lot 4 ne valent que s'il y revient :
-  `UV_LINK_MODE=copy`, et un run Playwright n'y est vert qu'avec le bon nombre de
-  tests, des fichiers non réécrits localement étant ignorés sans prévenir
+- Python 3.14: do not write `from __future__ import annotations` (PEP 649).
+- `ruff format` (0.16.8) corrupts `except (A, B):` under the py314 target: only
+  `ruff check` is wired up.
+- No `/api` prefix: routes stay out of the precache and out of the service worker's
+  navigation fallback, hence `API_ROUTE_PREFIXES`.
+- `openapi-typescript` runs with `--default-non-nullable false`, without which a
+  request field with a default value becomes mandatory on the TypeScript side.
+- The repository is no longer under OneDrive: the Desktop is outside the synced folder
+  (checked on 2026-12-28). The Lot 4 precautions only apply if it goes back:
+  `UV_LINK_MODE=copy`, and a Playwright run there is only green with the right number of
+  tests, files not rewritten locally being ignored without warning
   (`docs/lots/04-inventaire/decisions.md`).
-- Mise en service : les scénarios d'écriture (créer, couper, partager, purger) se
-  jouent sur `gurchon-staging.spigushe.com` ; en production, seulement des relevés
-  en lecture seule et les saisies réelles de l'utilisateur (`docs/reference/deploiement.md`).
-- Le `downgrade` de `5dc50e3c1701` supprime `deleted_deck_card`, celui de
-  `8cc70f4bbbcc` le journal `sync_operation`, et celui de `c18e5a7d3f20` (R21)
-  refuse de tourner dès qu'un `deck_card.reprint` est au journal, ce qui est le
-  cas en production depuis le 2026-12-14 : à garder en tête avant tout retour
-  arrière. Celui de `d4b7e2a9c615` (R22, Lot 14b) refuse de tourner, avant
-  toute modification, dès qu'un prêt existe ou qu'une opération de prêt est au
-  journal (type `loan.*`, genre `loan` ou `loan_id` renseigné), sur toute la
-  base ; il ne se rend pas hors ligne (`--sql`), alors que la montée le peut.
-  En production, R22 est passée le 2026-12-28 et aucun prêt n'y existait
-  encore le 2026-12-29, au déploiement de la v2.5.1 : la descente redevient
-  impossible au premier prêt synchronisé.
-  Celui de `e5c9a1f37b24` (R23) refuse de même dès qu'une progression de
-  tutoriel ou un `tutorial.record` existe, « Masquer » et « Plus tard » compris.
-  En production, R23 est passée le 2026-12-30 et la descente n'est plus possible :
-  deux `tutorial.record` y existent depuis ce jour-là.
+- Going live: write scenarios (create, cut, share, purge) are
+  played on `gurchon-staging.spigushe.com`; in production, only read-only
+  readings and the user's real entries (`docs/reference/deploiement.md`).
+- The `downgrade` of `5dc50e3c1701` drops `deleted_deck_card`, that of
+  `8cc70f4bbbcc` the `sync_operation` log, and that of `c18e5a7d3f20` (R21)
+  refuses to run as soon as a `deck_card.reprint` is in the log, which has been the
+  case in production since 2026-12-14: keep this in mind before any
+  rollback. That of `d4b7e2a9c615` (R22, Lot 14b) refuses to run, before
+  any modification, as soon as a loan exists or a loan operation is in the
+  log (type `loan.*`, kind `loan` or `loan_id` set), on the whole
+  database; it cannot be rendered offline (`--sql`), whereas the upgrade can.
+  In production, R22 was applied on 2026-12-28 and no loan existed there
+  yet on 2026-12-29, at the deployment of v2.5.1: the downgrade becomes
+  impossible again at the first synced loan.
+  That of `e5c9a1f37b24` (R23) refuses likewise as soon as a tutorial
+  progress or a `tutorial.record` exists, “Hide” and “Later” included.
+  In production, R23 was applied on 2026-12-30 and the downgrade is no longer possible:
+  two `tutorial.record` have existed there since that day.
 
 ---
 
 ## 12. Roadmap
 
-La feuille de route est découpée par version majeure depuis le 2026-12-16 :
-[`docs/roadmap.md`](docs/roadmap.md) en est le sommaire et garde la réserve
-d'idées, [`docs/roadmap-v1.md`](docs/roadmap-v1.md) et
-[`docs/roadmap-v2.md`](docs/roadmap-v2.md) les lots et les décisions de chaque
-version ; celle de la version en cours fait foi pour la portée et l'ordre des
-lots. Livrés : Lots 0 à 9, Chercher, Affichage des
-decks, Lot 11 (v1.0.0), Lot 12 (v1.1.0), correction de connexion (v1.1.1), Lot 13
-(v1.2.0), Compte-rendu et issue #71 (v1.2.1), retours d'usage (v1.2.2), Lot 14,
-inventaires et classeurs (v2.0.0, première conversion de données de production),
-popup de mise à jour et nom complet de l'application (v2.0.1), suppression groupée
-dans la Collection (v2.1.0), lot Import VDB (v2.2.0 : prise de cartes de la
-collection à l'import et à la mise à jour depuis VDB, « Prendre au stock » pour le
-deck ou une carte, la ligne en proxy d'abord pour tout ajout pris au stock),
-Lot 17, manques et assemblage (v2.3.0 : checklist d'assemblage, statut de deck
-calculé « Complet » ou « En préparation », autorisation de proxy retirée par le
-serveur au passage à « Complet », icône ADV), Lot 18 (v2.4.0 : changer
-l'impression d'une ligne de deck, proxies librement, possédés vers une
-impression qui a des libres, « Remplacer des proxies » replié, après la
-relecture de la refonte d'apparence V16), Lot 14b (v2.5.0 : prêts de cartes,
-« Mes prêts » et son journal, emprunts qui tiennent la place d'un proxy dans un
-deck, refus d'un deck à carte prêtée ou à proxy en championnat national, Grand
-Prix et championnat continental, ajout direct au Carnet), suites du Lot 14b
-(v2.5.1 : issues #100 à #106, carte empruntée dans un deck en un geste, notes
-de toutes les versions, fusion ligne à ligne de `loan.update`, débordements et
-job CI « Style et débordement »), Lots 15 et 19 (v2.6.0 : accueil guidé, centre
-d'aide lisible hors ligne, tutoriels « Découvrir l'application » et « Ajouter une
-carte à sa collection »). Le Lot 10 a été
-retiré le 2026-11-17.
+The roadmap has been split by major version since 2026-12-16:
+[`docs/roadmap.md`](docs/roadmap.md) is its table of contents and keeps the ideas
+backlog, [`docs/roadmap-v1.md`](docs/roadmap-v1.md) and
+[`docs/roadmap-v2.md`](docs/roadmap-v2.md) the lots and decisions of each
+version; that of the current version is authoritative for the scope and order of
+lots. Delivered: Lots 0 to 9, Search, Deck
+display, Lot 11 (v1.0.0), Lot 12 (v1.1.0), sign-in fix (v1.1.1), Lot 13
+(v1.2.0), Report and issue #71 (v1.2.1), usage feedback (v1.2.2), Lot 14,
+inventories and binders (v2.0.0, first production data conversion),
+update popup and full application name (v2.0.1), bulk deletion
+in the Collection (v2.1.0), VDB import lot (v2.2.0: taking cards from the
+collection when importing and updating from VDB, “Take from stock” for the
+deck or one card, the proxy line first for any addition taken from stock),
+Lot 17, missing cards and assembly (v2.3.0: assembly checklist, computed deck
+status “Complete” or “In preparation”, proxy permission withdrawn by the
+server on moving to “Complete”, ADV icon), Lot 18 (v2.4.0: changing
+the printing of a deck line, proxies freely, owned towards a
+printing that has free copies, “Replace proxies” collapsed, after the
+review of the V16 visual redesign), Lot 14b (v2.5.0: card loans,
+“My loans” and its log, borrowings that take the place of a proxy in a
+deck, refusal of a deck with a lent card or a proxy in national championship, Grand
+Prix and continental championship, direct addition to the address book), follow-ups to Lot 14b
+(v2.5.1: issues #100 to #106, borrowed card in a deck in one gesture, notes
+for every version, line-by-line merge of `loan.update`, overflows and
+CI job "Style et débordement"), Lots 15 and 19 (v2.6.0: guided home page, help
+centre readable offline, tutorials “Discover the app” and “Add a
+card to your collection”). Lot 10 was
+dropped on 2026-11-17.
 
-La v2 se termine avant la coupure vers la v3 (V21). Reste à livrer en v2.x le
-Lot 16, import d'une collection VDB, reporté jusque-là faute d'un export VDB
-avec extension et langue.
+v2 ends before the split towards v3 (V21). Lot 16, import of a VDB collection,
+remains to be delivered in v2.x, postponed until then for lack of a VDB export
+with set and language.
 
-Hors de la v2, en v3 ([`docs/roadmap-v3.md`](docs/roadmap-v3.md), en
-préparation) : le reste du Lot 19, domaine dédié `gurchon-hall.org`
-avec un sous-domaine par service, et PostgreSQL (V19, V23) ; le Lot 15b, suggestions de
-decklists et inventaire d'un deck (issue #49), après PostgreSQL (V26) ; les commentaires
-(V14) ; la synchronisation Archon (conditionnelle, V20). Le service Identity et le
-SSO sont retardés (V23).
+Outside v2, in v3 ([`docs/roadmap-v3.md`](docs/roadmap-v3.md), in
+preparation): the rest of Lot 19, dedicated domain `gurchon-hall.org`
+with one subdomain per service, and PostgreSQL (V19, V23); Lot 15b, decklist
+suggestions and inventory of a deck (issue #49), after PostgreSQL (V26); comments
+(V14); Archon sync (conditional, V20). The Identity service and
+SSO are delayed (V23).
 
-Une idée non décidée va dans la réserve d'idées de [`docs/roadmap.md`](docs/roadmap.md) ;
-elle n'entre dans la liste des lots que par décision de l'utilisateur.
+An undecided idea goes into the ideas backlog of [`docs/roadmap.md`](docs/roadmap.md);
+it only enters the list of lots by decision of the user.
