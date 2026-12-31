@@ -31,7 +31,7 @@ Dans tous les cas, le deck n'est créé qu'après votre validation dans l'aperç
 
 ## Mettre à jour un deck lié
 
-Un deck importé par adresse garde son lien avec VDB, sauf si l'adresse est celle d'une copie figée (« snapshot ») ou contient elle-même la liste : ces listes ne changent plus. Sur sa page, **Éditer, puis Mettre à jour depuis VDB** relit le deck et rapproche votre liste. Importer une seconde fois le même deck propose cette mise à jour plutôt que de créer un doublon. L'action demande une connexion et reste grisée sur un deck archivé.
+Un deck importé par adresse garde son lien avec VDB, sauf si l'adresse est celle d'une copie figée (« snapshot ») ou contient elle-même la liste : ces listes ne changent plus. Sur sa page, **Éditer, puis Mettre à jour depuis VDB** relit le deck et rapproche votre liste. Si les notes diffèrent, **Remplacer les notes par celles de VDB** les reprend ; sans ce choix, les vôtres restent. Importer une seconde fois le même deck propose cette mise à jour plutôt que de créer un doublon. L'action demande une connexion et reste grisée sur un deck archivé.
 
 ## Exporter vers VDB
 

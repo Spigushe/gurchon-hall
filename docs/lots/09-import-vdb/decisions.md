@@ -46,7 +46,7 @@ validés sur captures dans `docs/qa-baselines/lot9-mobile-390x844/` et
   import ne peut pas être refusé au rejeu pour exemplaires insuffisants. Prendre au
   stock ou acheter attend les retours après la mise en ligne
   (réserve d'idées de `docs/roadmap.md`).
-- Nom, notes, archétype, statut (P7). Nom de la liste, modifiable, « Deck
+- Nom, notes, archétype, statut (P7 ; les notes amendées en v2.7.1, voir plus bas). Nom de la liste, modifiable, « Deck
   importé » à défaut ; archétype choisi parmi les six ; toujours en brouillon ; notes
   « Auteur : … », la description, puis « Importé de VDB le … » pour un deck non lié,
   **modifiables dans l'aperçu**, ce qui règle les descriptions longues sans règle de
@@ -134,3 +134,14 @@ Limites connues à la clôture du Lot 9 :
   largeurs contre le vrai back (liste collée hors ligne puis rejouée, lien hors ligne,
   mise à jour d'un deck lié sur la lecture simulée, export d'une version jouée
   identique à l'export réel de VDB).
+
+Amendement (2026-12-31, v2.7.1) : **« Mettre à jour depuis VDB » propose aussi les notes**.
+
+- Quand la description de VDB diffère des notes du deck, la feuille montre les deux textes
+  et « Remplacer les notes par celles de VDB ». Le texte écrit est celui d'un import :
+  « Auteur : … », puis la description.
+- Le choix est décoché quand le deck a des notes, pour ne pas perdre celles saisies dans
+  l'application, et coché quand il n'en a pas.
+- La mise à jour s'applique même si seules les notes changent. Une description vide chez
+  VDB n'efface jamais rien.
+- Front seul : les notes partent dans le `deck.update` existant.

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { LoadingState } from "../../../components/Loading";
 import { RefusalMessage } from "../../../components/RefusalMessage";
+import { Switch } from "../../../components/Switch";
 import { useGuardedAction } from "../../../components/useGuardedAction";
 import { useConnectivity } from "../../../offline/react";
 import {
@@ -19,6 +20,7 @@ import {
   planDeckRefresh,
   type CardIndex,
   type DeckRefreshChoices,
+  type DecklistHeader,
   type DecklistMatch,
 } from "../import";
 import { vdbDeckUrl } from "../import/vdbLinks";
@@ -34,6 +36,9 @@ import {
   changeDetail,
   refreshEffectText,
   refreshReport,
+  replacesNotesByDefault,
+  vdbNotesProposal,
+  type NotesOutcome,
 } from "./deckRefreshModel";
 import { ImportFooter } from "./ImportFooter";
 import { ImportReportDetails } from "./ImportReportDetails";
@@ -88,6 +93,56 @@ function ChangeList({
   );
 }
 
+/** Les notes du deck face à celles de VDB, et le choix de les remplacer (v2.7.1). */
+function NotesChoice({
+  current,
+  proposed,
+  replace,
+  onChange,
+}: {
+  current: string | null;
+  proposed: string;
+  replace: boolean;
+  onChange: (replace: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <section className="deck-refresh__notes" aria-label="Notes" data-testid="deck-refresh-notes">
+      <Switch
+        id={id}
+        checked={replace}
+        onChange={onChange}
+        label="Remplacer les notes par celles de VDB"
+        hint={current?.trim() ? "Les notes actuelles du deck seront perdues" : "Le deck n'a pas de notes"}
+        data-testid="deck-refresh-notes-replace"
+      />
+      {current?.trim() && (
+        <div>
+          <h3 className="deck-refresh__notes-title">Notes du deck</h3>
+          <p className="deck-refresh__notes-text" data-testid="deck-refresh-notes-current">
+            {current}
+          </p>
+        </div>
+      )}
+      <div>
+        <h3 className="deck-refresh__notes-title">Notes chez VDB</h3>
+        <p className="deck-refresh__notes-text" data-testid="deck-refresh-notes-vdb">
+          {proposed}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** Le choix sur les notes : celui de l'utilisateur, à défaut la présélection selon les notes du deck. */
+function useNotesChoice(current: string | null, header: DecklistHeader) {
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const proposed = vdbNotesProposal(current, header);
+  const replace = proposed !== null && (chosen ?? replacesNotesByDefault(current));
+  const outcome: NotesOutcome = proposed === null ? "same" : replace ? "replaced" : "kept";
+  return { proposed, replace, outcome, setReplace: setChosen };
+}
+
 /**
  * Le plan lu sur la liste vivante du deck, puis « Appliquer ». Le plan affiché
  * suit le miroir ; à « Appliquer », il est recalculé sur le deck relu dans la
@@ -110,9 +165,12 @@ function RefreshPlanView({
 }) {
   const { db, actions } = useVtesOffline();
   const action = useGuardedAction();
-  const match: DecklistMatch = useMemo(() => matchDecklist(decklistFromVdbDeck(vdbDeck).lines, index), [vdbDeck, index]);
+  const decklist = useMemo(() => decklistFromVdbDeck(vdbDeck), [vdbDeck]);
+  const match: DecklistMatch = useMemo(() => matchDecklist(decklist.lines, index), [decklist, index]);
   const plan = useMemo(() => planDeckRefresh(lines, match.cards, choicesOf(deck, index)), [lines, match, deck, index]);
   const serve = useStockServe(plan.needs, plan.otherProxies);
+  const notes = useNotesChoice(deck.notes, decklist.header);
+  const nothingToWrite = plan.empty && !notes.replace;
 
   const apply = async () => {
     const done = await action.run(async () => {
@@ -122,7 +180,8 @@ function RefreshPlanView({
       const fresh = planDeckRefresh(currentLines, match.cards, choicesOf(current, index));
       // La collection est relue ici : le service se recalcule sur le stock de cet instant (P5).
       const servePlan = await serve.planNow({ needs: fresh.needs, otherProxies: fresh.otherProxies });
-      await actions.refreshDeck(deck.key, withStockServe(fresh, servePlan));
+      const input = withStockServe(fresh, servePlan);
+      await actions.refreshDeck(deck.key, notes.replace ? { ...input, deck: { ...input.deck, notes: notes.proposed } } : input);
     });
     if (done) onDone();
   };
@@ -130,10 +189,13 @@ function RefreshPlanView({
   return (
     <>
       <p className="quote-block" data-testid="deck-refresh-effect">
-        {refreshEffectText(plan)}
+        {refreshEffectText(plan, notes.outcome)}
       </p>
       <ChangeList plan={plan} taken={takenByCard(serve.plan)} borrowed={borrowedByCard(serve.plan)} />
       <StockServeForm needs={plan.needs} state={serve} />
+      {notes.proposed !== null && (
+        <NotesChoice current={deck.notes} proposed={notes.proposed} replace={notes.replace} onChange={notes.setReplace} />
+      )}
       {match.unmatched.length > 0 && <ImportReportDetails report={refreshReport(match)} format="vdb-api" />}
       {action.error && (
         <p className="error-text" role="alert" data-testid="deck-refresh-apply-error">
@@ -141,11 +203,11 @@ function RefreshPlanView({
         </p>
       )}
       <ImportFooter
-        label={plan.empty ? "Rien à mettre à jour" : "Appliquer"}
-        disabled={plan.empty || action.pending}
+        label={plan.empty && notes.proposed === null ? "Rien à mettre à jour" : "Appliquer"}
+        disabled={nothingToWrite || action.pending}
         onClick={() => void apply()}
         onCancel={onCancel}
-        hint={plan.empty ? undefined : "Écrit sur cet appareil, envoyé au prochain réseau"}
+        hint={nothingToWrite ? undefined : "Écrit sur cet appareil, envoyé au prochain réseau"}
         testId="deck-refresh-apply"
       />
     </>

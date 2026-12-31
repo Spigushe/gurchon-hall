@@ -7312,6 +7312,30 @@ select option {
   color: var(--color-accent-200);
 }
 
+/* Notes du deck face à celles de VDB (v2.7.1). */
+.deck-refresh__notes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.deck-refresh__notes-title {
+  margin: 0 0 4px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-neutral-400);
+}
+
+.deck-refresh__notes-text {
+  max-height: 10em;
+  margin: 0;
+  overflow-y: auto;
+  font-size: 13px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 /* Lot Import VDB, P6 : « Ajouter à ma collection », garde et aide autour du stepper de conversion. */
 .deck-card-convert {
   display: flex;
