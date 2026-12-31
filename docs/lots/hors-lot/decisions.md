@@ -248,3 +248,14 @@ synchronisation échoue**.
   espaces se resserrent : l'alerte poussait le menu du compte hors de l'écran. Les
   raccourcis marchent toujours.
 - Le contrôle de débordement du bureau le vérifie à 1440, 1280 et 1024 px.
+
+Tranchée hors lot (2026-12-31) : **le symbole du clan Hecata**, que `vtes-clans.otf`
+n'a pas.
+
+- `src/assets/icons/hecata.svg` reprend le dessin de VDB (`smeea/vdb`, commit
+  `3a7f13b`), passé en une seule couleur : ses aplats noirs sont percés par un masque.
+- L'application l'emploie en masque CSS coloré par `currentColor`, aux tailles et aux
+  couleurs des autres clans, impression comprise. Une lettre ajoutée à la police a été
+  écartée : binaire sans licence déclarée, écrasé à la prochaine reprise de krcg.
+- C'est une icône du jeu (Paradox Interactive, Dark Pack), que la licence MIT de VDB ne
+  couvre pas. Même correction sur l'en-tête de `master.svg`.

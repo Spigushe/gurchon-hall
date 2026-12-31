@@ -5138,6 +5138,19 @@ select option {
   filter: opacity(1);
 }
 
+/*
+ * Clan sans lettre dans la police (Hecata) : le SVG découpe la couleur du texte,
+ * aux proportions du dessin et à la hauteur d'une lettre. Sans
+ * `print-color-adjust`, l'impression retirerait ce fond.
+ */
+.glyph--mask {
+  width: 1.1em;
+  height: 0.9em;
+  background-color: currentColor;
+  mask: var(--glyph-mask) center / contain no-repeat;
+  print-color-adjust: exact;
+}
+
 .glyph--row {
   font-size: 17px;
 }
