@@ -10,8 +10,8 @@ French names only serve as landmarks (`Stock` → `card_copy`,
 `DeckCarte` → `deck_card`). The detail and history of each revision are in
 the plan of the lot that wrote it and in `docs/lots/`.
 
-**R24 (`a7d3c1e94b60`), interface languages, v2.8.0, in preparation.** The head of the
-scripts moves to R24, with 37 tables still. `user_account.locale`, `user_account.card_language` and the three
+**R24 (`a7d3c1e94b60`), interface languages, v2.8.0, in production since 2026-12-31.** The head of the
+scripts is R24, with 37 tables still. `user_account.locale`, `user_account.card_language` and the three
 error columns of `sync_operation` are described in their rows below.
 
 ## Tables
@@ -187,7 +187,7 @@ each guard having been replayed.
 | R21 | `c18e5a7d3f20` | Lot 18 | journal recreated, type CHECK widened to `deck_card.reprint`; no table or column | yes | no | downgrade refused as soon as a `deck_card.reprint` is in the journal (removing it would cause its replay to be applied again) | 2026-12-14 (v2.4.0) |
 | R22 | `d4b7e2a9c615` | Lot 14b | `loan`, `loan_line`, `loan_return` (36 tables); journal recreated with `loan_id`, CHECKs widened to the four `loan.*` types and the `loan` kind; no conversion; CHECK `ck_loan_line_source_by_direction` amended in place at step A2 (2026-12-21), the revision not yet being in production | yes | no | downgrade refused as soon as a loan exists or a loan operation is in the journal | yes, 2026-12-28 (v2.5.0) |
 | R23 | `e5c9a1f37b24` | Lot 19 | `tutorial_progress` (37 tables); journal recreated, type CHECK widened to `tutorial.record` and kind CHECK to `tutorial` | yes | no | downgrade refused as soon as a progress record exists or a `tutorial.record` is in the journal | yes, 2026-12-30 (v2.6.0) |
-| R24 | `a7d3c1e94b60` | Interface languages | `user_account.locale` (`ADD COLUMN` with its CHECK) and `user_account.card_language` (`ADD COLUMN` with its FK, added in place on 2026-12-31, the revision not being in production); journal rebuilt with `error_reason`, `error_params`, `error_causes`, CHECKs widened to the `account.set_locale` and `account.set_card_language` types and the `account` kind | yes | no | downgrade refused once an account has a language (interface or cards), an `account.*` operation is in the journal, or a refusal carries a reason (so, in practice, soon after going live) | not yet |
+| R24 | `a7d3c1e94b60` | Interface languages | `user_account.locale` (`ADD COLUMN` with its CHECK) and `user_account.card_language` (`ADD COLUMN` with its FK, added in place on 2026-12-31, the revision not yet being in production); journal rebuilt with `error_reason`, `error_params`, `error_causes`, CHECKs widened to the `account.set_locale` and `account.set_card_language` types and the `account` kind | yes | no | downgrade refused once an account has a language (interface or cards), an `account.*` operation is in the journal, or a refusal carries a reason (so, in practice, soon after going live) | yes, 2026-12-31 (v2.8.0) |
 
 (1) The upgrade of R13 calls `fold_text`: it is run on a connection opened
 by the application, not in the bare `sqlite3` client.

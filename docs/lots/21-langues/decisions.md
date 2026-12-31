@@ -1,7 +1,7 @@
 # Decisions: Lot 21, interface languages
 
-> Status: opened on 31 December 2026 on the user's request; delivery in v2.8.0, in preparation
-> Lot: 21, on branch `feat/i18n`; English, French, Spanish, German and Brazilian Portuguese
+> Status: opened on 31 December 2026 on the user's request; delivered in v2.8.0, in production since 31 December 2026
+> Lot: 21, on branch `feat/i18n` (PR #112 merged as `4352677`); English, French, Spanish, German and Brazilian Portuguese
 > See also: [../../../frontend/src/i18n/README.md](../../../frontend/src/i18n/README.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/contrat-api.md](../../reference/contrat-api.md)
 
 ## Decided by the user
@@ -56,14 +56,28 @@
   duplicated list. A language picked in a form wins until that form closes. Nothing
   already recorded changes.
 - **A12, stored like the interface language**: `user_account.card_language`,
-  nullable, a foreign key to `language`, added to R24 in place since that revision has
-  not left this branch; `PUT /moi/langue-cartes` and `account.set_card_language`. Its
+  nullable, a foreign key to `language`, added to R24 in place since that revision had
+  not left the branch; `PUT /moi/langue-cartes` and `account.set_card_language`. Its
   foreign key is written on the column (`ADD COLUMN`), so SQLAlchemy reads it back
   without its name; the DDL has it. The
   device keeps it in its local account copy, so forms follow at once and offline.
 - **A13, notes from VDB compared whatever the language** (merge of v2.7.1). An import writes
   “Author: …” in the interface language of that day. “Update from VDB” recognises this line
   by the author's name, so that changing language does not make identical notes look different.
+
+## Going live (31 December 2026)
+
+- **Staging**: branch `feat/i18n` deployed at `9b68630`, whose files are identical to those
+  of the merge commit. The user checked by hand the update of a device on v2.7.1, the
+  interface language and its follow-up on a second device, the default card language, a
+  change made offline, and the display in German, Spanish and Portuguese.
+- **R24 tried on a copy of the production database** (backup of 18:41 UTC, 9 accounts,
+  1,009 journal rows). Upgrade in under 4 seconds, no row lost or added, only the new
+  columns differ, all null; schema identical to that of a new database. Downgrade then
+  upgrade again gives the same data back. Once an account has a language, the downgrade is
+  refused and the file is unchanged. The catalogue import replayed on it changes nothing.
+- **Production**: release `v2.8.0`, tag on `4352677`; copy taken just before,
+  `vtes-avant-deploiement-20261231T212745Z.db`.
 
 ## Known limits
 

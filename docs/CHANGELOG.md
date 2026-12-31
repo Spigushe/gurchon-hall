@@ -9,9 +9,9 @@ release; the GitHub release carries its own publication date, sometimes the
 next day (v1.2.0 published on 2026-11-23, v1.2.1 on 2026-11-27). The detail of each
 version is in the notes of its release and in the lot's `decisions.md`.
 
-## v2.8.0, in preparation
+## v2.8.0, 2026-12-31
 
-Lot 21, interface languages, on the branch `feat/i18n` (PR #112). One revision, R24
+Lot 21, interface languages, on the branch `feat/i18n` (PR #112 merged as `4352677`). One revision, R24
 (`a7d3c1e94b60`): `locale` and `card_language` on `user_account`, and the
 `sync_operation` log recreated with the details of refusals; still 37 tables. Two
 routes, `PUT /moi/langue` and `PUT /moi/langue-cartes`: 88 operations on 56 paths. Two

@@ -94,7 +94,7 @@ is today in `reference/`.
 | 15: Home page redesign | v2.6.0 | [plan](lots/15-accueil/plan.md), [acceptance](lots/19-aide-utilisateur/recette.md) (shared with Lot 19), [decisions](lots/15-accueil/decisions.md) | delivered on 2026-12-30 (in production, PR #97) |
 | 19: Help centre and tutorials (first delivery) | v2.6.0 | [plan](lots/19-aide-utilisateur/plan.md), [acceptance](lots/19-aide-utilisateur/recette.md), [decisions](lots/19-aide-utilisateur/decisions.md) | delivered on 2026-12-30 (in production, PR #97); the rest of the lot is in v3 |
 | 20: Link with Master of the Night | v2.7.0 | [plan](lots/20-lien-jeu/plan.md), [decisions](lots/20-lien-jeu/decisions.md), [format](reference/lien-jeu.md) | delivered on 2026-12-31 (in production, PR #110); acceptance of the link on devices still to be done |
-| 21: Interface languages | v2.8.0 | [decisions](lots/21-langues/decisions.md) | in progress, opened on 2026-12-31 |
+| 21: Interface languages | v2.8.0 | [decisions](lots/21-langues/decisions.md) | delivered on 2026-12-31 (in production, PR #112) |
 
 Lots 0 to 2 have no plan of their own; their decisions are in
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Lot 10 was

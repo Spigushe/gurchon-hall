@@ -4,9 +4,13 @@
 > model, the API contract, the agents and the skills. Read it before doing
 > anything.
 
-**Current state**: v2.7.1 in production since 2026-12-31 (fixes and usage
+**Current state**: v2.8.0 in production since 2026-12-31 (Lot 21: the interface in
+five languages, English by default, the choice on the account, as is the default card
+language `card_language`, English until chosen; PR #112 merged as `4352677`,
+[`docs/lots/21-langues/decisions.md`](docs/lots/21-langues/decisions.md)), which succeeds
+v2.7.1 of the same day (fixes and usage
 feedback: Hecata symbol, desktop top bar, notes when updating from VDB, help
-article on Master of the Night, PR #117 merged as `8e14d01`), which succeeds
+article on Master of the Night, PR #117 merged as `8e14d01`),
 v2.7.0 of the same day (Lot 20: link with Master of the Night, copied VDB link,
 Games, Tournaments and Statistics redone, PR #110 merged as `29bc222`), v2.6.0 of
 2026-12-30 (Lots 15 and 19: guided
@@ -24,15 +28,9 @@ card or a proxy, PR #99, tag on `ed713c1`) and v2.4.0 of
 towards v3 (V21 and V22 of [`docs/roadmap-v2.md`](docs/roadmap-v2.md)): Lot 16
 remains to be delivered, Lot 15b moving to v3 (V26 of
 [`docs/roadmap-v3.md`](docs/roadmap-v3.md)). The model has
-37 tables and twenty-three Alembic revisions, all applied in production (the
-last one, R23 `e5c9a1f37b24`, carries tutorial progress); the contract,
-86 operations on 54 paths.
-
-v2.8.0, in preparation on the branch `feat/i18n` (Lot 21, PR #112): the interface in five languages,
-English by default, the choice on the account, as is the default card language
-(`card_language`, English until chosen); revision R24 `a7d3c1e94b60`,
-88 operations on 56 paths, 32 `/sync` types
-([`docs/lots/21-langues/decisions.md`](docs/lots/21-langues/decisions.md)).
+37 tables and twenty-four Alembic revisions, all applied in production (the
+last one, R24 `a7d3c1e94b60`, carries the account languages and the details of
+refusals); the contract, 88 operations on 56 paths, and `/sync`, 32 types.
 
 Where to read the rest: [`docs/README.md`](docs/README.md) indexes all the
 documentation; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) says what each version
@@ -128,7 +126,7 @@ same time: the code on `main` reads `card_set.is_placeholder` (added by
 `scripts/import_catalog.py`. Remedy: empty the three tables (or start again from a new
 database), then `upgrade head` before rerunning the import.
 
-**API routes**: 86 operations on 54 paths since Lot 19 (v2.6.0),
+**API routes**: 88 operations on 56 paths since Lot 21 (v2.8.0),
 tracked one by one in
 [`docs/reference/routes.md`](docs/reference/routes.md). A business UI
 for viewing and entering data exists for the collection and its storage places
@@ -292,9 +290,9 @@ These rules fall to the **architecte-contrat** agent (`regles-vtes` skill).
 ## 6. Data model (relational)
 
 Tables, invariants and revisions: [`docs/reference/modele-donnees.md`](docs/reference/modele-donnees.md).
-In short: SQLAlchemy 2.0 (`backend/app/models/`), 37 tables, twenty-three
-Alembic revisions from `a59a3613de12` to `e5c9a1f37b24` (R23, Lot 19, in production
-since 2026-12-30), SQLite with `PRAGMA foreign_keys = ON`
+In short: SQLAlchemy 2.0 (`backend/app/models/`), 37 tables, twenty-four
+Alembic revisions from `a59a3613de12` to `a7d3c1e94b60` (R24, Lot 21, in production
+since 2026-12-31), SQLite with `PRAGMA foreign_keys = ON`
 on each connection. Each private piece of data carries a `user_id`; the catalogue and the
 reference tables (except `venue`) are shared. Dates in UTC, closed enums as named
 CHECKs. Rules that span several rows (per-account stock accounting,
@@ -314,7 +312,7 @@ through the **architecte-contrat** agent before implementation.
 - [`docs/reference/contrat-api.md`](docs/reference/contrat-api.md): role of each
   route, authentication, errors, contract conventions;
 - [`docs/reference/routes.md`](docs/reference/routes.md): access, codes and lot of
-  origin of each of the 86 operations;
+  origin of each of the 88 operations;
 - [`docs/reference/sync.md`](docs/reference/sync.md): `POST /sync`, maintained at each
   release.
 
@@ -455,6 +453,9 @@ convention of §10 or a pitfall to know before coding, such as these:
   progress or a `tutorial.record` exists, “Hide” and “Later” included.
   In production, R23 was applied on 2026-12-30 and the downgrade is no longer possible:
   two `tutorial.record` have existed there since that day.
+  That of `a7d3c1e94b60` (R24) refuses likewise as soon as an account has chosen a
+  language (interface or cards), an `account.*` operation is in the log or a refusal
+  carries its reason: in production, consider it impossible.
 
 ---
 
@@ -488,7 +489,8 @@ CI job "Style et débordement"), Lots 15 and 19 (v2.6.0: guided home page, help
 centre readable offline, tutorials “Discover the app” and “Add a
 card to your collection”), Lot 20 (v2.7.0: link with Master of the Night, game
 received and list really played, import of a copied VDB link, Games, Tournaments
-and Statistics in the same style), fixes and usage feedback (v2.7.1). Lot 10 was
+and Statistics in the same style), fixes and usage feedback (v2.7.1), Lot 21
+(v2.8.0: interface in five languages, default card language). Lot 10 was
 dropped on 2026-11-17.
 
 v2 ends before the split towards v3 (V21). Lot 16, import of a VDB collection,

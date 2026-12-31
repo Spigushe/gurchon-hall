@@ -16,18 +16,21 @@ an error code or a side effect of an operation adds a line to the
 log below and, if need be, a section at the end of the file. A release that
 does not touch `/sync` adds nothing.
 
-## State in v2.7.1
+## State in v2.8.0
 
-- 30 operation types since v2.6.0 (29 in v2.5.0 and v2.5.1, 25 in v2.4.0, 24 in v2.0.0, 20 in
+- 32 operation types (30 in v2.6.0 to v2.7.1, 29 in v2.5.0 and v2.5.1, 25 in v2.4.0, 24 in v2.0.0, 20 in
   v1.2.2), one per write of the collection, storage places, decks,
-  loans, play and tutorials, over 11 resource kinds: table of Lot 3
+  loans, play, tutorials and account languages, over 12 resource kinds: table of Lot 3
   below for the first eight, table of the section “Lot 7” for the
   next twelve, section “Lot 14” for the next four, section
   “Lot 18” for `deck_card.reprint`, section “Lot 14b” for the four
-  `loan.*`, section “Lot 19” for `tutorial.record`.
+  `loan.*`, section “Lot 19” for `tutorial.record`, section “Account language”
+  for the two `account.*`.
 - 3 outcomes (`applied`, `replayed`, `rejected`) and **5 refusal codes**
   (`not_found`, `conflict`, `invalid`, `unresolved_client_ref`,
-  `mismatched_replay`), one verdict per operation in a 200 response.
+  `mismatched_replay`), one verdict per operation in a 200 response; since v2.8.0, a
+  refusal also carries optional details (`reason`, `params`, `causes`), section
+  “Details of a refusal”.
 - Outside verdicts: 401 (no session), 422 (malformed batch), 503 +
   `Retry-After` (lock not obtained); in all three cases nothing was applied.
 - Batch capped at 200 operations, applied in the order received under a write
@@ -36,10 +39,6 @@ does not touch `/sync` adds nothing.
 - Outside the queue: `POST /langues`, shared links (Lot 13), the link and the
   online settings of the report, `PATCH /moi` (v1.2.2) and all
   reads.
-
-**In v2.8.0, in preparation (R24):** two more types, `account.set_locale`
-and `account.set_card_language` (thirty-two in all), a twelfth kind, `account`, and optional details on a refusal (`reason`, `params`,
-`causes`). See the last two sections.
 
 ## Change log
 
@@ -64,7 +63,7 @@ and `account.set_card_language` (thirty-two in all), a twelfth kind, `account`, 
 | v2.5.1, in production since 2026-12-29 | loan follow-ups | no type changed; an optional field, `base_lines`, added to `loan.update`: the server only rewrites the lines the action changed, and returns `conflict` without writing anything if one of them has changed elsewhere since (D37); a borrowed card enters a deck through a proxy line then a `loan.update`, last in the transaction (D24); the reasons of a refusal are separated by a line break, and D12 and D20 state their number of cards (D25) | “v2.5.1” |
 | v2.6.0, in production since 2026-12-30 | Lot 19 | one more type, `tutorial.record` (outcome of a tutorial, per account), thirty in all, and one kind, `tutorial`; no existing shape changed; journal CHECKs widened by R23 | “Lot 19” |
 | v2.7.0, in production since 2026-12-31 | Lot 20 | no type changed; an optional field, `played_decklist`, in `game.create`: the list played with the deck of my row | “Lot 20” |
-| v2.8.0, in preparation | Lot 21 | two more types, `account.set_locale` and `account.set_card_language`, thirty-two in all, and one kind, `account`; a refusal gains `reason`, `params` and `causes`, all optional and stored in the journal (R24); no existing form changed | "Account language", "Details of a refusal" |
+| v2.8.0, in production since 2026-12-31 | Lot 21 | two more types, `account.set_locale` and `account.set_card_language`, thirty-two in all, and one kind, `account`; a refusal gains `reason`, `params` and `causes`, all optional and stored in the journal (R24); no existing form changed | "Account language", "Details of a refusal" |
 
 Lots 3 to 8 were delivered before the first release (v1.0.0, 2026-11-17).
 

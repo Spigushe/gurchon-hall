@@ -27,7 +27,7 @@ At Lot 19 (v2.6.0, in production since 2026-12-30): **86 operations
 on 54 paths**, 73 behind a session, with `listTutorialProgress` and
 `recordTutorialProgress` on two new paths under `/moi`.
 
-With the interface languages (Lot 21, v2.8.0, R24): **88 operations on 56
+With the interface languages (Lot 21, v2.8.0, R24, in production since 2026-12-31): **88 operations on 56
 paths**, 75 behind a session, with `setAccountLocale` and `setAccountCardLanguage`
 on two new paths under `/moi`.
 
