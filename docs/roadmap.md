@@ -27,7 +27,7 @@ two are copied as they are, apart from their mutual references.
 | Version | File | Status |
 | --- | --- | --- |
 | v1 (v1.0.0 to v1.2.2) | [roadmap-v1.md](roadmap-v1.md) | closed, points 1 to 16 |
-| v2 | [roadmap-v2.md](roadmap-v2.md) | in progress, authoritative: v2.0.0 to v2.6.0 delivered, then Lot 20 in v2.7.0 (V27) and Lot 16 to be delivered before the split towards v3 (V21), Lot 15b moving to v3 (V26); points 17 to 29 and decisions V1 to V22 |
+| v2 | [roadmap-v2.md](roadmap-v2.md) | in progress, authoritative: v2.0.0 to v2.7.1 delivered, including Lot 20 in v2.7.0 (V27), then Lot 16 to be delivered before the split towards v3 (V21), Lot 15b moving to v3 (V26); points 17 to 29 and decisions V1 to V22 |
 | v3 | [roadmap-v3.md](roadmap-v3.md) | in preparation: Lot 19 (help centre, dedicated domain, PostgreSQL), of which the help and tutorials are delivered in v2.6.0 with Lot 15 (V24, V25), i18n, GDPR, comments, conditional Archon; Identity and SSO delayed; decisions from V23 |
 
 Outside the roadmap, a backlog of undecided ideas (remaining VDB filters,

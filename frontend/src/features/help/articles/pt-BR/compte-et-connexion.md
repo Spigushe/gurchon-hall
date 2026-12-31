@@ -2,7 +2,7 @@
 title: Conta e acesso
 summary: Entrar, continuar conectado, alterar a senha, ver suas sessões e exportar seus dados.
 category: account
-order: 9
+order: 10
 ---
 
 Cada conta tem seus próprios dados: coleção, decks, partidas e torneios nunca são visíveis a partir de outra conta.

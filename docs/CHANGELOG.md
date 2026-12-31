@@ -9,10 +9,36 @@ release; the GitHub release carries its own publication date, sometimes the
 next day (v1.2.0 published on 2026-11-23, v1.2.1 on 2026-11-27). The detail of each
 version is in the notes of its release and in the lot's `decisions.md`.
 
+## v2.7.1, 2026-12-31
+
+Fixes and usage feedback after v2.7.0, on the branch `fix/v2.7.1`, one PR per
+subject (#111, #113, #114 and #115), gathered by PR #117 merged as `8e14d01`. Front end
+only: no new revision, route, contract field, `/sync` type or Dexie version. The database
+stays at `e5c9a1f37b24` and the contract at 86 operations on 54 paths.
+
+- Symbol of the Hecata clan, missing from the clan font: it is displayed wherever the
+  other clans have theirs, printing included (#111).
+- Desktop top bar: it fits on one line when sync fails or offline, and the account menu
+  no longer leaves the screen. Below 1200 px wide, the shortcuts `G A`, `G C`, `G D` and
+  `G P` still work but are no longer displayed (#113).
+- “Update from VDB” also offers the notes when the VDB description differs: both texts
+  can be read before choosing. Notes already written in the application are kept by
+  default, and an empty description erases nothing (#114).
+- Help: an eleventh article, “Playing on Master of the Night”, with the first images of
+  the help centre, readable offline (#115).
+- Home page: “Paste a VDB link” becomes a pill and only appears where the browser does
+  not offer the copied link by itself.
+- A queue written by v2.7.0 replays as is.
+
+Decisions: [out of lot](lots/hors-lot/decisions.md) (Hecata, top bar),
+[Lot 9](lots/09-import-vdb/decisions.md) (notes),
+[Lot 19](lots/19-aide-utilisateur/decisions.md) (article) and
+[Lot 20](lots/20-lien-jeu/decisions.md) (home page button).
+
 ## v2.7.0, 2026-12-31
 
 Lot 20, link with Master of the Night, placed before Lot 16 (V27 of
-[roadmap-v3.md](roadmap-v3.md)), on the branch `feat/lien-jeu` (PR #110). No new
+[roadmap-v3.md](roadmap-v3.md)), on the branch `feat/lien-jeu` (PR #110 merged as `29bc222`). No new
 revision, route, `/sync` type or Dexie version: the database stays at
 `e5c9a1f37b24` and the contract at 86 operations on 54 paths. Two fields are added to the
 contract: `played_decklist`, optional, in `GameCreate` and `game.create`, and

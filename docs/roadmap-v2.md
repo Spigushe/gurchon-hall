@@ -1,7 +1,7 @@
 # v2 roadmap
 
-> Status: in progress, authoritative for the scope and order of the lots; v2.0.0 in production on 2026-12-08, v2.5.0 on 2026-12-28, v2.5.1 on 2026-12-29, v2.6.0 on 2026-12-30; to be finished before the split towards v3 (V21)
-> Lot: delivered, Lots 14, 14b, 15 (with the help and tutorials of Lot 19, v2.6.0, V25 of [roadmap-v3.md](roadmap-v3.md)), 17 and 18 and VDB import lot; in progress: Lot 20 (v2.7.0, V27 of [roadmap-v3.md](roadmap-v3.md)); to deliver: Lot 16; Lot 15b moved to v3 (V26 of [roadmap-v3.md](roadmap-v3.md))
+> Status: in progress, authoritative for the scope and order of the lots; v2.0.0 in production on 2026-12-08, v2.5.0 on 2026-12-28, v2.5.1 on 2026-12-29, v2.6.0 on 2026-12-30, v2.7.0 and v2.7.1 on 2026-12-31; to be finished before the split towards v3 (V21)
+> Lot: delivered, Lots 14, 14b, 15 (with the help and tutorials of Lot 19, v2.6.0, V25 of [roadmap-v3.md](roadmap-v3.md)), 17, 18 and 20 (v2.7.0, V27 of [roadmap-v3.md](roadmap-v3.md)) and VDB import lot; to deliver: Lot 16; Lot 15b moved to v3 (V26 of [roadmap-v3.md](roadmap-v3.md))
 > See also: [roadmap.md](roadmap.md), [roadmap-v1.md](roadmap-v1.md), [CHANGELOG.md](CHANGELOG.md), [lots/a-venir/inventaires-plan.md](lots/a-venir/inventaires-plan.md)
 
 Split from `docs/roadmap.md` on 2026-12-16 (V21), in view of the split towards v3, without
@@ -274,12 +274,18 @@ changing with it; the following lots give v2.x versions.
     thoughts, written for Lot 15 before the postponement:
     `docs/lots/a-venir/aide-plan.md`.
 29. **Lot 20: Link with Master of the Night (v2.7, V27 of
-    [roadmap-v3.md](roadmap-v3.md))**, *opened on 2026-12-30, before Lot 16.* The
+    [roadmap-v3.md](roadmap-v3.md))**, *opened on 2026-12-30, before Lot 16;
+    delivered, in production since 2026-12-31 (PR #110, tag `v2.7.0` on `29bc222`).* The
     game opens an already filled-in game in the tool, with the right deck and the list
     actually played; a deck is copied to the game, and the copied address of a deck
     on VDB offers to import it. Plan and decisions in
     [lots/20-lien-jeu/](lots/20-lien-jeu/plan.md), format in
     [reference/lien-jeu.md](reference/lien-jeu.md).
+
+    **v2.7.1, out of lot**, *in production since 2026-12-31* (PR #117, tag on
+    `8e14d01`): Hecata clan symbol (#111), desktop top bar (#113), notes offered
+    when updating from VDB (#114), help article on Master of the Night
+    (#115). Front end only ([CHANGELOG.md](CHANGELOG.md)).
 30. **Lot 21: interface languages**, *opened on 2026-12-31 at the user's request,
     version not decided.* The interface in English (default), French, Spanish,
     German and Brazilian Portuguese, the choice kept on the account, like the default card language (English); server
@@ -910,7 +916,7 @@ assigned at opening, at the place the user will choose then.
 | VDB import | v2.2: serving a proxy line from the collection, without deleting it (V13, P10 of the lot) | Lot 14 | |
 | … | between v2.3 and v2.4: review of the appearance redesign branch (V16), delivered with Lot 18 | Lot 17 | |
 | 18 | v2.4: changing the printing of a deck line, proxies and owned copies, in one block (`deck_card.reprint`, R21); “Replace proxies” folded (V13, V15, D15 of the lot) | review of the appearance redesign (V16) | |
-| 20 | v2.7: link with Master of the Night, received game and played list (V27) | Lots 7, 8 and 9 | |
+| 20 | v2.7: link with Master of the Night, received game and played list (V27); delivered on 2026-12-31 in v2.7.0 | Lots 7, 8 and 9 | |
 | 16 | import of a VDB collection, postponed (V11); to deliver last, the only remaining lot of v2 (V21, V26) | Lot 14, an export with set and language | |
 | … | Archon, in v3 (V20) | DEV role (V6), v3 account support (V19) | conditional |
 

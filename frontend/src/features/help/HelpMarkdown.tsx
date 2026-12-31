@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { helpImageUrl } from "./helpImages";
 import { parseHelpBlocks, parseHelpInline, type HelpBlock } from "./markdownParser";
 
 /**
@@ -44,6 +45,10 @@ function BlockView({ block }: { block: HelpBlock }) {
         <Inline text={block.text} />
       </blockquote>
     );
+  }
+  if (block.kind === "image") {
+    const url = helpImageUrl(block.file);
+    return url ? <img className="help-body__image" src={url} alt={block.text} /> : null;
   }
   return (
     <p className="help-body__paragraph">

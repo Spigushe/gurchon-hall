@@ -2,7 +2,7 @@
 title: Konto und Anmeldung
 summary: Anmelden, angemeldet bleiben, das Passwort ändern, Sitzungen ansehen und Daten exportieren.
 category: account
-order: 9
+order: 10
 ---
 
 Jedes Konto hat seine eigenen Daten: Sammlung, Decks, Partien und Turniere sind von einem anderen Konto aus nie sichtbar.

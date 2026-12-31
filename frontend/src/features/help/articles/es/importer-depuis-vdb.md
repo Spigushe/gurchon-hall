@@ -31,7 +31,7 @@ En la vista previa, un formulario muestra, carta por carta, las copias disponibl
 
 ## Actualizar un mazo enlazado
 
-Un mazo importado por dirección conserva su enlace con VDB, salvo que la dirección sea la de una copia fija («snapshot») o contenga la propia lista: esas listas ya no cambian. En su página, **Editar y después Actualizar desde VDB** vuelve a leer el mazo y lo compara con tu lista. Importar el mismo mazo otra vez propone esta actualización en lugar de crear un duplicado. La acción necesita conexión y aparece atenuada en un mazo archivado.
+Un mazo importado por dirección conserva su enlace con VDB, salvo que la dirección sea la de una copia fija («snapshot») o contenga la propia lista: esas listas ya no cambian. En su página, **Editar y después Actualizar desde VDB** vuelve a leer el mazo y lo compara con tu lista. Si las notas difieren, **Sustituir las notas por las de VDB** las recupera; si no lo eliges, se quedan las tuyas. Importar el mismo mazo otra vez propone esta actualización en lugar de crear un duplicado. La acción necesita conexión y aparece atenuada en un mazo archivado.
 
 ## Exportar a VDB
 

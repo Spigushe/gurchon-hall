@@ -228,3 +228,24 @@ Settled outside any lot (2026-12-30): **a deck's actions grouped into three menu
 - On phones, the three menus move to the top of the page, under the title and the
   legality, instead of following the composition. “Add cards” does not move.
 - An unavailable action stays visible, greyed out, with its reason.
+
+Settled outside any lot (2026-12-31): **the desktop top bar fits on one line when sync
+fails**.
+
+- On Search, “on this page” disappears when the alert (“server unreachable”,
+  “offline”) narrows the field, instead of wrapping onto three lines.
+- Below 1200 px wide, the `G A`, `G C`, `G D` and `G P` chips are no longer displayed and
+  the gaps tighten: the alert pushed the account menu off the screen. The shortcuts still
+  work.
+- The desktop overflow check verifies it at 1440, 1280 and 1024 px.
+
+Settled outside any lot (2026-12-31): **the symbol of the Hecata clan**, which
+`vtes-clans.otf` does not have.
+
+- `src/assets/icons/hecata.svg` takes up VDB's drawing (`smeea/vdb`, commit
+  `3a7f13b`), reduced to a single colour: its black areas are cut out by a mask.
+- The application uses it as a CSS mask coloured by `currentColor`, in the sizes and
+  colours of the other clans, printing included. Adding a letter to the font was ruled
+  out: a binary with no declared licence, overwritten the next time krcg's is taken.
+- It is a game icon (Paradox Interactive, Dark Pack), not covered by VDB's MIT
+  licence. Same correction in the header of `master.svg`.

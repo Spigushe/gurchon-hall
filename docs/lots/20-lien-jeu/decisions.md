@@ -1,6 +1,6 @@
 # Decisions: Lot 20, link with Master of the Night
 
-> Status: opened on 2026-12-30, delivery targeted at v2.7.0 (D3)
+> Status: delivered in v2.7.0 (D3), in production since 2026-12-31; acceptance of the link on devices still to be done
 > Lot: 20
 > See also: [plan.md](plan.md), [../08-analyse/decisions.md](../08-analyse/decisions.md), [../../reference/sync.md](../../reference/sync.md)
 
@@ -139,6 +139,11 @@ Acceptance testing done by the user on staging on 2026-12-30 (`8d6be31`): banner
 Chrome, already linked deck, snapshot, list read offline, waiting during an entry and home
 page button on iPhone, all as expected.
 
+**Home page button, revised in v2.7.1**, at the user's request: “Paste a VDB link”
+becomes a pill and only appears where it is useful, that is when the browser cannot read
+the clipboard without a gesture (Safari, Firefox) or when the player has refused the
+permission. Chrome on Android, which offers the link by itself, no longer shows it.
+
 ## Final won on standings (2026-12-30)
 
 Reported by the user: a final won with 1.5 VP, tied but first after the rounds, was not
@@ -147,6 +152,14 @@ form and the server now accept this Game Win from 0.5 VP in a final, and the hel
 the toggle states the rule
 ([regles-vtes.md](../../reference/regles-vtes.md), “GW en finale”). Rounds and casual
 games keep the threshold of 2 VP. Neither migration nor contract change.
+
+## Production release (2026-12-31)
+
+v2.7.0, PR #110 merged as `29bc222`. No revision. v2.7.1, the same day, revises the home
+page button and adds a help article ([Lot 19](../19-aide-utilisateur/decisions.md)).
+
+Still to be done: the acceptance of the link on devices, whose boxes are open above and in
+the [plan](plan.md).
 
 ## Known limit
 

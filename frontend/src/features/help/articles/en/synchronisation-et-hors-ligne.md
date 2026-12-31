@@ -2,7 +2,7 @@
 title: Sync and offline
 summary: What works without a network, how entries are sent and what to do with a rejected one.
 category: account
-order: 8
+order: 9
 ---
 
 Gurchon Hall is made to be used where the network is poor, at the club for instance.

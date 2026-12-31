@@ -34,13 +34,7 @@ Die Partie behält die Liste, die das Deck beim Spielen hatte. Ändert sich das 
 
 ## Eine Partie auf Master of the Night
 
-1. Kopiere das Deck auf seiner Seite mit **Teilen, dann Für Master of the Night kopieren**, und spiele es im Spiel.
-2. Wähle am Ende der Partie in Master of the Night **Send to Gurchon**: Eine neue, schon ausgefüllte Partie öffnet sich.
-3. Prüfe Deck und Ergebnis und speichere. Vorher wird nichts behalten.
-
-Öffnet sich der Link am falschen Ort, kopiere ihn und tippe unter **Partien** auf **Link einfügen**. Auf dem iPhone empfängt die installierte App keine Links: Das ist dort der einzige Weg.
-
-Weicht die gespielte Liste von der des Decks ab, zeigt das Formular die Unterschiede, und die Partie behält die gespielte Liste. Eine Partie, die während einer anderen Eingabe eintrifft, öffnet sich, sobald du fertig bist.
+Am Ende einer Partie kann das Spiel das Ergebnis an Gurchon Hall senden, das eine neue, schon ausgefüllte Partie öffnet: siehe [Auf Master of the Night spielen](#/aide/jouer-sur-master-of-the-night).
 
 ## Offline
 

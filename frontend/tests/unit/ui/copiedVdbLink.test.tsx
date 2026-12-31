@@ -136,6 +136,19 @@ describe("lien VDB copié", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
   });
 
+  it("accueil mobile : pas de bouton là où le lien copié se propose de lui-même", async () => {
+    const width = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 390 });
+    const query = vi.spyOn(navigator.permissions, "query");
+    readText.mockResolvedValue("");
+    await open("#/");
+    await screen.findByTestId("home-shortcut-game");
+    await waitFor(() => expect(query).toHaveBeenCalledTimes(2)); // le bandeau, puis le bouton
+    await act(async () => {});
+    expect(screen.queryByTestId("home-paste-vdb")).toBeNull();
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
+  });
+
   it("ne demande l'autorisation qu'une fois, et jamais après un refus", async () => {
     permission = "prompt";
     readText.mockRejectedValue(new DOMException("refusé", "NotAllowedError"));

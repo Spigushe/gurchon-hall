@@ -73,7 +73,8 @@ which is authoritative for the detail, handoff in `docs/lots/07b-chercher/handof
   Interactive notice; `vtes-clans.otf` only carries the Paradox notice, with no licence.
   Each glyph has an accessible name (“Superior Potence”); an icon followed by
   its name in text is decorative, so as not to be read twice. Hecata has no known
-  glyph and is displayed without an icon.
+  glyph and is displayed without an icon (an SVG since 2026-12-31, see
+  [out of lot](../hors-lot/decisions.md)).
 - D1a fix: “Add” adds up. The deckbuilder's add form
   sent `quantity: copies`, so that adding one copy to a line with two
   copies brought it back to one, on mobile as on desktop. The logic was moved into

@@ -34,13 +34,7 @@ A partida guarda a lista que o deck tinha quando foi jogada. Se o deck mudar dep
 
 ## Uma partida jogada no Master of the Night
 
-1. Na página do deck, copie-o com **Compartilhar, depois Copiar para Master of the Night**, e jogue-o no jogo.
-2. No fim da partida, escolha **Send to Gurchon** no Master of the Night: uma nova partida abre, já preenchida.
-3. Confira o deck e o resultado e salve. Nada é guardado antes disso.
-
-Se o link abrir no lugar errado, copie-o e toque em **Colar um link** em **Partidas**. No iPhone, o aplicativo instalado não recebe links: esse é o único caminho.
-
-Quando a lista jogada difere da do deck, o formulário mostra as diferenças e a partida guarda a lista jogada. Uma partida recebida durante outro lançamento abre quando você terminar.
+No fim de uma partida, o jogo pode enviar o resultado ao Gurchon Hall, que abre uma nova partida já preenchida: veja [Jogar no Master of the Night](#/aide/jouer-sur-master-of-the-night).
 
 ## Offline
 

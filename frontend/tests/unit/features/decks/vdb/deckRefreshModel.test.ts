@@ -8,6 +8,8 @@ import {
   refreshBlockedReason,
   refreshEffectText,
   refreshReport,
+  replacesNotesByDefault,
+  vdbNotesProposal,
 } from "../../../../../src/features/decks/vdb/deckRefreshModel";
 
 /** Lot 9, D3 : libellés de la mise à jour depuis VDB. */
@@ -102,6 +104,41 @@ describe("refreshEffectText", () => {
       refreshEffectText(plan({ changes: [change({}), change({ cardId: 2 })], allowsProxies: true })),
     ).toBe(
       "2 cartes changent, 3 inchangées. Il autorisera de nouveau les proxies, que la mise à jour ajoute. Le deck sera complet si sa liste est légale et sans proxy. Nom, notes, archétype et versions jouées ne changent pas.",
+    );
+  });
+});
+
+describe("notes de VDB (v2.7.1)", () => {
+  const header = { name: "Brujah", author: "Martin", description: "Plan A\nPlan B" };
+
+  it.each<[string, string | null, Partial<typeof header> | { description: null }, string | null]>([
+    ["deck sans notes", null, {}, "Auteur : Martin\n\nPlan A\nPlan B"],
+    ["notes différentes", "Mes notes", {}, "Auteur : Martin\n\nPlan A\nPlan B"],
+    ["notes de l'import", "Auteur : Martin\n\nPlan A\nPlan B", {}, null],
+    ["notes importées dans une autre langue", "Author: Martin\n\nPlan A\nPlan B", {}, null],
+    ["autre auteur", "Auteur : Jean-Martin\n\nPlan A\nPlan B", {}, "Auteur : Martin\n\nPlan A\nPlan B"],
+    ["ligne ajoutée au-dessus", "À revoir\n\nAuteur : Martin\n\nPlan A\nPlan B", {}, "Auteur : Martin\n\nPlan A\nPlan B"],
+    ["description seule, sans la ligne d'auteur", "Plan A\nPlan B", {}, null],
+    ["fins de ligne et espaces de bord ignorés", " Plan A\r\nPlan B\n", {}, null],
+    ["description vide chez VDB : rien à proposer", "Mes notes", { description: null }, null],
+    ["description vide, deck sans notes : l'auteur seul ne se propose pas", null, { description: null }, null],
+  ])("%s", (_case, current, overrides, expected) => {
+    expect(vdbNotesProposal(current, { ...header, ...overrides })).toBe(expected);
+  });
+
+  it("présélectionne le remplacement seulement quand le deck n'a pas de notes", () => {
+    expect(replacesNotesByDefault(null)).toBe(true);
+    expect(replacesNotesByDefault("  ")).toBe(true);
+    expect(replacesNotesByDefault("Mes notes")).toBe(false);
+  });
+
+  it("dit ce que deviennent les notes", () => {
+    const empty = plan({ empty: true, changes: [] });
+    expect(refreshEffectText(empty, "kept")).toBe("Le deck a déjà la liste de VDB. Seules les notes diffèrent.");
+    expect(refreshEffectText(empty, "replaced")).toContain("Ses notes seront remplacées par celles de VDB.");
+    expect(refreshEffectText(plan({}), "kept")).toContain("Nom, notes, archétype et versions jouées ne changent pas.");
+    expect(refreshEffectText(plan({}), "replaced")).toContain(
+      "Les notes seront remplacées par celles de VDB. Nom, archétype et versions jouées ne changent pas.",
     );
   });
 });

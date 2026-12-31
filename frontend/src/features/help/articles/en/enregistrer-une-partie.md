@@ -34,13 +34,7 @@ The game keeps the list the deck had when it was played. If the deck changes lat
 
 ## A game played on Master of the Night
 
-1. On the deck page, copy it with **Share, then Copy for Master of the Night**, then play it in the game.
-2. At the end of the game, choose **Send to Gurchon** in Master of the Night: a new game opens, already filled in.
-3. Check the deck and the result, then save. Nothing is kept before that.
-
-If the link opens in the wrong place, copy it, then tap **Paste a link** in **Games**. On iPhone, the installed app does not receive links: this is the only way.
-
-When the played list differs from the deck's, the form shows the differences, and the game keeps the played list. A game received while you are entering something else opens once you have finished.
+At the end of a game, Master of the Night can send the result to Gurchon Hall, which opens a new game already filled in: see [Playing on Master of the Night](#/aide/jouer-sur-master-of-the-night).
 
 ## Offline
 

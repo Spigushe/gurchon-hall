@@ -2,7 +2,7 @@
 title: Cuenta e inicio de sesión
 summary: Iniciar sesión, seguir conectado, cambiar la contraseña, ver tus sesiones y exportar tus datos.
 category: account
-order: 9
+order: 10
 ---
 
 Cada cuenta tiene sus propios datos: la colección, los mazos, las partidas y los torneos nunca son visibles desde otra cuenta.

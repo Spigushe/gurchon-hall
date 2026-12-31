@@ -46,7 +46,7 @@ validated on screenshots in `docs/qa-baselines/lot9-mobile-390x844/` and
   import cannot be refused at replay for insufficient copies. Taking from
   stock or buying waits for feedback after going live
   (reserve of ideas in `docs/roadmap.md`).
-- Name, notes, archetype, status (P7). Name of the list, editable, “Imported
+- Name, notes, archetype, status (P7; the notes amended in v2.7.1, see below). Name of the list, editable, “Imported
   deck” (“Deck importé”) failing that; archetype chosen among the six; always a draft; notes
   “Author: …” (“Auteur : …”), the description, then “Imported from VDB on …” (“Importé de VDB le …”) for an unlinked deck,
   **editable in the preview**, which deals with long descriptions without a truncation
@@ -134,3 +134,14 @@ Known limitations at the closing of Lot 9:
   widths against the real back end (list pasted offline then replayed, link offline,
   update of a linked deck on the simulated read, export of a played version
   identical to VDB's real export).
+
+Amendment (2026-12-31, v2.7.1): **“Update from VDB” also offers the notes**.
+
+- When the VDB description differs from the deck's notes, the sheet shows both texts
+  and “Replace the notes with those from VDB”. The text written is that of an import:
+  “Author: …”, then the description.
+- The choice is unticked when the deck has notes, so as not to lose those entered in
+  the application, and ticked when it has none.
+- The update applies even if only the notes change. An empty description on VDB
+  never erases anything.
+- Front end only: the notes go in the existing `deck.update`.

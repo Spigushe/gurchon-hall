@@ -1,6 +1,6 @@
 # Link with Master of the Night: opening an already filled-in game
 
-> Status: opened on 2026-12-30 at commit `fe4119b`; link format settled with the partner, D1 to D6 decided and P1 to P12 approved by the user the same day, P2, P3 and P6 clarified in [decisions.md](decisions.md), which takes precedence
+> Status: opened on 2026-12-30 at commit `fe4119b`; link format settled with the partner, D1 to D6 decided and P1 to P12 approved by the user the same day, P2, P3 and P6 clarified in [decisions.md](decisions.md), which takes precedence; delivered in v2.7.0, in production since 2026-12-31
 > Lot: 20, version v2.7.0 (D3)
 > See also: [../../roadmap.md](../../roadmap.md), [../07-parties/decisions.md](../07-parties/decisions.md), [../08-analyse/decisions.md](../08-analyse/decisions.md), [../13-partage/decisions.md](../13-partage/decisions.md), [../../reference/sync.md](../../reference/sync.md)
 

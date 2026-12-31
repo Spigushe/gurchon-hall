@@ -31,7 +31,7 @@ Na prévia, um formulário mostra, carta por carta, as cópias disponíveis da s
 
 ## Atualizar um deck vinculado
 
-Um deck importado por endereço mantém o vínculo com o VDB, a menos que o endereço seja de uma cópia congelada (“snapshot”) ou contenha a própria lista: essas listas não mudam mais. Na página dele, **Editar, depois Atualizar do VDB** lê o deck de novo e compara com sua lista. Importar o mesmo deck outra vez oferece essa atualização em vez de criar um duplicado. A ação exige conexão e fica desativada em um deck arquivado.
+Um deck importado por endereço mantém o vínculo com o VDB, a menos que o endereço seja de uma cópia congelada (“snapshot”) ou contenha a própria lista: essas listas não mudam mais. Na página dele, **Editar, depois Atualizar do VDB** lê o deck de novo e compara com sua lista. Se as notas forem diferentes, **Substituir as notas pelas do VDB** traz as de lá; sem essa escolha, as suas ficam. Importar o mesmo deck outra vez oferece essa atualização em vez de criar um duplicado. A ação exige conexão e fica desativada em um deck arquivado.
 
 ## Exportar para o VDB
 

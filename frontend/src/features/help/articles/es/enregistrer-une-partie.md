@@ -34,13 +34,7 @@ La partida guarda la lista que tenía el mazo cuando se jugó. Si el mazo cambia
 
 ## Una partida jugada en Master of the Night
 
-1. En la página del mazo, cópialo con **Compartir y después Copiar para Master of the Night**, y juégalo en el juego.
-2. Al terminar la partida, elige **Send to Gurchon** en Master of the Night: se abre una partida nueva, ya rellenada.
-3. Comprueba el mazo y el resultado, y guarda. No se conserva nada antes.
-
-Si el enlace se abre en el sitio equivocado, cópialo y toca **Pegar un enlace** en **Partidas**. En iPhone, la aplicación instalada no recibe enlaces: es la única vía.
-
-Cuando la lista jugada difiere de la del mazo, el formulario muestra las diferencias y la partida guarda la lista jugada. Una partida recibida mientras anotas otra cosa se abre cuando terminas.
+Al terminar una partida, el juego puede enviar el resultado a Gurchon Hall, que abre una partida nueva ya rellenada: consulta [Jugar en Master of the Night](#/aide/jouer-sur-master-of-the-night).
 
 ## Sin conexión
 

@@ -2,7 +2,7 @@
 title: Sincronización y uso sin conexión
 summary: Qué funciona sin red, cómo se envían tus datos y qué hacer con uno rechazado.
 category: account
-order: 8
+order: 9
 ---
 
 Gurchon Hall está pensada para usarse donde la red es mala, en el club por ejemplo.

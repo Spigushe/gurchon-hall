@@ -16,7 +16,7 @@ an error code or a side effect of an operation adds a line to the
 log below and, if need be, a section at the end of the file. A release that
 does not touch `/sync` adds nothing.
 
-## State in v2.7.0
+## State in v2.7.1
 
 - 30 operation types since v2.6.0 (29 in v2.5.0 and v2.5.1, 25 in v2.4.0, 24 in v2.0.0, 20 in
   v1.2.2), one per write of the collection, storage places, decks,
@@ -37,7 +37,7 @@ does not touch `/sync` adds nothing.
   online settings of the report, `PATCH /moi` (v1.2.2) and all
   reads.
 
-**After v2.7.0, not released yet (R24):** two more types, `account.set_locale`
+**After v2.7.1, not released yet (R24):** two more types, `account.set_locale`
 and `account.set_card_language` (thirty-two in all), a twelfth kind, `account`, and optional details on a refusal (`reason`, `params`,
 `causes`). See the last two sections.
 
@@ -63,7 +63,7 @@ and `account.set_card_language` (thirty-two in all), a twelfth kind, `account`, 
 | v2.5.0 | Lot 14b | four more types (`loan.create`, `loan.update`, `loan.return`, `loan.delete`), twenty-nine in all, `loan` kind and `loan_id` column in the journal (R22); no existing shape changed; D12 and D20 add a `conflict` reason to `game.*` and `tournament.update`; a borrowing line can name a deck (D19); the “−” of a line that holds borrowed cards writes a proxy there, the permission first, without a new shape (D23) | “Lot 14b” |
 | v2.5.1, in production since 2026-12-29 | loan follow-ups | no type changed; an optional field, `base_lines`, added to `loan.update`: the server only rewrites the lines the action changed, and returns `conflict` without writing anything if one of them has changed elsewhere since (D37); a borrowed card enters a deck through a proxy line then a `loan.update`, last in the transaction (D24); the reasons of a refusal are separated by a line break, and D12 and D20 state their number of cards (D25) | “v2.5.1” |
 | v2.6.0, in production since 2026-12-30 | Lot 19 | one more type, `tutorial.record` (outcome of a tutorial, per account), thirty in all, and one kind, `tutorial`; no existing shape changed; journal CHECKs widened by R23 | “Lot 19” |
-| v2.7.0, in preparation | Lot 20 | no type changed; an optional field, `played_decklist`, in `game.create`: the list played with the deck of my row | “Lot 20” |
+| v2.7.0, in production since 2026-12-31 | Lot 20 | no type changed; an optional field, `played_decklist`, in `game.create`: the list played with the deck of my row | “Lot 20” |
 | not released yet | Interface languages | two more types, `account.set_locale` and `account.set_card_language`, thirty-two in all, and one kind, `account`; a refusal gains `reason`, `params` and `causes`, all optional and stored in the journal (R24); no existing form changed | "Account language", "Details of a refusal" |
 
 Lots 3 to 8 were delivered before the first release (v1.0.0, 2026-11-17).

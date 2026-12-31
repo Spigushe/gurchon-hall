@@ -1,6 +1,7 @@
 import { t } from "../../../i18n/translate";
 import type { LocalDeck } from "../../../offline/vtes";
-import type { CardChange, CardChangeKind, DeckRefreshPlan, DecklistMatch, ImportReport } from "../import";
+import { importNotes } from "../import";
+import type { CardChange, CardChangeKind, DeckRefreshPlan, DecklistHeader, DecklistMatch, ImportReport } from "../import";
 
 /** Libellés de la mise à jour depuis VDB (Lot 9, D3, écran 4), sans React. */
 
@@ -69,18 +70,56 @@ export function changeDetail(change: CardChange, taken = 0, borrowed = 0): strin
   return DETAILS[change.kind](change, taken, borrowed);
 }
 
+const noteLines = (text: string | null) => (text ?? "").replace(/\r\n?/g, "\n").trim();
+
+/**
+ * The description, alone or under the author line of an import. That line was written in the
+ * interface language of the day of the import: only its end, the author's name, is compared.
+ */
+function holdsVdbNotes(current: string, description: string, author: string): boolean {
+  if (current === description) return true;
+  if (author === "" || !current.endsWith(`\n\n${description}`)) return false;
+  const line = current.slice(0, -description.length).trim();
+  return !line.includes("\n") && /:\s*$/.test(line.slice(0, -author.length)) && line.endsWith(author);
+}
+
+/**
+ * The notes VDB offers for the deck (v2.7.1), as the import writes them (“Author: …”, then
+ * the description), or `null` when there is nothing to offer: an empty description on VDB,
+ * which never erases the deck's notes, or notes already identical, with or without the author
+ * line, whatever its language.
+ */
+export function vdbNotesProposal(current: string | null, header: DecklistHeader): string | null {
+  const description = noteLines(header.description);
+  if (description === "") return null;
+  if (holdsVdbNotes(noteLines(current), description, noteLines(header.author))) return null;
+  return noteLines(importNotes(header, true, ""));
+}
+
+/** Without notes the deck has nothing to lose: replacing is preselected. Otherwise it has to be chosen. */
+export const replacesNotesByDefault = (current: string | null) => noteLines(current) === "";
+
+/** Notes identical (or nothing to offer), different but kept, or replaced with those from VDB. */
+export type NotesOutcome = "same" | "kept" | "replaced";
+
+const EMPTY_PLAN_TEXTS: Readonly<Record<NotesOutcome, string>> = {
+  same: t("decks.nothingToUpdateSentence"),
+  kept: t("decks.onlyNotesDiffer"),
+  replaced: t("decks.onlyNotesReplaced"),
+};
+
 /**
  * Ce que la mise à jour fera, en clair, avant d'écrire : le nombre de cartes
- * qui changent, l'autorisation de proxy rendue, et ce
+ * qui changent, l'autorisation de proxy rendue, les notes remplacées, et ce
  * qui ne bouge pas (P7).
  */
-export function refreshEffectText(plan: DeckRefreshPlan): string {
-  if (plan.empty) return t("decks.nothingToUpdateSentence");
+export function refreshEffectText(plan: DeckRefreshPlan, notes: NotesOutcome = "same"): string {
+  if (plan.empty) return EMPTY_PLAN_TEXTS[notes];
   const unchanged = t("decks.unchangedCount", { count: plan.unchanged });
   const parts = [t("decks.cardsChange", { count: plan.changes.length, unchanged })];
   if (plan.allowsProxies) parts.push(t("decks.allowsProxiesAgain"));
   parts.push(t("decks.completeIfLegal"));
-  parts.push(t("decks.unchangedFields"));
+  parts.push(notes === "replaced" ? t("decks.notesReplaced") : t("decks.unchangedFields"));
   return parts.join(" ");
 }
 

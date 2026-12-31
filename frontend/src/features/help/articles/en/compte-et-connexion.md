@@ -2,7 +2,7 @@
 title: Account and sign-in
 summary: Signing in, staying signed in, changing your password, seeing your sessions and exporting your data.
 category: account
-order: 9
+order: 10
 ---
 
 Each account has its own data: collection, decks, games and tournaments are never visible from another account.

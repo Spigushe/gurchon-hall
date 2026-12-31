@@ -340,3 +340,12 @@ Asked for by the user after Lot 14b was merged: a tenth article, “Loans and
 borrowing”, linked from “My loans”, and an eighth step in the “Discover the app”
 tour, on the “Storage places” button of the Collection. Anyone who has already
 finished or quit the tour does not see it again.
+
+## Master of the Night in the help (2026-12-31, v2.7.1)
+
+Asked for by the user: an eleventh article, “Playing on Master of the Night”, explains
+how to copy a deck to the game and get the result back. “Recording a game” only keeps a
+link to it. The article shows the “Share” menu of a deck and the menu of the game, the
+first images of the help: PNG files in `features/help/images/`, bundled and precached,
+hence readable offline. The help's Markdown only accepts a file from that directory,
+never an address.

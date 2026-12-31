@@ -2,7 +2,7 @@
 title: Synchronisation et hors ligne
 summary: Ce qui marche sans réseau, comment les saisies sont envoyées et quoi faire d'une saisie refusée.
 category: account
-order: 8
+order: 9
 ---
 
 Gurchon Hall est faite pour servir là où le réseau est mauvais, au club par exemple.

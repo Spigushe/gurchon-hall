@@ -31,7 +31,7 @@ In the preview, a form shows, card by card, the available copies in your collect
 
 ## Updating a linked deck
 
-A deck imported by address keeps its link with VDB, unless the address is that of a frozen copy (“snapshot”) or contains the list itself: those lists no longer change. On its page, **Edit, then Update from VDB** reads the deck again and compares it with your list. Importing the same deck a second time offers this update rather than creating a duplicate. The action needs a connection and stays greyed out on an archived deck.
+A deck imported by address keeps its link with VDB, unless the address is that of a frozen copy (“snapshot”) or contains the list itself: those lists no longer change. On its page, **Edit, then Update from VDB** reads the deck again and compares it with your list. If the notes differ, **Replace the notes with those from VDB** takes them over; otherwise yours stay. Importing the same deck a second time offers this update rather than creating a duplicate. The action needs a connection and stays greyed out on an archived deck.
 
 ## Exporting to VDB
 

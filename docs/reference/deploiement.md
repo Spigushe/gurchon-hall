@@ -621,8 +621,15 @@ from the up-to-date repository keeps it.
 
 Rollback from v2.7.0: no revision or Dexie version, the database stays
 at `e5c9a1f37b24`. Redeploying `-e gurchon_release_tag=v2.6.0` is enough, without
-restoring a copy. A game received from Master of the Night and still queued carries
+restoring a copy (that of the deployment is
+`vtes-avant-deploiement-20261230T231448Z.db`). A game received from Master of the Night and still queued carries
 `played_decklist`: v2.6.0 refuses it with 422, the bisection isolates it, and it is
 entered again by hand. A final recorded with a Game Win under 2 VP stays readable, but
 v2.6.0 refuses to modify it as long as the Game Win is ticked. Game links
 no longer open a pre-filled game.
+
+Rollback from v2.7.1: no revision or Dexie version, the database stays at
+`e5c9a1f37b24` and only the version number of the back end changes. Redeploying
+`-e gurchon_release_tag=v2.7.0` is enough, without restoring a copy (that of the
+deployment is `vtes-avant-deploiement-20261231T184116Z.db`). A queue written in v2.7.1
+replays as is on v2.7.0: the notes taken from VDB go through the existing `deck.update`.

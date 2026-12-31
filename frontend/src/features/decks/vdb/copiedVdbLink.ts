@@ -65,6 +65,20 @@ export function resetClipboardAsk(): void {
 }
 
 /**
+ * The copied link cannot be offered by itself on this device: the browser does not know the
+ * permission to read the clipboard (Safari, Firefox), or the player has refused it. The
+ * “Paste a VDB link” button is only useful there (v2.7.1).
+ */
+export async function clipboardNeedsGesture(): Promise<boolean> {
+  try {
+    const { state } = await navigator.permissions.query({ name: "clipboard-read" as PermissionName });
+    return state === "denied";
+  } catch {
+    return true;
+  }
+}
+
+/**
  * Lit le presse-papiers sans geste du joueur. Chrome et Edge le permettent, après
  * une demande d'autorisation ; les navigateurs qui ne connaissent pas cette
  * autorisation (Safari, Firefox) exigent un geste et ne sont pas sollicités.

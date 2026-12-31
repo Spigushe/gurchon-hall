@@ -61,6 +61,9 @@
   foreign key is written on the column (`ADD COLUMN`), so SQLAlchemy reads it back
   without its name; the DDL has it. The
   device keeps it in its local account copy, so forms follow at once and offline.
+- **A13, notes from VDB compared whatever the language** (merge of v2.7.1). An import writes
+  “Author: …” in the interface language of that day. “Update from VDB” recognises this line
+  by the author's name, so that changing language does not make identical notes look different.
 
 ## Known limits
 
@@ -74,3 +77,5 @@
   protection requires them by name. The comments of the frontend code are still partly
   in French, and so are the backup names `vtes-avant-deploiement-*` and the directory
   `ops/sauvegardes/`, which existing copies use.
+- The two images of “Playing on Master of the Night” show French menus in every language;
+  their description says so.

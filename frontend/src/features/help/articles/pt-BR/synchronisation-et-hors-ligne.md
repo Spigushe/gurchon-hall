@@ -2,7 +2,7 @@
 title: Sincronização e modo offline
 summary: O que funciona sem rede, como os lançamentos são enviados e o que fazer com um recusado.
 category: account
-order: 8
+order: 9
 ---
 
 O Gurchon Hall foi feito para funcionar onde a rede é ruim, no clube, por exemplo.

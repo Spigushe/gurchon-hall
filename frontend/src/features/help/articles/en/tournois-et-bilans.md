@@ -2,7 +2,7 @@
 title: Tournaments and statistics
 summary: Follow a tournament round by round, enter your standing, read the statistics and share a report.
 category: play
-order: 7
+order: 8
 ---
 
 A tournament groups consecutive games. The **Tournaments** tab of the Games section lists them.

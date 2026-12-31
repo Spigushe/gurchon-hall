@@ -2,7 +2,7 @@
 title: Synchronisierung und Offline-Nutzung
 summary: Was ohne Netz geht, wie Eingaben gesendet werden und was bei einer Ablehnung zu tun ist.
 category: account
-order: 8
+order: 9
 ---
 
 Gurchon Hall ist dafür gemacht, dort zu funktionieren, wo das Netz schlecht ist, etwa im Club.

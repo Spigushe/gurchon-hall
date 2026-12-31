@@ -4,9 +4,14 @@
 > model, the API contract, the agents and the skills. Read it before doing
 > anything.
 
-**Current state**: v2.6.0 in production since 2026-12-30 (Lots 15 and 19: guided
+**Current state**: v2.7.1 in production since 2026-12-31 (fixes and usage
+feedback: Hecata symbol, desktop top bar, notes when updating from VDB, help
+article on Master of the Night, PR #117 merged as `8e14d01`), which succeeds
+v2.7.0 of the same day (Lot 20: link with Master of the Night, copied VDB link,
+Games, Tournaments and Statistics redone, PR #110 merged as `29bc222`), v2.6.0 of
+2026-12-30 (Lots 15 and 19: guided
 home page, help centre `#/aide` and its two tutorials, PR #97 merged as
-`93e74bb`), which succeeds v2.5.1 of 2026-12-29 (follow-ups to
+`93e74bb`), v2.5.1 of 2026-12-29 (follow-ups to
 Lot 14b, issues #100 to #106: borrowed card in a deck in one gesture, readable
 championship refusals, notes for every version and version log,
 line-by-line merge of a replayed `loan.update`, fixed overflows and CI job
@@ -73,12 +78,12 @@ Playwright, whereas a bare `npx playwright test` runs on the last build, stale
 if the code has changed since),
 `npm run lint:css` (Stylelint, `stylelint.config.mjs`) and `npm run format:css:check`
 (Prettier on CSS only; `npm run format:css` reformats), `npm run test:overflow`
-(overflow check, 8 tests in the Playwright projects `overflow` and
+(overflow check, 9 tests in the Playwright projects `overflow` and
 `desktop-overflow`, outside `test:e2e`, at 390, 320 and 1440 px), `npm run test:visual` (image comparison of
 the CSS of the `VB_REF` commit, mandatory, against that of the tree; outside `run.ps1`), all
 since v2.5.1 and in the "Style et débordement" CI job (D38,
 `docs/lots/14d-suites-prets/decisions.md`),
-`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.7.0.txt`
+`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.7.1.txt`
 (census of `data-testid`, fails if an identifier has disappeared),
 `npx tsc --noEmit -p tsconfig.app.json` (the root `tsconfig.json` lists no
 file: a `tsc --noEmit` without `-p` checks nothing),
@@ -481,7 +486,9 @@ Prix and continental championship, direct addition to the address book), follow-
 for every version, line-by-line merge of `loan.update`, overflows and
 CI job "Style et débordement"), Lots 15 and 19 (v2.6.0: guided home page, help
 centre readable offline, tutorials “Discover the app” and “Add a
-card to your collection”). Lot 10 was
+card to your collection”), Lot 20 (v2.7.0: link with Master of the Night, game
+received and list really played, import of a copied VDB link, Games, Tournaments
+and Statistics in the same style), fixes and usage feedback (v2.7.1). Lot 10 was
 dropped on 2026-11-17.
 
 v2 ends before the split towards v3 (V21). Lot 16, import of a VDB collection,

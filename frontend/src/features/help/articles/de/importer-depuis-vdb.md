@@ -31,7 +31,7 @@ In der Vorschau zeigt ein Formular Karte für Karte die verfügbaren Exemplare d
 
 ## Ein verknüpftes Deck aktualisieren
 
-Ein per Adresse importiertes Deck behält die Verknüpfung mit VDB, außer die Adresse gehört zu einer eingefrorenen Kopie („Snapshot“) oder enthält selbst die Liste: Diese Listen ändern sich nicht mehr. Auf seiner Seite liest **Bearbeiten, dann Aus VDB aktualisieren** das Deck erneut und gleicht deine Liste ab. Wird dasselbe Deck ein zweites Mal importiert, wird diese Aktualisierung angeboten, statt ein Duplikat anzulegen. Die Aktion braucht eine Verbindung und ist bei einem archivierten Deck ausgegraut.
+Ein per Adresse importiertes Deck behält die Verknüpfung mit VDB, außer die Adresse gehört zu einer eingefrorenen Kopie („Snapshot“) oder enthält selbst die Liste: Diese Listen ändern sich nicht mehr. Auf seiner Seite liest **Bearbeiten, dann Aus VDB aktualisieren** das Deck erneut und gleicht deine Liste ab. Weichen die Notizen ab, übernimmt **Notizen durch die von VDB ersetzen** sie; ohne diese Wahl bleiben deine erhalten. Wird dasselbe Deck ein zweites Mal importiert, wird diese Aktualisierung angeboten, statt ein Duplikat anzulegen. Die Aktion braucht eine Verbindung und ist bei einem archivierten Deck ausgegraut.
 
 ## Nach VDB exportieren
 

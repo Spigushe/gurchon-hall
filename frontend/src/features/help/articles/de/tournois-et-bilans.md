@@ -2,7 +2,7 @@
 title: Turniere und Bilanzen
 summary: Ein Turnier Runde für Runde verfolgen, Platzierung eintragen, Bilanz lesen, Bericht teilen.
 category: play
-order: 7
+order: 8
 ---
 
 Ein Turnier fasst aufeinanderfolgende Partien zusammen. Der Tab **Turniere** im Bereich Partien listet sie auf.

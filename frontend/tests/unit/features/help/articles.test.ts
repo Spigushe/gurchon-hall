@@ -19,8 +19,9 @@ import {
   parseArticle,
   searchArticles,
 } from "../../../../src/features/help/articles";
+import { helpImageUrl } from "../../../../src/features/help/helpImages";
 import { HELP_TOPICS } from "../../../../src/features/help/helpTopics";
-import { parseHelpBlocks, parseHelpInline } from "../../../../src/features/help/markdownParser";
+import { parseHelpBlocks, parseHelpInline, plainText } from "../../../../src/features/help/markdownParser";
 import { TOURS } from "../../../../src/features/tour/tours";
 import { TUTORIAL_KEYS } from "../../../../src/offline/vtes";
 
@@ -32,6 +33,7 @@ const EXPECTED_SLUGS = [
   "mes-decks",
   "importer-depuis-vdb",
   "enregistrer-une-partie",
+  "jouer-sur-master-of-the-night",
   "tournois-et-bilans",
   "synchronisation-et-hors-ligne",
   "compte-et-connexion",
@@ -49,7 +51,7 @@ function linksOf(body: string): Array<{ text: string; href: string }> {
 }
 
 describe("les articles livrés", () => {
-  it("sont les neuf du plan et celui des prêts, un fichier chacun", () => {
+  it("sont les neuf du plan, celui des prêts et celui de Master of the Night, un fichier chacun", () => {
     expect(HELP_ARTICLES.map((article) => article.slug).sort()).toEqual([...EXPECTED_SLUGS].sort());
   });
 
@@ -74,6 +76,16 @@ describe("les articles livrés", () => {
       expect(route.name).not.toBe("not-found");
       if (route.name === "help") expect(findArticle(route.article)).toBeDefined();
     }
+  });
+
+  it("n'ont que des images qui existent", () => {
+    const files = HELP_ARTICLES.flatMap((article) =>
+      parseHelpBlocks(article.body).flatMap((block) => (block.kind === "image" ? [block.file] : [])),
+    );
+    expect(files).toEqual(["partager-copier-pour-le-jeu.png", "master-of-the-night-envoyer.png"]);
+    for (const file of files) expect(helpImageUrl(file)).toBeTruthy();
+    // Une image mal écrite resterait en texte dans la page.
+    for (const article of HELP_ARTICLES) expect(plainText(article.body)).not.toContain("![");
   });
 
   it("ne dupliquent pas de rang dans une catégorie", () => {
@@ -138,6 +150,15 @@ describe.each([
       expect(route.name).not.toBe("not-found");
       if (route.name === "help") expect(findArticle(route.article)).toBeDefined();
     }
+  });
+
+  it("shows the same images as English, all of them existing", () => {
+    const files = articles.flatMap((article) =>
+      parseHelpBlocks(article.body).flatMap((block) => (block.kind === "image" ? [block.file] : [])),
+    );
+    expect(files).toEqual(["partager-copier-pour-le-jeu.png", "master-of-the-night-envoyer.png"]);
+    for (const file of files) expect(helpImageUrl(file)).toBeTruthy();
+    for (const article of articles) expect(plainText(article.body)).not.toContain("![");
   });
 
   it("matches the titles of the contextual help links", () => {

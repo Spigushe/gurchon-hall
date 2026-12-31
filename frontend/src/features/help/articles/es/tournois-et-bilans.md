@@ -2,7 +2,7 @@
 title: Torneos y balances
 summary: Sigue un torneo ronda a ronda, anota la clasificación, lee el balance y comparte una crónica.
 category: play
-order: 7
+order: 8
 ---
 
 Un torneo agrupa partidas consecutivas. La pestaña **Torneos** de la sección Partidas los enumera.

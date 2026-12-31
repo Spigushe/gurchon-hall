@@ -2,7 +2,7 @@
 title: Torneios e balanços
 summary: Acompanhe um torneio rodada a rodada, informe a classificação, leia o balanço e compartilhe.
 category: play
-order: 7
+order: 8
 ---
 
 Um torneio agrupa partidas consecutivas. A aba **Torneios** da seção Partidas os lista.
