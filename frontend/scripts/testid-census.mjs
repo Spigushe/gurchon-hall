@@ -1,29 +1,29 @@
-// Recensement des `data-testid` de frontend/src (Lot Chercher, étape E0).
+// Census of the `data-testid` of frontend/src (Search lot, step E0).
 //
-// Usage, depuis frontend/ :
-//   node scripts/testid-census.mjs                       résumé chiffré
-//   node scripts/testid-census.mjs --list                liste triée (format de la référence)
-//   node scripts/testid-census.mjs --check <référence>   échoue si un identifiant a disparu
-//   node scripts/testid-census.mjs --list > <référence> régénère la référence
+// Usage, from frontend/:
+//   node scripts/testid-census.mjs                       summary with figures
+//   node scripts/testid-census.mjs --list                sorted list (baseline format)
+//   node scripts/testid-census.mjs --check <baseline>    fails if an identifier has disappeared
+//   node scripts/testid-census.mjs --list > <baseline>   regenerates the baseline
 //
-// Trois familles, comptées à part :
-//   static   `data-testid="x"` ou `"data-testid": "x"` : littéral. C'est le chiffre
-//            comparable à ceux des Lots 5 et 5c (193 au Lot 5c).
-//   prop     littéral passé par une prop qui finit par `testId` (`testId="x"`,
-//            `primaryTestId="x"`, `testId: "x"`) : le composant qui la reçoit le pose
-//            en `data-testid`. Identifiant réel, mais absent du chiffre « static ».
-//            Compte aussi chaque littéral d'une prop objet qui finit par `testIds`
-//            (`testIds={{ minus: "a", plus: "b" }}`, depuis la v2.5.1, D32).
-//   dynamic  gabarit `data-testid={`a-${x}`}` ou prop gabarit : l'identifiant réel
-//            dépend d'une valeur d'exécution. Exclu des totaux d'identifiants,
-//            compté à part sous forme de motif (`${…}` devient `*`).
-// Une expression non littérale (`data-testid={testId}`) relaie une prop : elle n'est
-// ni comptée ni listée, de même qu'un littéral dans une condition
-// (`data-testid={desktop ? "x" : undefined}`, un seul cas). Les fichiers `*.test.*` de src/ sont ignorés.
+// Three families, counted separately:
+//   static   `data-testid="x"` or `"data-testid": "x"`: literal. This is the figure
+//            comparable to those of Lots 5 and 5c (193 at Lot 5c).
+//   prop     literal passed through a prop ending in `testId` (`testId="x"`,
+//            `primaryTestId="x"`, `testId: "x"`): the component that receives it sets
+//            it as `data-testid`. A real identifier, but absent from the "static" figure.
+//            Also counts each literal of an object prop ending in `testIds`
+//            (`testIds={{ minus: "a", plus: "b" }}`, since v2.5.1, D32).
+//   dynamic  template `data-testid={`a-${x}`}` or template prop: the real identifier
+//            depends on a runtime value. Left out of the identifier totals and
+//            counted separately as a pattern (`${…}` becomes `*`).
+// A non-literal expression (`data-testid={testId}`) relays a prop: it is neither
+// counted nor listed, like a literal inside a condition
+// (`data-testid={desktop ? "x" : undefined}`, a single case). The `*.test.*` files of src/ are ignored.
 //
-// Une référence est une liste de lignes `famille<TAB>identifiant`. Le contrôle ne
-// regarde que les disparitions : un identifiant en moins est une rupture possible
-// pour les e2e, un identifiant en plus est le cours normal d'un lot.
+// A baseline is a list of `family<TAB>identifier` lines. The check only looks at
+// disappearances: a missing identifier may break the e2e tests, an extra one is the
+// normal course of a lot.
 
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -44,7 +44,7 @@ function matches(regex, source) {
   return [...source.matchAll(regex)].map((m) => m[1]);
 }
 
-/** Identifiants d'un source, par famille, avec doublons (une entrée par mention). */
+/** Identifiers of a source, by family, with duplicates (one entry per mention). */
 export function scanSource(source) {
   const staticIds = matches(STATIC_RE, source);
   const propIds = matches(PROP_RE, source).concat(
@@ -56,7 +56,7 @@ export function scanSource(source) {
   return { static: staticIds, prop: propIds, dynamic };
 }
 
-/** Additionne les mentions de plusieurs fichiers. */
+/** Adds up the mentions of several files. */
 export function mergeScans(scans) {
   const merged = { static: [], prop: [], dynamic: [] };
   for (const scan of scans) {
@@ -66,7 +66,7 @@ export function mergeScans(scans) {
 }
 
 /**
- * Mentions brutes, distincts triés, par famille.
+ * Raw mentions, sorted distinct ones, by family.
  * @returns {Record<string, { mentions: number, distinct: string[] }>}
  */
 export function summarize(scan) {
@@ -92,7 +92,7 @@ export function parseList(text) {
     .map((line) => line.trim());
 }
 
-/** Lignes de la référence qui ne figurent plus dans la liste courante. */
+/** Baseline lines that are no longer in the current list. */
 export function missingFromCurrent(referenceLines, currentLines) {
   const current = new Set(currentLines);
   return referenceLines.filter((line) => !current.has(line));
@@ -114,7 +114,7 @@ function censusOfSrc() {
 
 function describe(summary) {
   const rows = Object.entries(summary).map(
-    ([family, { mentions, distinct }]) => `${family.padEnd(8)} ${distinct.length} distincts, ${mentions} mentions`,
+    ([family, { mentions, distinct }]) => `${family.padEnd(8)} ${distinct.length} distinct, ${mentions} mentions`,
   );
   return rows.join("\n") + "\n";
 }
@@ -126,10 +126,10 @@ function main(argv) {
     const reference = parseList(readFileSync(argv[checkAt + 1], "utf8"));
     const missing = missingFromCurrent(reference, parseList(formatList(summary)));
     if (missing.length === 0) {
-      process.stdout.write(`Aucun identifiant disparu (${reference.length} en référence).\n`);
+      process.stdout.write(`No identifier has disappeared (${reference.length} in the baseline).\n`);
       return 0;
     }
-    process.stderr.write(`Identifiants disparus :\n${missing.join("\n")}\n`);
+    process.stderr.write(`Identifiers that have disappeared:\n${missing.join("\n")}\n`);
     return 1;
   }
   process.stdout.write(argv.includes("--list") ? formatList(summary) : describe(summary));

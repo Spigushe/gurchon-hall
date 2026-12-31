@@ -1,28 +1,28 @@
 #!/usr/bin/env node
 /**
- * Vérifie que la documentation ne pointe pas dans le vide.
+ * Checks that the documentation does not point at nothing.
  *
- * Deux contrôles, sur les fichiers suivis par git :
+ * Two checks, on the files tracked by git:
  *
- * 1. Dans chaque fichier Markdown, tout lien relatif `[texte](cible)` ou image
- *    `![texte](cible)` mène à un fichier ou un dossier qui existe. Les adresses
- *    (`https:`, `mailto:`…) et les ancres seules (`#section`) ne sont pas
- *    vérifiées ; l'ancre d'un lien vers un fichier est ignorée.
- * 2. Dans tout fichier texte (Markdown, code, tests, scripts, CI), chaque chemin
- *    écrit `docs/…` désigne un fichier ou un dossier qui existe.
+ * 1. In each Markdown file, every relative link `[text](target)` or image
+ *    `![text](target)` leads to an existing file or directory. Addresses
+ *    (`https:`, `mailto:`…) and lone anchors (`#section`) are not checked; the
+ *    anchor of a link to a file is ignored.
+ * 2. In every text file (Markdown, code, tests, scripts, CI), each path written
+ *    `docs/…` names an existing file or directory.
  *
- * Le second contrôle ignore ce qui ne peut pas être un vrai chemin : un gabarit
- * (`docs/lots/<lot>/decisions.md`, `docs/qa-baselines/lot9-*`), un chemin coupé
- * (`docs/incidents/lot4b-…`), et les anciens noms de dossiers cités exprès
- * dans un récit (`docs/design-handoff-mobile/`, `docs/design-handoff/`,
- * `docs/issues/`), qu'aucun fichier vivant ne doit plus utiliser comme renvoi.
- * Les migrations Alembic appliquées, le contrat généré et le client généré ne
- * sont pas lus : on ne les modifie pas à la main.
+ * The second check ignores what cannot be a real path: a template
+ * (`docs/lots/<lot>/decisions.md`, `docs/qa-baselines/lot9-*`), a truncated path
+ * (`docs/incidents/lot4b-…`), and the former directory names quoted on purpose
+ * in an account (`docs/design-handoff-mobile/`, `docs/design-handoff/`,
+ * `docs/issues/`), which no living file may use as a reference any more.
+ * Applied Alembic migrations, the generated contract and the generated client are
+ * not read: they are not edited by hand.
  *
- * Usage, depuis la racine du dépôt ou d'ailleurs :
+ * Usage, from the repository root or anywhere else:
  *   node scripts/check-docs-links.mjs
- * Sortie : la liste des renvois cassés, fichier:ligne, et le code 1 s'il y en a.
- * Aucune dépendance : Node 18 ou plus suffit.
+ * Output: the list of broken references, file:line, and exit code 1 if there are any.
+ * No dependency: Node 18 or later is enough.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Fichiers suivis par git, chemins relatifs à la racine, séparateur `/`. */
+/** Files tracked by git, paths relative to the root, `/` separator. */
 function trackedFiles() {
   const out = execFileSync("git", ["ls-files", "-z"], { cwd: repoRoot, encoding: "utf8" });
   return out.split("\0").filter(Boolean);
@@ -45,7 +45,7 @@ const NOT_READ = [
   /(^|\/)package-lock\.json$/,
   /^docs\/qa-baselines\/.*\.txt$/,
 ];
-/** Anciens dossiers, renommés, que les récits d'époque nomment encore. */
+/** Former directories, renamed, that older accounts still name. */
 const HISTORICAL = [/^docs\/design-handoff-mobile(\/|$)/, /^docs\/design-handoff(\/|$)/, /^docs\/issues(\/|$)/];
 
 const MD_LINK = /!?\[[^\]\n]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
@@ -57,7 +57,7 @@ function lineOf(text, index) {
   return line;
 }
 
-/** Retire les blocs de code clôturés, en gardant les sauts de ligne (numéros justes). */
+/** Removes fenced code blocks, keeping the line breaks (so line numbers stay right). */
 function withoutFences(text) {
   return text.replace(/^```[\s\S]*?^```/gm, (block) => block.replace(/[^\n]/g, " "));
 }
@@ -79,7 +79,7 @@ for (const file of trackedFiles()) {
       if (!target) continue;
       const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(file), target));
       if (!exists(resolved)) {
-        problems.push(`${file}:${lineOf(body, match.index)} : lien vers « ${raw} », introuvable`);
+        problems.push(`${file}:${lineOf(body, match.index)}: link to "${raw}", not found`);
       }
     }
   }
@@ -87,19 +87,19 @@ for (const file of trackedFiles()) {
   for (const match of text.matchAll(DOCS_PATH)) {
     let cited = match[0].replace(/[.,;:]+$/, "");
     const next = text[match.index + match[0].length] ?? "";
-    // Gabarit ou chemin coupé : `docs/lots/<lot>/…`, `lot9-*`, `lot4b-…`.
+    // Template or truncated path: `docs/lots/<lot>/…`, `lot9-*`, `lot4b-…`.
     if ("<*…{".includes(next)) continue;
     if (HISTORICAL.some((re) => re.test(cited))) continue;
     if (cited === "docs" || cited === "docs/") continue;
     if (!exists(cited.replace(/\/$/, ""))) {
-      problems.push(`${file}:${lineOf(text, match.index)} : chemin « ${cited} », introuvable`);
+      problems.push(`${file}:${lineOf(text, match.index)}: path "${cited}", not found`);
     }
   }
 }
 
 if (problems.length > 0) {
-  console.error(`Renvois cassés dans la documentation (${problems.length}) :`);
+  console.error(`Broken references in the documentation (${problems.length}):`);
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log("Documentation : liens relatifs et chemins docs/… tous présents.");
+console.log("Documentation: all relative links and docs/… paths exist.");

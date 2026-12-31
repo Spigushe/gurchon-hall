@@ -1,22 +1,17 @@
 <#
-Point d'entree unique pour le tooling du monorepo : install, test, crap, build, dev,
-preview.
-Remplace les anciens scripts separes (install.ps1 / test.ps1 / build.ps1 /
-dev.ps1), regroupes ici en sous-commandes plutot qu'en fichiers distincts.
-Comportement inchange par rapport aux anciens scripts (uv, ruff, eslint,
-detection dynamique des scripts npm, etc.) - ce fichier ne fait que fusionner
-l'interface. Equivalent bash : scripts/run.sh <commande>.
+Single entry point for the monorepo tooling: install, test, crap, build, dev,
+preview. Bash equivalent: scripts/run.sh <command>.
 
-Usage :
+Usage:
   scripts\run.ps1 install
   scripts\run.ps1 test [-SkipFrontendE2e]
-  scripts\run.ps1 crap        (tests unitaires sous couverture + score CRAP, docs/reference/qa-crap.md)
+  scripts\run.ps1 crap        (unit tests under coverage + CRAP score, docs/reference/qa-crap.md)
   scripts\run.ps1 build
   scripts\run.ps1 dev [-UpdateNote] [-BackendPort <int>] [-FrontendPort <int>]
-                (-UpdateNote, ou --update-note : popup "nouvelle version" factice avec
-                 les notes de frontend/dev/release-notes.fixture.json)
+                (-UpdateNote, or --update-note: simulated "new version" popup with
+                 the notes of frontend/dev/release-notes.fixture.json)
   scripts\run.ps1 preview [-SkipBuild] [-BackendPort <int>] [-PreviewPort <int>]
-                (build, puis back + `vite preview`, service worker compris : test sur telephone)
+                (build, then back end + `vite preview`, service worker included: phone testing)
 #>
 
 param(
@@ -26,20 +21,20 @@ param(
 
     [switch]$SkipFrontendE2e,
 
-    # `preview` : servir le build existant sans le refaire.
+    # `preview`: serve the existing build without redoing it.
     [switch]$SkipBuild,
 
-    # `dev` : popup "nouvelle version" factice, avec les notes de la fixture
+    # `dev`: simulated "new version" popup, with the notes of the fixture
     # (frontend/dev/release-notes.fixture.json, src/dev/updateNotesFixture.ts).
     [switch]$UpdateNote,
 
     [int]$BackendPort = 8000,
     [int]$FrontendPort = 5173,
-    # Port de `npm run preview` (build servi avec son service worker, celui qu'on
-    # teste sur telephone) : autorise en CORS par `dev` comme par `preview`.
+    # Port of `npm run preview` (build served with its service worker, the one tested
+    # on a phone): allowed in CORS by `dev` as well as `preview`.
     [int]$PreviewPort = 4173,
 
-    # Accepte aussi l'ecriture `--update-note`, celle de run.sh.
+    # Also accepts the `--update-note` spelling, that of run.sh.
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$ExtraArgs
 )
@@ -52,26 +47,26 @@ $frontendDir = Join-Path $repoRoot "frontend"
 
 foreach ($extra in $ExtraArgs) {
     if ($extra -eq "--update-note") { $UpdateNote = $true }
-    else { throw "Option inconnue : $extra" }
+    else { throw "Unknown option: $extra" }
 }
 if ($UpdateNote -and $Command -ne "dev") {
-    throw "-UpdateNote ne vaut que pour 'dev' (le serveur de dev n'a pas de service worker : la popup y est factice)."
+    throw "-UpdateNote only applies to 'dev' (the dev server has no service worker: the popup is simulated there)."
 }
 
-# Copie de la fixture des notes de release (dev -UpdateNote) : Vite la sert a
-# /release-notes.json. Ignoree par git, retiree des qu'on ne la demande plus, pour
-# qu'elle ne finisse jamais dans un build (en production, le playbook ecrit les
-# vraies notes au meme endroit, ops/roles/react_frontend).
+# Copy of the release notes fixture (dev -UpdateNote): Vite serves it at
+# /release-notes.json. Ignored by git, removed as soon as it is no longer asked for,
+# so that it never ends up in a build (in production, the playbook writes the real
+# notes in the same place, ops/roles/react_frontend).
 $publicReleaseNotes = Join-Path $frontendDir "public\release-notes.json"
 
 function Set-UpdateNotesFixture {
     param([bool]$Enabled)
     if ($Enabled) {
         Copy-Item (Join-Path $frontendDir "dev\release-notes.fixture.json") $publicReleaseNotes -Force
-        Write-Host "Fixture des notes copiee dans frontend/public/release-notes.json." -ForegroundColor DarkGray
+        Write-Host "Release notes fixture copied to frontend/public/release-notes.json." -ForegroundColor DarkGray
     } elseif (Test-Path $publicReleaseNotes) {
         Remove-Item $publicReleaseNotes -Force
-        Write-Host "frontend/public/release-notes.json retire (copie de la fixture)." -ForegroundColor DarkGray
+        Write-Host "frontend/public/release-notes.json removed (copy of the fixture)." -ForegroundColor DarkGray
     }
 }
 
@@ -81,7 +76,7 @@ function Invoke-Step {
     Write-Host "== $Description ==" -ForegroundColor Cyan
     & $Action
     if ($LASTEXITCODE -ne 0) {
-        throw "Echec : $Description"
+        throw "Failed: $Description"
     }
 }
 
@@ -94,12 +89,12 @@ function Test-NpmScript {
 }
 
 function Invoke-InstallCommand {
-    Invoke-Step "Backend : installation (uv sync --extra dev)" {
+    Invoke-Step "Backend: install (uv sync --extra dev)" {
         Push-Location $backendDir
         try { uv sync --extra dev } finally { Pop-Location }
     }
 
-    Invoke-Step "Frontend : installation (npm ci)" {
+    Invoke-Step "Frontend: install (npm ci)" {
         Push-Location $frontendDir
         try {
             if (Test-Path "package-lock.json") { npm ci } else { npm install }
@@ -107,50 +102,50 @@ function Invoke-InstallCommand {
     }
 
     Write-Host ""
-    Write-Host "Installation terminee. Voir README.md pour lancer le dev (scripts\run.ps1 dev), les tests (scripts\run.ps1 test) ou le build (scripts\run.ps1 build)." -ForegroundColor Green
+    Write-Host "Install done. See README.md to start development (scripts\run.ps1 dev), the tests (scripts\run.ps1 test) or the build (scripts\run.ps1 build)." -ForegroundColor Green
 }
 
 function Invoke-TestCommand {
     if (-not (Test-Path (Join-Path $backendDir ".venv"))) {
-        throw "venv backend introuvable dans backend/.venv (lancer scripts\run.ps1 install d'abord)"
+        throw "backend venv not found in backend/.venv (run scripts\run.ps1 install first)"
     }
     if (-not (Test-Path (Join-Path $frontendDir "node_modules"))) {
-        throw "node_modules introuvable dans frontend/ (lancer scripts\run.ps1 install d'abord)"
+        throw "node_modules not found in frontend/ (run scripts\run.ps1 install first)"
     }
 
-    Invoke-Step "Backend : lint (ruff check)" {
+    Invoke-Step "Backend: lint (ruff check)" {
         Push-Location $backendDir
         try { uv run ruff check . } finally { Pop-Location }
     }
 
-    # pytest tourne sous couverture pour le score CRAP (docs/reference/qa-crap.md),
-    # controle juste apres la suite.
+    # pytest runs under coverage for the CRAP score (docs/reference/qa-crap.md),
+    # checked right after the suite.
     Invoke-BackendCrap
 
-    Invoke-Step "Backend : contrat OpenAPI a jour (export --check)" {
+    Invoke-Step "Backend: OpenAPI contract up to date (export --check)" {
         Push-Location $backendDir
         try { uv run python scripts/export_openapi.py --check } finally { Pop-Location }
     }
 
-    Invoke-Step "Documentation : liens relatifs et chemins docs/... presents" {
+    Invoke-Step "Documentation: relative links and docs/... paths exist" {
         node (Join-Path $repoRoot "scripts\check-docs-links.mjs")
     }
 
-    Invoke-Step "Frontend : lint (eslint)" {
+    Invoke-Step "Frontend: lint (eslint)" {
         Push-Location $frontendDir
         try { npm run lint } finally { Pop-Location }
     }
-    Invoke-Step "Frontend : lint CSS (stylelint)" {
+    Invoke-Step "Frontend: CSS lint (stylelint)" {
         Push-Location $frontendDir
         try { npm run lint:css } finally { Pop-Location }
     }
-    Invoke-Step "Frontend : format du CSS (prettier --check)" {
+    Invoke-Step "Frontend: CSS format (prettier --check)" {
         Push-Location $frontendDir
         try { npm run format:css:check } finally { Pop-Location }
     }
-    # vitest et Playwright transpilent sans verifier les types : tsconfig.test.json
-    # couvre tests/ (Lot 12, E).
-    Invoke-Step "Frontend : types des tests (tsc -p tsconfig.test.json)" {
+    # vitest and Playwright transpile without checking types: tsconfig.test.json
+    # covers tests/ (Lot 12, E).
+    Invoke-Step "Frontend: types of the tests (tsc -p tsconfig.test.json)" {
         Push-Location $frontendDir
         try { npm run typecheck:tests } finally { Pop-Location }
     }
@@ -158,53 +153,53 @@ function Invoke-TestCommand {
     if (Test-NpmScript "test") {
         Invoke-FrontendCrap
     } else {
-        Write-Warning "frontend/package.json n'a pas encore de script 'test' (vitest) - etape ignoree."
+        Write-Warning "frontend/package.json has no 'test' script (vitest) yet: step skipped."
     }
 
     if (-not $SkipFrontendE2e) {
         if (Test-NpmScript "test:e2e") {
-            Invoke-Step "Frontend : tests e2e (npm run test:e2e)" {
+            Invoke-Step "Frontend: e2e tests (npm run test:e2e)" {
                 Push-Location $frontendDir
                 try { npm run test:e2e } finally { Pop-Location }
             }
-            # Le debordement a ses deux projets Playwright, hors de test:e2e (D38).
-            Invoke-Step "Frontend : controle de debordement (npm run test:overflow)" {
+            # Overflow has its own two Playwright projects, outside test:e2e (D38).
+            Invoke-Step "Frontend: overflow check (npm run test:overflow)" {
                 Push-Location $frontendDir
                 try { npm run test:overflow } finally { Pop-Location }
             }
         } else {
-            Write-Warning "frontend/package.json n'a pas encore de script 'test:e2e' (Playwright) - etape ignoree."
+            Write-Warning "frontend/package.json has no 'test:e2e' script (Playwright) yet: step skipped."
         }
     }
 
     Write-Host ""
-    Write-Host "Tests termines." -ForegroundColor Green
+    Write-Host "Tests done." -ForegroundColor Green
 }
 
 function Invoke-BackendCrap {
-    Invoke-Step "Backend : pytest sous couverture (coverage run -m pytest)" {
+    Invoke-Step "Backend: pytest under coverage (coverage run -m pytest)" {
         Push-Location $backendDir
         try { uv run coverage run -m pytest } finally { Pop-Location }
     }
 
-    Invoke-Step "Backend : rapport de couverture (coverage json)" {
+    Invoke-Step "Backend: coverage report (coverage json)" {
         Push-Location $backendDir
         try { uv run coverage json -q } finally { Pop-Location }
     }
 
-    Invoke-Step "Backend : score CRAP (scripts/crap_report.py)" {
+    Invoke-Step "Backend: CRAP score (scripts/crap_report.py)" {
         Push-Location $backendDir
         try { uv run python scripts/crap_report.py } finally { Pop-Location }
     }
 }
 
 function Invoke-FrontendCrap {
-    Invoke-Step "Frontend : tests unitaires sous couverture (npm run test:coverage)" {
+    Invoke-Step "Frontend: unit tests under coverage (npm run test:coverage)" {
         Push-Location $frontendDir
         try { npm run test:coverage } finally { Pop-Location }
     }
 
-    Invoke-Step "Frontend : score CRAP (npm run crap)" {
+    Invoke-Step "Frontend: CRAP score (npm run crap)" {
         Push-Location $frontendDir
         try { npm run crap } finally { Pop-Location }
     }
@@ -212,49 +207,49 @@ function Invoke-FrontendCrap {
 
 function Invoke-CrapCommand {
     if (-not (Test-Path (Join-Path $backendDir ".venv"))) {
-        throw "venv backend introuvable dans backend/.venv (lancer scripts\run.ps1 install d'abord)"
+        throw "backend venv not found in backend/.venv (run scripts\run.ps1 install first)"
     }
     if (-not (Test-Path (Join-Path $frontendDir "node_modules"))) {
-        throw "node_modules introuvable dans frontend/ (lancer scripts\run.ps1 install d'abord)"
+        throw "node_modules not found in frontend/ (run scripts\run.ps1 install first)"
     }
 
     Invoke-BackendCrap
     Invoke-FrontendCrap
 
     Write-Host ""
-    Write-Host "Score CRAP controle (references dans docs/qa-baselines/crap/)." -ForegroundColor Green
+    Write-Host "CRAP score checked (baselines in docs/qa-baselines/crap/)." -ForegroundColor Green
 }
 
 function Invoke-BuildCommand {
     $backendPython = Join-Path $backendDir ".venv\Scripts\python.exe"
     if (-not (Test-Path $backendPython)) {
-        throw "venv backend introuvable : $backendPython (lancer scripts\run.ps1 install d'abord)"
+        throw "backend venv not found: $backendPython (run scripts\run.ps1 install first)"
     }
     if (-not (Test-Path (Join-Path $frontendDir "node_modules"))) {
-        throw "node_modules introuvable dans frontend/ (lancer scripts\run.ps1 install d'abord)"
+        throw "node_modules not found in frontend/ (run scripts\run.ps1 install first)"
     }
 
-    Invoke-Step "Backend : verification de l'import (sanity check)" {
+    Invoke-Step "Backend: import check" {
         Push-Location $backendDir
-        try { & $backendPython -c "import app; print(f'app importe OK, version {app.__version__}')" } finally { Pop-Location }
+        try { & $backendPython -c "import app; print(f'app imports OK, version {app.__version__}')" } finally { Pop-Location }
     }
 
     Set-UpdateNotesFixture $false
-    Invoke-Step "Frontend : build (npm run build)" {
+    Invoke-Step "Frontend: build (npm run build)" {
         Push-Location $frontendDir
         try { npm run build } finally { Pop-Location }
     }
 
-    Invoke-Step "PWA : validation d'installabilite du build" {
+    Invoke-Step "PWA: installability of the build" {
         node (Join-Path $repoRoot "scripts\check-pwa-installability.mjs")
     }
 
     Write-Host ""
-    Write-Host "Build termine (frontend/dist pret a etre servi)." -ForegroundColor Green
+    Write-Host "Build done (frontend/dist ready to be served)." -ForegroundColor Green
 }
 
 function Get-LanIp {
-    # Detecte une IP locale (Wifi/Ethernet), en ecartant loopback et adaptateurs virtuels.
+    # Finds a local IP (Wi-Fi/Ethernet), leaving out loopback and virtual adapters.
     Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
         Where-Object {
             $_.IPAddress -ne "127.0.0.1" -and
@@ -264,8 +259,9 @@ function Get-LanIp {
         Select-Object -First 1 -ExpandProperty IPAddress
 }
 
-# Lance le back et un front (serveur de dev Vite, ou build servi par `vite preview`)
-# dans deux fenetres, avec le CORS et le cookie adaptes a un acces par le reseau local.
+# Starts the back end and a front end (Vite dev server, or build served by `vite
+# preview`) in two windows, with CORS and the cookie set up for access over the local
+# network.
 function Start-Servers {
     param(
         [ValidateSet("dev", "preview")] [string]$Mode
@@ -273,41 +269,41 @@ function Start-Servers {
 
     $backendPython = Join-Path $backendDir ".venv\Scripts\python.exe"
     if (-not (Test-Path $backendPython)) {
-        throw "venv backend introuvable : $backendPython (lancer scripts\run.ps1 install d'abord)"
+        throw "backend venv not found: $backendPython (run scripts\run.ps1 install first)"
     }
     if (-not (Test-Path (Join-Path $frontendDir "node_modules"))) {
-        throw "node_modules introuvable dans frontend/ (lancer scripts\run.ps1 install d'abord)"
+        throw "node_modules not found in frontend/ (run scripts\run.ps1 install first)"
     }
 
     Set-UpdateNotesFixture ($Mode -eq "dev" -and $UpdateNote)
 
     $lanIp = Get-LanIp
     if (-not $lanIp) {
-        Write-Warning "Aucune IP reseau locale detectee : seul l'acces localhost sera annonce et autorise en CORS."
+        Write-Warning "No local network IP found: only localhost access will be shown and allowed in CORS."
     }
 
     if ($Mode -eq "preview") {
-        # Le build fige VITE_API_BASE_URL (frontend/.env.local pour l'acces telephone) :
-        # une IP changee par le DHCP donnerait un front qui appelle une API introuvable.
+        # The build freezes VITE_API_BASE_URL (frontend/.env.local for phone access):
+        # an IP changed by DHCP would give a front end calling an API that is not there.
         $envLocal = Join-Path $frontendDir ".env.local"
         if ($lanIp -and (Test-Path $envLocal) -and -not (Select-String -Path $envLocal -Pattern ([regex]::Escape($lanIp)) -Quiet)) {
-            Write-Warning "frontend/.env.local ne mentionne pas l'IP $lanIp : VITE_API_BASE_URL est peut-etre perimee."
+            Write-Warning "frontend/.env.local does not mention the IP ${lanIp}: VITE_API_BASE_URL may be out of date."
         }
         if ($SkipBuild) {
             if (-not (Test-Path (Join-Path $frontendDir "dist"))) {
-                throw "frontend/dist introuvable : relancer sans -SkipBuild"
+                throw "frontend/dist not found: run again without -SkipBuild"
             }
         } else {
-            Invoke-Step "Frontend : build (npm run build)" {
+            Invoke-Step "Frontend: build (npm run build)" {
                 Push-Location $frontendDir
                 try { npm run build } finally { Pop-Location }
             }
         }
     }
 
-    # Deux origines par hote, quel que soit le mode : le serveur de dev Vite et
-    # `npm run preview` (le build, seul a avoir le service worker, donc celui de la
-    # verification sur telephone).
+    # Two origins per host, whatever the mode: the Vite dev server and
+    # `npm run preview` (the build, the only one with the service worker, hence the one checked on a
+    # phone).
     $corsHosts = @("localhost", "127.0.0.1")
     if ($lanIp) {
         $corsHosts += $lanIp
@@ -319,18 +315,17 @@ function Start-Servers {
     }
     $env:BACKEND_CORS_ORIGINS = ($corsOrigins -join ",")
 
-    # Le navigateur ne garde un cookie Secure sur http:// que pour localhost : depuis
-    # http://<ip-lan> (telephone), la connexion repond 200 mais la session est perdue
-    # et tout le reste rend 401. Sur le reseau local, cookie sans Secure,
-    # sauf si la variable est deja positionnee.
+    # Over http://, the browser only keeps a Secure cookie for localhost: from
+    # http://<lan-ip> (phone), sign-in answers 200 but the session is lost and
+    # everything else returns 401. On the local network, the cookie goes without
+    # Secure, unless the variable is already set.
     if ($lanIp -and -not $env:SESSION_COOKIE_SECURE) {
         $env:SESSION_COOKIE_SECURE = "false"
     }
 
-    # Journaux de l'API (Lot 12, A5) : une ligne lisible plutot que du JSON en
-    # developpement, sauf si la variable est deja positionnee. Les journaux
-    # d'acces d'uvicorn sont coupes (--no-access-log) : l'API ecrit deja une
-    # ligne par requete.
+    # API logs (Lot 12, A5): one readable line rather than JSON in development,
+    # unless the variable is already set. uvicorn's access logs are off
+    # (--no-access-log): the API already writes one line per request.
     if (-not $env:LOG_FORMAT) {
         $env:LOG_FORMAT = "text"
     }
@@ -344,7 +339,7 @@ function Start-Servers {
         $frontPort = $FrontendPort
         $frontCommand = "npm run dev -- --host 0.0.0.0 --port $FrontendPort"
         if ($UpdateNote) {
-            # Pose dans la seule fenetre du front : la session courante n'en garde rien.
+            # Set in the front end window only: the current session keeps nothing of it.
             $frontCommand = "`$env:VITE_UPDATE_NOTES_FIXTURE = '1'; $frontCommand"
         }
     }
@@ -352,19 +347,19 @@ function Start-Servers {
     Write-Host ""
     Write-Host "Backend  (FastAPI) : http://localhost:$BackendPort" -ForegroundColor Cyan
     if ($lanIp) {
-        Write-Host "                     http://${lanIp}:${BackendPort}  (reseau Wifi)" -ForegroundColor Cyan
+        Write-Host "                     http://${lanIp}:${BackendPort}  (Wi-Fi network)" -ForegroundColor Cyan
     }
     Write-Host "$frontLabel : http://localhost:$frontPort" -ForegroundColor Green
     if ($lanIp) {
-        Write-Host "                     http://${lanIp}:${frontPort}  (reseau Wifi, ex. telephone)" -ForegroundColor Green
+        Write-Host "                     http://${lanIp}:${frontPort}  (Wi-Fi network, e.g. phone)" -ForegroundColor Green
     }
     Write-Host "CORS               : $($env:BACKEND_CORS_ORIGINS)" -ForegroundColor DarkGray
     if ($Mode -eq "dev" -and $UpdateNote) {
-        Write-Host "Popup de mise a jour : factice, une fois connecte (notes : frontend/dev/release-notes.fixture.json)." -ForegroundColor Magenta
-        Write-Host "                       'Mettre a jour' recharge l'onglet sans popup ; un nouvel onglet la rouvre." -ForegroundColor Magenta
+        Write-Host "Update popup: simulated, once signed in (notes: frontend/dev/release-notes.fixture.json)." -ForegroundColor Magenta
+        Write-Host "              'Update' reloads the tab without the popup; a new tab opens it again." -ForegroundColor Magenta
     }
     Write-Host ""
-    Write-Host "Deux fenetres vont s'ouvrir. Fermez-les (ou Ctrl+C dedans) pour arreter." -ForegroundColor Yellow
+    Write-Host "Two windows will open. Close them (or press Ctrl+C in them) to stop." -ForegroundColor Yellow
     Write-Host ""
 
     Start-Process powershell -ArgumentList @(

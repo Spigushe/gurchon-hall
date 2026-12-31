@@ -67,7 +67,7 @@ Each function is designated by its file and a qualified name, never by a
 line number, so that an addition higher up in the file does not make it pass
 for a new one: `app/services/sync.py::_execute_play`,
 `src/offline/vtes/overlay.ts::project.apply`. An anonymous function takes the name of
-its context (`Page.useEffect(callback)`, `Page.onClick`, `compareGames.<retournée>`),
+its context (`Page.useEffect(callback)`, `Page.onClick`, `compareGames.<returned>`),
 and two namesakes in the same scope get a suffix (`transform#2`).
 
 ## What makes it fail

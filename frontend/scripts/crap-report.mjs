@@ -1,26 +1,26 @@
 #!/usr/bin/env node
 /**
- * Calcule le score CRAP de chaque fonction de `src/` et le compare à la
- * référence. Pendant TypeScript de `backend/scripts/crap_report.py`, avec les
- * mêmes règles de comptage et le même format de référence (`docs/reference/qa-crap.md`).
+ * Computes the CRAP score of each function of `src/` and compares it with the
+ * baseline. TypeScript counterpart of `backend/scripts/crap_report.py`, with the
+ * same counting rules and the same baseline format (`docs/reference/qa-crap.md`).
  *
  *   CRAP(f) = comp(f)² × (1 − cov(f))³ + comp(f)
  *
- * comp : complexité cyclomatique de McCabe, lue dans l'AST du compilateur
- * TypeScript. cov : part des instructions du corps de la fonction exécutées par
- * vitest (`coverage/coverage-final.json`, fournisseur v8), sans les fonctions
- * imbriquées, mesurées à part.
+ * comp: McCabe cyclomatic complexity, read in the AST of the TypeScript
+ * compiler. cov: share of the statements of the function body run by vitest
+ * (`coverage/coverage-final.json`, v8 provider), without the nested functions,
+ * which are measured separately.
  *
- * Usage (depuis `frontend/`) :
- *   npm run test:coverage                 produit coverage/coverage-final.json
- *   npm run crap                          rapport + contrôle de la référence
- *   npm run crap -- --update-baseline     réécrit la référence
+ * Usage (from `frontend/`):
+ *   npm run test:coverage                 produces coverage/coverage-final.json
+ *   npm run crap                          report + baseline check
+ *   npm run crap -- --update-baseline     rewrites the baseline
  *
- * Options : --coverage <fichier>, --baseline <fichier>, --threshold <n>,
- * --top <n>, --json <fichier>, --update-baseline.
+ * Options: --coverage <file>, --baseline <file>, --threshold <n>,
+ * --top <n>, --json <file>, --update-baseline.
  *
- * Code de sortie : 1 si une fonction dépasse le seuil sans figurer dans la
- * référence, ou si une fonction de la référence a vu son score monter ; 0 sinon.
+ * Exit code: 1 if a function is above the threshold without being in the
+ * baseline, or if the score of a baseline function has risen; 0 otherwise.
  */
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -63,7 +63,7 @@ function parseArgs(argv) {
         args.updateBaseline = true;
         break;
       default:
-        throw new Error(`Option inconnue : ${argv[i]}`);
+        throw new Error(`Unknown option: ${argv[i]}`);
     }
   }
   return args;
@@ -98,9 +98,9 @@ const LOGICAL_OPERATORS = new Set([
 ]);
 
 /**
- * McCabe : 1 + un point par décision, sans descendre dans les fonctions
- * imbriquées. Ni `?.` ni les valeurs par défaut ne comptent, pour garder les
- * mêmes règles que le back (docs/reference/qa-crap.md).
+ * McCabe: 1 + one point per decision, without going into nested functions.
+ * Neither `?.` nor default values count, to keep the same rules as the back end
+ * (docs/reference/qa-crap.md).
  */
 export function cyclomaticComplexity(func) {
   let complexity = 1;
@@ -124,8 +124,8 @@ export function cyclomaticComplexity(func) {
     }
     ts.forEachChild(node, visit);
   };
-  // Le corps lui-même, pas seulement ses enfants : celui d'une fléchée peut
-  // être une décision (`(a, b) => a && b`).
+  // The body itself, not only its children: that of an arrow function can
+  // be a decision (`(a, b) => a && b`).
   visit(func.body);
   return complexity;
 }
@@ -134,8 +134,8 @@ function propertyName(name, sourceFile) {
   return ts.isIdentifier(name) || ts.isPrivateIdentifier(name) ? name.text : name.getText(sourceFile);
 }
 
-/** Nom lisible et stable d'une fonction, y compris anonyme : la référence
- * désigne les fonctions par nom, pas par ligne, pour survivre aux décalages. */
+/** Readable and stable name of a function, anonymous ones included: the baseline
+ * names functions by name, not by line, to survive shifts. */
 function ownName(node, sourceFile) {
   if (ts.isConstructorDeclaration(node)) return "constructor";
   if (ts.isGetAccessorDeclaration(node)) return `get ${propertyName(node.name, sourceFile)}`;
@@ -164,8 +164,8 @@ function ownName(node, sourceFile) {
     if (ts.isPropertyAccessExpression(target)) return target.name.text;
   }
   if (ts.isCallExpression(parent) || ts.isNewExpression(parent)) {
-    // Fonction passée en argument : `useEffect(() => …)` devient
-    // « useEffect(callback) », `items.map(…)` devient « map(callback) ».
+    // Function passed as an argument: `useEffect(() => …)` becomes
+    // "useEffect(callback)", `items.map(…)` becomes "map(callback)".
     const callee = parent.expression;
     const calleeName = ts.isPropertyAccessExpression(callee)
       ? callee.name.text
@@ -178,9 +178,9 @@ function ownName(node, sourceFile) {
     return parent.parent.name.getText(sourceFile);
   }
   if (ts.isExportAssignment(parent)) return "default";
-  // Fonction rendue par une autre : `return (a, b) => …` ou `() => () => …`.
-  if (ts.isReturnStatement(parent) || isFunctionLike(parent)) return "<retournée>";
-  return "<anonyme>";
+  // Function returned by another: `return (a, b) => …` or `() => () => …`.
+  if (ts.isReturnStatement(parent) || isFunctionLike(parent)) return "<returned>";
+  return "<anonymous>";
 }
 
 function position(sourceFile, offset) {
@@ -191,7 +191,7 @@ function position(sourceFile, offset) {
 const before = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
 const inside = (point, start, end) => !before(point, start) && before(point, end);
 
-/** Fonctions d'un fichier, avec nom qualifié, complexité et étendue du corps. */
+/** Functions of a file, with qualified name, complexity and extent of the body. */
 export function collectFunctions(sourceFile) {
   const functions = [];
   const seen = new Map();
@@ -222,8 +222,8 @@ export function collectFunctions(sourceFile) {
   return functions;
 }
 
-/** Attribue chaque instruction couverte ou non à la fonction la plus
- * profonde dont le corps la contient. */
+/** Assigns each statement, covered or not, to the deepest function whose body
+ * contains it. */
 export function applyCoverage(functions, fileCoverage) {
   for (const [id, location] of Object.entries(fileCoverage.statementMap)) {
     const start = [location.start.line, location.start.column];
@@ -266,8 +266,8 @@ function collectScores(sourceDir, coveragePath) {
     const fileCoverage = coverageByFile.get(normalize(file));
     if (fileCoverage) applyCoverage(functions, fileCoverage);
     for (const func of functions) {
-      // Absente du rapport, une fonction est tenue pour non couverte ; sans
-      // instruction mesurée (corps vide), elle n'a rien à couvrir.
+      // Absent from the report, a function counts as not covered; without any
+      // measured statement (empty body), it has nothing to cover.
       const coverage = !fileCoverage ? 0 : func.statements === 0 ? 1 : func.covered / func.statements;
       scores.push({
         key: `${relPath}::${func.name}`,
@@ -283,9 +283,9 @@ function collectScores(sourceDir, coveragePath) {
 }
 
 /**
- * Règle de la référence : au-dessus du seuil, une fonction absente de la
- * référence (`fresh`) ou dont le score a monté (`worse`) fait échouer ; une
- * entrée qui a baissé ou disparu (`improved`) invite à resserrer la référence.
+ * Baseline rule: above the threshold, a function absent from the baseline
+ * (`fresh`) or whose score has risen (`worse`) fails the check; an entry that has
+ * dropped or disappeared (`improved`) invites tightening the baseline.
  */
 export function compareToBaseline(scores, baseline, threshold) {
   const current = new Map(scores.map((s) => [s.key, s.crap]));
@@ -322,7 +322,7 @@ const row = (s) =>
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!existsSync(args.coverage)) {
-    console.error(`${args.coverage} introuvable : lancer \`npm run test:coverage\` d'abord.`);
+    console.error(`${args.coverage} not found: run \`npm run test:coverage\` first.`);
     return 1;
   }
 
@@ -343,15 +343,15 @@ function main() {
   const above = scores.filter((s) => s.crap > args.threshold);
   if (args.updateBaseline) {
     writeBaseline(args.baseline, scores, args.threshold);
-    console.log(`Référence réécrite : ${args.baseline} (${above.length} fonctions au-dessus de ${args.threshold}).`);
+    console.log(`Baseline rewritten: ${args.baseline} (${above.length} functions above ${args.threshold}).`);
     return 0;
   }
 
   console.log(
-    `CRAP frontend : ${scores.length} fonctions, ${above.length} au-dessus de ${args.threshold}, ` +
-      `pire ${(scores[0]?.crap ?? 0).toFixed(1)}.`,
+    `CRAP frontend: ${scores.length} functions, ${above.length} above ${args.threshold}, ` +
+      `worst ${(scores[0]?.crap ?? 0).toFixed(1)}.`,
   );
-  console.log(`\n${"CRAP".padStart(8)}  ${"comp".padStart(4)}  ${"couv.".padStart(6)}  fonction`);
+  console.log(`\n${"CRAP".padStart(8)}  ${"comp".padStart(4)}  ${"cov.".padStart(6)}  function`);
   for (const s of scores.slice(0, args.top)) console.log(row(s));
 
   const baseline = loadBaseline(args.baseline);
@@ -360,25 +360,25 @@ function main() {
 
   if (improved.length > 0) {
     console.log(
-      `\n${improved.length} entrée(s) de la référence ont baissé ou disparu : resserrer la référence (--update-baseline).`,
+      `\n${improved.length} baseline entries have dropped or disappeared: tighten the baseline (--update-baseline).`,
     );
     for (const key of improved) {
-      console.log(`  ${key} : ${baseline[key].toFixed(1)} -> ${(current.get(key) ?? 0).toFixed(1)}`);
+      console.log(`  ${key}: ${baseline[key].toFixed(1)} -> ${(current.get(key) ?? 0).toFixed(1)}`);
     }
   }
 
   if (fresh.length > 0 || worse.length > 0) {
-    console.error(`\nÉCHEC : régression CRAP (seuil ${args.threshold}).`);
-    for (const s of fresh) console.error(`  nouvelle : ${row(s)}`);
-    for (const s of worse) console.error(`  en hausse (${baseline[s.key].toFixed(1)} avant) : ${row(s)}`);
+    console.error(`\nFAILED: CRAP regression (threshold ${args.threshold}).`);
+    for (const s of fresh) console.error(`  new: ${row(s)}`);
+    for (const s of worse) console.error(`  risen (${baseline[s.key].toFixed(1)} before): ${row(s)}`);
     return 1;
   }
 
-  console.log("\nAucune régression CRAP par rapport à la référence.");
+  console.log("\nNo CRAP regression against the baseline.");
   return 0;
 }
 
-// Importé par les tests (tests/unit/crapReport.test.ts), le module ne lance rien.
+// Imported by the tests (tests/unit/crapReport.test.ts), the module runs nothing.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.exitCode = main();
 }

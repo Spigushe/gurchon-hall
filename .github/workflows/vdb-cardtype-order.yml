@@ -37,7 +37,7 @@ env:
 
 jobs:
   check:
-    name: Comparer à VDB
+    name: Compare with VDB
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -63,11 +63,11 @@ jobs:
         run: |
           if cmp --silent "$RUNNER_TEMP/vdb.json" "$TARGET"; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Copie à jour."
+            echo "Copy up to date."
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
             {
-              echo '### Ordre des types de VDB modifié'
+              echo '### VDB type order changed'
               echo
               echo '```diff'
               diff <(jq -r '.[]' "$TARGET") <(jq -r '.[]' "$RUNNER_TEMP/vdb.json") || true
@@ -85,32 +85,32 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$BRANCH"
           git add "$TARGET"
-          git commit -m "chore(decks): ordre des types de bibliothèque repris de VDB" \
-            -m "Copie de $SOURCE_PAGE"
+          git commit -m "chore(decks): library type order taken from VDB" \
+            -m "Copy of $SOURCE_PAGE"
           git push --force origin "$BRANCH"
 
           if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
-            echo "Une PR est déjà ouverte sur $BRANCH : mise à jour par le push."
+            echo "A PR is already open on $BRANCH: updated by the push."
             exit 0
           fi
 
           {
-            echo "Le fichier \`cardtypeSortedFull.json\` de VDB a changé ([source]($SOURCE_PAGE))."
-            echo "Cette PR en recopie la nouvelle version ; l'application en tire l'ordre des groupes"
-            echo "de bibliothèque de toutes les decklists (\`libraryTypeOrder.ts\`)."
+            echo "The \`cardtypeSortedFull.json\` file of VDB has changed ([source]($SOURCE_PAGE))."
+            echo "This PR copies its new version; the application takes from it the order of the library"
+            echo "groups of every decklist (\`libraryTypeOrder.ts\`)."
             echo
             cat "$RUNNER_TEMP/summary.md"
             echo
-            echo "À vérifier :"
+            echo "To check:"
             echo
-            echo "- la CI, à lancer en fermant puis rouvrant la PR (une PR ouverte par GITHUB_TOKEN ne la déclenche pas) ;"
-            echo "- un libellé nouveau demande une carte de plus dans \`exportRoundTripAllTypes.test.ts\` ;"
-            echo "- l'ordre cité dans \`docs/lots/13b-compte-rendu/handoff/COMPTE-RENDU.md\` et dans `docs/reference/regles-vtes.md` de \`CLAUDE.md\`."
+            echo "- the CI, to be started by closing then reopening the PR (a PR opened by GITHUB_TOKEN does not trigger it);"
+            echo "- a new label needs one more card in \`exportRoundTripAllTypes.test.ts\`;"
+            echo "- the order quoted in \`docs/lots/13b-compte-rendu/handoff/COMPTE-RENDU.md\` and in \`docs/reference/regles-vtes.md\`."
           } > "$RUNNER_TEMP/body.md"
 
           if ! gh pr create --base "${{ github.event.repository.default_branch }}" --head "$BRANCH" \
-            --title "chore(decks): ordre des types de bibliothèque repris de VDB" \
+            --title "chore(decks): library type order taken from VDB" \
             --body-file "$RUNNER_TEMP/body.md"; then
-            echo "::error::Branche $BRANCH poussée, mais la PR n'a pas pu être ouverte. Activer « Allow GitHub Actions to create and approve pull requests » ou l'ouvrir à la main."
+            echo "::error::Branch $BRANCH pushed, but the PR could not be opened. Enable 'Allow GitHub Actions to create and approve pull requests' or open it by hand."
             exit 1
           fi

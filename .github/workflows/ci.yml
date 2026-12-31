@@ -280,7 +280,7 @@ jobs:
           base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
           echo "base=$base" >> "$GITHUB_OUTPUT"
           if git diff --quiet "$base" "$HEAD_SHA" -- ':(glob)frontend/src/**/*.css'; then
-            echo "Aucune feuille \`frontend/src/**/*.css\` modifiée : pas de comparaison d'images." >> "$GITHUB_STEP_SUMMARY"
+            echo "No \`frontend/src/**/*.css\` sheet changed: no image comparison." >> "$GITHUB_STEP_SUMMARY"
           else
             git checkout --detach "$HEAD_SHA"
             echo "changed=true" >> "$GITHUB_OUTPUT"
