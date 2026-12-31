@@ -92,13 +92,13 @@ est aujourd'hui dans `reference/`.
 | Suites des prêts et corrections | v2.5.1 | [plan](lots/14d-suites-prets/plan.md), [recette](lots/14d-suites-prets/recette.md), [décisions](lots/14d-suites-prets/decisions.md) | livré le 2026-12-29 (en production, PR #107), issues #100 à #106 |
 | 15 : Refonte de l'accueil | v2.6.0 | [plan](lots/15-accueil/plan.md), [recette](lots/19-aide-utilisateur/recette.md) (commune avec le Lot 19), [décisions](lots/15-accueil/decisions.md) | livré le 2026-12-30 (en production, PR #97) |
 | 19 : Centre d'aide et tutoriels (première livraison) | v2.6.0 | [plan](lots/19-aide-utilisateur/plan.md), [recette](lots/19-aide-utilisateur/recette.md), [décisions](lots/19-aide-utilisateur/decisions.md) | livré le 2026-12-30 (en production, PR #97) ; le reste du lot est en v3 |
-| 20 : Lien avec Master of the Night | v2.7.0 | [plan](lots/20-lien-jeu/plan.md), [décisions](lots/20-lien-jeu/decisions.md), [format](reference/lien-jeu.md) | en cours, ouvert le 2026-12-30 |
+| 20 : Lien avec Master of the Night | v2.7.0 | [plan](lots/20-lien-jeu/plan.md), [décisions](lots/20-lien-jeu/decisions.md), [format](reference/lien-jeu.md) | livré le 2026-12-31 (en production, PR #110) ; recette du lien sur appareils à faire |
 
 Les Lots 0 à 2 n'ont pas de plan propre ; leurs décisions sont dans
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Le Lot 10 a été
 retiré le 2026-11-17 ; la v1.1.1 (connexion par le nom), la v2.0.1 (popup de
-mise à jour, nom complet de l'application) et la v2.1.0 (suppression groupée dans
-la Collection) sont hors lot
+mise à jour, nom complet de l'application), la v2.1.0 (suppression groupée dans
+la Collection) et la v2.7.1 (corrections et retours d'usage) sont hors lot
 ([`lots/hors-lot/decisions.md`](lots/hors-lot/decisions.md), avec les autres
 corrections hors lot).
 
