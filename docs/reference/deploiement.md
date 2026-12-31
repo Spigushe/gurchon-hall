@@ -633,3 +633,13 @@ Rollback from v2.7.1: no revision or Dexie version, the database stays at
 `-e gurchon_release_tag=v2.7.0` is enough, without restoring a copy (that of the
 deployment is `vtes-avant-deploiement-20261231T184116Z.db`). A queue written in v2.7.1
 replays as is on v2.7.0: the notes taken from VDB go through the existing `deck.update`.
+
+Rollback from v2.8.0: v2.8 brings R24 (`a7d3c1e94b60`), and v2.7 refuses to start on a
+database it does not know. First downgrade, on the VPS, from the v2.8 code:
+`uv run alembic downgrade e5c9a1f37b24`. The downgrade is refused, before any change, as
+soon as an account has chosen an interface or card language, an `account.*` operation is
+in the journal or a refusal has been recorded with its code. After that, restore the
+`vtes-avant-deploiement-…` copy taken just before the deployment (everything entered since
+is lost, see “Restoring a copy”), then redeploy `-e gurchon_release_tag=v2.7.1`. An
+`account.*` operation still queued on a device is refused with 422 by v2.7 and isolated by
+the bisection: choose the language again after upgrading.

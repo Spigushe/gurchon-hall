@@ -15,7 +15,7 @@ Paths in French, without an `/api` prefix, `operationId` in English camelCase. E
 path prefix is listed in `API_ROUTE_PREFIXES` (`frontend/src/offline/apiRoutes.ts`),
 kept out of the precache and of the service worker's navigation fallback.
 
-**Interface languages, not released yet (R24).** The contract reaches 88 operations
+**Interface languages, v2.8.0, in preparation (R24).** The contract reaches 88 operations
 on 56 paths, with `PUT /moi/langue` and `PUT /moi/langue-cartes`. Errors gain a machine-readable part (see
 "Errors"). Every change is additive: a v2.7 client keeps working.
 
@@ -153,7 +153,7 @@ its reasons with a line break (`\n`) in `detail`, one reason per line; the `mess
 of a `/sync` refusal follows the same rule. A reason can consist of several sentences. The
 client uses this to show each reason on its own line, without a structured field.
 
-### Codes and params (R24, not released yet)
+### Codes and params (R24, v2.8.0)
 
 So that the client can translate a refusal, an error says it twice: an English
 sentence, and a stable code with the values the sentence needs. All the fields

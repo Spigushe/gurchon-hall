@@ -9,6 +9,32 @@ release; the GitHub release carries its own publication date, sometimes the
 next day (v1.2.0 published on 2026-11-23, v1.2.1 on 2026-11-27). The detail of each
 version is in the notes of its release and in the lot's `decisions.md`.
 
+## v2.8.0, in preparation
+
+Lot 21, interface languages, on the branch `feat/i18n` (PR #112). One revision, R24
+(`a7d3c1e94b60`): `locale` and `card_language` on `user_account`, and the
+`sync_operation` log recreated with the details of refusals; still 37 tables. Two
+routes, `PUT /moi/langue` and `PUT /moi/langue-cartes`: 88 operations on 56 paths. Two
+`/sync` types, `account.set_locale` and `account.set_card_language` (32 types, 12 resource
+kinds). No new Dexie version.
+
+- Interface in English, French, Spanish, German and Brazilian Portuguese. English is the
+  default, existing accounts included. The choice is made on the Account page, the sign-in
+  screen and the public pages; it is kept on the account and works offline. Help and
+  tutorials are translated too.
+- Default card language, on the Account page: the forms and the proxies of an import start
+  from it. It is English until chosen (it was French); nothing already recorded changes.
+- Refusals are sent as codes with their params, listed in `contracts/error-codes.json`,
+  and shown in the interface language, with the server's English sentence as fallback.
+- “Update from VDB” recognises notes already imported whatever the language they were
+  imported in.
+- The origin check now covers `PUT` requests.
+- Back end, documentation, scripts and release notes in English.
+- A queue written by v2.7.1 replays as is. A v2.7 server refuses the two new types with
+  422: the back end is deployed before the front end, or with it.
+
+Decisions: [lots/21-langues/decisions.md](lots/21-langues/decisions.md).
+
 ## v2.7.1, 2026-12-31
 
 Fixes and usage feedback after v2.7.0, on the branch `fix/v2.7.1`, one PR per

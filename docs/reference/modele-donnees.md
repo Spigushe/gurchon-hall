@@ -10,7 +10,7 @@ French names only serve as landmarks (`Stock` → `card_copy`,
 `DeckCarte` → `deck_card`). The detail and history of each revision are in
 the plan of the lot that wrote it and in `docs/lots/`.
 
-**R24 (`a7d3c1e94b60`), interface languages, not released yet.** The head of the
+**R24 (`a7d3c1e94b60`), interface languages, v2.8.0, in preparation.** The head of the
 scripts moves to R24, with 37 tables still. `user_account.locale`, `user_account.card_language` and the three
 error columns of `sync_operation` are described in their rows below.
 

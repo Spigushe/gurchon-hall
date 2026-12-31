@@ -1,6 +1,6 @@
 # Decisions: Lot 21, interface languages
 
-> Status: opened on 31 December 2026 on the user's request; not released yet
+> Status: opened on 31 December 2026 on the user's request; delivery in v2.8.0, in preparation
 > Lot: 21, on branch `feat/i18n`; English, French, Spanish, German and Brazilian Portuguese
 > See also: [../../../frontend/src/i18n/README.md](../../../frontend/src/i18n/README.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/contrat-api.md](../../reference/contrat-api.md)
 

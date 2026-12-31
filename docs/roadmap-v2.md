@@ -286,8 +286,8 @@ changing with it; the following lots give v2.x versions.
     `8e14d01`): Hecata clan symbol (#111), desktop top bar (#113), notes offered
     when updating from VDB (#114), help article on Master of the Night
     (#115). Front end only ([CHANGELOG.md](CHANGELOG.md)).
-30. **Lot 21: interface languages**, *opened on 2026-12-31 at the user's request,
-    version not decided.* The interface in English (default), French, Spanish,
+30. **Lot 21: interface languages (v2.8)**, *opened on 2026-12-31 at the user's
+    request, delivery in v2.8.0.* The interface in English (default), French, Spanish,
     German and Brazilian Portuguese, the choice kept on the account, like the default card language (English); server
     refusals sent as codes and translated on the device; back end, documentation and
     release notes in English. Decisions in

@@ -28,7 +28,7 @@ remains to be delivered, Lot 15b moving to v3 (V26 of
 last one, R23 `e5c9a1f37b24`, carries tutorial progress); the contract,
 86 operations on 54 paths.
 
-On the branch `feat/i18n` (Lot 21, not released): the interface in five languages,
+v2.8.0, in preparation on the branch `feat/i18n` (Lot 21, PR #112): the interface in five languages,
 English by default, the choice on the account, as is the default card language
 (`card_language`, English until chosen); revision R24 `a7d3c1e94b60`,
 88 operations on 56 paths, 32 `/sync` types
@@ -83,7 +83,7 @@ if the code has changed since),
 the CSS of the `VB_REF` commit, mandatory, against that of the tree; outside `run.ps1`), all
 since v2.5.1 and in the "Style et débordement" CI job (D38,
 `docs/lots/14d-suites-prets/decisions.md`),
-`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.7.1.txt`
+`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.8.0.txt`
 (census of `data-testid`, fails if an identifier has disappeared),
 `npx tsc --noEmit -p tsconfig.app.json` (the root `tsconfig.json` lists no
 file: a `tsc --noEmit` without `-p` checks nothing),
