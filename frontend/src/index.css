@@ -6269,6 +6269,7 @@ select option {
 }
 
 .topbar-search--here {
+  container-type: inline-size;
   box-shadow: inset 0 -2px 0 var(--color-accent);
 }
 
@@ -6283,7 +6284,12 @@ select option {
   background: none;
   color: var(--color-text);
   font-size: 13px;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+.topbar-search__here > svg {
+  flex: none;
 }
 
 .topbar-search__hint {
@@ -8814,6 +8820,42 @@ h4.release-notes__heading {
   flex: 0 1 280px;
   min-width: 120px;
   width: auto;
+}
+
+/*
+ * Sur Chercher, le champ rétréci n'a plus la place de « sur cette page » : la
+ * mention s'efface au lieu de passer sur trois lignes.
+ */
+@container (max-width: 210px) {
+  .topbar-search__hint {
+    display: none;
+  }
+
+  .topbar-search__here .kbd {
+    margin-left: auto;
+  }
+}
+
+/*
+ * Bureau étroit : les puces `G A`, `G C`… s'effacent (les raccourcis marchent
+ * toujours), sans quoi l'alerte pousse le menu du compte hors de l'écran.
+ */
+@media (max-width: 1199px) {
+  .topbar__inner {
+    gap: 24px;
+  }
+
+  .topbar__nav {
+    gap: 20px;
+  }
+
+  .topbar__actions {
+    gap: 14px;
+  }
+
+  .topbar__tab .kbd {
+    display: none;
+  }
 }
 
 /* — Lot 13 D6 : révision d'une liste partagée (écarts dans l'adresse) — */
