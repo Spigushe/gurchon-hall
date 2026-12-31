@@ -1,261 +1,261 @@
-# Vision architecturale — Écosystème Gurchon Hall
+# Architectural vision — Gurchon Hall ecosystem
 
-> Statut : proposition de référence, à valider progressivement.
-> Lot : transverse
-> Voir aussi : [index de la documentation](../README.md), [plan du lot 19](../lots/19-aide-utilisateur/plan.md), [architecture offline](../../frontend/src/offline/README.md)
+> Status: reference proposal, to be validated gradually.
+> Lot: cross-cutting
+> See also: [documentation index](../README.md), [lot 19 plan](../lots/19-aide-utilisateur/plan.md), [offline architecture](../../frontend/src/offline/README.md)
 
-## 1. Objet et portée
+## 1. Purpose and scope
 
-Ce document formalise une orientation à long terme : **Gurchon Hall désigne le cœur du projet et de son implémentation technique**, tandis que les fonctionnalités métier pourront être organisées en plusieurs produits interconnectés, nommés séparément.
+This document formalises a long-term direction: **Gurchon Hall designates the heart of the project and of its technical implementation**, while the business features may be organised into several interconnected products, named separately.
 
-Il s'agit d'une vision cible et d'un cadre pour les décisions futures, pas d'une spécification de réalisation immédiate. Les noms des futurs produits, les frontières exactes des services et le calendrier de séparation restent ouverts.
+It is a target vision and a framework for future decisions, not a specification for immediate implementation. The names of the future products, the exact boundaries of the services and the schedule of separation remain open.
 
-Cette vision doit permettre de faire évoluer le projet sans imposer une réécriture de l'application existante ni une distribution prématurée de son architecture.
+This vision must make it possible to evolve the project without imposing a rewrite of the existing application or a premature distribution of its architecture.
 
-## 2. Vocabulaire
+## 2. Vocabulary
 
-| Terme | Sens dans ce document |
+| Term | Meaning in this document |
 | --- | --- |
-| **Gurchon Hall** | Le cœur du projet : fondations techniques, conventions, architecture et services communs de l'écosystème. |
-| **Écosystème** | L'ensemble formé par Gurchon Hall, les produits métier et les services externes intégrés. |
-| **Produit métier** | Une application ou une expérience utilisateur centrée sur un domaine fonctionnel cohérent. |
-| **Domaine métier** | Un périmètre de responsabilité, de règles et de données dont la maîtrise est attribuée à un produit ou module. |
-| **Service partagé** | Une capacité transversale consommée par plusieurs produits, par exemple l'identité ou le catalogue de cartes. |
+| **Gurchon Hall** | The heart of the project: technical foundations, conventions, architecture and common services of the ecosystem. |
+| **Ecosystem** | The whole formed by Gurchon Hall, the business products and the integrated external services. |
+| **Business product** | An application or user experience centred on a coherent functional domain. |
+| **Business domain** | A scope of responsibility, rules and data whose control is assigned to a product or module. |
+| **Shared service** | A cross-cutting capability consumed by several products, for example identity or the card catalogue. |
 
-Les termes « Collection », « Deck building » et « Results » sont des noms de travail pour les trois domaines actuels. Ils ne préjugent pas des noms commerciaux ou visibles qui seront retenus.
+The terms “Collection”, “Deck building” and “Results” are working names for the three current domains. They do not prejudge the commercial or visible names that will be chosen.
 
-## 3. Vision d'ensemble
+## 3. Overview
 
-L'écosystème s'organise autour d'un cœur commun et de produits métier autonomes dans leurs responsabilités.
+The ecosystem is organised around a common core and business products autonomous in their responsibilities.
 
 ```mermaid
 flowchart TB
-    GH["Gurchon Hall\nCœur technique et architectural"]
+    GH["Gurchon Hall\nTechnical and architectural core"]
 
-    subgraph Shared["Fondations et services partagés"]
-      ID["Identité et accès"]
-      CAT["Catalogue de référence VTES"]
-      API["Contrats et API communes"]
-      SYNC["Synchronisation et capacités offline"]
-      OPS["Infrastructure, observabilité et documentation"]
+    subgraph Shared["Shared foundations and services"]
+      ID["Identity and access"]
+      CAT["VTES reference catalogue"]
+      API["Common contracts and APIs"]
+      SYNC["Sync and offline capabilities"]
+      OPS["Infrastructure, observability and documentation"]
     end
 
-    subgraph Products["Produits métier — noms à définir"]
-      COL["Collection\nPossessions et rangements"]
-      DECK["Deck building\nDecklists et versions"]
-      RES["Results\nParties et résultats individuels"]
+    subgraph Products["Business products — names to be defined"]
+      COL["Collection\nPossessions and storage places"]
+      DECK["Deck building\nDecklists and versions"]
+      RES["Results\nIndividual games and results"]
     end
 
     GH --> Shared
     GH --> Products
     COL <--> DECK
     DECK --> RES
-    COL -. "pas de dépendance directe nécessaire" .-> RES
+    COL -. "no direct dependency needed" .-> RES
     Shared --- Products
 ```
 
-Le schéma représente des responsabilités logiques, pas nécessairement des processus, serveurs ou bases de données distincts. Les flèches indiquent des relations fonctionnelles à encadrer par des contrats explicites.
+The diagram represents logical responsibilities, not necessarily distinct processes, servers or databases. The arrows indicate functional relationships to be framed by explicit contracts.
 
-## 4. Responsabilités de Gurchon Hall
+## 4. Responsibilities of Gurchon Hall
 
-Gurchon Hall porte les éléments nécessaires à la cohérence de l'écosystème.
+Gurchon Hall carries the elements needed for the coherence of the ecosystem.
 
-### 4.1 Gouvernance technique et architecture
+### 4.1 Technical and architectural governance
 
-- Définir les conventions de développement, de qualité, de sécurité et de documentation.
-- Définir les frontières entre domaines et les règles de dépendance.
-- Maintenir les contrats d'échange et leur stratégie de versionnement.
-- Fournir les outils et composants techniques communs lorsque leur mutualisation est justifiée.
-- Préserver une trajectoire d'évolution progressive et réversible.
+- Define the development, quality, security and documentation conventions.
+- Define the boundaries between domains and the dependency rules.
+- Maintain the exchange contracts and their versioning strategy.
+- Provide the common tools and technical components when pooling them is justified.
+- Preserve a gradual and reversible path of evolution.
 
-### 4.2 Services transverses
+### 4.2 Cross-cutting services
 
-Les capacités suivantes sont candidates à une responsabilité commune. Leur centralisation physique ou leur extraction en services autonomes devra être décidée séparément.
+The following capabilities are candidates for a common responsibility. Their physical centralisation or extraction into autonomous services will have to be decided separately.
 
-| Capacité | Responsabilité envisagée | Point de vigilance |
+| Capability | Envisaged responsibility | Point of attention |
 | --- | --- | --- |
-| Identité | Comptes, authentification, SSO et cycle de vie des sessions | Les autorisations métier restent contrôlées par chaque produit. |
-| Catalogue VTES | Référentiel partagé des cartes et de leurs caractéristiques | Définir la source de vérité et le rythme de mise à jour. |
-| Contrats/API | Interfaces documentées entre clients, produits et services | Éviter les dépendances directes aux tables d'un autre domaine. |
-| Synchronisation | Mécanismes communs de fonctionnement hors ligne et de reprise | Les règles de conflit et d'idempotence doivent être explicites. |
-| Infrastructure | Déploiement, configuration, sauvegardes, supervision et sécurité opérationnelle | Mutualiser sans créer un point de défaillance incontrôlé. |
-| Documentation | Documentation technique commune et conventions documentaires | Distinguer documentation technique et aide propre à chaque produit. |
+| Identity | Accounts, authentication, SSO and session life cycle | Business permissions remain controlled by each product. |
+| VTES Catalogue | Shared reference of cards and their characteristics | Define the source of truth and the pace of updates. |
+| Contracts/API | Documented interfaces between clients, products and services | Avoid direct dependencies on another domain's tables. |
+| Sync | Common mechanisms for offline operation and recovery | Conflict and idempotence rules must be explicit. |
+| Infrastructure | Deployment, configuration, backups, monitoring and operational security | Pool without creating an uncontrolled point of failure. |
+| Documentation | Common technical documentation and documentation conventions | Distinguish technical documentation from the help specific to each product. |
 
-La présence d'une capacité dans ce tableau ne signifie pas qu'un service séparé existe déjà ou doit être créé immédiatement.
+The presence of a capability in this table does not mean that a separate service already exists or must be created immediately.
 
-## 5. Responsabilités des produits métier
+## 5. Responsibilities of the business products
 
-Chaque produit est responsable de ses règles métier, de ses opérations et de la cohérence de ses données.
+Each product is responsible for its business rules, its operations and the consistency of its data.
 
 ### 5.1 Collection
 
-Périmètre fonctionnel :
+Functional scope:
 
-- cartes possédées par l'utilisateur ;
-- quantités, langues et éditions ;
-- rangement physique : classeurs, boîtes, tiroirs et autres emplacements ;
-- inventaires, manques, acquisition et disponibilité du stock ;
-- opérations de prêt ou de réservation si elles sont ajoutées ultérieurement.
+- cards owned by the user;
+- quantities, languages and editions;
+- physical storage: binders, boxes, drawers and other locations;
+- inventories, missing cards, acquisition and stock availability;
+- lending or reservation operations if they are added later.
 
-La Collection est propriétaire de la notion de possession et de localisation physique d'un exemplaire.
+Collection owns the notion of possession and physical location of a copy.
 
 ### 5.2 Deck building
 
-Périmètre fonctionnel :
+Functional scope:
 
-- création et modification des decks ;
-- contenu des decklists et versions ;
-- validation des règles de construction et de légalité ;
-- import/export et partage des decks ;
-- comparaison entre besoins d'un deck et collection disponible ;
-- préparation ou assemblage d'un deck à partir du stock, si cette fonction est retenue.
+- creating and changing decks;
+- contents of decklists and versions;
+- validation of construction and legality rules;
+- import/export and sharing of decks;
+- comparison between a deck's needs and the available collection;
+- preparing or assembling a deck from the stock, if this function is retained.
 
-Le Deck building est propriétaire des listes et de leurs versions. Un deck peut exister même si l'utilisateur ne possède pas toutes les cartes nécessaires.
+Deck building owns the lists and their versions. A deck can exist even if the user does not own all the necessary cards.
 
 ### 5.3 Results
 
-Périmètre fonctionnel :
+Functional scope:
 
-- enregistrement des parties et des résultats individuels ;
-- joueurs, sièges, VP, GW et classement ;
-- association d'une partie à un deck et à sa version ;
-- historique et statistiques personnelles ;
-- bilans par deck, période, lieu ou adversaire.
+- recording games and individual results;
+- players, seats, VP, GW and standings;
+- associating a game with a deck and its version;
+- history and personal statistics;
+- records by deck, period, venue or opponent.
 
-Results est propriétaire des enregistrements de parties et des résultats individuels. L'organisation complète d'événements ou de tournois pourrait constituer un domaine distinct ultérieurement ; elle ne doit pas être implicitement incluse dans ce périmètre.
+Results owns the game records and individual results. The full organisation of events or tournaments could later form a distinct domain; it must not be implicitly included in this scope.
 
-## 6. Frontières métier et invariants
+## 6. Business boundaries and invariants
 
-Les produits peuvent se consulter et échanger des informations, mais ne doivent pas devenir mutuellement propriétaires de leurs données.
+Products can consult each other and exchange information, but must not become mutual owners of their data.
 
-Principes à préserver :
+Principles to preserve:
 
-1. **Un propriétaire par donnée métier.** Chaque domaine est seul responsable de la création, de la modification et de la suppression de ses données.
-2. **Pas d'accès direct aux bases d'un autre domaine.** Les échanges passent par des interfaces explicites, même si les données résident initialement dans une même base physique.
-3. **Autonomie fonctionnelle.** Un deck n'exige pas que toutes ses cartes soient en stock ; une collection reste utilisable sans deck ; le suivi des résultats reste possible sans gestion de collection.
-4. **Historique stable.** Une partie conserve la version exacte du deck utilisée. Une modification ultérieure du deck ne doit pas réécrire l'historique.
-5. **Pas de suppression en cascade entre produits.** Supprimer ou modifier une possession ne supprime pas une carte d'un deck ni une référence historique dans Results.
-6. **Références maîtrisées.** Les identifiants échangés entre domaines doivent être stables et leur comportement défini en cas d'archivage, de suppression ou d'indisponibilité.
-7. **Règles métier au bon endroit.** Une règle appartient au domaine qui en est responsable ; elle ne doit pas être dupliquée dans plusieurs interfaces.
+1. **One owner per business datum.** Each domain alone is responsible for creating, changing and deleting its data.
+2. **No direct access to another domain's databases.** Exchanges go through explicit interfaces, even if the data initially resides in the same physical database.
+3. **Functional autonomy.** A deck does not require all its cards to be in stock; a collection remains usable without a deck; tracking results remains possible without collection management.
+4. **Stable history.** A game keeps the exact version of the deck used. A later change to the deck must not rewrite history.
+5. **No cascading deletion between products.** Deleting or changing a possession does not delete a card from a deck or a historical reference in Results.
+6. **Controlled references.** Identifiers exchanged between domains must be stable and their behaviour defined in case of archiving, deletion or unavailability.
+7. **Business rules in the right place.** A rule belongs to the domain responsible for it; it must not be duplicated in several interfaces.
 
-### 6.1 Relations entre produits
+### 6.1 Relationships between products
 
-| Relation | Échange fonctionnel | Couplage à éviter |
+| Relationship | Functional exchange | Coupling to avoid |
 | --- | --- | --- |
-| Collection ↔ Deck building | Disponibilité, manques, exemplaires mobilisables, retour au stock | Faire dépendre l'existence ou la validité d'un deck de la collection courante. |
-| Deck building → Results | Sélection d'un deck et référence à une version figée pour une partie | Faire dépendre l'historique de la version actuelle du deck. |
-| Collection → Results | Relation indirecte possible au travers d'un deck | Une dépendance directe obligatoire entre inventaire et résultats. |
+| Collection ↔ Deck building | Availability, missing cards, copies that can be mobilised, return to stock | Making the existence or validity of a deck depend on the current collection. |
+| Deck building → Results | Selecting a deck and referencing a frozen version for a game | Making history depend on the current version of the deck. |
+| Collection → Results | Possible indirect relationship through a deck | A mandatory direct dependency between inventory and results. |
 
-L'échange Collection / Deck building pourra commencer par une consultation de disponibilité. La réservation d'exemplaires ou la gestion d'un stock affecté nécessiteront un contrat métier plus précis.
+The Collection / Deck building exchange may start with an availability lookup. Reserving copies or managing allocated stock will require a more precise business contract.
 
-## 7. Principes d'implémentation
+## 7. Implementation principles
 
-### 7.1 Séparation logique avant séparation physique
+### 7.1 Logical separation before physical separation
 
-La cible initiale recommandée est un **monolithe modulaire** :
+The recommended initial target is a **modular monolith**:
 
-- un déploiement backend tant que les contraintes ne justifient pas de le séparer ;
-- des modules métier clairement délimités ;
-- des interfaces internes explicites ;
-- une propriété des données définie par domaine ;
-- des contrats API stables pour les échanges externes.
+- one back-end deployment as long as constraints do not justify splitting it;
+- clearly delimited business modules;
+- explicit internal interfaces;
+- data ownership defined per domain;
+- stable API contracts for external exchanges.
 
-Cette organisation permet d'obtenir les bénéfices de frontières métier nettes sans introduire immédiatement les coûts des microservices : réseau interne, observabilité distribuée, déploiements multiples, gestion des pannes partielles et cohérence inter-services.
+This organisation gives the benefits of clean business boundaries without immediately introducing the costs of microservices: internal network, distributed observability, multiple deployments, handling of partial failures and inter-service consistency.
 
-Une extraction vers un service ou un déploiement autonome pourra être envisagée lorsque des besoins mesurables le justifieront : cycle de livraison indépendant, charge, exigences de sécurité, disponibilité, réutilisation par plusieurs clients ou contraintes d'exploitation.
+Extraction into an autonomous service or deployment may be considered when measurable needs justify it: independent delivery cycle, load, security requirements, availability, reuse by several clients or operating constraints.
 
-### 7.2 Interfaces et clients
+### 7.2 Interfaces and clients
 
-La séparation des produits ne signifie pas nécessairement trois applications dès le départ. Plusieurs présentations sont possibles :
+Separating the products does not necessarily mean three applications from the start. Several presentations are possible:
 
-- une application unique avec trois espaces métier ;
-- plusieurs applications partageant l'identité et les services communs ;
-- une approche hybride, avec une expérience unifiée initiale et des interfaces séparables ensuite.
+- a single application with three business areas;
+- several applications sharing identity and common services;
+- a hybrid approach, with an initially unified experience and interfaces that can be separated later.
 
-Le choix d'interface doit être indépendant de la séparation des domaines côté code et données. Il pourra évoluer sans imposer une refonte des règles métier.
+The choice of interface must be independent of the separation of domains on the code and data side. It can evolve without imposing a rework of the business rules.
 
-### 7.3 Bases de données
+### 7.3 Databases
 
-La séparation logique des données est prioritaire sur la séparation physique.
+Logical separation of data takes priority over physical separation.
 
-À court terme, plusieurs domaines peuvent partager un même moteur PostgreSQL, sous réserve de schémas, rôles, droits et responsabilités clairement isolés. Aucun domaine ne doit modifier directement les tables d'un autre.
+In the short term, several domains can share the same PostgreSQL engine, provided that schemas, roles, rights and responsibilities are clearly isolated. No domain must modify another's tables directly.
 
-Une base ou instance distincte par service ne sera retenue que si les besoins de sécurité, d'exploitation, de montée en charge ou d'autonomie le justifient.
+A distinct database or instance per service will only be chosen if the needs of security, operations, scaling or autonomy justify it.
 
-## 8. Principe structurant : préserver l'offline-first
+## 8. Structuring principle: preserve offline-first
 
-Le fonctionnement hors ligne est une capacité centrale de l'application actuelle et doit rester un critère d'architecture de l'écosystème.
+Offline operation is a central capability of the current application and must remain an architecture criterion of the ecosystem.
 
-- Le démarrage de l'application et l'accès aux données locales déjà disponibles ne doivent pas dépendre d'un appel réseau à identity.
-- Les opérations métier compatibles hors ligne sont enregistrées localement et synchronisées lorsque la connexion revient.
-- Chaque produit doit définir quelles opérations sont disponibles hors ligne, leurs préconditions et leur stratégie de résolution des conflits.
-- Les mécanismes communs de synchronisation peuvent être mutualisés, mais les règles métier de validation et de conflit appartiennent au domaine propriétaire.
-- Une indisponibilité du catalogue, de l'identité ou d'un autre produit ne doit pas rendre inutilisables les fonctions locales qui n'en dépendent pas.
-- Les autorisations et données sensibles mises en cache hors ligne nécessitent une politique explicite d'expiration, de purge et de limitation ; une révocation ne peut pas être appliquée instantanément à un appareil déconnecté.
+- Starting the application and accessing the local data already available must not depend on a network call to identity.
+- Business operations that can be done offline are recorded locally and synced when the connection returns.
+- Each product must define which operations are available offline, their preconditions and their conflict resolution strategy.
+- The common sync mechanisms can be pooled, but the business rules of validation and conflict belong to the owning domain.
+- Unavailability of the catalogue, identity or another product must not make unusable the local functions that do not depend on it.
+- Permissions and sensitive data cached offline need an explicit policy of expiry, purge and limitation; a revocation cannot be applied instantly to a disconnected device.
 
-L'identité partagée authentifie l'utilisateur et permet les échanges en ligne. Elle ne doit pas devenir un verrou réseau empêchant l'ouverture de l'application ou la saisie locale.
+Shared identity authenticates the user and enables online exchanges. It must not become a network lock preventing the application from opening or local entry.
 
-## 9. Évolution progressive
+## 9. Gradual evolution
 
-La vision ne prescrit pas une migration globale. L'évolution doit être menée par étapes, chacune apportant un résultat utile et vérifiable.
+The vision does not prescribe a global migration. Evolution must be carried out in stages, each bringing a useful and verifiable result.
 
-| Étape | Intention | Résultat attendu |
+| Stage | Intent | Expected result |
 | --- | --- | --- |
-| 1. Clarifier | Cartographier les fonctions, données et règles actuelles par domaine | Responsabilités et dépendances documentées |
-| 2. Délimiter | Identifier les modules Collection, Deck building et Results dans l'implémentation existante | Frontières internes et contrats explicites |
-| 3. Stabiliser le socle | Formaliser les capacités communes réellement nécessaires | Services transverses documentés et testés |
-| 4. Découpler progressivement | Remplacer les accès croisés par des interfaces contrôlées | Modules évolutifs sans accès direct aux données voisines |
-| 5. Ouvrir les choix produits | Évaluer l'intérêt d'interfaces ou déploiements séparés | Décision fondée sur des besoins concrets, pas sur une obligation théorique |
-| 6. Étendre l'écosystème | Ajouter d'autres domaines si un besoin réel apparaît | Nouveaux produits intégrés aux mêmes conventions |
+| 1. Clarify | Map the current functions, data and rules by domain | Documented responsibilities and dependencies |
+| 2. Delimit | Identify the Collection, Deck building and Results modules in the existing implementation | Explicit internal boundaries and contracts |
+| 3. Stabilise the foundation | Formalise the common capabilities actually needed | Documented and tested cross-cutting services |
+| 4. Decouple gradually | Replace cross accesses with controlled interfaces | Modules that can evolve without direct access to neighbouring data |
+| 5. Open up product choices | Assess the value of separate interfaces or deployments | A decision based on concrete needs, not on a theoretical obligation |
+| 6. Extend the ecosystem | Add other domains if a real need appears | New products integrated under the same conventions |
 
-Les étapes peuvent se chevaucher. Aucun calendrier ni chiffrage n'est arrêté par ce document.
+The stages may overlap. No schedule or estimate is set by this document.
 
-## 10. Domaines futurs possibles
+## 10. Possible future domains
 
-D'autres domaines pourront être étudiés, sans les intégrer par anticipation au périmètre actuel :
+Other domains may be studied, without including them in advance in the current scope:
 
-- **Events / Tournament operations** : organisation d'événements, inscriptions, rondes, tables, arbitrage et publication des résultats officiels ;
-- **Identity** : identité partagée, authentification et fédération des accès ;
-- **Card catalog** : gestion et distribution du référentiel de cartes ;
-- **Documentation / Knowledge** : documentation technique, centre d'aide et ressources communautaires.
+- **Events / Tournament operations**: organising events, registrations, rounds, tables, judging and publication of official results;
+- **Identity**: shared identity, authentication and access federation;
+- **Card catalog**: management and distribution of the card reference;
+- **Documentation / Knowledge**: technical documentation, help centre and community resources.
 
-Ces exemples sont des pistes, pas des produits décidés. Un domaine ne doit être ajouté que si son périmètre, ses utilisateurs et sa responsabilité métier sont suffisamment clairs.
+These examples are leads, not decided products. A domain must only be added if its scope, its users and its business responsibility are clear enough.
 
-## 11. Décisions acquises par ce cadrage et décisions ouvertes
+## 11. Decisions settled by this framing and open decisions
 
-### Orientation proposée
+### Proposed direction
 
-- Gurchon Hall est le nom du cœur du projet et de son implémentation.
-- Collection, Deck building et Results sont les trois domaines métier actuels à distinguer.
-- Les noms des futurs produits restent à définir.
-- Les frontières métier doivent être établies avant toute séparation physique.
-- L'offline-first demeure une exigence structurante.
-- La trajectoire privilégiée est progressive, avec un monolithe modulaire comme point de départ.
+- Gurchon Hall is the name of the heart of the project and of its implementation.
+- Collection, Deck building and Results are the three current business domains to distinguish.
+- The names of the future products remain to be defined.
+- Business boundaries must be established before any physical separation.
+- Offline-first remains a structuring requirement.
+- The preferred path is gradual, with a modular monolith as the starting point.
 
-### À valider ou à décider ultérieurement
+### To be validated or decided later
 
-- La nomenclature définitive des produits.
-- Le choix entre application unifiée, applications séparées ou modèle hybride.
-- La répartition exacte des données et des contrats entre domaines.
-- Le périmètre des services partagés et leur éventuelle extraction.
-- Le modèle d'identité, les protocoles SSO et les règles d'autorisation.
-- La stratégie de bases de données et d'hébergement.
-- Les besoins réels d'un éventuel domaine Events / Tournament operations.
+- The final naming of the products.
+- The choice between a unified application, separate applications or a hybrid model.
+- The exact distribution of data and contracts between domains.
+- The scope of shared services and their possible extraction.
+- The identity model, SSO protocols and authorisation rules.
+- The database and hosting strategy.
+- The actual needs of a possible Events / Tournament operations domain.
 
-## 12. Critères de cohérence des futurs lots
+## 12. Coherence criteria for future lots
 
-Tout nouveau lot structurant l'écosystème devrait répondre aux questions suivantes :
+Any new lot that structures the ecosystem should answer the following questions:
 
-- À quel domaine métier appartient la fonctionnalité ?
-- Quel produit est propriétaire des données et des règles concernées ?
-- Quels autres domaines doivent être consultés, et par quel contrat ?
-- Le fonctionnement hors ligne est-il requis ? Si oui, quelles opérations et quelles limites ?
-- La fonctionnalité nécessite-t-elle réellement un nouveau service ou déploiement ?
-- Les historiques restent-ils cohérents si les données sources évoluent ou sont supprimées ?
-- Les tests vérifient-ils les frontières de responsabilité et l'absence de dépendance directe non prévue ?
+- Which business domain does the feature belong to?
+- Which product owns the data and rules concerned?
+- Which other domains must be consulted, and through which contract?
+- Is offline operation required? If so, which operations and which limits?
+- Does the feature really require a new service or deployment?
+- Do histories remain consistent if the source data changes or is deleted?
+- Do the tests check the boundaries of responsibility and the absence of unplanned direct dependencies?
 
-Un lot qui ne répond pas à ces questions doit clarifier son périmètre avant d'introduire de nouvelles dépendances.
+A lot that does not answer these questions must clarify its scope before introducing new dependencies.
 
 ---
 
-**Ce document exprime une direction architecturale.** Il ne décrit pas l'état déjà implémenté du dépôt et ne vaut pas décision de créer trois applications, trois backends ou trois bases de données.
+**This document expresses an architectural direction.** It does not describe the already implemented state of the repository and does not amount to a decision to create three applications, three back ends or three databases.

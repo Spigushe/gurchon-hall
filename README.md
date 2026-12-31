@@ -141,7 +141,7 @@ of `frontend/dev/release-notes.fixture.json`:
 
 “Update” reloads the tab without a popup; a new tab reopens it. The
 detail is in [docs/reference/deploiement.md](docs/reference/deploiement.md),
-§ "Notes de release dans l'application".
+§ "Release notes in the application".
 
 The Vite dev server has no service worker: to check offline and
 installation on a phone, the build is needed. The `preview` subcommand
