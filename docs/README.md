@@ -61,7 +61,7 @@ est aujourd'hui dans `reference/`.
 | [`roadmap-v1.md`](roadmap-v1.md) | feuille de route de la v1 (v1.0.0 à v1.2.2), close : Lots 0 à 13, points 1 à 16 |
 | [`roadmap-v2.md`](roadmap-v2.md) | feuille de route de la v2, en cours, fait foi : points 17 à 28, Lot 16 à livrer avant la v3 ; décisions V1 à V22 |
 | [`roadmap-v3.md`](roadmap-v3.md) | feuille de route de la v3, en préparation : Lot 19, i18n, PostgreSQL, domaine dédié, RGPD, commentaires, Archon conditionnel ; décisions à partir de V23 |
-| [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v2.7.0 |
+| [`CHANGELOG.md`](CHANGELOG.md) | journal des versions, de la v1.0.0 à la v2.7.1 |
 
 ## Lots, dans l'ordre de livraison
 

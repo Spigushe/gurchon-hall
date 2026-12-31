@@ -65,6 +65,20 @@ export function resetClipboardAsk(): void {
 }
 
 /**
+ * Le lien copié ne peut pas être proposé de lui-même sur cet appareil : le navigateur ne
+ * connaît pas l'autorisation de lire le presse-papiers (Safari, Firefox), ou le joueur l'a
+ * refusée. Le bouton « Coller un lien VDB » n'est utile que là (v2.7.1).
+ */
+export async function clipboardNeedsGesture(): Promise<boolean> {
+  try {
+    const { state } = await navigator.permissions.query({ name: "clipboard-read" as PermissionName });
+    return state === "denied";
+  } catch {
+    return true;
+  }
+}
+
+/**
  * Lit le presse-papiers sans geste du joueur. Chrome et Edge le permettent, après
  * une demande d'autorisation ; les navigateurs qui ne connaissent pas cette
  * autorisation (Safari, Firefox) exigent un geste et ne sont pas sollicités.

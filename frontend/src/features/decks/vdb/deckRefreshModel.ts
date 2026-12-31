@@ -1,6 +1,7 @@
 import { plural } from "../../../labels";
 import type { LocalDeck } from "../../../offline/vtes";
-import type { CardChange, CardChangeKind, DeckRefreshPlan, DecklistMatch, ImportReport } from "../import";
+import { importNotes } from "../import";
+import type { CardChange, CardChangeKind, DeckRefreshPlan, DecklistHeader, DecklistMatch, ImportReport } from "../import";
 
 /** Libellés de la mise à jour depuis VDB (Lot 9, D3, écran 4), sans React. */
 
@@ -66,19 +67,51 @@ export function changeDetail(change: CardChange, taken = 0, borrowed = 0): strin
   return DETAILS[change.kind](change, taken, borrowed);
 }
 
+const noteLines = (text: string | null) => (text ?? "").replace(/\r\n?/g, "\n").trim();
+
+/**
+ * Les notes que VDB propose pour le deck (v2.7.1), telles que l'import les écrit
+ * (« Auteur : … » puis la description), ou `null` s'il n'y a rien à proposer :
+ * description vide chez VDB, qui n'efface jamais les notes du deck, ou notes déjà
+ * identiques, avec ou sans la ligne d'auteur.
+ */
+export function vdbNotesProposal(current: string | null, header: DecklistHeader): string | null {
+  const description = noteLines(header.description);
+  if (description === "") return null;
+  const proposed = noteLines(importNotes(header, true, ""));
+  return [proposed, description].includes(noteLines(current)) ? null : proposed;
+}
+
+/** Sans notes, le deck n'a rien à perdre : le remplacement est présélectionné. Sinon, il se choisit. */
+export const replacesNotesByDefault = (current: string | null) => noteLines(current) === "";
+
+/** Notes identiques (ou rien à proposer), différentes mais gardées, ou remplacées par celles de VDB. */
+export type NotesOutcome = "same" | "kept" | "replaced";
+
+const EMPTY_PLAN_TEXTS: Readonly<Record<NotesOutcome, string>> = {
+  same: "Rien à mettre à jour : le deck a déjà la liste de VDB.",
+  kept: "Le deck a déjà la liste de VDB. Seules les notes diffèrent.",
+  replaced:
+    "Le deck a déjà la liste de VDB. Ses notes seront remplacées par celles de VDB. Nom, archétype et versions jouées ne changent pas.",
+};
+
 /**
  * Ce que la mise à jour fera, en clair, avant d'écrire : le nombre de cartes
- * qui changent, l'autorisation de proxy rendue, et ce
+ * qui changent, l'autorisation de proxy rendue, les notes remplacées, et ce
  * qui ne bouge pas (P7).
  */
-export function refreshEffectText(plan: DeckRefreshPlan): string {
-  if (plan.empty) return "Rien à mettre à jour : le deck a déjà la liste de VDB.";
+export function refreshEffectText(plan: DeckRefreshPlan, notes: NotesOutcome = "same"): string {
+  if (plan.empty) return EMPTY_PLAN_TEXTS[notes];
   const parts = [
     `${plural(plan.changes.length, "carte change", "cartes changent")}, ${plural(plan.unchanged, "inchangée", "inchangées")}.`,
   ];
   if (plan.allowsProxies) parts.push("Il autorisera de nouveau les proxies, que la mise à jour ajoute.");
   parts.push("Le deck sera complet si sa liste est légale et sans proxy.");
-  parts.push("Nom, notes, archétype et versions jouées ne changent pas.");
+  parts.push(
+    notes === "replaced"
+      ? "Les notes seront remplacées par celles de VDB. Nom, archétype et versions jouées ne changent pas."
+      : "Nom, notes, archétype et versions jouées ne changent pas.",
+  );
   return parts.join(" ");
 }
 

@@ -5138,6 +5138,19 @@ select option {
   filter: opacity(1);
 }
 
+/*
+ * Clan sans lettre dans la police (Hecata) : le SVG découpe la couleur du texte,
+ * aux proportions du dessin et à la hauteur d'une lettre. Sans
+ * `print-color-adjust`, l'impression retirerait ce fond.
+ */
+.glyph--mask {
+  width: 1.1em;
+  height: 0.9em;
+  background-color: currentColor;
+  mask: var(--glyph-mask) center / contain no-repeat;
+  print-color-adjust: exact;
+}
+
 .glyph--row {
   font-size: 17px;
 }
@@ -6269,6 +6282,7 @@ select option {
 }
 
 .topbar-search--here {
+  container-type: inline-size;
   box-shadow: inset 0 -2px 0 var(--color-accent);
 }
 
@@ -6283,7 +6297,12 @@ select option {
   background: none;
   color: var(--color-text);
   font-size: 13px;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+.topbar-search__here > svg {
+  flex: none;
 }
 
 .topbar-search__hint {
@@ -7291,6 +7310,30 @@ select option {
 .deck-refresh__change--remade .deck-refresh__detail,
 .deck-refresh__change--removed .deck-refresh__kind {
   color: var(--color-accent-200);
+}
+
+/* Notes du deck face à celles de VDB (v2.7.1). */
+.deck-refresh__notes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.deck-refresh__notes-title {
+  margin: 0 0 4px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-neutral-400);
+}
+
+.deck-refresh__notes-text {
+  max-height: 10em;
+  margin: 0;
+  overflow-y: auto;
+  font-size: 13px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 /* Lot Import VDB, P6 : « Ajouter à ma collection », garde et aide autour du stepper de conversion. */
@@ -8816,6 +8859,42 @@ h4.release-notes__heading {
   width: auto;
 }
 
+/*
+ * Sur Chercher, le champ rétréci n'a plus la place de « sur cette page » : la
+ * mention s'efface au lieu de passer sur trois lignes.
+ */
+@container (max-width: 210px) {
+  .topbar-search__hint {
+    display: none;
+  }
+
+  .topbar-search__here .kbd {
+    margin-left: auto;
+  }
+}
+
+/*
+ * Bureau étroit : les puces `G A`, `G C`… s'effacent (les raccourcis marchent
+ * toujours), sans quoi l'alerte pousse le menu du compte hors de l'écran.
+ */
+@media (max-width: 1199px) {
+  .topbar__inner {
+    gap: 24px;
+  }
+
+  .topbar__nav {
+    gap: 20px;
+  }
+
+  .topbar__actions {
+    gap: 14px;
+  }
+
+  .topbar__tab .kbd {
+    display: none;
+  }
+}
+
 /* — Lot 13 D6 : révision d'une liste partagée (écarts dans l'adresse) — */
 .revision-banner {
   margin: var(--space-2) 0 0;
@@ -9827,6 +9906,14 @@ h4.help-body__heading {
   border-left: 2px solid var(--color-divider);
   padding-left: 14px;
   color: var(--color-neutral-300);
+}
+
+.help-body__image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
 }
 
 .help-body code {

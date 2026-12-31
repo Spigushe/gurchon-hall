@@ -23,7 +23,7 @@ test("hors ligne, l'aide se lit, se cherche et lance un tour guidé (bureau)", a
 
   await expect(page.getByTestId("help-page")).toBeVisible();
   await expect(page.getByTestId("help-category")).toHaveCount(5);
-  await expect(page.getByTestId("help-article-link")).toHaveCount(10);
+  await expect(page.getByTestId("help-article-link")).toHaveCount(11);
 
   await page.getByTestId("help-search").fill("boite");
   await expect(page.getByTestId("help-results")).toContainText("Mes rangements");

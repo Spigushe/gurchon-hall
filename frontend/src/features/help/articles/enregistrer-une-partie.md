@@ -34,13 +34,7 @@ La partie garde la liste que le deck avait au moment où elle a été jouée. Si
 
 ## Une partie jouée sur Master of the Night
 
-1. Sur la page du deck, copiez-le avec **Partager, puis Copier pour Master of the Night**, puis jouez-le dans le jeu.
-2. À la fin de la partie, choisissez **Envoyer à Gurchon** dans le jeu : une nouvelle partie s'ouvre, déjà remplie.
-3. Vérifiez le deck et le résultat, puis enregistrez. Rien n'est gardé avant.
-
-Si le lien s'ouvre au mauvais endroit, copiez-le, puis touchez **Coller un lien** dans **Parties**. Sur iPhone, l'application installée ne reçoit pas les liens : c'est la seule voie.
-
-Quand la liste jouée diffère de celle du deck, le formulaire montre les écarts, et la partie garde la liste jouée. Une partie reçue pendant une autre saisie s'ouvre une fois celle-ci terminée.
+À la fin d'une partie, le jeu peut envoyer le résultat à Gurchon Hall, qui ouvre une nouvelle partie déjà remplie : voir [Jouer sur Master of the Night](#/aide/jouer-sur-master-of-the-night).
 
 ## Hors ligne
 

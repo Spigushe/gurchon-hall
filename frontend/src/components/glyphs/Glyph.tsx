@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { CardDisciplineDetail } from "../../offline/vtes";
 import { clanGlyph, costGlyph, costLabel, disciplineGlyph, disciplineLabel, textIcon, typeGlyph, type Glyph } from "./glyphs";
 
@@ -28,6 +28,16 @@ export function GlyphIcon({
       <span className={`glyph glyph--image${size ? ` glyph--${size}` : ""}`} {...a11y} title={label}>
         <img src={glyph.src} alt="" draggable={false} />
       </span>
+    );
+  }
+  if (glyph.src) {
+    return (
+      <span
+        className={`glyph glyph--${glyph.font} glyph--mask${size ? ` glyph--${size}` : ""}`}
+        style={{ "--glyph-mask": `url("${glyph.src}")` } as CSSProperties}
+        {...a11y}
+        title={label}
+      />
     );
   }
   return (

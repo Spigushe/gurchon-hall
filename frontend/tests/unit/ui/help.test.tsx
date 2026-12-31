@@ -83,6 +83,12 @@ describe("centre d'aide : un article (#/aide/<article>)", () => {
     expect(screen.queryByTestId("help-article")).not.toBeInTheDocument();
   });
 
+  it("montre l'image d'un article, avec sa description", async () => {
+    await renderApp({ hash: "#/aide/jouer-sur-master-of-the-night" });
+    const image = await screen.findByRole("img", { name: /^Menu Plus de Master of the Night/ });
+    expect(image).toHaveAttribute("src", expect.stringContaining("master-of-the-night-envoyer"));
+  });
+
   it("n'injecte jamais de HTML venu du texte d'un article", async () => {
     await renderApp({ online: false, hash: "#/aide/mes-decks" });
     const body = await screen.findByTestId("help-article-body");

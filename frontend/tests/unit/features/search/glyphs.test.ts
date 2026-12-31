@@ -44,7 +44,10 @@ describe("table des glyphes krcg", () => {
     // « b » est l'ancien symbole des Ravnos dans `vtes-clans.otf`
     // la roue des Ravnos, symbole actuel, est « x ».
     expect(clanGlyph("Ravnos")).toEqual({ font: "clans", char: "x" });
-    expect(clanGlyph("Hecata")).toBeNull();
+    // Hecata n'a pas de lettre dans la police : un SVG en masque.
+    expect(clanGlyph("Hecata")).toMatchObject({ font: "clans", char: "" });
+    expect(clanGlyph("Hecata")?.src).toBeTruthy();
+    expect(clanGlyph("Inconnu")).toBeNull();
     expect(clanGlyph(null)).toBeNull();
   });
 

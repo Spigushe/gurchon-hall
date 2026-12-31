@@ -141,6 +141,11 @@ Recette faite par l'utilisateur sur le staging le 2026-12-30 (`8d6be31`) : bande
 Chrome, deck déjà lié, snapshot, liste lue hors ligne, attente pendant une saisie et
 bouton de l'accueil sur iPhone, tout est conforme.
 
+**Bouton de l'accueil, repris en v2.7.1**, à la demande de l'utilisateur : « Coller un lien
+VDB » passe en capsule et n'apparaît que là où il sert, c'est-à-dire quand le navigateur ne
+sait pas lire le presse-papiers sans geste (Safari, Firefox) ou quand le joueur a refusé
+l'autorisation. Chrome sur Android, qui propose le lien de lui-même, ne le montre plus.
+
 ## Finale gagnée au classement (2026-12-30)
 
 Signalé par l'utilisateur : une finale gagnée avec 1,5 VP, à égalité mais premier des

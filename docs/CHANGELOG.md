@@ -9,6 +9,32 @@ production ; la release GitHub porte sa propre date de publication, parfois le
 lendemain (v1.2.0 publiée le 2026-11-23, v1.2.1 le 2026-11-27). Le détail de chaque
 version est dans les notes de sa release et dans le `decisions.md` du lot.
 
+## v2.7.1, 2026-12-31
+
+Corrections et retours d'usage après la v2.7.0, sur la branche `fix/v2.7.1`, une PR par
+sujet (#111, #113, #114 et #115). Front seul : aucune révision, aucune route, aucun champ
+du contrat, aucun type `/sync` ni version Dexie nouveaux. La base reste à `e5c9a1f37b24`
+et le contrat à 86 opérations sur 54 chemins.
+
+- Symbole du clan Hecata, absent de la police des clans : il s'affiche partout où les
+  autres clans ont le leur, impression comprise (#111).
+- Barre haute du bureau : elle tient sur une ligne quand la synchronisation échoue ou hors
+  ligne, et le menu du compte ne sort plus de l'écran. Sous 1200 px de large, les
+  raccourcis `G A`, `G C`, `G D` et `G P` marchent toujours mais ne s'affichent plus (#113).
+- « Mettre à jour depuis VDB » propose aussi les notes quand la description de VDB
+  diffère : les deux textes se lisent avant de choisir. Les notes déjà écrites dans
+  l'application sont gardées par défaut, et une description vide n'efface rien (#114).
+- Aide : un onzième article, « Jouer sur Master of the Night », avec les premières images
+  du centre d'aide, lisibles hors ligne (#115).
+- Accueil : « Coller un lien VDB » passe en capsule et n'apparaît que là où le navigateur
+  ne propose pas de lui-même le lien copié.
+- Une file écrite par la v2.7.0 se rejoue telle quelle.
+
+Décisions : [hors-lot](lots/hors-lot/decisions.md) (Hecata, barre haute),
+[Lot 9](lots/09-import-vdb/decisions.md) (notes),
+[Lot 19](lots/19-aide-utilisateur/decisions.md) (article) et
+[Lot 20](lots/20-lien-jeu/decisions.md) (bouton de l'accueil).
+
 ## v2.7.0, 2026-12-31
 
 Lot 20, lien avec Master of the Night, placé avant le Lot 16 (V27 de
