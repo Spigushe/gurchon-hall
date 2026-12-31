@@ -136,6 +136,13 @@ describe("identification par le texte", () => {
   it("garde le titre quand le texte ne dit rien", () => {
     expect(found("Alpha", "a weapon")).toEqual(["Alpha"]);
   });
+
+  it("départage par le titre des cartes au même texte, même au-delà des trois premières", () => {
+    const text = "Unique location. Move one blood from the blood bank to a ready vampire.";
+    const twins = buildCardIndex(["Base", "Campground", "Port", "Slum"].map((place, i) => made(i + 1, `${place} Hunting Ground`, text)));
+    const lines = ["Slum Hunting Ground", text].map((line) => ({ text: line, confidence: null }));
+    expect(interpretLines(lines, twins).candidates[0]!.card.name).toBe("Slum Hunting Ground");
+  });
 });
 
 describe("scanCard avec la carte remise à plat", () => {

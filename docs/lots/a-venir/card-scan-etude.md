@@ -522,6 +522,37 @@ Le raccourci sert 59 photos, en 0,8 s. La langue baisse : sur une carte
 française, la bande du titre rend parfois le seul sous-titre anglais (7 cas).
 À corriger avant d'écrire le code. Seuils choisis sur ces mêmes photos.
 
+### 2026-12-31 : 54 photos neuves, contrôle du symbole
+
+Première mesure sur des photos prises après l'écriture de la reconnaissance du
+symbole, dont une rafale avec des pièges voulus (pile en désordre, vampires
+présents dans deux groupes). Modèles reconstruits sans les cartes du jeu.
+
+| | Carte | Extension en tête | Année | Langue |
+| --- | --- | --- | --- | --- |
+| les 54 neuves | 47 | 38/47 | 38 | 47 |
+| les 124 d'avant | 119 | 104/119 | 96 | 118 |
+| les 178 | 166 | 142/166 | 134 | 165 |
+
+Sans le symbole, les mêmes lectures des photos neuves donnaient environ 29/47 :
+le gain tient hors des photos de mise au point. Prises normales seules (sans la
+photo forcée de biais ni la pile en désordre, à la demande de l'utilisateur) :
+carte 164/175, extension 140/164. Les deux photos mises à part ont d'ailleurs la
+bonne carte et la bonne extension (Target Vitals) ; la troisième écartée est un
+essai de biais sur « Information Highway », manqué.
+
+Échecs relevés sur les photos neuves :
+
+- des cartes au même texte (« Hunting Ground ») dont trois seulement étaient
+  retenues : corrigé, 168/178 sur les mêmes lectures, sans perte ;
+- la localisation prend le cadre de l'illustration pour la carte et coupe le
+  titre (Gurchon Hall, Palla Grande) ;
+- un titre non lu sur une carte ancienne (Trap) ou floue (Mister Schwartz) ;
+- François Villon G2 proposé pour le G6 sur une photo floue : rien ne compare
+  le symbole entre deux cartes de même nom ;
+- Alamut POD : l'utilisateur pense que le copyright d'un tirage POD suit
+  l'année d'impression. À vérifier avant d'en tenir compte.
+
 ## Pistes pour le temps de scan
 
 Notées le 2026-12-30. Aujourd'hui les étapes se suivent : décodage,
