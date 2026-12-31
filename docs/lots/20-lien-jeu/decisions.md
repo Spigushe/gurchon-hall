@@ -1,6 +1,6 @@
 # Décisions : Lot 20, lien avec Master of the Night
 
-> Statut : ouvert le 2026-12-30, livraison visée en v2.7.0 (D3)
+> Statut : livré en v2.7.0 (D3), en production depuis le 2026-12-31 ; reste la recette du lien sur appareils
 > Lot : 20
 > Voir aussi : [plan.md](plan.md), [../08-analyse/decisions.md](../08-analyse/decisions.md), [../../reference/sync.md](../../reference/sync.md)
 
@@ -154,6 +154,15 @@ victoire au mieux classé. Le formulaire et le serveur acceptent désormais ce G
 0,5 VP en finale, et l'aide sous l'interrupteur dit la règle
 ([regles-vtes.md](../../reference/regles-vtes.md), « GW en finale »). Les rondes et les
 parties amicales gardent le seuil de 2 VP. Ni migration ni changement de contrat.
+
+## Mise en production (2026-12-31)
+
+v2.7.0, PR #110 fusionnée en `29bc222`. Aucune révision. La v2.7.1, le même jour, reprend
+le bouton de l'accueil et ajoute un article d'aide
+([Lot 19](../19-aide-utilisateur/decisions.md)).
+
+Reste à faire : la recette du lien sur appareils, dont les cases sont ouvertes plus haut et
+dans le [plan](plan.md).
 
 ## Limite connue
 

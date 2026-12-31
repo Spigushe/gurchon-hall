@@ -12,7 +12,7 @@ version est dans les notes de sa release et dans le `decisions.md` du lot.
 ## v2.7.1, 2026-12-31
 
 Corrections et retours d'usage après la v2.7.0, sur la branche `fix/v2.7.1`, une PR par
-sujet (#111, #113, #114 et #115). Front seul : aucune révision, aucune route, aucun champ
+sujet (#111, #113, #114 et #115), réunies par la PR #117 fusionnée en `8e14d01`. Front seul : aucune révision, aucune route, aucun champ
 du contrat, aucun type `/sync` ni version Dexie nouveaux. La base reste à `e5c9a1f37b24`
 et le contrat à 86 opérations sur 54 chemins.
 
@@ -38,7 +38,7 @@ Décisions : [hors-lot](lots/hors-lot/decisions.md) (Hecata, barre haute),
 ## v2.7.0, 2026-12-31
 
 Lot 20, lien avec Master of the Night, placé avant le Lot 16 (V27 de
-[roadmap-v3.md](roadmap-v3.md)), sur la branche `feat/lien-jeu` (PR #110). Aucune
+[roadmap-v3.md](roadmap-v3.md)), sur la branche `feat/lien-jeu` (PR #110 fusionnée en `29bc222`). Aucune
 révision, aucune route, aucun type `/sync` ni version Dexie nouveaux : la base reste à
 `e5c9a1f37b24` et le contrat à 86 opérations sur 54 chemins. Deux champs s'ajoutent au
 contrat : `played_decklist`, facultatif, dans `GameCreate` et `game.create`, et

@@ -4,9 +4,14 @@
 > modèle de données, le contrat d'API, les agents et les skills. À lire avant
 > toute intervention.
 
-**État actuel** : v2.6.0 en production depuis le 2026-12-30 (Lots 15 et 19 :
+**État actuel** : v2.7.1 en production depuis le 2026-12-31 (corrections et retours
+d'usage : symbole Hecata, barre haute du bureau, notes à la mise à jour depuis VDB,
+article d'aide sur Master of the Night, PR #117 fusionnée en `8e14d01`), qui succède à
+la v2.7.0 du même jour (Lot 20 : lien avec Master of the Night, lien VDB copié,
+Parties, Tournois et Bilan refaits, PR #110 fusionnée en `29bc222`), à la v2.6.0 du
+2026-12-30 (Lots 15 et 19 :
 accueil guidé, centre d'aide `#/aide` et ses deux tutoriels, PR #97 fusionnée en
-`93e74bb`), qui succède à la v2.5.1 du 2026-12-29 (suites du
+`93e74bb`), à la v2.5.1 du 2026-12-29 (suites du
 Lot 14b, issues #100 à #106 : carte empruntée dans un deck en un geste, refus
 de championnat lisibles, notes de toutes les versions et journal des versions,
 fusion ligne à ligne d'un `loan.update` rejoué, débordements corrigés et job CI
@@ -467,7 +472,9 @@ Prix et championnat continental, ajout direct au Carnet), suites du Lot 14b
 de toutes les versions, fusion ligne à ligne de `loan.update`, débordements et
 job CI « Style et débordement »), Lots 15 et 19 (v2.6.0 : accueil guidé, centre
 d'aide lisible hors ligne, tutoriels « Découvrir l'application » et « Ajouter une
-carte à sa collection »). Le Lot 10 a été
+carte à sa collection »), Lot 20 (v2.7.0 : lien avec Master of the Night, partie reçue
+et liste réellement jouée, import d'un lien VDB copié, Parties, Tournois et Bilan dans un
+même style), corrections et retours d'usage (v2.7.1). Le Lot 10 a été
 retiré le 2026-11-17.
 
 La v2 se termine avant la coupure vers la v3 (V21). Reste à livrer en v2.x le

@@ -1,6 +1,6 @@
 # Lien avec Master of the Night : ouvrir une partie déjà remplie
 
-> Statut : ouvert le 2026-12-30 au commit `fe4119b` ; format du lien arrêté avec le partenaire, D1 à D6 décidées et P1 à P12 validées par l'utilisateur le même jour, P2, P3 et P6 précisées dans [decisions.md](decisions.md), qui prime
+> Statut : ouvert le 2026-12-30 au commit `fe4119b` ; format du lien arrêté avec le partenaire, D1 à D6 décidées et P1 à P12 validées par l'utilisateur le même jour, P2, P3 et P6 précisées dans [decisions.md](decisions.md), qui prime ; livré en v2.7.0, en production depuis le 2026-12-31
 > Lot : 20, version v2.7.0 (D3)
 > Voir aussi : [../../roadmap.md](../../roadmap.md), [../07-parties/decisions.md](../07-parties/decisions.md), [../08-analyse/decisions.md](../08-analyse/decisions.md), [../13-partage/decisions.md](../13-partage/decisions.md), [../../reference/sync.md](../../reference/sync.md)
 
