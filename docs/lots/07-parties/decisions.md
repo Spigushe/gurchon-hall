@@ -1,115 +1,116 @@
-# Décisions : Lot 7, Parties et tournois
+# Decisions: Lot 7, Games and tournaments
 
-> Statut : clos, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
-> Lot : Lot 7, Parties et tournois
-> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
+> Status: closed, text copied on 2026-11-28 from the “Decisions” section of CLAUDE.md (full version: commit `5376a8c`), punctuation touched up on 2026-11-29
+> Lot: Lot 7, Games and tournaments
+> See also: [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
-Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
-puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
-son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
-était au commit `5376a8c`.
+The substance of this text is frozen: only its punctuation (em dashes, bold in
+bullets) was touched up on 2026-11-29. A decision replaced since then stays here, with its
+“*Amended*” or “*Settled*” note from the time. What applies today is in `docs/reference/`. The
+references “§5”, “§6” and “§7” point to CLAUDE.md as it
+was at commit `5376a8c`.
 
-Tranchées pendant le Lot 7 (P1 à P9 tranchés par l'utilisateur les 2026-10-28 et
-2026-10-29, décisions A1 à A14 de l'architecte ; plan, justifications et livrables par
-étape dans `docs/lots/07-parties/plan.md`, qui fait foi pour le détail) :
+Settled during Lot 7 (P1 to P9 decided by the user on 2026-10-28 and
+2026-10-29, decisions A1 to A14 by the architect; plan, justifications and deliverables per
+step in `docs/lots/07-parties/plan.md`, which is authoritative for the detail):
 
-- Règles VEKN relues et codées (P1). §5 corrigé avant le code (étape A0) ; le
-  multi-deck et ses contrôles sont dans le lot, pas seulement notés.
-- Le suivi se fait du seul point de vue du joueur, sans points de tournoi (P7).
-  On saisit ses VP, son GW, son siège et son classement final ; ni place à la table, ni
-  TP, ni score des adversaires. Un adversaire est un nom (A13), avec un siège facultatif
-  et, le cas échéant, un de mes decks prêté (P4, accepté en amicale comme en tournoi ;
-  les contrôles de mono-deck et de finale ne regardent que ma ligne). Une table peut ne
-  contenir que ma participation.
-- **Le « Moi » existe toujours (A1)**, une partie le contient toujours (A2). Le
-  `username` du compte lui sert de nom de départ ; `claim-legacy` le renomme avec le
-  compte s'il porte encore l'ancien nom, et `manage_accounts.py check-me` liste les
-  comptes sans « Moi » (`--fix` le crée).
-- **La table d'une partie se remplace d'un bloc (A3)**, par `PUT` ou dans
-  `game.update` : « l'état complet voulu, pas un delta » (Lot 3), et la seule façon de
-  vérifier les règles de table sans état intermédiaire faux.
-- Le GW est vérifié, pas écrasé (A4). Refusé sous 2 VP ou sans VP ; posé par le
-  serveur quand il est certain, et alors un `false` est refusé ; sinon la déclaration
-  fait foi. Seuil corrigé le 2026-11-02 (§5) : 2,5 VP à cinq et non 3, règle déduite du
-  barème et éprouvée contre l'énumération de toutes les fins de partie. Hors ligne, le
-  client coche le GW certain et le verrouille (A14), seul endroit où il empêche une
-  saisie que le serveur refuserait ; partout ailleurs il suggère, et le serveur tranche.
-- **Ronde et tournoi se tiennent (A6)** par CHECK et index partiels ; pas de contrôle
-  de la date d'une partie contre celles du tournoi (instant UTC contre date locale).
-- **Un deck joué n'a pas à être actif ni légal (A8)** ; seul un deck supprimé est refusé,
-  aussi en prêt. Une partie ne consomme ni ne réserve aucun exemplaire.
-- Suppressions (A9). Partie physique, table comprise ; tournoi, lieu ou joueur
-  encore référencé refusé (409) ; « Moi » jamais. Pas de suppression logique.
-- Multi-deck (A11). `event_tier` interdit le multi aux trois niveaux de championnat
-  (422 sur l'état fusionné). `final_deck_rule` : en choix libre, le deck de finale est
-  un deck des préliminaires ; en meilleur deck, celui de la meilleure ronde par GW puis
-  VP, tous les decks à égalité étant admis faute de TP. Une saisie incomplète ne fait
-  jamais refuser (ronde sans deck ou sans VP). Le contrôle est donc plus permissif que
-  le règlement, jamais plus strict, et il se rejoue à chaque écriture qui peut le
-  rompre ; un refus nomme le deck attendu.
-- Bilan et classement (A12). Bilan des préliminaires en GW puis VP, rondes jouées,
-  VP et GW de finale, calculé par le serveur et recalculé hors ligne, marqué provisoire.
-  Classement saisi : au plus le nombre de joueurs, de 1 à 5 en finale (le règlement met
-  les finalistes battus deuxièmes ex aequo, mais beaucoup d'organisateurs publient un
-  ordre complet), 1 avec un GW en finale.
-- **Nombre de joueurs d'un tournoi saisi et corrigeable (P6)**, facultatif à la
-  création ; la finale facultative sous 8 joueurs reste une information.
-- Upsert par nom par `/sync` (P5). `player.create` et `venue.create` lient leur
-  `client_ref` à la ressource existante quand le nom (rogné, comparé par `fold_text`)
-  existe déjà, sans rien modifier : deux saisies de « Marc » hors ligne ne laissent pas
-  toutes les parties qui le désignent sans résolution. En ligne, `POST /joueurs` et
-  `POST /lieux` gardent leur 409.
-- **Le journal apprend quatre identifiants (A10)**, sur le patron de `deck_id` ; la
-  résolution d'une `client_ref` vérifie le genre, et une référence du mauvais genre est
-  `unresolved_client_ref`. Côté client, `RefBinding` du cœur générique reste
-  `ref → id` et c'est l'adaptateur `vtes/` qui lit l'identifiant selon le genre :
-  aucune ligne de `core/` ne nomme une partie ni un tournoi (portage Barrin, Lot 10).
-- **Identifiants jamais réattribués (R11)**, décidé le 2026-10-29 après un défaut
-  trouvé à la relecture de B3 (`player.update` par la référence d'un joueur supprimé
-  renommait le suivant). Révision nouvelle plutôt qu'amendement de R10, déjà poussée.
-- **Dexie version 5** : quatre magasins ajoutés (`players`, `venues`, `tournaments`,
-  `games`, la table d'une partie rangée dans sa ligne), sans changement de clé, donc
-  sans perte. Un objet créé hors ligne garde sa clé `ref:<uuid>` après
-  synchronisation, `id:<n>` s'y ajoutant comme alias.
-- Écrans (P2, P3, P8). Handoff Claude Design (`docs/lots/07-parties/handoff/LOT7.md`) ;
-  cinquième onglet **Parties** entre Decks et Chercher, sélecteur « Parties |
-  Tournois », carnet atteint depuis Parties, raccourci « Nouvelle partie » et carte
-  « Tournoi en cours » dans l'Atelier, raccourcis bureau `N`, `E`, `T`, `R`, `F` et
-  `G P`. Écarts au handoff : champ de recherche de la barre haute toujours masqué
-  (lot Chercher) ; « Enregistrer » le classement actif dès que la place est saisie,
-  et non « quand le tournoi est fini », notion définie nulle part.
-- **Ordre des lots suivants (P9)** : Lot 7, puis Chercher, puis Lot 8, pour que les
-  vraies parties s'accumulent avant l'analyse (`docs/roadmap.md`).
-- **Démarrage refusé contre une base en retard** (2026-11-02, après l'étape E) :
-  l'API compare `alembic_version` à la tête des scripts et refuse de démarrer à
-  l'écart, plutôt que de répondre puis d'échouer en 500 sur une colonne absente
-  (`backend/app/db/schema_check.py`, réglage `SCHEMA_REVISION_CHECK`).
+- VEKN rules reread and coded (P1). §5 corrected before the code (step A0);
+  multi-deck and its checks are in the lot, not merely noted.
+- Tracking is done from the player's point of view only, without tournament points (P7).
+  You enter your VP, your GW, your seat and your final standing; no place at the table, no
+  TP, no opponent scores. An opponent is a name (A13), with an optional seat
+  and, where relevant, one of my decks on loan (P4, accepted in casual play as in
+  tournaments; the mono-deck and final checks only look at my line). A table may
+  contain only my own participation.
+- **“Me” always exists (A1)**, and a game always contains it (A2). The account's
+  `username` serves as its initial name; `claim-legacy` renames it along with the
+  account if it still carries the old name, and `manage_accounts.py check-me` lists the
+  accounts without “Me” (`--fix` creates it).
+- **A game's table is replaced as a whole (A3)**, by `PUT` or within
+  `game.update`: “the full desired state, not a delta” (Lot 3), and the only way to
+  check the table rules without a false intermediate state.
+- The GW is checked, not overwritten (A4). Refused under 2 VP or with no VP; set by the
+  server when it is certain, and then a `false` is refused; otherwise the declaration
+  is authoritative. Threshold corrected on 2026-11-02 (§5): 2.5 VP at five and not 3, a rule
+  derived from the scoring scale and tested against the enumeration of every way a game can
+  end. Offline, the client ticks the certain GW and locks it (A14), the only place where it
+  prevents an entry the server would refuse; everywhere else it suggests, and the server
+  decides.
+- **Round and tournament hold together (A6)** through CHECK and partial indexes; no check
+  of a game's date against the tournament's dates (UTC instant against local date).
+- **A deck played need not be active or legal (A8)**; only a deleted deck is refused,
+  on loan too. A game consumes and reserves no copy.
+- Deletions (A9). Game: physical deletion, table included; tournament, venue or player
+  still referenced: refused (409); “Me” never. No soft delete.
+- Multi-deck (A11). `event_tier` forbids multi at the three championship levels
+  (422 on the merged state). `final_deck_rule`: with free choice, the final deck is
+  a deck from the preliminaries; with best deck, the one from the best round by GW then
+  VP, all tied decks being admitted for lack of TP. An incomplete entry never
+  causes a refusal (round without a deck or without VP). The check is therefore more
+  permissive than the rulebook, never stricter, and it is replayed on every write that
+  can break it; a refusal names the expected deck.
+- Record and standing (A12). Preliminary record in GW then VP, rounds played,
+  final VP and GW, computed by the server and recomputed offline, marked provisional.
+  Standing entered by hand: at most the number of players, from 1 to 5 in the final (the
+  rulebook ranks the beaten finalists joint second, but many organisers publish a
+  full order), 1 with a GW in the final.
+- **A tournament's number of players can be entered and corrected (P6)**, optional at
+  creation; the optional final under 8 players remains a piece of information.
+- Upsert by name through `/sync` (P5). `player.create` and `venue.create` bind their
+  `client_ref` to the existing resource when the name (trimmed, compared by `fold_text`)
+  already exists, without modifying anything: two offline entries of “Marc” do not leave
+  every game that refers to him unresolved. Online, `POST /joueurs` and
+  `POST /lieux` keep their 409.
+- **The journal learns four identifiers (A10)**, on the model of `deck_id`; the
+  resolution of a `client_ref` checks the kind, and a reference of the wrong kind is
+  `unresolved_client_ref`. On the client side, the generic core's `RefBinding` stays
+  `ref → id` and it is the `vtes/` adapter that reads the identifier by kind:
+  no line of `core/` names a game or a tournament (Barrin port, Lot 10).
+- **Identifiers never reassigned (R11)**, decided on 2026-10-29 after a defect
+  found while reviewing B3 (`player.update` via the reference of a deleted player
+  renamed the next one). A new revision rather than an amendment of R10, already pushed.
+- **Dexie version 5**: four stores added (`players`, `venues`, `tournaments`,
+  `games`, a game's table kept in its row), with no key change, hence
+  no loss. An object created offline keeps its `ref:<uuid>` key after
+  synchronisation, `id:<n>` being added to it as an alias.
+- Screens (P2, P3, P8). Claude Design handoff (`docs/lots/07-parties/handoff/LOT7.md`);
+  fifth tab **Games** between Decks and Search, “Games |
+  Tournaments” selector, address book reached from Games, “New game” shortcut and
+  “Current tournament” card in the Workshop, desktop shortcuts `N`, `E`, `T`, `R`, `F` and
+  `G P`. Departures from the handoff: top bar search field still hidden
+  (Search lot); “Save” for the standing active as soon as the place is entered,
+  and not “when the tournament is over”, a notion defined nowhere.
+- **Order of the following lots (P9)**: Lot 7, then Search, then Lot 8, so that
+  real games pile up before the analysis (`docs/roadmap.md`).
+- **Startup refused against an out-of-date database** (2026-11-02, after step E):
+  the API compares `alembic_version` with the head of the scripts and refuses to start on
+  a mismatch, rather than answering and then failing with a 500 on a missing column
+  (`backend/app/db/schema_check.py`, setting `SCHEMA_REVISION_CHECK`).
 
-Limites connues à la clôture du Lot 7 :
+Known limits at the close of Lot 7:
 
-- Le GW se déclare. Sans les VP des adversaires, le serveur ne le vérifie qu'aux
-  extrêmes : un GW à 2 VP à cinq, ou son absence, se croit sur parole, et une erreur
-  peut fausser le meilleur deck en finale sans que rien ne le signale. Contrepartie
-  assumée de P7.
-- **Départage incomplet du meilleur deck** : sans TP, deux rondes à égalité de GW et de
-  VP admettent leurs deux decks, là où le règlement en imposerait peut-être un.
-- **Mono-deck sur deux appareils** : deux rondes saisies hors ligne avec deux decks
-  différents font refuser le second lot au rejeu (la file fait foi, les invariants font
-  loi) ; la correction se fait depuis l'écran Synchronisation.
-- **Lectures de la pratique** : les tables des parties se relisent une par partie
-  nouvelle ou modifiée et les tournois un par un à chaque rafraîchissement, si bien
-  qu'un premier chargement d'un long carnet est lent ; compteurs du carnet et decks
-  admis en finale ne suivent pas la file (`frontend/src/offline/README.md`).
-- **Carte « Tournoi en cours »** : la dernière ronde se désigne par `played_at`, arrondi
-  à la minute ; deux rondes saisies la même minute peuvent mal se départager. Sans
-  effet en usage réel.
-- **Descente de R10 bloquée** dès qu'une partie, un tournoi ou une opération du Lot 7
-  existe ; c'est le cas de `backend/vtes.db` depuis le 2026-11-02.
-- **Verrou global de `/sync`** : limite du Lot 6 inchangée, mais une soirée de club à
-  plusieurs comptes sera sa première vraie sollicitation.
-- **Tests de référence** : règles dans `backend/tests/test_vtes_rules_play.py`, routes
-  dans `test_play_routes.py`, `/sync` dans `test_sync_lot7.py`, trous comblés à l'étape
-  E dans `test_lot7_qa_gaps.py`, matrice d'autorisation à 49 opérations dans
-  `test_lot6_authorization_matrix.py` ; scénario « au club sans réseau » aux deux
-  largeurs dans `frontend/tests/e2e-real/club-sans-reseau.spec.ts`.
+- The GW is declared. Without the opponents' VP, the server only checks it at the
+  extremes: a GW with 2 VP at five, or its absence, is taken on trust, and a mistake
+  can distort the best deck in the final without anything flagging it. An accepted
+  trade-off of P7.
+- **Incomplete tie-break for the best deck**: without TP, two rounds tied on GW and
+  VP admit both their decks, where the rulebook would perhaps impose one.
+- **Mono-deck on two devices**: two rounds entered offline with two different
+  decks cause the second batch to be refused on replay (the queue is authoritative, the
+  invariants are law); the correction is made from the Sync screen.
+- **Reads of play data**: game tables are reread one per new or
+  modified game, and tournaments one by one at each refresh, so that
+  a first load of a long logbook is slow; address book counters and decks
+  admitted to the final do not follow the queue (`frontend/src/offline/README.md`).
+- **“Current tournament” card**: the last round is designated by `played_at`, rounded
+  to the minute; two rounds entered in the same minute may be poorly separated. No
+  effect in real use.
+- **R10 downgrade blocked** as soon as a Lot 7 game, tournament or operation
+  exists; this has been the case for `backend/vtes.db` since 2026-11-02.
+- **Global `/sync` lock**: the Lot 6 limit is unchanged, but a club evening with
+  several accounts will be its first real test.
+- **Reference tests**: rules in `backend/tests/test_vtes_rules_play.py`, routes
+  in `test_play_routes.py`, `/sync` in `test_sync_lot7.py`, gaps filled at step
+  E in `test_lot7_qa_gaps.py`, authorisation matrix of 49 operations in
+  `test_lot6_authorization_matrix.py`; “at the club without network” scenario at both
+  widths in `frontend/tests/e2e-real/club-sans-reseau.spec.ts`.

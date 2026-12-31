@@ -1,552 +1,552 @@
-# Lot Affichage des decks : tableaux crypte / bibliothèque
+# Deck display lot: crypt / library tables
 
-> Statut : clos le 2026-11-07 selon `docs/roadmap.md` (ce plan écrit 2026-11-06)
-> Lot : Affichage des decks
-> Voir aussi : [handoff/DECKS.md](handoff/DECKS.md)
+> Status: closed on 2026-11-07 according to `docs/roadmap.md` (this plan written 2026-11-06)
+> Lot: Deck display
+> See also: [handoff/DECKS.md](handoff/DECKS.md)
 
-Statut : **lot clos le 2026-11-06.** Plan rédigé le même jour ; A0 close aussitôt,
-P1 à P10 et A3 tranchées par l'utilisateur (« Tranché à A0 » sous chaque
-proposition), P5 complété par la capture VDB pour la crypte au téléphone, puis
-validé à l'écran à la fin de D5. Livraisons et clôture en fin de fichier.
+Status: **lot closed on 2026-11-06.** Plan written the same day; A0 closed immediately,
+P1 to P10 and A3 settled by the user (“Settled at A0” under each
+proposal), P5 completed by the VDB screenshot for the crypt on phones, then
+approved on screen at the end of D5. Deliveries and closing at the end of the file.
 
-Rédigé sur la branche `design-affichage-decks`, partie de `e69ecec` (lot
-Chercher fusionné, #54), à partir du handoff reçu le même jour et versé dans
-`docs/lots/07c-affichage-decks/handoff/DECKS.md`. Ce handoff n'a pas été commandé par un brief,
-contrairement à ceux du Lot 7 et du lot Chercher : il ignore une partie de ce
-que le code sait déjà faire, et sa section « Raccord au code » liste neuf
-points que ce plan reprend.
+Written on the branch `design-affichage-decks`, started from `e69ecec` (Search
+lot merged, #54), from the handoff received the same day and added at
+`docs/lots/07c-affichage-decks/handoff/DECKS.md`. This handoff was not commissioned by a brief,
+unlike those of Lot 7 and the Search lot: it does not know part of what
+the code can already do, and its section “Fitting the code” lists nine
+points that this plan takes up.
 
-Le nom « lot Affichage des decks » ne décale pas la numérotation des Lots 8 à
-11. Il se place entre le lot Chercher et le Lot 8, sauf décision contraire de
-l'utilisateur (P10).
+The name “Deck display lot” does not shift the numbering of Lots 8 to
+11. It sits between the Search lot and Lot 8, unless the user decides
+otherwise (P10).
 
-## Portée
+## Scope
 
-Le lot remplace les deux façons dont l'application montre aujourd'hui la
-composition d'un deck par un seul composant, `DeckTables`, en deux tableaux à
-icônes :
+The lot replaces the two ways the application currently shows a deck's
+composition with a single component, `DeckTables`, in two tables with
+icons:
 
-1. l'aperçu bureau de `#/decks` (`DeckCompositionColumns`, `DecksPage.tsx`),
-   aujourd'hui deux colonnes de texte « 2× Nom », passe en tableaux **en
-   lecture seule** ;
-2. la composition du deckbuilder `#/decks/{key}` (`DeckComposition`,
-   `DeckComposition.tsx`), aujourd'hui une liste plate d'une ligne par triplet
-   carte × langue × extension, avec stepper, « Retirer » et conversion de
-   proxies, passe en tableaux **éditables** (lecture seule pour un deck
-   archivé) ;
-3. la ligne de deck de la liste gagne les icônes de clan de la crypte et le
-   compte crypte / bibliothèque ;
-4. le picker du deckbuilder bureau devient repliable, avec des onglets
-   Crypte / Bibliothèque.
+1. the desktop preview of `#/decks` (`DeckCompositionColumns`, `DecksPage.tsx`),
+   today two columns of text “2× Name”, becomes **read-only**
+   tables;
+2. the composition of the deckbuilder `#/decks/{key}` (`DeckComposition`,
+   `DeckComposition.tsx`), today a flat list of one row per
+   card × language × set triplet, with stepper, “Remove” («Retirer») and proxy
+   conversion, becomes **editable** tables (read-only for an archived
+   deck);
+3. the deck row in the list gains the crypt's clan icons and the
+   crypt / library count;
+4. the desktop deckbuilder's picker becomes collapsible, with Crypt /
+   Library tabs.
 
-C'est un lot **front seul**. Pas de route, pas de champ de contrat, pas de type
-d'opération `/sync`, pas de migration, pas de version Dexie : tout ce que les
-tableaux affichent est déjà dans le miroir local depuis le lot Chercher
-(`cards` et `cardDetails`). Les écritures restent celles d'aujourd'hui
+It is a **front end only** lot. No route, no contract field, no `/sync`
+operation type, no migration, no Dexie version: everything the
+tables display has been in the local mirror since the Search lot
+(`cards` and `cardDetails`). Writes remain today's
 (`saveDeckCard`, `removeDeckCard`, `convertProxies`).
 
-Ce que le lot ne fait pas : ni figer la decklist jouée (préalable du Lot 8), ni
-légalité hors ligne, ni export de decklist, ni refonte de la feuille d'ajout du
-picker au-delà des onglets.
-
-## État de départ relevé dans le code
-
-- `DeckComposition.tsx` (329 lignes) : `CompositionRow` par triplet, stepper −/+
-  qui envoie `saveDeckCard(quantity ± 1, proxyQuantity)` (le `−` est désactivé
-  à 1), bouton « Retirer » (`deck-card-remove`), `ConvertProxiesControl` sur
-  une ligne à proxies, teinte « +N à l'instant » au bureau
-  (`useRecentIncreases`). Aucune séparation crypte / bibliothèque.
-- `DecksPage.tsx` : `DeckCompositionColumns` fusionne déjà les lignes par carte
-  et sépare crypte et bibliothèque par `useCardCategoriesById` ; pas de
-  regroupement par type, faute de type au miroir à l'époque du Lot 5bis.
-  `DeckItem` n'affiche ni clan ni compte.
-- `DeckDetailPage.tsx` : au bureau, grille `deck-builder-columns` avec le
-  picker (`AddDeckCardForm`) toujours visible ; au mobile, composition, lien
-  « Chercher une carte pour ce deck », pilule « Ajouter des cartes ».
-- `features/search/glyphs.ts` et `Glyph.tsx` : la table des icônes de krcg,
-  plus complète que celle du handoff (Oblivion, Striga, Maleficia, vertus,
-  credos, Flight), et `GlyphIcon` avec nom accessible. Polices
-  auto-hébergées et précachées (« Ankha VTES », « VTES Clans »).
-- `useLocalDeckCounts` (Lot 5c) calcule déjà crypte / bibliothèque d'un deck.
-- `useAddDeckCard` et `computeAddedLine` (lot Chercher, D1a) : le calcul d'un
-  ajout qui prend d'abord au stock disponible.
-- Chiffres de départ : 983 tests vitest sur 61 fichiers, 73 e2e Playwright,
-  464 `data-testid` distincts, références CRAP vides des deux côtés.
-
-## Décisions de l'utilisateur (tranchées à A0, 2026-11-06)
-
-Chaque proposition porte la recommandation soumise, puis ce que l'utilisateur
-a tranché. Les P1 à P4 changent le comportement de l'écran le plus utilisé de
-l'application ; les autres sont de rendu.
-
-### P1. Couleur des icônes Ankha, une règle pour toute l'application
-
-Chercher les affiche en plein, `--color-neutral-300`. Le handoff les veut
-sombres (`--color-neutral-900`) avec un contour clair d'un pixel en
-`text-shadow`, au motif que les glyphes sont dessinés sombre sur clair ; c'est
-ce qu'on voit sur d23. Deux règles différentes d'un écran à l'autre se
-verraient tout de suite, puisque la même carte passe de Chercher au deck.
-
-Recommandation : adopter le rendu du handoff partout, dans la classe
-`.glyph--ankha`, et vérifier Chercher à l'œil aux deux largeurs (la grille de
-filtres, où un glyphe coché prend une couleur d'accent, est le cas à
-regarder). Les clans restent pleins, `--color-neutral-100` dans les tableaux.
-
-**Tranché à A0** : recommandation retenue.
-
-### P2. Fusion des lignes d'une même carte
-
-Une ligne de deck a pour clé carte × langue × extension (Lot 4). Le handoff
-fusionne à l'affichage les lignes d'une même carte et laisse ouvert ce que
-devient le stepper.
-
-Recommandation :
-
-- une ligne par carte dans les deux tableaux, quantités et proxies sommés ;
-- si la carte n'a qu'une ligne (le cas courant), le stepper agit dessus ;
-- si elle en a plusieurs, la ligne fusionnée n'a pas de stepper mais un total
-  et un chevron ; on éditera dans le détail ;
-- un clic sur le nom ouvre un **détail** sous la ligne (accordéon) qui liste
-  chaque triplet avec sa langue, son extension, son stepper et, s'il a des
-  proxies, « convertir des proxies ». Le détail existe pour toute carte, pas
-  seulement les fusionnées : c'est là que vont la langue, l'extension et la
-  conversion, que la ligne de 34px n'a plus la place d'afficher.
-
-Pas de « ligne principale » à définir : c'est ce qui rendait la proposition du
-handoff fragile (que fait `−` quand la principale tombe à 0 et qu'une autre
-reste ?).
-
-**Tranché à A0** : recommandation retenue, avec une précision. La ligne
-fusionnée d'une carte à plusieurs impressions porte, à la place du stepper,
-une icône qui explique pourquoi on ne peut pas l'éditer là (`ph-stack`, nom
-accessible et infobulle « 2 impressions : modifiez les quantités dans le
-détail »), et dont le clic ouvre le détail.
-
-### P3. Ce que fait le `+`
-
-Aujourd'hui, `+` ajoute un exemplaire réel ; s'il manque au stock, le serveur
-refuse l'opération au rejeu, et l'utilisateur la retrouve sur l'écran
-Synchronisation. Le handoff ne dit rien de plus.
-
-Recommandation : faire passer le `+` par `computeAddedLine`, comme le picker et
-Chercher. Un exemplaire disponible au stock est pris ; sinon, si le deck
-autorise les proxies, l'exemplaire ajouté est un proxy ; sinon, le `+` est
-désactivé avec une infobulle « Plus d'exemplaire disponible au stock ». Le
-refus est connu d'avance, autant ne pas l'envoyer.
+What the lot does not do: neither freeze the played decklist (prerequisite of Lot 8), nor
+offline legality, nor decklist export, nor a redesign of the picker's add
+sheet beyond the tabs.
+
+## Starting state found in the code
+
+- `DeckComposition.tsx` (329 lines): `CompositionRow` per triplet, −/+ stepper
+  that sends `saveDeckCard(quantity ± 1, proxyQuantity)` (`−` is disabled
+  at 1), “Remove” button (`deck-card-remove`), `ConvertProxiesControl` on
+  a row with proxies, “+N just now” («+N à l'instant») tint on desktop
+  (`useRecentIncreases`). No crypt / library separation.
+- `DecksPage.tsx`: `DeckCompositionColumns` already merges rows by card
+  and separates crypt and library with `useCardCategoriesById`; no
+  grouping by type, since the mirror had no type at the time of Lot 5bis.
+  `DeckItem` shows neither clan nor count.
+- `DeckDetailPage.tsx`: on desktop, `deck-builder-columns` grid with the
+  picker (`AddDeckCardForm`) always visible; on mobile, composition, link
+  “Search for a card for this deck” («Chercher une carte pour ce deck»), “Add cards” («Ajouter des cartes») pill.
+- `features/search/glyphs.ts` and `Glyph.tsx`: the table of krcg icons,
+  more complete than the handoff's (Oblivion, Striga, Maleficia, virtues,
+  creeds, Flight), and `GlyphIcon` with an accessible name. Fonts
+  self-hosted and precached (“Ankha VTES”, “VTES Clans”).
+- `useLocalDeckCounts` (Lot 5c) already computes a deck's crypt / library.
+- `useAddDeckCard` and `computeAddedLine` (Search lot, D1a): the calculation of an
+  addition that takes first from available stock.
+- Starting figures: 983 vitest tests on 61 files, 73 Playwright e2e,
+  464 distinct `data-testid`, empty CRAP baselines on both sides.
+
+## User decisions (settled at A0, 2026-11-06)
+
+Each proposal carries the recommendation submitted, then what the user
+settled. P1 to P4 change the behaviour of the most used screen of
+the application; the others are about rendering.
+
+### P1. Colour of the Ankha icons, one rule for the whole application
+
+Search displays them solid, `--color-neutral-300`. The handoff wants them
+dark (`--color-neutral-900`) with a one-pixel light outline in
+`text-shadow`, on the grounds that the glyphs are drawn dark on light; that is
+what can be seen on d23. Two different rules from one screen to another would
+show at once, since the same card goes from Search to the deck.
+
+Recommendation: adopt the handoff's rendering everywhere, in the class
+`.glyph--ankha`, and check Search by eye at both widths (the filter
+grid, where a ticked glyph takes an accent colour, is the case to
+look at). Clans stay solid, `--color-neutral-100` in the tables.
+
+**Settled at A0**: recommendation adopted.
+
+### P2. Merging the rows of a same card
+
+The key of a deck row is card × language × set (Lot 4). The handoff
+merges the rows of a same card on display and leaves open what
+becomes of the stepper.
+
+Recommendation:
+
+- one row per card in both tables, quantities and proxies summed;
+- if the card has only one row (the usual case), the stepper acts on it;
+- if it has several, the merged row has no stepper but a total
+  and a chevron; editing happens in the detail;
+- a click on the name opens a **detail** under the row (accordion) listing
+  each triplet with its language, its set, its stepper and, if it has
+  proxies, “convert proxies”. The detail exists for every card, not
+  only merged ones: that is where language, set and
+  conversion go, which the 34px row no longer has room to display.
+
+No “main row” to define: that is what made the handoff's proposal
+fragile (what does `−` do when the main row drops to 0 and another
+remains?).
+
+**Settled at A0**: recommendation adopted, with one clarification. The merged
+row of a card with several printings carries, in place of the stepper,
+an icon that explains why it cannot be edited there (`ph-stack`, accessible
+name and tooltip “2 printings: change the quantities in the
+detail”), and whose click opens the detail.
+
+### P3. What `+` does
+
+Today, `+` adds a real copy; if it is missing from stock, the server
+refuses the operation on replay, and the user finds it on the
+Synchronisation screen. The handoff says nothing more.
+
+Recommendation: route `+` through `computeAddedLine`, like the picker and
+Search. An available copy in stock is taken; otherwise, if the deck
+allows proxies, the added copy is a proxy; otherwise, `+` is
+disabled with a tooltip “No more copies available in stock”. The
+refusal is known in advance, better not to send it.
 
-**Tranché à A0** : recommandation retenue, avec une règle pour la langue et
-l'extension. Le `+` d'une ligne prend d'abord au stock **identique** (même
-carte, même langue, même extension que la ligne). S'il n'y en a plus mais
-qu'il reste au stock un exemplaire de la même carte dans une autre langue ou
-une autre extension, il y a doute : le `+` ne devine pas et n'ajoute pas de
-proxy en silence, il ouvre le détail de la carte (P2), où l'utilisateur choisit
-entre les exemplaires disponibles (« FR · KoT · 2 disponibles ») et le proxy.
-Sans aucun exemplaire de la carte au stock, la règle ci-dessus s'applique
-(proxy si le deck l'autorise, sinon désactivé).
-
-### P4. Passer à 0 retire la ligne
-
-Le handoff supprime le bouton « Retirer » : `−` à 1 retire la ligne. C'est
-rapide, mais un retrait par erreur fait disparaître la ligne : pour la
-rétablir, il faut repasser par le picker, qui redemande langue et extension.
+**Settled at A0**: recommendation adopted, with a rule for language and
+set. A row's `+` takes first from **identical** stock (same
+card, same language, same set as the row). If there is none left but
+a copy of the same card remains in stock in another language or
+another set, there is doubt: `+` does not guess and does not silently add a
+proxy, it opens the card's detail (P2), where the user chooses
+between the available copies (“FR · KoT · 2 available”) and the proxy.
+With no copy of the card in stock at all, the rule above applies
+(proxy if the deck allows it, otherwise disabled).
+
+### P4. Going to 0 removes the row
+
+The handoff removes the “Remove” button: `−` at 1 removes the row. It is
+quick, but a removal by mistake makes the row disappear: to
+restore it, you have to go back through the picker, which asks for language and set again.
 
-Recommandation : suivre le handoff, sans confirmation, et garder une action
-« Retirer du deck » dans le détail de P2 pour qui veut retirer une ligne de
-plusieurs exemplaires d'un coup.
+Recommendation: follow the handoff, without confirmation, and keep a
+“Remove from deck” action in the detail of P2 for whoever wants to remove a row of
+several copies at once.
 
-**Tranché à A0** : recommandation retenue.
+**Settled at A0**: recommendation adopted.
 
-### P5. Les tableaux au téléphone
+### P5. The tables on phones
 
-Les deux captures « mobiles » ont été prises à 909px. À 390px, une ligne de
-crypte éditable donne au nom moins de 60px : stepper 78px, capacité 26px,
-quatre à six disciplines à 22px, clan 30px, groupe 30px, plus les marges.
+The two “mobile” screenshots were taken at 909px. At 390px, an editable
+crypt row leaves the name less than 60px: stepper 78px, capacity 26px,
+four to six disciplines at 22px, clan 30px, group 30px, plus the margins.
 
-Recommandation : sous 440px de largeur de section, les disciplines passent sur
-une seconde ligne sous le nom, à 17px (la taille `glyph--row` de Chercher), et
-la hauteur de ligne devient libre. Au-delà, la grille du handoff. Faire valider
-la capture à 390px par l'utilisateur à l'étape D4 plutôt que de demander un
-nouveau handoff.
+Recommendation: below a 440px section width, disciplines move to
+a second line under the name, at 17px (Search's `glyph--row` size), and
+the row height becomes free. Above that, the handoff's grid. Have the user
+approve the 390px screenshot at step D4 rather than asking for a
+new handoff.
 
-**Tranché à A0, en partie** : pour la crypte, l'utilisateur fournira une
-capture de l'affichage de VDB (smeea/vdb), dont ce handoff s'inspire ; la
-disposition mobile de la crypte attend cette capture. La bibliothèque suit la
-recommandation, à valider à l'écran à D4.
+**Settled at A0, in part**: for the crypt, the user will provide a
+screenshot of VDB's display (smeea/vdb), which inspires this handoff; the
+mobile layout of the crypt waits for this screenshot. The library follows the
+recommendation, to be approved on screen at D4.
 
-### P6. Ordre des types de bibliothèque et cartes à plusieurs types
+### P6. Order of library types and multi-type cards
 
-Le handoff donne l'ordre Master, Action, Action Modifier, Political Action,
-Ally, Equipment, Retainer, Combat, Reaction, Event. Il oublie Reflex, Power et
-Conviction (cartes d'imbued) et ne dit rien d'une carte à deux types
-(« Action Modifier/Reaction »).
+The handoff gives the order Master, Action, Action Modifier, Political Action,
+Ally, Equipment, Retainer, Combat, Reaction, Event. It forgets Reflex, Power and
+Conviction (imbued cards) and says nothing of a two-type card
+(“Action Modifier/Reaction”).
 
-Recommandation : une carte à plusieurs types forme son propre groupe, intitulé
-par ses types joints par « / » comme dans les decklists de la TWDA, placé au
-rang de son premier type ; Reflex, Power et Conviction viennent après Event,
-dans cet ordre.
+Recommendation: a multi-type card forms its own group, titled
+with its types joined by “/” as in TWDA decklists, placed at the
+rank of its first type; Reflex, Power and Conviction come after Event,
+in that order.
 
-**Tranché à A0** : recommandation retenue.
+**Settled at A0**: recommendation adopted.
 
-### P7. Ligne de deck dans la liste, aux deux largeurs
+### P7. Deck row in the list, at both widths
 
-Le handoff ajoute, au bureau, les icônes de clan de la crypte et « 12 / 80 »
-dans la méta de chaque ligne. Il faut pour cela lire les lignes de tous les
-decks listés.
+The handoff adds, on desktop, the crypt's clan icons and “12 / 80”
+in each row's meta. This requires reading the rows of all
+listed decks.
 
-Recommandation : le faire aux deux largeurs (la règle du Lot 5c : une
-information présente d'un côté l'est de l'autre), par une seule lecture
-groupée des lignes des decks listés, et pas un abonnement par deck.
+Recommendation: do it at both widths (the Lot 5c rule: information
+present on one side is present on the other), with a single grouped
+read of the rows of the listed decks, not one subscription per deck.
 
-**Tranché à A0** : à valider visuellement pendant l'implémentation. L'étape
-D3 s'arrête sur une **confirmation manuelle** de l'utilisateur (captures de la
-liste aux deux largeurs) avant de passer à D4.
+**Settled at A0**: to be approved visually during implementation. Step
+D3 stops at a **manual confirmation** by the user (screenshots of the
+list at both widths) before moving to D4.
 
-### P8. Colonne et total des proxies
+### P8. Proxy column and total
 
-Le handoff prévoit `showProxies` sans dire quand le passer à faux.
+The handoff provides `showProxies` without saying when to set it to false.
 
-Recommandation : colonne et total affichés quand le deck autorise les proxies
-ou qu'une de ses lignes en a ; masqués sinon.
+Recommendation: column and total shown when the deck allows proxies
+or when one of its rows has some; hidden otherwise.
 
-**Tranché à A0** : recommandation retenue.
+**Settled at A0**: recommendation adopted.
 
-### P9. Picker repliable et onglets
+### P9. Collapsible picker and tabs
 
-Recommandation : état replié mémorisé par appareil (`localStorage`, lecture et
-écriture sous `try/catch`, ouvert par défaut). Onglets Crypte / Bibliothèque
-qui filtrent la catégorie de la recherche du picker, Bibliothèque par défaut ;
-pas de troisième onglet « Toutes ». Au mobile, la feuille d'ajout reçoit les
-mêmes onglets, pour ne pas ouvrir d'écart.
+Recommendation: collapsed state remembered per device (`localStorage`, read and
+write under `try/catch`, open by default). Crypt / Library tabs
+that filter the category of the picker's search, Library by default;
+no third “All” tab. On mobile, the add sheet gets the
+same tabs, so as not to open a gap.
 
-**Tranché à A0** : recommandation retenue.
+**Settled at A0**: recommendation adopted.
 
-### P10. Place du lot
+### P10. Place of the lot
 
-Recommandation : avant le Lot 8. Le lot ne touche ni au modèle ni au contrat,
-et le Lot 8 commencera par figer la decklist jouée, qui touchera les mêmes
-écrans : autant qu'il trouve le composant définitif.
+Recommendation: before Lot 8. The lot touches neither the model nor the contract,
+and Lot 8 will start by freezing the played decklist, which will touch the same
+screens: better that it finds the final component.
 
-**Tranché à A0** : le lot se fait maintenant, avant le Lot 8.
+**Settled at A0**: the lot is done now, before Lot 8.
 
-## Décisions de conception
+## Design decisions
 
-### A1. Une lecture ciblée, pas le catalogue en mémoire
+### A1. A targeted read, not the catalogue in memory
 
-Les tableaux lisent les faits des cartes du deck par un hook
-`useDeckCardFacts(cardIds)`, sur le patron de `useCardCategoriesById` : clé
-stable triée, `anyOf` sur `cards` puis `cardDetails`, dans une transaction en
-lecture. Un deck a quarante à quatre-vingt-dix cartes distinctes ; charger les
-4 212 cartes de `CatalogMemory` pour les afficher coûterait de 1,3 à 4,3 s à
-froid sur un téléphone lent (mesures E3 du lot Chercher). `useCardCategoriesById`
-et `useLocalDeckCounts` se réécrivent sur ce hook.
+The tables read the deck's card facts through a hook
+`useDeckCardFacts(cardIds)`, on the pattern of `useCardCategoriesById`: stable
+sorted key, `anyOf` on `cards` then `cardDetails`, in a read
+transaction. A deck has forty to ninety distinct cards; loading the
+4,212 cards of `CatalogMemory` to display them would cost from 1.3 to 4.3 s
+cold on a slow phone (E3 measurements of the Search lot). `useCardCategoriesById`
+and `useLocalDeckCounts` are rewritten on this hook.
 
-Un fait de carte porte : catégorie, nom, capacité, groupe, clan, disciplines
-(code et niveau), types, `costType` et `costValue`, clans requis, texte
-(pour les trifles, A3). Le miroir incomplet (`cardDetails` vide) donne des faits
-sans disciplines, types ni coût : voir A5.
+A card fact carries: category, name, capacity, group, clan, disciplines
+(code and level), types, `costType` and `costValue`, required clans, text
+(for trifles, A3). The incomplete mirror (empty `cardDetails`) gives facts
+without disciplines, types or cost: see A5.
 
-### A2. Le calcul des tableaux est une fonction pure
+### A2. The table calculation is a pure function
 
-`buildDeckTables(lines, facts)` rend les deux sections prêtes à afficher :
-lignes fusionnées par carte avec leurs triplets (P2), crypte triée par capacité
-décroissante puis nom replié, bibliothèque groupée par type (P6), statistiques
-d'en-tête. Elle se teste sur une table de cas comme `filterCards`, et garde la
-complexité hors des composants (règle CRAP).
+`buildDeckTables(lines, facts)` returns the two sections ready to display:
+rows merged by card with their triplets (P2), crypt sorted by decreasing
+capacity then folded name, library grouped by type (P6), header
+statistics. It is tested on a table of cases like `filterCards`, and keeps the
+complexity out of the components (CRAP rule).
 
-Les statistiques :
+The statistics:
 
-- crypte : groupes présents (`G5–6`, « Any » neutre), capacité moyenne pondérée
-  par les quantités, à une décimale ;
-- bibliothèque : total sang et total réserve, chaque coût multiplié par sa
-  quantité ; un coût X ne s'additionne pas et ajoute « + X » au total ; nombre
-  de proxies (P8).
+- crypt: groups present (`G5–6`, “Any” neutral), average capacity weighted
+  by quantities, to one decimal;
+- library: blood total and pool total, each cost multiplied by its
+  quantity; an X cost does not add up and adds “+ X” to the total; number
+  of proxies (P8).
 
-### A3. « Trifle »
+### A3. “Trifle”
 
-Le handoff écrit « · 7 trifle » pour les masters « sans coût ». Trifle est un
-mot-clé du texte des masters (« Master: trifle. »), sans rapport avec le coût.
-Le compteur compte les masters dont le texte anglais contient « trifle », et
-non les masters sans coût.
+The handoff writes “· 7 trifle” for masters “without a cost”. Trifle is a
+keyword in the text of masters (“Master: trifle.”), unrelated to cost.
+The counter counts masters whose English text contains “trifle”, and
+not masters without a cost.
 
-Confirmé par l'utilisateur à A0 : un trifle est un master dont le premier
-joué du tour donne une nouvelle action de phase master. Le mot-clé ouvre le
-texte (« Master: trifle. ») ; la détection cherche « trifle » comme mot entier,
-replié par `foldText`, dans le texte anglais d'une carte de type Master, et
-une table de cas la fige (master trifle, master sans le mot, carte non master
-qui le cite).
+Confirmed by the user at A0: a trifle is a master whose first
+one played in the turn gives a new master phase action. The keyword opens the
+text (“Master: trifle.”); detection looks for “trifle” as a whole word,
+folded by `foldText`, in the English text of a card of type Master, and
+a table of cases freezes it (trifle master, master without the word, non-master
+card that mentions it).
 
-### A4. Icônes partagées
+### A4. Shared icons
 
-`features/search/glyphs.ts` et `Glyph.tsx` montent dans `src/components/glyphs/`,
-importés par Chercher et par les tableaux ; aucun module `vtesGlyphs.ts` à part.
-Une icône inconnue n'est jamais rendue en lettre brute (handoff, et déjà
-`CHERCHER.md`) : le repli `.glyph-fallback` qui affiche le code disparaît des
-tableaux, la cellule reste vide avec le nom en infobulle. Chercher garde son
-repli tant qu'on n'a pas tranché autrement, l'écart étant antérieur.
+`features/search/glyphs.ts` and `Glyph.tsx` move up into `src/components/glyphs/`,
+imported by Search and by the tables; no separate `vtesGlyphs.ts` module.
+An unknown icon is never rendered as a raw letter (handoff, and already
+`CHERCHER.md`): the `.glyph-fallback` fallback that shows the code disappears from
+the tables, the cell stays empty with the name in a tooltip. Search keeps its
+fallback until decided otherwise, the deviation predating this lot.
 
-Accessibilité : une icône de discipline ou de clan seule dans sa cellule garde
-son nom accessible (`role="img"`) ; l'en-tête de colonne (« Disc. », « Clan »)
-reste lu par le lecteur d'écran grâce à un vrai tableau (`role="table"` ou
-`<table>`), ce qui permet aussi aux e2e de viser une cellule par colonne.
+Accessibility: a discipline or clan icon alone in its cell keeps
+its accessible name (`role="img"`); the column header (“Disc.”, “Clan”)
+is still read by the screen reader thanks to a real table (`role="table"` or
+`<table>`), which also lets the e2e tests target a cell by column.
 
-### A5. Miroir incomplet et cartes hors catalogue
+### A5. Incomplete mirror and cards outside the catalogue
 
-Sans `cardDetails` (serveur d'avant le lot Chercher), les tableaux restent
-lisibles : crypte et bibliothèque séparées par `cards.category`, capacité, clan
-et groupe affichés, bibliothèque en un seul groupe « Bibliothèque · détails à
-venir », sans icône ni coût, comme Chercher sans ses filtres. Une carte absente
-de `cards` (catalogue pas encore chargé) va dans un groupe « Hors catalogue
-local » en bas de la bibliothèque, avec « Carte n° … » comme aujourd'hui.
+Without `cardDetails` (server from before the Search lot), the tables remain
+readable: crypt and library separated by `cards.category`, capacity, clan
+and group shown, library in a single group “Library · details to
+come”, without icon or cost, like Search without its filters. A card missing
+from `cards` (catalogue not yet loaded) goes into a group “Not in the local
+catalogue” at the bottom of the library, with “Card no. …” («Carte n° …») as today.
 
-### A6. Ce que garde le deckbuilder
+### A6. What the deckbuilder keeps
 
-La teinte « +N à l'instant » du bureau (`useRecentIncreases`, DESKTOP.md d01)
-reste, appliquée à la ligne fusionnée. Le badge « En attente de
-synchronisation » devient une icône `ph-clock-countdown` en bout de nom, avec
-le texte complet dans le détail et en nom accessible. Les raccourcis existants
-ne bougent pas ; `↵` dans l'aperçu ouvre toujours le deckbuilder.
+The desktop “+N just now” tint (`useRecentIncreases`, DESKTOP.md d01)
+stays, applied to the merged row. The “Pending
+synchronisation” badge becomes a `ph-clock-countdown` icon at the end of the name, with
+the full text in the detail and as accessible name. Existing shortcuts
+do not change; `↵` in the preview still opens the deckbuilder.
 
-### A7. Légalité dans l'aperçu
+### A7. Legality in the preview
 
-Le badge « Légal » / « Illégal · crypte 8/12 » vient du verdict déjà lu en
-ligne par `useDeckLegality`. Hors ligne, pas de badge mais la mention actuelle
-de `DeckLegalitySummary` ; le résumé chiffré reste sous le titre, restylé.
+The “Legal” / “Illegal · crypt 8/12” badge comes from the verdict already read
+online by `useDeckLegality`. Offline, no badge but the current note
+of `DeckLegalitySummary`; the figures summary stays under the title, restyled.
 
 ### A8. `data-testid`
 
-Disparaissent, avec leur justification dans la PR : `deck-card-remove` (P4,
-l'action passe dans le détail sous `deck-card-detail-remove`),
-`deck-cards-total` (remplacé par les totaux d'en-tête, `deck-tables-crypt-total`
-et `deck-tables-library-total`), `decks-detail-columns`, `decks-detail-crypt`,
-`decks-detail-library` (remplacés par `deck-tables` et ses sections). Le
-recensement de référence se prend à E0.
+The following disappear, with their justification in the PR: `deck-card-remove` (P4,
+the action moves into the detail as `deck-card-detail-remove`),
+`deck-cards-total` (replaced by the header totals, `deck-tables-crypt-total`
+and `deck-tables-library-total`), `decks-detail-columns`, `decks-detail-crypt`,
+`decks-detail-library` (replaced by `deck-tables` and its sections). The
+baseline census is taken at E0.
 
-`deck-card` change de cible : il désigne une ligne **fusionnée**
-(`data-card-id`, `data-quantity`, `data-proxy-quantity` en totaux), et chaque
-triplet du détail porte `deck-card-line` avec `data-language`, l'extension en
-`deck-card-set` et sa propre quantité. L'assistant `deckCardLine` des e2e
-(`tests/e2e-real/support/app.ts`) ouvre le détail puis vise `deck-card-line` ;
-c'est la seule façon de garder `printings.spec.ts`, qui place deux impressions
-de la même carte dans un deck et les compte.
+`deck-card` changes target: it designates a **merged** row
+(`data-card-id`, `data-quantity`, `data-proxy-quantity` as totals), and each
+triplet of the detail carries `deck-card-line` with `data-language`, the set in
+`deck-card-set` and its own quantity. The `deckCardLine` helper of the e2e tests
+(`tests/e2e-real/support/app.ts`) opens the detail then targets `deck-card-line`;
+it is the only way to keep `printings.spec.ts`, which places two printings
+of the same card in a deck and counts them.
 
-## Découpage en étapes ordonnées
+## Breakdown into ordered steps
 
-Tout le lot revient à `frontend-react`, sauf E0 et E1 (`qa-tests`) et F
-(orchestrateur). `pwa-offline` relit A1 (lecture Dexie) et le passage à
-`computeAddedLine` (P3), sans rien écrire dans `offline/`.
+The whole lot goes to `frontend-react`, except E0 and E1 (`qa-tests`) and F
+(orchestrator). `pwa-offline` reviews A1 (Dexie read) and the switch to
+`computeAddedLine` (P3), without writing anything in `offline/`.
 
-| Étape | Contenu | Agent |
+| Step | Content | Agent |
 | --- | --- | --- |
-| A0 | Trancher P1 à P10 et A3 | utilisateur |
-| E0 | Recensement `data-testid` d'ouverture (`docs/qa-baselines/testids-affichage-decks-ouverture.txt`), vérification des références CRAP | qa-tests |
-| D1 | Icônes dans `src/components/glyphs/`, couleur de P1 appliquée, Chercher vérifié aux deux largeurs | frontend-react |
-| D2 | `useDeckCardFacts`, `buildDeckTables` et sa table de cas, réécriture de `useCardCategoriesById` et `useLocalDeckCounts` | frontend-react |
-| D3 | `DeckTables` en lecture seule, aperçu bureau de `#/decks`, ligne de deck à clans et comptes aux deux largeurs (P7) ; **arrêt pour confirmation manuelle** de l'utilisateur sur captures | frontend-react |
-| D4 | `DeckTables` éditable : stepper, 0 retire, `+` par `computeAddedLine` avec la règle de doute de P3, détail par carte avec l'icône de P2, conversion de proxies ; disposition mobile de la bibliothèque (P5), celle de la crypte après réception de la capture VDB | frontend-react |
-| D5 | Deckbuilder : corps flex, picker repliable et mémorisé, onglets Crypte / Bibliothèque au bureau et dans la feuille mobile | frontend-react |
-| E1 | Mise à jour de `decks.test.tsx` et des e2e touchés ; nouveaux e2e aux deux largeurs (A8, ci-dessous) ; recensement et CRAP | qa-tests |
-| F | CLAUDE.md (`docs/lots/07c-affichage-decks/decisions.md` et `docs/roadmap.md`), `DECKS.md` (écarts retenus), clôture | orchestrateur |
+| A0 | Settle P1 to P10 and A3 | user |
+| E0 | Opening `data-testid` census (`docs/qa-baselines/testids-affichage-decks-ouverture.txt`), check of the CRAP baselines | qa-tests |
+| D1 | Icons in `src/components/glyphs/`, P1 colour applied, Search checked at both widths | frontend-react |
+| D2 | `useDeckCardFacts`, `buildDeckTables` and its table of cases, rewrite of `useCardCategoriesById` and `useLocalDeckCounts` | frontend-react |
+| D3 | Read-only `DeckTables`, desktop preview of `#/decks`, deck row with clans and counts at both widths (P7); **stop for manual confirmation** by the user on screenshots | frontend-react |
+| D4 | Editable `DeckTables`: stepper, 0 removes, `+` through `computeAddedLine` with P3's doubt rule, per-card detail with P2's icon, proxy conversion; mobile layout of the library (P5), that of the crypt after receipt of the VDB screenshot | frontend-react |
+| D5 | Deckbuilder: flex body, collapsible and remembered picker, Crypt / Library tabs on desktop and in the mobile sheet | frontend-react |
+| E1 | Update of `decks.test.tsx` and the affected e2e tests; new e2e tests at both widths (A8, below); census and CRAP | qa-tests |
+| F | CLAUDE.md (`docs/lots/07c-affichage-decks/decisions.md` and `docs/roadmap.md`), `DECKS.md` (retained deviations), closing | orchestrator |
 
-D1 et D2 sont indépendantes ; D3 dépend des deux ; D4 et D5 de D3.
+D1 and D2 are independent; D3 depends on both; D4 and D5 on D3.
 
-Tests à écrire à E1, au minimum :
+Tests to write at E1, at minimum:
 
-- table de cas de `buildDeckTables` : tri de la crypte, ordre et fusion des
-  types (P6), cartes à plusieurs lignes, X dans les coûts, trifles, miroir
-  incomplet, carte hors catalogue ;
-- composant : `−` à 1 retire la ligne, `+` prend au stock puis en proxy puis se
-  désactive (P3), détail d'une carte à deux impressions, deck archivé sans
-  stepper ni picker ;
-- e2e `real-backend` et `desktop-real-backend` : hors ligne, un deck modifié
-  par les steppers (hausse, baisse jusqu'à retrait) puis synchronisé ; deux
-  impressions de la même carte, éditées depuis le détail ;
-- e2e `desktop` : picker replié, rechargement, toujours replié.
+- table of cases for `buildDeckTables`: crypt sorting, order and merging of
+  types (P6), cards with several rows, X in costs, trifles, incomplete
+  mirror, card outside the catalogue;
+- component: `−` at 1 removes the row, `+` takes from stock then as proxy then
+  disables itself (P3), detail of a card with two printings, archived deck without
+  stepper or picker;
+- e2e `real-backend` and `desktop-real-backend`: offline, a deck changed
+  with the steppers (increase, decrease down to removal) then synchronised; two
+  printings of the same card, edited from the detail;
+- e2e `desktop`: picker collapsed, reload, still collapsed.
 
-## Ce qui peut casser
+## What can break
 
-- **Les tests qui lisent la composition** (relevé du 2026-11-06) : côté
-  `real-backend`, `acquisition`, `chercher-ajout`, `journey`,
-  `lot5c-symetrie`, `printings`, `rejections` et les assistants de
-  `support/app.ts` ; côté `desktop-real-backend`, `chercher-ajout`,
-  `deckbuilder`, `decks-and-stock` et `lot5c-symetrie` ; en vitest,
-  `decks.test.tsx` et `search.test.tsx`. A8 les garde possibles ; à recompter à
-  E1, comme d'habitude sous OneDrive (un run n'est vert qu'avec le bon nombre
-  de tests).
-- **Le `−` qui retire** : un utilisateur habitué au bouton « Retirer » peut
-  retirer une ligne sans le vouloir. P4 garde un rattrapage par `+` tant que la
-  ligne n'a qu'une impression ; au-delà, il faut repasser par le picker.
-- **La couleur des icônes** (P1) change Chercher, livré et vérifié sur
-  téléphone le jour même. Un contrôle à l'œil des deux dispositions de
-  Chercher fait partie de D1.
-- **Lecture des lignes de tous les decks** (P7) : négligeable pour une dizaine
-  de decks, à mesurer si la liste en compte des centaines (archivés compris
-  sous « Tous »).
-- **Largeur mobile** (P5) : aucune capture de référence à 390px ; le rendu se
-  valide à l'écran plutôt que contre un handoff.
-- **Glyphes manquants** : le carré vide visible sur d23 vient de la table du
-  prototype ; la table du projet couvre ces disciplines, mais toute discipline
-  nouvelle chez krcg tombera dans le cas « cellule vide » d'A4.
+- **Tests that read the composition** (recorded on 2026-11-06): on the
+  `real-backend` side, `acquisition`, `chercher-ajout`, `journey`,
+  `lot5c-symetrie`, `printings`, `rejections` and the helpers of
+  `support/app.ts`; on the `desktop-real-backend` side, `chercher-ajout`,
+  `deckbuilder`, `decks-and-stock` and `lot5c-symetrie`; in vitest,
+  `decks.test.tsx` and `search.test.tsx`. A8 keeps them possible; recount at
+  E1, as usual under OneDrive (a run is only green with the right number
+  of tests).
+- **The `−` that removes**: a user used to the “Remove” button may
+  remove a row unintentionally. P4 keeps a way back with `+` as long as the
+  row has only one printing; beyond that, you have to go back through the picker.
+- **The icon colour** (P1) changes Search, delivered and checked on a
+  phone the same day. A visual check of both layouts of
+  Search is part of D1.
+- **Reading the rows of all decks** (P7): negligible for about ten
+  decks, to be measured if the list has hundreds (archived ones included
+  under “All”).
+- **Mobile width** (P5): no reference screenshot at 390px; the rendering is
+  approved on screen rather than against a handoff.
+- **Missing glyphs**: the empty square visible on d23 comes from the prototype's
+  table; the project's table covers these disciplines, but any new
+  discipline at krcg will fall into A4's “empty cell” case.
 
-## Livraisons
+## Deliveries
 
-### Livré aux étapes E0, D1, D2 et D3 (2026-11-06)
+### Delivered at steps E0, D1, D2 and D3 (2026-11-06)
 
-- **E0.** Référence d'ouverture `docs/qa-baselines/testids-affichage-decks-ouverture.txt`
-  (464 littéraux distincts, 42 par prop, 32 motifs dynamiques) ; aucun identifiant
-  disparu par rapport à celle du lot Chercher. Références CRAP vides des deux côtés.
-- **D1.** `glyphs.ts` et `Glyph.tsx` montent dans `src/components/glyphs/` ;
-  `costLabel` les suit (réexporté par `searchFormat.ts`). Rendu de P1 dans
-  `.glyph--ankha` (encre `--glyph-ink`, filet `--glyph-line` dans les huit
-  directions) ; les cases de discipline cochées de Chercher changent le filet et
-  non plus la couleur du glyphe. Vérifié sur la police entière : tous les glyphes
-  restent lisibles. Obfuscate (`o` / `O`) est un cadre vide dans `ankha2.otf`,
-  comme chez krcg (police identique octet pour octet, même correspondance dans
-  `krcg-blogger.js`) : ce n'est pas un défaut du rendu.
+- **E0.** Opening baseline `docs/qa-baselines/testids-affichage-decks-ouverture.txt`
+  (464 distinct literals, 42 per prop, 32 dynamic patterns); no identifier
+  gone compared with that of the Search lot. CRAP baselines empty on both sides.
+- **D1.** `glyphs.ts` and `Glyph.tsx` move up into `src/components/glyphs/`;
+  `costLabel` follows them (re-exported by `searchFormat.ts`). P1 rendering in
+  `.glyph--ankha` (ink `--glyph-ink`, rule `--glyph-line` in all eight
+  directions); Search's ticked discipline boxes change the rule and
+  no longer the glyph colour. Checked over the whole font: all glyphs
+  remain legible. Obfuscate (`o` / `O`) is an empty frame in `ankha2.otf`,
+  as at krcg (font identical byte for byte, same mapping in
+  `krcg-blogger.js`): it is not a rendering defect.
 - **D2.** `deckTablesModel.ts` (`buildDeckTables`, `mergeDeckLines`,
-  `cryptGroupsLabel`, `isTrifle`, `cryptClans`, `deckListSummary`) et sa table
-  de cas ; `useDeckCardFacts` lit `cards` et `cardDetails` par `anyOf` et
-  `bulkGet`. Écart de nom : le module pur ne peut pas s'appeler
-  `deckTables.ts` à côté de `DeckTables.tsx` sur un disque insensible à la casse.
-  Écart au découpage : `useCardCategoriesById` et `useLocalDeckCounts` ne sont
-  pas réécrits, rien ne l'exigeait.
-- **D3.** `DeckTables.tsx` (tableaux à rôles ARIA, fonctions de rendu pour la
-  version éditable), aperçu bureau de `#/decks` (kicker, titre 26px, méta,
-  badge de légalité `DeckLegalityTag` et son libellé en fonction pure
-  `legalityTagModel.ts`, tableaux en lecture seule), ligne de deck à clans et
-  comptes aux deux largeurs. La couche offline gagne une lecture,
-  `readDeckCardsByDeck` et son hook `useLocalDeckCardsByDeck`, pour les comptes
-  de la liste en une seule lecture (le plan disait « rien dans `offline/` » :
-  c'est une lecture, aucune écriture ni version Dexie). Au bureau, la flèche de
-  la ligne disparaît (la ligne sélectionne, elle n'ouvre plus) ; colonne maître
-  de 360px, sans filet. Le résumé chiffré (`DeckLegalitySummary`) quitte
-  l'aperçu, le badge et les en-têtes de tableau le remplacent ; il reste dans
-  le deckbuilder. Total de réserve affiché « pool » et non « réserve », comme
-  partout ailleurs dans l'application.
-- Tests : `deckTablesModel.test.ts` (19 cas), `legalityTagModel.test.ts`, trois
-  tests de l'aperçu réécrits dans `decks.test.tsx` (badge, tableaux, ligne
-  fusionnée, comptes de la liste).
-- **Confirmation manuelle de P7** : captures de la liste et de l'aperçu à 1440 et
-  390px, prises sur une copie de `backend/vtes.db`, soumises à l'utilisateur.
+  `cryptGroupsLabel`, `isTrifle`, `cryptClans`, `deckListSummary`) and its table
+  of cases; `useDeckCardFacts` reads `cards` and `cardDetails` with `anyOf` and
+  `bulkGet`. Naming deviation: the pure module cannot be called
+  `deckTables.ts` next to `DeckTables.tsx` on a case-insensitive disk.
+  Deviation from the breakdown: `useCardCategoriesById` and `useLocalDeckCounts` are
+  not rewritten, nothing required it.
+- **D3.** `DeckTables.tsx` (tables with ARIA roles, render functions for the
+  editable version), desktop preview of `#/decks` (kicker, 26px title, meta,
+  legality badge `DeckLegalityTag` and its label in a pure function
+  `legalityTagModel.ts`, read-only tables), deck row with clans and
+  counts at both widths. The offline layer gains a read,
+  `readDeckCardsByDeck` and its hook `useLocalDeckCardsByDeck`, for the list's
+  counts in a single read (the plan said “nothing in `offline/`”:
+  it is a read, no write and no Dexie version). On desktop, the row's
+  arrow disappears (the row selects, it no longer opens); master column
+  of 360px, without rule. The figures summary (`DeckLegalitySummary`) leaves
+  the preview, the badge and the table headers replace it; it stays in
+  the deckbuilder. Pool total shown as “pool” and not “réserve”, as
+  everywhere else in the application.
+- Tests: `deckTablesModel.test.ts` (19 cases), `legalityTagModel.test.ts`, three
+  preview tests rewritten in `decks.test.tsx` (badge, tables, merged
+  row, list counts).
+- **Manual confirmation of P7**: screenshots of the list and preview at 1440 and
+  390px, taken on a copy of `backend/vtes.db`, submitted to the user.
 
-### Livré aux étapes D4, D5 et E1 (2026-11-06)
+### Delivered at steps D4, D5 and E1 (2026-11-06)
 
-L'implémentation a été interrompue par un arrêt de l'application pendant D5 ;
-D4 et D5 étaient écrits, E1 a été fait à la reprise.
+The implementation was interrupted by a shutdown of the application during D5;
+D4 and D5 were written, E1 was done on resumption.
 
-- **D4.** `DeckComposition` rend `DeckTables` en version éditable : une ligne
-  par carte, stepper quand la carte n'a qu'une ligne langue × extension, icône
-  `StackIcon` (nom accessible et infobulle « N impressions : modifiez les
-  quantités dans le détail ») sinon, qui ouvre le détail (P2). Le nom ouvre le
-  détail sous la ligne : chaque ligne avec langue, extension, proxies, attente
-  de synchronisation, son stepper quand la carte en a plusieurs, « Retirer du
-  deck » (`deck-card-detail-remove`) et la conversion de proxies ; puis les
-  exemplaires libres d'autres langues ou extensions (`deck-card-stock-option`,
-  « EN · KoT · 2 disponibles ») et « Un proxy » si le deck l'autorise. `−` à 1
-  retire la ligne (P4). Le `+` suit la fonction pure `plusDecision` (P3) :
-  stock identique, sinon choix dans le détail, sinon proxy si le deck
-  l'autorise, sinon désactivé avec la raison en infobulle ; la décision est
-  posée sur le bouton (`data-plus`). Disponibilités par
-  `useDeckStockAvailability`, même comptabilité que `useAvailableStock`.
-  `useLastDefined` garde la dernière lecture pendant qu'une nouvelle se fait,
-  pour que les tableaux ne clignotent pas à chaque écriture. Erreur gardée par
-  carte, un envoi à la fois par carte. Disposition mobile de la crypte d'après
-  la capture VDB reçue : disciplines en colonnes alignées
-  (`cryptDisciplineColumns`), sur la ligne tant qu'il y en a au plus cinq,
-  sous le nom au-delà. Bibliothèque au téléphone selon la recommandation de P5.
-  *Amendé au Lot 13 (2026-11-21)* : quatre colonnes alignées seulement, les
-  disciplines suivantes tassées par vampire, à toutes les largeurs ; sous le
-  nom, six disciplines au plus par vampire, puis « … » (détail dans
-  `docs/lots/13-partage/plan.md`, « Retours de l'utilisateur sur le preview »).
-- **D5.** Au bureau, l'en-tête du deckbuilder porte les actions du deck (statut,
-  archivage, modification), le verdict de légalité passe dessous ; le picker
-  devient un panneau repliable (`deck-picker-collapse`, `deck-picker-expand`),
-  ouvert par défaut, mémorisé sous `gurchon-hall:deck-picker-open` (lecture et
-  écriture sous `try/catch`). Un deck archivé n'a ni picker ni bouton pour le
-  rouvrir. Onglets Crypte / Bibliothèque (`deck-card-form-category`),
-  Bibliothèque par défaut, au bureau et dans la feuille mobile : `CardPicker`
-  gagne un paramètre `category` passé à `useLocalCardSearch`. La CSS du corps
-  manquait à la reprise (le verdict s'étalait sur toute la page, le bouton `›`
-  tombait sous le titre du picker) : corps en flex wrap comme d23, tableaux
-  `1 1 640px`, picker `0 1 300px` (260px au moins), bouton vertical une fois
-  replié, actions à droite de l'en-tête, verdict détaillé sur 560px.
-- **Chiffres à la fin d'E1** : 1030 tests vitest sur 63 fichiers, lint et
-  `tsc` propres ; 78 e2e Playwright (8 `chromium`, 41 `real-backend`, 3
-  `desktop`, 26 `desktop-real-backend`) ; références CRAP inchangées, aucune
-  régression ; 480 `data-testid` littéraux distincts (464 à l'ouverture).
-- **Validation de l'utilisateur** (P5) : captures du deckbuilder à 390px
-  (crypte et bibliothèque, détail ouvert, feuille d'ajout) et à 1440px (picker
-  ouvert et replié), sur une copie de `backend/vtes.db`, validées le
+- **D4.** `DeckComposition` renders `DeckTables` in its editable version: one row
+  per card, stepper when the card has only one language × set row, `StackIcon`
+  icon (accessible name and tooltip “N printings: change the
+  quantities in the detail”) otherwise, which opens the detail (P2). The name opens the
+  detail under the row: each line with language, set, proxies, pending
+  synchronisation, its stepper when the card has several, “Remove from
+  deck” (`deck-card-detail-remove`) and proxy conversion; then the
+  free copies of other languages or sets (`deck-card-stock-option`,
+  “EN · KoT · 2 available”) and “A proxy” if the deck allows it. `−` at 1
+  removes the row (P4). `+` follows the pure function `plusDecision` (P3):
+  identical stock, otherwise choice in the detail, otherwise proxy if the deck
+  allows it, otherwise disabled with the reason in a tooltip; the decision is
+  set on the button (`data-plus`). Availability through
+  `useDeckStockAvailability`, same accounting as `useAvailableStock`.
+  `useLastDefined` keeps the last read while a new one is under way,
+  so the tables do not flicker on each write. Error kept per
+  card, one send at a time per card. Mobile layout of the crypt following
+  the VDB screenshot received: disciplines in aligned columns
+  (`cryptDisciplineColumns`), on the row while there are at most five,
+  under the name beyond that. Library on phones following P5's recommendation.
+  *Amended in Lot 13 (2026-11-21)*: only four aligned columns, the
+  following disciplines packed per vampire, at all widths; under the
+  name, six disciplines at most per vampire, then “…” (detail in
+  `docs/lots/13-partage/plan.md`, “User feedback on the preview”).
+- **D5.** On desktop, the deckbuilder header carries the deck actions (status,
+  archiving, editing), the legality verdict goes below; the picker
+  becomes a collapsible panel (`deck-picker-collapse`, `deck-picker-expand`),
+  open by default, remembered under `gurchon-hall:deck-picker-open` (read and
+  write under `try/catch`). An archived deck has neither picker nor button to
+  reopen it. Crypt / Library tabs (`deck-card-form-category`),
+  Library by default, on desktop and in the mobile sheet: `CardPicker`
+  gains a `category` parameter passed to `useLocalCardSearch`. The body CSS
+  was missing on resumption (the verdict spread over the whole page, the `›` button
+  fell under the picker's title): body in flex wrap as in d23, tables
+  `1 1 640px`, picker `0 1 300px` (260px at least), vertical button once
+  collapsed, actions on the right of the header, detailed verdict over 560px.
+- **Figures at the end of E1**: 1030 vitest tests on 63 files, lint and
+  `tsc` clean; 78 Playwright e2e (8 `chromium`, 41 `real-backend`, 3
+  `desktop`, 26 `desktop-real-backend`); CRAP baselines unchanged, no
+  regression; 480 distinct literal `data-testid` (464 at opening).
+- **User approval** (P5): screenshots of the deckbuilder at 390px
+  (crypt and library, detail open, add sheet) and at 1440px (picker
+  open and collapsed), on a copy of `backend/vtes.db`, approved on
   2026-11-06.
-- **E1.** vitest : quatre tests de D5 dans `decks.test.tsx` (picker replié puis
-  rouvert après un retour sur le deck, deck archivé sans picker, onglets au
-  bureau et dans la feuille mobile), en plus des tests de D4 écrits avec elle
-  (`−` à 1, `+` au stock identique puis choix, proxy, désactivé, deck archivé).
-  e2e : l'assistant `deckCardLine` vise `deck-card-line` quand on lui passe une
-  extension, `openDeckCardDetail` ouvre le détail ; `printings.spec.ts` lit la
-  ligne fusionnée puis le détail, `decks-and-stock.spec.ts` vise
-  `deck-tables-library`. Nouveaux scénarios communs aux deux largeurs
-  (`tests/e2e-real/support/deckTables.ts`) : steppers hors ligne puis rejeu
-  (stock identique jusqu'à épuisement, `+` désactivé, `−` à 1 qui retire), et
-  deux impressions éditées depuis le détail, avec le choix d'une autre
-  impression quand le stock identique est épuisé ; au bureau seulement, picker
-  replié qui le reste après un rechargement. Le scénario du picker est dans
-  `desktop-real-backend` et non `desktop` : ce projet n'a pas de back, et un
-  deck s'ouvre derrière une session.
-- **`data-testid`** : disparus par rapport à la référence d'ouverture,
-  `deck-card-remove`, `deck-cards-total` et `decks-detail-columns` (prévus par
-  A8), plus `deck-cards`, le conteneur de l'ancienne liste, qu'A8 n'avait pas
-  listé et qu'aucun test ne visait ; `deck-tables` le remplace.
-  `decks-detail-crypt` et `decks-detail-library` ont disparu aussi, mais le
-  recensement ne les voyait pas : ils étaient passés en argument à une
-  fonction (`column(…, "decks-detail-crypt")`), pas écrits dans un attribut.
-  Les `deck-summary*` ont disparu à la clôture, voir ci-dessous.
+- **E1.** vitest: four D5 tests in `decks.test.tsx` (picker collapsed then
+  reopened after returning to the deck, archived deck without picker, tabs on
+  desktop and in the mobile sheet), on top of the D4 tests written with it
+  (`−` at 1, `+` on identical stock then choice, proxy, disabled, archived deck).
+  e2e: the `deckCardLine` helper targets `deck-card-line` when given a
+  set, `openDeckCardDetail` opens the detail; `printings.spec.ts` reads the
+  merged row then the detail, `decks-and-stock.spec.ts` targets
+  `deck-tables-library`. New scenarios common to both widths
+  (`tests/e2e-real/support/deckTables.ts`): steppers offline then replay
+  (identical stock until exhaustion, `+` disabled, `−` at 1 which removes), and
+  two printings edited from the detail, with the choice of another
+  printing when identical stock is exhausted; on desktop only, collapsed
+  picker that stays so after a reload. The picker scenario is in
+  `desktop-real-backend` and not `desktop`: that project has no back end, and a
+  deck opens behind a session.
+- **`data-testid`**: gone compared with the opening baseline,
+  `deck-card-remove`, `deck-cards-total` and `decks-detail-columns` (planned by
+  A8), plus `deck-cards`, the container of the old list, which A8 had not
+  listed and no test targeted; `deck-tables` replaces it.
+  `decks-detail-crypt` and `decks-detail-library` disappeared too, but the
+  census did not see them: they were passed as an argument to a
+  function (`column(…, "decks-detail-crypt")`), not written in an attribute.
+  The `deck-summary*` disappeared at closing, see below.
 
-### Clôture (F, 2026-11-06 et 2026-11-07)
+### Closing (F, 2026-11-06 and 2026-11-07)
 
-- **Captures validées** par l'utilisateur (P5) : deckbuilder à 390px et à
-  1440px, picker ouvert et replié.
-- **Légalité du deckbuilder bureau : une pastille avec infobulle**, choix de
-  l'utilisateur à la clôture, conforme à d23. Le résumé à quatre chiffres
-  (`DeckLegalitySummary`) et le bouton « Recalculer » disparaissent. La pastille
-  (`DeckLegalityBadge`) reprend le libellé du badge de l'aperçu
-  (« Illégal · bibliothèque 39/60 », `legalityTag`) à côté de la méta ; son
-  infobulle (`role="tooltip"`, reliée par `aria-describedby`, ouverte au survol
-  ou au focus) donne le verdict chiffré et daté, puis le détail du Lot 5c
-  (`DeckLegalityDetails` : motifs, cartes bannies et pas encore légales, note de
-  brouillon, alerte de deck actif illégal, avertissement de version, états
-  indisponible et erreur). La pastille est un bouton : un clic relance la
-  lecture du verdict, comme `R`. Une seule lecture serveur, comme avant. Le
-  mobile garde `DeckLegalityPanel`. Ce qui se perd au bureau : le détail n'est
-  plus lisible sans survol, et l'alerte « deck actif illégal » n'est plus
-  affichée d'emblée ; la pastille « Illégal » à côté de « Deck actif » en tient
-  lieu.
-- **`data-testid`** : disparaissent en plus `deck-summary`,
+- **Screenshots approved** by the user (P5): deckbuilder at 390px and at
+  1440px, picker open and collapsed.
+- **Legality of the desktop deckbuilder: a pill with a tooltip**, the user's
+  choice at closing, in line with d23. The four-figure summary
+  (`DeckLegalitySummary`) and the “Recalculate” («Recalculer») button disappear. The pill
+  (`DeckLegalityBadge`) takes up the label of the preview's badge
+  (“Illegal · library 39/60”, `legalityTag`) next to the meta; its
+  tooltip (`role="tooltip"`, linked by `aria-describedby`, opened on hover
+  or focus) gives the verdict with figures and date, then the Lot 5c detail
+  (`DeckLegalityDetails`: reasons, banned and not-yet-legal cards, draft
+  note, illegal active deck alert, version warning, unavailable
+  and error states). The pill is a button: a click reloads the
+  verdict, like `R`. A single server read, as before. Mobile keeps
+  `DeckLegalityPanel`. What is lost on desktop: the detail is no
+  longer readable without hovering, and the “illegal active deck” alert is no longer
+  displayed up front; the “Illegal” pill next to “Active deck” stands in for
+  it.
+- **`data-testid`**: also disappear `deck-summary`,
   `deck-summary-verdict`, `deck-summary-crypt`, `deck-summary-library`,
-  `deck-summary-groups` et `deck-summary-banned`, avec le résumé ;
-  `deck-builder-legality` et `deck-legality-refresh` restent, portés par la
-  pastille ; `deck-legality-tooltip` s'ajoute. Référence de clôture
-  `docs/qa-baselines/testids-affichage-decks-cloture.txt` : 475 littéraux
-  distincts, 42 par prop, 33 motifs dynamiques. C'est elle que vise désormais la
-  commande de contrôle de CLAUDE.md.
-- **Tests** : le test vitest du Lot 5c (légalité détaillée au bureau) vérifie
-  la pastille, l'infobulle et son `aria-describedby` ; l'e2e n°14 du Lot 5c
-  (`lot5c-symetrie.spec.ts`) vérifie que le détail est masqué puis visible au
-  survol de la pastille.
-- **Retours de l'utilisateur à l'écran** (2026-11-07) : l'icône des
-  impressions (`deck-card-merged`) ouvre et referme le détail, comme le nom,
-  avec `aria-expanded` ; le `+` qui fait choisir ne fait qu'ouvrir. Les glyphes
-  de clan, trop chargés à 22px (Banu Haqim, Giovanni, Salubri), passent en
-  `--color-neutral-300` et en lissage gris partout (`filter: opacity(1)`, qui
-  supprime les franges colorées du lissage sous-pixel de Chrome sous Windows
-  sans créer de couche graphique), et grandissent dans les tableaux : 26px en
-  crypte, 24px en bibliothèque. Variante E d'une planche de six réglages ; la
-  police ne contient pas de version simplifiée de ces symboles. Enfin, les
-  adresses gardent leurs deux-points en clair (`#/decks/id:1`,
-  `#/chercher?deck=id:4`, au lieu de `id%3A1`) : `hrefFor` n'encode plus `:`,
-  permis dans un fragment, et la lecture décode toujours, si bien qu'un ancien
-  lien en `%3A` s'ouvre encore.
-- **Piège relevé** : les projets `real-backend` servent le build `dist-real/`
-  et réutilisent un serveur de preview déjà lancé ; un `npx playwright test`
-  sans `npm run build:e2e` préalable tourne sur un build périmé et échoue sur
-  un identifiant pourtant présent dans le code. `npm run test:e2e` reconstruit
-  toujours.
+  `deck-summary-groups` and `deck-summary-banned`, with the summary;
+  `deck-builder-legality` and `deck-legality-refresh` stay, carried by the
+  pill; `deck-legality-tooltip` is added. Closing baseline
+  `docs/qa-baselines/testids-affichage-decks-cloture.txt`: 475 distinct
+  literals, 42 per prop, 33 dynamic patterns. It is the one the
+  check command in CLAUDE.md now targets.
+- **Tests**: the Lot 5c vitest test (detailed legality on desktop) checks
+  the pill, the tooltip and its `aria-describedby`; Lot 5c's e2e no. 14
+  (`lot5c-symetrie.spec.ts`) checks that the detail is hidden then visible on
+  hovering the pill.
+- **User feedback on screen** (2026-11-07): the printings
+  icon (`deck-card-merged`) opens and closes the detail, like the name,
+  with `aria-expanded`; the `+` that asks for a choice only opens. Clan
+  glyphs, too busy at 22px (Banu Haqim, Giovanni, Salubri), go to
+  `--color-neutral-300` and grey anti-aliasing everywhere (`filter: opacity(1)`, which
+  removes the coloured fringes of Chrome's subpixel anti-aliasing on Windows
+  without creating a graphics layer), and grow in the tables: 26px in
+  the crypt, 24px in the library. Variant E of a sample board of six settings; the
+  font contains no simplified version of these symbols. Finally,
+  addresses keep their colons in clear (`#/decks/id:1`,
+  `#/chercher?deck=id:4`, instead of `id%3A1`): `hrefFor` no longer encodes `:`,
+  which is allowed in a fragment, and reading always decodes, so that an old
+  link with `%3A` still opens.
+- **Pitfall noted**: the `real-backend` projects serve the `dist-real/` build
+  and reuse an already running preview server; an `npx playwright test`
+  without a prior `npm run build:e2e` runs on a stale build and fails on
+  an identifier that is nonetheless present in the code. `npm run test:e2e` always
+  rebuilds.

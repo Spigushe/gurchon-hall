@@ -1,229 +1,216 @@
-# Prendre au stock : remplacer les proxies d'un deck par ses propres cartes
+# Take from stock: replacing a deck's proxies with one's own cards
 
-> Statut : soldé le 2026-12-10 par le lot Import VDB (v2.2.0) ; proposition tranchée le 2026-11-23 sauf P6, rattachée au Lot 15, puis au lot Import VDB (v2.1) le 2026-12-09, décalé en v2.2 le même jour (V12)
-> Lot : Import VDB (v2.2), d'abord 15, Decks par inventaire
-> Voir aussi : [inventaires-plan.md](inventaires-plan.md)
+> Status: closed on 2026-12-10 by the VDB import lot (v2.2.0); proposal settled on 2026-11-23 except P6, attached to Lot 15, then to the VDB import lot (v2.1) on 2026-12-09, shifted to v2.2 the same day (V12)
+> Lot: VDB import (v2.2), at first 15, Decks by inventory
+> See also: [inventaires-plan.md](inventaires-plan.md)
 
-Piste ouverte le 2026-11-23, à la suite d'une question de l'utilisateur : « y
-a-t-il une option pour mettre les cartes de sa collection dans le deck sans
-avoir à tout ressaisir ? ». Ce plan dit ce que ferait l'action, ce qu'elle
-réutilise, et ce que l'utilisateur a tranché.
+Lead opened on 23 November 2026, following a question from the user: “is there an
+option to put the cards from one's collection into the deck without having to
+enter everything again?”. This plan says what the action would do, what it reuses,
+and what the user settled.
 
-**Décisions du 2026-11-23** : P1, P2, P3 selon la proposition, P4 en retirant
-l'autorisation de proxy, P5 en se limitant à la même impression avec un message
-d'explication (ce qui rend P1 sans objet pour l'action), P7 au **Lot 15**. P6
-reste ouvert. L'action entre donc au Lot 15 (Decks par inventaire, CLAUDE.md
-`docs/roadmap.md`), où les exemplaires libres se lisent dans l'inventaire du deck et non plus
-dans toute la collection.
+**Decisions of 23 November 2026**: P1, P2, P3 as proposed, P4 removing the proxy
+permission, P5 keeping to the same printing with an explanatory message (which
+makes P1 moot for the action), P7 in **Lot 15**. P6 stays open. The action
+therefore goes into Lot 15 (Decks by inventory, CLAUDE.md `docs/roadmap.md`),
+where free copies are read in the deck's inventory and no longer in the whole
+collection.
 
-**Décision du 2026-12-09** (V11 de `docs/roadmap.md`) : l'action passe au lot
-Import VDB (v2.1), avant le Lot 15 qui part en v2.3. Jusqu'au Lot 15, tout deck
-puise dans « Non rangé ». Les formulaires du lot proposent aussi les
-exemplaires libres des autres rangements, et en choisir un demande leur
-transfert vers « Non rangé ». Décalé le même jour (V12) : le lot Import VDB
-passe en v2.2 et le Lot 15 en v2.4, la v2.1 étant prise par la suppression
-groupée dans la Collection. Puis le Lot 15 en v2.5 (V15, 2026-12-10).
+**Decision of 9 December 2026** (V11 of `docs/roadmap.md`): the action moves to the
+VDB import lot (v2.1), before Lot 15, which goes into v2.3. Until Lot 15, every
+deck draws from “Unsorted”. The lot's forms also offer the free copies of the
+other storage places, and choosing one requires transferring it to “Unsorted”.
+Shifted the same day (V12): the VDB import lot moves to v2.2 and Lot 15 to v2.4,
+v2.1 being taken by bulk deletion in the Collection. Then Lot 15 to v2.5 (V15,
+2026-12-10).
 
-## Le problème
+## The problem
 
-Un deck importé de VDB arrive tout en proxy, en anglais, sous la dernière
-extension de chaque carte (P5 et P6 du Lot 9). Un deck monté dans l'outil peut
-aussi garder des proxies en attendant les cartes. Quand on possède déjà une
-partie de ces cartes, il faut les faire entrer dans le deck une par une, et le
-deckbuilder ne s'y prête pas bien :
+A deck imported from VDB arrives entirely in proxies, in English, under the latest
+set of each card (P5 and P6 of Lot 9). A deck built in the tool can also keep
+proxies while waiting for the cards. When one already owns some of those cards,
+they have to be brought into the deck one by one, and the deckbuilder does not
+lend itself well to it:
 
-- dans le détail d'une carte, « Ajouter un exemplaire du stock » ajoute un
-  exemplaire réel sans retirer de proxy. Il faut ensuite un `−` sur la ligne en
-  proxy, soit deux clics par exemplaire ;
-- si l'exemplaire possédé a la même langue et la même extension que la ligne en
-  proxy, `+` puis `−` s'annulent, parce que `−` rend d'abord les exemplaires
-  réels (`lowerLine`, `deckTablesModel.ts`). Il faut retirer la ligne et la
-  remettre depuis le stock ;
-- le bouton « Plus un proxy » de la conversion (`ConvertProxiesControl`,
-  `DeckComposition.tsx`) ne prend rien dans la collection : c'est l'achat
-  déclaré du Lot 4b, qui **ajoute** des exemplaires à la collection
-  (`acquired_quantity`). Sur une carte déjà possédée, elle se retrouve comptée
-  deux fois.
+- in the detail of a card, “Add a copy from stock” adds a real copy without
+  removing a proxy. A `−` on the proxy row is then needed, that is two clicks per
+  copy;
+- if the owned copy has the same language and set as the proxy row, `+` then `−`
+  cancel each other out, because `−` gives back the real copies first
+  (`lowerLine`, `deckTablesModel.ts`). The row has to be removed and put back from
+  stock;
+- the conversion button “No longer a proxy” («Plus un proxy»)
+  (`ConvertProxiesControl`, `DeckComposition.tsx`) takes nothing from the
+  collection: it is the declared purchase of Lot 4b, which **adds** copies to the
+  collection (`acquired_quantity`). On a card already owned, the card ends up
+  counted twice.
 
-Pour un deck de 90 cartes dont on a la moitié, cela fait plusieurs dizaines de
-manipulations, avec un piège au milieu.
+For a 90-card deck of which one has half, that makes several dozen manipulations,
+with a trap in the middle.
 
-## Ce que fait l'action
+## What the action does
 
-Un bouton « Prendre au stock » sur un deck qui a des proxies. Pour chaque ligne
-en proxy, l'outil cherche des exemplaires **libres** de la carte **dans la même
-langue et la même extension que la ligne** : possédés et alloués à aucun deck
-vivant, archivés compris. Au Lot 15, « possédés » veut dire « dans l'inventaire
-du deck ». C'est la comptabilité du serveur, déjà reproduite côté client par
-`availableStock` (`offline/vtes/overlay.ts`) et lue par
-`useDeckStockAvailability`.
+A “Take from stock” button on a deck that has proxies. For each proxy row, the
+tool looks for **free** copies of the card **in the same language and the same set
+as the row**: owned and allocated to no live deck, archived included. In Lot 15,
+“owned” means “in the deck's inventory”. This is the server's accounting, already
+reproduced on the client side by `availableStock` (`offline/vtes/overlay.ts`) and
+read by `useDeckStockAvailability`.
 
-L'action remplace autant de proxies qu'elle trouve d'exemplaires, par un seul
-upsert de la ligne : la quantité ne bouge pas et `proxy_quantity` baisse. Le
-nombre d'exemplaires de chaque carte dans le deck ne change donc jamais, et on
-ne prend jamais une carte jouée par un autre deck. Une opération par ligne, si
-bien qu'un refus au rejeu (exemplaires pris entre-temps sur un autre appareil)
-laisse la ligne telle qu'elle était, proxies compris (P5).
+The action replaces as many proxies as it finds copies, with a single upsert of
+the row: the quantity does not move and `proxy_quantity` goes down. The number of
+copies of each card in the deck therefore never changes, and a card played by
+another deck is never taken. One operation per row, so that a refusal on replay
+(copies taken in the meantime on another device) leaves the row as it was, proxies
+included (P5).
 
-Les exemplaires libres sous **une autre langue ou une autre extension** ne sont
-pas pris. La feuille les signale carte par carte, avec la marche à suivre :
-« Deflection : 2 exemplaires libres en FR · Third Edition, une autre impression
-que la ligne du deck (EN · Fifth Edition). Pour les utiliser, ouvrez la carte
-dans le deck et choisissez-les dans « Ajouter un exemplaire du stock », puis
-retirez autant de proxies avec `−`. » Un proxy sans aucun exemplaire libre
-reste un proxy, et la feuille le dit aussi (« 1 proxy reste, rien de libre au
-stock »).
+Free copies under **another language or another set** are not taken. The sheet
+flags them card by card, with the procedure to follow: “Deflection: 2 free copies
+in FR · Third Edition, a different printing from the deck row (EN · Fifth
+Edition). To use them, open the card in the deck and choose them in “Add a copy
+from stock”, then remove as many proxies with `−`.” A proxy with no free copy
+remains a proxy, and the sheet says so too (“1 proxy remains, nothing free in
+stock”).
 
-Avant d'écrire, la feuille montre le plan carte par carte, sur le modèle de la
-mise à jour depuis VDB (Lot 9) : « Theo Bell (G2) : 2 proxies remplacés par 2
-exemplaires EN · Fifth Edition ». Chaque carte remplaçable a une case, cochée
-par défaut (P3). Puis « Appliquer », qui recalcule le plan sur le deck et le
-stock à cet instant, et « Annuler ». Si aucune ligne ne peut être convertie, le
-bouton reste actif mais la feuille ne montre que les messages d'explication,
-sans « Appliquer » : c'est justement le cas où l'utilisateur a besoin de savoir
-pourquoi. Sans aucun proxy, le bouton est absent.
+Before writing, the sheet shows the plan card by card, on the model of the update
+from VDB (Lot 9): “Theo Bell (G2): 2 proxies replaced by 2 copies EN · Fifth
+Edition”. Each replaceable card has a checkbox, ticked by default (P3). Then
+“Apply”, which recomputes the plan on the deck and the stock at that moment, and
+“Cancel”. If no row can be converted, the button stays active but the sheet only
+shows the explanatory messages, without “Apply”: that is precisely the case where
+the user needs to know why. With no proxy at all, the button is absent.
 
-Quand l'action ne laisse plus aucun proxy dans le deck, elle retire aussi son
-autorisation de proxy (P4), et la feuille le dit avant d'appliquer (« Ce deck ne
-jouera plus de proxy : l'autorisation sera retirée »). Une carte décochée, un
-proxy sans exemplaire libre ou une carte libre seulement sous une autre
-impression laisse l'autorisation en place.
+When the action leaves no proxy in the deck, it also removes its proxy permission
+(P4), and the sheet says so before applying (“This deck will no longer play
+proxies: the permission will be removed”). An unticked card, a proxy with no free
+copy or a card free only under another printing leaves the permission in place.
 
-Au Lot 15, la feuille se propose aussi juste après l'import d'un deck VDB,
-quand des cartes importées sont libres dans l'inventaire choisi. Elle remplit en
-partie la piste du Lot 9 « prendre au stock avant de mettre en proxy » sans
-toucher à l'import, qui continue d'écrire tout en proxy en anglais et dernière
-extension. Conséquence de P5 à connaître : sur une collection en français, ou
-en anglais sous d'autres extensions, l'action après import convertira peu de
-lignes et renverra surtout aux messages. Si l'usage le confirme, la réponse est
-dans l'import (choisir la langue et l'extension de chaque ligne d'après
-l'inventaire) plutôt que dans cette action.
+In Lot 15, the sheet is also offered just after importing a VDB deck, when
+imported cards are free in the chosen inventory. It partly fills the Lot 9 lead
+“take from stock before setting as proxy” without touching the import, which keeps
+writing everything as proxies in English and latest set. A consequence of P5 to be
+aware of: on a collection in French, or in English under other sets, the action
+after import will convert few rows and will mostly refer to the messages. If use
+confirms it, the answer lies in the import (choosing the language and set of each
+row according to the inventory) rather than in this action.
 
-### Ce qui ne bouge pas
+### What does not change
 
-Le statut du deck, puisque la composition carte × quantité est la même et la
-légalité aussi (les proxies comptent déjà dans les effectifs, §5). Les versions
-jouées du Lot 8, qui ne regardent ni langue, ni extension, ni proxy : aucune
-version nouvelle au prochain gel. Les liens partagés du Lot 13, qui ne montrent
-ni langue, ni extension, ni proxies.
+The status of the deck, since the card × quantity composition is the same and so
+is legality (proxies already count in the numbers, §5). The played versions of
+Lot 8, which look at neither language, set nor proxy: no new version at the next
+freeze. The share links of Lot 13, which show neither language, set nor proxies.
 
-## Ce qu'elle réutilise
+## What it reuses
 
-Presque tout est déjà là. Ni route, ni champ de contrat, ni type d'opération
-`/sync`, ni migration, ni version Dexie de son fait (le Lot 15 en aura
-peut-être pour ses propres besoins).
+Almost everything is already there. No route, contract field, `/sync` operation
+type, migration or Dexie version on its account (Lot 15 may have some for its own
+needs).
 
-- **Disponibilités** : `availableStock` sur `readProjection`, qui inclut la
-  file en attente. Un plan calculé hors ligne voit donc les saisies pas encore
-  synchronisées. Le Lot 15 y ajoute le filtre par inventaire.
-- **Écriture** : `actions.refreshDeck(deck, { deck, saved })` du Lot 9, qui
-  range les opérations en une seule transaction de la file
-  (`Outbox.enqueueAll`) et refuse un deck archivé ou inconnu sans rien mettre
-  en file (`DeckNotRefreshableError`). Rien dans son code ne parle de VDB ;
-  seule sa JSDoc est à élargir. Aucune ligne n'est retirée. **Un changement est
-  nécessaire pour P4** : elle range le `deck.update` en tête, alors que le
-  serveur refuse de retirer l'autorisation à un deck qui joue encore des
-  proxies (409, `conflict` par `/sync`). Il faut pouvoir ranger le patch
-  **après** les lignes : une option `patchLast`, ou une action voisine
-  `rewriteDeckLines` qui fait cet ordre-là. Si une ligne est refusée au rejeu,
-  le retrait de l'autorisation l'est aussi, ce qui est le bon résultat.
-- **Écran** : la forme de `DeckRefreshStep` (`features/decks/vdb/`), liste des
-  changements puis confirmation.
+- **Availability**: `availableStock` on `readProjection`, which includes the
+  pending queue. A plan computed offline therefore sees the entries not yet
+  synced. Lot 15 adds the filter by inventory.
+- **Writing**: Lot 9's `actions.refreshDeck(deck, { deck, saved })`, which files
+  the operations in a single transaction of the queue (`Outbox.enqueueAll`) and
+  refuses an archived or unknown deck without queueing anything
+  (`DeckNotRefreshableError`). Nothing in its code talks about VDB; only its JSDoc
+  needs widening. No row is removed. **One change is needed for P4**: it files the
+  `deck.update` first, whereas the server refuses to remove the permission from a
+  deck that still plays proxies (409, `conflict` through `/sync`). It must be
+  possible to file the patch **after** the rows: a `patchLast` option, or a
+  neighbouring action `rewriteDeckLines` that does that order. If a row is refused
+  on replay, the removal of the permission is too, which is the right result.
+- **Screen**: the form of `DeckRefreshStep` (`features/decks/vdb/`), list of
+  changes then confirmation.
 
-À écrire : une fonction pure, `planStockTake` (par exemple
-`features/decks/stockTakePlan.ts`), qui prend les lignes du deck, les
-disponibilités par carte et les cartes décochées, et rend
-`{ saved, changes, elsewhere, remaining, dropsProxyAllowed }` : les lignes
-converties, leur libellé, les cartes libres seulement sous une autre impression
-(avec ces impressions et leurs quantités, pour le message), les proxies sans
-rien de libre, et le retrait de l'autorisation. Pas de `switch` : une petite
-table par cas (même impression, autre impression, rien de libre), comme les
-plans du Lot 9.
+To be written: a pure function, `planStockTake` (for example
+`features/decks/stockTakePlan.ts`), which takes the deck rows, the availability
+per card and the unticked cards, and returns
+`{ saved, changes, elsewhere, remaining, dropsProxyAllowed }`: the converted
+rows, their label, the cards free only under another printing (with those
+printings and their quantities, for the message), the proxies with nothing free,
+and the removal of the permission. No `switch`: a small table by case (same
+printing, other printing, nothing free), like the Lot 9 plans.
 
-## Décisions
+## Decisions
 
-**P1. Ordre des autres impressions** (tranché : la proposition, puis rendu sans
-objet par P5). L'action ne prend plus d'autre impression. L'ordre retenu (langue
-de la ligne, puis langue la plus fournie, puis extension la plus récente) sert
-seulement à trier les impressions citées dans les messages, et resservirait si
-l'action s'étendait un jour aux autres impressions.
+**P1. Order of the other printings** (settled: the proposal, then made moot by
+P5). The action no longer takes any other printing. The order retained (language
+of the row, then the best-stocked language, then the most recent set) only serves
+to sort the printings quoted in the messages, and would serve again if the action
+were one day extended to other printings.
 
-**P2. Tout le deck d'abord** (tranché : la proposition). L'action porte sur le
-deck entier ; « Prendre au stock » dans le détail d'une carte viendra si l'usage
-le réclame. La fonction pure sert les deux, la seconde ne coûtant qu'un filtre
-et un bouton.
+**P2. The whole deck first** (settled: the proposal). The action applies to the
+entire deck; “Take from stock” in the detail of a card will come if use calls for
+it. The pure function serves both, the second only costing a filter and a button.
 
-**P3. Une case par carte** (tranché : la proposition), toutes cochées par
-défaut, pour garder un proxy exprès.
+**P3. One checkbox per card** (settled: the proposal), all ticked by default, to
+keep a proxy on purpose.
 
-**P4. L'autorisation de proxy est retirée** (tranché, contre la proposition)
-quand plus aucune ligne du deck ne porte de proxy après l'action. L'ordre des
-opérations en découle (voir « Écriture » ci-dessus).
+**P4. The proxy permission is removed** (settled, against the proposal) when no
+row of the deck carries a proxy any more after the action. The order of the
+operations follows from it (see “Writing” above).
 
-**P5. La même impression seulement, avec un message d'explication** (tranché,
-option (b)). Prendre une carte sous une autre impression demande deux
-opérations (ajouter les réels sur une ligne, baisser la ligne en proxy), que le
-serveur applique séparément : si la première est refusée parce qu'un autre
-appareil a pris les exemplaires entre-temps, la seconde passe et le deck perd
-des cartes. Sur la même impression, tout tient dans un upsert, appliqué ou
-refusé d'un bloc. Les options écartées : (a) accepter le risque avec un message
-de refus, (c) une opération `/sync` atomique (`deck_card.move`), seule réponse
-complète mais qui coûte un type d'opération pour ce seul cas. (c) reste la voie
-si l'utilisateur veut un jour que l'action prenne aussi les autres impressions.
+**P5. The same printing only, with an explanatory message** (settled, option (b)).
+Taking a card under another printing requires two operations (add the real copies
+on one row, lower the proxy row), which the server applies separately: if the
+first is refused because another device took the copies in the meantime, the
+second goes through and the deck loses cards. On the same printing, everything
+fits in one upsert, applied or refused as a block. The options ruled out: (a)
+accept the risk with a refusal message, (c) an atomic `/sync` operation
+(`deck_card.move`), the only complete answer but one that costs an operation type
+for this single case. (c) remains the way if the user one day wants the action to
+take other printings too.
 
-**P6. Le libellé « Plus un proxy »** (ouvert, voir plus bas).
+**P6. The label “No longer a proxy”** (open, see below).
 
-**P7. Au Lot 15** (tranché, contre la proposition d'une version corrective).
-L'action naît avec les inventaires, ce qui évite de l'écrire une première fois
-sur la collection unique puis de la reprendre.
+**P7. In Lot 15** (settled, against the proposal of a patch version). The action
+is born with inventories, which avoids writing it a first time on the single
+collection and then reworking it.
 
-## P6 : le bouton de conversion du détail
+## P6: the conversion button in the detail
 
-La première proposition, « Acheté » ou « Déclarer un achat », n'est pas
-retenue. Le défaut n'est pas seulement le mot : à côté d'une carte qu'on
-possède déjà, le bouton invite à un geste qui la compte deux fois. Nouvelle
-proposition, en trois touches :
+The first proposal, “Bought” or “Declare a purchase”, is not retained. The flaw is
+not only the word: next to a card one already owns, the button invites an action
+that counts it twice. New proposal, in three touches:
 
-- **Libellé** : « Ajouter à ma collection », qui dit où vont les exemplaires.
-  Le stepper reste, avec l'aide « N proxies deviennent des cartes possédées,
-  ajoutées à votre collection ».
-- **Garde** : si la carte a des exemplaires libres au stock, une phrase au-dessus
-  du bouton le signale avant tout clic : « Vous en avez déjà 2 libres en
-  collection : Ajouter un exemplaire du stock les utilise sans rien ajouter ».
-  Le bouton reste actif, puisqu'on peut avoir acheté de nouvelles cartes en
-  plus.
-- **Ordre** : quand la carte a des exemplaires libres, « Ajouter un exemplaire
-  du stock » passe au-dessus de la conversion dans le détail.
+- **Label**: “Add to my collection”, which says where the copies go. The stepper
+  stays, with the help text “N proxies become owned cards, added to your
+  collection”.
+- **Guard**: if the card has free copies in stock, a sentence above the button
+  flags it before any click: “You already have 2 free in your collection: Add a
+  copy from stock uses them without adding anything”. The button stays active,
+  since one may have bought new cards on top.
+- **Order**: when the card has free copies, “Add a copy from stock” moves above
+  the conversion in the detail.
 
-Ce correctif ne dépend pas de l'action et peut partir seul, en version
-corrective, avant le Lot 15 : c'est le piège qui est là aujourd'hui. Il sert
-aussi les messages de P5, qui renvoient au détail de la carte.
+This fix does not depend on the action and can ship on its own, in a patch
+version, before Lot 15: that is the trap that is there today. It also serves the
+P5 messages, which refer to the card detail.
 
-## Écrans
+## Screens
 
-Au bureau, un bouton dans les actions de l'en-tête du deckbuilder, à côté de
-l'export ; au téléphone, dans les actions sous la composition du détail. Absent
-d'un deck sans proxy ou archivé. La feuille reprend les composants de
-`DeckRefreshStep`, avec une section « Libres sous une autre impression » pour
-les messages de P5. Pas de handoff : captures à 390 et 1440 px, comme au Lot 9.
+On desktop, a button in the actions of the deckbuilder header, next to the export;
+on the phone, in the actions below the composition of the detail. Absent from a
+deck with no proxy or an archived one. The sheet takes up the components of
+`DeckRefreshStep`, with a “Free under another printing” section for the P5
+messages. No handoff: screenshots at 390 and 1440 px, as in Lot 9.
 
 ## Tests
 
-- **Fonction pure** : table de cas pour `planStockTake` (même impression
-  convertie, autre impression citée et non prise, tri des impressions citées,
-  plusieurs lignes en proxy de la même carte, carte jouée par un autre deck,
-  carte décochée, rien de libre, deck sans proxy, retrait de l'autorisation
-  seulement quand il ne reste aucun proxy, quantité totale conservée sur chaque
-  cas).
-- **Runtime** : le patch rangé après les lignes dans la transaction de la file.
-- **Composant** : la feuille, les cases, les messages de P5, l'annonce du
-  retrait de l'autorisation, la feuille sans « Appliquer » quand rien n'est
+- **Pure function**: table of cases for `planStockTake` (same printing converted,
+  other printing quoted and not taken, sorting of the quoted printings, several
+  proxy rows of the same card, card played by another deck, unticked card, nothing
+  free, deck without proxy, removal of the permission only when no proxy remains,
+  total quantity kept in every case).
+- **Runtime**: the patch filed after the rows in the queue transaction.
+- **Component**: the sheet, the checkboxes, the P5 messages, the announcement of
+  the removal of the permission, the sheet without “Apply” when nothing is
   convertible.
-- **e2e contre le vrai back, aux deux largeurs** : deck importé tout en proxy,
-  collection saisie avec une carte sous la même impression et une carte sous
-  une autre langue ; « Prendre au stock » hors ligne convertit la première et
-  explique la seconde ; rechargement, retour du réseau, rejeu sans refus,
-  collection et deck vérifiés ; un second cas où toutes les lignes sont
-  converties et l'autorisation retirée.
-- **CRAP** : aucune fonction nouvelle au-dessus de 30, références inchangées.
-- **`data-testid`** : recensement contre la dernière référence, aucun disparu.
+- **e2e against the real back end, at both widths**: deck imported all in proxies,
+  collection entered with one card under the same printing and one card under
+  another language; “Take from stock” offline converts the first and explains the
+  second; reload, network return, replay without refusal, collection and deck
+  checked; a second case where all rows are converted and the permission removed.
+- **CRAP**: no new function above 30, baselines unchanged.
+- **`data-testid`**: census against the latest baseline, none gone.

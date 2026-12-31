@@ -1,68 +1,68 @@
-# Brief : page « Chercher » (lot à numéroter après le Lot 5)
+# Brief: “Search” page (lot to be numbered after Lot 5)
 
-> Statut : clos le 2026-11-06, n'est plus tenu à jour, le plan fait foi
-> Lot : Chercher
-> Voir aussi : [plan.md](plan.md)
+> Status: closed on 2026-11-06, no longer kept up to date, the plan is authoritative
+> Lot: Search
+> See also: [plan.md](plan.md)
 
-Décisions du 2026-09-25. Le Lot 5 laisse l'onglet Chercher désactivé, sans écran ; ce
-lot le remplace par une page qui parcourt le catalogue et permet d'ajouter les cartes
-au deck, à la collection, ou aux deux.
+Decisions of 2026-09-25. Lot 5 leaves the Search tab disabled, with no screen; this lot
+replaces it with a page that browses the catalogue and lets you add cards to the deck,
+to the collection, or to both.
 
-> **État au 2026-11-06 : brief clos, lot livré.** Toutes les étapes du plan
-> (`docs/lots/07b-chercher/plan.md`) sont faites, vérification sur téléphone comprise.
-> Décisions et limites reportées dans `docs/lots/07b-chercher/decisions.md`
-> de CLAUDE.md, état final dans `docs/roadmap.md`. Ce brief n'est plus tenu à jour : le plan et
-> CLAUDE.md font foi.
+> **Status at 2026-11-06: brief closed, lot delivered.** All the steps of the plan
+> (`docs/lots/07b-chercher/plan.md`) are done, the phone check included.
+> Decisions and limits carried over to `docs/lots/07b-chercher/decisions.md`
+> from CLAUDE.md, final state in `docs/roadmap.md`. This brief is no longer kept up to date: the
+> plan and CLAUDE.md are authoritative.
 >
-> **État au 2026-11-03 : lot ouvert.** Plan dans `docs/lots/07b-chercher/plan.md`,
-> relu par les agents ; propositions tranchées par l'utilisateur le
-> 2026-11-03 (étape A0), étapes E0 et D1a livrées. Le plan fait foi là où il
-> s'écarte des décisions ci-dessous, qui restent celles du 2026-09-25 : les
-> filtres suivent le cœur de VDB, la secte entre dans le lot (dérivée du
-> texte), et `vteslibmeta.csv` de vtescsv devient une seconde source d'import.
+> **Status at 2026-11-03: lot opened.** Plan in `docs/lots/07b-chercher/plan.md`,
+> reviewed by the agents; proposals decided by the user on
+> 2026-11-03 (step A0), steps E0 and D1a delivered. The plan is authoritative where it
+> departs from the decisions below, which remain those of 2026-09-25: the
+> filters follow the core of VDB, sect enters the lot (derived from the
+> text), and `vteslibmeta.csv` from vtescsv becomes a second import source.
 >
-> **État au 2026-10-28 : non commencé.** Le Lot 6 est passé avant lui (D0 de
-> `docs/lots/06-comptes/plan.md`) ; sa place par rapport aux Lots 7 à 11 reste à
-> confirmer avec l'utilisateur (`docs/roadmap.md`). Venu après le breakpoint bureau, il
-> livre lui-même ses deux dispositions, mobile et bureau. Le Lot 5c lui a renvoyé
-> deux points : l'image de carte (`CardImage` : aperçu au survol, image de la carte
-> choisie, y compris sa forme statique dans le picker mobile) et le champ de
-> recherche global de la barre haute bureau, masqué jusqu'à ce que ce lot le
-> rétablisse (`docs/lots/05c-symetrie/plan.md`). Les routes qu'il ajoute passent par une
-> session, comme toute route hors catalogue depuis le Lot 6 ; `GET /cartes`, elle,
-> reste publique.
+> **Status at 2026-10-28: not started.** Lot 6 went first (D0 of
+> `docs/lots/06-comptes/plan.md`); its place relative to Lots 7 to 11 is still to be
+> confirmed with the user (`docs/roadmap.md`). Coming after the desktop breakpoint, it
+> delivers its two layouts itself, mobile and desktop. Lot 5c deferred two points
+> to it: the card image (`CardImage`: preview on hover, image of the chosen
+> card, including its static form in the mobile picker) and the global search
+> field of the desktop top bar, hidden until this lot
+> restores it (`docs/lots/05c-symetrie/plan.md`). The routes it adds go through a
+> session, like every non-catalogue route since Lot 6; `GET /cartes`, for its part,
+> stays public.
 
-## Décisions
+## Decisions
 
-- Hors ligne complet. Tous les filtres tournent sur le miroir local, comme la
-  recherche par nom. Il faut donc enrichir `CardListItem` (types, disciplines, secte,
-  texte de carte, coût, dates de légalité), ce qui touche le contrat, l'import, le
-  miroir Dexie (montée de version, tables vidées puis rechargées comme aux versions 3
-  et 4) et les tests.
-- **Même normalisation que le back** pour le texte (`fold_text`, `docs/lots/00-02-socle/decisions.md`), sinon les
-  résultats diffèrent en ligne et hors ligne.
-- **Nouveau lot**, après le Lot 5 : le Lot 5 reste une refonte visuelle.
+- Fully offline. All filters run on the local mirror, like the search by name.
+  `CardListItem` therefore has to be enriched (types, disciplines, sect,
+  card text, cost, legality dates), which affects the contract, the import, the
+  Dexie mirror (version upgrade, tables emptied then reloaded as for versions 3
+  and 4) and the tests.
+- **Same normalisation as the back end** for text (`fold_text`, `docs/lots/00-02-socle/decisions.md`),
+  otherwise the results differ online and offline.
+- **New lot**, after Lot 5: Lot 5 remains a visual redesign.
 
-## Filtres proposés (à valider à l'ouverture du lot)
+## Proposed filters (to be validated when the lot opens)
 
-- Communs : nom, catégorie (Crypte / Bibliothèque), extension, légalité (bannie, pas
-  encore légale).
-- Crypte : clan, groupe (multiple), capacité (min-max), disciplines (inférieure /
-  supérieure), *advanced*.
-- Bibliothèque : type (multiple), disciplines requises, clan requis, coût, texte.
-- Statut : possédée en collection, présente dans un deck donné.
+- Common: name, category (Crypt / Library), set, legality (banned, not yet
+  legal).
+- Crypt: clan, group (multiple), capacity (min-max), disciplines (inferior /
+  superior), *advanced*.
+- Library: type (multiple), required disciplines, required clan, cost, text.
+- Status: owned in the collection, present in a given deck.
 
-## Ajout depuis un résultat
+## Adding from a result
 
-Une feuille à trois choix cumulables : **deck**, **collection**, **les deux**. Elle
-réutilise l'ajout de ligne de l'étape 10 du Lot 5 (copies, compteur « possédés »,
-proxies pour le reste, `acquired_quantity` pour le manque, cf.
-`docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`). Choix « collection » : langue, extension,
-quantité ; « les deux » : entrée de stock puis ligne de deck.
+A sheet with three cumulative choices: **deck**, **collection**, **both**. It
+reuses the line adding of step 10 of Lot 5 (copies, “owned” counter,
+proxies for the rest, `acquired_quantity` for the shortfall, cf.
+`docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`). “Collection” choice: language, set,
+quantity; “both”: stock entry then deck line.
 
 ## Agents
 
-architecte-contrat (enrichissement de `CardListItem`, filtres de `GET /cartes` s'ils
-restent utiles en ligne), backend-fastapi (import et service), pwa-offline (miroir,
-recherche locale), frontend-react (page, feuille d'ajout), qa-tests (e2e, parité
-en ligne / hors ligne des filtres).
+architecte-contrat (enrichment of `CardListItem`, filters of `GET /cartes` if they
+remain useful online), backend-fastapi (import and service), pwa-offline (mirror,
+local search), frontend-react (page, add sheet), qa-tests (e2e, online / offline
+parity of the filters).

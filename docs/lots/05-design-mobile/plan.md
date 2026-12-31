@@ -1,312 +1,312 @@
-# Lot 5, passe design Nocturne : plan d'implémentation
+# Lot 5, Nocturne design pass: implementation plan
 
-> Statut : clos, Lot 5 livré ; chemins de l'ancien `docs/design-handoff-mobile/` remplacés le 2026-11-29 par leur place actuelle
-> Lot : 5, Passe design mobile
-> Voir aussi : [handoff/MOBILE.md](handoff/MOBILE.md)
+> Status: closed, Lot 5 delivered; paths of the former `docs/design-handoff-mobile/` replaced on 2026-11-29 by their current location
+> Lot: 5, Mobile design pass
+> See also: [handoff/MOBILE.md](handoff/MOBILE.md)
 
-Brief de mise en œuvre du handoff `docs/lots/05-design-mobile/handoff/MOBILE.md` (direction « 1b »,
-système Nocturne), écrit avant toute implémentation, sur le même principe que
-`docs/lots/03-sync/brief.md` : il découpe le travail, dit qui le porte et liste
-ce qui peut casser. Le contenu visuel lui-même (couleurs, typo, tracés d'écran)
-reste dans le handoff et dans `docs/design/nocturne/`, qui font
-foi ; ce document n'en est pas une paraphrase mais un ordre de marche.
+Implementation brief for the handoff `docs/lots/05-design-mobile/handoff/MOBILE.md` (direction “1b”,
+Nocturne system), written before any implementation, on the same principle as
+`docs/lots/03-sync/brief.md`: it breaks down the work, says who carries it and lists
+what can break. The visual content itself (colours, type, screen drawings)
+stays in the handoff and in `docs/design/nocturne/`, which are
+authoritative; this document is not a paraphrase of them but a marching order.
 
-Rappel de portée, tel que posé par le handoff : dix écrans plus les états
-vides / chargement / introuvable, sans changement de comportement, mêmes
-routes, mêmes données, même sémantique offline. Seuls layout, typo, couleur,
-espacement et chrome de navigation bougent.
+Reminder of scope, as set by the handoff: ten screens plus the empty /
+loading / not-found states, without any change of behaviour, same
+routes, same data, same offline semantics. Only layout, type, colour,
+spacing and navigation chrome move.
 
-**Ce lot livre l'affichage mobile.** Le handoff (`docs/lots/05-design-mobile/handoff/MOBILE.md`) est
-phone-first et ne couvre pas de disposition desktop dédiée ; l'implémentation du Lot 5
-reste donc en colonne unique, sans rupture de mise en page au-delà du centrage existant
-(`max-width: 560px`). La disposition desktop fait l'objet d'un handoff distinct
-(`docs/lots/05bis-design-bureau/handoff/DESKTOP.md`), et sa mise en œuvre constitue un lot séparé,
+**This lot delivers the mobile display.** The handoff (`docs/lots/05-design-mobile/handoff/MOBILE.md`) is
+phone-first and covers no dedicated desktop layout; the Lot 5 implementation
+therefore stays in a single column, with no layout break beyond the existing centring
+(`max-width: 560px`). The desktop layout is the subject of a separate handoff
+(`docs/lots/05bis-design-bureau/handoff/DESKTOP.md`), and its implementation is a separate lot,
 **Lot 5bis** (`docs/lots/05bis-design-bureau/plan.md`).
 
-## Ce que ce lot ne touche pas
+## What this lot does not touch
 
-Aucune migration Alembic, aucun schéma Pydantic, aucune route. Le contrat
-OpenAPI ne bouge pas d'une opération. L'**architecte-contrat** et le
-**backend-fastapi** n'ont donc pas de rôle dans ce lot, et rien ici ne
-justifie de les convoquer.
+No Alembic migration, no Pydantic schema, no route. The OpenAPI
+contract does not move by a single operation. The **architecte-contrat** and the
+**backend-fastapi** therefore have no role in this lot, and nothing here
+justifies calling on them.
 
-Un seul point de vigilance à ce sujet : l'onglet **Chercher** de la nouvelle
-tab bar (recherche dans le catalogue complet, au-delà de la collection
-possédée) n'a ni route cliente ni écran aujourd'hui : `frontend/src/app/routes.ts`
-ne connaît que `home`, `stock`, `decks` et `deck`. Le handoff le sait et
-demande explicitement de garder l'onglet désactivé (45 % d'opacité) plutôt que
-de l'implémenter ou de le retirer. Ce lot ne construit donc pas cet écran. Le
-jour où il le sera (recherche catalogue en ligne, potentiellement au-delà de
-`GET /cartes` déjà existant), ce sera un lot à part avec un rôle pour
-l'architecte-contrat si le contrat doit changer : mais rien ne l'indique pour
-l'instant, `GET /cartes` couvrant déjà la recherche catalogue côté API.
+Only one point of vigilance on this subject: the **Search** tab of the new
+tab bar (search in the full catalogue, beyond the owned
+collection) has neither a client route nor a screen today: `frontend/src/app/routes.ts`
+only knows `home`, `stock`, `decks` and `deck`. The handoff knows it and
+explicitly asks to keep the tab disabled (45% opacity) rather than
+implementing or removing it. This lot therefore does not build this screen. The
+day it is built (online catalogue search, potentially beyond the
+already existing `GET /cartes`), it will be a separate lot with a role for
+the contract architect if the contract has to change: but nothing suggests so for
+now, `GET /cartes` already covering catalogue search on the API side.
 
-## Découpage en étapes ordonnées
+## Breakdown into ordered steps
 
-Ordre pensé pour que les fondations précèdent les écrans, et que les écrans
-qui partagent un composant ou un motif (feuille plein écran, puce de langue,
-règle à liseré accent) soient traités l'un après l'autre plutôt qu'en
-parallèle désordonné. Chaque étape se termine testable indépendamment
-(`npm run lint`, `npm run test`) avant de passer à la suivante.
+Order designed so that the foundations precede the screens, and so that screens
+sharing a component or a pattern (full-screen sheet, language chip,
+accent-edged rule) are handled one after the other rather than in
+disorderly parallel. Each step ends independently testable
+(`npm run lint`, `npm run test`) before moving on to the next.
 
-| # | Étape | Fichiers principaux | Dépend de |
+| # | Step | Main files | Depends on |
 | --- | --- | --- | --- |
-| 1 | Dépendances et police | `frontend/package.json`, police Inter | — |
-| 2 | Tokens et classes globales | `frontend/src/index.css` | 1 |
-| 3 | Coquille et navigation | `frontend/src/App.tsx`, `frontend/src/app/Link.tsx`, manifest (`vite.config.ts`) | 2 |
-| 4 | Atelier (accueil) | `frontend/src/features/home/HomePage.tsx`, `CatalogPanel.tsx` | 3 |
-| 5 | Decks (liste) + Nouveau deck | `frontend/src/features/decks/DecksPage.tsx` | 3 |
+| 1 | Dependencies and font | `frontend/package.json`, Inter font | — |
+| 2 | Tokens and global classes | `frontend/src/index.css` | 1 |
+| 3 | Shell and navigation | `frontend/src/App.tsx`, `frontend/src/app/Link.tsx`, manifest (`vite.config.ts`) | 2 |
+| 4 | Atelier (home) | `frontend/src/features/home/HomePage.tsx`, `CatalogPanel.tsx` | 3 |
+| 5 | Decks (list) + New deck | `frontend/src/features/decks/DecksPage.tsx` | 3 |
 | 6 | Collection | `frontend/src/features/stock/StockPage.tsx`, `StockList.tsx` | 3 |
-| 7 | Modifier une entrée | `frontend/src/features/stock/StockForm.tsx`, `useLanguageOptions.ts` | 6 |
-| 8 | Verser un produit | `frontend/src/features/stock/BundleDeposit.tsx` | 7 |
-| 9 | Détail du deck + légalité | `frontend/src/features/decks/DeckDetailPage.tsx`, `DeckComposition.tsx`, `DeckLegalityPanel.tsx` | 5 |
-| 10 | Ajouter (picker de cartes) | `frontend/src/features/catalog/CardPicker.tsx`, `frontend/src/features/decks/AddDeckCardForm.tsx` | 7, 9 |
-| 11 | Synchronisation et correction | `frontend/src/features/sync/SyncStatusBar.tsx`, `RejectedOperations.tsx`, `CorrectionForm.tsx` | 3 |
-| 12 | États vides / chargement / introuvable | branches vides des composants ci-dessus, `App.tsx` (route `not-found`) | 4 à 11 |
-| 13 | Non-régression et validation de lot | suites vitest/Playwright existantes, contrôle manuel PWA | 1 à 12 |
+| 7 | Edit an entry | `frontend/src/features/stock/StockForm.tsx`, `useLanguageOptions.ts` | 6 |
+| 8 | Add a product | `frontend/src/features/stock/BundleDeposit.tsx` | 7 |
+| 9 | Deck detail + legality | `frontend/src/features/decks/DeckDetailPage.tsx`, `DeckComposition.tsx`, `DeckLegalityPanel.tsx` | 5 |
+| 10 | Add (card picker) | `frontend/src/features/catalog/CardPicker.tsx`, `frontend/src/features/decks/AddDeckCardForm.tsx` | 7, 9 |
+| 11 | Sync and correction | `frontend/src/features/sync/SyncStatusBar.tsx`, `RejectedOperations.tsx`, `CorrectionForm.tsx` | 3 |
+| 12 | Empty / loading / not-found states | empty branches of the components above, `App.tsx` (`not-found` route) | 4 to 11 |
+| 13 | Non-regression and lot validation | existing vitest/Playwright suites, manual PWA check | 1 to 12 |
 
-Justification des regroupements et de l'ordre :
+Justification of the groupings and the order:
 
-Les étapes 1 à 3 sont un préalable strict : tant que les variables Nocturne
-n'existent pas dans `index.css` et que la tab bar n'existe pas dans `App.tsx`,
-aucun écran individuel ne peut être restylé sans travail à refaire ensuite.
-L'étape 3 emporte aussi le retrait de l'ancien `.nav` (rangée d'onglets en
-haut) et de la `.topbar` permanente (pastille réseau + `SyncStatusBar`
-toujours visible) : le handoff les remplace par la tab bar en bas et par une
-alerte conditionnelle sur l'Atelier (étape 4), les deux changements sont donc
-liés et doivent atterrir ensemble, sans écran intermédiaire où la barre du
-haut aurait disparu sans que rien ne la remplace.
+Steps 1 to 3 are a strict prerequisite: as long as the Nocturne variables
+do not exist in `index.css` and the tab bar does not exist in `App.tsx`,
+no individual screen can be restyled without work to be redone afterwards.
+Step 3 also takes with it the removal of the old `.nav` (row of tabs at the
+top) and of the permanent `.topbar` (network pill + `SyncStatusBar`
+always visible): the handoff replaces them with the bottom tab bar and with a
+conditional alert on the Atelier (step 4), so the two changes are
+linked and must land together, without an intermediate screen where the top
+bar would have disappeared with nothing replacing it.
 
-Les étapes 4 et 5 passent avant la Collection et le détail de deck parce
-qu'elles sont les points d'entrée de la tab bar et qu'elles n'introduisent
-aucun motif nouveau (rangées à règle de séparation, chips) : elles servent de
-calibrage avant les écrans plus chargés.
+Steps 4 and 5 come before the Collection and the deck detail because
+they are the entry points of the tab bar and introduce no
+new pattern (rows with a separating rule, chips): they serve as
+calibration before the busier screens.
 
-Les étapes 6 à 8 vont ensemble parce qu'elles partagent le motif de la puce de
-langue (chip sélectionnable, `Autre ⌄` ouvrant `useLanguageOptions`) introduit
-à l'écran « Modifier une entrée » (7) et repris tel quel à « Verser un
-produit » (8) ; la Collection (6) doit précéder puisque c'est elle qui ouvre
-le formulaire d'édition.
+Steps 6 to 8 go together because they share the language chip
+pattern (selectable chip, `Other ⌄` opening `useLanguageOptions`) introduced
+on the “Edit an entry” screen (7) and reused as is on “Add a
+product” (8); the Collection (6) must come first since it is what opens
+the editing form.
 
-L'étape 9 (détail de deck) est traitée après la liste des decks pour la même
-raison de point d'entrée, et avant l'étape 10 parce que le picker de cartes
-(« Ajouter ») s'ouvre depuis le détail d'un deck.
+Step 9 (deck detail) is handled after the deck list for the same
+entry-point reason, and before step 10 because the card picker
+(“Add”) opens from a deck's detail.
 
-L'étape 10 est volontairement isolée et placée tard : c'est la seule où la
-maquette change la mécanique d'interaction, pas seulement l'habillage (voir
-§ Risques, point sur le picker). Elle a besoin que les puces de langue (7) et
-le détail de deck (9) existent déjà.
+Step 10 is deliberately isolated and placed late: it is the only one where the
+mock-up changes the interaction mechanics, not just the dressing (see
+§ Risks, point on the picker). It needs the language chips (7) and
+the deck detail (9) to exist already.
 
-L'étape 11 (synchronisation, opérations refusées, correction) est indépendante
-du reste sur le plan visuel (trois composants déjà autonomes) mais dépend de
-la coquille (3) pour son point d'entrée : l'alerte de l'Atelier et l'écran
-Synchronisation qu'elle ouvre.
+Step 11 (sync, rejected operations, correction) is independent
+of the rest visually (three components already self-contained) but depends on
+the shell (3) for its entry point: the Atelier alert and the Sync
+screen it opens.
 
-L'étape 12 n'est pas un écran de plus mais une passe transverse : chaque
-composant retouché aux étapes 4 à 11 a une branche vide, une branche de
-chargement ou (pour `App.tsx`) une branche introuvable qui doit recevoir le
-même traitement visuel (squelettes, pastille d'état) une fois la forme
-« pleine » de l'écran stabilisée : la traiter avant serait refaire le travail
-deux fois si la structure de l'écran plein change encore.
+Step 12 is not one more screen but a cross-cutting pass: each
+component touched in steps 4 to 11 has an empty branch, a
+loading branch or (for `App.tsx`) a not-found branch that must receive the
+same visual treatment (skeletons, status pill) once the “full” shape of
+the screen is stabilised: handling it earlier would mean doing the work
+twice if the structure of the full screen changes again.
 
-## Répartition par agent
+## Split by agent
 
-Le travail relève presque entièrement de **frontend-react** : composants,
-JSX, classes CSS, `index.css`. Deux agents ont un rôle ponctuel, pas
-transverse.
+The work falls almost entirely to **frontend-react**: components,
+JSX, CSS classes, `index.css`. Two agents have a one-off role, not a
+cross-cutting one.
 
-**pwa-offline** intervient sur deux points précis, tous deux liés à l'objectif
-pilote « app shell en cache » (CLAUDE.md § 3) :
+**pwa-offline** steps in on two precise points, both tied to the pilot
+objective “app shell in cache” (CLAUDE.md § 3):
 
-- le precache de la police Inter et des icônes Phosphor. Aujourd'hui,
-  `frontend/vite.config.ts` ne precache que
-  `**/*.{js,css,html,svg,png,ico,webmanifest}` (aucune police) et le projet ne
-  charge aucune police externe (`system-ui, sans-serif` dans `index.css`,
-  aucune dépendance de police dans `package.json`). Si la police est
-  self-hébergée (recommandé pour un shell qui doit s'afficher hors ligne dès
-  le premier chargement, plutôt que Google Fonts en `runtimeCaching`, qui
-  suppose une première visite en ligne), il faut ajouter l'extension des
-  fichiers de police (`woff2`) au `globPatterns`, ou lister les fichiers en
-  `additionalManifestEntries`. Un choix explicite entre self-host et Google
-  Fonts + `runtimeCaching` est un livrable de cette étape, pas un détail
-  d'exécution ;
-- la cohérence du manifeste PWA (`theme_color: "#1a0410"`,
-  `background_color: "#1a0410"` dans `vite.config.ts`) avec le nouveau fond
-  Nocturne (`--color-bg #161826`). Un manifeste dont la couleur de thème ne
-  correspond plus au fond réel de l'app shell est le genre d'écart que
-  Chrome DevTools signale au panneau Application : à vérifier à l'étape 13.
+- precaching the Inter font and the Phosphor icons. Today,
+  `frontend/vite.config.ts` only precaches
+  `**/*.{js,css,html,svg,png,ico,webmanifest}` (no font) and the project
+  loads no external font (`system-ui, sans-serif` in `index.css`,
+  no font dependency in `package.json`). If the font is
+  self-hosted (recommended for a shell that must display offline from
+  the first load, rather than Google Fonts in `runtimeCaching`, which
+  assumes a first visit online), the extension of the font
+  files (`woff2`) has to be added to `globPatterns`, or the files listed in
+  `additionalManifestEntries`. An explicit choice between self-hosting and Google
+  Fonts + `runtimeCaching` is a deliverable of this step, not an execution
+  detail;
+- consistency of the PWA manifest (`theme_color: "#1a0410"`,
+  `background_color: "#1a0410"` in `vite.config.ts`) with the new
+  Nocturne background (`--color-bg #161826`). A manifest whose theme colour no
+  longer matches the real background of the app shell is the kind of gap that
+  Chrome DevTools flags in the Application panel: to be checked at step 13.
 
-**qa-tests** intervient en non-régression, pas en écriture de nouveaux
-scénarios de comportement (aucun comportement ne change). Deux angles :
+**qa-tests** steps in for non-regression, not to write new
+behaviour scenarios (no behaviour changes). Two angles:
 
-- vérifier après chaque étape que les suites existantes restent vertes et que
-  chaque `data-testid` retouché est bien conservé : 108 occurrences aujourd'hui
-  réparties sur 17 fichiers de `frontend/src/`, dénombrées avant ce lot pour
-  servir de repère. Les suites les plus exposées : les tests vitest de
-  composants (`frontend/tests/unit/App.test.tsx`,
+- check after each step that the existing suites stay green and that
+  every `data-testid` touched is indeed kept: 108 occurrences today
+  spread over 17 files of `frontend/src/`, counted before this lot to
+  serve as a landmark. The most exposed suites: the vitest component
+  tests (`frontend/tests/unit/App.test.tsx`,
   `frontend/tests/unit/ui/stock.test.tsx`, `ui/decks.test.tsx`,
-  `ui/sync.test.tsx`) et deux e2e Playwright qui portent directement sur la
-  coquille (`frontend/tests/e2e/installability.spec.ts`,
-  `frontend/tests/e2e/offline-app-shell.spec.ts`) ;
-- statuer, à l'étape 10 en particulier, sur ce qui doit rester identifiable :
-  le picker actuel (`CardPicker.tsx`, recherche dans le catalogue) et le
-  formulaire d'ajout (`AddDeckCardForm.tsx`, recherche dans le stock, un ajout
-  à la fois) sont deux composants distincts avec leurs propres `data-testid`
-  (`card-picker-*` d'un côté, `deck-card-*` de l'autre) ; le handoff les
-  fusionne en un seul écran à sélection multiple (« panier »). La fusion doit
-  décider quels `data-testid` survivent avant d'être codée, pas après —
-  qa-tests est le bon agent pour trancher ce point avec frontend-react avant
-  que le composant ne soit réécrit, plutôt que de découvrir après coup qu'un
-  test cible un testid disparu.
+  `ui/sync.test.tsx`) and two Playwright e2e tests that bear directly on the
+  shell (`frontend/tests/e2e/installability.spec.ts`,
+  `frontend/tests/e2e/offline-app-shell.spec.ts`);
+- decide, at step 10 in particular, on what must stay identifiable:
+  the current picker (`CardPicker.tsx`, catalogue search) and the
+  add form (`AddDeckCardForm.tsx`, stock search, one addition
+  at a time) are two distinct components with their own `data-testid`
+  (`card-picker-*` on one side, `deck-card-*` on the other); the handoff
+  merges them into a single multi-selection screen (“basket”). The merge must
+  decide which `data-testid` survive before being coded, not after —
+  qa-tests is the right agent to settle this point with frontend-react before
+  the component is rewritten, rather than discovering afterwards that a
+  test targets a vanished testid.
 
-  *Tranché pendant le lot* : le picker fusionné n'a pas de panier, il ajoute une carte
-  à la fois (`docs/lots/05-design-mobile/decisions.md`).
+  *Settled during the lot*: the merged picker has no basket, it adds one card
+  at a time (`docs/lots/05-design-mobile/decisions.md`).
 
-## Risques et points d'attention
+## Risks and points of attention
 
-**Le retrait de `color-scheme: light dark`.** `frontend/src/index.css` déclare
-aujourd'hui un thème clair et un thème sombre (`@media
-(prefers-color-scheme: dark)`), et Nocturne est un système exclusivement
-sombre. Le handoff le dit explicitement : retirer le mode clair est une
-décision à prendre en connaissance de cause, pas un oubli à corriger plus
-tard. Elle est actée par ce plan à l'étape 2 : le lot livre une app
-uniquement sombre, une éventuelle rampe claire dérivée de Nocturne restant un
-travail futur non planifié ici.
+**Removal of `color-scheme: light dark`.** `frontend/src/index.css` today
+declares a light theme and a dark theme (`@media
+(prefers-color-scheme: dark)`), and Nocturne is an exclusively dark
+system. The handoff says so explicitly: removing light mode is a
+decision to be taken knowingly, not an oversight to be fixed
+later. It is recorded by this plan at step 2: the lot delivers a
+dark-only app, a possible light ramp derived from Nocturne remaining
+future work not planned here.
 
-**Le retrait de `--ok-*` / `--ko-*` / `--warn-*` / `--info-*`.** Ces variables
-et les classes qui s'y adossent (`badge--ok`, `badge--ko`, `badge--pending`,
+**Removal of `--ok-*` / `--ko-*` / `--warn-*` / `--info-*`.** These variables
+and the classes that rest on them (`badge--ok`, `badge--ko`, `badge--pending`,
 `badge--info`, `panel--alert`, `panel--danger`, `network-status--online`,
-`network-status--offline`) sont utilisées dans six fichiers de composants
+`network-status--offline`) are used in six component files
 (`DeckDetailPage.tsx`, `DecksPage.tsx`, `RejectedOperations.tsx`,
-`DeckLegalityPanel.tsx`, `DeckComposition.tsx`, `StockList.tsx`) en plus de
-`index.css`. Nocturne les remplace par la rampe accent et par le texte plutôt
-que par la couleur (« le design n'utilise aucun vert/rouge de statut »). Ce
-n'est donc pas une passe de CSS pure : chaque usage de ces classes dans les
-six fichiers doit être relu et reformulé (accent-toned warning, libellé
-explicite) à l'étape où ce fichier est traité : le tableau des étapes ci-dessus
-répartit déjà ces six fichiers sur plusieurs étapes (5, 6, 9, 11), donc le
-risque est de traiter `index.css` en un bloc à l'étape 2 en supprimant les
-variables avant que les fichiers qui les consomment soient prêts à s'en
-passer. Solution retenue : garder les anciennes variables en place jusqu'à ce
-que le dernier des six fichiers soit converti, et ne les supprimer qu'à la fin
-de l'étape 11.
+`DeckLegalityPanel.tsx`, `DeckComposition.tsx`, `StockList.tsx`) in addition to
+`index.css`. Nocturne replaces them with the accent ramp and with text rather
+than colour (“the design uses no status green/red”). This
+is therefore not a pure CSS pass: each use of these classes in the
+six files must be reviewed and reworded (accent-toned warning, explicit
+label) at the step where that file is handled: the step table above
+already spreads these six files over several steps (5, 6, 9, 11), so the
+risk is to treat `index.css` in one block at step 2 by removing the
+variables before the files that consume them are ready to do
+without. Chosen solution: keep the old variables in place until
+the last of the six files is converted, and only remove them at the end
+of step 11.
 
-**L'onglet Chercher.** Couvert plus haut : reste désactivé, aucun écran, pas
-de route. Le risque concret est qu'un composant de tab bar mal conçu le rende
-cliquable par erreur (lien actif au lieu d'un simple item visuel désactivé).
+**The Search tab.** Covered above: stays disabled, no screen, no
+route. The concrete risk is that a badly designed tab bar component makes it
+clickable by mistake (active link instead of a simple disabled visual item).
 
-**Le sort de `CatalogPanel`.** Point non couvert explicitement par le handoff :
-`CatalogPanel.tsx` (statut du catalogue local et bouton « Mettre à jour le
-catalogue ») vit aujourd'hui sur `HomePage.tsx`. La maquette de l'Atelier
-prévoit une ligne de pied de page en lecture seule (« Catalogue à jour — 3 812
-cartes, synchronisé à 20:41 ») mais ne prévoit pas d'action de mise à jour
-visible. Retirer le bouton serait un changement de comportement (impossible
-de retélécharger le catalogue depuis l'UI), ce que le handoff exclut par
-ailleurs. À trancher explicitement à l'étape 4 plutôt que d'improviser : soit
-le pied de page devient cliquable et ouvre l'état complet de `CatalogPanel`,
-soit le bouton reste visible sous une forme compacte. Décision pour
-frontend-react, à documenter dans le composant au moment de l'écrire.
+**The fate of `CatalogPanel`.** A point not explicitly covered by the handoff:
+`CatalogPanel.tsx` (status of the local catalogue and “Update the
+catalogue” button) lives today on `HomePage.tsx`. The Atelier mock-up
+provides a read-only footer line (“Catalogue up to date — 3,812
+cards, synced at 20:41”) but provides no visible update
+action. Removing the button would be a change of behaviour (no way
+to re-download the catalogue from the UI), which the handoff
+otherwise rules out. To be settled explicitly at step 4 rather than improvised: either
+the footer becomes clickable and opens the full state of `CatalogPanel`,
+or the button stays visible in compact form. A decision for
+frontend-react, to be documented in the component when it is written.
 
-**Le picker de cartes (étape 10).** C'est la restructuration la plus profonde
-du lot. Aujourd'hui, `AddDeckCardForm.tsx` cherche dans le stock possédé et
-envoie un `saveDeckCard` par soumission ; `CardPicker.tsx` (utilisé ailleurs
-pour choisir une carte du catalogue) est un composant séparé. Le handoff
-demande un écran unique cherchant dans le catalogue complet (carte absente de
-la collection affichée mais non sélectionnable comme « en collection »),
-avec une zone panier qui accumule plusieurs lignes avant un seul geste
-d'enregistrement : chaque ligne du panier devenant, à l'enregistrement, une
-opération `addDeckCard` mise en file. Le handoff qualifie cela de pur
-changement d'interaction (aucune nouvelle action offline, `useVtesOffline().actions`
-inchangé), mais c'est la seule étape où le JSX ne peut pas se limiter à
-changer des noms de classe : il faut fusionner deux composants et introduire
-un état local nouveau (le panier, explicitement prévu au § « State
-Management » du handoff). À traiter en dernier parmi les écrans, avec
-qa-tests associé dès la conception plutôt qu'après coup.
+**The card picker (step 10).** This is the deepest restructuring
+of the lot. Today, `AddDeckCardForm.tsx` searches owned stock and
+sends one `saveDeckCard` per submission; `CardPicker.tsx` (used elsewhere
+to choose a card from the catalogue) is a separate component. The handoff
+asks for a single screen searching the full catalogue (a card absent from
+the collection shown but not selectable as “in collection”),
+with a basket area that accumulates several lines before a single
+save gesture: each line of the basket becoming, on save, a queued
+`addDeckCard` operation. The handoff describes this as a pure
+interaction change (no new offline action, `useVtesOffline().actions`
+unchanged), but it is the only step where the JSX cannot be limited to
+changing class names: two components have to be merged and a new
+local state introduced (the basket, explicitly provided for in the handoff's § “State
+Management”). To be handled last among the screens, with
+qa-tests involved from the design stage rather than after the fact.
 
-*Tranché pendant le lot* : la fusion a eu lieu, mais sans panier. L'écran ajoute une
-carte à la fois, comme l'ancien formulaire, et chaque ajout part en file dès sa
-validation. Le panier du handoff n'est pas repris (`docs/lots/05-design-mobile/decisions.md`).
+*Settled during the lot*: the merge took place, but without a basket. The screen adds one
+card at a time, like the old form, and each addition is queued as soon as it is
+validated. The handoff's basket is not taken up (`docs/lots/05-design-mobile/decisions.md`).
 
-**Nouvelle dépendance `@phosphor-icons/react`.** Absente de
-`frontend/package.json` aujourd'hui. Son ajout passe par `npm install` côté
-frontend-react ; à vérifier ensuite que `npm run build` et le bundle e2e
-(`npm run build:e2e`) n'en soufrent pas en taille ou en tree-shaking (les
-icônes Phosphor s'importent nommément, pas en bloc).
+**New dependency `@phosphor-icons/react`.** Absent from
+`frontend/package.json` today. Adding it goes through `npm install` on the
+frontend-react side; then check that `npm run build` and the e2e bundle
+(`npm run build:e2e`) do not suffer in size or in tree-shaking (the
+Phosphor icons are imported by name, not as a block).
 
-**Police Inter.** Couvert au paragraphe pwa-offline ci-dessus : choix entre
-self-host (précaché, cohérent avec l'objectif pilote hors ligne dès la
-première ouverture) et Google Fonts en CDN (plus simple, mais dépend du
-réseau au premier chargement, contraire à l'esprit du § 3 de CLAUDE.md). Ce
-plan recommande le self-host.
+**Inter font.** Covered in the pwa-offline paragraph above: a choice between
+self-hosting (precached, consistent with the pilot objective of offline from the
+first opening) and Google Fonts on a CDN (simpler, but depends on the
+network at first load, contrary to the spirit of § 3 of CLAUDE.md). This
+plan recommends self-hosting.
 
-**Le tri des listes reste sensible à la casse et aux accents** (dette connue,
-`docs/lots/00-02-socle/decisions.md`, non traitée par le Lot 2) : ce lot ne la corrige pas, il ne
-fait que réhabiller les listes qui l'exposent (Collection, Decks). À ne pas
-confondre avec une régression introduite par la refonte.
+**List sorting remains case- and accent-sensitive** (known debt,
+`docs/lots/00-02-socle/decisions.md`, not handled by Lot 2): this lot does not fix it, it only
+re-dresses the lists that expose it (Collection, Decks). Not to be
+mistaken for a regression introduced by the redesign.
 
-## Ajout en cours de lot : acquisition depuis un deck (Lot 4b)
+## Added during the lot: acquisition from a deck (Lot 4b)
 
-Le back a gagné, pendant le lot, le champ `acquired_quantity` sur les écritures de
-ligne de deck (`docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`). Le handoff ne dessine ni
-l'un ni l'autre des deux écrans concernés : ils sont conçus ici, dans le langage
-Nocturne, à partir de composants existants. Ce n'est pas un changement de
-comportement de la refonte, c'est un comportement nouveau habillé comme le reste.
+During the lot, the backend gained the `acquired_quantity` field on deck line
+writes (`docs/lots/04-inventaire/04b-acquisition-depuis-deck.md`). The handoff draws neither
+of the two screens concerned: they are designed here, in the Nocturne
+language, from existing components. It is not a change of
+behaviour from the redesign, it is a new behaviour dressed like the rest.
 
-- **Couche offline** (avant les étapes 9 et 10, agent pwa-offline) : `acquired_quantity`
-  dans les actions et la file, entrée de stock créée ou incrémentée de façon
-  optimiste dans le miroir, même borne côté client, `settled`, faux serveur des tests.
-- **Étape 10, picker et ajout de ligne** : chaque ligne ajoutée porte un nombre de
-  copies et un **compteur « possédés »** (`Stepper`, de 0 au nombre de copies).
-  Les copies non possédées sont des proxies : `proxy_quantity = copies − possédés`.
-  À 0 possédé, toute la ligne est en proxy, ce qui exige `proxy_allowed` sur le
-  deck (sinon le compteur est verrouillé au nombre de copies, et le deck refuse
-  l'ajout comme aujourd'hui). Les exemplaires possédés sont pris d'abord dans le
-  stock disponible ; seul le manque est acquis (`acquired_quantity`), ce qui
-  permet de monter un deck déjà assemblé avant l'application sans compter deux
-  fois un exemplaire déjà en collection. Aucun refus « pas en collection » quand
-  le manque est acquis ou mis en proxy.
-- **Étape 9, détail du deck** : sur une ligne à proxies, une action « Plus un proxy »
-  avec un compteur (de 1 à `proxy_quantity`) : `proxy_quantity` baisse de n et
-  `acquired_quantity` vaut n. Visible seulement si la ligne a des proxies et que le
-  deck n'est ni archivé ni supprimé.
-- **Étape 13** : un e2e contre le vrai back (deck monté hors ligne avec acquisition,
-  puis rejeu), et les tests vitest des deux compteurs, bornes comprises.
+- **Offline layer** (before steps 9 and 10, pwa-offline agent): `acquired_quantity`
+  in the actions and the queue, stock entry created or incremented
+  optimistically in the mirror, same bound on the client side, `settled`, the tests' fake server.
+- **Step 10, picker and adding a line**: each added line carries a number of
+  copies and an **“owned” counter** (`Stepper`, from 0 to the number of copies).
+  Unowned copies are proxies: `proxy_quantity = copies − owned`.
+  At 0 owned, the whole line is proxies, which requires `proxy_allowed` on the
+  deck (otherwise the counter is locked at the number of copies, and the deck refuses
+  the addition as today). Owned copies are taken first from
+  available stock; only the shortfall is acquired (`acquired_quantity`), which
+  makes it possible to build a deck already assembled before the application without counting
+  twice a copy already in the collection. No “not in collection” refusal when
+  the shortfall is acquired or put as proxies.
+- **Step 9, deck detail**: on a line with proxies, a “No longer a proxy” action
+  with a counter (from 1 to `proxy_quantity`): `proxy_quantity` goes down by n and
+  `acquired_quantity` is n. Visible only if the line has proxies and the
+  deck is neither archived nor deleted.
+- **Step 13**: an e2e against the real backend (deck built offline with acquisition,
+  then replay), and the vitest tests of the two counters, bounds included.
 
-*Trouvé en reprenant l'étape 10* : `useAvailableStock` lit la disponibilité en
-IndexedDB par `liveQuery` (Dexie), donc de façon asynchrone. Un test qui enchaîne
-plusieurs clics sans laisser cette première lecture se résoudre échoue par course,
-pas par un défaut du composant : à couvrir par un `waitFor` avant les clics plutôt
-que par une assertion synchrone (aucun changement côté code applicatif).
+*Found while taking up step 10*: `useAvailableStock` reads availability from
+IndexedDB through `liveQuery` (Dexie), therefore asynchronously. A test that chains
+several clicks without letting this first read resolve fails through a race,
+not through a defect of the component: to be covered by a `waitFor` before the clicks rather
+than by a synchronous assertion (no change on the application code side).
 
-## Critère de fin de lot
+## Lot completion criterion
 
-Repris du critère du Lot 0 (CLAUDE.md § 3) et adapté à une passe qui ne touche
-pas l'offline en profondeur mais en modifie la coquille visible :
+Taken from the Lot 0 criterion (CLAUDE.md § 3) and adapted to a pass that does not touch
+offline in depth but modifies its visible shell:
 
-- `npm run lint` et `npm run test` (vitest) verts, sans suppression ni
-  renommage de test pour faire passer la suite ;
-- `npm run test:e2e` (Playwright, y compris les 13 tests contre un vrai
-  back de `frontend/tests/e2e-real/`) vert sans modification de scénario —
-  seuls des sélecteurs cassés par un `data-testid` disparu justifieraient un
-  changement, et ce cas est précisément ce que l'étape 13 doit vérifier
-  n'arrive pas ;
-- tous les `data-testid` recensés avant le lot (108 occurrences, 17 fichiers)
-  toujours présents, ou leur disparition justifiée et actée avec qa-tests
-  (cas du picker, étape 10) ;
-- contrôle manuel de l'installabilité PWA repris (panneau Application de
-  Chrome DevTools : manifest sans avertissement, service worker *activated*,
-  coupure réseau réelle) puisque `App.tsx`, `index.css` et potentiellement
-  `vite.config.ts` (manifeste, precache des polices) changent : un shell qui
-  se recompile différemment mérite qu'on revérifie ce qui avait été validé au
-  Lot 0, pas qu'on suppose que ça tient ;
-- aucune régression sur les points déjà tranchés par les lots précédents :
-  recherche insensible à la casse/accents (`docs/lots/05-design-mobile/decisions.md`), légalité en lecture seule
-  et en ligne uniquement, file offline inchangée dans sa mécanique.
+- `npm run lint` and `npm run test` (vitest) green, without deleting or
+  renaming a test to make the suite pass;
+- `npm run test:e2e` (Playwright, including the 13 tests against a real
+  backend in `frontend/tests/e2e-real/`) green without any scenario change —
+  only selectors broken by a vanished `data-testid` would justify a
+  change, and that case is precisely what step 13 must check does
+  not happen;
+- all the `data-testid` counted before the lot (108 occurrences, 17 files)
+  still present, or their disappearance justified and recorded with qa-tests
+  (case of the picker, step 10);
+- manual PWA installability check redone (Application panel of
+  Chrome DevTools: manifest without warnings, service worker *activated*,
+  real network cut) since `App.tsx`, `index.css` and potentially
+  `vite.config.ts` (manifest, font precache) change: a shell that
+  recompiles differently deserves to have what was validated in
+  Lot 0 rechecked, not assumed to hold;
+- no regression on the points already settled by previous lots:
+  case/accent-insensitive search (`docs/lots/05-design-mobile/decisions.md`), legality read-only
+  and online only, offline queue unchanged in its mechanics.
 
-## Suivi
+## Follow-up
 
-Ce document est un plan d'entrée de lot, pas un journal de décisions au sens
-de `docs/lots/05-design-mobile/decisions.md`. Une fois le Lot 5 clos, les arbitrages qui en valent la
-peine (sort de `CatalogPanel`, choix self-host vs CDN pour Inter, `data-testid`
-retenus pour le picker fusionné) ont vocation à migrer vers `docs/lots/05-design-mobile/decisions.md` et
-`docs/roadmap.md`, comme pour les lots précédents.
+This document is a lot entry plan, not a decision journal in the sense
+of `docs/lots/05-design-mobile/decisions.md`. Once Lot 5 is closed, the trade-offs worth
+it (fate of `CatalogPanel`, self-host vs CDN choice for Inter, `data-testid`
+kept for the merged picker) are meant to move to `docs/lots/05-design-mobile/decisions.md` and
+`docs/roadmap.md`, as for previous lots.

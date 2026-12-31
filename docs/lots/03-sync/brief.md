@@ -1,280 +1,280 @@
-# `POST /sync` : contrat de la file hors ligne
+# `POST /sync`: the offline queue contract
 
-> Statut : clos, brief du Lot 3, remis le 2026-11-28 à son état de la fin du lot (commit `d98f6c6`), ponctuation retouchée le 2026-11-29
-> Lot : 3, Offline-first
-> Voir aussi : [reference/sync.md](../../reference/sync.md), qui suit `/sync` depuis, release par release
+> Status: closed, Lot 3 brief, restored on 2026-11-28 to its state at the end of the lot (commit `d98f6c6`), punctuation retouched on 2026-11-29
+> Lot: 3, Offline-first
+> See also: [reference/sync.md](../../reference/sync.md), which has followed `/sync` since then, release by release
 
-Brief de départ du Lot 3, écrit par l'architecte contrat avant toute
-implémentation. Il décrit ce que la route promet ; le service qui la tiendra
-revient au backend, la file qui l'alimentera à la couche offline, et les deux
-lisent le même texte. La description formelle, elle, est dans
-`contracts/openapi.json` (schémas `SyncRequest` / `SyncResult`) et dans les
-docstrings de `backend/app/schemas/sync.py`.
+Starting brief of Lot 3, written by the contract architect before any
+implementation. It describes what the route promises; the service that will keep that promise
+falls to the backend, the queue that will feed it to the offline layer, and both
+read the same text. The formal description is in
+`contracts/openapi.json` (schemas `SyncRequest` / `SyncResult`) and in the
+docstrings of `backend/app/schemas/sync.py`.
 
-État au moment où ces lignes sont écrites : la route est servie par
-`app.services.sync`, le journal d'idempotence existe, le lot est traité sous
-verrou d'écriture, et le client TypeScript est généré depuis le contrat. La 501
-des tout premiers jours a disparu, comme prévu.
+State at the time these lines are written: the route is served by
+`app.services.sync`, the idempotency journal exists, the batch is processed under
+a write lock, and the TypeScript client is generated from the contract. The 501
+of the very first days has disappeared, as planned.
 
-## Ce que `/sync` fait, et ce qu'il ne fait pas
+## What `/sync` does, and what it does not
 
-Une saisie faite au club sans réseau part dans une file IndexedDB. Au retour de
-la connexion, le client envoie cette file à `/sync` sous forme d'un lot
-ordonné, et reçoit un verdict par opération. C'est tout. Rien ne redescend
-d'autre que des verdicts : après une synchronisation, le client rafraîchit ce
-qui l'intéresse par les `GET` existants, puisqu'il est en ligne par
-construction. Un delta descendant du genre « qu'est-ce qui a changé depuis ? »
-n'aurait pas de sens ici, où le serveur ne bouge que sous l'action de ce seul
+An entry made at the club without a network goes into an IndexedDB queue. When
+the connection returns, the client sends this queue to `/sync` as an ordered
+batch, and receives a verdict per operation. That is all. Nothing comes back down
+other than verdicts: after a synchronisation, the client refreshes what
+interests it through the existing `GET`s, since it is online by
+construction. A downward delta of the “what has changed since?” kind
+would make no sense here, where the server only moves under the action of this single
 client.
 
-Le périmètre se limite aux ressources qui existent déjà : la collection, les
-decks, leur composition, le versement d'un produit. Huit types d'opérations :
+The scope is limited to the resources that already exist: the collection, the
+decks, their composition, adding a product. Eight types of operations:
 
-| `type` | Équivalent en ligne |
+| `type` | Online equivalent |
 | --- | --- |
-| `stock.upsert` | `POST` ou `PATCH /stock` |
+| `stock.upsert` | `POST` or `PATCH /stock` |
 | `stock.delete` | `DELETE /stock/{card_id}/{language_code}` |
 | `deck.create` | `POST /decks` |
-| `deck.update` | `PATCH /decks/{id}` (archivage compris) |
+| `deck.update` | `PATCH /decks/{id}` (archiving included) |
 | `deck.delete` | `DELETE /decks/{id}` |
-| `deck_card.upsert` | `POST` ou `PATCH /decks/{id}/cartes` |
+| `deck_card.upsert` | `POST` or `PATCH /decks/{id}/cartes` |
 | `deck_card.delete` | `DELETE /decks/{id}/cartes/{card_id}/{language_code}` |
 | `bundle.deposit` | `POST /bundles/{id}/stock` |
 
-Le catalogue n'y est pas : il ne bouge que par l'import krcg. Les langues non
-plus, `POST /langues` restant une écriture en ligne (voir les points ouverts).
-Les parties et les tournois attendent le Lot 4 ; les inscrire ici avant qu'ils
-aient une route serait promettre une synchronisation sans destination.
+The catalogue is not in it: it only moves through the krcg import. Nor are
+languages, `POST /langues` remaining an online write (see the open points).
+Games and tournaments wait for Lot 4; listing them here before they
+have a route would be promising a synchronisation with no destination.
 
-Deux écarts de vocabulaire par rapport à REST. D'abord, `upsert` : une file
-rejouée ne sait pas ce que le serveur possède déjà, donc l'opération crée ou
-remplace, et la charge utile porte l'état complet voulu. Ensuite, pas
-d'opération d'archivage : archiver, c'est `deck.update` avec `archived`,
-exactement comme en ligne.
+Two differences of vocabulary from REST. First, `upsert`: a replayed queue
+does not know what the server already holds, so the operation creates or
+replaces, and the payload carries the complete desired state. Then, no
+archiving operation: archiving is `deck.update` with `archived`,
+exactly as online.
 
-Pour le reste, la charge utile est celle de la route correspondante, réutilisée
-telle quelle (`CardCopyCreate`, `DeckCreate`, `DeckUpdate`, `DeckCardCreate`,
-`BundleDeposit`). Le front n'a donc qu'une forme à écrire, à stocker et à
-tester, en ligne comme hors ligne.
+For the rest, the payload is that of the corresponding route, reused
+as it is (`CardCopyCreate`, `DeckCreate`, `DeckUpdate`, `DeckCardCreate`,
+`BundleDeposit`). The frontend therefore has only one shape to write, store and
+test, online and offline alike.
 
-## Clés d'idempotence
+## Idempotency keys
 
-Chaque opération porte un `operation_id`, un UUID que le client tire **au
-moment de la saisie**, pas au moment de l'envoi. C'est le point le plus
-important du lot : c'est lui, et lui seul, qui distingue « l'utilisateur a
-versé deux fois le même produit » de « le réseau a coupé et le client a rejoué
-le même versement ».
+Each operation carries an `operation_id`, a UUID that the client draws **at
+the moment of entry**, not at the moment of sending. This is the most
+important point of the lot: it, and it alone, distinguishes “the user
+added the same product twice” from “the network cut out and the client replayed
+the same addition”.
 
-Le serveur journalise chaque verdict dans `sync_operation`
-(`backend/app/models/sync.py`), indexé sur cette clé. Une clé déjà tranchée
-n'est pas réappliquée : le serveur rend le verdict mémorisé, et l'issue devient
-`replayed`. C'est ce qui rend `bundle.deposit` sûr au rejeu, là où
-`POST /bundles/{id}/stock` additionne à chaque appel : la limite connue n° 2 du
-`docs/lots/03-sync/decisions.md` se solde ainsi, pour les écritures qui passent par la file.
+The server logs each verdict in `sync_operation`
+(`backend/app/models/sync.py`), indexed on this key. A key already decided
+is not reapplied: the server returns the stored verdict, and the outcome becomes
+`replayed`. This is what makes `bundle.deposit` safe to replay, where
+`POST /bundles/{id}/stock` adds on each call: known limit no. 2 of
+`docs/lots/03-sync/decisions.md` is settled in this way, for the writes that go through the queue.
 
-Le journal mémorise aussi une empreinte du corps reçu (sha256 de la
-représentation JSON des champs fournis, clés triées ; recette figée dans
-`fingerprint()`). Une clé déjà vue qui revient avec un corps différent n'est pas
-un rejeu mais une collision, et rendre le verdict d'une autre requête serait
-plus grave que de refuser : c'est le motif `mismatched_replay`. Corollaire pour
-le client : ne jamais modifier une opération déjà en file sans lui donner une
-nouvelle clé.
+The journal also stores a fingerprint of the received body (sha256 of the
+JSON representation of the supplied fields, sorted keys; recipe frozen in
+`fingerprint()`). An already seen key that comes back with a different body is not
+a replay but a collision, and returning the verdict of another request would be
+more serious than refusing: this is the `mismatched_replay` reason. Corollary for
+the client: never modify an operation already queued without giving it a
+new key.
 
-Un lot ne peut pas contenir deux fois la même clé, ni deux créations partageant
-la même référence client. Le cas est traité en 422, avant toute écriture : un
-lot qui se contredit lui-même signale un bug côté client, et deviner laquelle
-des deux entrées compte serait pire que refuser.
+A batch cannot contain the same key twice, nor two creations sharing
+the same client reference. The case is handled with 422, before any write: a
+batch that contradicts itself signals a bug on the client side, and guessing which
+of the two entries counts would be worse than refusing.
 
-## Désigner un deck créé hors ligne
+## Designating a deck created offline
 
-Un deck créé sans réseau n'a pas d'identifiant serveur, et ne peut pas en
-avoir : son discriminant est tiré par le serveur, donc son identité n'existe
-qu'après coup. Le client lui donne alors une référence à lui, `client_ref` (un
-UUID, jamais réutilisé), que `deck.create` porte et que les opérations
-suivantes réemploient par `DeckRef` (`{"deck_id": 12}` ou
-`{"client_ref": "…"}`, l'un ou l'autre, jamais les deux).
+A deck created without a network has no server identifier, and cannot
+have one: its discriminator is drawn by the server, so its identity only exists
+afterwards. The client therefore gives it a reference of its own, `client_ref` (a
+UUID, never reused), which `deck.create` carries and which the following
+operations reuse through `DeckRef` (`{"deck_id": 12}` or
+`{"client_ref": "…"}`, one or the other, never both).
 
-La correspondance référence → identifiant est mémorisée au journal, pas
-seulement le temps d'une requête. Ajouter des cartes au deck tout juste créé
-fonctionne donc aussi bien dans le même lot qu'un mois plus tard, et même si le
-client a perdu la réponse qui lui donnait l'identifiant.
+The reference → identifier mapping is stored in the journal, not
+only for the duration of a request. Adding cards to the deck just created
+therefore works just as well in the same batch as a month later, and even if the
+client lost the response that gave it the identifier.
 
-Une référence n'est réservée que par une création **appliquée**. Une création
-refusée laisse sa trace au journal sans condamner la référence : le client
-corrige sa saisie et rejoue, avec une nouvelle clé d'idempotence et la même
-référence.
+A reference is only reserved by an **applied** creation. A refused
+creation leaves its trace in the journal without condemning the reference: the client
+corrects its entry and replays, with a new idempotency key and the same
+reference.
 
-## Ordre d'application
+## Order of application
 
-Les opérations d'un lot sont appliquées dans l'ordre reçu, et cet ordre est
-significatif : une carte ne s'ajoute qu'à un deck déjà créé. Le client envoie
-donc sa file dans l'ordre de saisie, sans la réordonner ni la compacter.
-Un lot est plafonné à 200 opérations ; une file plus longue se découpe, ce qui
-ne coûte rien puisque les clés et les références survivent d'un lot à l'autre.
+The operations of a batch are applied in the order received, and this order is
+meaningful: a card can only be added to a deck already created. The client therefore sends
+its queue in the order of entry, without reordering or compacting it.
+A batch is capped at 200 operations; a longer queue is split, which
+costs nothing since the keys and references survive from one batch to the next.
 
-Ce qui n'ordonne rien, en revanche, c'est `recorded_at`. Ce champ existe (fuseau
-obligatoire, normalisé en UTC), il est journalisé, et il documente quand
-l'utilisateur a agi. Aucune règle ne s'y adosse : l'horloge d'un téléphone
-dérive, se remet à l'heure d'un coup et voyage avec son propriétaire. Un
-`recorded_at` dans le futur est accepté sans broncher : perdre une saisie parce
-que le téléphone avance de deux minutes serait absurde.
+What orders nothing, on the other hand, is `recorded_at`. This field exists (timezone
+mandatory, normalised to UTC), it is logged, and it documents when
+the user acted. No rule rests on it: a phone's clock
+drifts, resets itself all at once and travels with its owner. A
+`recorded_at` in the future is accepted without a murmur: losing an entry because
+the phone is two minutes ahead would be absurd.
 
-## Politique de conflit
+## Conflict policy
 
-Décidée au Lot 3, en une phrase : **la file fait foi, les invariants font
-loi**.
+Decided in Lot 3, in one sentence: **the queue is authoritative, the invariants are
+law**.
 
-La file fait foi. Les charges utiles d'upsert portent l'état complet voulu, et
-le serveur les écrit sans se demander ce qu'il contenait auparavant. Dernière
-écriture gagnante, donc, l'ordre étant celui de la file. C'est le comportement
-attendu d'une saisie faite pour de vrai au club, que le réseau n'a fait que
-retarder. Aucune comparaison de version, aucune comparaison d'horloge.
+The queue is authoritative. The upsert payloads carry the complete desired state, and
+the server writes them without asking what it held before. Last
+write wins, then, the order being that of the queue. This is the expected behaviour
+of an entry really made at the club, that the network only
+delayed. No version comparison, no clock comparison.
 
-Les invariants font loi. Une opération n'est refusée que si le serveur l'aurait
-refusée en ligne, et pour les mêmes raisons : exemplaires insuffisants, proxy
-non autorisé, deck archivé ou supprimé, activation d'un deck illégal, entrée de
-stock encore allouée. `/sync` n'assouplit ni ne durcit les règles des services ;
-il les traverse.
+The invariants are law. An operation is only refused if the server would have
+refused it online, and for the same reasons: insufficient copies, proxy
+not allowed, archived or deleted deck, activation of an illegal deck, stock
+entry still allocated. `/sync` neither relaxes nor tightens the rules of the services;
+it goes through them.
 
-Un refus n'arrête rien. Le lot continue, chaque opération reçoit son verdict, et
-le client garde la main pour corriger. La seule conséquence en chaîne est
-voulue : une création refusée rend irrésolvables les opérations qui la
-désignaient, refusées à leur tour avec le motif `unresolved_client_ref`.
+A refusal stops nothing. The batch continues, each operation receives its verdict, and
+the client keeps control to correct. The only chain consequence is
+intentional: a refused creation makes unresolvable the operations that
+designated it, refused in turn with the `unresolved_client_ref` reason.
 
-Ce qui n'est pas fait : aucune garde optimiste du genre « n'applique que si la
-ressource est encore dans l'état X ». Le jour où deux appareils écriraient la
-même base, il faudrait ajouter une condition par opération. Le contrat
-l'accueillerait sans rupture, ce serait un champ facultatif de plus.
+What is not done: no optimistic guard of the “only apply if the
+resource is still in state X” kind. The day two devices wrote to the
+same database, a condition would have to be added per operation. The contract
+would take it in without breaking, it would be one more optional field.
 
-## Ce que le serveur répond
+## What the server answers
 
-Un résultat par opération, dans le même ordre que la requête, plus trois
-compteurs et un `batch_id` que le serveur tire pour relier une trace client à ce
-qui a été journalisé. La réponse d'un lot traité est toujours un 200 : un lot ne
-bascule jamais en bloc, et ni 404 ni 409 ne sortent de cette route.
+One result per operation, in the same order as the request, plus three
+counters and a `batch_id` that the server draws to link a client trace to what
+was logged. The response to a processed batch is always a 200: a batch never
+tips over as a block, and neither 404 nor 409 comes out of this route.
 
-Chaque résultat porte une issue (`outcome`) et, le cas échéant, un motif
-(`error`). Trois issues seulement : `applied` (écrit maintenant), `replayed`
-(la clé était connue, le verdict d'alors est rendu tel quel, rien n'a été
-refait) et `rejected`. Le conflit n'est pas une quatrième issue mais un code
-d'erreur, parce que deux axes valent mieux qu'un : l'issue dit si l'écriture a
-eu lieu, le code dit pourquoi elle n'a pas eu lieu.
+Each result carries an outcome (`outcome`) and, where applicable, a reason
+(`error`). Only three outcomes: `applied` (written now), `replayed`
+(the key was known, the verdict of the time is returned as it was, nothing was
+redone) and `rejected`. A conflict is not a fourth outcome but an error
+code, because two axes are better than one: the outcome says whether the write
+took place, the code says why it did not.
 
-Les cinq motifs : `not_found` (la ressource n'existe pas), `conflict` (une règle
-métier s'y oppose), `invalid` (charge utile invalide, typiquement après fusion
-avec la ligne existante), `unresolved_client_ref` (le deck désigné n'a jamais
-été créé, ou sa création a échoué) et `mismatched_replay` (même clé, autre
-corps). Le champ `message` reprend le texte du service, celui-là même que la
-route en ligne aurait mis dans son 404 ou son 409 : il est fait pour être
-affiché.
+The five reasons: `not_found` (the resource does not exist), `conflict` (a business
+rule opposes it), `invalid` (invalid payload, typically after merging
+with the existing line), `unresolved_client_ref` (the designated deck was never
+created, or its creation failed) and `mismatched_replay` (same key, different
+body). The `message` field repeats the service's text, the very one the
+online route would have put in its 404 or its 409: it is made to be
+displayed.
 
-Une opération `replayed` peut très bien porter une erreur. C'est le refus
-mémorisé, rendu à l'identique.
+A `replayed` operation may well carry an error. It is the stored refusal,
+returned identically.
 
-La ressource touchée revient en identifiants seulement (`resource`), pas en
-objets. Un versement de produit touche des centaines d'entrées de collection, et
-le client rafraîchit par les `GET`. Ce dont il a réellement besoin ici, c'est du
-`deck_id` attribué à un deck créé hors ligne.
+The affected resource comes back as identifiers only (`resource`), not as
+objects. Adding a product touches hundreds of collection entries, and
+the client refreshes through the `GET`s. What it really needs here is the
+`deck_id` assigned to a deck created offline.
 
-## Les deux réponses qui ne tranchent rien
+## The two responses that decide nothing
 
-Deux codes sortent de `/sync` sans porter de verdict sur une seule opération.
-Ils se ressemblent par là, et il ne faut les confondre ni l'un avec l'autre, ni
-avec un refus.
+Two codes come out of `/sync` without carrying a verdict on a single operation.
+They resemble each other in that respect, and they must be confused neither with each other, nor
+with a refusal.
 
-**422, le lot est mal formé.** Clé d'idempotence répétée, deck désigné à la
-fois par son identifiant et par sa référence, borne dépassée, champ inconnu :
-Pydantic refuse avant que le service ne soit appelé. Rien n'a été écrit, et
-renvoyer le même lot ne servirait à rien : c'est la file qu'il faut corriger.
+**422, the batch is malformed.** Repeated idempotency key, deck designated both
+by its identifier and by its reference, limit exceeded, unknown field:
+Pydantic refuses before the service is called. Nothing was written, and
+resending the same batch would be useless: the queue is what needs correcting.
 
-**503 : le verrou d'écriture n'a pas été obtenu.** Un lot est traité sous
-transaction exclusive (`app.db.locking`), prise avant toute lecture ; si une
-autre écriture tient la base au-delà du délai d'attente du pilote SQLite (5 s
-par défaut), la route rend un 503 au format `ErrorResponse`
-(`{"detail": "…"}`), assorti d'un en-tête `Retry-After` en secondes, une
-seconde, le verrou ne couvrant que le temps d'un lot. Ce n'est pas un refus,
-c'est une indisponibilité passagère : le verrou est pris *avant* la première
-lecture, donc le lot n'a pas commencé, et **rien n'a été appliqué**.
+**503: the write lock was not obtained.** A batch is processed under an
+exclusive transaction (`app.db.locking`), taken before any read; if another
+write holds the database beyond the SQLite driver's timeout (5 s
+by default), the route returns a 503 in the `ErrorResponse` format
+(`{"detail": "…"}`), with a `Retry-After` header in seconds, one
+second, the lock only covering the duration of a batch. It is not a refusal,
+it is a temporary unavailability: the lock is taken *before* the first
+read, so the batch did not start, and **nothing was applied**.
 
-Le client réessaie après ce délai et renvoie **le même lot, clés comprises**. Le
-renvoi est sûr même dans le cas limite où le verrou aurait bien été pris et la
-réponse perdue en route : les clés d'idempotence sont là pour ça, les
-opérations déjà tranchées reviendraient simplement en `replayed`. Ce qu'il ne
-faut surtout pas faire, c'est traiter le 503 comme un verdict : vider la file,
-marquer les opérations comme refusées, ou leur tirer de nouvelles clés (ce
-dernier geste transformerait un rejeu sûr en double écriture).
+The client retries after this delay and resends **the same batch, keys included**. The
+resend is safe even in the edge case where the lock had in fact been taken and the
+response lost on the way: the idempotency keys are there for that, the
+operations already decided would simply come back as `replayed`. What must
+absolutely not be done is to treat the 503 as a verdict: emptying the queue,
+marking the operations as refused, or drawing new keys for them (this
+last move would turn a safe replay into a double write).
 
-## Ce que le client doit stocker
+## What the client must store
 
-Dans IndexedDB, pour chaque opération en file :
+In IndexedDB, for each queued operation:
 
-- la charge utile complète, sous la forme exacte du contrat (c'est elle qui
-  sera envoyée, et c'est sur elle que porte l'empreinte) ;
-- son `operation_id`, tiré à la saisie et **jamais régénéré**, y compris après
-  un échec réseau, un rechargement de l'application ou une mise à jour du
-  service worker ;
-- son `recorded_at`, avec le fuseau local du moment ;
-- son rang dans la file, l'ordre étant significatif ;
-- son état local : en attente, envoyée, tranchée.
+- the complete payload, in the exact shape of the contract (it is what
+  will be sent, and it is what the fingerprint bears on);
+- its `operation_id`, drawn at entry and **never regenerated**, including after
+  a network failure, an application reload or a service worker
+  update;
+- its `recorded_at`, with the local timezone of the moment;
+- its position in the queue, the order being meaningful;
+- its local state: pending, sent, decided.
 
-Et, hors de la file, une table de correspondance `client_ref` → `deck_id`,
-alimentée par les résultats. Elle est ce qui permet à l'application d'afficher
-un deck saisi hors ligne avant même qu'il existe côté serveur, puis de le
-raccorder à son identité réelle. Une référence est tirée une fois pour un objet
-et jamais réutilisée, même entre deux installations.
+And, outside the queue, a `client_ref` → `deck_id` mapping table,
+fed by the results. It is what allows the application to display
+a deck entered offline even before it exists on the server side, then to
+connect it to its real identity. A reference is drawn once for an object
+and never reused, even between two installations.
 
-Au retour d'un `replayed`, il n'y a rien à faire de plus qu'au retour d'un
-`applied` : dans les deux cas, l'opération est tranchée et sort de la file.
-Un `rejected` ne doit pas être rejoué tel quel : la même clé rendrait
-éternellement le même refus. C'est une saisie à corriger, donc une nouvelle
-opération avec une nouvelle clé.
+On the return of a `replayed`, there is nothing more to do than on the return of an
+`applied`: in both cases, the operation is decided and leaves the queue.
+A `rejected` one must not be replayed as it is: the same key would return
+the same refusal forever. It is an entry to correct, therefore a new
+operation with a new key.
 
-## Limites connues du verrou (et deux voisines)
+## Known limits of the lock (and two neighbouring ones)
 
-**Le verrou ferme une course, pas toutes.** Un lot est sérialisé vis-à-vis d'un
-autre lot : deux `/sync` concurrents se font la queue, et la comptabilité du
-stock, « vérifier puis écrire », limite connue n° 1 de `docs/lots/03-sync/decisions.md` —
-devient sûre entre eux. Elle ne l'est pas vis-à-vis des routes en ligne :
-`POST /decks/{id}/cartes`, `PATCH /stock/{card_id}/{language_code}` et leurs
-voisines écrivent sur une session ordinaire, sans passer par
-`serialized_writes`. Une saisie faite dans l'interface pendant qu'un lot se
-synchronise peut donc encore sur-allouer une entrée. Sans effet en usage
-mono-utilisateur séquentiel, qui est le nôtre.
+**The lock closes one race, not all of them.** A batch is serialised with respect to
+another batch: two concurrent `/sync` calls queue up behind each other, and the stock
+accounting, “check then write”, known limit no. 1 of `docs/lots/03-sync/decisions.md` —
+becomes safe between them. It is not safe with respect to the online routes:
+`POST /decks/{id}/cartes`, `PATCH /stock/{card_id}/{language_code}` and their
+neighbours write on an ordinary session, without going through
+`serialized_writes`. An entry made in the interface while a batch is
+synchronising can therefore still over-allocate an entry. No effect in
+sequential single-user use, which is ours.
 
-**Le verrou est propre à SQLite.** `serialized_writes` s'appuie sur
-`BEGIN IMMEDIATE` et lève `NotImplementedError` sur tout autre dialecte, plutôt
-que d'ouvrir un bloc qui ne protégerait rien. Une migration vers Postgres (§2 de
-CLAUDE.md) demanderait l'équivalent : un verrou consultatif
-(`pg_advisory_xact_lock`) ou un `SELECT … FOR UPDATE` sur les lignes de
-`card_copy` en jeu.
+**The lock is specific to SQLite.** `serialized_writes` relies on
+`BEGIN IMMEDIATE` and raises `NotImplementedError` on any other dialect, rather
+than opening a block that would protect nothing. A migration to Postgres (§2 of
+CLAUDE.md) would require the equivalent: an advisory lock
+(`pg_advisory_xact_lock`) or a `SELECT … FOR UPDATE` on the
+`card_copy` lines involved.
 
-**`invalid` n'est pas atteignable par `/sync`.** Le motif est au contrat parce
-qu'il l'est côté services (le 422 qu'un service rend après fusion avec la ligne
-existante), mais aucun chemin de la file ne le produit aujourd'hui : une charge
-utile d'upsert porte l'état complet, `quantity` et `proxy_quantity` arrivent
-donc toujours ensemble et le schéma les a déjà comparées. Il reste déclaré : le
-client doit savoir le lire le jour où une opération le produira, et le retirer
-pour le remettre ensuite coûterait une rupture de contrat.
+**`invalid` is not reachable through `/sync`.** The reason is in the contract because
+it is on the services side (the 422 a service returns after merging with the existing
+line), but no path of the queue produces it today: an upsert
+payload carries the complete state, so `quantity` and `proxy_quantity` always
+arrive together and the schema has already compared them. It stays declared: the
+client must know how to read it the day an operation produces it, and removing
+it to put it back later would cost a contract break.
 
-**Une langue inconnue n'est pas repliée côté serveur.** Une opération qui
-désigne un code de langue absent de la table est refusée `not_found`, comme
-`POST /stock` la refuserait en ligne. Le repli sur `XX` (« autre ») décrit
-ci-dessous est à la charge de la file cliente, au moment de la saisie : le
-serveur ne devine pas ce que l'utilisateur voulait dire.
+**An unknown language is not folded on the server side.** An operation that
+designates a language code absent from the table is refused `not_found`, as
+`POST /stock` would refuse it online. The fallback to `XX` (“other”) described
+below is the responsibility of the client queue, at the moment of entry: the
+server does not guess what the user meant.
 
-## Points ouverts, à trancher plus tard
+## Open points, to be settled later
 
-Une langue inconnue du serveur ne peut pas naître hors ligne, `POST /langues`
-n'ayant pas d'équivalent dans la file. Une saisie dans une langue absente doit
-se rabattre sur `XX` (« autre »), quitte à la corriger en ligne. La liste des
-langues reste ouverte côté base, donc rien n'interdit d'ajouter
-`language.create` plus tard si l'usage le réclame.
+A language unknown to the server cannot be born offline, `POST /langues`
+having no equivalent in the queue. An entry in a missing language must
+fall back to `XX` (“other”), even if it is corrected online. The list of
+languages stays open on the database side, so nothing forbids adding
+`language.create` later if usage calls for it.
 
-Faire passer les écritures en ligne par le même verrou reste à trancher. Cela
-fermerait la dernière course décrite plus haut, au prix d'une sérialisation de
-toutes les écritures de l'application : cher payé tant qu'un seul utilisateur
-écrit, à reconsidérer si ce n'est plus le cas.
+Routing online writes through the same lock remains to be decided. This would
+close the last race described above, at the price of serialising
+all the application's writes: a high price as long as a single user
+writes, to be reconsidered if that is no longer the case.
 
-Enfin, un retour arrière sur la migration `8cc70f4bbbcc` supprime le journal.
-Une file déjà synchronisée et rejouée ensuite serait réappliquée, versements de
-produits compris. Vider la file côté client avant tout `downgrade`.
+Finally, a rollback of migration `8cc70f4bbbcc` drops the journal.
+A queue already synchronised and replayed afterwards would be reapplied, product
+additions included. Empty the queue on the client side before any `downgrade`.

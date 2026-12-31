@@ -1,250 +1,250 @@
-# Brief Claude Design : lot Chercher, recherche dans le catalogue
+# Claude Design brief: Search lot, searching the catalogue
 
-> Rangé ici le 2026-11-29. Les prototypes `.dc.html`, les captures (`screenshots/`) et le design system (`nocturne/`) qu'il cite sont dans [`docs/design/`](../../../design/README.md).
+> Filed here on 2026-11-29. The `.dc.html` prototypes, the captures (`screenshots/`) and the design system (`nocturne/`) it cites are in [`docs/design/`](../../../design/README.md).
 
-À transmettre à Claude Design avec le dossier `docs/design/` (tokens
-`nocturne/`, prototypes `.dc.html` mobiles et bureau, captures `screenshots/`,
-handoffs `MOBILE.md`, `DESKTOP.md` et `LOT7.md`). Étape D0 du plan
-`docs/lots/07b-chercher/plan.md`, décision P6 : un handoff court, limité à l'écran
-Chercher. Les filtres, la fiche et la feuille d'ajout attendent ce handoff
-avant d'être implémentés (étapes D1c et D2).
+To be sent to Claude Design with the `docs/design/` folder (`nocturne/`
+tokens, mobile and desktop `.dc.html` prototypes, `screenshots/` captures,
+`MOBILE.md`, `DESKTOP.md` and `LOT7.md` handoffs). Step D0 of the plan
+`docs/lots/07b-chercher/plan.md`, decision P6: a short handoff, limited to the
+Search screen. The filters, the card view and the add sheet wait for this handoff
+before being implemented (steps D1c and D2).
 
-## Le produit, en deux phrases
+## The product, in two sentences
 
-Gurchon Hall est une PWA personnelle pour suivre sa pratique de *Vampire: The
-Eternal Struggle* : collection de cartes, decks, parties et tournois. Elle
-fonctionne hors ligne et se synchronise au retour du réseau.
+Gurchon Hall is a personal PWA to track one's play of *Vampire: The
+Eternal Struggle*: card collection, decks, games and tournaments. It
+works offline and synchronises when the network is back.
 
-## Ce qu'on attend
+## What is expected
 
-Le même genre de livrable qu'au Lot 7, en plus court :
+The same kind of deliverable as for Lot 7, but shorter:
 
-- une section **mobile** (390 × 844, direction « 1b ») et une section
-  **bureau** (1440 × 900, direction « 3a », au-delà de 1024 px), dans le
-  design system Nocturne, sans nouveau token sauf nécessité ;
-- un prototype `.dc.html` par disposition (`Gurchon Hall Chercher.dc.html`,
-  `Gurchon Hall Chercher Bureau.dc.html`), et `TopBar.dc.html` mis à jour pour
-  le champ global ;
-- des captures dans la suite des existantes : `1b-26-…` et suivantes en
-  mobile, `d17…` et suivantes en bureau ;
-- un texte de handoff `CHERCHER.md` qui décrit chaque écran, ses états et sa
-  copie française.
+- a **mobile** section (390 × 844, direction “1b”) and a **desktop**
+  section (1440 × 900, direction “3a”, above 1024 px), in the
+  Nocturne design system, with no new token unless necessary;
+- one `.dc.html` prototype per layout (`Gurchon Hall Chercher.dc.html`,
+  `Gurchon Hall Chercher Bureau.dc.html`), and `TopBar.dc.html` updated for
+  the global field;
+- captures continuing the existing series: `1b-26-…` and following for
+  mobile, `d17…` and following for desktop;
+- a `CHERCHER.md` handoff text that describes each screen, its states and its
+  French copy.
 
-Contraintes reprises de l'existant : application uniquement sombre, police
-Inter, icônes Phosphor, copie en français, composants en place réutilisés
-autant que possible (`Sheet`, `Stepper`, `OptionalStepper`, `Switch`, `Pill`,
-`LanguageChips`, `CardImage`, `Kbd`, le sélecteur segmenté « Parties |
-Tournois » du Lot 7, les lignes de la Collection, le tableau du bureau, la
-disposition maître/détail des Decks, le picker `AddDeckCardForm`).
+Constraints carried over from what exists: dark-only application, Inter
+font, Phosphor icons, copy in French, existing components reused as much as
+possible (`Sheet`, `Stepper`, `OptionalStepper`, `Switch`, `Pill`,
+`LanguageChips`, `CardImage`, `Kbd`, the “Parties |
+Tournois” segmented selector of Lot 7, the Collection rows, the desktop table, the
+master/detail layout of Decks, the `AddDeckCardForm` picker).
 
-## Ce qui existe déjà
+## What already exists
 
-Une première version de la page est en place (étape D1b) : onglet Chercher
-actif dans la tab bar mobile, route `#/chercher`, un champ, une liste de
-résultats (nom, catégorie, clan, capacité, exemplaires en collection), les
-états « catalogue absent » et « aucun résultat ». Au bureau, la page ne
-s'ouvre encore que par son adresse. C'est un squelette fonctionnel, pas un
-dessin : tout y est à reprendre.
+A first version of the page is in place (step D1b): Search tab
+active in the mobile tab bar, `#/chercher` route, a field, a list of
+results (name, category, clan, capacity, copies in collection), the
+“catalogue absent” and “no result” states. On desktop, the page can
+still only be opened by its address. It is a functional skeleton, not a
+design: everything in it is to be redone.
 
-## Le moment d'usage
+## The moment of use
 
-Deux situations, à soigner toutes les deux.
+Two situations, both to be looked after.
 
-Sur le canapé, au téléphone : je construis un deck Banu Haqim et je cherche
-les cartes de bibliothèque jouables avec Quietus et Obfuscate, sans dépasser
-deux de sang. Je combine trois ou quatre filtres, je parcours une centaine de
-résultats au pouce, j'ouvre une fiche, je l'ajoute au deck.
+On the sofa, on the phone: I am building a Banu Haqim deck and I am looking
+for the library cards playable with Quietus and Obfuscate, without exceeding
+two blood. I combine three or four filters, I browse a hundred or so
+results with my thumb, I open a card view, I add it to the deck.
 
-Au club, entre deux rondes, sans réseau : un adversaire vient de jouer une
-carte que je ne connais pas. Je tape trois lettres de son nom, en français ou
-en anglais, et je lis le texte. L'image, elle, demande le réseau.
+At the club, between two rounds, with no network: an opponent has just played a
+card I do not know. I type three letters of its name, in French or
+in English, and I read the text. The image, however, needs the network.
 
 ## Navigation
 
-- Mobile : l'onglet **Chercher**, déjà présent dans la tab bar, à droite de
-  Parties.
-- Bureau : **pas de sixième onglet**. Le champ de recherche global de la barre
-  haute revient (masqué depuis le Lot 5c), libellé « Chercher une carte
-  (catalogue) », 280 × 34 comme dans `DESKTOP.md`, avec le kbd `/`. Valider
-  ouvre Chercher avec le texte saisi ; sur Chercher, il écrit dans le champ de
-  la page. `/` le focalise depuis tout écran sauf le deckbuilder, où `/` reste
-  au picker.
-- Depuis le détail d'un deck non archivé, un lien « Chercher une carte pour ce
-  deck » ouvre Chercher avec ce deck pour cible et le filtre de statut sur
-  « pas dans ce deck ». Il faut une place pour ce lien, et une façon de
-  rappeler sur Chercher le deck ciblé (et de l'enlever).
+- Mobile: the **Search** tab, already present in the tab bar, to the right of
+  Games.
+- Desktop: **no sixth tab**. The global search field of the top
+  bar comes back (hidden since Lot 5c), labelled “Search for a card
+  (catalogue)”, 280 × 34 as in `DESKTOP.md`, with the kbd `/`. Submitting
+  opens Search with the text entered; on Search, it writes into the page's
+  field. `/` focuses it from every screen except the deckbuilder, where `/` stays
+  with the picker.
+- From the detail of a non-archived deck, a link “Search for a card for this
+  deck” opens Search with this deck as target and the status filter on
+  “not in this deck”. A place is needed for this link, and a way to
+  show the targeted deck on Search (and to remove it).
 
-## Écrans
+## Screens
 
-### 1. Résultats
+### 1. Results
 
-En tête, le champ principal, qui cherche dans le nom (noms français et
-espagnols compris) et dans le texte anglais des cartes, sans tenir compte des
-accents ni de la casse. Puis des puces de catégorie « Toutes | Crypte |
-Bibliothèque », un bouton « Filtres » avec le nombre de filtres actifs, le
-compteur de résultats et le tri.
+At the top, the main field, which searches the name (French and
+Spanish names included) and the English text of the cards, ignoring
+accents and case. Then category chips “All | Crypt |
+Library”, a “Filters” button with the number of active filters, the
+result counter and the sort.
 
-Une ligne de résultat, à dessiner pour les deux catégories :
+A result row, to be designed for both categories:
 
-- crypte : nom (avec groupe et *Adv* pour distinguer « Theo Bell (G2) » de
-  « Theo Bell (G2, Adv) »), clan, secte, capacité, disciplines (inférieures en
-  minuscules, supérieures en majuscules, ou icônes) ;
-- bibliothèque : nom, type(s), coût en sang ou en pool, prérequis de clan ou
-  de discipline ;
-- dans les deux cas : « 3 en collection » s'il y a lieu, « dans ce deck » si
-  un deck est ciblé, et une mention de légalité quand la carte est bannie ou
-  pas encore légale (rien quand elle est légale).
+- crypt: name (with group and *Adv* to distinguish “Theo Bell (G2)” from
+  “Theo Bell (G2, Adv)”), clan, sect, capacity, disciplines (inferior in
+  lowercase, superior in uppercase, or icons);
+- library: name, type(s), cost in blood or pool, clan or discipline
+  requirement;
+- in both cases: “3 in collection” where applicable, “in this deck” if
+  a deck is targeted, and a legality mention when the card is banned or
+  not yet legal (nothing when it is legal).
 
-La vignette d'image est une question ouverte : elle n'existe qu'en ligne
-(4149 images, aucune n'est mise en cache). Dites si la ligne en porte une, et
-ce qu'elle montre hors ligne.
+The image thumbnail is an open question: it only exists online
+(4149 images, none is cached). Say whether the row carries one, and
+what it shows offline.
 
-Le tri par défaut est le nom. Quand le champ principal correspond à la fois
-par le nom et par le texte, les cartes trouvées par leur nom passent devant :
-« bleed » trouve quelques cartes par leur nom et des centaines par leur texte.
-Le compteur peut distinguer les deux groupes (« 4 par le nom · 312 par le
-texte »), et une séparation visuelle entre eux est bienvenue. Tris
-secondaires : capacité et groupe pour la crypte, coût pour la bibliothèque ;
-un tri choisi efface le regroupement.
+The default sort is by name. When the main field matches both
+by name and by text, cards found by their name come first:
+“bleed” finds a few cards by name and hundreds by text.
+The counter may distinguish the two groups (“4 by name · 312 by
+text”), and a visual separation between them is welcome. Secondary
+sorts: capacity and group for the crypt, cost for the library;
+a chosen sort removes the grouping.
 
-Les résultats s'affichent par tranches (plusieurs centaines possibles, 4149
-au plus) : dessinez la fin d'une tranche et ce qui charge la suivante.
+Results are displayed in batches (several hundred possible, 4149
+at most): design the end of a batch and what loads the next one.
 
-Bureau : filtres en colonne à gauche, résultats au centre en tableau triable,
-fiche à droite.
+Desktop: filters in a column on the left, results in the centre as a sortable table,
+card view on the right.
 
-### 2. Filtres
+### 2. Filters
 
-C'est le morceau dense du brief. Les filtres reprennent le cœur de ceux de VDB
-(vdb.im). Entre filtres différents, tout se combine en ET. Plusieurs filtres
-ont un **bouton de mode** à deux, trois ou quatre valeurs (OU, ET, NON,
-SEULEMENT) : il faut un motif unique, compact et lisible au pouce pour ce
-bouton.
+This is the dense part of the brief. The filters take up the core of those of VDB
+(vdb.im). Between different filters, everything combines with AND. Several filters
+have a **mode button** with two, three or four values (OR, AND, NOT,
+ONLY): a single pattern is needed, compact and readable by thumb for this
+button.
 
-Communs :
+Common:
 
-| Filtre | Forme | Modes |
+| Filter | Form | Modes |
 | --- | --- | --- |
-| Texte | des lignes ajoutables ; chacune a un champ (nom et texte, nom seul, texte seul) et un mode | ET, NON |
-| Extension | choix multiple dans 51 extensions | OU |
-| Légalité | légale, bannie, pas encore légale, à la date du jour | |
-| Possédée | possédée, non possédée, indifférent | |
-| Deck | un deck à choisir, puis dans ce deck, pas dans ce deck, indifférent | |
+| Text | addable rows; each has a field (name and text, name only, text only) and a mode | AND, NOT |
+| Set | multiple choice among 51 sets | OR |
+| Legality | legal, banned, not yet legal, as of today's date | |
+| Owned | owned, not owned, either | |
+| Deck | a deck to choose, then in this deck, not in this deck, either | |
 
-Crypte :
+Crypt:
 
-| Filtre | Forme | Modes |
+| Filter | Form | Modes |
 | --- | --- | --- |
-| Disciplines | grille des disciplines à trois états par toucher : rien, inférieure, supérieure | ET entre disciplines |
-| Paires « OU » | groupes d'exactement deux disciplines, chacune à son niveau | OU dans le groupe, ET entre groupes |
-| Vertus | sept vertus des *imbued*, même grille | ET |
-| Clan | choix multiple (clans, credos des *imbued*, quatre voies) | OU, ET, NON |
-| Secte | Camarilla, Sabbat, Laibon, Independent, Anarch, Imbued | OU, NON |
-| Groupe | 1 à 7, choix multiple | OU |
-| Capacité | des lignes `≤`, `=` ou `≥` suivies d'une valeur de 1 à 11 | OU, NON |
-| Titre | treize titres (Primogen, Prince, Justicar, Inner Circle, Baron, 1 vote, 2 votes, Bishop, Archbishop, Priscus, Cardinal, Regent, Magaji), plus « Non titré » | OU |
-| Votes | indifférent, aucun, 1+, 2+, 3+, 4+ | |
+| Disciplines | discipline grid with three states per tap: nothing, inferior, superior | AND between disciplines |
+| “OR” pairs | groups of exactly two disciplines, each at its level | OR within the group, AND between groups |
+| Virtues | seven virtues of the *imbued*, same grid | AND |
+| Clan | multiple choice (clans, *imbued* creeds, four paths) | OR, AND, NOT |
+| Sect | Camarilla, Sabbat, Laibon, Independent, Anarch, Imbued | OR, NOT |
+| Group | 1 to 7, multiple choice | OR |
+| Capacity | `≤`, `=` or `≥` rows followed by a value from 1 to 11 | OR, NOT |
+| Title | thirteen titles (Primogen, Prince, Justicar, Inner Circle, Baron, 1 vote, 2 votes, Bishop, Archbishop, Priscus, Cardinal, Regent, Magaji), plus “Untitled” | OR |
+| Votes | either, none, 1+, 2+, 3+, 4+ | |
 
-Bibliothèque :
+Library:
 
-| Filtre | Forme | Modes |
+| Filter | Form | Modes |
 | --- | --- | --- |
-| Type | choix multiple (13 types, plus « Reflex ») | OU, ET, NON |
-| Disciplines | lignes de disciplines, plus une valeur « non requise » | OU, ET, NON, SEULEMENT |
-| Clan requis | choix multiple, plus « non requis » | OU, NON |
-| Secte requise | les six sectes, plus « non requise » | OU, NON |
-| Titre requis | n'importe quel titre, non titré, ou un titre précis | OU, NON |
-| Coût en sang | une ligne `≤`, `=`, `≥` et une valeur de 0 à 4 | |
-| Coût en pool | une ligne `≤`, `=`, `≥` et une valeur de 0 à 6 | |
+| Type | multiple choice (13 types, plus “Reflex”) | OR, AND, NOT |
+| Disciplines | discipline rows, plus a “not required” value | OR, AND, NOT, ONLY |
+| Required clan | multiple choice, plus “not required” | OR, NOT |
+| Required sect | the six sects, plus “not required” | OR, NOT |
+| Required title | any title, untitled, or a specific title | OR, NOT |
+| Blood cost | a `≤`, `=`, `≥` row and a value from 0 to 4 | |
+| Pool cost | a `≤`, `=`, `≥` row and a value from 0 to 6 | |
 
-Le mode SEULEMENT des disciplines de bibliothèque se lit « jouable avec les
-seules disciplines cochées » : c'est la question de qui construit une
-bibliothèque pour sa crypte. Il mérite une phrase d'aide sous le bouton.
-Trois autres phrases d'aide sont à placer : la capacité range la vie des
-*imbued* ; la légalité se lit à la date du jour (UTC) ; un mot court cherché
-dans le texte trouve aussi les icônes de discipline (« pre » trouve toutes les
-cartes à icône Presence).
+The ONLY mode of library disciplines reads “playable with only
+the ticked disciplines”: it is the question of someone building a
+library for their crypt. It deserves a help sentence under the button.
+Three other help sentences are to be placed: capacity covers the life of the
+*imbued*; legality is read as of today's date (UTC); a short word searched
+in the text also finds the discipline icons (“pre” finds all the
+cards with a Presence icon).
 
-Mobile : une feuille de filtres, ouverte par le bouton « Filtres ». Elle sera
-longue. On attend une proposition d'organisation (sections repliables, onglets
-Communs / Crypte / Bibliothèque, ou autre), la place de « Réinitialiser » et
-de « Voir N résultats », et un rappel des filtres actifs sur l'écran des
-résultats (puces qu'on retire d'un toucher, par exemple). Les filtres de crypte
-et de bibliothèque n'ont de sens qu'avec la catégorie correspondante : dites
-ce qu'ils deviennent sous « Toutes ».
+Mobile: a filter sheet, opened by the “Filters” button. It will be
+long. We expect a proposed organisation (collapsible sections,
+Common / Crypt / Library tabs, or other), the place of “Reset” and
+of “Show N results”, and a reminder of the active filters on the results
+screen (chips removed with one tap, for example). The crypt and library
+filters only make sense with the corresponding category: say
+what becomes of them under “All”.
 
-Bureau : la même chose en colonne à gauche, toujours visible. `F` focalise la
-colonne.
+Desktop: the same thing in a column on the left, always visible. `F` focuses the
+column.
 
-### 3. Fiche de carte
+### 3. Card view
 
-Mobile : une feuille ouverte d'un toucher sur une ligne. Bureau : la colonne de
-droite. Contenu, dans un ordre à proposer :
+Mobile: a sheet opened by a tap on a row. Desktop: the right-hand
+column. Content, in an order to be proposed:
 
-- l'image, en ligne seulement, avec un repli hors ligne ou en l'absence
-  d'image (676 impressions n'en ont pas) ;
-- le nom, et pour la crypte groupe, capacité, clan, secte, titre, disciplines ;
-  pour la bibliothèque type, coût, prérequis de clan, de voie et de
-  discipline, exigences de secte et de titre ;
-- le texte de carte, qui contient des icônes de discipline (`[pot]`, `[POT]`)
-  et parfois `[MERGED]` pour un *advanced* ;
-- la légalité (bannie le…, légale à partir du…) ;
-- les impressions : extensions où la carte a été imprimée ;
-- mes exemplaires par langue et extension, et les decks qui la jouent ;
-- l'action « Ajouter… », qui ouvre la feuille d'ajout.
+- the image, online only, with a fallback offline or when there is no
+  image (676 printings have none);
+- the name, and for the crypt group, capacity, clan, sect, title, disciplines;
+  for the library type, cost, clan, path and discipline requirements,
+  sect and title requirements;
+- the card text, which contains discipline icons (`[pot]`, `[POT]`)
+  and sometimes `[MERGED]` for an *advanced*;
+- legality (banned on…, legal from…);
+- the printings: sets in which the card was printed;
+- my copies by language and set, and the decks that play it;
+- the “Add…” action, which opens the add sheet.
 
-Le texte d'ambiance et l'artiste sont disponibles si la fiche a de la place.
+The flavour text and the artist are available if the card view has room.
 
-### 4. Feuille d'ajout
+### 4. Add sheet
 
-Un contrôle segmenté à trois choix exclusifs : **Deck**, **Collection**,
-**Les deux**. Rien n'attend le réseau : l'ajout part dans la file et se
-synchronise plus tard, comme partout dans l'application.
+A segmented control with three exclusive choices: **Deck**, **Collection**,
+**Both**. Nothing waits for the network: the addition goes into the queue and is
+synchronised later, as everywhere in the application.
 
-| Choix | Champs | Effet |
+| Choice | Fields | Effect |
 | --- | --- | --- |
-| Deck | deck (présélectionné s'il est ciblé ; un deck archivé n'est pas proposé), langue, extension, copies, dont possédées | comme le picker du deckbuilder : les possédées sont prises au stock disponible, le reste est en proxy si le deck l'autorise |
-| Collection | langue, extension, quantité | s'ajoute aux exemplaires déjà possédés |
-| Les deux | deck, langue, extension, quantité | un achat déclaré : les exemplaires entrent en collection et dans le deck ; si le deck joue déjà la carte en proxy, ils remplacent d'abord des proxies |
+| Deck | deck (preselected if targeted; an archived deck is not offered), language, set, copies, of which owned | like the deckbuilder picker: owned copies are taken from the available stock, the rest is a proxy if the deck allows it |
+| Collection | language, set, quantity | added to the copies already owned |
+| Both | deck, language, set, quantity | a declared purchase: the copies enter the collection and the deck; if the deck already plays the card as a proxy, they replace proxies first |
 
-Pour « Les deux », l'écran dit avant l'envoi ce qui va se passer
-(« 2 exemplaires remplacent 2 proxies »). Il faut aussi la confirmation après
-l'ajout, sans fermer Chercher, et un message d'erreur local (proxy non
-autorisé par le deck, quantité impossible). Bureau : `N` ouvre la feuille.
+For “Both”, the screen states before sending what is going to happen
+(“2 copies replace 2 proxies”). Confirmation after the
+addition is also needed, without closing Search, and a local error message (proxy not
+allowed by the deck, impossible quantity). Desktop: `N` opens the sheet.
 
-Sur téléphone, le clavier ouvert couvre la moitié de l'écran : où se trouve
-« Ajouter » quand on saisit une quantité ?
+On a phone, the open keyboard covers half the screen: where is
+“Add” when entering a quantity?
 
-### 5. Image du picker mobile
+### 5. Mobile picker image
 
-Le picker du deckbuilder mobile (`1b-05-ajouter-picker.png`) gagne l'image de
-la carte choisie, en ligne seulement. Quelle taille, et où ? Au bureau, le
-picker a déjà son image (112 × 156) et l'aperçu au survol de la Collection
-existe (180 × 251).
+The mobile deckbuilder picker (`1b-05-ajouter-picker.png`) gains the image of
+the chosen card, online only. What size, and where? On desktop, the
+picker already has its image (112 × 156) and the Collection hover preview
+exists (180 × 251).
 
-## États à dessiner
+## States to design
 
-- catalogue absent (premier lancement hors ligne) : champ désactivé, le
-  panneau du catalogue existant (`CatalogPanel`) ;
-- catalogue à mettre à jour : les noms sont là mais pas encore les textes et
-  les détails ; le champ ne cherche alors que dans le nom, et l'écran doit le
-  dire. Une mise à jour se lance d'elle-même une fois en ligne ; sinon un
-  bouton ;
-- chargement, aucun résultat (avec un moyen de retirer les filtres), hors
-  ligne (bandeau ou pastille existants, image indisponible dans la fiche) ;
-- deck ciblé introuvable : le lien est ignoré sans message, pas besoin de
-  dessin.
+- catalogue absent (first launch offline): field disabled, the
+  existing catalogue panel (`CatalogPanel`);
+- catalogue to update: the names are there but not yet the texts and
+  details; the field then only searches the name, and the screen must
+  say so. An update starts on its own once online; otherwise a
+  button;
+- loading, no result (with a way to remove the filters), offline
+  (existing banner or pill, image unavailable in the card view);
+- targeted deck not found: the link is ignored without a message, no need for
+  a design.
 
-## Raccourcis bureau
+## Desktop shortcuts
 
-`/` focalise le champ, `F` la colonne de filtres, `↑` `↓` parcourent les
-résultats, `↵` ouvre la fiche, `N` ouvre la feuille d'ajout. Les touches `A`,
-`C`, `D`, `P` et `S` sont prises par la navigation et ne servent pas ici.
+`/` focuses the field, `F` the filter column, `↑` `↓` browse the
+results, `↵` opens the card view, `N` opens the add sheet. The `A`,
+`C`, `D`, `P` and `S` keys are taken by navigation and are not used here.
 
-## Hors du brief
+## Outside the brief
 
-Statistiques de deck, suggestion de decklists, inventaires multiples et
-classeurs (lot Inventaires), import depuis VDB, recherche dans les textes
-traduits, expressions régulières, filtres de VDB laissés de côté (traits,
-artiste, précon, options d'extension « or newer »), légende des raccourcis
-`?`, mode clair.
+Deck statistics, decklist suggestion, multiple inventories and
+binders (Inventories lot), import from VDB, search in translated
+texts, regular expressions, VDB filters left aside (traits,
+artist, precon, “or newer” set options), shortcut legend
+`?`, light mode.

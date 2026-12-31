@@ -1,1762 +1,1762 @@
-# Lot 13, Partage (v1.2) : plan d'implémentation
+# Lot 13, Sharing (v1.2): implementation plan
 
-> Statut : clos le 2026-11-23, v1.2.0 en production depuis le 2026-11-22
-> Lot : 13, Partage (v1.2)
-> Voir aussi : [../09-import-vdb/plan.md](../09-import-vdb/plan.md)
+> Status: closed on 23/11/2026, v1.2.0 in production since 2026-11-22
+> Lot: 13, Sharing (v1.2)
+> See also: [../09-import-vdb/plan.md](../09-import-vdb/plan.md)
 
-Statut : **proposé le 2026-11-20, P1 à P10 tranchées le même jour (A0)**,
-décisions de conception reprises en conséquence ; **A1, B1, B2, C1 et D1 à
-D6 livrées les 2026-11-20 et 21** (cf. « Livré à … » et les deux sections
-« Vérification d'intégration »), A1, D1 et D4 commitées (`ffceb6b`), B1, B2
-et C1 (`9afde94`), D2 et D3 (`8a38175`), D5 et D6 (`db45029`), hashs d'après le rebase
-du 2026-11-21 ; **E (QA) livrée le 2026-11-21 (`1cfd7fa`), F (mise en
-service v1.2.0) faite le 2026-11-22, lot clos le 2026-11-23** : release complète
-v1.2.0 sur `2b26ab1`, critère de fin vérifié en production, cf. « Avancement de F ». Rédigé sur la
-branche `lot13-partage`, ouverte depuis `main` à `ddb2cf3` (v1.1.0 en
-production depuis le 2026-11-20). Le Lot 12 n'est pas tout à fait clos : deux
-relevés de F attendent le 2026-11-21 (renouvellement d'une session de plus de
-24 heures, sauvegarde de la nuit recopiée par `fetch_backups.sh`), et sa
-clôture dans CLAUDE.md reste à écrire (*clos depuis, le 2026-11-21*). Rien de ce plan n'en dépend. Les
-décisions A1 à A12 sont des décisions de conception que les agents de couche
-reprendront ou amenderont dans ce fichier. La forme suit
+Status: **proposed on 2026-11-20, P1 to P10 settled the same day (A0)**,
+design decisions revised accordingly; **A1, B1, B2, C1 and D1 to
+D6 delivered on 20 and 21/11/2026** (see “Delivered at …” and the two
+“Integration check” sections), A1, D1 and D4 committed (`ffceb6b`), B1, B2
+and C1 (`9afde94`), D2 and D3 (`8a38175`), D5 and D6 (`db45029`), hashes after the rebase
+of 2026-11-21; **E (QA) delivered on 2026-11-21 (`1cfd7fa`), F (release to
+production of v1.2.0) done on 2026-11-22, lot closed on 2026-11-23**: full release
+v1.2.0 on `2b26ab1`, completion criterion checked in production, see “Progress on F”. Written on the
+branch `lot13-partage`, opened from `main` at `ddb2cf3` (v1.1.0 in
+production since 2026-11-20). Lot 12 is not quite closed: two
+readings of F are waiting for 2026-11-21 (renewal of a session more than
+24 hours old, the night's backup copied by `fetch_backups.sh`), and its
+closure in CLAUDE.md remains to be written (*closed since, on 2026-11-21*). Nothing in this plan depends on it. The
+decisions A1 to A12 are design decisions that the layer agents
+will take up or amend in this file. The form follows
 `docs/lots/12-consolidation/plan.md`.
 
-## Portée
+## Scope
 
-La feuille de route (`docs/roadmap.md`, point 15, et
-ses décisions de la v2) donne au Lot 13 trois sujets, indépendants
-des inventaires, d'où sa place avant eux (V4) :
+The roadmap (`docs/roadmap.md`, point 15, and
+its v2 decisions) gives Lot 13 three subjects, independent
+of inventories, hence its place before them (V4):
 
-- **un lien public vers une decklist**, vivant ou figé, qui s'ouvre sans
-  compte et montre la liste en lecture seule ; conception de départ et cinq
-  points ouverts dans la réserve d'idées de `docs/roadmap.md` (section « Lien public vers
-  une decklist ») ; A0 y a ajouté « Dupliquer », « Comparer » et « Réviser »
-  depuis la page publique ;
-- **l'export aux formats `TWD`, `JOL` et `LACKEY` de VDB**, à côté du `TEXT`
-  livré au Lot 9 ;
-- **l'art de l'extension dans la Collection** : l'image de l'impression de
-  l'exemplaire, et non plus l'image générique de la carte, front seul.
+- **a public link to a decklist**, live or frozen, which opens without an
+  account and shows the list read-only; initial design and five
+  open points in the idea backlog of `docs/roadmap.md` (section “Lien public vers
+  une decklist”); A0 added “Duplicate”, “Compare” and “Revise”
+  from the public page;
+- **export in VDB's `TWD`, `JOL` and `LACKEY` formats**, alongside the `TEXT`
+  delivered in Lot 9;
+- **set art in the Collection**: the image of the printing of the
+  copy, and no longer the generic image of the card, frontend only.
 
-Ce que le lot ne fait pas :
+What the lot does not do:
 
-- pas de partage de la collection, d'un inventaire, d'une partie ni d'un bilan :
-  seulement des decklists ;
-- pas de deck modifiable à plusieurs, pas de commentaire sur la page publique,
-  pas de compteur de consultations ;
-- pas de comparaison d'une liste partagée avec la collection (« ce qui me
-  manque ») : c'est la liste des manques du Lot 17 ;
-- pas d'image par langue dans la Collection : krcg ne publie pas de scan par
-  extension et par langue (écarté par l'utilisateur le 2026-11-12) ;
-- pas d'export `XLSX` ni d'export vers Amaranth ;
-- rien des inventaires (Lot 14) ni des retours d'usage (V5), qui courent en
-  parallèle.
+- no sharing of the collection, of an inventory, of a game or of statistics:
+  only decklists;
+- no deck editable by several people, no comment on the public page,
+  no view counter;
+- no comparison of a shared list with the collection (“what I am
+  missing”): that is the Lot 17 missing-cards list;
+- no image per language in the Collection: krcg does not publish scans per
+  set and per language (ruled out by the user on 2026-11-12);
+- no `XLSX` export nor export to Amaranth;
+- nothing from inventories (Lot 14) nor from usage feedback (V5), which run in
+  parallel.
 
-### État de départ relevé le 2026-11-20
+### Starting state recorded on 2026-11-20
 
-Production : v1.1.0 servie depuis le 2026-11-20 sur `gurchon.spigushe.com`,
-tag `v1.1.0` sur `ddb2cf3`, la tête de `main`. Le dépôt a deux fichiers
-modifiés non commités, la mise à jour du README et l'avancement de F dans
-`docs/lots/12-consolidation/plan.md` : ils appartiennent au Lot 12 et ont suivi
-sur la branche sans y être commités.
+Production: v1.1.0 served since 2026-11-20 on `gurchon.spigushe.com`,
+tag `v1.1.0` on `ddb2cf3`, the head of `main`. The repository has two
+uncommitted modified files, the README update and the progress on F in
+`docs/lots/12-consolidation/plan.md`: they belong to Lot 12 and followed
+onto the branch without being committed there.
 
-Accès public et sessions :
+Public access and sessions:
 
-- hors catalogue et authentification, toute route exige une session
-  (CLAUDE.md §7) ; une réponse authentifiée porte
-  `Cache-Control: private, no-store` ;
-- le jeton de session fait 32 octets, seul son SHA-256 est en base
-  (`auth_session.token_hash`) ;
-- la limitation de débit `slowapi` par IP existe pour la connexion,
-  l'inscription, le changement de mot de passe et la route VDB
-  (`VDB_RATE_LIMIT`) ;
-- les journaux JSON de l'API n'écrivent que le gabarit de route, jamais le
-  chemin brut (`app/observability.py`, A5 du Lot 12) : un jeton dans un
-  chemin n'y apparaîtrait pas. nginx, lui, garde ses journaux d'accès avec le
-  chemin complet ;
-- le test d'export du compte (A4 du Lot 12) échoue sur toute table à
-  `user_id` qui n'est ni exportée ni exclue par décision.
+- apart from catalogue and authentication, every route requires a session
+  (CLAUDE.md §7); an authenticated response carries
+  `Cache-Control: private, no-store`;
+- the session token is 32 bytes long, only its SHA-256 is in the database
+  (`auth_session.token_hash`);
+- `slowapi` per-IP rate limiting exists for sign-in,
+  registration, password change and the VDB route
+  (`VDB_RATE_LIMIT`);
+- the API's JSON logs write only the route template, never the
+  raw path (`app/observability.py`, A5 of Lot 12): a token in a
+  path would not appear there. nginx, for its part, keeps its access logs with the
+  full path;
+- the account export test (A4 of Lot 12) fails on any table with
+  `user_id` that is neither exported nor excluded by decision.
 
-Côté client :
+Client side:
 
-- `main.tsx` rend `AuthGate` avant tout : sans session, la coquille montre
-  l'écran de connexion ; avec une session, elle ouvre la base IndexedDB du
-  compte (`dbNameForAccount`). Aucun écran ne s'affiche aujourd'hui sans
-  passer par lui ;
-- `DeckTables` et `buildDeckTables(lines, facts)` (lot Affichage des decks)
-  prennent des lignes `LocalDeckCard` et des faits de carte (`CardRow`,
-  `CardDetailRow`) lus dans le miroir. `cardRowOf` et `cardDetailRowOf`
-  (`offline/vtes/refresh.ts`) les fabriquent depuis un `CardSearchItem` du
-  contrat ;
-- `exportVdbText` (`features/decks/export/`) écrit le `TEXT` de VDB à partir
-  des mêmes faits ; `DeckExportSheet` propose « Copier » et « Télécharger
-  (.txt) » depuis un deck et depuis une version jouée ;
-- les fixtures `frontend/tests/fixtures/vdb/` contiennent déjà de vrais
-  exports VDB des decks de référence et des cas difficiles aux quatre formats
-  (`ref-twd.txt`, `ref-twd-hints.txt`, `ref-jol.txt`, `ref-lackey.txt`, et
-  leurs pendants `difficile-*`) : les nouveaux exports peuvent être vérifiés à
-  l'octet près, comme le `TEXT` au Lot 9 ;
-- `ChosenCardImage` (lot Chercher) lit `GET /cartes/{id}` à la demande
-  (`useCardOnline`), prend l'image de l'impression, puis la générique, puis le
-  pictogramme. La Collection n'en profite pas : l'aperçu au survol du tableau
-  bureau lit `CardRow.imageUrl` (`features/stock/StockList.tsx`), le mobile
-  n'affiche aucune image, ni dans la liste ni dans la feuille d'entrée
-  (`StockForm.tsx`) ;
-- `API_ROUTE_PREFIXES` (`offline/apiRoutes.ts`) doit lister toute ressource
-  de l'API, un test le vérifie contre le contrat.
+- `main.tsx` renders `AuthGate` before anything: without a session, the shell shows
+  the sign-in screen; with a session, it opens the account's
+  IndexedDB database (`dbNameForAccount`). No screen is displayed today without
+  going through it;
+- `DeckTables` and `buildDeckTables(lines, facts)` (Deck display lot)
+  take `LocalDeckCard` lines and card facts (`CardRow`,
+  `CardDetailRow`) read from the mirror. `cardRowOf` and `cardDetailRowOf`
+  (`offline/vtes/refresh.ts`) build them from a `CardSearchItem` of the
+  contract;
+- `exportVdbText` (`features/decks/export/`) writes VDB's `TEXT` from
+  the same facts; `DeckExportSheet` offers “Copy” and “Download
+  (.txt)” from a deck and from a played version;
+- the fixtures `frontend/tests/fixtures/vdb/` already contain real
+  VDB exports of the reference decks and of the difficult cases in the four formats
+  (`ref-twd.txt`, `ref-twd-hints.txt`, `ref-jol.txt`, `ref-lackey.txt`, and
+  their `difficile-*` counterparts): the new exports can be checked
+  byte for byte, like `TEXT` in Lot 9;
+- `ChosenCardImage` (Search lot) reads `GET /cartes/{id}` on demand
+  (`useCardOnline`), takes the printing's image, then the generic one, then the
+  pictogram. The Collection does not benefit from it: the hover preview of the desktop
+  table reads `CardRow.imageUrl` (`features/stock/StockList.tsx`), mobile
+  displays no image, neither in the list nor in the entry sheet
+  (`StockForm.tsx`);
+- `API_ROUTE_PREFIXES` (`offline/apiRoutes.ts`) must list every resource
+  of the API, a test checks it against the contract.
 
-Chiffres de départ, relevés à la clôture du Lot 12 et à recompter à A1 (deux
-mises à jour Dependabot et la PR #66 sont passées depuis) : 3026 tests backend
-(2 `xfail`), 1720 tests vitest sur 97 fichiers, 98 e2e Playwright, 674
-`data-testid` distincts, références CRAP vides des deux côtés, 57 opérations
-sur 36 chemins au contrat, 28 tables, quinze révisions (tête `c4e8a1f2d7b3`).
+Starting figures, recorded at the close of Lot 12 and to be recounted at A1 (two
+Dependabot updates and PR #66 have gone in since): 3026 backend tests
+(2 `xfail`), 1720 vitest tests in 97 files, 98 Playwright e2e, 674
+distinct `data-testid`, empty CRAP baselines on both sides, 57 operations
+on 36 paths in the contract, 28 tables, fifteen revisions (head `c4e8a1f2d7b3`).
 
-## Propositions tranchées par l'utilisateur (A0)
+## Proposals settled by the user (A0)
 
-Les points suivent l'ordre du parcours : ce que montre un lien, comment il se
-crée et disparaît, ce que voit et peut faire celui qui le reçoit, puis les
-deux sujets indépendants du lien. P1, P2, P3, P5 et P6 reprennent les cinq
-points ouverts de la piste ; les autres viennent de l'écriture du plan. Chaque
-point garde les options proposées, recommandation en premier, puis la
-décision. Les numéros ont été remis dans cet ordre le 2026-11-20, après les
-réponses : les échanges du jour citent l'ancienne numérotation (ancien P5 →
+The points follow the order of the journey: what a link shows, how it is
+created and disappears, what the person who receives it sees and can do, then the
+two subjects independent of the link. P1, P2, P3, P5 and P6 take up the five
+open points of the idea; the others come from writing the plan. Each
+point keeps the options proposed, recommendation first, then the
+decision. The numbers were put back in this order on 2026-11-20, after the
+answers: the exchanges of the day quote the old numbering (old P5 →
 P2, P2 → P3, P3 → P5, P10 → P8, P8 → P9, P9 → P10).
 
-**Tranché le 2026-11-20** :
+**Settled on 2026-11-20**:
 
-| Point | Sujet | Décision |
+| Point | Subject | Decision |
 | --- | --- | --- |
-| P1 | lien figé | recommandation : le figé a sa propre copie (`deck_share_card`) ; une version jouée se partage en figé |
-| P2 | contenu de la page | nom du deck, archétype et nom d'utilisateur sur tous les liens, sans choix ; notes seulement sur case cochée, décochée par défaut |
-| P3 | jeton | **autre** : 8 caractères sur 63 (`[A-Za-z0-9_]`, 63⁸), en clair en base |
-| P4 | hors ligne | recommandation : en ligne seulement, le figé attend la file du deck |
-| P5 | cycle de vie | modifié et archivé, les deux liens marchent ; supprimé, le figé est maintenu et les vivants révoqués ; **la purge est le seul moyen de révoquer** : liens des decks supprimés, tous, ou une sélection parmi les liens des decks non supprimés |
-| P6 | page dans la coquille | recommandation : `#/liste/<jeton>` intercepté avant `AuthGate` |
-| P7 | actions de la page | recommandation (copier, télécharger), **plus « Dupliquer », « Comparer » et « Réviser »** |
-| P8 | réviser | recommandation : révision dans l'adresse, sans compte ni écriture serveur |
-| P9 | exports | recommandation : `TWD`, `JOL`, `LACKEY`, sans `TWD_HINTS`, en-tête `TWD` rempli pour une version de tournoi |
-| P10 | art de l'extension, design | recommandation : pas d'image dans la liste mobile, pas de handoff |
+| P1 | frozen link | recommendation: the frozen one has its own copy (`deck_share_card`); a played version is shared as frozen |
+| P2 | page content | deck name, archetype and user name on all links, with no choice; notes only if the box is ticked, unticked by default |
+| P3 | token | **other**: 8 characters out of 63 (`[A-Za-z0-9_]`, 63⁸), in clear text in the database |
+| P4 | offline | recommendation: online only, the frozen one waits for the deck's queue |
+| P5 | life cycle | modified and archived, both links work; deleted, the frozen one is kept and the live ones revoked; **purging is the only way to revoke**: links of deleted decks, all, or a selection among the links of non-deleted decks |
+| P6 | page in the shell | recommendation: `#/liste/<jeton>` intercepted before `AuthGate` |
+| P7 | page actions | recommendation (copy, download), **plus “Duplicate”, “Compare” and “Revise”** |
+| P8 | revise | recommendation: revision in the address, with no account and no server write |
+| P9 | exports | recommendation: `TWD`, `JOL`, `LACKEY`, without `TWD_HINTS`, `TWD` header filled in for a tournament version |
+| P10 | set art, design | recommendation: no image in the mobile list, no handoff |
 
-### P1. Le lien figé : copie propre ou version du Lot 8 ?
+### P1. The frozen link: own copy or Lot 8 version?
 
-Un lien **vivant** suit le deck : chaque consultation montre la composition du
-moment. Un lien **figé** montre la liste telle qu'elle était à sa création.
-`deck_version` garde déjà carte × quantité, exactement ce qu'il faut montrer.
+A **live** link follows the deck: each viewing shows the composition of the
+moment. A **frozen** link shows the list as it was when it was created.
+`deck_version` already keeps card × quantity, exactly what needs to be shown.
 
-1. **Recommandé : une copie propre au lien** (`deck_share_card`, carte ×
-   quantité, sur le patron de `deleted_deck_card` et `deck_version_card`).
-   Les versions du Lot 8 restent liées au seul jeu, et le bilan par version
-   ne voit pas apparaître une v4 née d'un partage, sans partie. Prix : une
-   troisième table de liste figée, quelques lignes par lien.
-2. Couper une version au partage. Une table de moins, mais une version sans
-   partie, que le bilan et la liste des versions d'un deck devront filtrer ou
-   expliquer, et une règle de gel du Lot 8 (« les versions naissent au jeu »)
-   qui ne tient plus.
+1. **Recommended: a copy of its own for the link** (`deck_share_card`, card ×
+   quantity, on the pattern of `deleted_deck_card` and `deck_version_card`).
+   Lot 8 versions remain tied to play alone, and the statistics per version
+   do not see a v4 appear, born of a share, with no game. Price: a
+   third table of frozen list, a few rows per link.
+2. Cut a version at share time. One table fewer, but a version with no
+   game, which the statistics and the list of a deck's versions will have to filter or
+   explain, and a Lot 8 freeze rule (“versions are born from play”)
+   that no longer holds.
 
-Dans les deux cas, on peut aussi figer **une version jouée** depuis sa page
-(`#/decks/<clé>/versions/<n>`, « Partager cette liste ») : c'est le cas de la
-liste donnée à un organisateur après coup. Avec l'option 1, le lien copie la
-version ; la copie ne coûte rien et garde un seul mécanisme.
+In both cases, one can also freeze **a played version** from its page
+(`#/decks/<clé>/versions/<n>`, “Share this list”): that is the case of the
+list given to an organiser after the fact. With option 1, the link copies the
+version; the copy costs nothing and keeps a single mechanism.
 
-**Décision** : option 1, avec le partage d'une version jouée.
+**Decision**: option 1, with the sharing of a played version.
 
-### P2. Que montre la page publique ?
+### P2. What does the public page show?
 
-Toujours : le nom du deck (sans le discriminant, qui ne dit rien à un tiers),
-l'archétype, la composition dans `DeckTables` en lecture seule, crypte puis
-bibliothèque, avec groupes, capacité moyenne, totaux de sang et de pool ;
-pour un figé, la date de la liste. Jamais : langue, extension, proxies,
-disponibilités, versions, parties, ni rien de la collection.
+Always: the deck name (without the discriminator, which tells a third party nothing),
+the archetype, the composition in a read-only `DeckTables`, crypt then
+library, with groups, average capacity, blood and pool totals;
+for a frozen one, the date of the list. Never: language, set, proxies,
+availability, versions, games, or anything from the collection.
 
-Proposés au choix à la création du lien, éteints par défaut : le nom
-d'utilisateur (`username`), comme le prévoyait la piste, et les notes du
-deck, qui portent souvent l'auteur et la description d'un deck importé de
-VDB mais peuvent contenir des remarques privées.
+Offered as choices when the link is created, off by default: the user
+name (`username`), as the idea anticipated, and the deck's
+notes, which often carry the author and the description of a deck imported from
+VDB but may contain private remarks.
 
-Pour un figé, nom, archétype et notes sont copiés à la création, comme la
-liste : renommer le deck ne change pas la page.
+For a frozen one, name, archetype and notes are copied at creation, like the
+list: renaming the deck does not change the page.
 
-**Décision** : nom du deck, archétype **et nom d'utilisateur** sur tous les
-liens, sans case à cocher. Le nom d'utilisateur (le handle public du Lot 6) se
-lit au moment de la consultation, pour un figé comme pour un vivant : aucune
-route ne permet de le changer aujourd'hui, et le jour où une route le
-permettra, les pages suivront. Les notes ne sont publiques que si
-l'utilisateur coche « Montrer les notes » à la création, case décochée par
-défaut, avec l'aperçu de ce qui sera public.
+**Decision**: deck name, archetype **and user name** on all
+links, with no checkbox. The user name (the public handle of Lot 6) is
+read at viewing time, for a frozen one as for a live one: no
+route allows it to be changed today, and the day a route does
+allow it, the pages will follow. The notes are public only if
+the user ticks “Show the notes” at creation, box unticked by
+default, with a preview of what will be public.
 
-### P3. Le jeton : forme et stockage
+### P3. The token: form and storage
 
-La route publique se fait par un jeton opaque, jamais par l'identifiant du
-deck, qui est séquentiel. Proposition de départ : 32 octets (43 caractères en
-base64 URL).
+The public route works by an opaque token, never by the identifier of the
+deck, which is sequential. Starting proposal: 32 bytes (43 characters in
+URL base64).
 
-1. Recommandé : en clair en base. On peut recopier le lien plus tard
-   depuis le deck ou l'écran Compte. Une decklist n'est pas un secret, et une
-   copie de `vtes.db` qui donnerait les liens ne donnerait que des listes que
-   l'utilisateur a choisi de publier.
-2. Empreinte seule, comme `auth_session` : le lien ne se montre qu'une fois, à
-   la création. Plus strict, mais un lien perdu oblige à en créer un autre.
+1. Recommended: in clear text in the database. The link can be copied again later
+   from the deck or the Account screen. A decklist is not a secret, and a
+   copy of `vtes.db` that gave the links would only give lists that
+   the user chose to publish.
+2. Hash only, like `auth_session`: the link is shown only once, at
+   creation. Stricter, but a lost link means creating another one.
 
-**Décision** : en clair, et un jeton de **8 caractères sur un alphabet de
-63**, soit 63⁸, plutôt que 43 caractères. Le choix est passé dans la journée
-par 8 caractères sur 62, puis 10, avant de revenir à 63⁸. Le lien reste
-court et se recopie à la main (`gurchon.spigushe.com/#/liste/aB3x_9pQ`). Ce
-que ça change :
+**Decision**: in clear text, and a token of **8 characters over an alphabet of
+63**, that is 63⁸, rather than 43 characters. The choice went in the course of the day
+through 8 characters over 62, then 10, before coming back to 63⁸. The link stays
+short and can be copied by hand (`gurchon.spigushe.com/#/liste/aB3x_9pQ`). What
+this changes:
 
-- l'alphabet est `[A-Za-z0-9_]` : les 62 lettres et chiffres, plus `_`, sûr
-  dans une adresse comme dans un hash. `-` l'aurait été aussi, mais une
-  messagerie peut couper la ligne sur un tiret ; `_` a le défaut inverse,
-  masqué par le soulignement d'un lien. `_` confirmé par l'utilisateur le
-  2026-11-20 ;
-- 63⁸, soit environ 2,5 × 10¹⁴ jetons (47,8 bits, contre 256). À 60 essais
-  par minute et par IP (A4), 86 400 essais par jour ont environ trois
-  chances et demie sur dix millions de tomber sur l'un de mille liens
-  existants. La limite de débit devient la vraie protection contre
-  l'énumération, plus seulement un frein ;
-- le jeton se tire par `secrets.choice`, unique en base ; le service retire
-  en cas de collision, comme pour le discriminant d'un deck (20 essais, puis
-  409, en pratique jamais) ;
-- la casse compte : pas de repli, qui diviserait l'espace par plus de cent ;
-- un jeton qui ne suit pas `^[A-Za-z0-9_]{8}$` rend 422 avant toute lecture.
+- the alphabet is `[A-Za-z0-9_]`: the 62 letters and digits, plus `_`, safe
+  in an address as in a hash. `-` would have been too, but a
+  messaging app can break the line on a hyphen; `_` has the opposite flaw,
+  hidden by the underlining of a link. `_` confirmed by the user on
+  2026-11-20;
+- 63⁸, about 2.5 × 10¹⁴ tokens (47.8 bits, against 256). At 60 attempts
+  per minute and per IP (A4), 86,400 attempts per day have about three and a half
+  chances in ten million of hitting one of a thousand existing
+  links. The rate limit becomes the real protection against
+  enumeration, no longer just a brake;
+- the token is drawn by `secrets.choice`, unique in the database; the service draws again
+  on collision, as for a deck's discriminator (20 attempts, then
+  409, in practice never);
+- case matters: no folding, which would divide the space by more than a hundred;
+- a token that does not match `^[A-Za-z0-9_]{8}$` returns 422 before any read.
 
-### P4. Créer un lien hors ligne ?
+### P4. Creating a link offline?
 
-1. **Recommandé : en ligne seulement**, comme la légalité, la mise à jour
-   depuis VDB ou l'écran Compte. Un lien sert à être envoyé, donc suppose du
-   réseau. Aucun type d'opération `/sync` nouveau ; la liste des liens d'un
-   deck est une lecture en ligne, hors du miroir. C'est une exception de plus
-   au §10 de CLAUDE.md (« toute écriture front doit fonctionner hors ligne »),
-   du même ordre que celles du Lot 12.
-2. Jeton tiré par le client, opération `share.create` dans la file : le lien
-   se crée au club, mais ne marche qu'après synchronisation, et un lien copié
-   avant pourrait être envoyé alors qu'il rend 404.
+1. **Recommended: online only**, like legality, the update
+   from VDB or the Account screen. A link is meant to be sent, so it assumes
+   a network. No new `/sync` operation type; the list of a deck's
+   links is an online read, outside the mirror. It is one more exception
+   to §10 of CLAUDE.md (“every frontend write must work offline”),
+   of the same order as those of Lot 12.
+2. Token drawn by the client, `share.create` operation in the queue: the link
+   is created at the club, but only works after sync, and a link copied
+   before that could be sent while it returns 404.
 
-Avec l'option 1, le serveur fige la liste qu'**il** connaît. Si la file
-contient encore des modifications du deck, le figé ne les aurait pas. La
-feuille de partage attend donc que la file n'ait plus d'opération en attente
-sur ce deck, et le dit (« 2 modifications à synchroniser avant de figer la
-liste »), sur le modèle du bandeau de mise à jour du Lot 12. Le vivant n'a
-pas ce problème : il montrera les modifications dès qu'elles seront arrivées.
+With option 1, the server freezes the list that **it** knows. If the queue
+still contains changes to the deck, the frozen one would not have them. The
+share sheet therefore waits until the queue has no more pending operations
+on this deck, and says so (“2 changes to sync before freezing the
+list”), on the model of the Lot 12 update banner. The live one does not
+have this problem: it will show the changes as soon as they have arrived.
 
-**Décision** : option 1, le figé attendant la file du deck.
+**Decision**: option 1, the frozen one waiting for the deck's queue.
 
-### P5. Cycle de vie et purge
+### P5. Life cycle and purging
 
-Ce que deviennent les liens quand le deck change d'état, d'abord proposé
-ainsi :
+What becomes of the links when the deck changes state, first proposed
+like this:
 
-| Le deck est… | Lien vivant | Lien figé |
+| The deck is… | Live link | Frozen link |
 | --- | --- | --- |
-| modifié | montre la nouvelle liste | ne bouge pas |
-| archivé | marche encore (« rangé » n'est pas « retiré ») | marche encore |
-| supprimé | 404 | proposé : révoqué avec le deck |
+| modified | shows the new list | does not move |
+| archived | still works (“put away” is not “withdrawn”) | still works |
+| deleted | 404 | proposed: revoked with the deck |
 
-Pour le figé d'un deck supprimé, deux options : le révoquer avec le deck
-(recommandé, « supprimé » voulant dire « plus rien de public »), ou le laisser
-survivre, puisqu'il ne dépend plus du deck, avec une liste de tous les liens
-dans l'écran Compte, seul endroit où retrouver ceux d'un deck supprimé. La
-proposition prévoyait aussi une révocation lien par lien.
+For the frozen link of a deleted deck, two options: revoke it with the deck
+(recommended, “deleted” meaning “nothing public any more”), or let it
+survive, since it no longer depends on the deck, with a list of all links
+in the Account screen, the only place to find those of a deleted deck again. The
+proposal also provided for revocation link by link.
 
-**Décision** :
+**Decision**:
 
-- modifié et archivé, les deux genres de lien marchent ;
-- supprimé : la liste figée est maintenue, les liens vivants sont
-  révoqués. La suppression d'un deck retire ses vivants dans la même
-  transaction ; ses figés restent publics jusqu'à une purge, et la
-  confirmation de suppression dit combien il en reste ;
-- « Listes partagées » entre dans l'écran Compte, avec tous les liens du
-  compte, decks supprimés compris ;
-- la purge est le seul moyen de révoquer. Il n'y a pas de bouton
-  « Révoquer » sur un lien, mais trois purges, chacune confirmée avec le
-  nombre de liens visés :
-  - **une sélection** : l'utilisateur coche les liens à purger, parmi ceux
-    des decks **non supprimés** ; dans « Listes partagées » comme dans la
-    feuille de partage d'un deck ;
-  - **les liens des decks supprimés** : leurs figés survivants (les vivants
-    sont tombés à la suppression) ;
-  - **tout** : tous les liens du compte, vivants et figés.
+- modified and archived, both kinds of link work;
+- deleted: the frozen list is kept, the live links are
+  revoked. Deleting a deck removes its live ones in the same
+  transaction; its frozen ones stay public until a purge, and the
+  deletion confirmation says how many remain;
+- “Shared lists” goes into the Account screen, with all the account's
+  links, deleted decks included;
+- purging is the only way to revoke. There is no “Revoke”
+  button on a link, but three purges, each confirmed with the
+  number of links targeted:
+  - **a selection**: the user ticks the links to purge, among those
+    of **non-deleted** decks; in “Shared lists” as in the
+    share sheet of a deck;
+  - **the links of deleted decks**: their surviving frozen ones (the live ones
+    fell at deletion);
+  - **everything**: all the account's links, live and frozen.
 
-Un lien d'un deck supprimé ne se sélectionne pas à l'unité : il part avec la
-purge des decks supprimés ou avec la purge totale. La purge passe par une
-route du compte et non du deck (A1), un deck supprimé refusant toute
-écriture.
+A link of a deleted deck cannot be selected individually: it goes with the
+purge of deleted decks or with the total purge. Purging goes through an
+account route and not a deck route (A1), since a deleted deck refuses all
+writes.
 
-**Amendé à F (2026-11-22, retour de l'utilisateur sur le staging)** : une case
-sur **tous** les liens. Ceux des decks supprimés, toujours rangés à part, se
-cochent comme les autres et entrent dans « Purger la sélection » ; le 409 qui
-les refusait disparaît. Les deux purges d'ensemble restent.
+**Amended at F (2026-11-22, user feedback on staging)**: a checkbox
+on **all** links. Those of deleted decks, still kept apart, are
+ticked like the others and go into “Purge the selection”; the 409 that
+refused them disappears. The two overall purges remain.
 
-### P6. La page publique dans la coquille
+### P6. The public page in the shell
 
-Sans session, `AuthGate` montre l'écran de connexion. La page publique doit
-s'afficher pour n'importe qui, connecté ou non, sur n'importe quel appareil.
+Without a session, `AuthGate` shows the sign-in screen. The public page must
+display for anyone, signed in or not, on any device.
 
-1. Recommandé : une route à hash `#/liste/<jeton>`, interceptée dans
-   `main.tsx` avant `AuthGate`. La page ne lit pas de session, n'ouvre
-   aucune base IndexedDB et ne démarre pas le moteur de sync ; elle fait un
-   seul `GET /listes/{jeton}` sans cookie. Elle reprend la police, le thème
-   Nocturne et les glyphes de l'application, sans tab bar ni barre haute,
-   avec un pied « Liste partagée depuis Gurchon Hall » et un lien vers
-   l'application. Le jeton reste dans le hash : il n'est jamais envoyé au
-   serveur de la PWA, ni dans un en-tête `Referer`.
-2. Une page HTML servie par l'API, rendue côté serveur. Plus légère pour qui
-   ne veut que lire, mais une seconde manière d'afficher une decklist à
-   maintenir à côté de `DeckTables`, et sans les glyphes.
+1. Recommended: a hash route `#/liste/<jeton>`, intercepted in
+   `main.tsx` before `AuthGate`. The page reads no session, opens
+   no IndexedDB database and does not start the sync engine; it makes a
+   single `GET /listes/{jeton}` without a cookie. It takes up the font, the
+   Nocturne theme and the glyphs of the application, with no tab bar or top bar,
+   with a footer “List shared from Gurchon Hall” and a link to
+   the application. The token stays in the hash: it is never sent to the
+   PWA server, nor in a `Referer` header.
+2. An HTML page served by the API, rendered server-side. Lighter for someone who
+   only wants to read, but a second way of displaying a decklist to
+   maintain next to `DeckTables`, and without the glyphs.
 
-Hors ligne, la page dit qu'elle a besoin du réseau. Le service worker la sert
-comme toute la coquille (precache), donc un premier affichage hors ligne
-montre ce message plutôt qu'une erreur du navigateur.
+Offline, the page says it needs the network. The service worker serves it
+like the whole shell (precache), so a first display offline
+shows this message rather than a browser error.
 
-**Décision** : option 1.
+**Decision**: option 1.
 
-### P7. Que peut-on faire de la page publique ?
+### P7. What can be done from the public page?
 
-1. **Recommandé : « Copier » et « Télécharger » aux formats de VDB**, les
-   mêmes que dans l'application (P9). C'est le geste le plus utile pour qui
-   reçoit le lien : coller la liste dans VDB, dans Amaranth, ou dans l'import
-   du Lot 9 s'il a un compte.
-2. En plus, pour un visiteur connecté, « Importer dans mes decks », qui
-   ouvrirait l'import du Lot 9 prérempli. Proposé en report : le
-   copier-coller fait la même chose en deux gestes.
+1. **Recommended: “Copy” and “Download” in VDB's formats**, the
+   same as in the application (P9). It is the most useful action for someone who
+   receives the link: paste the list into VDB, into Amaranth, or into the
+   Lot 9 import if they have an account.
+2. In addition, for a signed-in visitor, “Import into my decks”, which
+   would open the Lot 9 import pre-filled. Proposed for postponement:
+   copy and paste does the same thing in two actions.
 
-**Décision** : option 1, **plus trois actions** :
+**Decision**: option 1, **plus three actions**:
 
-- **Dupliquer** fait de la liste partagée un deck du compte du visiteur, en
-  brouillon. C'est l'import du Lot 9 avec une source de plus : les cartes
-  arrivent déjà par identifiant, donc sans appariement ni rapport de lignes
-  non reconnues. Mêmes règles qu'un import : tout en proxy, en anglais et
-  sous la dernière extension, `proxy_allowed` posé, nom et archétype repris,
-  notes reprises si le lien les montre, puis « Dupliqué de la liste partagée
-  le … » ; aucun lien gardé avec la liste d'origine (pas de « mettre à jour
-  depuis la liste »). Écriture par la file : la lecture de la liste demande
-  du réseau, l'écriture non (A8) ;
-- **Comparer** met la liste partagée en regard d'un de mes decks, choisi dans
-  une feuille : cartes en plus, en moins et quantités changées, sur la
-  présentation des « changements depuis la version précédente » du Lot 8.
-  Lecture seule. Pas de comparaison avec la collection : « ce qui me manque »
-  relève du Lot 17 (A9). *Précisé le 2026-11-21* : la liste partagée est le
-  départ, **mon deck l'arrivée**, et mon deck s'affiche aussi en tableaux
-  marqués comme une révision (« Retours de l'utilisateur sur le preview ») ;
-- **Réviser** : modifier la liste et partager le lien de la liste modifiée,
-  « même comportement que VDB » ; sa forme fait l'objet de P8 (A10).
+- **Duplicate** turns the shared list into a deck of the visitor's account, as a
+  draft. It is the Lot 9 import with one more source: the cards
+  already arrive by identifier, hence with no matching and no report of unrecognised
+  lines. Same rules as an import: everything as proxy, in English and
+  under the latest set, `proxy_allowed` set, name and archetype taken over,
+  notes taken over if the link shows them, then “Duplicated from the shared list
+  of …”; no link kept with the original list (no “update
+  from the list”). Written through the queue: reading the list requires
+  a network, writing does not (A8);
+- **Compare** puts the shared list side by side with one of my decks, chosen in
+  a sheet: cards added, removed and quantities changed, on the
+  presentation of the “changes since the previous version” of Lot 8.
+  Read-only. No comparison with the collection: “what I am missing”
+  belongs to Lot 17 (A9). *Specified on 2026-11-21*: the shared list is the
+  start, **my deck the end**, and my deck is also shown as tables
+  marked like a revision (“User feedback on the preview”);
+- **Revise**: modify the list and share the link to the modified list,
+  “same behaviour as VDB”; its form is the subject of P8 (A10).
 
-Dupliquer et Comparer supposent un compte. La page publique, qui n'ouvre
-aucune base (P6), ne fait que les proposer : elle les montre quand l'appareil
-connaît un compte (`rememberActiveAccountId`), et renvoie dans l'application,
-sous `AuthGate`, par une intention à hash
+Duplicate and Compare require an account. The public page, which opens
+no database (P6), only offers them: it shows them when the device
+knows an account (`rememberActiveAccountId`), and sends back into the application,
+under `AuthGate`, through a hash intent
 (`#/decks?action=dupliquer&liste=<jeton>`,
-`#/decks?action=comparer&liste=<jeton>`), consommée une fois comme les autres
-intentions. Sans compte connu, un lien « Se connecter pour dupliquer ou
-comparer » mène à l'écran de connexion, qui reprend l'intention ensuite. Le
-propriétaire peut dupliquer son propre lien : c'est une façon de repartir
-d'une liste figée. Réviser, lui, se fait sans compte (P8).
+`#/decks?action=comparer&liste=<jeton>`), consumed once like the other
+intents. With no known account, a link “Sign in to duplicate or
+compare” leads to the sign-in screen, which resumes the intent afterwards. The
+owner can duplicate their own link: it is a way of starting again
+from a frozen list. Revise, for its part, works without an account (P8).
 
-### P8. « Réviser » une liste tierce
+### P8. “Revise” someone else's list
 
-Le besoin : quelqu'un reçoit un lien, retouche la liste (« je mettrais deux
-Deflection de plus et j'enlèverais les Govern ») et renvoie un lien vers la
-liste retouchée. Chez VDB, à ma connaissance, c'est le **deck dans
-l'adresse** : une liste encodée dans l'URL (`vdb.im/decks/deck?name=…#200001=2;…`,
-la forme que l'import du Lot 9 sait déjà lire), que n'importe qui modifie sans
-compte, l'adresse suivant chaque modification. À vérifier sur VDB pendant
-A1 : si « même comportement » visait autre chose (un clone dans son compte),
-l'option 3 s'en rapprocherait.
+The need: someone receives a link, tweaks the list (“I would add two more
+Deflection and remove the Govern”) and sends back a link to the
+tweaked list. On VDB, to my knowledge, it is the **deck in
+the address**: a list encoded in the URL (`vdb.im/decks/deck?name=…#200001=2;…`,
+the form the Lot 9 import already knows how to read), which anyone modifies without
+an account, the address following each change. To be checked on VDB during
+A1: if “same behaviour” meant something else (a clone in one's account),
+option 3 would come close to it.
 
-1. Recommandé : une révision dans l'adresse, sans compte ni écriture
-   serveur. Sur la page publique, « Réviser » passe la liste en édition :
-   `+` et `−` sur chaque ligne, ajout d'une carte par une recherche dans le
-   catalogue en ligne (`GET /cartes?q=…`, déjà publique). L'adresse devient
-   `#/liste/<jeton>?revision=<écarts>`, où les écarts sont une suite
-   `identifiant=quantité` par rapport à la liste d'origine. La page d'une
-   révision montre la liste retouchée **avec ses écarts marqués** (ajouts,
-   retraits, quantités changées, la présentation de « Comparer »), sous un
-   en-tête « Révision de la liste de @alice ». La liste d'origine restant lue
-   par son jeton, personne ne peut attribuer à @alice une liste qu'elle n'a
-   pas écrite : on voit toujours ce qui vient d'elle et ce qui vient du
-   réviseur. Rien n'est stocké, rien ne se purge (c'est une adresse), et le
-   visiteur n'a pas besoin de compte, ce qui sera le cas le plus courant. Si
-   la liste d'origine est purgée, la révision tombe avec elle. Il faut au
-   contrat un moyen de lire les faits des cartes ajoutées par identifiant
-   (`GET /cartes?ids=…`, filtre public de plus sur une route existante),
-   aucune table.
-2. Une révision enregistrée par le serveur, pour un visiteur connecté : un
-   lien figé de **son** compte, sans deck, avec `parent_share_id` vers la
-   liste révisée. Lien court et purgeable, mais il faut un compte, `deck_id`
-   devient nullable, et une route de création de plus.
-3. « Réviser » = dupliquer dans son compte, ouvrir le deckbuilder, puis
-   partager ce deck. Aucun mécanisme nouveau, mais un deck de plus dans la
-   collection du visiteur pour chaque révision, et un compte obligatoire.
+1. Recommended: a revision in the address, with no account and no server
+   write. On the public page, “Revise” switches the list to editing:
+   `+` and `−` on each line, adding a card through an online
+   catalogue search (`GET /cartes?q=…`, already public). The address becomes
+   `#/liste/<jeton>?revision=<écarts>`, where the differences are a sequence
+   `identifiant=quantité` relative to the original list. The page of a
+   revision shows the tweaked list **with its differences marked** (additions,
+   removals, quantities changed, the presentation of “Compare”), under a
+   header “Revision of @alice's list”. Since the original list is still read
+   by its token, nobody can attribute to @alice a list they did not
+   write: one always sees what comes from them and what comes from the
+   reviser. Nothing is stored, nothing is purged (it is an address), and the
+   visitor needs no account, which will be the most common case. If
+   the original list is purged, the revision falls with it. The contract
+   needs a way to read the facts of added cards by identifier
+   (`GET /cartes?ids=…`, one more public filter on an existing route),
+   no table.
+2. A revision saved by the server, for a signed-in visitor: a
+   frozen link of **their** account, with no deck, with `parent_share_id` pointing to the
+   revised list. Short, purgeable link, but an account is needed, `deck_id`
+   becomes nullable, and one more creation route.
+3. “Revise” = duplicate into one's account, open the deckbuilder, then
+   share that deck. No new mechanism, but one more deck in the
+   visitor's collection for each revision, and a mandatory account.
 
-L'option 1 pourrait produire en plus une adresse au format de VDB
-(`vdb.im/decks/deck?…`), puisque l'export sait déjà écrire les noms de VDB :
-une révision s'ouvrirait alors aussi dans VDB.
+Option 1 could additionally produce an address in VDB's format
+(`vdb.im/decks/deck?…`), since the export already knows how to write VDB's names:
+a revision would then also open in VDB.
 
-**Décision** : option 1. L'adresse au format de VDB n'a pas été tranchée :
-hors du lot par défaut, à rouvrir à D6 si elle ne coûte presque rien.
+**Decision**: option 1. The address in VDB's format was not settled:
+out of the lot by default, to be reopened at D6 if it costs almost nothing.
 
-**Comportement de VDB, précisé par l'utilisateur le 2026-11-20** : ce n'est
-pas le deck dans l'adresse mais la **revue** d'un deck,
-`vdb.im/review/<identifiant>#<carte>=<écart>;…`, par exemple
-`https://vdb.im/review/cc01794e1#100845=1;102366=-1;201436=-1`. Les écarts
-sont **signés et relatifs** à la liste d'origine (`+1` ajoute un exemplaire,
-`-1` en retire un), pas des quantités. L'option 1 reprend cette forme telle
-quelle dans le hash (A10). Une revue de VDB pourrait un jour s'importer par
-le Lot 9 ; hors du lot.
+**VDB behaviour, specified by the user on 2026-11-20**: it is not
+the deck in the address but the **review** of a deck,
+`vdb.im/review/<identifiant>#<carte>=<écart>;…`, for example
+`https://vdb.im/review/cc01794e1#100845=1;102366=-1;201436=-1`. The differences
+are **signed and relative** to the original list (`+1` adds a copy,
+`-1` removes one), not quantities. Option 1 takes up this form as
+is in the hash (A10). A VDB review could one day be imported by
+Lot 9; out of the lot.
 
-### P9. Les exports aux autres formats
+### P9. Exports in the other formats
 
-Formats proposés à côté du `TEXT` : `TWD`, `JOL`, `LACKEY`, chacun vérifié à
-l'octet près contre les exports réels déjà en fixtures. Deux questions :
+Formats offered alongside `TEXT`: `TWD`, `JOL`, `LACKEY`, each checked
+byte for byte against the real exports already in fixtures. Two questions:
 
-- **`TWD` avec indications** (`TWD_HINTS`, l'export où VDB commente la liste
-  par `#`) : recommandé de l'écarter, personne ne l'a demandé et il double
-  les cas de test ;
-- **l'en-tête d'événement du `TWD`** (`[Event Name]`, `[Location]`,
-  `[Date]`…) : VDB l'écrit vide, avec ses crochets. Recommandé : vide pour un
-  deck vivant, comme VDB ; **rempli pour une version jouée en tournoi** (nom
-  du tournoi, lieu, date, nombre de joueurs quand il est saisi), puisque la
-  version est justement la liste de ce tournoi. Le vainqueur et le lien
-  d'événement restent vides : l'outil ne les connaît pas.
+- **`TWD` with hints** (`TWD_HINTS`, the export where VDB comments on the list
+  with `#`): recommended to leave it out, nobody asked for it and it doubles
+  the test cases;
+- **the `TWD` event header** (`[Event Name]`, `[Location]`,
+  `[Date]`…): VDB writes it empty, with its square brackets. Recommended: empty for a
+  live deck, like VDB; **filled in for a version played in a tournament** (tournament
+  name, venue, date, number of players when entered), since the
+  version is precisely the list of that tournament. The winner and the event
+  link stay empty: the tool does not know them.
 
-Côté écran, la feuille d'export gagne un choix de format (quatre puces,
-`TEXT` par défaut et mémorisé par appareil), et le fichier téléchargé garde
-son nom du Lot 9 avec le format en suffixe pour les nouveaux
-(`Banu Princes#1234 (JOL).txt`). Hors ligne, comme aujourd'hui.
+On screen, the export sheet gains a choice of format (four chips,
+`TEXT` by default and remembered per device), and the downloaded file keeps
+its Lot 9 name with the format as a suffix for the new ones
+(`Banu Princes#1234 (JOL).txt`). Offline, as today.
 
-**Décision** : recommandations retenues.
+**Decision**: recommendations adopted.
 
-### P10. Art de l'extension et design
+### P10. Set art and design
 
-**Art de l'extension**, en ligne seulement comme toute image (P7 du lot
-Chercher) :
+**Set art**, online only like any image (P7 of the Search
+lot):
 
-- bureau : l'aperçu au survol du tableau montre l'image de l'impression de
-  la ligne, puis la générique ;
-- feuille d'entrée, aux deux largeurs : l'image suit le sélecteur
-  d'extension pendant une création, et montre celle de l'entrée en
-  modification ;
-- recommandé : pas d'image dans la liste mobile. Elle demanderait une
-  lecture de fiche par ligne visible, et la feuille d'entrée suffit à voir
-  l'art d'un exemplaire. Le picker mobile du deckbuilder fait déjà ainsi.
+- desktop: the hover preview of the table shows the image of the printing of
+  the line, then the generic one;
+- entry sheet, at both widths: the image follows the set
+  selector during a creation, and shows that of the entry
+  when editing;
+- recommended: no image in the mobile list. It would require a
+  card record read per visible line, and the entry sheet is enough to see
+  the art of a copy. The deckbuilder's mobile picker already works this way.
 
-**Design** :
+**Design**:
 
-1. **Recommandé : pas de handoff**, comme au Lot 9. La page publique est
-   `DeckTables` en lecture seule sous un en-tête, la feuille de partage et
-   l'écran Compte réutilisent les composants existants. Captures à 390 et
-   1440 px validées par l'utilisateur avant la clôture.
-2. Un handoff Claude Design pour la page publique et la feuille de partage,
-   si l'on veut soigner ce que verra quelqu'un qui ne connaît pas
-   l'application. Compter un aller-retour de brief comme au Lot 12.
+1. **Recommended: no handoff**, as in Lot 9. The public page is a
+   read-only `DeckTables` under a header, the share sheet and
+   the Account screen reuse existing components. Screenshots at 390 and
+   1440 px validated by the user before closing.
+2. A Claude Design handoff for the public page and the share sheet,
+   if one wants to take care of what someone who does not know the
+   application will see. Count one brief round trip as in Lot 12.
 
-**Décision** : recommandations retenues, pas d'image dans la liste mobile et
-pas de handoff.
+**Decision**: recommendations adopted, no image in the mobile list and
+no handoff.
 
-## Décisions de conception
+## Design decisions
 
-Reprises après les décisions d'A0 (2026-11-20), dans l'ordre des couches :
-contrat et données, serveur, puis client.
+Revised after the A0 decisions (2026-11-20), in layer order:
+contract and data, server, then client.
 
-### A1. Contrat : cinq opérations
+### A1. Contract: five operations
 
-| Route | Rôle |
+| Route | Role |
 | --- | --- |
-| `GET /decks/{id}/partages` (`listDeckShares`) | liens du deck, sous session ; 404 pour le deck d'un autre compte, comme toute route de deck ; lisible pour un deck supprimé (ses figés) |
-| `POST /decks/{id}/partages` (`createDeckShare`) | crée un lien (`kind` : `live` ou `frozen`, `show_notes`, et pour figer une version jouée `deck_version_number`) ; 201 `DeckShareRead` avec le jeton ; 409 pour un deck supprimé ; 422 pour `deck_version_number` sur un lien vivant |
-| `GET /moi/partages` (`listMyShares`) | tous les liens du compte, decks supprimés compris, chacun avec l'état de son deck, pour l'écran Compte (P5) |
-| `DELETE /moi/partages` (`purgeShares`) | purge, seul moyen de révoquer (P5). `scope` obligatoire : `selected`, `deleted_decks` ou `all` ; avec `selected`, `share_id` répété (1 à 200, 422 s'il manque ou s'il accompagne une autre portée). Une sélection est refusée **en entier** si l'un des liens est inconnu ou d'un autre compte (404 « Lien N introuvable. ») (*le 409 d'un lien de deck supprimé a été retiré à F*). 200 `{"revoked": n}` ; `deleted_decks` et `all` sont idempotentes (0 au second appel). Sous `/moi` : un deck supprimé refuse toute écriture |
-| `GET /listes/{token}` (`readSharedDecklist`) | **publique**, sans session ni cookie : `SharedDecklistRead` ; jeton au motif `^[A-Za-z0-9_]{8}$` (422 sinon) |
+| `GET /decks/{id}/partages` (`listDeckShares`) | links of the deck, under session; 404 for another account's deck, like every deck route; readable for a deleted deck (its frozen ones) |
+| `POST /decks/{id}/partages` (`createDeckShare`) | creates a link (`kind`: `live` or `frozen`, `show_notes`, and to freeze a played version `deck_version_number`); 201 `DeckShareRead` with the token; 409 for a deleted deck; 422 for `deck_version_number` on a live link |
+| `GET /moi/partages` (`listMyShares`) | all the account's links, deleted decks included, each with the state of its deck, for the Account screen (P5) |
+| `DELETE /moi/partages` (`purgeShares`) | purge, the only way to revoke (P5). `scope` mandatory: `selected`, `deleted_decks` or `all`; with `selected`, repeated `share_id` (1 to 200, 422 if missing or if it comes with another scope). A selection is refused **as a whole** if one of the links is unknown or belongs to another account (404 “Link N not found.”) (*the 409 for a link of a deleted deck was removed at F*). 200 `{"revoked": n}`; `deleted_decks` and `all` are idempotent (0 on the second call). Under `/moi`: a deleted deck refuses all writes |
+| `GET /listes/{token}` (`readSharedDecklist`) | **public**, no session or cookie: `SharedDecklistRead`; token with the pattern `^[A-Za-z0-9_]{8}$` (422 otherwise) |
 
-`SharedDecklistRead` porte `name`, `archetype`, `kind`, `frozen_at` (nul pour
-un vivant), `author` (toujours, P2), `notes` (nul si non montrées), et `cards`
-en `{card: CardSearchItem, quantity}`. Reprendre `CardSearchItem` donne au
-client de quoi appeler `cardRowOf` et `cardDetailRowOf`, donc
-`buildDeckTables` et `exportVdbText` sans miroir. Il faut aussi les versions
-des noms de crypte pour marquer `(G6)` un vampire réimprimé à l'export : un
-champ `reprinted_card_ids`, calculé par le serveur, évite d'envoyer le
-catalogue. Une liste de 40 cartes distinctes pèse une quarantaine de Ko, une
-dizaine compressée.
+`SharedDecklistRead` carries `name`, `archetype`, `kind`, `frozen_at` (null for
+a live one), `author` (always, P2), `notes` (null if not shown), and `cards`
+as `{card: CardSearchItem, quantity}`. Reusing `CardSearchItem` gives the
+client what it needs to call `cardRowOf` and `cardDetailRowOf`, hence
+`buildDeckTables` and `exportVdbText` without a mirror. The versions
+of crypt names are also needed to mark `(G6)` a reprinted vampire at export: a
+`reprinted_card_ids` field, computed by the server, avoids sending the
+catalogue. A list of 40 distinct cards weighs about forty KB, about
+ten compressed.
 
-`GET /cartes` gagne un paramètre `ids` (identifiants répétés, 1 à 200), pour
-les cartes qu'une révision ajoute (P8, A10) : un filtre de plus sur une route
-publique existante, aucune opération nouvelle. `/listes` rejoint
-`API_ROUTE_PREFIXES` (`/moi` y est déjà). Contrat à 62 opérations sur 39
-chemins. Dupliquer et Comparer n'ajoutent aucune route : ils lisent
-`GET /listes/{token}` et écrivent par `/sync`.
+`GET /cartes` gains an `ids` parameter (repeated identifiers, 1 to 200), for
+the cards a revision adds (P8, A10): one more filter on an existing
+public route, no new operation. `/listes` joins
+`API_ROUTE_PREFIXES` (`/moi` is already there). Contract at 62 operations on 39
+paths. Duplicate and Compare add no route: they read
+`GET /listes/{token}` and write through `/sync`.
 
-**Précisé à A1 (2026-11-20)** :
+**Specified at A1 (2026-11-20)**:
 
-- `DeckShareRead`, rendu par les trois routes du propriétaire, porte `id`,
-  `token`, `kind`, `show_notes`, `created_at`, `frozen_name` (le nom que
-  montre la page d'un figé, nul pour un vivant), `deck_version_number` (la
-  version qu'un figé a copiée, « v3 », plutôt que son identifiant, que le
-  client ne manipule pas) et `deck`, l'état du deck (`SharedDeckState` : `id`,
-  `name`, `discriminator`, `archived_at`, `deleted_at`). Un seul schéma pour
-  les deux listes : la feuille de partage d'un deck et « Listes partagées »
-  lisent la même forme, et `deck.deleted_at` dit au client quels liens ranger
-  à part, sans case (P5 ; avec case depuis F). Les deux listes vont du plus récent au plus
-  ancien ;
-- le 422 de `deck_version_number` sur un lien vivant est tenu par le schéma
-  (`DeckShareCreate`), règle de forme ; le contrôle croisé de `scope` et
-  `share_id` est tenu par la route (`check_purge_selection`, 422 au format de
-  FastAPI, `loc` `["query", "share_id"]`), qui dédoublonne la sélection ;
-- `reprinted_card_ids` suit exactement `reprintedCardIds` du client
-  (`features/decks/export/exportVdbText.ts`) : les cartes de crypte non
-  *advanced* de la liste dont le nom replié est porté par une autre carte de
-  crypte non *advanced* de plus petit identifiant VEKN ; par identifiant
-  croissant ;
-- la route publique documente au contrat ses deux en-têtes de réponse
-  (`Cache-Control`, `X-Robots-Tag`) et son 429, pour que B2 n'ait pas à
-  toucher au contrat ;
-- **écart au découpage** : le filtre `ids` de `GET /cartes` est implémenté
-  dès A1 (deux lignes, `Card.id.in_(ids)`), plutôt qu'à B2 : un paramètre
-  déclaré mais ignoré aurait rendu en silence tout le catalogue. Il se combine
-  aux autres filtres, et `limit` et `offset` s'appliquent encore (le client
-  porte `limit` au nombre d'identifiants) ;
-- tag `partages` pour les cinq opérations, toutes dans
+- `DeckShareRead`, returned by the owner's three routes, carries `id`,
+  `token`, `kind`, `show_notes`, `created_at`, `frozen_name` (the name that
+  the page of a frozen one shows, null for a live one), `deck_version_number` (the
+  version a frozen one copied, “v3”, rather than its identifier, which the
+  client does not handle) and `deck`, the state of the deck (`SharedDeckState`: `id`,
+  `name`, `discriminator`, `archived_at`, `deleted_at`). A single schema for
+  both lists: the share sheet of a deck and “Shared lists”
+  read the same shape, and `deck.deleted_at` tells the client which links to keep
+  apart, without a checkbox (P5; with a checkbox since F). Both lists go from most recent to
+  oldest;
+- the 422 of `deck_version_number` on a live link is held by the schema
+  (`DeckShareCreate`), a rule of form; the cross-check of `scope` and
+  `share_id` is held by the route (`check_purge_selection`, 422 in FastAPI's
+  format, `loc` `["query", "share_id"]`), which deduplicates the selection;
+- `reprinted_card_ids` follows exactly the client's `reprintedCardIds`
+  (`features/decks/export/exportVdbText.ts`): the non-*advanced* crypt cards
+  of the list whose folded name is carried by another non-*advanced* crypt
+  card with a smaller VEKN identifier; by increasing
+  identifier;
+- the public route documents in the contract its two response headers
+  (`Cache-Control`, `X-Robots-Tag`) and its 429, so that B2 does not have to
+  touch the contract;
+- **deviation from the breakdown**: the `ids` filter of `GET /cartes` is implemented
+  as early as A1 (two lines, `Card.id.in_(ids)`), rather than at B2: a parameter
+  declared but ignored would silently have returned the whole catalogue. It combines
+  with the other filters, and `limit` and `offset` still apply (the client
+  sets `limit` to the number of identifiers);
+- tag `partages` for the five operations, all in
   `app/routers/shares.py`.
 
-### A2. Révision R16 : `deck_share` et `deck_share_card`
+### A2. Revision R16: `deck_share` and `deck_share_card`
 
-`deck_share` : `id` en `AUTOINCREMENT` (un identifiant supprimé n'est jamais
-réattribué, cf. R11), `user_id`, `deck_id` avec la FK composite
-(`deck_id`, `user_id`) → `deck` (la ligne du deck survit à sa suppression
-logique, si bien que le figé d'un deck supprimé garde sa FK), `token`
-(`VARCHAR(8)`, unique, CHECK de longueur), `kind` (CHECK nommé),
-`show_notes`, `created_at`, et pour un figé `frozen_name`,
+`deck_share`: `id` in `AUTOINCREMENT` (a deleted identifier is never
+reassigned, see R11), `user_id`, `deck_id` with the composite FK
+(`deck_id`, `user_id`) → `deck` (the deck row survives its soft
+deletion, so that the frozen link of a deleted deck keeps its FK), `token`
+(`VARCHAR(8)`, unique, length CHECK), `kind` (named CHECK),
+`show_notes`, `created_at`, and for a frozen one `frozen_name`,
 `frozen_archetype`, `frozen_notes`, `deck_version_id` (provenance, nullable,
-FK composite vers `deck_version`). `deck_share_card` : PK (`deck_share_id`,
-`card_id`), `quantity` ≥ 1, FK vers `card` seulement. `ON DELETE CASCADE` de
-`deck_share` vers `deck_share_card`.
+composite FK to `deck_version`). `deck_share_card`: PK (`deck_share_id`,
+`card_id`), `quantity` ≥ 1, FK to `card` only. `ON DELETE CASCADE` from
+`deck_share` to `deck_share_card`.
 
-Deux tables neuves, sans toucher aux tables existantes ni convertir de
-données : la montée et la descente se rendent hors ligne, la descente refuse
-de tourner s'il existe un lien (une saisie de l'utilisateur, comme
-`deck.vdb_deck_id` à R14). Seconde révision appliquée à la production, après
-un essai sur une copie de la base servie comme pour R15. Modèle à 30 tables,
-seize révisions.
+Two new tables, without touching existing tables or converting
+data: upgrade and downgrade can be rendered offline, the downgrade refuses
+to run if a link exists (an entry by the user, like
+`deck.vdb_deck_id` at R14). Second revision applied to production, after
+a trial on a copy of the served database as for R15. Model at 30 tables,
+sixteen revisions.
 
-**Amendé à A1 (2026-11-20)** :
+**Amended at A1 (2026-11-20)**:
 
-- **la descente ne se rend pas hors ligne**, contrairement à ce qui précède :
-  sa garde lit la base (combien de liens ?), et une descente rendue sans
-  garde supprimerait les liens sans prévenir. Même choix que R10, R13 et R14.
-  La montée, elle, se rend hors ligne ;
-- le CHECK du jeton porte la forme entière, pas seulement la longueur :
+- **the downgrade cannot be rendered offline**, contrary to the above:
+  its guard reads the database (how many links?), and a downgrade rendered without a
+  guard would delete the links without warning. Same choice as R10, R13 and R14.
+  The upgrade, for its part, can be rendered offline;
+- the token CHECK carries the whole form, not only the length:
   `length(token) = 8 AND token NOT GLOB '*[^A-Za-z0-9_]*'`
-  (`ck_deck_share_token_format`), `GLOB` étant sensible à la casse et propre
-  à SQLite, comme le CHECK du discriminant ;
-- un CHECK de plus, `ck_deck_share_frozen_fields_match_kind` : un vivant n'a
-  ni `frozen_*` ni `deck_version_id`, un figé a toujours son `frozen_name` ;
-- pas de clé étrangère simple de `user_id` vers `user_account` : la composite
-  vers `deck` l'implique, comme pour `deck_version` ;
-- un index (`user_id`, `deck_id`), `ix_deck_share_user_id_deck_id`, pour les
-  liens d'un compte et ceux d'un deck ; l'unicité du jeton porte son propre
-  index ;
-- pas de `updated_at` : un lien ne se modifie pas, il se crée puis se purge ;
-- révision `dda2c510a2f2`, modèle dans `app/models/share.py`, genre dans
+  (`ck_deck_share_token_format`), `GLOB` being case-sensitive and specific
+  to SQLite, like the discriminator CHECK;
+- one more CHECK, `ck_deck_share_frozen_fields_match_kind`: a live one has
+  neither `frozen_*` nor `deck_version_id`, a frozen one always has its `frozen_name`;
+- no simple foreign key from `user_id` to `user_account`: the composite
+  one to `deck` implies it, as for `deck_version`;
+- an index (`user_id`, `deck_id`), `ix_deck_share_user_id_deck_id`, for the
+  links of an account and those of a deck; token uniqueness carries its own
+  index;
+- no `updated_at`: a link is not modified, it is created then purged;
+- revision `dda2c510a2f2`, model in `app/models/share.py`, kind in
   `DeckShareKind` (`app/models/enums.py`).
 
 ### A3. Service
 
-`app/services/shares.py`, `user_id` obligatoire partout sauf dans la lecture
-publique. Le jeton se tire par `secrets.choice` sur `[A-Za-z0-9_]`, huit fois,
-avec un nouvel essai si la base refuse le doublon (P3). La purge supprime les
-lignes visées dans une transaction et rend leur nombre ; une sélection est
-vérifiée en entier avant toute suppression. La lecture publique ne distingue
-rien : jeton inconnu ou purgé rendent le même 404 (« Liste introuvable. »),
-dans un temps comparable ; un vivant d'un deck supprimé n'existe plus,
-puisqu'il a été révoqué avec lui. Un vivant se lit sur `deck_card` (quantités
-sommées par carte, langues et extensions confondues, comme `freeze_decklist`
-du Lot 8) ; un figé sur `deck_share_card`, avec son nom, son archétype et ses
-notes copiés. La suppression d'un deck (`DELETE /decks/{id}`) retire ses liens
-vivants dans la même transaction et garde ses figés (P5).
+`app/services/shares.py`, `user_id` mandatory everywhere except in the public
+read. The token is drawn by `secrets.choice` over `[A-Za-z0-9_]`, eight times,
+with a new attempt if the database refuses the duplicate (P3). Purging deletes the
+targeted rows in one transaction and returns their number; a selection is
+checked as a whole before any deletion. The public read distinguishes
+nothing: unknown or purged token return the same 404 (“List not found.”),
+in comparable time; a live link of a deleted deck no longer exists,
+since it was revoked with it. A live one is read from `deck_card` (quantities
+summed per card, languages and sets combined, like Lot 8's `freeze_decklist`);
+a frozen one from `deck_share_card`, with its copied name, archetype and
+notes. Deleting a deck (`DELETE /decks/{id}`) removes its live
+links in the same transaction and keeps its frozen ones (P5).
 
-**Amendé à B1 (2026-11-20)** : un figé ne copie les notes du deck que si
-`show_notes` ; sans la case, elles ne sont nulle part dans le lien.
+**Amended at B1 (2026-11-20)**: a frozen one copies the deck's notes only if
+`show_notes`; without the box, they are nowhere in the link.
 
-### A4. Route publique : ce qui change par rapport aux autres
+### A4. Public route: what changes compared with the others
 
-- pas de dépendance de session, et l'ordre des contrôles devient 422 (forme
-  du jeton), puis limite, puis 404 ;
-- limitation de débit par IP, `SHARED_LIST_RATE_LIMIT`, 60 par minute par
-  défaut, contre l'énumération : avec un jeton de 8 caractères, c'est elle
-  qui protège (P3), et un test la vérifie ;
-- `Cache-Control: public, max-age=60` pour les deux genres : une purge
-  prend effet en une minute au plus. Un figé aurait pu se cacher plus
-  longtemps, mais au prix d'une purge lente ;
-- `X-Robots-Tag: noindex` ;
-- CORS : la route est lue depuis l'origine de la PWA sans `credentials`, la
-  liste fermée d'origines suffit ;
-- la matrice d'autorisation (`test_lot6_authorization_matrix.py`) gagne la
-  route publique dans sa liste d'exceptions, avec un test qui vérifie qu'elle
-  ignore un cookie de session (elle rend la même chose avec ou sans).
+- no session dependency, and the order of checks becomes 422 (form
+  of the token), then limit, then 404;
+- per-IP rate limiting, `SHARED_LIST_RATE_LIMIT`, 60 per minute by
+  default, against enumeration: with an 8-character token, it is what
+  protects (P3), and a test checks it;
+- `Cache-Control: public, max-age=60` for both kinds: a purge
+  takes effect within one minute at most. A frozen one could have been cached
+  longer, but at the price of a slow purge;
+- `X-Robots-Tag: noindex`;
+- CORS: the route is read from the PWA's origin without `credentials`, the
+  closed list of origins is enough;
+- the authorisation matrix (`test_lot6_authorization_matrix.py`) gains the
+  public route in its list of exceptions, with a test that checks that it
+  ignores a session cookie (it returns the same thing with or without).
 
-### A5. Export du compte
+### A5. Account export
 
-`deck_share` et `deck_share_card` entrent dans `GET /moi/export` (le test
-d'A4 du Lot 12 l'exige) : genre, options, dates, deck, liste figée. **Le
-jeton n'y figure pas** : le fichier peut traîner, et un jeton suffit à lire.
-`format_version` passe à 2, la forme 1 restant décrite dans le schéma.
+`deck_share` and `deck_share_card` go into `GET /moi/export` (the test
+of A4 of Lot 12 requires it): kind, options, dates, deck, frozen list. **The
+token does not appear in it**: the file can lie around, and a token is enough to read.
+`format_version` goes to 2, form 1 remaining described in the schema.
 
-**Précisé à B2 (2026-11-20)** : `format_version` vaut `[1, 2]` au contrat, et
-`shares` porte les liens (`ExportedDeckShare`, `ExportedDeckShareCard`), sans jeton.
+**Specified at B2 (2026-11-20)**: `format_version` is `[1, 2]` in the contract, and
+`shares` carries the links (`ExportedDeckShare`, `ExportedDeckShareCard`), without token.
 
-### A6. Client : feuille de partage et « Listes partagées »
+### A6. Client: share sheet and “Shared lists”
 
-Dans le détail d'un deck (mobile et bureau, à côté d'« Exporter ») et sur la
-page d'une version : « Partager », en ligne seulement. La feuille liste les
-liens du deck (genre, date, « Copier le lien ») avec une case par lien pour
-la purge d'une sélection, puis « Nouveau lien » : vivant ou figé, case
-« Montrer les notes » décochée, aperçu de ce qui sera public (nom du deck,
-archétype et nom d'utilisateur toujours, P2). Un figé attend la file du deck
+In the detail of a deck (mobile and desktop, next to “Export”) and on the
+page of a version: “Share”, online only. The sheet lists the
+deck's links (kind, date, “Copy link”) with a checkbox per link for
+purging a selection, then “New link”: live or frozen, box
+“Show the notes” unticked, preview of what will be public (deck name,
+archetype and user name always, P2). A frozen one waits for the deck's queue
 (P4).
 
-« Listes partagées », dans l'écran Compte, liste tous les liens du compte,
-groupés par deck, ceux des decks supprimés à part (sans case, jusqu'à F). Trois purges
-confirmées, avec le nombre de liens : « Purger la sélection », « Purger les
-liens des decks supprimés », « Tout purger » (P5). La confirmation de
-suppression d'un deck dit combien de ses liens figés resteront publics et
-renvoie à « Listes partagées ».
+“Shared lists”, in the Account screen, lists all the account's links,
+grouped by deck, those of deleted decks apart (without a checkbox, until F). Three confirmed
+purges, with the number of links: “Purge the selection”, “Purge the
+links of deleted decks”, “Purge everything” (P5). The confirmation of
+deleting a deck says how many of its frozen links will stay public and
+refers to “Shared lists”.
 
-Hors contexte sécurisé, « Copier » sélectionne le lien, comme l'export. Hook
-`useShares`, lectures et écritures directes par le client typé, hors miroir
-et hors file.
+Outside a secure context, “Copy” selects the link, like the export. Hook
+`useShares`, direct reads and writes through the typed client, outside the mirror
+and outside the queue.
 
-### A7. Client : page publique
+### A7. Client: public page
 
-`features/share/PublicDecklistPage.tsx`, montée par `main.tsx` quand le hash
-commence par `#/liste/`, sous le seul `ApiClientProvider`. Elle convertit la
-réponse en lignes et en faits (`cardRowOf`, `cardDetailRowOf`), rend
-`DeckTables` en lecture seule, la feuille d'export (P7, P9), « Réviser »
-(A10) et, quand l'appareil connaît un compte, « Dupliquer » et « Comparer »
-(A8, A9). Les glyphes passent par `preloadGlyphFonts`, déjà appelé au
-démarrage. Le test vitest de `API_ROUTE_PREFIXES` et un e2e vérifient qu'une
-navigation vers `/listes/...` n'est pas servie par la coquille.
+`features/share/PublicDecklistPage.tsx`, mounted by `main.tsx` when the hash
+starts with `#/liste/`, under `ApiClientProvider` alone. It converts the
+response into lines and facts (`cardRowOf`, `cardDetailRowOf`), renders
+`DeckTables` read-only, the export sheet (P7, P9), “Revise”
+(A10) and, when the device knows an account, “Duplicate” and “Compare”
+(A8, A9). The glyphs go through `preloadGlyphFonts`, already called at
+startup. The vitest test of `API_ROUTE_PREFIXES` and an e2e check that a
+navigation to `/listes/...` is not served by the shell.
 
-### A8. Dupliquer une liste partagée (P7)
+### A8. Duplicating a shared list (P7)
 
-Dans l'application, sous `AuthGate`, l'intention
-`#/decks?action=dupliquer&liste=<jeton>` ouvre la feuille d'import du Lot 9
-avec la liste déjà lue : `GET /listes/{token}` en ligne, puis l'aperçu
-habituel (nom modifiable, archétype prérempli, langue, notes modifiables). Le
-plan d'écriture reprend `importDeck` (`deck.create` puis `deck_card.upsert`,
-`Outbox.enqueueAll`) : les lignes `{card_id, quantity}` de la réponse
-remplacent la sortie de l'appariement, et `vdbDeckId` reste nul. Les faits
-des cartes viennent du miroir du visiteur, pas de la réponse, comme pour tout
-deck du compte ; une carte absente du miroir (catalogue en retard) bloque
-« Créer » avec un message, plutôt que d'écrire une ligne que le serveur
-refuserait. Hors ligne, l'intention dit que la liste demande le réseau, comme
-le lien d'un deck VDB. Une révision (A10) se duplique comme une liste : on
-duplique la liste retouchée.
+In the application, under `AuthGate`, the intent
+`#/decks?action=dupliquer&liste=<jeton>` opens the Lot 9 import sheet
+with the list already read: `GET /listes/{token}` online, then the usual
+preview (editable name, pre-filled archetype, language, editable notes). The
+write plan takes up `importDeck` (`deck.create` then `deck_card.upsert`,
+`Outbox.enqueueAll`): the `{card_id, quantity}` lines of the response
+replace the output of the matching, and `vdbDeckId` stays null. The card
+facts come from the visitor's mirror, not from the response, as for any
+deck of the account; a card missing from the mirror (catalogue lagging) blocks
+“Create” with a message, rather than writing a line that the server
+would refuse. Offline, the intent says that the list requires the network, like
+the link of a VDB deck. A revision (A10) is duplicated like a list: the
+tweaked list is what gets duplicated.
 
-### A9. Comparer une liste partagée à un de mes decks (P7)
+### A9. Comparing a shared list with one of my decks (P7)
 
-L'intention `#/decks?action=comparer&liste=<jeton>` lit la liste, puis
-demande lequel de mes decks (non supprimés, archivés compris) mettre en
-regard. La comparaison est une fonction pure sur carte × quantité totale,
-langues et extensions confondues, la même règle de liste que les versions du
-Lot 8 : cartes seulement dans la liste partagée, seulement dans mon deck,
-quantités différentes, avec les comptes crypte et bibliothèque des deux
-côtés. Elle réutilise le calcul des changements de `deckVersionModel.ts` s'il
-s'y prête, sans le dupliquer ; la page d'une révision (A10) s'en sert aussi.
-Affichage en lecture seule, sous forme d'écran
-(`#/decks/<clé>/comparer/<jeton>`, rechargeable et partageable entre ses
-propres appareils) ; aucun bouton pour appliquer les différences à mon deck
-dans ce lot.
+The intent `#/decks?action=comparer&liste=<jeton>` reads the list, then
+asks which of my decks (not deleted, archived included) to put
+side by side. The comparison is a pure function over card × total quantity,
+languages and sets combined, the same list rule as the Lot 8
+versions: cards only in the shared list, only in my deck,
+different quantities, with the crypt and library counts of both
+sides. It reuses the change calculation of `deckVersionModel.ts` if it
+lends itself to it, without duplicating it; the page of a revision (A10) uses it too.
+Read-only display, as a screen
+(`#/decks/<clé>/comparer/<jeton>`, reloadable and shareable between one's
+own devices); no button to apply the differences to my deck
+in this lot.
 
-*Précisé le 2026-11-21 (retours de l'utilisateur)* : la liste partagée est le
-**départ** et mon deck l'**arrivée** (`versionChanges(liste, mon deck)`). Le
-bloc des écarts se lit dans cet ordre : seulement dans mon deck, quantités
-différentes (liste partagée → mon deck), seulement dans la liste partagée ;
-sans note de bas de bloc. Sous le bloc, mon deck en `DeckTables` lecture
-seule, chaque ligne marquée de son écart comme dans une révision, et les cartes
-de la liste absentes de mon deck réintégrées à 0, nom barré.
+*Specified on 2026-11-21 (user feedback)*: the shared list is the
+**start** and my deck the **end** (`versionChanges(liste, mon deck)`). The
+block of differences is read in this order: only in my deck, different
+quantities (shared list → my deck), only in the shared list;
+with no footnote to the block. Under the block, my deck as read-only
+`DeckTables`, each line marked with its difference as in a revision, and the cards
+of the list that are missing from my deck reinstated at 0, name struck through.
 
-### A10. Réviser une liste partagée (P8)
+### A10. Revising a shared list (P8)
 
-Sur la page publique, sans compte. « Réviser » passe la liste en édition :
-`+` et `−` sur chaque ligne, retrait à 0, et une recherche dans le catalogue
-en ligne (`GET /cartes?q=…`) pour ajouter une carte. Chaque modification
-réécrit l'adresse sans entrée d'historique (`history.replaceState`), sous la
-forme `#/liste/<jeton>?revision=<écarts>`. Les écarts suivent la revue de
-VDB (P8) : une suite `identifiant=écart`, séparée par `;`, triée par
-identifiant, où l'écart est **signé et relatif** à la liste d'origine
-(`100845=1;102366=-1;201436=-1`) ; un écart nul n'est pas écrit, et un retrait
-total vaut l'opposé de la quantité d'origine. Le hash portant déjà
-`#/liste/<jeton>`, la suite vit dans le paramètre `revision`, lu jusqu'au bout
-sans couper sur les `=` qu'elle contient. « Copier le lien de la révision » la
-donne.
+On the public page, without an account. “Revise” switches the list to editing:
+`+` and `−` on each line, removal at 0, and an online catalogue search
+(`GET /cartes?q=…`) to add a card. Each change
+rewrites the address without a history entry (`history.replaceState`), in the
+form `#/liste/<jeton>?revision=<écarts>`. The differences follow VDB's
+review (P8): a sequence `identifiant=écart`, separated by `;`, sorted by
+identifier, where the difference is **signed and relative** to the original list
+(`100845=1;102366=-1;201436=-1`); a zero difference is not written, and a total
+removal is the opposite of the original quantity. Since the hash already carries
+`#/liste/<jeton>`, the sequence lives in the `revision` parameter, read to the end
+without splitting on the `=` it contains. “Copy the link of the revision” gives
+it.
 
-À l'ouverture d'une adresse de révision, la page lit la liste d'origine par
-son jeton, applique les écarts, lit par `GET /cartes?ids=…` les faits des
-cartes ajoutées, et montre la liste retouchée avec ses écarts marqués, sous
-« Révision de la liste de @alice ». Un écart illisible ou une carte inconnue
-est ignoré et signalé (« 1 modification illisible ignorée »), jamais deviné.
-Une révision s'exporte, se duplique et se compare comme une liste, et se
-révise à son tour. Le code de calcul des écarts est une fonction pure,
-testée sur une table de cas (ajout, retrait partiel et total, écart nul,
-écart qui ferait passer une quantité sous zéro, ramené à zéro et signalé,
-carte inconnue, adresse tronquée, exemple de VDB ci-dessus).
+When a revision address is opened, the page reads the original list by
+its token, applies the differences, reads the facts of the added cards through `GET /cartes?ids=…`,
+and shows the tweaked list with its differences marked, under
+“Revision of @alice's list”. An unreadable difference or an unknown card
+is ignored and reported (“1 unreadable change ignored”), never guessed.
+A revision is exported, duplicated and compared like a list, and can be
+revised in turn. The difference calculation code is a pure function,
+tested on a table of cases (addition, partial and total removal, zero difference,
+difference that would take a quantity below zero, brought back to zero and reported,
+unknown card, truncated address, VDB example above).
 
 ### A11. Exports (P9)
 
-Une fonction pure par format dans `features/decks/export/`
-(`exportVdbTwd`, `exportVdbJol`, `exportVdbLackey`), sur les mêmes entrées
-qu'`exportVdbText`, testées contre les huit fixtures réelles. `LACKEY` met
-la bibliothèque d'abord, calée sur 8 caractères, noms en ASCII sans `/` ;
-`JOL` écrit `2xNom` sans en-tête. Les règles exactes se relèvent sur les
-fixtures, pas de mémoire.
+One pure function per format in `features/decks/export/`
+(`exportVdbTwd`, `exportVdbJol`, `exportVdbLackey`), on the same inputs
+as `exportVdbText`, tested against the eight real fixtures. `LACKEY` puts
+the library first, padded to 8 characters, names in ASCII without `/`;
+`JOL` writes `2xNom` without a header. The exact rules are read off the
+fixtures, not from memory.
 
-### A12. Ce qui ne change pas
+### A12. What does not change
 
-Aucun type d'opération `/sync`, aucune version Dexie, aucune règle VEKN. Le
-gel des versions du Lot 8 ne voit pas les liens. La légalité n'est pas
-montrée sur la page publique (elle demanderait un appel de plus, et un deck
-en construction est souvent illégal ; à rouvrir si un organisateur la
-demande).
+No `/sync` operation type, no Dexie version, no VEKN rule. The
+freezing of Lot 8 versions does not see the links. Legality is not
+shown on the public page (it would require one more call, and a deck
+under construction is often illegal; to be reopened if an organiser
+asks for it).
 
-## Découpage en étapes ordonnées
+## Breakdown into ordered steps
 
-| Étape | Contenu | Agent |
+| Step | Content | Agent |
 | --- | --- | --- |
-| A0 | P1 à P10 tranchées, ce fichier mis à jour | utilisateur, orchestrateur |
-| A1 | contrat (cinq opérations, filtre `ids` de `GET /cartes`), R16, schémas, client TS régénéré, chiffres de départ recomptés : **fait le 2026-11-20** (cf. « Livré à A1 ») | architecte-contrat |
-| B1 | service des liens, routes sous session, trois purges, suppression d'un deck qui révoque les vivants et garde les figés : **fait le 2026-11-20** (cf. « Livré à B1 ») | backend-fastapi |
-| B2 | route publique : limite, cache, 404 uniforme, matrice d'autorisation ; filtre `ids` ; export du compte, **fait le 2026-11-20** (cf. « Livré à B2 ») | backend-fastapi |
-| C1 | `API_ROUTE_PREFIXES`, interception de `#/liste/` dans `main.tsx` sans base ni moteur : **fait le 2026-11-20** (cf. « Livré à C1 ») | pwa-offline |
-| D1 | exports `TWD`, `JOL`, `LACKEY` et choix du format dans la feuille d'export : **fait le 2026-11-20** (cf. « Livré à D1 ») | frontend-react |
-| D2 | feuille de partage (deck, version), « Listes partagées » et ses purges dans l'écran Compte : **fait le 2026-11-20** (cf. « Livré à D2 ») | frontend-react |
-| D3 | page publique, aux deux largeurs : **fait le 2026-11-20** (cf. « Livré à D3 ») | frontend-react |
-| D4 | art de l'extension dans la Collection : **fait le 2026-11-20** (cf. « Livré à D4 ») | frontend-react |
-| D5 | « Dupliquer » et « Comparer » : intentions, reprise après connexion, feuille d'import alimentée par la liste, écran de comparaison, **fait le 2026-11-20** (cf. « Livré à D5 ») | frontend-react, pwa-offline pour l'intention qui traverse `AuthGate` |
-| D6 | « Réviser » : édition sur la page publique, écarts dans l'adresse, affichage d'une révision, **fait le 2026-11-20** (cf. « Livré à D6 ») | frontend-react |
-| E | tests manquants, e2e, CRAP, recensement des `data-testid`, captures : **fait le 2026-11-21** (cf. « Livré à E ») | qa-tests |
-| F | mise en service v1.2.0 : staging, essai de R16 sur une copie de la production, release, production, vérification sur téléphone et depuis un appareil sans compte, **préparée le 2026-11-22** (cf. « Avancement de F ») | utilisateur, devops-deploiement |
+| A0 | P1 to P10 settled, this file updated | user, orchestrator |
+| A1 | contract (five operations, `ids` filter of `GET /cartes`), R16, schemas, TS client regenerated, starting figures recounted: **done on 2026-11-20** (see “Delivered at A1”) | architecte-contrat |
+| B1 | links service, routes under session, three purges, deck deletion that revokes the live ones and keeps the frozen ones: **done on 2026-11-20** (see “Delivered at B1”) | backend-fastapi |
+| B2 | public route: limit, cache, uniform 404, authorisation matrix; `ids` filter; account export, **done on 2026-11-20** (see “Delivered at B2”) | backend-fastapi |
+| C1 | `API_ROUTE_PREFIXES`, interception of `#/liste/` in `main.tsx` without database or engine: **done on 2026-11-20** (see “Delivered at C1”) | pwa-offline |
+| D1 | `TWD`, `JOL`, `LACKEY` exports and format choice in the export sheet: **done on 2026-11-20** (see “Delivered at D1”) | frontend-react |
+| D2 | share sheet (deck, version), “Shared lists” and its purges in the Account screen: **done on 2026-11-20** (see “Delivered at D2”) | frontend-react |
+| D3 | public page, at both widths: **done on 2026-11-20** (see “Delivered at D3”) | frontend-react |
+| D4 | set art in the Collection: **done on 2026-11-20** (see “Delivered at D4”) | frontend-react |
+| D5 | “Duplicate” and “Compare”: intents, resumption after sign-in, import sheet fed by the list, comparison screen, **done on 2026-11-20** (see “Delivered at D5”) | frontend-react, pwa-offline for the intent that crosses `AuthGate` |
+| D6 | “Revise”: editing on the public page, differences in the address, display of a revision, **done on 2026-11-20** (see “Delivered at D6”) | frontend-react |
+| E | missing tests, e2e, CRAP, `data-testid` census, screenshots: **done on 2026-11-21** (see “Delivered at E”) | qa-tests |
+| F | release of v1.2.0: staging, trial of R16 on a copy of production, release, production, check on phone and from a device without an account, **prepared on 2026-11-22** (see “Progress on F”) | user, devops-deploiement |
 
-D1 et D4 ne dépendent ni du contrat ni de R16 : elles peuvent commencer dès
-A0, en parallèle d'A1.
+D1 and D4 depend neither on the contract nor on R16: they can start as soon as
+A0, in parallel with A1.
 
-### Livré à A1 (2026-11-20)
+### Delivered at A1 (2026-11-20)
 
-- **Chiffres de départ recomptés** avant toute modification, sur la branche
-  à `28e14ae` : 3028 tests backend collectés (3026 verts et 2 `xfail`), 57
-  opérations sur 36 chemins au contrat, 28 tables, quinze révisions (tête
-  `c4e8a1f2d7b3`). Ceux de la clôture du Lot 12 tiennent : les mises à jour
-  Dependabot et la PR #66 n'ont ajouté aucun test backend. Côté front, A1
-  n'ajoute aucun test vitest ; la suite complète, lancée pendant A1 avec les
-  travaux de D1 et D4 en cours dans l'arbre, compte 1753 tests sur 99
-  fichiers, tous verts (1720 sur 97 à la clôture du Lot 12, la différence
-  venant de D1 et D4).
-- **Modèle et R16** : `DeckShare` et `DeckShareCard` dans
-  `app/models/share.py`, `DeckShareKind` (`live`, `frozen`) dans
-  `app/models/enums.py`, constantes `SHARE_TOKEN_LENGTH` et
-  `SHARE_TOKEN_ALPHABET` (63 caractères, `_` en dernier). Révision
+- **Starting figures recounted** before any change, on the branch
+  at `28e14ae`: 3028 backend tests collected (3026 green and 2 `xfail`), 57
+  operations on 36 paths in the contract, 28 tables, fifteen revisions (head
+  `c4e8a1f2d7b3`). Those of the close of Lot 12 hold: the Dependabot
+  updates and PR #66 added no backend test. On the frontend, A1
+  adds no vitest test; the full suite, run during A1 with the
+  work of D1 and D4 in progress in the tree, counts 1753 tests in 99
+  files, all green (1720 in 97 at the close of Lot 12, the difference
+  coming from D1 and D4).
+- **Model and R16**: `DeckShare` and `DeckShareCard` in
+  `app/models/share.py`, `DeckShareKind` (`live`, `frozen`) in
+  `app/models/enums.py`, constants `SHARE_TOKEN_LENGTH` and
+  `SHARE_TOKEN_ALPHABET` (63 characters, `_` last). Revision
   `dda2c510a2f2`
-  (`migrations/versions/20261120_dda2c510a2f2_liens_publics_vers_une_decklist.py`) :
-  deux `CREATE TABLE` et un index, sans conversion, montée rendue hors ligne,
-  descente gardée (refus avant toute modification dès qu'un lien existe,
-  nombre cité) et non rendue hors ligne (A2 amendée). **30 tables, seize
-  révisions.** Aucun `upgrade` lancé sur `backend/vtes.db`.
-- **Schémas** (`app/schemas/share.py`) : `DeckShareCreate` (`kind`
-  obligatoire, `show_notes` faux par défaut, `deck_version_number` borné,
-  refusé sur un vivant), `DeckShareRead`, `SharedDeckState`,
+  (`migrations/versions/20261120_dda2c510a2f2_liens_publics_vers_une_decklist.py`):
+  two `CREATE TABLE` and one index, no conversion, upgrade rendered offline,
+  downgrade guarded (refusal before any change as soon as a link exists,
+  number quoted) and not rendered offline (A2 amended). **30 tables, sixteen
+  revisions.** No `upgrade` run on `backend/vtes.db`.
+- **Schemas** (`app/schemas/share.py`): `DeckShareCreate` (`kind`
+  mandatory, `show_notes` false by default, `deck_version_number` bounded,
+  refused on a live one), `DeckShareRead`, `SharedDeckState`,
   `SharePurgeScope`, `SharePurgeResult`, `SharedDeckCardRead`
   (`{card: CardSearchItem, quantity}`), `SharedDecklistRead`
-  (`reprinted_card_ids` défini au paragraphe « Précisé à A1 » d'A1). Aucun
-  `user_id` ; pas de jeton dans la lecture publique.
-- **Routes** (`app/routers/shares.py`, tag `partages`) :
+  (`reprinted_card_ids` defined in the “Specified at A1” paragraph of A1). No
+  `user_id`; no token in the public read.
+- **Routes** (`app/routers/shares.py`, tag `partages`):
   `GET`/`POST /decks/{deck_id}/partages`, `GET`/`DELETE /moi/partages`,
-  `GET /listes/{token}` (sans dépendance de session, motif du jeton au
-  chemin, 404, 429, `Cache-Control` et `X-Robots-Tag` déclarés). Filtre `ids`
-  de `GET /cartes` implémenté (A1 précisée). Contrat à **62 opérations sur 39
-  chemins**, `contracts/openapi.json` exporté, client TS régénéré, `/listes`
-  ajouté à `API_ROUTE_PREFIXES`.
-- **Garde provisoire** : le corps des cinq routes rend **501** (« Route pas
-  encore livrée (Lot 13, étape B1). », B2 pour la route publique), après le
-  contrôle de session, la validation du chemin, du corps et de la requête,
-  et le contrôle croisé de `scope` et `share_id`. **À retirer à B1 et B2**,
-  avec `test_each_session_route_is_not_delivered_yet` et
-  `test_the_public_route_is_not_delivered_yet_but_needs_no_session`. La
-  limite de débit de la route publique est au contrat mais pas posée : elle
-  vient à B2 (`SHARED_LIST_RATE_LIMIT` à créer dans
-  `app/services/rate_limit.py`, sur le patron de `VDB_RATE_LIMIT`, décorateur
-  `@limiter.limit` avec `request` en paramètre).
-- **Export du compte** : `deck_share` figure dans
-  `PENDING_EXPORT_TABLES` de `test_lot12_account_export.py`, pour que le test
-  de couverture des tables privées reste vert ; **B2 la verse dans
-  `EXPORTED_TABLES`** en l'exportant (A5), et retire l'ensemble.
-- **Tests** : `backend/tests/test_lot13_contract.py` (45 : déclaration des
-  cinq routes, réponses, paramètres de la purge et du filtre `ids`, schémas
-  sans propriétaire, règles de `DeckShareCreate`, 422 du jeton et de la
-  purge avant la garde, filtre `ids` en vrai, tables au modèle) ; section
-  « Lot 13 » de `test_migrations.py` (24 : CHECK nommés, index, quatorze
-  refus de la base, cascade, identifiant jamais réattribué, figé d'un deck
-  supprimé, montée sur base peuplée sans perte, descente sans lien,
-  descente refusée avec deux liens, aller-retour au DDL près, rendu hors
-  ligne de la montée, refus hors ligne de la descente) ; quatre routes de
-  plus dans la matrice d'autorisation ; compteurs de tables, d'opérations
-  et de révisions mis à jour ; un lien figé de plus dans le jeu complet de
-  `test_models_smoke.py` (« toute table accepte une ligne »).
-- **Vérifications à la fin d'A1** : `ruff check` propre ; pytest sous
-  couverture, **3099 verts et 2 `xfail`** (3101 collectés, 73 de plus qu'au
-  départ : 45 du contrat, 24 de migration, 4 de la matrice) ; CRAP back sur
-  447 fonctions, aucune au-dessus de 30 (pire 21), aucune régression par
-  rapport à la référence ; `export_openapi.py --check` à jour ; côté front,
-  `npm run lint`, `tsc -p tsconfig.app.json` et `npm run typecheck:tests`
-  propres, tests vitest du contrat et des routes (`apiRoutes`, `api-client`,
-  `barrel`, `routes`) verts, 28 sur 5 fichiers. La suite vitest complète,
-  relancée en parallèle de pytest avec D1 et D4 en cours, a donné 1752 verts
-  sur 1753 : l'échec (`decks.test.tsx`, « borne le nombre de proxies à
-  convertir… ») ne touche aucun fichier d'A1 et passe seul (52 sur 52),
-  instabilité sous charge du type déjà relevé aux Lots 5c et 6.
-- **Ce qui reste à B1** : `app/services/shares.py` (tirage du jeton,
-  copie d'un figé, depuis la liste courante ou une version, lectures du
-  propriétaire triées du plus récent au plus ancien, trois purges), corps des
-  quatre routes sous session, suppression d'un deck qui retire ses vivants
-  dans sa transaction. **À B2** : corps de la route publique (vivant lu sur
-  `deck_card` sommé par carte, figé sur `deck_share_card`, auteur, notes
-  selon `show_notes`, `reprinted_card_ids`), limite, en-têtes, 404 uniforme,
-  matrice d'autorisation (exception publique, cookie ignoré), export du
-  compte (A5, `format_version` 2).
+  `GET /listes/{token}` (no session dependency, token pattern on the
+  path, 404, 429, `Cache-Control` and `X-Robots-Tag` declared). `ids` filter
+  of `GET /cartes` implemented (A1 specified). Contract at **62 operations on 39
+  paths**, `contracts/openapi.json` exported, TS client regenerated, `/listes`
+  added to `API_ROUTE_PREFIXES`.
+- **Temporary guard**: the body of the five routes returns **501** (“Route not
+  delivered yet (Lot 13, step B1).”, B2 for the public route), after the
+  session check, validation of path, body and query,
+  and the cross-check of `scope` and `share_id`. **To be removed at B1 and B2**,
+  with `test_each_session_route_is_not_delivered_yet` and
+  `test_the_public_route_is_not_delivered_yet_but_needs_no_session`. The
+  rate limit of the public route is in the contract but not set: it
+  comes at B2 (`SHARED_LIST_RATE_LIMIT` to be created in
+  `app/services/rate_limit.py`, on the pattern of `VDB_RATE_LIMIT`, decorator
+  `@limiter.limit` with `request` as a parameter).
+- **Account export**: `deck_share` appears in
+  `PENDING_EXPORT_TABLES` of `test_lot12_account_export.py`, so that the
+  private-table coverage test stays green; **B2 moves it into
+  `EXPORTED_TABLES`** by exporting it (A5), and removes the set.
+- **Tests**: `backend/tests/test_lot13_contract.py` (45: declaration of the
+  five routes, responses, parameters of the purge and of the `ids` filter, schemas
+  without owner, rules of `DeckShareCreate`, 422 of the token and of the
+  purge before the guard, `ids` filter for real, tables in the model); section
+  “Lot 13” of `test_migrations.py` (24: named CHECKs, index, fourteen
+  refusals by the database, cascade, identifier never reassigned, frozen link of a
+  deleted deck, upgrade on a populated database without loss, downgrade without a link,
+  downgrade refused with two links, round trip down to the DDL, offline
+  rendering of the upgrade, offline refusal of the downgrade); four more
+  routes in the authorisation matrix; table, operation
+  and revision counters updated; one more frozen link in the complete set of
+  `test_models_smoke.py` (“every table accepts a row”).
+- **Checks at the end of A1**: `ruff check` clean; pytest under
+  coverage, **3099 green and 2 `xfail`** (3101 collected, 73 more than at the
+  start: 45 for the contract, 24 for migration, 4 for the matrix); backend CRAP on
+  447 functions, none above 30 (worst 21), no regression against
+  the baseline; `export_openapi.py --check` up to date; on the frontend,
+  `npm run lint`, `tsc -p tsconfig.app.json` and `npm run typecheck:tests`
+  clean, vitest tests of the contract and routes (`apiRoutes`, `api-client`,
+  `barrel`, `routes`) green, 28 in 5 files. The full vitest suite,
+  rerun in parallel with pytest with D1 and D4 in progress, gave 1752 green
+  out of 1753: the failure (`decks.test.tsx`, “borne le nombre de proxies à
+  convertir…”) touches no file of A1 and passes alone (52 out of 52),
+  instability under load of the type already noted in Lots 5c and 6.
+- **What remains for B1**: `app/services/shares.py` (token draw,
+  copy of a frozen one, from the current list or a version, owner's
+  reads sorted from most recent to oldest, three purges), body of the
+  four routes under session, deck deletion that removes its live ones
+  in its transaction. **For B2**: body of the public route (live read from
+  `deck_card` summed per card, frozen from `deck_share_card`, author, notes
+  according to `show_notes`, `reprinted_card_ids`), limit, headers, uniform 404,
+  authorisation matrix (public exception, cookie ignored), account
+  export (A5, `format_version` 2).
 
-### Livré à C1 (2026-11-20)
+### Delivered at C1 (2026-11-20)
 
-- **Aiguillage** : `src/app/Root.tsx`, rendu par `main.tsx` à la place d'`AuthGate`.
-  Un hash `#/liste/…` monte `PublicDecklistPage` et **jamais** `AuthGate` : ni
-  session, ni base IndexedDB, ni moteur de sync, ni `GET /moi`. Tout autre hash
-  passe par `AuthGate`, comme avant. `registerServiceWorker`,
-  `preloadGlyphFonts` et `requestPersistentStorage` restent appelés par
-  `main.tsx` dans les deux cas (aucun n'ouvre de base).
-- Mécanique à la traversée : rechargement. Le côté (publique ou
-  application) est figé au premier rendu ; un `hashchange` qui franchit la
-  frontière fait `location.reload()` (le hash cible est déjà dans l'adresse),
-  sans monter l'autre côté. Raison : démonter `AuthGate` en route laisserait
-  runtime Dexie, moteur de sync et abonnements à défaire un à un, ce que rien
-  n'est conçu pour faire à froid ; le rechargement garantit qu'une page
-  publique n'a jamais ouvert de base. Il est servi par le precache, même hors
-  ligne. Entre deux listes publiques, ou entre deux écrans de l'application,
-  aucun rechargement. **D5** (intentions `#/decks?action=dupliquer&liste=…`)
-  profite de ce choix : le lien de la page publique vers l'application
-  recharge, puis `AuthGate` consomme l'intention à froid.
-- **Fonction pure** `parsePublicListHash` (`features/share/publicListRoute.ts`) :
-  `none`, `invalid` (préfixe `#/liste/` mais jeton hors `^[A-Za-z0-9_]{8}$`,
-  sous-chemin compris) ou `list` avec `token` et `revision` (valeur **brute**
-  du paramètre, coupée seulement à `&`, jamais décodée ; vide ou absente =
-  `null`). Le décodage reste à D6.
-- **Page** `PublicDecklistPage` (+ `usePublicDecklist`) : client par
-  `useApiClient` (le contexte par défaut, il n'existe pas d'`ApiClientProvider`
-  dédié), `GET /listes/{token}` avec `credentials: "omit"` passé à la requête
-  (le client de l'application envoie `include`). États : chargement, réseau
-  absent (« Cette liste demande une connexion au réseau. »), 404 (« Liste
-  introuvable. »), tout autre statut (501, 5xx, 429) en erreur générique,
-  jeton mal formé (« Lien invalide. », sans appel), succès (nom, auteur,
-  nombre de cartes). Pied « Liste partagée depuis Gurchon Hall » et lien vers
-  l'application ; pas de tab bar ni de barre haute ; mise en page sur
-  `.auth-screen` / `.auth-card` provisoirement.
-- **Service worker** : `/listes` était déjà dans `API_ROUTE_PREFIXES` (A1) ;
-  ajout d'un cas au test de `apiRoutes` et d'un e2e dans
-  `tests/e2e/offline-layer.spec.ts` (projet `chromium`, sur le patron de
-  `/sync`) : hors ligne, `/#/liste/<jeton>` est servie par le service worker et
-  affiche le message réseau, alors que `/listes/<jeton>` n'est pas servie.
-- **Écart au plan** : aucun sur P6 ni A7. Le test « `main.tsx` passe par
-  `AuthGate` » porte sur `Root` (`main.tsx` n'a que des effets de bord et ne se
-  teste pas sans lancer l'application).
-- **Reste à D3** : `DeckTables` en lecture seule (conversion par `cardRowOf` et
-  `cardDetailRowOf`), mise en page deux largeurs au lieu de la carte
-  d'authentification, notes, archétype, date du figé, exports, « Réviser »
-  (D6, qui lit `revision` déjà rendu par l'aiguillage), « Dupliquer » et
-  « Comparer » (D5, via `rememberActiveAccountId` / `readActiveAccountId`, déjà
-  lisibles sans base). L'état de chargement du catalogue n'existe pas sur cette
-  page : les faits des cartes viennent de la réponse (`CardSearchItem`).
+- **Routing**: `src/app/Root.tsx`, rendered by `main.tsx` instead of `AuthGate`.
+  A `#/liste/…` hash mounts `PublicDecklistPage` and **never** `AuthGate`: no
+  session, no IndexedDB database, no sync engine, no `GET /moi`. Any other hash
+  goes through `AuthGate`, as before. `registerServiceWorker`,
+  `preloadGlyphFonts` and `requestPersistentStorage` are still called by
+  `main.tsx` in both cases (none opens a database).
+- Mechanics at the crossing: reload. The side (public or
+  application) is fixed at first render; a `hashchange` that crosses the
+  boundary does `location.reload()` (the target hash is already in the address),
+  without mounting the other side. Reason: tearing down `AuthGate` mid-route would leave
+  the Dexie runtime, sync engine and subscriptions to be undone one by one, which nothing
+  is designed to do cleanly; the reload guarantees that a public
+  page has never opened a database. It is served by the precache, even
+  offline. Between two public lists, or between two screens of the application,
+  no reload. **D5** (intents `#/decks?action=dupliquer&liste=…`)
+  benefits from this choice: the link from the public page to the application
+  reloads, then `AuthGate` consumes the intent from a cold start.
+- **Pure function** `parsePublicListHash` (`features/share/publicListRoute.ts`):
+  `none`, `invalid` (prefix `#/liste/` but token outside `^[A-Za-z0-9_]{8}$`,
+  sub-path included) or `list` with `token` and `revision` (**raw** value
+  of the parameter, cut only at `&`, never decoded; empty or absent =
+  `null`). Decoding is left to D6.
+- **Page** `PublicDecklistPage` (+ `usePublicDecklist`): client through
+  `useApiClient` (the default context, there is no dedicated
+  `ApiClientProvider`), `GET /listes/{token}` with `credentials: "omit"` passed to the request
+  (the application's client sends `include`). States: loading, no
+  network (“This list requires a network connection.”), 404 (“List
+  not found.”), any other status (501, 5xx, 429) as a generic error,
+  malformed token (“Invalid link.”, no call), success (name, author,
+  number of cards). Footer “List shared from Gurchon Hall” and link to
+  the application; no tab bar or top bar; layout on
+  `.auth-screen` / `.auth-card` for the time being.
+- **Service worker**: `/listes` was already in `API_ROUTE_PREFIXES` (A1);
+  added a case to the `apiRoutes` test and an e2e in
+  `tests/e2e/offline-layer.spec.ts` (`chromium` project, on the pattern of
+  `/sync`): offline, `/#/liste/<jeton>` is served by the service worker and
+  shows the network message, whereas `/listes/<jeton>` is not served.
+- **Deviation from the plan**: none on P6 or A7. The test “`main.tsx` goes through
+  `AuthGate`” bears on `Root` (`main.tsx` only has side effects and cannot be
+  tested without launching the application).
+- **Left for D3**: read-only `DeckTables` (conversion through `cardRowOf` and
+  `cardDetailRowOf`), layout for two widths instead of the authentication
+  card, notes, archetype, date of the frozen one, exports, “Revise”
+  (D6, which reads `revision` already returned by the routing), “Duplicate” and
+  “Compare” (D5, via `rememberActiveAccountId` / `readActiveAccountId`, already
+  readable without a database). The catalogue loading state does not exist on this
+  page: the card facts come from the response (`CardSearchItem`).
 
-### Livré à B1 (2026-11-20)
+### Delivered at B1 (2026-11-20)
 
-Service et routes sous session ; aucun changement de contrat à cette étape.
+Service and routes under session; no contract change at this step.
 
-- **Service** (`app/services/shares.py`) : `user_id` obligatoire partout sauf
-  `read_shared_decklist`. `pick_token` (`secrets.choice`, 8 tirages sur les 63
-  caractères de `SHARE_TOKEN_ALPHABET`) ; `create_deck_share` retire le jeton
-  quand la base refuse le doublon (rollback puis nouvel essai, 20 essais, puis
-  409), `pick` injectable pour les tests ; `list_deck_shares` (deck supprimé
-  compris), `list_my_shares` (du plus récent au plus ancien, `created_at` puis
-  `id`) ; `purge_shares` ; `revoke_live_shares`. Le module n'importe pas
-  `services/decks.py` (qui l'importe), il a donc son propre `_get_deck`, au même
-  message que celui des decks.
-- **Création** : vivant sans copie ; figé copié depuis `deck_card` (somme par
-  carte, langues et extensions confondues) ou depuis `deck_version_card` quand
-  `deck_version_number` est donné (404 « Version N du deck D introuvable. », le
-  message de la légalité d'une version), avec le nom et l'archétype du moment.
-  409 pour un deck supprimé, archivé accepté. Aucune version n'est créée par un
-  partage.
-- **Purges** : `selected` est vérifiée en entier avant toute suppression (404
-  « Lien N introuvable. » pour un lien inconnu ou d'un autre compte, même
-  message, puis 409 pour un lien d'un deck supprimé, qui nomme l'identifiant) ;
-  `deleted_decks` et `all` sont idempotentes ; une transaction, `{"revoked": n}`.
-  La route dédoublonne la sélection (`check_purge_selection`, d'A1).
-- **Suppression d'un deck** : `decks.delete_deck` appelle
-  `shares.revoke_live_shares` avant son `commit`, donc dans la transaction de la
-  suppression, aussi pour un `deck.delete` rejoué par `/sync` (testé).
-- **Écart à A3** : un figé ne copie les notes que si `show_notes` (amendement
-  d'A3 ci-dessus).
-- **Gardes 501 retirées** (`_not_yet_delivered` et
+- **Service** (`app/services/shares.py`): `user_id` mandatory everywhere except
+  `read_shared_decklist`. `pick_token` (`secrets.choice`, 8 draws over the 63
+  characters of `SHARE_TOKEN_ALPHABET`); `create_deck_share` draws the token again
+  when the database refuses the duplicate (rollback then new attempt, 20 attempts, then
+  409), `pick` injectable for tests; `list_deck_shares` (deleted deck
+  included), `list_my_shares` (from most recent to oldest, `created_at` then
+  `id`); `purge_shares`; `revoke_live_shares`. The module does not import
+  `services/decks.py` (which imports it), so it has its own `_get_deck`, with the same
+  message as that of decks.
+- **Creation**: live one without a copy; frozen one copied from `deck_card` (sum per
+  card, languages and sets combined) or from `deck_version_card` when
+  `deck_version_number` is given (404 “Version N of deck D not found.”, the
+  message of a version's legality), with the name and archetype of the moment.
+  409 for a deleted deck, archived accepted. No version is created by a
+  share.
+- **Purges**: `selected` is checked as a whole before any deletion (404
+  “Link N not found.” for an unknown link or one of another account, same
+  message, then 409 for a link of a deleted deck, which names the identifier);
+  `deleted_decks` and `all` are idempotent; one transaction, `{"revoked": n}`.
+  The route deduplicates the selection (`check_purge_selection`, from A1).
+- **Deck deletion**: `decks.delete_deck` calls
+  `shares.revoke_live_shares` before its `commit`, hence in the transaction of the
+  deletion, also for a `deck.delete` replayed by `/sync` (tested).
+- **Deviation from A3**: a frozen one copies the notes only if `show_notes` (amendment
+  to A3 above).
+- **501 guards removed** (`_not_yet_delivered` and
   `test_each_session_route_is_not_delivered_yet`).
 
-### Livré à B2 (2026-11-20)
+### Delivered at B2 (2026-11-20)
 
-Route publique, export du compte.
+Public route, account export.
 
-- **`GET /listes/{token}`** : `@limiter.limit(shared_list_rate_limit)` avec
-  `request` et `response` en paramètres, comme la route VDB ; ordre 422 (forme
-  du jeton, FastAPI), 429, 404. Aucune dépendance de session : le cookie n'est
-  jamais lu (testé avec la session d'un autre compte et avec un cookie bidon,
-  même corps, mêmes en-têtes), si bien que `current_session` ne pose jamais
-  `Cache-Control: private, no-store` ici. `Cache-Control: public, max-age=60` et
-  `X-Robots-Tag: noindex` sont posés sur le 200 seulement.
-- **Corps** : vivant lu sur `deck_card` (somme par carte), figé sur
-  `deck_share_card` ; nom, archétype et notes du deck pour un vivant, copiés pour
-  un figé ; `author` = `username` lu à la consultation, toujours ; `notes` nul
-  sans `show_notes` ; `frozen_at` = `created_at` d'un figé ; `cards` par
-  identifiant croissant, `{card: CardSearchItem, quantity}` rendus par
-  `catalog.list_cards(ids=…)`, donc exactement la forme de `GET /cartes` (mêmes
-  préchargements : le nombre de requêtes ne dépend pas de la taille de la liste) ;
-  `reprinted_card_ids` calculé comme `reprintedCardIds` du client (nom replié par
-  `fold_text`, crypte non *advanced*, plus petit identifiant VEKN).
-- **404 uniforme** : jeton inconnu ou purgé, ou lien vivant d'un deck supprimé
-  (garde de défense, la suppression les ayant déjà retirés) : « Liste
-  introuvable. ». Une seule lecture du jeton avant tout calcul : le temps d'un
-  404 reste voisin de celui d'un 200 d'une petite liste ; aucune attente
-  artificielle n'est ajoutée, la limite de débit étant la vraie protection.
-- **`SHARED_LIST_RATE_LIMIT`** : `shared_list_rate_limit()` dans
-  `app/services/rate_limit.py`, `60/minute` par défaut, lue à chaque appel.
-- **Matrice d'autorisation** : `test_the_shared_list_route_is_public_and_ignores_a_session_cookie`.
-- **Export du compte (A5)** : `export_shares` ; `deck_share` rejoint
+- **`GET /listes/{token}`**: `@limiter.limit(shared_list_rate_limit)` with
+  `request` and `response` as parameters, like the VDB route; order 422 (form
+  of the token, FastAPI), 429, 404. No session dependency: the cookie is
+  never read (tested with another account's session and with a bogus cookie,
+  same body, same headers), so that `current_session` never sets
+  `Cache-Control: private, no-store` here. `Cache-Control: public, max-age=60` and
+  `X-Robots-Tag: noindex` are set on the 200 only.
+- **Body**: live one read from `deck_card` (sum per card), frozen one from
+  `deck_share_card`; name, archetype and notes of the deck for a live one, copied for
+  a frozen one; `author` = `username` read at viewing time, always; `notes` null
+  without `show_notes`; `frozen_at` = `created_at` of a frozen one; `cards` by
+  increasing identifier, `{card: CardSearchItem, quantity}` returned by
+  `catalog.list_cards(ids=…)`, hence exactly the shape of `GET /cartes` (same
+  preloads: the number of queries does not depend on the size of the list);
+  `reprinted_card_ids` computed like the client's `reprintedCardIds` (name folded by
+  `fold_text`, non-*advanced* crypt, smallest VEKN identifier).
+- **Uniform 404**: unknown or purged token, or live link of a deleted deck
+  (defensive guard, deletion having already removed them): “List
+  not found.”. A single read of the token before any computation: the time of a
+  404 stays close to that of a 200 for a small list; no artificial
+  wait is added, the rate limit being the real protection.
+- **`SHARED_LIST_RATE_LIMIT`**: `shared_list_rate_limit()` in
+  `app/services/rate_limit.py`, `60/minute` by default, read at each call.
+- **Authorisation matrix**: `test_the_shared_list_route_is_public_and_ignores_a_session_cookie`.
+- **Account export (A5)**: `export_shares`; `deck_share` joins
   `EXPORTED_TABLES`, `deck_share_card` `EXPORTED_THROUGH_DECK`,
-  `PENDING_EXPORT_TABLES` disparaît. **Seul changement de contrat de B1 et B2**
-  (cf. « Précisé à B2 » d'A5) : `format_version` en `[1, 2]`, `shares`,
-  `ExportedDeckShare` et `ExportedDeckShareCard` ; `contracts/openapi.json` et
-  `schema.d.ts` régénérés. Le jeton n'est dans aucun champ ni nulle part dans
-  le fichier (testé sur le texte brut).
-- **`test_the_public_route_is_not_delivered_yet_but_needs_no_session`** retiré.
-- **Tests** : `backend/tests/test_lot13_shares.py` (40 : jeton et collision,
-  vivant et figé, version jouée, notes, archivé, supprimé, purges et refus,
-  isolation, 404 uniforme, en-têtes, limite de débit avant le 404,
-  `reprinted_card_ids`, `/sync`, export) ; `test_lot6_authorization_matrix.py`
-  (+1), `test_lot12_contract.py` et `test_lot12_account_export.py` mis à jour
-  (forme 2, tables), `test_lot13_contract.py` allégé de ses sept cas de garde 501.
-  Côté front, un seul changement : l'e2e réel `tests/e2e-real/support/lot12.ts`
-  attendait `format_version` à 1 contre le vrai back, il attend 2.
-- **Vérifications** : `ruff check` propre ; pytest sous couverture, 3133 verts et
-  2 `xfail` (3135 collectés, 34 de plus qu'à la fin d'A1 : 3101), la suite
-  complète a tourné une fois, avec 3 échecs qui étaient des tests du Lot 12 non
-  encore mis à jour (forme 2), corrigés et relancés avec les tests de la matrice,
-  du contrat et des liens (190 verts) ; `shares.py` du service à 99 % des
-  lignes et celui du router à 100 % ; CRAP back sur 466 fonctions, aucune
-  au-dessus de 30 (pire 21), aucune régression ; `export_openapi.py --check` à
-  jour.
-- **Reste pour le front** : D2 (feuille de partage et « Listes partagées » :
-  `GET/POST /decks/{id}/partages`, `GET/DELETE /moi/partages`), D3 (page publique
-  sur `GET /listes/{token}` : `cards` en `CardSearchItem` pour `cardRowOf` et
-  `cardDetailRowOf`, `reprinted_card_ids` pour l'export, 404 « Liste introuvable. »
-  et 429 à afficher), D5 et D6 (même route, ainsi que `GET /cartes?ids=…`). Le
-  CORS de la route publique n'a pas été modifié (liste fermée d'origines, sans
-  `credentials`) ; `Retry-After` y est déjà exposé.
+  `PENDING_EXPORT_TABLES` disappears. **Only contract change of B1 and B2**
+  (see “Specified at B2” of A5): `format_version` as `[1, 2]`, `shares`,
+  `ExportedDeckShare` and `ExportedDeckShareCard`; `contracts/openapi.json` and
+  `schema.d.ts` regenerated. The token is in no field and nowhere in
+  the file (tested on the raw text).
+- **`test_the_public_route_is_not_delivered_yet_but_needs_no_session`** removed.
+- **Tests**: `backend/tests/test_lot13_shares.py` (40: token and collision,
+  live and frozen, played version, notes, archived, deleted, purges and refusals,
+  isolation, uniform 404, headers, rate limit before the 404,
+  `reprinted_card_ids`, `/sync`, export); `test_lot6_authorization_matrix.py`
+  (+1), `test_lot12_contract.py` and `test_lot12_account_export.py` updated
+  (form 2, tables), `test_lot13_contract.py` lightened of its seven 501 guard cases.
+  On the frontend, a single change: the real e2e `tests/e2e-real/support/lot12.ts`
+  expected `format_version` at 1 against the real backend, it expects 2.
+- **Checks**: `ruff check` clean; pytest under coverage, 3133 green and
+  2 `xfail` (3135 collected, 34 more than at the end of A1: 3101), the full
+  suite ran once, with 3 failures which were Lot 12 tests not
+  yet updated (form 2), fixed and rerun with the tests of the matrix,
+  contract and links (190 green); the service `shares.py` at 99% of
+  lines and the router one at 100%; backend CRAP on 466 functions, none
+  above 30 (worst 21), no regression; `export_openapi.py --check` up to
+  date.
+- **Left for the frontend**: D2 (share sheet and “Shared lists”:
+  `GET/POST /decks/{id}/partages`, `GET/DELETE /moi/partages`), D3 (public page
+  on `GET /listes/{token}`: `cards` as `CardSearchItem` for `cardRowOf` and
+  `cardDetailRowOf`, `reprinted_card_ids` for the export, 404 “List not found.”
+  and 429 to display), D5 and D6 (same route, as well as `GET /cartes?ids=…`). The
+  CORS of the public route was not modified (closed list of origins, without
+  `credentials`); `Retry-After` is already exposed there.
 
-### Livré à D1 (2026-11-20)
+### Delivered at D1 (2026-11-20)
 
-Exports `TWD`, `JOL` et `LACKEY`, front seul : aucune route, aucun champ de
-contrat, aucun type `/sync`, aucune migration, aucune version Dexie.
+`TWD`, `JOL` and `LACKEY` exports, frontend only: no route, no contract
+field, no `/sync` type, no migration, no Dexie version.
 
-- **Une fonction pure par format**, dans `features/decks/export/` :
-  `exportVdbTwd.ts`, `exportVdbJol.ts`, `exportVdbLackey.ts`, sur les mêmes
-  entrées qu'`exportVdbText`. Le commun est resté dans `exportVdbText.ts`,
-  désormais exporté (`splitDeck`, `cryptName`, `compareFolded`, `sumQuantity`,
-  `groupBlock(group, underlined)`, `cryptLines(rows, reprinted)`) ; la
-  sortie du `TEXT` n'a pas bougé. `exportFormats.ts` porte le registre des
-  quatre formats (libellé, suffixe de fichier, aide), `exportAs` et la
-  mémorisation du choix.
-- **Règles relevées sur les huit fixtures, pas de mémoire** :
-  - `TWD` : sept lignes d'en-tête entre crochets, `-- [Scores]`, `Deck Name:`,
-    `Description:` suivi du gabarit littéral `[Description]` (les notes du deck
-    ne sont pas reprises, pas de ligne d'auteur) ; crypte soulignée de `-` sur la
-    longueur de son titre ; `Library (n cards)` et titres de type **sans
-    soulignement** ; groupes séparés par une ligne vide ;
-  - `JOL` : `2xNom`, sans espace ni en-tête, crypte puis bibliothèque, chacune
-    par nom replié ; `(ADV)` gardé ;
-  - `LACKEY` : bibliothèque d'abord par nom, `Crypt:`, puis la crypte par nom ;
-    quantité calée sur 8 caractères ; noms en ASCII (`lackeyName` : accents
-    retirés, `ł ø œ æ ß…` transcrits, `/` supprimé, tout autre caractère non
-    ASCII retiré).
-- **Deux écarts voulus à VDB sur le `TWD`** (décisions de l'utilisateur du
-  2026-11-20) : la crypte est rangée **par capacité décroissante, puis par nom**,
-  comme le `TEXT`, là où l'export réel (`ref-twd.txt`) la range par quantité
-  décroissante puis nom ; et la ligne `[Format]` de l'en-tête n'est pas écrite,
-  vivant comme version de tournoi. Les fixtures réelles ne sont pas touchées :
-  le test dérive l'attendu de la fixture (crypte reprise dans l'ordre du
-  `TEXT`, `[Format]` retiré) et nomme l'écart. `JOL` et `LACKEY` restent fidèles
-  aux fixtures (crypte alphabétique, code distinct de celui du `TWD`). Date ISO
-  et lieu « nom, ville » de l'en-tête gardés (décision du même jour).
-- **Écart assumé, `(G6)`** : seuls `TEXT` et `TWD` écrivent la marque de groupe
-  d'un vampire réimprimé. Aucune fixture ne l'établit pour `JOL` et `LACKEY` ;
-  un nom seul se relit, à l'import du Lot 9, comme la version d'origine ou celle
-  que la crypte rend légale.
-- **En-tête du `TWD` d'une version jouée en tournoi** (`useVersionEvent`,
-  `useDeckExportText.ts`) : lu dans le miroir seulement, hors ligne. Nom du
-  tournoi, lieu (nom et ville du lieu du tournoi, à défaut du lieu de la partie
-  qui a figé la version), date de début (`AAAA-MM-JJ`, la forme de la
-  description de `ref-text.txt`), nombre de joueurs quand il est saisi.
-  Vainqueur et lien d'événement gardent leur gabarit `[…]`, de même que tout
-  champ non saisi ; version sans tournoi ou deck vivant : en-tête vide (sans
-  `[Format]`). `TWD_HINTS` n'est pas écrit.
-- **Feuille d'export** (`DeckExportSheet`) : quatre puces `TEXT | TWD | JOL |
+- **One pure function per format**, in `features/decks/export/`:
+  `exportVdbTwd.ts`, `exportVdbJol.ts`, `exportVdbLackey.ts`, on the same
+  inputs as `exportVdbText`. The common part stayed in `exportVdbText.ts`,
+  now exported (`splitDeck`, `cryptName`, `compareFolded`, `sumQuantity`,
+  `groupBlock(group, underlined)`, `cryptLines(rows, reprinted)`); the
+  output of `TEXT` did not move. `exportFormats.ts` holds the register of the
+  four formats (label, file suffix, help), `exportAs` and the
+  remembering of the choice.
+- **Rules read off the eight fixtures, not from memory**:
+  - `TWD`: seven header lines in square brackets, `-- [Scores]`, `Deck Name:`,
+    `Description:` followed by the literal template `[Description]` (the deck's notes
+    are not taken over, no author line); crypt underlined with `-` over the
+    length of its title; `Library (n cards)` and type titles **without
+    underlining**; groups separated by an empty line;
+  - `JOL`: `2xNom`, with no space or header, crypt then library, each
+    by folded name; `(ADV)` kept;
+  - `LACKEY`: library first by name, `Crypt:`, then the crypt by name;
+    quantity padded to 8 characters; names in ASCII (`lackeyName`: accents
+    removed, `ł ø œ æ ß…` transcribed, `/` deleted, any other non-ASCII
+    character removed).
+- **Two deliberate differences from VDB on `TWD`** (user decisions of
+  2026-11-20): the crypt is ordered **by decreasing capacity, then by name**,
+  like `TEXT`, where the real export (`ref-twd.txt`) orders it by decreasing
+  quantity then name; and the `[Format]` line of the header is not written,
+  live deck or tournament version alike. The real fixtures are not touched:
+  the test derives the expected output from the fixture (crypt taken in the order of
+  `TEXT`, `[Format]` removed) and names the difference. `JOL` and `LACKEY` stay faithful
+  to the fixtures (alphabetical crypt, code distinct from that of `TWD`). ISO date
+  and “name, city” venue of the header kept (decision of the same day).
+- **Accepted difference, `(G6)`**: only `TEXT` and `TWD` write the group mark
+  of a reprinted vampire. No fixture establishes it for `JOL` and `LACKEY`;
+  a name alone is read back, at the Lot 9 import, as the original version or the one
+  that the crypt makes legal.
+- **`TWD` header of a version played in a tournament** (`useVersionEvent`,
+  `useDeckExportText.ts`): read from the mirror only, offline. Tournament
+  name, venue (name and city of the tournament venue, failing that the venue of the game
+  that froze the version), start date (`AAAA-MM-JJ`, the form of the
+  description of `ref-text.txt`), number of players when entered.
+  Winner and event link keep their `[…]` template, as does any
+  field not entered; version without tournament or live deck: empty header (without
+  `[Format]`). `TWD_HINTS` is not written.
+- **Export sheet** (`DeckExportSheet`): four chips `TEXT | TWD | JOL |
   LACKEY` (`segmented`, `role="radiogroup"`, `deck-export-format-<id>`), `TEXT`
-  par défaut, choix mémorisé par appareil sous `gurchon-hall:export-format`
-  (`localStorage` sous `try/catch`, valeur inconnue : `TEXT`). La feuille reçoit
-  les quatre textes (`useDeckExportTexts`) et le nom de fichier par suffixe ;
-  `exportFileName` gagne le suffixe : `Banu Princes#1234 (JOL).txt`,
-  `Banu Princes#1234 v2 (TWD).txt`. Depuis un deck et depuis la liste d'une
-  version jouée, aux deux largeurs (même composant).
-- **Tests** : `exportVdbFormats.test.ts` (15) compare les trois formats aux
-  six fixtures `ref-*` et `difficile-*` à l'octet près, sur des decks
-  reconstitués depuis les exports `TEXT` des mêmes fixtures (un garde-fou
-  vérifie que la reconstitution redonne le `TEXT`), puis l'en-tête rempli ou
-  vide, les cas limites (ASCII, liste vide) et le registre ; `exportFile.test.ts`
-  (+5, suffixes) ; `deckExport.test.tsx` (+5 : quatre puces, mémorisation,
-  valeur inconnue, nom de fichier téléchargé, `TWD` d'une version de tournoi
-  et sans tournoi).
-- **Captures** (`tests/visual-baseline/lot13-d1-d4.spec.ts`, back de test
-  jetable, sortie `docs/qa-baselines/lot13-d1-d4/mobile-390x844/` et
-  `desktop-1440x900/`) : `01` à `04` feuille d'export depuis un deck (TEXT, TWD,
-  JOL, LACKEY) ; `05` version v1 jouée au « Championnat de Lyon » en TWD,
-  en-tête rempli (Le Repaire, Lyon ; 2026-10-24 ; 13 joueurs).
-- **`data-testid`** ajoutés : `deck-export-format-text`, `-twd`, `-jol`,
-  `-lackey`, `deck-export-hint`. Aucun disparu.
+  by default, choice remembered per device under `gurchon-hall:export-format`
+  (`localStorage` under `try/catch`, unknown value: `TEXT`). The sheet receives
+  the four texts (`useDeckExportTexts`) and the file name by suffix;
+  `exportFileName` gains the suffix: `Banu Princes#1234 (JOL).txt`,
+  `Banu Princes#1234 v2 (TWD).txt`. From a deck and from the list of a
+  played version, at both widths (same component).
+- **Tests**: `exportVdbFormats.test.ts` (15) compares the three formats with the
+  six `ref-*` and `difficile-*` fixtures byte for byte, on decks
+  rebuilt from the `TEXT` exports of the same fixtures (a safeguard
+  checks that the rebuild gives back the `TEXT`), then the header filled in or
+  empty, the edge cases (ASCII, empty list) and the register; `exportFile.test.ts`
+  (+5, suffixes); `deckExport.test.tsx` (+5: four chips, remembering,
+  unknown value, downloaded file name, `TWD` of a tournament version
+  and without tournament).
+- **Screenshots** (`tests/visual-baseline/lot13-d1-d4.spec.ts`, throwaway test
+  backend, output `docs/qa-baselines/lot13-d1-d4/mobile-390x844/` and
+  `desktop-1440x900/`): `01` to `04` export sheet from a deck (TEXT, TWD,
+  JOL, LACKEY); `05` version v1 played at the “Championnat de Lyon” in TWD,
+  header filled in (Le Repaire, Lyon; 2026-10-24; 13 players).
+- **`data-testid`** added: `deck-export-format-text`, `-twd`, `-jol`,
+  `-lackey`, `deck-export-hint`. None disappeared.
 
-### Livré à D4 (2026-11-20)
+### Delivered at D4 (2026-11-20)
 
-Art de l'extension dans la Collection, front seul, en ligne seulement.
+Set art in the Collection, frontend only, online only.
 
-- **`PrintingImage`** (`features/catalog/PrintingImage.tsx`) : image de
-  l'impression lue par `useCardOnline` et `printingImage`, puis l'image générique
-  du miroir, puis le pictogramme, sans la mise en page du picker. L'aperçu au
-  survol du tableau bureau (`StockList`) s'en sert : le composant n'est monté
-  que quand l'aperçu s'ouvre, si bien qu'aucune fiche n'est lue pour les lignes
-  qu'on ne survole pas. Il remplace la lecture de `CardRow.imageUrl` seule.
-- **Feuille d'entrée** (`StockForm`, aux deux largeurs) : `ChosenCardImage` dans
-  un conteneur `stock-form-image`. En création, l'image suit le sélecteur
-  d'extension (présélection sur la dernière version, puis le choix) ; en
-  modification, c'est celle de l'impression de l'entrée. Bureau : image `sm` ;
-  mobile : variante `enlargeable` (toucher pour agrandir), absente hors ligne
-  (conteneur vide masqué par `:empty`). L'image générique de repli d'une
-  entrée modifiée est lue dans le miroir (`useCardsById`).
-- **Pas d'image dans la liste mobile** (décision) : aucune fiche n'est lue
-  pour la liste, vérifié par un test.
-- **Hors ligne** : le tableau garde son pictogramme, la feuille de création un
-  conteneur sans image, aucun appel.
-- **Écart** : `ChosenCardImage` n'a pas reçu de prop d'identifiant de test ; son
-  `deck-card-form-image` reste celui de l'image elle-même, y compris dans la
-  Collection (le recensement des `data-testid` le compte comme littéral), et le
-  conteneur de la Collection porte `stock-form-image`.
-- **Captures** (même spec, mêmes dossiers ; les images krcg se chargent sur
-  cette machine, ce sont de vraies images) : `06` bureau, aperçu au survol en
-  ligne (`06-collection-apercu-en-ligne`) puis hors ligne (`07`, pictogramme) ;
-  mobile, `06-collection-liste-sans-image` ; `08` feuille de création
-  (extension la plus récente) puis `09` après changement d'extension, `10` au
-  mobile image agrandie ; `11` feuille de modification, `12` au mobile image
-  agrandie ; `13` feuille de modification hors ligne.
-- **Tests** : `tests/unit/ui/stockArt.test.tsx` (7) : aperçu au survol,
-  repli générique puis pictogramme hors ligne, feuille bureau en modification,
-  création qui suit l'extension, feuille mobile (agrandir, rien hors ligne),
-  création hors ligne, liste mobile sans image ni lecture.
-- **`data-testid`** ajouté : `stock-form-image`. Aucun disparu (777 en
-  référence, tous présents).
+- **`PrintingImage`** (`features/catalog/PrintingImage.tsx`): image of the
+  printing read by `useCardOnline` and `printingImage`, then the generic image
+  from the mirror, then the pictogram, without the picker's layout. The hover
+  preview of the desktop table (`StockList`) uses it: the component is mounted only
+  when the preview opens, so that no card record is read for the lines
+  that are not hovered. It replaces the reading of `CardRow.imageUrl` alone.
+- **Entry sheet** (`StockForm`, at both widths): `ChosenCardImage` in
+  a `stock-form-image` container. At creation, the image follows the set
+  selector (preselected on the latest version, then the choice); when
+  editing, it is that of the printing of the entry. Desktop: `sm` image;
+  mobile: `enlargeable` variant (tap to enlarge), absent offline
+  (empty container hidden by `:empty`). The generic fallback image of an
+  edited entry is read from the mirror (`useCardsById`).
+- **No image in the mobile list** (decision): no card record is read
+  for the list, checked by a test.
+- **Offline**: the table keeps its pictogram, the creation sheet a
+  container without image, no call.
+- **Deviation**: `ChosenCardImage` did not receive a test-identifier prop; its
+  `deck-card-form-image` remains that of the image itself, including in the
+  Collection (the `data-testid` census counts it as a literal), and the
+  Collection container carries `stock-form-image`.
+- **Screenshots** (same spec, same folders; krcg images load on
+  this machine, they are real images): `06` desktop, hover preview
+  online (`06-collection-apercu-en-ligne`) then offline (`07`, pictogram);
+  mobile, `06-collection-liste-sans-image`; `08` creation sheet
+  (latest set) then `09` after a change of set, `10` on
+  mobile with the image enlarged; `11` edit sheet, `12` on mobile with the image
+  enlarged; `13` edit sheet offline.
+- **Tests**: `tests/unit/ui/stockArt.test.tsx` (7): hover preview,
+  generic fallback then pictogram offline, desktop sheet when editing,
+  creation that follows the set, mobile sheet (enlarge, nothing offline),
+  creation offline, mobile list without image or read.
+- **`data-testid`** added: `stock-form-image`. None disappeared (777 in
+  the baseline, all present).
 
-### Chiffres à la clôture de D1 et D4
+### Figures at the close of D1 and D4
 
-`npm run lint`, `tsc --noEmit -p tsconfig.app.json` et `npm run typecheck:tests`
-propres. 1753 tests vitest sur 99 fichiers (1720 sur 97 à la clôture du Lot 12 :
-+32 tests de D1 et D4, +2 fichiers). Contrôle CRAP : « Aucune régression ».
-`testid-census --check` : aucun identifiant disparu. Aucun e2e Playwright ajouté
-ni modifié.
+`npm run lint`, `tsc --noEmit -p tsconfig.app.json` and `npm run typecheck:tests`
+clean. 1753 vitest tests in 99 files (1720 in 97 at the close of Lot 12:
++32 tests from D1 and D4, +2 files). CRAP check: “Aucune régression”.
+`testid-census --check`: no identifier disappeared. No Playwright e2e added
+or modified.
 
-### Livré à D3 (2026-11-20)
+### Delivered at D3 (2026-11-20)
 
-Page publique d'une liste partagée, aux deux largeurs, front seul : aucune route,
-aucun champ de contrat, aucun type `/sync`, aucune migration, aucune version Dexie.
+Public page of a shared list, at both widths, frontend only: no route,
+no contract field, no `/sync` type, no migration, no Dexie version.
 
-- **Mise en page** (`PublicDecklistPage.tsx`) : la carte d'authentification
-  provisoire de C1 est remplacée par `main.public-list` (colonne bornée à 1200 px,
-  marges du bureau à partir de 1024 px, pied collé en bas). Nom, puis
-  « par @auteur · archétype · N cartes » (libellés de `DECK_ARCHETYPE_LABELS` ; le
-  2026-11-21, à la demande de l'utilisateur, le total devient « 12 crypte ·
-  90 bibliothèque », lu dans les deux sections des tableaux), pour
-  un figé « Liste du 20 novembre 2026 » (date en UTC), notes sous un `deck-notes`
-  (sauts de ligne gardés, Markdown brut), puis `DeckTables` en lecture seule.
-  Bureau : crypte et bibliothèque côte à côte en 3 fr / 2 fr (à parts égales, les
-  cinq colonnes de disciplines rognaient les noms de crypte) ; mobile : empilées.
-  Règles dans un bloc « Lot 13 D3 » à la fin de `src/index.css`.
-- **Montage inchangé** : `<LoadedList key={token}>`, `credentials: "omit"`, aucune
-  base, aucune session, aucun catalogue local ; les tests d'`indexedDB.open` de C1
-  passent tels quels.
-- **Conversion pure** (`sharedDecklistModel.ts`) : `sharedListLines` (une ligne
-  `LocalDeckCard` par carte, quantité totale, `proxyQuantity` 0, langue `EN`
-  jamais affichée, extension = `latest_card_set_id`), `sharedListFacts`
-  (`cardRowOf` et `cardDetailRowOf` sur `cards[].card`), `buildSharedListModel`
-  (`buildDeckTables` et total), `sharedListTexts` (quatre formats par `exportAs`, `(G6)`
-  par `reprinted_card_ids`, notes en description quand le lien les montre, en-tête
-  d'événement du TWD vide), `sharedListFileName` (sans discriminant), `formatListDate`.
-  `showProxies` est faux : ni colonne ni total de proxies.
-- **Export** : `DeckExportSheet` (D1) est déjà pure, elle reçoit les textes et le
-  nom de fichier ; **`features/decks/export/` n'est pas modifié**. Bouton
-  « Exporter » (`public-list-export`) qui ouvre la feuille aux quatre formats.
-- **États** : chargement, hors ligne, 404 « Liste introuvable. », **429** (« Trop de
-  demandes, réessayez dans N s » d'après `Retry-After` en secondes entières, « dans un
-  moment » sinon ; `usePublicDecklist` gagne l'état `rate-limited`, et le message garde
-  le `data-testid` `public-list-error` avec `data-reason="rate-limited"` pour les tests
-  de C1), jeton invalide, erreur générique. Pied et lien vers l'application dans tous les états.
-- **Document** : `<title>` = nom du deck (« Liste introuvable. » sur un 404), et
-  `<meta name="robots" content="noindex">` posé puis retiré par la page, sans toucher
-  à `index.html`.
-- Emplacements D5 et D6 : omis. Pas de bouton désactivé ni de lien
-  « Se connecter pour… » : la page n'a rien à dire tant qu'ils ne font rien.
-  `public-list-actions` contient seulement « Exporter » ; D5 y ajoute « Dupliquer » et
-  « Comparer » (visibles si `readActiveAccountId` donne un compte, lien vers
-  `#/decks?action=dupliquer&liste=<jeton>` qui **recharge**, C1), sinon un lien
-  « Se connecter pour dupliquer ou comparer » ; D6 y ajoute « Réviser » et lit
-  `revision` de `parsePublicListHash`, déjà rendu brut.
-- **Écart au cache** : la route publique porte `Cache-Control: public, max-age=60` : un
-  rechargement dans la minute resert la liste d'avant une modification du deck. Normal
-  (B2), mais l'e2e doit lire dans un contexte neuf.
-- **Tests** : `sharedDecklistModel.test.ts` (conversion sur une table de trois cas,
-  faits, exports, nom de fichier, date) et `PublicDecklistPageD3.test.tsx` (en-tête,
-  tableaux en lecture seule, figé daté et notes, titre et `noindex`, aucune base et
-  aucun cookie, export TEXT avec `(G6)` copié, JOL, TWD, LACKEY, téléchargement, 429
-  avec et sans `Retry-After`, 404) ; fixture de `PublicDecklistPage.test.tsx` (C1)
-  complétée de vraies cartes (`crypt` et `library`), les tests eux-mêmes inchangés.
-  e2e réel `lot13-liste-publique` aux deux largeurs (`tests/e2e-real/` et
-  `tests/e2e-desktop-real/`, scénario dans `support/lot13share.ts`) : deck, lien vivant
-  et lien figé créés sous session, lus dans un contexte sans cookie ni base IndexedDB ;
-  le vivant suit une carte ajoutée, le figé non ; export JOL ; jeton inconnu en 404.
-- **Captures** (`tests/visual-baseline/lot13-d3.spec.ts`, sortie
-  `docs/qa-baselines/lot13-d3/mobile-390x844/` et `desktop-1440x900/`) : `01` liste
-  vivante sans notes, `02` figée avec notes, `03` feuille d'export (TEXT), `04` TWD,
-  `05` « Liste introuvable », `06` hors ligne.
-- **`data-testid`** ajoutés : `public-list-actions`, `public-list-export`,
-  `public-list-frozen`, `public-list-notes`. Aucun disparu.
-- **Correctifs du 2026-11-20, après relecture des captures** :
-  1. *Crypte au mobile.* Cause : sous 440 px, au-delà de cinq colonnes de disciplines
-     (P5) elles passent sous le nom, mais la grille gardait 19 px par colonne et
-     débordait sur le clan et le groupe dès que la crypte en comptait beaucoup. Le
-     défaut existait aussi dans l'application (détail d'un deck à 390 px, où le stepper
-     retire 40 px de plus). Corrigé dans `DeckTables` pour les deux usages. Un premier
-     correctif réduisait les glyphes à la place restante, jusqu'à 9 px, illisibles.
-     Choix de l'utilisateur : garder les six premières et ajouter « … » au besoin.
-     Garder les six premières *colonnes* pouvait ne laisser à un vampire que « … »
-     (les colonnes sont communes à la crypte) : ce sont donc les six premières
-     disciplines **de chaque vampire**. Sous le nom (section de moins de 440 px, plus
-     de cinq colonnes), les disciplines ne s'alignent plus : cases vides et
-     disciplines au-delà de la sixième cachées (`deck-table__disc-slot--empty`,
-     `--overflow`), glyphes à 19 px, et un « … » (`deck-table-disc-more`) dont le nom
-     accessible et l'infobulle donnent les disciplines cachées. Au-delà de 440 px,
-     rien ne change. `cryptDisciplineColumns` est intact ; un test de
-     `PublicDecklistPageD3.test.tsx` couvre le « … ».
-  2. *Barre haute du bureau.* Cause : puces `Kbd`, « En ligne » et nom du compte
-     pouvaient se replier quand l'alerte « serveur injoignable » prenait la place.
-     Corrigé en fin de `index.css` : `nowrap` sur onglets, puces, état et compte,
-     éléments de `.topbar__actions` à `flex: none`, et seul le champ de recherche
-     rétrécit (`flex: 0 1 280px`, `min-width: 120px`).
-  3. Captures refaites aux deux largeurs, avec `07-application-detail-deck` (détail du
-     même deck dans l'application, tableaux seuls) et, au bureau,
-     `08-barre-haute-alerte` (alerte « serveur injoignable », barre sur une ligne).
-     Le spec des captures a un délai de 240 s : la machine était saturée par d'autres
-     passes.
+- **Layout** (`PublicDecklistPage.tsx`): the provisional authentication
+  card of C1 is replaced by `main.public-list` (column capped at 1200 px,
+  desktop margins from 1024 px up, footer stuck to the bottom). Name, then
+  “by @author · archetype · N cards” (labels of `DECK_ARCHETYPE_LABELS`; on
+  2026-11-21, at the user's request, the total becomes “12 crypt ·
+  90 library”, read from the two sections of the tables), for
+  a frozen one “List of 20 November 2026” (date in UTC), notes under a `deck-notes`
+  (line breaks kept, raw Markdown), then read-only `DeckTables`.
+  Desktop: crypt and library side by side as 3 fr / 2 fr (at equal shares, the
+  five discipline columns clipped the crypt names); mobile: stacked.
+  Rules in a “Lot 13 D3” block at the end of `src/index.css`.
+- **Mounting unchanged**: `<LoadedList key={token}>`, `credentials: "omit"`, no
+  database, no session, no local catalogue; C1's `indexedDB.open` tests
+  pass as they are.
+- **Pure conversion** (`sharedDecklistModel.ts`): `sharedListLines` (one
+  `LocalDeckCard` line per card, total quantity, `proxyQuantity` 0, language `EN`
+  never displayed, set = `latest_card_set_id`), `sharedListFacts`
+  (`cardRowOf` and `cardDetailRowOf` on `cards[].card`), `buildSharedListModel`
+  (`buildDeckTables` and total), `sharedListTexts` (four formats through `exportAs`, `(G6)`
+  through `reprinted_card_ids`, notes as description when the link shows them, TWD
+  event header empty), `sharedListFileName` (without discriminator), `formatListDate`.
+  `showProxies` is false: no proxies column or total.
+- **Export**: `DeckExportSheet` (D1) is already pure, it receives the texts and the
+  file name; **`features/decks/export/` is not modified**. “Export” button
+  (`public-list-export`) which opens the sheet with the four formats.
+- **States**: loading, offline, 404 “List not found.”, **429** (“Too many
+  requests, try again in N s” according to `Retry-After` in whole seconds, “in a
+  moment” otherwise; `usePublicDecklist` gains the `rate-limited` state, and the message keeps
+  the `data-testid` `public-list-error` with `data-reason="rate-limited"` for C1's
+  tests), invalid token, generic error. Footer and link to the application in all states.
+- **Document**: `<title>` = deck name (“List not found.” on a 404), and
+  `<meta name="robots" content="noindex">` set then removed by the page, without touching
+  `index.html`.
+- D5 and D6 slots: omitted. No disabled button or “Sign in to…”
+  link: the page has nothing to say as long as they do nothing.
+  `public-list-actions` contains only “Export”; D5 adds “Duplicate” and
+  “Compare” to it (visible if `readActiveAccountId` gives an account, link to
+  `#/decks?action=dupliquer&liste=<jeton>` which **reloads**, C1), otherwise a link
+  “Sign in to duplicate or compare”; D6 adds “Revise” to it and reads
+  `revision` from `parsePublicListHash`, already returned raw.
+- **Cache deviation**: the public route carries `Cache-Control: public, max-age=60`: a
+  reload within the minute serves again the list from before a change to the deck. Normal
+  (B2), but the e2e has to read in a fresh context.
+- **Tests**: `sharedDecklistModel.test.ts` (conversion on a table of three cases,
+  facts, exports, file name, date) and `PublicDecklistPageD3.test.tsx` (header,
+  read-only tables, dated frozen one and notes, title and `noindex`, no database and
+  no cookie, TEXT export with `(G6)` copied, JOL, TWD, LACKEY, download, 429
+  with and without `Retry-After`, 404); fixture of `PublicDecklistPage.test.tsx` (C1)
+  completed with real cards (`crypt` and `library`), the tests themselves unchanged.
+  Real e2e `lot13-liste-publique` at both widths (`tests/e2e-real/` and
+  `tests/e2e-desktop-real/`, scenario in `support/lot13share.ts`): deck, live link
+  and frozen link created under session, read in a context without cookie or IndexedDB database;
+  the live one follows an added card, the frozen one does not; JOL export; unknown token as 404.
+- **Screenshots** (`tests/visual-baseline/lot13-d3.spec.ts`, output
+  `docs/qa-baselines/lot13-d3/mobile-390x844/` and `desktop-1440x900/`): `01` live
+  list without notes, `02` frozen with notes, `03` export sheet (TEXT), `04` TWD,
+  `05` “List not found”, `06` offline.
+- **`data-testid`** added: `public-list-actions`, `public-list-export`,
+  `public-list-frozen`, `public-list-notes`. None disappeared.
+- **Fixes of 2026-11-20, after review of the screenshots**:
+  1. *Crypt on mobile.* Cause: below 440 px, beyond five discipline columns
+     (P5) they move under the name, but the grid kept 19 px per column and
+     overflowed onto the clan and the group as soon as the crypt had many. The
+     flaw also existed in the application (deck detail at 390 px, where the stepper
+     takes 40 px more). Fixed in `DeckTables` for both uses. A first
+     fix shrank the glyphs to the remaining space, down to 9 px, unreadable.
+     User's choice: keep the first six and add “…” as needed.
+     Keeping the first six *columns* could leave a vampire with only “…”
+     (the columns are shared across the crypt): so it is the first six
+     disciplines **of each vampire**. Under the name (section less than 440 px wide, more
+     than five columns), the disciplines no longer align: empty cells and
+     disciplines beyond the sixth hidden (`deck-table__disc-slot--empty`,
+     `--overflow`), glyphs at 19 px, and a “…” (`deck-table-disc-more`) whose accessible
+     name and tooltip give the hidden disciplines. Above 440 px,
+     nothing changes. `cryptDisciplineColumns` is intact; a test in
+     `PublicDecklistPageD3.test.tsx` covers the “…”.
+  2. *Desktop top bar.* Cause: `Kbd` chips, “Online” and account name
+     could wrap when the “server unreachable” alert took up room.
+     Fixed at the end of `index.css`: `nowrap` on tabs, chips, status and account,
+     `.topbar__actions` elements at `flex: none`, and only the search field
+     shrinks (`flex: 0 1 280px`, `min-width: 120px`).
+  3. Screenshots redone at both widths, with `07-application-detail-deck` (detail of the
+     same deck in the application, tables only) and, on desktop,
+     `08-barre-haute-alerte` (“server unreachable” alert, bar on one line).
+     The screenshot spec has a 240 s timeout: the machine was saturated by other
+     runs.
 
-### Livré à D6 (2026-11-20)
+### Delivered at D6 (2026-11-20)
 
-« Réviser » sur la page publique, front seul : aucune route, aucun champ de contrat
-(le filtre `ids` de `GET /cartes` existe depuis B2), aucun type `/sync`, aucune
-migration, aucune version Dexie. Sans compte, sans base, `credentials: "omit"`.
+“Revise” on the public page, frontend only: no route, no contract field
+(the `ids` filter of `GET /cartes` has existed since B2), no `/sync` type, no
+migration, no Dexie version. No account, no database, `credentials: "omit"`.
 
-- **Module pur** `features/share/revisionModel.ts` : `parseRevision`, `encodeRevision`,
-  `applyRevision` (interface convenue avec D5), plus `normalizeDeltas`, `withQuantity`
-  (l'écart devient « quantité voulue − quantité d'origine »), `splitKnown`,
-  `formatDelta` et `noticeMessages`. Table de cas dans `revisionModel.test.ts` : ajout,
-  retrait partiel et total, écart nul, passage sous zéro, carte inconnue, adresse
-  tronquée, exemple de VDB, identifiant non numérique, doublon.
-- Doublon d'identifiant : sommé, pas signalé. `5=1;5=2` vaut `5=3`, et une somme
-  nulle disparaît comme un écart nul. Un doublon n'est pas une erreur de lecture : il
-  n'a qu'un sens, et le signaler aurait fait croire à une adresse abîmée.
-- Lecture stricte, rien de deviné. Une partie lisible est `identifiant=écart` avec
-  l'identifiant entier de 1 à 2 147 483 647 et l'écart entier signé (`+` accepté) de
-  999 au plus en valeur absolue ; tout le reste est compté « illisible » (tronqué,
-  non numérique, décimal, hors borne). Un `;` final et les parties vides ne comptent
-  pas. La valeur est passée par `decodeURIComponent` (une adresse recopiée avec
-  `%3D` et `%3B` se lit), brute si le décodage échoue.
-- **Trois avis distincts**, dits au-dessus des tableaux (`revision-notices`) :
-  « N modification(s) illisible(s) ignorée(s) », « N carte(s) inconnue(s) ignorée(s) »
-  (ou, quand la lecture des cartes ajoutées a échoué faute de réseau, « n'a pas pu
-  être lue (réseau) et est ignorée »), « N retrait(s) supérieur(s) à la quantité
-  ramené(s) à zéro ». Calculés une fois sur l'adresse ouverte et gardés pendant la
-  session, bien que la première modification réécrive l'adresse sans eux.
-- **Adresse.** `useExternalRevision` : `write` réécrit par `history.replaceState`
-  (`#/liste/<jeton>?revision=<écarts>`, sans entrée d'historique). `replaceState` ne
-  déclenche pas `hashchange` ; `Root` ne voit rien passer et ne recharge pas (la
-  frontière publique/application n'est pas franchie). Une adresse changée à la main
-  déclenche `hashchange` : si son paramètre diffère de **ce que la page a écrit en
-  dernier**, le corps repart de la nouvelle adresse (clé sur un compteur). On compare à
-  l'écrit et non à ce que `Root` a gardé, qui reste périmé après un `replaceState` :
-  revenir à l'adresse d'origine est donc relu. Un autre jeton reste l'affaire de `Root`.
-- **Affichage.** `PublicListBody.tsx` (nouveau) porte l'en-tête, les actions, les tableaux
-  et la révision ; `PublicDecklistPage.tsx` ne garde que les états et le cadre.
-  `public-list-actions` contient « Exporter », « Réviser » (« Terminer la révision »
-  en édition) et, dès qu'il y a un écart, « Copier le lien de la révision » (repli
-  sélectionné hors contexte sécurisé, `CopiedLink` de D2). **D5 monte « Dupliquer » et
-  « Comparer » dans ce même conteneur, donc dans `PublicListBody.tsx`.** Bandeau
-  « Révision de la liste de @auteur » sous le nom.
-- **Édition.** `DeckTables` par ses fonctions de rendu (`renderQuantity`, `rowClassName`),
-  **sans le modifier** : stepper `qty-stepper` (`−`, valeur, `+`, plafond 99), écart
-  marqué (`+1`, `−1`, « nouvelle »), ligne teintée. Une carte à 0 sort des tableaux et
-  se range sous « Cartes retirées » (barrée, avec son écart, « Rétablir » en édition).
-  Recherche (`RevisionSearch`) : `GET /cartes?q=…&limit=8`, après 250 ms de pause, deux
-  caractères au moins, « La recherche demande une connexion au réseau » sans réseau.
-  Hors édition, une révision s'affiche en lecture seule avec ses écarts.
-- Ce que la révision garde de la liste. Nom, archétype et notes d'origine
-  restent ceux de la liste d'@auteur ; le total de cartes suit la révision. Les
-  exports (quatre formats) et, plus tard, Dupliquer et Comparer lisent la liste
-  retouchée par `revisedList` (même forme que la réponse de `/listes/{token}`).
-- Écart au plan : `(G6)` des cartes ajoutées. `reprinted_card_ids` vient de la liste
-  d'origine ; un vampire réimprimé **ajouté** par la révision s'exporte donc sans
-  marque de groupe. Rien n'est deviné.
-- Écart au plan : adresse au format de VDB. Non faite (hors lot par défaut, P8) :
-  elle ne coûte pas « presque rien », puisqu'elle demande les noms de VDB de chaque
-  carte retouchée et une décision sur la revue qu'on y ouvrirait.
-- **Un écart pour une carte déjà dans la liste d'origine** n'appelle aucune lecture : ses
-  faits sont dans la réponse. Seules les cartes ajoutées sont lues, par paquets de 200
-  identifiants.
-- **Tests** : `revisionModel.test.ts` (table de cas), `PublicRevision.test.tsx`
-  (édition et adresse, retrait et rétablissement, recherche, ouverture d'une révision,
-  avis, réseau absent, adresse changée à la main et retour à l'origine, lien copié,
-  export de la liste retouchée). e2e réel `lot13-revision` aux deux largeurs
-  (`tests/e2e-real/` et `tests/e2e-desktop-real/`, scénario dans `support/lot13revision.ts`) :
-  révision faite dans un contexte sans compte, adresse relue dans un contexte neuf,
-  révisée à son tour et exportée, écart illisible signalé. Captures :
-  `tests/visual-baseline/lot13-d6.spec.ts`, sortie `docs/qa-baselines/lot13-d6/`.
-  **Non lancés** par l'agent (machine partagée) : les e2e et les captures.
-- **`data-testid`** ajoutés : `public-list-revise`, `revision-banner`, `revision-copy-link`,
+- **Pure module** `features/share/revisionModel.ts`: `parseRevision`, `encodeRevision`,
+  `applyRevision` (interface agreed with D5), plus `normalizeDeltas`, `withQuantity`
+  (the difference becomes “wanted quantity − original quantity”), `splitKnown`,
+  `formatDelta` and `noticeMessages`. Table of cases in `revisionModel.test.ts`: addition,
+  partial and total removal, zero difference, going below zero, unknown card, truncated
+  address, VDB example, non-numeric identifier, duplicate.
+- Duplicate identifier: summed, not reported. `5=1;5=2` is `5=3`, and a zero
+  sum disappears like a zero difference. A duplicate is not a read error: it has
+  only one meaning, and reporting it would have suggested a damaged address.
+- Strict reading, nothing guessed. A readable part is `identifiant=écart` with
+  the identifier an integer from 1 to 2,147,483,647 and the difference a signed integer (`+` accepted) of
+  999 at most in absolute value; everything else is counted “unreadable” (truncated,
+  non-numeric, decimal, out of bounds). A final `;` and empty parts do not
+  count. The value goes through `decodeURIComponent` (an address copied with
+  `%3D` and `%3B` can be read), raw if decoding fails.
+- **Three distinct notices**, said above the tables (`revision-notices`):
+  “N unreadable change(s) ignored”, “N unknown card(s) ignored”
+  (or, when reading the added cards failed for lack of network, “could not
+  be read (network) and is ignored”), “N removal(s) greater than the quantity
+  brought back to zero”. Computed once on the opened address and kept for the
+  session, although the first change rewrites the address without them.
+- **Address.** `useExternalRevision`: `write` rewrites by `history.replaceState`
+  (`#/liste/<jeton>?revision=<écarts>`, without a history entry). `replaceState` does not
+  trigger `hashchange`; `Root` sees nothing go by and does not reload (the
+  public/application boundary is not crossed). An address changed by hand
+  triggers `hashchange`: if its parameter differs from **what the page last
+  wrote**, the body starts again from the new address (key on a counter). One compares with
+  what was written and not with what `Root` kept, which stays stale after a `replaceState`:
+  going back to the original address is therefore read again. Another token remains `Root`'s business.
+- **Display.** `PublicListBody.tsx` (new) holds the header, actions, tables
+  and revision; `PublicDecklistPage.tsx` only keeps the states and the frame.
+  `public-list-actions` contains “Export”, “Revise” (“Finish revising”
+  while editing) and, as soon as there is a difference, “Copy the link of the revision” (selected
+  fallback outside a secure context, D2's `CopiedLink`). **D5 mounts “Duplicate” and
+  “Compare” in this same container, hence in `PublicListBody.tsx`.** Banner
+  “Revision of @author's list” under the name.
+- **Editing.** `DeckTables` through its render functions (`renderQuantity`, `rowClassName`),
+  **without modifying it**: `qty-stepper` stepper (`−`, value, `+`, cap 99), difference
+  marked (`+1`, `−1`, “new”), tinted line. A card at 0 leaves the tables and
+  goes under “Removed cards” (struck through, with its difference, “Restore” while editing).
+  Search (`RevisionSearch`): `GET /cartes?q=…&limit=8`, after a 250 ms pause, two
+  characters at least, “Search requires a network connection” without network.
+  Outside editing, a revision is shown read-only with its differences.
+- What the revision keeps from the list. Original name, archetype and notes
+  remain those of @author's list; the card total follows the revision. The
+  exports (four formats) and, later, Duplicate and Compare read the tweaked
+  list through `revisedList` (same shape as the response of `/listes/{token}`).
+- Deviation from the plan: `(G6)` of added cards. `reprinted_card_ids` comes from the original
+  list; a reprinted vampire **added** by the revision is therefore exported without a
+  group mark. Nothing is guessed.
+- Deviation from the plan: address in VDB's format. Not done (out of the lot by default, P8):
+  it does not cost “almost nothing”, since it requires VDB's names for each
+  tweaked card and a decision on the review one would open there.
+- **A difference for a card already in the original list** calls for no read: its
+  facts are in the response. Only added cards are read, in batches of 200
+  identifiers.
+- **Tests**: `revisionModel.test.ts` (table of cases), `PublicRevision.test.tsx`
+  (editing and address, removal and restoring, search, opening a revision,
+  notices, network absent, address changed by hand and back to the original, copied link,
+  export of the tweaked list). Real e2e `lot13-revision` at both widths
+  (`tests/e2e-real/` and `tests/e2e-desktop-real/`, scenario in `support/lot13revision.ts`):
+  revision made in a context without account, address read back in a fresh context,
+  revised in turn and exported, unreadable difference reported. Screenshots:
+  `tests/visual-baseline/lot13-d6.spec.ts`, output `docs/qa-baselines/lot13-d6/`.
+  **Not run** by the agent (shared machine): the e2e and the screenshots.
+- **`data-testid`** added: `public-list-revise`, `revision-banner`, `revision-copy-link`,
   `revision-copied`, `revision-notices`, `revision-notice`, `revision-quantity`,
   `revision-delta`, `revision-minus`, `revision-plus`, `revision-removed`,
   `revision-removed-row`, `revision-restore`, `revision-search-panel`, `revision-search`,
   `revision-search-results`, `revision-search-result`, `revision-search-failed`,
-  `revision-add`. Aucun disparu.
+  `revision-add`. None disappeared.
 
-### Livré à D2 (2026-11-20)
+### Delivered at D2 (2026-11-20)
 
-Feuille de partage et « Listes partagées », front seul : aucune route, aucun champ
-de contrat, aucun type `/sync`, aucune version Dexie. Tout vit dans
-`features/share/`, avec la page publique de D3 (déplacé de `features/sharing/` le 2026-11-20, cf. correctifs).
+Share sheet and “Shared lists”, frontend only: no route, no contract
+field, no `/sync` type, no Dexie version. Everything lives in
+`features/share/`, with D3's public page (moved from `features/sharing/` on 2026-11-20, see fixes).
 
-- **Lectures et écritures directes**, hors miroir et hors file (P4) : `shareApi.ts`
-  (quatre appels sur le client typé, même forme de résultat que `accountApi.ts`,
-  dont `attempt` et `failureOf` sont désormais exportés), `useShares` (avec
-  `deckId` : liens du deck ; sans : tous ceux du compte ; `create`, `purge` qui
-  relit la liste après coup, un 404 ou 409 de sélection voulant dire qu'elle est
-  périmée).
-- **« Partager »** à côté d'« Exporter », dans le détail d'un deck (aux deux
-  largeurs) et sur la page d'une version jouée. Grisé hors ligne, avec la raison
-  en infobulle et dessous, et pour un deck créé hors ligne et pas encore connu du
-  serveur ; présent pour un deck archivé ; absent d'un deck supprimé, qui n'a pas
-  de page.
-- **Feuille** (`ShareSheet`) : les liens du deck (genre, date, version d'origine,
-  case, « Copier le lien »), « Purger la sélection » confirmée avec le nombre,
-  puis « Nouveau lien » (vivant ou figé, « Montrer les notes » éteint, aperçu de
-  ce qui sera public). Depuis une version jouée : un figé de cette version, sans
-  choix de genre (`deck_version_number`).
-- **Le figé attend la file** (P4) : `pendingOperationsOnDeck` compte, dans
-  `usePendingOperations`, les `deck.create`, `deck.update`, `deck.delete` et
-  `deck_card.*` du deck (par identifiant ou par `client_ref`) ; « Créer » est
-  désactivé avec « N modification(s) à synchroniser avant de figer la liste ». Le
-  vivant n'attend pas. **Écart voulu** : depuis une version jouée, la file
-  n'empêche rien, la version étant déjà connue du serveur.
-- **Copie** : `${origin}/#/liste/<jeton>`, repli de l'export (lien sélectionné et
-  dit hors contexte sécurisé).
-- **Écran Compte** : section « Listes partagées » (`AccountShares`) : liens groupés
-  par deck, ceux des decks supprimés à part, sans case ; trois purges confirmées
-  avec le nombre de liens visés ; retour (`revoked`) ; sélection refusée (404,
-  409) : liste relue. Mobile : après Synchronisation ; bureau : colonne de droite,
-  sous les sessions.
-- **Confirmation de suppression d'un deck** (`DeleteSharesNote`) : en ligne, le
-  nombre de liens figés qui resteront publics et de vivants révoqués, avec un lien
-  vers « Listes partagées » ; rien si le deck n'a aucun lien ; hors ligne, une
-  phrase prudente sans nombre.
-- **Tests** : `tests/unit/ui/shares.test.tsx` (30 : bouton hors ligne, deck non
-  synchronisé, archivé, mobile ; feuille vide et aperçu, liens, création vivant,
-  figé avec notes, file non vide, copie sécurisée et repli, purge de la sélection,
-  404, échecs de lecture et de création ; version jouée ; confirmation de
-  suppression ; écran Compte, trois purges, 409, vide, hors ligne, mobile) et
-  `tests/unit/features/share/shareModel.test.ts` (13) ; le banc d'essai
-  `harness.tsx` gagne `ui.shares` (les quatre routes).
-- **Captures** (`tests/visual-baseline/lot13-d2.spec.ts`, back jetable, sortie
-  `docs/qa-baselines/lot13-d2/mobile-390x844/` et `desktop-1440x900/`, dix chacune) :
-  `01` feuille vide, aperçu sans notes ; `02` figé avec notes ; `03` deux liens ;
-  `04` confirmation d'une purge ; `05` figé bloqué par la file ; `06` depuis une
-  version jouée ; `07` Compte, « Listes partagées » avec un deck supprimé ; `08`
-  et `09` confirmations de purge (sélection, decks supprimés) ; `10` suppression
-  d'un deck qui a des figés. Au bureau, les captures du Compte restent à
-  1440 × 900 : une capture pleine page redimensionne la fenêtre et remonte
-  l'écran Compte, qui perd alors sa confirmation en cours (cause non
-  recherchée, sans effet hors capture).
-- **`data-testid`** ajoutés : `deck-share`, `deck-version-share`, `deck-share-offline`,
-  `deck-version-share-offline`, `deck-delete-shares`, `deck-delete-shares-link`, et les
-  préfixes `share-…` (feuille et lignes) et `account-shares-…` (écran Compte). Aucun
-  disparu (777 en référence).
-- **Chiffres** : lint, `tsc` (application et tests) propres ; vitest 1858 verts sur
-  106 fichiers (arbre partagé avec D3 en cours) ; contrôle CRAP sans régression sur
-  les fichiers de D2 (`ShareSheet`, à 33 au premier passage, a été découpé dans
+- **Direct reads and writes**, outside the mirror and outside the queue (P4): `shareApi.ts`
+  (four calls on the typed client, same result shape as `accountApi.ts`,
+  whose `attempt` and `failureOf` are now exported), `useShares` (with
+  `deckId`: links of the deck; without: all those of the account; `create`, `purge` which
+  rereads the list afterwards, a 404 or 409 on a selection meaning it is
+  stale).
+- **“Share”** next to “Export”, in the detail of a deck (at both
+  widths) and on the page of a played version. Greyed out offline, with the reason
+  as a tooltip and underneath, and for a deck created offline and not yet known to the
+  server; present for an archived deck; absent from a deleted deck, which has no
+  page.
+- **Sheet** (`ShareSheet`): the deck's links (kind, date, source version,
+  checkbox, “Copy link”), “Purge the selection” confirmed with the number,
+  then “New link” (live or frozen, “Show the notes” off, preview of
+  what will be public). From a played version: a frozen link of that version, without
+  a choice of kind (`deck_version_number`).
+- **The frozen one waits for the queue** (P4): `pendingOperationsOnDeck` counts, in
+  `usePendingOperations`, the `deck.create`, `deck.update`, `deck.delete` and
+  `deck_card.*` of the deck (by identifier or by `client_ref`); “Create” is
+  disabled with “N change(s) to sync before freezing the list”. The
+  live one does not wait. **Deliberate deviation**: from a played version, the queue
+  prevents nothing, the version being already known to the server.
+- **Copy**: `${origin}/#/liste/<jeton>`, the export's fallback (link selected and
+  said outside a secure context).
+- **Account screen**: “Shared lists” section (`AccountShares`): links grouped
+  by deck, those of deleted decks apart, without a checkbox; three purges confirmed
+  with the number of links targeted; feedback (`revoked`); selection refused (404,
+  409): list reread. Mobile: after Sync; desktop: right column,
+  under sessions.
+- **Deck deletion confirmation** (`DeleteSharesNote`): online, the
+  number of frozen links that will stay public and of live ones revoked, with a link
+  to “Shared lists”; nothing if the deck has no link; offline, a cautious
+  sentence with no number.
+- **Tests**: `tests/unit/ui/shares.test.tsx` (30: button offline, deck not
+  synced, archived, mobile; empty sheet and preview, links, live creation,
+  frozen with notes, non-empty queue, secure copy and fallback, purge of the selection,
+  404, read and creation failures; played version; deletion
+  confirmation; Account screen, three purges, 409, empty, offline, mobile) and
+  `tests/unit/features/share/shareModel.test.ts` (13); the test bench
+  `harness.tsx` gains `ui.shares` (the four routes).
+- **Screenshots** (`tests/visual-baseline/lot13-d2.spec.ts`, throwaway backend, output
+  `docs/qa-baselines/lot13-d2/mobile-390x844/` and `desktop-1440x900/`, ten each):
+  `01` empty sheet, preview without notes; `02` frozen with notes; `03` two links;
+  `04` confirmation of a purge; `05` frozen blocked by the queue; `06` from a
+  played version; `07` Account, “Shared lists” with a deleted deck; `08`
+  and `09` purge confirmations (selection, deleted decks); `10` deletion
+  of a deck that has frozen ones. On desktop, the Account screenshots stay at
+  1440 × 900: a full-page screenshot resizes the window and remounts
+  the Account screen, which then loses its confirmation in progress (cause not
+  investigated, no effect outside screenshots).
+- **`data-testid`** added: `deck-share`, `deck-version-share`, `deck-share-offline`,
+  `deck-version-share-offline`, `deck-delete-shares`, `deck-delete-shares-link`, and the
+  prefixes `share-…` (sheet and lines) and `account-shares-…` (Account screen). None
+  disappeared (777 in the baseline).
+- **Figures**: lint, `tsc` (application and tests) clean; vitest 1858 green in
+  106 files (tree shared with D3 in progress); CRAP check without regression on
+  D2's files (`ShareSheet`, at 33 on the first run, was split into
   `ShareSheetParts.tsx`).
-- **Correctifs du 2026-11-20, après relecture des captures** : les cases à cocher
-  (carrés blancs du navigateur) prennent le style Nocturne, aucune case stylée
-  n'existant dans l'application (les puces des filtres cachent leur `input`) :
-  `appearance: none`, case de 22 px à bordure `--color-neutral-600`, cochée en
-  `--color-accent` avec une coche, focus visible, dans un `<label>` de 44 px pour
-  la cible tactile, libellé accessible gardé (`aria-label` de chaque case) ;
-  règles dans le bloc « Lot 13 D2 » de `index.css`. Les fichiers de D2 quittent
-  `features/sharing/` pour `features/share/` (mêmes noms, aucune collision), les
-  tests pour `tests/unit/features/share/`. Les dix captures de chaque largeur sont
-  refaites, la feuille n'étant prise qu'une fois sa transition d'ouverture finie
-  (opacité à 1, position stable) ; la `03` du bureau avait été prise en
-  transparence.
+- **Fixes of 2026-11-20, after review of the screenshots**: the checkboxes
+  (the browser's white squares) take the Nocturne style, no styled checkbox
+  existing in the application (filter chips hide their `input`):
+  `appearance: none`, 22 px box with `--color-neutral-600` border, ticked in
+  `--color-accent` with a tick, visible focus, inside a 44 px `<label>` for
+  the touch target, accessible label kept (`aria-label` of each box);
+  rules in the “Lot 13 D2” block of `index.css`. D2's files leave
+  `features/sharing/` for `features/share/` (same names, no collision), the
+  tests for `tests/unit/features/share/`. The ten screenshots of each width are
+  redone, the sheet being captured only once its opening transition is finished
+  (opacity at 1, stable position); the desktop `03` had been taken
+  translucent.
 
-### Livré à D5 (2026-11-20)
+### Delivered at D5 (2026-11-20)
 
-« Dupliquer » et « Comparer » une liste partagée, front seul : aucune route d'API, aucun type
-`/sync`, aucune migration, aucune version Dexie.
+“Duplicate” and “Compare” a shared list, frontend only: no API route, no `/sync`
+type, no migration, no Dexie version.
 
-- **Intentions dans l'adresse** (`app/routes.ts`) : `#/decks?action=dupliquer&liste=<jeton>` et
-  `#/decks?action=comparer&liste=<jeton>`, avec `&revision=<brut>` pour une révision. La route
-  `decks` gagne `list` (`SharedListRef`) ; une intention sans jeton valide est ignorée. La
-  révision est lue et réécrite **brute** (jamais décodée ici, ses `=` et `;` restent tels quels).
-  `consumeIntent` retire intention et liste d'un coup, l'onglet `filtre` reste. Nouvelle route
-  `compare` : `#/decks/<clé>/comparer/<jeton>[?revision=…]`, rechargeable.
-- **Page publique** : `PublicListAccountActions` (`{ token, revision }`) lit
-  `readActiveAccountId()` une fois. Avec un compte : « Dupliquer » et « Comparer » (liens
-  `public-list-duplicate`, `public-list-compare`) ; sans : un seul lien « Se connecter pour
-  dupliquer ou comparer » (`public-list-sign-in`), qui porte l'intention **Dupliquer** (choix :
-  un lien ne peut porter qu'une intention, et Comparer suppose déjà des decks à comparer, donc un
-  compte déjà utilisé sur l'appareil). **Non monté** par D5 (`PublicListBody` appartient à D6) :
-  l'orchestrateur le place dans `public-list-actions`. Le changement de hash franchit la
-  frontière et recharge (test de `Root` sur les deux formes d'adresse, hash cible conservé).
-- **Reprise après connexion** : `AuthGate` ne touchait pas au hash, rien à corriger (test : l'adresse
-  à intention reste intacte sur l'écran de connexion, puis la feuille s'ouvre après la connexion).
-  **Un trou, corrigé** : `DecksPage` consomme l'intention dès qu'elle l'a lue, et une session expirée
-  démonte l'application (`AuthWatcher`, écran verrouillé) puis la remonte, hash nu. L'intention est donc
-  gardée en mémoire du module (`listIntent.ts`, jamais stockée) jusqu'à la fermeture de la feuille, et
-  `DecksPage` la rouvre au remontage.
-- **Dupliquer (A8)** : `ListIntentSheet` lit la liste par `usePublicDecklist` (réutilisé : même
-  `GET /listes/{token}`, `credentials: "omit"`), puis l'aperçu de l'import du Lot 9 (nom,
-  archétype prérempli, langue des proxies EN, notes : celles du lien s'il les montre, puis
-  « Dupliqué de la liste partagée le … ») et `actions.importDeck` (file, `enqueueAll`). Plan pur :
-  `duplicateModel.ts` (`planDuplicate`) ; tout en proxy, dernière extension, brouillon,
-  `proxyAllowed`, aucun `vdbDeckId`. Faits des cartes lus dans le **miroir** (`useDeckCardFacts`) :
-  une carte absente le bloque « Créer » avec un message. Hors ligne, 404, 429 et erreurs : un message
-  (`list-intent-read-error`, `data-reason`), aucune écriture. `previewLines` et `importEffectText` du
-  Lot 9 sont assouplis (types seulement) pour accepter le plan.
-- **Comparer (A9)** : la feuille lit la liste puis propose mes decks (`useLocalDecks({ state: "all" })`,
-  archivés compris, la file des supprimés n'étant pas dans le miroir) ; le choix ouvre
-  `ComparePage`. `compareModel.ts` : quantités totales par carte (`deckQuantities`), comptes crypte et
-  bibliothèque des deux côtés, et **`versionChanges` du Lot 8 réutilisé tel quel** (avant = mon deck,
-  après = la liste : entrées = seulement dans la liste, sorties = seulement dans mon deck ; sens
-  inversé le 2026-11-21, mon deck devenant l'arrivée, cf. « Retours de l'utilisateur sur le
-  preview »). Les groupes
-  s'affichent par `ChangeGroup` de `DeckVersionPage` (rendu exporté, seule retouche de ce fichier). Lecture
-  seule, aucun bouton d'application.
-- **Révision** : `effectiveList.ts` appelle `parseRevision` et `applyRevision` de `revisionModel.ts` (D6) et
-  garde les lignes de quantité positive ; « N modification(s) illisible(s) ignorée(s) » comme la page publique.
-  **Écart** : les faits des cartes ajoutées par une révision viennent du miroir, pas de
-  `GET /cartes?ids=` ni de `revisedList` (conseillés après coup par D6) : Dupliquer et Comparer en ont
-  besoin de toute façon dans le miroir, et l'une comme l'autre n'ont pas à attendre une seconde lecture réseau.
-  Les écarts qui passeraient sous zéro (`clamped`) ne sont pas signalés dans ces deux écrans, seulement sur la page.
-- **Écarts au plan** : aucun sur A8, A9 ; le lien sans compte ne porte que Dupliquer (ci-dessus) ; Comparer
-  ne dit pas « mon deck » par version, seulement le deck vivant.
-- **Tests** : `listIntentModels.test.ts` (liste effective, plan, comparaison), `PublicListAccountActions.test.tsx`,
-  `routes.test.ts` (intentions, comparaison), `Root.test.tsx` (liens de la page publique), `authGate.test.tsx`
-  (intention à travers la connexion), `tests/unit/ui/listIntents.test.tsx` (11 : duplication, révision,
-  carte inconnue, hors ligne, 404, intention gardée au remontage ; comparaison, rechargement, révision,
-  identiques, réseau, deck inconnu) ; le banc d'essai `harness.tsx` gagne `ui.lists` (`GET /listes/{token}`).
-  e2e réels `lot13-dupliquer-comparer` aux deux largeurs (second compte inscrit par l'UI, intention reprise,
-  deck créé par la file, comparaison avec et sans révision, rechargement), qui suppose le montage de
-  `PublicListAccountActions`. Captures `tests/visual-baseline/lot13-d5.spec.ts` (sortie `docs/qa-baselines/lot13-d5/`) :
-  `01` aperçu de duplication, `02` carte inconnue, `03` choix du deck, `04` identiques, `05` avec révision, `06` hors ligne.
-  **Ni e2e ni captures lancés** à D5.
-- **`data-testid`** ajoutés : `public-list-duplicate`, `public-list-compare`, `public-list-sign-in`,
+- **Intents in the address** (`app/routes.ts`): `#/decks?action=dupliquer&liste=<jeton>` and
+  `#/decks?action=comparer&liste=<jeton>`, with `&revision=<brut>` for a revision. The
+  `decks` route gains `list` (`SharedListRef`); an intent without a valid token is ignored. The
+  revision is read and rewritten **raw** (never decoded here, its `=` and `;` stay as they are).
+  `consumeIntent` removes intent and list in one go, the `filtre` tab stays. New route
+  `compare`: `#/decks/<clé>/comparer/<jeton>[?revision=…]`, reloadable.
+- **Public page**: `PublicListAccountActions` (`{ token, revision }`) reads
+  `readActiveAccountId()` once. With an account: “Duplicate” and “Compare” (links
+  `public-list-duplicate`, `public-list-compare`); without: a single link “Sign in to
+  duplicate or compare” (`public-list-sign-in`), which carries the **Duplicate** intent (choice:
+  a link can carry only one intent, and Compare already assumes decks to compare, hence an
+  account already used on the device). **Not mounted** by D5 (`PublicListBody` belongs to D6):
+  the orchestrator places it in `public-list-actions`. The hash change crosses the
+  boundary and reloads (test of `Root` on both address forms, target hash kept).
+- **Resumption after sign-in**: `AuthGate` did not touch the hash, nothing to fix (test: the address
+  with an intent stays intact on the sign-in screen, then the sheet opens after sign-in).
+  **One gap, fixed**: `DecksPage` consumes the intent as soon as it has read it, and an expired session
+  tears down the application (`AuthWatcher`, locked screen) then remounts it, bare hash. The intent is therefore
+  kept in module memory (`listIntent.ts`, never stored) until the sheet is closed, and
+  `DecksPage` reopens it on remount.
+- **Duplicate (A8)**: `ListIntentSheet` reads the list through `usePublicDecklist` (reused: same
+  `GET /listes/{token}`, `credentials: "omit"`), then the preview of the Lot 9 import (name,
+  pre-filled archetype, proxy language EN, notes: those of the link if it shows them, then
+  “Duplicated from the shared list of …”) and `actions.importDeck` (queue, `enqueueAll`). Pure plan:
+  `duplicateModel.ts` (`planDuplicate`); everything as proxy, latest set, draft,
+  `proxyAllowed`, no `vdbDeckId`. Card facts read from the **mirror** (`useDeckCardFacts`):
+  a missing card blocks “Create” with a message. Offline, 404, 429 and errors: a message
+  (`list-intent-read-error`, `data-reason`), no write. `previewLines` and `importEffectText` of
+  Lot 9 are loosened (types only) to accept the plan.
+- **Compare (A9)**: the sheet reads the list then offers my decks (`useLocalDecks({ state: "all" })`,
+  archived included, the queue of deleted ones not being in the mirror); the choice opens
+  `ComparePage`. `compareModel.ts`: total quantities per card (`deckQuantities`), crypt and
+  library counts of both sides, and **`versionChanges` of Lot 8 reused as is** (before = my deck,
+  after = the list: additions = only in the list, removals = only in my deck; direction
+  reversed on 2026-11-21, my deck becoming the end, see “User feedback on the
+  preview”). The groups
+  are displayed by `ChangeGroup` of `DeckVersionPage` (exported render, only retouch of that file). Read-only,
+  no apply button.
+- **Revision**: `effectiveList.ts` calls `parseRevision` and `applyRevision` of `revisionModel.ts` (D6) and
+  keeps the lines with a positive quantity; “N unreadable change(s) ignored” like the public page.
+  **Deviation**: the facts of cards added by a revision come from the mirror, not from
+  `GET /cartes?ids=` nor from `revisedList` (advised after the fact by D6): Duplicate and Compare
+  need them in the mirror anyway, and neither has to wait for a second network read.
+  Differences that would go below zero (`clamped`) are not reported in these two screens, only on the page.
+- **Deviations from the plan**: none on A8, A9; the link without account carries only Duplicate (above); Compare
+  does not offer “my deck” per version, only the live deck.
+- **Tests**: `listIntentModels.test.ts` (effective list, plan, comparison), `PublicListAccountActions.test.tsx`,
+  `routes.test.ts` (intents, comparison), `Root.test.tsx` (links of the public page), `authGate.test.tsx`
+  (intent through sign-in), `tests/unit/ui/listIntents.test.tsx` (11: duplication, revision,
+  unknown card, offline, 404, intent kept on remount; comparison, reload, revision,
+  identical, network, unknown deck); the test bench `harness.tsx` gains `ui.lists` (`GET /listes/{token}`).
+  Real e2e `lot13-dupliquer-comparer` at both widths (second account registered through the UI, intent resumed,
+  deck created through the queue, comparison with and without revision, reload), which assumes the mounting of
+  `PublicListAccountActions`. Screenshots `tests/visual-baseline/lot13-d5.spec.ts` (output `docs/qa-baselines/lot13-d5/`):
+  `01` duplication preview, `02` unknown card, `03` deck choice, `04` identical, `05` with revision, `06` offline.
+  **Neither e2e nor screenshots run** at D5.
+- **`data-testid`** added: `public-list-duplicate`, `public-list-compare`, `public-list-sign-in`,
   `list-intent-sheet`, `list-intent-read-error`, `list-intent-missing`, `list-intent-unreadable`,
-  `list-duplicate-*`, `list-compare-*`, `compare-*`. Aucun disparu.
+  `list-duplicate-*`, `list-compare-*`, `compare-*`. None disappeared.
 
-### Vérification d'intégration après B1, B2 et C1 (2026-11-20)
+### Integration check after B1, B2 and C1 (2026-11-20)
 
-Les agents n'ayant pas relancé leurs suites complètes après leurs dernières
-corrections, et B2 ayant régénéré le client TS après le passage de vitest de
-C1, les deux suites ont été relancées en entier sur l'arbre réuni :
-`uv run ruff check .` propre, `uv run pytest` à **3133 verts et 2 `xfail`**
-(20 min 24 s) ; `npm run lint`, `tsc -p tsconfig.app.json` et
-`npm run typecheck:tests` propres, vitest à **1792 verts sur 102 fichiers**.
-Une disparition passagère des modifications de
-`test_lot6_authorization_matrix.py`, relevée par l'agent de B1/B2 et refaite
-par lui, a été contrôlée : le test de la route publique y est bien. Cause
-probable : une resynchronisation de OneDrive.
+Since the agents had not rerun their full suites after their last
+fixes, and B2 had regenerated the TS client after C1's vitest run,
+both suites were rerun in full on the combined tree:
+`uv run ruff check .` clean, `uv run pytest` at **3133 green and 2 `xfail`**
+(20 min 24 s); `npm run lint`, `tsc -p tsconfig.app.json` and
+`npm run typecheck:tests` clean, vitest at **1792 green in 102 files**.
+A temporary disappearance of the changes to
+`test_lot6_authorization_matrix.py`, noted by the B1/B2 agent and redone
+by it, was checked: the test of the public route is indeed there. Probable
+cause: a OneDrive resync.
 
-### Vérification d'intégration après D5 et D6 (2026-11-21)
+### Integration check after D5 and D6 (2026-11-21)
 
-D5 et D6 ont été écrites en parallèle, sans Playwright ni suite complète, avec
-un partage de fichiers fixé d'avance (D6 seule sur la page publique, interface
-de `revisionModel.ts` imposée aux deux). Ce que l'intégration a ajouté ou
-corrigé :
+D5 and D6 were written in parallel, without Playwright or a full suite, with
+a split of files fixed in advance (D6 alone on the public page, interface
+of `revisionModel.ts` imposed on both). What integration added or
+fixed:
 
-- **Montage** de `PublicListAccountActions` dans `public-list-actions`
-  (`PublicListBody.tsx`), avec la révision **en cours** (`encodeRevision` des
-  écarts de la session) : les liens Dupliquer et Comparer suivent chaque
-  modification sans rechargement.
-- Marque d'écart déplacée dans la cellule du nom. Rendue dans celle de la
-  quantité, trop étroite, « nouvelle » chevauchait la capacité et « +1 » le nom
-  au mobile (« 4+19 Operation »). Elle passe par `renderName` de `DeckTables`
-  (`RevisionName`, `RevisionParts.tsx`) : le nom se tronque, la marque garde sa
-  place, comme l'icône « en attente ». `RevisionQuantity` ne porte plus que la
-  quantité ; `revision-delta` garde son nom.
-- **Pluriel** de l'écran de comparaison : « 5 carte distinctes » devient
-  « 5 cartes distinctes ».
-- **Deux tests unitaires instables** de `listIntents.test.tsx`, échoués deux
-  fois sur trois : le moteur de rejeu tourne (en ligne), si bien que les
-  opérations sont tantôt en file, tantôt déjà parties au serveur simulé, et
-  la page du deck créé peut lancer une lecture en ligne de plus. Le test lit
-  maintenant la file **et** les lots `/sync` envoyés (`writtenOperations`), et
-  ne compte que les lectures de `/listes/…`. Quatre passages sur quatre verts.
-- **e2e Dupliquer et Comparer** : depuis l'écran de comparaison, aller sur
-  `#/liste/…` fait recharger la page par `Root` lui-même (C1) ; le
-  `page.reload()` du scénario entrait en course avec ce rechargement
-  (`net::ERR_ABORTED`). Le scénario attend la page publique à la place.
-- **Captures** : le spec de D6 demandait treize cartes à un catalogue de test
-  qui en a moins ; celui de D5 attendait le message hors ligne sur un lien déjà
-  lu, que le navigateur ressert depuis son cache (`Cache-Control: public,
-  max-age=60`, B2) même hors ligne. Ce n'est pas un défaut : la capture vise
-  maintenant un lien jamais lu. À garder en tête pour la vérification sur
-  téléphone : un lien ouvert dans la minute s'affiche encore en mode avion.
+- **Mounting** of `PublicListAccountActions` in `public-list-actions`
+  (`PublicListBody.tsx`), with the revision **in progress** (`encodeRevision` of the
+  session's differences): the Duplicate and Compare links follow each
+  change without reloading.
+- Difference mark moved into the name cell. Rendered in that of the
+  quantity, too narrow, “new” overlapped the capacity and “+1” the name
+  on mobile (“4+19 Operation”). It goes through `renderName` of `DeckTables`
+  (`RevisionName`, `RevisionParts.tsx`): the name truncates, the mark keeps its
+  place, like the “pending” icon. `RevisionQuantity` now only carries the
+  quantity; `revision-delta` keeps its name.
+- **Plural** of the comparison screen: “5 carte distinctes” becomes
+  “5 cartes distinctes”.
+- **Two unstable unit tests** of `listIntents.test.tsx`, failing two
+  times out of three: the replay engine is running (online), so that the
+  operations are sometimes in the queue, sometimes already gone to the simulated server, and
+  the page of the created deck may launch one more online read. The test now
+  reads the queue **and** the `/sync` batches sent (`writtenOperations`), and
+  only counts the reads of `/listes/…`. Four runs out of four green.
+- **e2e Duplicate and Compare**: from the comparison screen, going to
+  `#/liste/…` makes `Root` itself reload the page (C1); the
+  scenario's `page.reload()` raced with that reload
+  (`net::ERR_ABORTED`). The scenario waits for the public page instead.
+- **Screenshots**: D6's spec asked for thirteen cards from a test catalogue
+  that has fewer; D5's expected the offline message on a link already
+  read, which the browser serves again from its cache (`Cache-Control: public,
+  max-age=60`, B2) even offline. It is not a defect: the screenshot now targets
+  a link never read. To keep in mind for the check on
+  phone: a link opened within the minute still displays in airplane mode.
 
-Résultats sur l'arbre réuni : `npm run lint`, `tsc -p tsconfig.app.json`,
-`npm run typecheck:tests` propres ; vitest sous couverture à **1931 verts sur
-111 fichiers** ; aucune régression CRAP ; recensement des `data-testid` sans
-disparu (777 en référence). e2e réels du lot aux deux largeurs : liste
-publique, révision, Dupliquer et Comparer, **6 sur 6**. Captures `lot13-d5`
-(six par largeur) et `lot13-d6` (quatre par largeur) relues.
+Results on the combined tree: `npm run lint`, `tsc -p tsconfig.app.json`,
+`npm run typecheck:tests` clean; vitest under coverage at **1931 green in
+111 files**; no CRAP regression; `data-testid` census with none
+disappeared (777 in the baseline). Real e2e of the lot at both widths: public
+list, revision, Duplicate and Compare, **6 out of 6**. Screenshots `lot13-d5`
+(six per width) and `lot13-d6` (four per width) reviewed.
 
-Instabilités vitest relevées pendant les passages complets, chacune une seule
-fois et verte seule : `games.test.tsx`, `tournaments.test.tsx` (nom du deck pas
-encore chargé quand l'assertion part), `gamesLot8.test.tsx` (délai de 5 s),
-`decks.test.tsx` (conversion de proxies). Sans lien avec le lot ; la même
-nature que la flakiness des Lots 5c et 6. À reprendre à E si elles reviennent.
+vitest instabilities noted during the full runs, each only
+once and green alone: `games.test.tsx`, `tournaments.test.tsx` (deck name not
+yet loaded when the assertion fires), `gamesLot8.test.tsx` (5 s timeout),
+`decks.test.tsx` (proxy conversion). Unrelated to the lot; the same
+nature as the flakiness of Lots 5c and 6. To be taken up at E if they come back.
 
-### Retours de l'utilisateur sur le preview (2026-11-21)
+### User feedback on the preview (2026-11-21)
 
-- **En-tête de la page publique** : « 102 cartes » devient « 12 crypte ·
-  90 bibliothèque », lu dans les deux sections des tableaux (il suit une
-  révision).
-- Comparer : mon deck est l'arrivée. `compareLists` passe la liste
-  partagée en départ (`versionChanges(shared, mine)`) : les entrées sont les
-  cartes seulement dans mon deck, les sorties celles seulement dans la liste, et
-  « Quantités différentes (liste partagée → mon deck) » va de sa quantité à la
-  mienne. Bloc réordonné : seulement dans mon deck, quantités différentes,
-  seulement dans la liste partagée. Les `data-testid` restent attachés à leur
-  libellé (`compare-only-out` = seulement dans mon deck, `compare-only-in` =
-  seulement dans la liste). Cartouches : la liste à gauche, mon deck à droite.
-- **Comparer : note retirée** (« Carte × quantité totale seulement… N cartes
-  distinctes… »).
-- **Comparer : mon deck en tableaux, comme une révision** : `DeckTables` en
-  lecture seule, sans proxies, chaque ligne marquée de son écart à la liste
-  (`RevisionName`, `revisionRowClass`, désormais dans `revisionModel.ts`), et
-  les cartes de la liste absentes de mon deck **réintégrées dans les tableaux**
-  à 0, nom barré, marquées « −N » (`revision-row--removed`). Groupes et capacité
-  moyenne de la crypte restent ceux de mon deck seul.
-- Révision : toute la ligne d'un résultat de recherche ajoute la carte. Le
-  bouton `revision-add` couvre la ligne ; « Ajouter » y reste en libellé visible.
-- Crypte, partout (`DeckTables`) : quatre colonnes de disciplines alignées,
-  puis tassées. Les quatre plus répandues restent en colonnes ; au-delà,
-  chaque vampire tasse ses autres disciplines à la suite, dans autant de cases
-  que le vampire qui en a le plus (`ALIGNED_DISCIPLINE_COLUMNS`,
-  `disciplineSlots`, `packedDisciplineSlots`, `deckTablesModel.ts`). Raison de
-  l'utilisateur : on gagne de la place, et un deck joue rarement sur plus de
-  trois disciplines. Le passage sous le nom au mobile (P5) compte désormais les
-  cases affichées, plus les colonnes. Les noms de crypte ne sont plus coupés au
-  bureau.
-- **Faux défaut écarté** : `/sync` en 401 juste après une connexion réussie
-  venait d'un preview ouvert par `localhost:4173` alors que l'API du build est
-  sur `192.168.1.91:8000` (cookie `SameSite=Lax` non envoyé), piège noté dans
+- **Header of the public page**: “102 cards” becomes “12 crypt ·
+  90 library”, read from the two sections of the tables (it follows a
+  revision).
+- Compare: my deck is the end. `compareLists` passes the shared
+  list as the start (`versionChanges(shared, mine)`): the additions are the
+  cards only in my deck, the removals those only in the list, and
+  “Different quantities (shared list → my deck)” goes from its quantity to
+  mine. Block reordered: only in my deck, different quantities,
+  only in the shared list. The `data-testid` stay attached to their
+  label (`compare-only-out` = only in my deck, `compare-only-in` =
+  only in the list). Cards: the list on the left, my deck on the right.
+- **Compare: note removed** (“Card × total quantity only… N distinct
+  cards…”).
+- **Compare: my deck as tables, like a revision**: read-only `DeckTables`,
+  without proxies, each line marked with its difference from the list
+  (`RevisionName`, `revisionRowClass`, now in `revisionModel.ts`), and
+  the cards of the list missing from my deck **reinstated in the tables**
+  at 0, name struck through, marked “−N” (`revision-row--removed`). Crypt groups
+  and average capacity remain those of my deck alone.
+- Revision: the whole line of a search result adds the card. The
+  `revision-add` button covers the line; “Add” stays on it as a visible label.
+- Crypt, everywhere (`DeckTables`): four aligned discipline columns,
+  then packed. The four most widespread stay in columns; beyond that,
+  each vampire packs its other disciplines one after another, into as many cells
+  as the vampire who has the most (`ALIGNED_DISCIPLINE_COLUMNS`,
+  `disciplineSlots`, `packedDisciplineSlots`, `deckTablesModel.ts`). The user's
+  reason: it saves space, and a deck rarely plays on more than
+  three disciplines. Moving under the name on mobile (P5) now counts the
+  cells displayed, not the columns. Crypt names are no longer cut off on
+  desktop.
+- **False defect ruled out**: `/sync` returning 401 just after a successful sign-in
+  came from a preview opened through `localhost:4173` while the build's API is
+  on `192.168.1.91:8000` (`SameSite=Lax` cookie not sent), a pitfall noted in
   `frontend/.env.local`.
 
-Vérifié : lint, `tsc`, `typecheck:tests` propres ; vitest sous couverture à
-**1935 verts sur 111 fichiers** ; aucune régression CRAP ; recensement sans
-disparu ; e2e du lot et `deck-tables` aux deux largeurs, **11 sur 11** ;
-captures `lot13-d3`, `lot13-d5`, `lot13-d6` refaites et relues.
+Checked: lint, `tsc`, `typecheck:tests` clean; vitest under coverage at
+**1935 green in 111 files**; no CRAP regression; census with none
+disappeared; e2e of the lot and `deck-tables` at both widths, **11 out of 11**;
+screenshots `lot13-d3`, `lot13-d5`, `lot13-d6` redone and reviewed.
 
-### Livré à E (2026-11-21)
+### Delivered at E (2026-11-21)
 
-L'étape a commencé par un inventaire : chaque point de « Tests attendus (E) » a été
-rapproché des tests écrits pendant A1, B1, B2, C1 et D1 à D6. Presque tout était déjà
-couvert, et E n'a ajouté que ce qui manquait. Côté back, les points demandés (jeton de
-sept ou neuf caractères, tiret, accent, route publique identique avec ou sans cookie et
-sans `Cache-Control: private`, tirage retiré sur collision, sélection refusée en entier
-pour un lien inconnu, d'un autre compte ou d'un deck supprimé, purge `deleted_decks`
-limitée aux figés, aller-retour de R16, export sans jeton) existaient dans
-`test_lot13_shares.py`, `test_lot13_contract.py`, `test_lot6_authorization_matrix.py` et
-la section « Lot 13 » de `test_migrations.py`. Côté front, les exports à l'octet près
-(`exportVdbFormats.test.ts`, les trois formats contre les fixtures `ref-*` et
-`difficile-*`, et `exportVdbText.test.ts` pour le `TEXT`), l'en-tête `TWD` d'une version de tournoi, la conversion de la
-réponse publique, la feuille de partage hors ligne et avec une file non vide, les
-purges, le plan de duplication, la comparaison, les écarts d'une révision et l'intention
-reprise après connexion avaient aussi leurs tests. Le vrai manque était côté e2e.
+The step began with an inventory: each point of “Expected tests (E)” was
+matched against the tests written during A1, B1, B2, C1 and D1 to D6. Almost everything was already
+covered, and E only added what was missing. On the backend, the points asked for (token of
+seven or nine characters, hyphen, accent, public route identical with or without a cookie and
+without `Cache-Control: private`, draw repeated on collision, selection refused as a whole
+for an unknown link, one of another account or of a deleted deck, `deleted_decks` purge
+limited to frozen ones, round trip of R16, export without token) existed in
+`test_lot13_shares.py`, `test_lot13_contract.py`, `test_lot6_authorization_matrix.py` and
+the “Lot 13” section of `test_migrations.py`. On the frontend, the byte-exact exports
+(`exportVdbFormats.test.ts`, the three formats against the `ref-*` and
+`difficile-*` fixtures, and `exportVdbText.test.ts` for `TEXT`), the `TWD` header of a tournament version, the conversion of the
+public response, the share sheet offline and with a non-empty queue, the
+purges, the duplication plan, the comparison, the differences of a revision and the intent
+resumed after sign-in had their tests too. The real gap was on the e2e side.
 
-- **Back, trois cas ajoutés** à `test_lot13_shares.py` (quatre avec la paramétrisation) :
-  un jeton mal formé rend 422 avec la session du propriétaire comme sans cookie, sans
-  `private` dans `Cache-Control` ; le figé d'un deck supprimé se lit tant que la purge
-  des decks supprimés n'est pas passée, puis tombe, alors que le vivant du même deck est
-  déjà en 404, lu par un client sans cookie ; la purge d'une sélection vaut aussi pour les
-  liens d'un deck archivé.
-- e2e, deux scénarios ajoutés. `lot13-cycle-de-vie`, aux deux largeurs et contre le vrai
-  back (`tests/e2e-real/support/lot13cycle.ts`, communs aux deux specs) : un vivant et un
-  figé du même deck ; le visiteur, dans un contexte neuf à chaque lecture, les lit ; la
-  sélection du vivant est purgée depuis l'écran Compte et il tombe, le figé reste ; un
-  second vivant est créé, le deck est archivé puis supprimé, le vivant tombe et le figé
-  reste ; l'écran Compte range ce figé parmi les decks supprimés, la purge dédiée le fait
-  tomber et la liste devient vide. Le harnais `Api` gagne `delete`. Et
-  `tests/e2e-desktop/liste-hors-ligne.spec.ts`, pendant bureau du scénario de
-  `offline-layer.spec.ts` : hors ligne, `#/liste/<jeton>` est servie par la coquille et
-  `/listes/<jeton>` ne l'est pas.
-- **Aucun test vitest ajouté** : l'inventaire n'a trouvé aucun point du front sans test.
-- Recensement des `data-testid`. Contrôle contre `testids-lot12-cloture.txt` : aucun
-  identifiant disparu. Nouvelle référence `docs/qa-baselines/testids-lot13-cloture.txt`,
-  **768 littéraux statiques distincts** (674 à la clôture du Lot 12), **895 entrées**
-  toutes familles confondues (777 dans la référence du Lot 12, chiffre qui était cité plus
-  haut comme le « 777 en référence »).
-- Instabilité vitest. Un premier passage, lancé pendant que pytest tournait sur la même
-  machine, a vu échouer un test de `search.test.tsx` (la feuille d'ajout de Chercher ne se
-  refermait pas dans le délai de `waitFor`). Le fichier passe seul (30 sur 30) et la suite
-  complète relancée seule est verte : même nature que les instabilités des Lots 5c et 6,
-  sous charge. Les quatre tests relevés pendant D5 et D6 (`games`, `tournaments`,
-  `gamesLot8`, `decks`) ne sont pas revenus.
-- **Captures.** Les specs `lot13-d3`, `lot13-d5` et `lot13-d6` passent, aux deux largeurs
-  (six exécutions sur six). Leurs PNG ont été régénérés puis rétablis à l'état commité, la
-  différence ne portant que sur du bruit de rendu.
+- **Backend, three cases added** to `test_lot13_shares.py` (four with parametrisation):
+  a malformed token returns 422 with the owner's session as without a cookie, without
+  `private` in `Cache-Control`; the frozen link of a deleted deck can be read as long as the purge
+  of deleted decks has not happened, then falls, while the live one of the same deck is
+  already a 404, read by a client without a cookie; purging a selection also works for the
+  links of an archived deck.
+- e2e, two scenarios added. `lot13-cycle-de-vie`, at both widths and against the real
+  backend (`tests/e2e-real/support/lot13cycle.ts`, common to both specs): a live and a
+  frozen link of the same deck; the visitor, in a fresh context at each read, reads them; the
+  selection of the live one is purged from the Account screen and it falls, the frozen one remains; a
+  second live one is created, the deck is archived then deleted, the live one falls and the frozen one
+  remains; the Account screen puts that frozen one among the deleted decks, the dedicated purge
+  takes it down and the list becomes empty. The `Api` harness gains `delete`. And
+  `tests/e2e-desktop/liste-hors-ligne.spec.ts`, the desktop counterpart of the scenario in
+  `offline-layer.spec.ts`: offline, `#/liste/<jeton>` is served by the shell and
+  `/listes/<jeton>` is not.
+- **No vitest test added**: the inventory found no point of the frontend without a test.
+- `data-testid` census. Check against `testids-lot12-cloture.txt`: no
+  identifier disappeared. New baseline `docs/qa-baselines/testids-lot13-cloture.txt`,
+  **768 distinct static literals** (674 at the close of Lot 12), **895 entries**
+  all families combined (777 in the Lot 12 baseline, the figure quoted above
+  as the “777 in the baseline”).
+- vitest instability. A first run, launched while pytest was running on the same
+  machine, saw a test of `search.test.tsx` fail (the add sheet of Search did not
+  close within the `waitFor` timeout). The file passes alone (30 out of 30) and the full
+  suite rerun alone is green: same nature as the instabilities of Lots 5c and 6,
+  under load. The four tests noted during D5 and D6 (`games`, `tournaments`,
+  `gamesLot8`, `decks`) did not come back.
+- **Screenshots.** The specs `lot13-d3`, `lot13-d5` and `lot13-d6` pass, at both widths
+  (six runs out of six). Their PNGs were regenerated then restored to the committed state, the
+  difference being only rendering noise.
 
-Chiffres à la clôture de E : `ruff check` propre ; pytest sous couverture **3139 verts et
-2 `xfail`** (3133 au passage d'intégration de B1 et B2, six de plus), 99,4 % des lignes de
-`app/` couvertes dont 98,5 % pour `services/shares.py` et 100 % pour les trois autres
-fichiers des liens ; CRAP back sur 466 fonctions, aucune au-dessus de 30 (pire 21) ;
-`npm run lint`, `tsc` (application et tests) propres ; vitest sous couverture **1935 verts
-sur 111 fichiers** ; CRAP front sur 3626 fonctions, aucune au-dessus de 30 (pire 30,0,
-non dépassé), aucune régression ; `npm run test:e2e` **108 verts sur 108**, soit
-9 `chromium`, 55 `real-backend`, 4 `desktop` et 40 `desktop-real-backend` (98 à la
-clôture du Lot 12), le nombre attendu à l'exécution comme à `--list`. Aucun défaut
-applicatif trouvé.
+Figures at the close of E: `ruff check` clean; pytest under coverage **3139 green and
+2 `xfail`** (3133 at the integration run of B1 and B2, six more), 99.4% of the lines of
+`app/` covered including 98.5% for `services/shares.py` and 100% for the three other
+link files; backend CRAP on 466 functions, none above 30 (worst 21);
+`npm run lint`, `tsc` (application and tests) clean; vitest under coverage **1935 green
+in 111 files**; frontend CRAP on 3626 functions, none above 30 (worst 30.0,
+not exceeded), no regression; `npm run test:e2e` **108 green out of 108**, that is
+9 `chromium`, 55 `real-backend`, 4 `desktop` and 40 `desktop-real-backend` (98 at the
+close of Lot 12), the number expected at execution as with `--list`. No application
+defect found.
 
-### Avancement de F
+### Progress on F
 
-Checklist arrêtée le 2026-11-22, sur le modèle de celle du Lot 12, tenue à jour au
-fil de la mise en service. Les étapes sont dans l'ordre où elles se font. Les
-commandes `ansible-playbook` se lancent depuis `ops/` (WSL), les commandes `uv`
-depuis `backend/`.
+Checklist fixed on 2026-11-22, on the model of that of Lot 12, kept up to date as
+the release to production went. The steps are in the order in which they are done. The
+`ansible-playbook` commands are run from `ops/` (WSL), the `uv` commands
+from `backend/`.
 
-#### 0. Relevé de départ (2026-11-22)
+#### 0. Starting readings (2026-11-22)
 
-- [X] Production : **v1.1.1** (tag sur `c954d51`, release complète du 2026-11-21),
-  mais `/health` répond `1.1.0` sur la production comme sur le staging : les versions
-  n'avaient pas été montées pour le correctif. La v1.2.0 remet tag et version d'accord.
-- [X] `main` à `ae63dec`, `lot13-partage` dessus à `1cfd7fa`, poussée. La PR
-  Dependabot #64 (`@types/node` 22 → 26) a son contrôle front en échec, et le VPS comme
-  la CI sont en Node 22 : elle reste hors de la v1.2.0.
-- [X] **Avant de toucher à la production**, sur le téléphone encore en v1.1.1 : laisser
-  une saisie hors ligne en file (mode avion, fermer l'application), pour vérifier au 5
-  que le bandeau attend et qu'elle se rejoue sans perte.
+- [X] Production: **v1.1.1** (tag on `c954d51`, full release of 2026-11-21),
+  but `/health` answers `1.1.0` on production as on staging: the versions
+  had not been bumped for the fix. v1.2.0 brings tag and version back in line.
+- [X] `main` at `ae63dec`, `lot13-partage` on top of it at `1cfd7fa`, pushed. Dependabot
+  PR #64 (`@types/node` 22 → 26) has its frontend check failing, and the VPS like
+  the CI are on Node 22: it stays out of v1.2.0.
+- [X] **Before touching production**, on the phone still on v1.1.1: leave
+  an offline entry in the queue (airplane mode, close the application), to check at 5
+  that the banner waits and that the entry is replayed without loss.
 
-#### 1. Préparation sur le poste
+#### 1. Preparation on the computer
 
-- [X] Versions à `1.2.0` dans `frontend/package.json`, `backend/pyproject.toml` et les
-  deux lockfiles. Contrat réexporté : seule sa version change ; client TS inchangé.
-- [X] CLAUDE.md (en-tête, §6, §7, `docs/lots/13-partage/decisions.md`, `docs/roadmap.md`), README, `docs/reference/deploiement.md`,
-  la réserve d'idées de `docs/roadmap.md`.
-- [X] Suites relancées sur l'arbre préparé, rebasé sur `ae63dec` (les tests de la #67
-  expliquent la hausse depuis E) : `ruff` propre, pytest **3159 verts et 2 `xfail`**,
-  `export_openapi.py --check` à jour ; lint, `tsc` (application et tests) propres, vitest
-  **1938 verts sur 111 fichiers** ; aucune régression CRAP, aucun `data-testid` disparu.
-  e2e : 108 sur 108 le 2026-11-21 sur la branche rebasée (106 au premier passage, deux
-  pannes de l'environnement vertes à la relance), non relancés depuis la seule montée
-  de version.
-- [X] Relecture et commit.
+- [X] Versions at `1.2.0` in `frontend/package.json`, `backend/pyproject.toml` and the
+  two lockfiles. Contract re-exported: only its version changes; TS client unchanged.
+- [X] CLAUDE.md (header, §6, §7, `docs/lots/13-partage/decisions.md`, `docs/roadmap.md`), README, `docs/reference/deploiement.md`,
+  the idea backlog of `docs/roadmap.md`.
+- [X] Suites rerun on the prepared tree, rebased on `ae63dec` (the tests of #67
+  explain the increase since E): `ruff` clean, pytest **3159 green and 2 `xfail`**,
+  `export_openapi.py --check` up to date; lint, `tsc` (application and tests) clean, vitest
+  **1938 green in 111 files**; no CRAP regression, no `data-testid` disappeared.
+  e2e: 108 out of 108 on 2026-11-21 on the rebased branch (106 on the first run, two
+  environment failures green on rerun), not rerun since the version
+  bump alone.
+- [X] Review and commit.
 
-#### 2. Fusion et staging
+#### 2. Merge and staging
 
-- [X] PR `lot13-partage` → `main`, CI verte, fusion.
-- [X] `ansible-playbook gurchon_hall.yml -e deploy_env=staging` : R16 s'y applique.
-- [X] Sur `gurchon-staging.spigushe.com` :
-  - bandeau « nouvelle version » sur un appareil déjà venu ;
-  - pied de Compte à `1.2.0`, comme `/health` ;
-  - créer un vivant et un figé, les ouvrir dans une fenêtre privée, sans compte ;
-  - les trois purges de « Listes partagées » ;
-  - Réviser dans la fenêtre privée, puis ouvrir l'adresse de la révision ailleurs ;
-  - Dupliquer et Comparer avec un compte, puis « Se connecter pour dupliquer ou
-    comparer » depuis la fenêtre privée ;
-  - art de l'extension dans la Collection, en ligne puis en mode avion.
-- [X] Version relevée sur le staging le 2026-11-22 : « Application 1.2.0 · Serveur
-  1.2.0 » ; un deck supprimé garde bien ses figés dans « Listes partagées ».
-- [X] **Retour sur le staging, corrigé** : avec des liens de decks supprimés seulement,
-  aucune case à cocher, et « Purger la sélection » inactif avait l'aspect d'un bouton
-  actif (`.btn-danger-text` n'avait pas de style `:disabled`, corrigé partout). P5
-  amendée : une case sur tous les liens. Ni route, ni migration, ni type `/sync` ; au
-  contrat, seules des descriptions changent. Tests : trois cas
-  de service (dont un à la place du 409), quatre cas vitest (1942 verts sur 111 fichiers,
-  CRAP et `data-testid` sans régression), e2e `lot13-cycle-de-vie` complété, vert aux deux
-  largeurs. pytest complet : **3161 verts et
+- [X] PR `lot13-partage` → `main`, CI green, merge.
+- [X] `ansible-playbook gurchon_hall.yml -e deploy_env=staging`: R16 is applied there.
+- [X] On `gurchon-staging.spigushe.com`:
+  - “new version” banner on a device that has been before;
+  - Account footer at `1.2.0`, like `/health`;
+  - create a live and a frozen link, open them in a private window, without an account;
+  - the three purges of “Shared lists”;
+  - Revise in the private window, then open the revision's address elsewhere;
+  - Duplicate and Compare with an account, then “Sign in to duplicate or
+    compare” from the private window;
+  - set art in the Collection, online then in airplane mode.
+- [X] Version read on staging on 2026-11-22: “Application 1.2.0 · Server
+  1.2.0”; a deleted deck does keep its frozen ones in “Shared lists”.
+- [X] **Feedback on staging, fixed**: with only links of deleted decks,
+  no checkbox, and the inactive “Purge the selection” looked like an active
+  button (`.btn-danger-text` had no `:disabled` style, fixed everywhere). P5
+  amended: a checkbox on all links. No route, migration or `/sync` type; in
+  the contract, only descriptions change. Tests: three service
+  cases (one in place of the 409), four vitest cases (1942 green in 111 files,
+  CRAP and `data-testid` without regression), e2e `lot13-cycle-de-vie` completed, green at both
+  widths. Full pytest: **3161 green and
   2 `xfail`**.
-- [X] **Retour levé, pas un défaut** : « Se connecter pour dupliquer », connexion, « Annuler »,
-  le deck semblait dupliqué quand même. **Non reproduit** le 2026-11-22 contre un vrai back
-  (compte propriétaire ou compte neuf ; « Annuler », croix ou Échap ; 1440 et 390 px) :
-  aucune requête d'écriture après la connexion, aucun deck créé, rien de plus après un
-  rechargement. Deux tests vitest le figent. Relevé de la base du staging : trois decks en tout, tous au
-  compte `1`, aucun en double et aucun dont les notes finissent par « Dupliqué de la liste
-  partagée ». Connecté sous le compte propriétaire, on retombe sur `#/decks`, où le deck
-  d'origine porte le nom de la liste.
-- [X] Correctif fusionné sur `main`, staging repassé (bandeau « nouvelle version »
-  attendu), purge d'une sélection de liens de decks supprimés vérifiée.
+- [X] **Feedback cleared, not a defect**: “Sign in to duplicate”, sign-in, “Cancel”,
+  the deck seemed duplicated anyway. **Not reproduced** on 2026-11-22 against a real backend
+  (owner account or new account; “Cancel”, cross or Escape; 1440 and 390 px):
+  no write request after sign-in, no deck created, nothing more after a
+  reload. Two vitest tests pin it down. Reading of the staging database: three decks in all, all on
+  account `1`, none in duplicate and none whose notes end with “Duplicated from the shared
+  list”. Signed in as the owner account, one lands on `#/decks`, where the original
+  deck bears the name of the list.
+- [X] Fix merged into `main`, staging run again (“new version” banner
+  expected), purge of a selection of links of deleted decks checked.
 
-#### 3. Essai de R16 sur une copie de la production
+#### 3. Trial of R16 on a copy of production
 
-- [X] Fait le 2026-11-22 sur `vtes-avant-deploiement-20261121T142919Z.db` (v1.1.1, la
-  plus récente sur le poste), copiée dans `ops/sauvegardes/essai-r16/copie.db` par
-  `compare_db.py backup`. `upgrade head` : `c4e8a1f2d7b3` → `dda2c510a2f2`. Les **28
-  tables existantes identiques ligne à ligne** (11 decks, 387 lignes, 2 comptes,
-  414 opérations au journal), `deck_share` et `deck_share_card` vides,
-  `integrity_check` à `ok`, `foreign_key_check` vide.
-- [X] Contrôle fonctionnel sur une seconde copie de cette base (jetée ensuite) : l'API
-  démarre (`/health` à `1.2.0`, `/decks` en 401 sans session) ; un vivant et un figé
-  créés pour chacun des 11 decks, **22 liens lus sans cookie**, chacun avec le nombre de
-  cartes de son deck, sans notes, en `public, max-age=60` ; jeton inconnu en 404 ;
-  descente refusée (22 liens cités).
-- [ ] Facultatif, non fait : rejouer l'essai sur la sauvegarde de la veille du déploiement
-  (`bash ops/fetch_backups.sh`), si des saisies ont eu lieu entre-temps.
+- [X] Done on 2026-11-22 on `vtes-avant-deploiement-20261121T142919Z.db` (v1.1.1, the
+  most recent on the computer), copied into `ops/sauvegardes/essai-r16/copie.db` by
+  `compare_db.py backup`. `upgrade head`: `c4e8a1f2d7b3` → `dda2c510a2f2`. The **28
+  existing tables identical row by row** (11 decks, 387 rows, 2 accounts,
+  414 journal operations), `deck_share` and `deck_share_card` empty,
+  `integrity_check` `ok`, `foreign_key_check` empty.
+- [X] Functional check on a second copy of this database (thrown away afterwards): the API
+  starts (`/health` at `1.2.0`, `/decks` 401 without session); a live and a frozen link
+  created for each of the 11 decks, **22 links read without a cookie**, each with the number of
+  cards of its deck, without notes, in `public, max-age=60`; unknown token 404;
+  downgrade refused (22 links quoted).
+- [ ] Optional, not done: replay the trial on the backup from the day before the deployment
+  (`bash ops/fetch_backups.sh`), if entries were made in the meantime.
 
-#### 4. Release et production
+#### 4. Release and production
 
-- [X] Tag `v1.2.0` sur la tête de `main`, **release complète, pas en pré-release**
-  (`fastapi_backend` ignore les pré-releases). Fait le 2026-11-22 : tag sur `2b26ab1`
-  (fusion de la #70), release « On the Qui Vive v1.2.0 » publiée à 21:17 UTC.
-- [X] `ansible-playbook gurchon_hall.yml --tags backend` puis `--tags frontend`
-  (`--tags deploy` ne marche pas).
-- [X] `vtes-avant-deploiement-<date>.db` présente dans `~/backups/gurchon-hall/`, puis
-  `bash ops/fetch_backups.sh`. Retour arrière : restaurer cette copie, puis
-  `-e gurchon_release_tag=v1.1.1` (R16 ne redescend pas dès qu'un lien existe ; les
-  liens créés depuis sont perdus).
+- [X] Tag `v1.2.0` on the head of `main`, **full release, not a pre-release**
+  (`fastapi_backend` ignores pre-releases). Done on 2026-11-22: tag on `2b26ab1`
+  (merge of #70), release “On the Qui Vive v1.2.0” published at 21:17 UTC.
+- [X] `ansible-playbook gurchon_hall.yml --tags backend` then `--tags frontend`
+  (`--tags deploy` does not work).
+- [X] `vtes-avant-deploiement-<date>.db` present in `~/backups/gurchon-hall/`, then
+  `bash ops/fetch_backups.sh`. Rollback: restore this copy, then
+  `-e gurchon_release_tag=v1.1.1` (R16 cannot be downgraded as soon as a link exists; the
+  links created since are lost).
 
-#### 5. Vérifications en production
+#### 5. Checks in production
 
-Sur le téléphone, depuis la v1.1.1 avec une saisie en file :
+On the phone, from v1.1.1 with an entry queued:
 
-- [X] Le bandeau s'affiche et **attend** la file (« Elle s'installera une fois… »), puis
-  propose « Mettre à jour » une fois la saisie synchronisée, sans refus ni perte.
-- [X] Après la mise à jour : pied « Application 1.2.0 · Serveur 1.2.0 », base IndexedDB
-  en place, ouverture en mode avion (§3 de CLAUDE.md).
+- [X] The banner is displayed and **waits** for the queue (“It will be installed once…”), then
+  offers “Update” once the entry is synced, without refusal or loss.
+- [X] After the update: footer “Application 1.2.0 · Server 1.2.0”, IndexedDB database
+  in place, opening in airplane mode (§3 of CLAUDE.md).
 
-Depuis un téléphone **sans compte** (ou une fenêtre privée), en HTTPS :
+From a phone **without an account** (or a private window), over HTTPS:
 
-- [X] Un lien vivant et un lien figé s'ouvrent et montrent la bonne liste ; le vivant
-  suit une modification du deck (attendre une minute ou ouvrir ailleurs), le figé non.
-- [X] « Copier le lien » écrit bien dans le presse-papiers.
-- [X] Une purge fait tomber le lien (« Liste introuvable. », une minute au plus chez qui
-  l'avait ouvert) ; la suppression du deck fait tomber le vivant et garde le figé.
-- [X] Une révision faite sans compte s'ouvre par son adresse sur un autre appareil.
-- [X] Un second compte duplique la liste et la compare à un de ses decks.
+- [X] A live link and a frozen link open and show the right list; the live one
+  follows a change to the deck (wait a minute or open elsewhere), the frozen one does not.
+- [X] “Copy link” does write to the clipboard.
+- [X] A purge takes the link down (“List not found.”, one minute at most for someone who
+  had opened it); deleting the deck takes down the live one and keeps the frozen one.
+- [X] A revision made without an account opens by its address on another device.
+- [X] A second account duplicates the list and compares it to one of its decks.
 
-Le reste du critère de fin :
+The rest of the completion criterion:
 
-- [X] Les quatre formats (`TEXT`, `TWD`, `JOL`, `LACKEY`) recollés dans VDB retrouvent la
-  même liste.
-- [X] Art de l'extension dans la Collection en ligne, pictogramme hors ligne.
-- [X] Sur le VPS : `curl -si https://api-gurchon.spigushe.com/listes/zzzzzzzz` rend 404
-  sans `Set-Cookie` ; une ligne `http.request` avec la route `/listes/{token}`, jamais
-  le jeton, dans `journalctl -u gurchon-api`.
+- [X] The four formats (`TEXT`, `TWD`, `JOL`, `LACKEY`) pasted back into VDB give the
+  same list.
+- [X] Set art in the Collection online, pictogram offline.
+- [X] On the VPS: `curl -si https://api-gurchon.spigushe.com/listes/zzzzzzzz` returns 404
+  without `Set-Cookie`; a `http.request` line with the route `/listes/{token}`, never
+  the token, in `journalctl -u gurchon-api`.
 
-#### 6. Clôture
+#### 6. Closing
 
-- [X] Ce fichier (statut, relevés), CLAUDE.md (`docs/lots/13-partage/decisions.md` « Appliqué le 2026-11-22 », `docs/roadmap.md`) et
-  le README mis à jour le 2026-11-23.
+- [X] This file (status, readings), CLAUDE.md (`docs/lots/13-partage/decisions.md` “Applied on 2026-11-22”, `docs/roadmap.md`) and
+  the README updated on 2026-11-23.
 
-## Tests attendus (E)
+## Expected tests (E)
 
-- **Back** : jeton inconnu ou purgé au même 404, jeton mal formé (7 ou 9
-  caractères, tiret, accent) en 422 ; route publique identique avec ou sans
-  cookie, sans `Cache-Control: private` ; limite de débit ; tirage du jeton
-  qui retire sur collision ; vivant qui suit une modification du deck, figé
-  qui ne bouge pas ; figé d'une version jouée ; nom d'utilisateur toujours
-  présent, notes selon l'option ; deck archivé ; deck supprimé : vivants en
-  404, figés toujours lisibles ; purge d'une sélection (refusée en entier
-  pour un lien inconnu, d'un autre compte ou d'un deck supprimé), purge
-  `deleted_decks` qui ne touche que les figés des decks supprimés, purge
-  `all` qui vide tout, chacune limitée au compte ; filtre `ids` de
-  `GET /cartes` ; isolation entre comptes sur les quatre routes sous
-  session ; export du compte sans jeton ; aller-retour de R16 sur une base
-  peuplée.
-- **Front** : exports à l'octet près sur les huit fixtures ; en-tête `TWD`
-  d'une version de tournoi ; conversion de la réponse publique en faits ;
-  feuille de partage hors ligne (désactivée, message) et avec une file non
-  vide (P4) ; sélection et purges ; plan de duplication (tout en proxy,
-  notes, carte absente du miroir) ; comparaison sur une table de cas (ajouts,
-  retraits, quantités, même carte sur plusieurs lignes) ; écarts d'une
-  révision sur leur table de cas ; intention reprise après connexion.
-- **e2e**, aux deux largeurs contre le vrai back : créer un lien vivant,
-  l'ouvrir dans un contexte de navigateur **sans session**, modifier le deck,
-  recharger la page publique ; créer un figé, modifier le deck, la page ne
-  bouge pas ; purger une sélection, la page dit « Liste introuvable » ;
-  supprimer le deck, le vivant tombe et le figé reste, puis tombe à la purge
-  des decks supprimés depuis l'écran Compte ; un visiteur sans compte révise
-  la liste et ouvre l'adresse de la révision dans un autre contexte ; un
-  second compte duplique la liste (deck créé hors ligne après la lecture,
-  puis rejoué) et la compare à un de ses decks. Navigation hors ligne vers
-  `/listes/...` non servie par la coquille.
+- **Backend**: unknown or purged token with the same 404, malformed token (7 or 9
+  characters, hyphen, accent) as 422; public route identical with or without a
+  cookie, without `Cache-Control: private`; rate limit; token draw
+  repeated on collision; live one that follows a change to the deck, frozen one
+  that does not move; frozen one of a played version; user name always
+  present, notes according to the option; archived deck; deleted deck: live ones
+  404, frozen ones still readable; purge of a selection (refused as a whole
+  for an unknown link, one of another account or of a deleted deck), `deleted_decks`
+  purge that only touches the frozen ones of deleted decks, `all`
+  purge that empties everything, each limited to the account; `ids` filter of
+  `GET /cartes`; isolation between accounts on the four routes under
+  session; account export without token; round trip of R16 on a populated
+  database.
+- **Frontend**: byte-exact exports on the eight fixtures; `TWD` header
+  of a tournament version; conversion of the public response into facts;
+  share sheet offline (disabled, message) and with a non-empty
+  queue (P4); selection and purges; duplication plan (everything as proxy,
+  notes, card missing from the mirror); comparison on a table of cases (additions,
+  removals, quantities, same card on several lines); differences of a
+  revision on their table of cases; intent resumed after sign-in.
+- **e2e**, at both widths against the real backend: create a live link,
+  open it in a browser context **without session**, modify the deck,
+  reload the public page; create a frozen one, modify the deck, the page does not
+  move; purge a selection, the page says “List not found”;
+  delete the deck, the live one falls and the frozen one remains, then falls at the purge
+  of deleted decks from the Account screen; a visitor without account revises
+  the list and opens the revision's address in another context; a
+  second account duplicates the list (deck created offline after the read,
+  then replayed) and compares it to one of its decks. Offline navigation to
+  `/listes/...` not served by the shell.
 
-## Risques et points d'attention
+## Risks and points of attention
 
-- Première donnée privée lisible sans session, derrière un jeton court.
-  Avec 63⁸ (P3), c'est la limite de débit par IP qui rend l'énumération
-  vaine ; un attaquant aux adresses nombreuses la contourne en partie. Ce
-  qu'il trouverait reste une liste que l'utilisateur a choisi de publier,
-  avec son nom d'utilisateur et sans notes par défaut. Allonger le jeton plus
-  tard ne demanderait qu'une révision, sans casser les liens existants.
-- *(Levé à F)* Un lien d'un deck supprimé ne se purgeait pas à l'unité (P5) :
-  il a maintenant sa case.
-- **Un figé survit à la suppression de son deck** (P5) : supprimer un deck ne
-  le rend donc pas invisible. La confirmation de suppression le dit quand le
-  deck a des liens figés, et en donne le nombre.
-- **Une révision n'appartient à personne** (P8) : elle vit dans une adresse,
-  ne se purge pas, et tombe seulement avec la liste d'origine. Ses écarts
-  étant marqués, elle ne peut pas passer pour la liste de l'auteur.
-- **Journaux.** Ceux de l'API n'écrivent que le gabarit de route ; ceux de
-  nginx gardent le chemin complet, donc les jetons. Acceptable sur un VPS que
-  seul l'utilisateur administre, à noter dans `docs/reference/deploiement.md`.
-- **Un lien vivant montre ce que contient le deck au moment de la lecture**,
-  y compris une carte ajoutée par erreur ; la feuille de partage le dit.
-- **L'intention qui traverse la connexion** (A8, A9) est la première à
-  survivre à l'écran de connexion ; elle ne doit pas se rejouer à chaque
-  démarrage. Consommée une fois, comme les autres.
-- **Le cache d'une minute** retarde une purge d'autant, chez le visiteur
-  qui avait déjà ouvert la page.
-- **`main.tsx` gagne une branche avant `AuthGate`** : une erreur là casserait
-  toute l'application, pas seulement la page publique. Tests unitaires de
-  l'aiguillage, e2e sur les deux chemins.
-- **Les exports suivent des formats tiers non documentés**, relevés sur des
-  exports réels ; VDB peut les changer sans prévenir.
+- First private data readable without a session, behind a short token.
+  With 63⁸ (P3), it is the per-IP rate limit that makes enumeration
+  pointless; an attacker with many addresses partly gets round it. What
+  they would find is still a list that the user chose to publish,
+  with their user name and without notes by default. Lengthening the token
+  later would only take a revision, without breaking existing links.
+- *(Lifted at F)* A link of a deleted deck could not be purged individually (P5):
+  it now has its checkbox.
+- **A frozen one survives the deletion of its deck** (P5): deleting a deck therefore does not
+  make it invisible. The deletion confirmation says so when the
+  deck has frozen links, and gives their number.
+- **A revision belongs to nobody** (P8): it lives in an address,
+  cannot be purged, and only falls with the original list. Since its differences
+  are marked, it cannot pass for the author's list.
+- **Logs.** The API's only write the route template; those of
+  nginx keep the full path, hence the tokens. Acceptable on a VPS that
+  only the user administers, to be noted in `docs/reference/deploiement.md`.
+- **A live link shows what the deck contains at the moment of reading**,
+  including a card added by mistake; the share sheet says so.
+- **The intent that crosses sign-in** (A8, A9) is the first to
+  survive the sign-in screen; it must not replay at every
+  start. Consumed once, like the others.
+- **The one-minute cache** delays a purge by as much, for a visitor
+  who had already opened the page.
+- **`main.tsx` gains a branch before `AuthGate`**: an error there would break
+  the whole application, not just the public page. Unit tests of
+  the routing, e2e on both paths.
+- **The exports follow undocumented third-party formats**, read off
+  real exports; VDB may change them without warning.
 
-## Critère de fin de lot
+## Lot completion criterion
 
-Un lien vivant et un lien figé s'ouvrent depuis un téléphone sans compte, en
-HTTPS sur la production, et montrent la bonne liste ; une purge les fait
-tomber, la suppression du deck fait tomber le vivant et garde le figé ; un
-visiteur révise la liste et partage la révision ; un second compte duplique
-la liste et la compare à un de ses decks ; les quatre formats d'export
-recollés dans VDB retrouvent la même liste ; l'art de l'extension s'affiche
-dans la Collection en ligne et le pictogramme hors ligne ; les quatre acquis
-de la v1 (§3 de CLAUDE.md) tiennent, file en attente rejouée après la mise à
-jour comprise ; v1.2.0 en production, CLAUDE.md à jour.
+A live link and a frozen link open from a phone without an account, over
+HTTPS in production, and show the right list; a purge takes them
+down, deleting the deck takes down the live one and keeps the frozen one; a
+visitor revises the list and shares the revision; a second account duplicates
+the list and compares it to one of its decks; the four export formats
+pasted back into VDB give the same list; set art is displayed
+in the Collection online and the pictogram offline; the four achievements
+of v1 (§3 of CLAUDE.md) hold, queue replayed after the update
+included; v1.2.0 in production, CLAUDE.md up to date.

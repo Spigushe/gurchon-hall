@@ -1,346 +1,342 @@
-# Lots 15 et 19 : recette sur le staging et mise en service
+# Lots 15 and 19: staging acceptance testing and release
 
-> Statut : proposée le 2026-12-27, jouée sur `gurchon-staging.spigushe.com` le 2026-12-29 (T1 à T16) ; mise en service de la v2.6.0 le 2026-12-30 (`93e74bb`, PR #97)
-> Lots : 15, refonte de l'accueil, et 19, centre d'aide et tutoriels
-> Voir aussi : [plan.md](plan.md), [decisions.md](decisions.md) (D1 à D6, A1 à A10, I1 à I10), [../15-accueil/decisions.md](../15-accueil/decisions.md) (D1 à D9), [../18-impression-proxy/recette.md](../18-impression-proxy/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md), [captures à 390 et 1440 px](../../qa-baselines/lot15-19-accueil-aide/README.md)
+> Status: proposed on 27 December 2026, run on `gurchon-staging.spigushe.com` on 29 December 2026 (T1 to T16); v2.6.0 released on 2026-12-30 (`93e74bb`, PR #97)
+> Lots: 15, home page redesign, and 19, help centre and tutorials
+> See also: [plan.md](plan.md), [decisions.md](decisions.md) (D1 to D6, A1 to A10, I1 to I10), [../15-accueil/decisions.md](../15-accueil/decisions.md) (D1 to D9), [../18-impression-proxy/recette.md](../18-impression-proxy/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md), [screenshots at 390 and 1440 px](../../qa-baselines/lot15-19-accueil-aide/README.md)
 
-Une révision, R23 (`e5c9a1f37b24`), qui crée `tutorial_progress` (vide) et recrée
-le journal `sync_operation` pour élargir ses CHECK. Un type `/sync` nouveau,
-`tutorial.record`, une route de lecture, `GET /moi/tutoriels`, et une route
-d'écriture, `PUT /moi/tutoriels/{tutorial_key}` : 86 opérations sur 54 chemins,
-37 tables. Côté client, un magasin Dexie de plus, `tutorialProgress` (version 12,
-soit 120 côté IndexedDB, sans `upgrade`), et un champ `updatedAt` sur les decks du
-miroir. Ce qui change à l'usage :
+One revision, R23 (`e5c9a1f37b24`), which creates `tutorial_progress` (empty) and
+recreates the `sync_operation` journal to widen its CHECKs. One new `/sync` type,
+`tutorial.record`, one read route, `GET /moi/tutoriels`, and one write route,
+`PUT /moi/tutoriels/{tutorial_key}`: 86 operations on 54 paths, 37 tables. On the
+client side, one more Dexie store, `tutorialProgress` (version 12, i.e. 120 on the
+IndexedDB side, with no `upgrade`), and an `updatedAt` field on the mirror's
+decks. What changes in use:
 
-- l'accueil : quatre étapes de mise en route, concurrentes, « Faite » ou « À faire » ;
-  des compteurs qui n'existent que non nuls (D8) ; deux listes de cinq decks au
-  plus, « Derniers modifiés » et « Derniers joués » ; plus de bloc « À faire », la
-  seule alerte de synchronisation restant ; une case « GW » sur trois mois (D9) ;
-- le centre d'aide, `#/aide` et `#/aide/<article>`, dix articles lisibles hors
-  ligne, avec recherche ; une icône « ? » dans la barre, des liens « Aide » dans
-  la Collection, les Decks et la Synchronisation, et, au bureau, une entrée
-  « Aide » dans le menu du compte, au-dessus de « Raccourcis » (I10) ;
-- deux tutoriels, « Découvrir l'application » (huit étapes) et « Ajouter une carte
-  à sa collection » (six étapes), proposés une fois au premier lancement, dont
-  l'issue (terminé ou quitté) est gardée par compte, hors ligne comme en ligne.
+- the home page: four getting-started steps, side by side, “Done” or “To do”;
+  counters that only exist when non-zero (D8); two lists of at most five decks,
+  “Recently changed” and “Recently played”; no more “To do” block, the sync alert
+  being the only one left; a “GW” box over three months (D9);
+- the help centre, `#/aide` and `#/aide/<article>`, ten articles readable
+  offline, with search; a “?” icon in the bar, “Help” links in the Collection,
+  Decks and Sync, and, on the desktop, a “Help” entry in the account menu, above
+  “Shortcuts” (I10);
+- two tutorials, “Discover the app” (eight steps) and “Add a card to your
+  collection” (six steps), offered once on first launch, whose outcome (finished
+  or quit) is kept per account, offline as well as online.
 
-Rien ne s'écrit en production : tout se joue sur le staging. La colonne « Auto »
-de chaque test dit ce qu'un test automatique couvre déjà ; l'attention va à ce
-qu'il ne voit pas : le rendu réel, le toucher, la carte du tutoriel posée sur la
-vraie page, le service worker, un deuxième appareil, une vraie file d'attente.
+Nothing is written in production: everything is run on staging. The “Auto” note
+of each test says what an automated test already covers; attention goes to what
+it does not see: the real rendering, touch, the tutorial card laid over the real
+page, the service worker, a second device, a real queue.
 
-> Renuméroté le 2026-12-28 à la fusion du Lot 14b (V25) : la révision, écrite en
-> R22 `d4b7e2a91c6f`, est devenue R23 `e5c9a1f37b24` ; la base IndexedDB passe en
-> version 12 ; les comptes du contrat incluent ceux des prêts.
+> Renumbered on 2026-12-28 when Lot 14b was merged (V25): the revision, written
+> as R22 `d4b7e2a91c6f`, became R23 `e5c9a1f37b24`; the IndexedDB database moves
+> to version 12; the contract counts include those of loans.
 
-## Ce que l'essai sur la copie de production annonce
+## What the trial on the production copy announces
 
-Essai le 2026-12-27 sur une copie de la sauvegarde de 03:30 UTC
-(`vtes-20261227T033001Z.db`, révision `c18e5a7d3f20`, 33 tables, 9 comptes,
-13 decks, 1 051 exemplaires, 983 opérations au journal), rapatriée par
-`ops/fetch_backups.sh` et travaillée sur une copie de la copie ; la sauvegarde et
-la copie ont été supprimées après l'essai :
+Trial on 27 December 2026 on a copy of the 03:30 UTC backup
+(`vtes-20261227T033001Z.db`, revision `c18e5a7d3f20`, 33 tables, 9 accounts,
+13 decks, 1,051 copies, 983 operations in the journal), fetched with
+`ops/fetch_backups.sh` and worked on a copy of the copy; the backup and the copy
+were deleted after the trial:
 
-- `alembic upgrade head` passait la révision des tutoriels sous son ancienne forme
-  (`d4b7e2a91c6f`, avant les prêts) ;
-- `compare_db.py diff` avant et après : les 33 tables d'origine identiques,
-  journal compris, `tutorial_progress` nouvelle et vide, `integrity_check` ok,
-  aucun écart de clé étrangère ;
-- `alembic downgrade -1` rend un relevé identique à l'origine, puis `upgrade head`
-  repasse (la descente n'est permise que tant qu'aucune progression de tutoriel
-  ni aucun `tutorial.record` n'existe).
+- `alembic upgrade head` applied the tutorials revision in its old form
+  (`d4b7e2a91c6f`, before loans);
+- `compare_db.py diff` before and after: the 33 original tables identical,
+  journal included, `tutorial_progress` new and empty, `integrity_check` ok, no
+  foreign key discrepancy;
+- `alembic downgrade -1` gives a snapshot identical to the original, then
+  `upgrade head` works again (the downgrade is only allowed as long as no
+  tutorial progress and no `tutorial.record` exists).
 
-Cet essai ne vaut plus pour R23 (`e5c9a1f37b24`), écrite par-dessus les prêts :
-à refaire sur la copie de la veille de la mise en service (mise en service,
-étape 2).
+This trial no longer holds for R23 (`e5c9a1f37b24`), written on top of loans: to
+be redone on the copy from the day before the release (release, step 2).
 
-## Avant de commencer
+## Before starting
 
-L'ordre compte pour une seule chose : T14 (rejeu d'une file écrite par la v2.5)
-se prépare **pendant que le staging sert encore la v2.5.1**. Si le staging sert
-déjà la branche, R23 y est passée et la v2.5 n'y redémarre plus (l'API refuse une
-base qui n'est pas à la tête de ses scripts).
+Order matters for one thing only: T14 (replaying a queue written by v2.5) is
+prepared **while staging still serves v2.5.1**. If staging already serves the
+branch, R23 has been applied there and v2.5 no longer restarts there (the API
+refuses a database that is not at the head of its scripts).
 
-### Comptes et données à préparer sur le staging
+### Accounts and data to prepare on staging
 
-Trois comptes de recette, créés sur le staging seulement (mot de passe hors du
-dépôt, aucune création sur la production) :
+Three test accounts, created on staging only (password outside the repository, no
+creation on production):
 
-| Compte | Sert à | Contenu |
+| Account | Used for | Content |
 | --- | --- | --- |
-| `recette-lot19-neuf` | T1, T2, T9 à T13 | compte neuf, rien dedans ; T2 y saisit des données, donc jouer T1 d'abord |
-| `recette-lot19-neuf2` | T13 | second compte neuf, celui qui termine « Découvrir l'application » |
-| `recette-lot19-garni` | T3 à T7, T15 | sept decks non archivés, dont un illégal et un en préparation, et un archivé ; une partie de 150 jours et six récentes ; la saisie refusée de T6 reste à provoquer à la main |
+| `recette-lot19-neuf` | T1, T2, T9 to T13 | new account, nothing in it; T2 enters data in it, so run T1 first |
+| `recette-lot19-neuf2` | T13 | second new account, the one that finishes “Discover the app” |
+| `recette-lot19-garni` | T3 to T7, T15 | seven non-archived decks, including one illegal and one in preparation, and one archived; one game 150 days old and six recent ones; the refused entry of T6 remains to be provoked by hand |
 
-Le compte garni se remplit à la main ou par l'API, jamais par la base du serveur.
+The filled account is filled by hand or through the API, never through the
+server's database.
 
-Pour T3, le serveur date un deck de sa dernière carte ajoutée, retirée, changée ou
-réimprimée : « Derniers modifiés » suit donc l'ordre de saisie des decks, et tous
-disent « Modifié aujourd'hui » le jour de la préparation.
+For T3, the server dates a deck from its last card added, removed, changed or
+reprinted: “Recently changed” therefore follows the order in which the decks were
+entered, and all say “Changed today” on the day of preparation.
 
 ## Tests
 
-### L'accueil (Lot 15)
+### The home page (Lot 15)
 
-- [x] **T1. Un compte neuf** (auto : vitest `home.test.tsx`, « les compteurs
-  n'existent que non nuls » et « Reprendre » ; e2e `lot5c-symetrie`, aux deux
-  largeurs ; reste le rendu).
-  *Gestes* : se connecter à `recette-lot19-neuf`, ouvrir l'accueil, à 390 puis à
+- [x] **T1. A new account** (auto: vitest `home.test.tsx`, “les compteurs
+  n'existent que non nuls” and “Reprendre”; e2e `lot5c-symetrie`, at both widths;
+  the rendering remains).
+  *Actions*: sign in to `recette-lot19-neuf`, open the home page, at 390 then at
   1440 px.
-  *Attendu* : quatre étapes de mise en route (D10), chacune « À faire » avec son bouton,
-  toutes visibles en même temps. Aucune case de compteur, aucune liste de decks,
-  aucun bloc « À faire », aucun titre « Reprendre ». La carte « Faire le tour de
-  l'application » est proposée sous l'en-tête. Pas de lien « Aide » sous le titre.
+  *Expected*: four getting-started steps (D10), each “To do” with its button, all
+  visible at the same time. No counter box, no deck list, no “To do” block, no
+  “Resume” title. The “Take the app tour” card is offered under the header. No
+  “Help” link under the title.
 
-- [x] **T2. Les étapes se cochent et les compteurs apparaissent un par un** (auto :
-  vitest ; pas d'e2e de bout en bout).
-  *Gestes* : sur le compte neuf, ajouter une carte à la collection, puis créer un
-  deck, puis saisir une partie, en revenant à l'accueil après chacune.
-  *Attendu* : l'étape correspondante passe à « Faite » d'elle-même. La case
-  « cartes en collection » apparaît après la première carte, « en préparation »
-  après le premier deck, « N GW sur M parties » après la première
-  partie ; aucune case à zéro. Le chiffre de la collection compte les exemplaires
-  possédés, pas les lignes.
+- [x] **T2. The steps get ticked and the counters appear one by one** (auto:
+  vitest; no end-to-end e2e).
+  *Actions*: on the new account, add a card to the collection, then create a
+  deck, then enter a game, coming back to the home page after each one.
+  *Expected*: the matching step turns to “Done” by itself. The “cards in
+  collection” box appears after the first card, “in preparation” after the first
+  deck, “N GW over M games” after the first game; no box at zero. The collection
+  figure counts owned copies, not rows.
 
-- [x] **T3. « Derniers modifiés » et « Derniers joués »** (auto : vitest
-  `homeModel.test.ts` et `home.test.tsx`, e2e `lot5c-symetrie` n°17b et n°17c ;
-  reste l'ordre vu sur de vraies données).
-  *Gestes* : ouvrir l'accueil de `recette-lot19-garni`.
-  *Attendu* : deux listes de cinq decks au plus, sans titre commun, côte à côte au
-  bureau et l'une sous l'autre au téléphone. Dans chacune, le deck le plus récent
-  en tête, avec « Modifié … » ou « Joué … » et le badge Légal ou Illégal. Aucun deck
-  archivé. Une liste vide n'apparaît pas. Ajouter une carte à un deck qui n'est
-  qu'au sixième rang de « Derniers modifiés » le fait monter en tête de la liste,
-  sans recharger. Le badge de l'accueil est le même que celui de la page du deck.
+- [x] **T3. “Recently changed” and “Recently played”** (auto: vitest
+  `homeModel.test.ts` and `home.test.tsx`, e2e `lot5c-symetrie` no. 17b and no.
+  17c; the order seen on real data remains).
+  *Actions*: open the home page of `recette-lot19-garni`.
+  *Expected*: two lists of at most five decks, with no common title, side by side
+  on the desktop and one below the other on the phone. In each, the most recent
+  deck at the top, with “Changed …” or “Played …” and the Legal or Illegal badge.
+  No archived deck. An empty list does not appear. Adding a card to a deck that is
+  only sixth in “Recently changed” moves it to the top of the list, without
+  reloading. The badge on the home page is the same as that of the deck page.
 
-- [x] **T4. La date de modification hors ligne** (auto : vitest `overlay` ;
-  pas de vrai appareil).
-  *Gestes* : sur le téléphone, mode avion ; ajouter une carte à un deck qui n'est
-  pas en tête de « Derniers modifiés », revenir à l'accueil ; rétablir le réseau.
-  *Attendu* : hors ligne, le deck passe en tête tout de suite. Au retour du
-  réseau, il y reste, sans clignoter ni reculer (la date du serveur est lue en
-  UTC, sans décalage d'heure d'été).
+- [x] **T4. The modification date offline** (auto: vitest `overlay`; no real
+  device).
+  *Actions*: on the phone, airplane mode; add a card to a deck that is not at the
+  top of “Recently changed”, go back to the home page; restore the network.
+  *Expected*: offline, the deck moves to the top straight away. When the network
+  comes back, it stays there, without flickering or moving back (the server's
+  date is read as UTC, with no daylight saving offset).
 
-- [x] **T5. « GW » sur trois mois** (auto : vitest `homeModel.test.ts`, `winRecord`).
-  *Gestes* : sur le compte garni, relever les parties : la plus ancienne date de
-  plus de trois mois.
-  *Attendu* : la case dit « N GW sur M parties » (sans « 3 mois » depuis D13), et M ne compte pas la
-  partie ancienne. « Dernières parties » et le bilan, eux, la montrent encore.
-  Sur un compte dont toutes les parties ont plus de trois mois, la case n'existe
-  pas.
-  *Coché sur tests automatiques (2026-12-29)* : fenêtre et borne dans
-  `homeModel.test.ts` ; case, partie ancienne écartée et case absente dans
-  `home.test.tsx`, où « Dernières parties » garde la partie de 200 jours ; période
-  de douze mois du bilan dans `bilanModel.test.ts`.
+- [x] **T5. “GW” over three months** (auto: vitest `homeModel.test.ts`,
+  `winRecord`).
+  *Actions*: on the filled account, note the games: the oldest one is more than
+  three months old.
+  *Expected*: the box says “N GW over M games” (without “3 months” since D13), and
+  M does not count the old game. “Latest games” and the statistics, for their
+  part, still show it. On an account whose games are all more than three months
+  old, the box does not exist.
+  *Ticked on automated tests (29 December 2026)*: window and boundary in
+  `homeModel.test.ts`; box, old game left out and absent box in `home.test.tsx`,
+  where “Latest games” keeps the game from 200 days ago; twelve-month period of
+  the statistics in `bilanModel.test.ts`.
 
-- [x] **T6. L'alerte de synchronisation, seule** (auto : vitest « alerte de
-  synchronisation » ; e2e `lot17.ts` pour la forme).
-  *Gestes* : provoquer une saisie refusée (deux appareils, ou une carte retirée
-  du stock sur l'autre) ; puis une saisie en attente, hors ligne.
-  *Attendu* : l'accueil montre l'alerte, sans titre, avec son bouton de
-  synchronisation, et aucun autre bloc d'à-faire. Elle disparaît quand la file est
-  vide.
-  *Coché sur tests automatiques (2026-12-29)* : refus dans `sync.test.tsx`
-  (« les refus s'annoncent par une alerte sur l'Atelier »), attente hors ligne,
-  serveur injoignable avec le bouton et absence d'alerte dans `home.test.tsx`,
-  tous les états dans `homeModel.test.ts` (`syncTodo`). Le bouton n'existe qu'en
-  ligne, avec des saisies à envoyer.
+- [x] **T6. The sync alert, on its own** (auto: vitest “alerte de
+  synchronisation”; e2e `lot17.ts` for the form).
+  *Actions*: provoke a refused entry (two devices, or a card removed from the
+  stock on the other one); then a pending entry, offline.
+  *Expected*: the home page shows the alert, with no title, with its sync button,
+  and no other to-do block. It disappears when the queue is empty.
+  *Ticked on automated tests (29 December 2026)*: refusal in `sync.test.tsx`
+  (“les refus s'annoncent par une alerte sur l'Atelier”), pending offline,
+  unreachable server with the button and absence of an alert in `home.test.tsx`,
+  all the states in `homeModel.test.ts` (`syncTodo`). The button only exists
+  online, with entries to send.
 
-- [x] **T7. Au bureau** (auto : projet `desktop-real-backend`).
-  *Gestes* : refaire T1 et T3 à 1440 px.
-  *Attendu* : la proposition du tour, les étapes et les deux listes tiennent sans
-  déborder ; les deux listes sont côte à côte.
+- [x] **T7. On the desktop** (auto: `desktop-real-backend` project).
+  *Actions*: redo T1 and T3 at 1440 px.
+  *Expected*: the tour offer, the steps and the two lists fit without
+  overflowing; the two lists are side by side.
 
-### Le centre d'aide (Lot 19)
+### The help centre (Lot 19)
 
-- [x] **T8. Où est l'aide** (auto : vitest `help.test.tsx` ; captures dans le
-  dossier de QA ; reste le toucher).
-  *Gestes* : au téléphone, repérer l'icône « ? » à côté du nom du compte ; au
-  bureau, la repérer dans la barre haute, puis ouvrir le menu du compte ; ouvrir
-  la Collection, les Decks et Synchronisation.
-  *Attendu* : l'icône « ? » tient dans la barre à 390 px sans la faire déborder et
-  mène à `#/aide`. Au bureau, le menu du compte porte « Aide » au-dessus de
-  « Raccourcis », et le choisir ferme le menu et ouvre l'aide. Chacun des trois
-  écrans a son lien « Aide » discret sous le titre, vers l'article de l'écran.
-  L'accueil n'en a plus.
+- [x] **T8. Where the help is** (auto: vitest `help.test.tsx`; screenshots in the
+  QA folder; touch remains).
+  *Actions*: on the phone, locate the “?” icon next to the account name; on the
+  desktop, locate it in the top bar, then open the account menu; open the
+  Collection, Decks and Sync.
+  *Expected*: the “?” icon fits in the bar at 390 px without making it overflow
+  and leads to `#/aide`. On the desktop, the account menu carries “Help” above
+  “Shortcuts”, and choosing it closes the menu and opens the help. Each of the
+  three screens has its discreet “Help” link under the title, to the article for
+  the screen. The home page no longer has one.
 
-- [x] **T9. Lire, chercher, suivre un lien** (auto : vitest `help.test.tsx`, parcours
-  de tous les articles ; e2e `aide-hors-ligne` ; reste le rendu).
-  *Gestes* : ouvrir `#/aide`, taper une recherche avec une faute d'accent
-  (« collecton », puis « Gerer »), ouvrir un article, suivre un lien interne,
-  puis ouvrir `#/aide/inexistant`.
-  *Attendu* : les dix articles sont classés en cinq catégories ; la recherche
-  ignore la casse et les accents et ne ressort que les articles qui portent tous
-  les mots ; un article montre son fil d'Ariane, son résumé et les articles de sa
-  catégorie ; au bureau, un sommaire accompagne la page. Un lien interne mène à
-  la bonne route. Un article inconnu dit « Article introuvable » avec un retour à
-  l'aide. Aucun article ne cite SSO, Identity, Archon ni PostgreSQL.
+- [x] **T9. Read, search, follow a link** (auto: vitest `help.test.tsx`, walk
+  through all the articles; e2e `aide-hors-ligne`; the rendering remains).
+  *Actions*: open `#/aide`, type a search with an accent mistake (“collecton”,
+  then “Gerer”), open an article, follow an internal link, then open
+  `#/aide/inexistant`.
+  *Expected*: the ten articles are sorted into five categories; search ignores
+  case and accents and only returns the articles that carry all the words; an
+  article shows its breadcrumb, its summary and the articles of its category; on
+  the desktop, a table of contents accompanies the page. An internal link leads
+  to the right route. An unknown article says “Article not found” with a way back
+  to the help. No article mentions SSO, Identity, Archon or PostgreSQL.
 
-- [x] **T10. L'aide hors ligne** (auto : e2e `aide-hors-ligne`, aux deux largeurs ;
-  reste le service worker du staging).
-  *Gestes* : sur le téléphone, ouvrir l'application en ligne, attendre la fin de
-  l'installation, passer en mode avion, fermer l'application, la rouvrir, ouvrir
+- [x] **T10. The help offline** (auto: e2e `aide-hors-ligne`, at both widths; the
+  staging service worker remains).
+  *Actions*: on the phone, open the application online, wait for the installation
+  to finish, switch to airplane mode, close the application, reopen it, open
   `#/aide`.
-  *Attendu* : la page, la recherche et un article s'affichent sans réseau, y
-  compris un article ouvert par un lien profond depuis l'écran de verrouillage ou
-  l'historique.
+  *Expected*: the page, the search and an article display without a network,
+  including an article opened through a deep link from the lock screen or the
+  history.
 
-### Les tutoriels (Lot 19)
+### The tutorials (Lot 19)
 
-- [x] **T11. Découvrir l'application** (auto : vitest `help`/`tour`, huit étapes ;
-  reste la carte sur la vraie page).
-  *Gestes* : sur le compte neuf, « Faire le tour » depuis l'accueil (ou le bouton de
-  l'article « Premiers pas »), puis avancer jusqu'au bout au toucher ; le refaire au clavier au bureau (→, ←, Entrée,
-  Échap).
-  *Attendu* : huit étapes, « 2 sur 8 » en tête, l'anneau posé sur la bonne cible
-  (Collection, Decks, Parties, Chercher, compte, aide) et non sur une autre
-  quand deux éléments portent le même ancrage au téléphone et au bureau. La carte
-  se range en haut quand la cible est dans la moitié basse, en bas sinon, et ne
-  recouvre pas la cible. La page reste utilisable et défile. Le focus va à la
-  carte à chaque étape et revient où il était à la fermeture. Au bureau, « Échap »
-  quitte ; devant une feuille ouverte, il la ferme d'abord. Sur la dernière étape
-  de l'accueil, la carte peut cacher une partie des chiffres : acceptable, rien
-  ne bloque. « Terminer » ferme la carte et la proposition ne revient pas.
+- [x] **T11. Discover the app** (auto: vitest `help`/`tour`, eight steps; the card
+  on the real page remains).
+  *Actions*: on the new account, “Take the tour” from the home page (or the
+  button of the “Getting started” article), then move to the end by touch; redo it
+  with the keyboard on the desktop (→, ←, Enter, Escape).
+  *Expected*: eight steps, “2 of 8” at the top, the ring set on the right target
+  (Collection, Decks, Games, Search, account, help) and not on another when two
+  elements carry the same anchor on the phone and on the desktop. The card moves
+  to the top when the target is in the lower half, to the bottom otherwise, and
+  does not cover the target. The page stays usable and scrolls. Focus goes to the
+  card at each step and returns where it was on closing. On the desktop, “Escape”
+  quits; in front of an open sheet, it closes the sheet first. On the last step
+  on the home page, the card may hide part of the figures: acceptable, nothing
+  blocks. “Finish” closes the card and the offer does not come back.
 
-- [x] **T12. Ajouter une carte à sa collection** (auto : vitest ; e2e
-  `lot19-tutoriels-sync` pour l'écriture ; reste le toucher sur la feuille).
-  *Gestes* : depuis l'article « Ma collection », lancer le tour ; suivre
-  les six étapes.
-  *Attendu* : le tour va à la Collection, ouvre lui-même la feuille d'ajout, puis
-  met en évidence la carte, la langue, les exemplaires et le bouton
-  d'enregistrement. Il ne clique jamais à la place de l'utilisateur : à la
-  dernière étape, rien n'est ajouté au stock tant qu'on n'enregistre pas. Si la
-  feuille est refermée à la main, la carte dit que la cible est absente et
-  propose « Passer ». Revenir en arrière depuis la feuille laisse la feuille
-  ouverte (limite connue, sans conséquence).
+- [x] **T12. Add a card to your collection** (auto: vitest; e2e
+  `lot19-tutoriels-sync` for the write; touch on the sheet remains).
+  *Actions*: from the “My collection” article, start the tour; follow the six
+  steps.
+  *Expected*: the tour goes to the Collection, opens the add sheet itself, then
+  highlights the card, the language, the copies and the save button. It never
+  clicks in the user's place: at the last step, nothing is added to the stock as
+  long as one does not save. If the sheet is closed by hand, the card says the
+  target is missing and offers “Skip”. Going back from the sheet leaves the sheet
+  open (known limit, with no consequence).
 
-- [x] **T13. « Plus tard » et l'issue gardée par compte** (auto : vitest
-  `vtesLot19Tutorials` ; e2e `lot19-tutoriels-sync` ; pas de deuxième appareil
-  réel).
-  *Gestes* : sur le compte neuf, choisir « Plus tard » sur le téléphone ; sur un
-  ordinateur connecté au même compte, après synchronisation, ouvrir l'accueil.
-  Sur un autre compte neuf, terminer « Découvrir l'application » sur le
-  téléphone, puis ouvrir l'accueil sur l'ordinateur.
-  *Attendu* : dans les deux cas, la proposition ne revient pas sur l'ordinateur
-  une fois synchronisé. L'aide montre l'état de chaque tour (terminé ou quitté)
-  et permet de le relancer sans rien effacer. Sur un appareil neuf, avant la
-  première synchronisation, la proposition peut s'afficher une fois de trop, et
-  ne lance rien (A9).
+- [x] **T13. “Later” and the outcome kept per account** (auto: vitest
+  `vtesLot19Tutorials`; e2e `lot19-tutoriels-sync`; no real second device).
+  *Actions*: on the new account, choose “Later” on the phone; on a computer
+  signed in to the same account, after sync, open the home page. On another new
+  account, finish “Discover the app” on the phone, then open the home page on the
+  computer.
+  *Expected*: in both cases, the offer does not come back on the computer once
+  synced. The help shows the status of each tour (finished or quit) and allows it
+  to be started again without erasing anything. On a new device, before the first
+  sync, the offer may show once too often, and starts nothing (A9).
 
-### Hors ligne et rejeu (critère offline-first, CLAUDE.md §3)
+### Offline and replay (offline-first criterion, CLAUDE.md §3)
 
-- [x] **T14. Une file écrite par la v2.5 se rejoue sans perte** (auto : vitest sur
-  la montée de la base locale ; pas d'e2e d'appareil réel).
-  *Préparation, staging encore en v2.5.1* : sur le téléphone, ouvrir le staging,
-  vérifier que la coquille est la v2.5 (pas d'icône « ? » dans la barre), mode
-  avion, puis saisir : une partie ; une carte ajoutée à un deck ; un changement
-  d'impression ; un transfert entre deux rangements. Ne pas rétablir le réseau, ne
-  pas fermer l'application.
-  *Déploiement* : depuis `ops/`, dans WSL,
+- [x] **T14. A queue written by v2.5 is replayed without loss** (auto: vitest on
+  the upgrade of the local database; no real-device e2e).
+  *Preparation, staging still on v2.5.1*: on the phone, open staging, check that
+  the shell is v2.5 (no “?” icon in the bar), airplane mode, then enter: a game; a
+  card added to a deck; a printing change; a transfer between two storage places.
+  Do not restore the network, do not close the application.
+  *Deployment*: from `ops/`, in WSL,
   `ansible-playbook gurchon_hall.yml -e deploy_env=staging -e gurchon_git_branch=feat/accueil-guide`
-  (le rôle passe R23 par `alembic upgrade head`).
-  *Gestes* : rétablir le réseau, ouvrir Synchronisation, attendre la fin,
-  accepter « Mettre à jour », rouvrir.
-  *Attendu* : la file se vide sans refus ; les quatre saisies sont là ; la ligne
-  `sync.batch` du journal
+  (the role applies R23 with `alembic upgrade head`).
+  *Actions*: restore the network, open Sync, wait for it to finish, accept
+  “Update”, reopen.
+  *Expected*: the queue empties with no refusal; the four entries are there; the
+  `sync.batch` line of the journal
   (`journalctl -u gurchon-api-staging -o cat --since "10 min ago" | grep sync.batch`)
-  ne porte aucun refus ; la base IndexedDB passe de la version 110 à 120 sans rien
-  perdre de la file, des correspondances ni des autres miroirs.
-  *Variante, staging déjà sur la branche* : la v2.5 n'y redémarre qu'après
-  `uv run alembic downgrade d4b7e2a9c615`, refusé dès qu'une progression de
-  tutoriel existe. Se rabattre sur un onglet resté ouvert sur l'ancienne coquille
-  s'il en reste un, sinon sur les tests automatiques et sur
-  `scripts/sync_report.py` après la mise en production.
-  *Relevé du 2026-12-29* : huit opérations saisies hors ligne en v2.5.1
-  (`game.create`, `game.update`, `deck_card.upsert`, `deck_card.reprint`, deux
-  `inventory.create`, deux `stock.transfer`), rejouées à 16:45 UTC après R23,
-  huit appliquées, aucun refus, saisies confirmées à l'écran.
+  carries no refusal; the IndexedDB database moves from version 110 to 120 without
+  losing anything from the queue, the mappings or the other mirrors.
+  *Variant, staging already on the branch*: v2.5 only restarts there after
+  `uv run alembic downgrade d4b7e2a9c615`, refused as soon as a tutorial progress
+  row exists. Fall back on a tab left open on the old shell if there is one,
+  otherwise on the automated tests and on `scripts/sync_report.py` after the
+  production release.
+  *Record of 29 December 2026*: eight operations entered offline on v2.5.1
+  (`game.create`, `game.update`, `deck_card.upsert`, `deck_card.reprint`, two
+  `inventory.create`, two `stock.transfer`), replayed at 16:45 UTC after R23,
+  eight applied, no refusal, entries confirmed on screen.
 
-- [x] **T15. Les issues de tutoriel saisies hors ligne** (auto : e2e
-  `lot19-tutoriels-sync`, « issues de tutoriel saisies hors ligne… » et « un
+- [x] **T15. Tutorial outcomes entered offline** (auto: e2e
+  `lot19-tutoriels-sync`, “issues de tutoriel saisies hors ligne…” and “un
   « quitté » saisi sur un appareil qui ne sait pas que le tutoriel est
-  terminé… »).
-  *Gestes* : sur le téléphone, mode avion ; terminer « Découvrir l'application »
-  puis quitter « Ajouter une carte à sa collection » ; rétablir le réseau ;
-  ouvrir Synchronisation.
-  *Attendu* : au retour du réseau, la file se vide sans refus. Le journal montre
-  les `tutorial.record` appliqués ; une issue « quitté » arrivée après un
-  « terminé » est acceptée sans rien écrire. Sur le serveur, le compte n'a que
-  deux lignes dans `tutorial_progress` (relevé en lecture seule sur le staging).
-  *Coché sur tests automatiques (2026-12-29)* : les deux e2e contre un vrai back
-  (file vidée, aucun refus, une ligne par tutoriel, « terminé » conservé), qui
-  posent les issues dans IndexedDB ; la saisie hors ligne par l'interface est dans
-  `tour.test.tsx`.
+  terminé…”).
+  *Actions*: on the phone, airplane mode; finish “Discover the app” then quit “Add
+  a card to your collection”; restore the network; open Sync.
+  *Expected*: when the network comes back, the queue empties with no refusal. The
+  journal shows the `tutorial.record` operations applied; a “quit” outcome
+  arriving after a “finished” one is accepted without writing anything. On the
+  server, the account has only two rows in `tutorial_progress` (read-only check
+  on staging).
+  *Ticked on automated tests (29 December 2026)*: the two e2e tests against a
+  real back end (queue emptied, no refusal, one row per tutorial, “finished”
+  kept), which place the outcomes in IndexedDB; offline entry through the
+  interface is in `tour.test.tsx`.
 
 ### Suites
 
-- [x] **T16. Suites complètes** (CI verte de la PR #97 sur la tête de la branche :
-  pytest et couverture du back, vitest et planchers du front, CRAP des deux
-  couches, Playwright, recensement des `data-testid` contre
-  `docs/qa-baselines/testids-v2.6.0.txt`, liens de la documentation). À refaire
-  sur la tête de la branche si elle bouge encore.
-  *Référence des `data-testid`, 2026-12-29* : `testids-v2.6.0.txt` (1366 lignes) remplace
-  celles de la v2.5.1 et des Lots 15 et 19. Contre la première manquent huit
-  `home-deck-*`, retirés par D9 du Lot 15 ; contre la seconde, trois `deck-card-*`
-  toujours rendus, passés par `CountStepper` et comptés dans la famille `prop`.
-  *CI verte sur `a91c3d0`, 2026-12-29*, les quatre jobs : pytest 4033 et 2 `xfail`,
-  vitest 3541 sur 212 fichiers, Playwright 204, CRAP sans hausse (pire score du
-  front 30), style et débordement.
+- [x] **T16. Full suites** (green CI of PR #97 on the head of the branch: pytest
+  and back-end coverage, vitest and front-end floors, CRAP of both layers,
+  Playwright, census of `data-testid` against
+  `docs/qa-baselines/testids-v2.6.0.txt`, documentation links). To be redone on
+  the head of the branch if it moves again.
+  *`data-testid` baseline, 29 December 2026*: `testids-v2.6.0.txt` (1366 lines)
+  replaces those of v2.5.1 and of Lots 15 and 19. Against the first, eight
+  `home-deck-*` are missing, removed by D9 of Lot 15; against the second, three
+  `deck-card-*` are still rendered, gone through `CountStepper` and counted in the
+  `prop` family.
+  *CI green on `a91c3d0`, 29 December 2026*, all four jobs: pytest 4033 and 2
+  `xfail`, vitest 3541 over 212 files, Playwright 204, CRAP with no rise (worst
+  front-end score 30), style and overflow.
 
-## Mise en service
+## Release
 
-1. [x] Commits restants (cette recette, les documents de clôture), CI verte,
-   numéro de livraison fixé (V24), `chore(release): vX.Y.Z` (versions de
+1. [x] Remaining commits (this acceptance plan, the closing documents), green CI,
+   delivery number set (V24), `chore(release): vX.Y.Z` (versions of
    `pyproject.toml`, `uv.lock`, `openapi.json`, `package.json`,
-   `package-lock.json`), PR sortie du brouillon, fusion.
-2. [x] Avant la release : `ops/fetch_backups.sh` pour la copie de la veille, puis
-   refaire l'essai de R23 dessus (`compare_db.py snapshot`, `upgrade head` avec
-   `DATABASE_URL` pointé sur une copie de travail, `snapshot`, `diff`, descente
-   puis remontée) : toutes les tables identiques, intégrité ok. Supprimer la
-   copie ensuite.
-3. [x] Release sur `main`, notes pour l'utilisateur (l'accueil refait, le centre
-   d'aide et les deux tutoriels), puis `ansible-playbook gurchon_hall.yml`. Le
-   rôle sauvegarde la base avant de passer R23.
-4. [x] Relevés en lecture seule : `/health` rend la nouvelle version ; l'écran
-   Compte dit « Application … · Serveur … » ; `alembic current` sur le VPS rend
-   `e5c9a1f37b24` ; après la première issue de tutoriel réelle, une ligne
-   `sync.batch` porte un `tutorial.record`.
-5. [x] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md` (révisions,
-   tables, opérations, nombre de tests), statut des lots dans `docs/roadmap.md`
-   et `docs/README.md`, `decisions.md` des deux lots,
+   `package-lock.json`), PR taken out of draft, merge.
+2. [x] Before the release: `ops/fetch_backups.sh` for the copy from the day
+   before, then redo the R23 trial on it (`compare_db.py snapshot`, `upgrade head`
+   with `DATABASE_URL` pointed at a working copy, `snapshot`, `diff`, downgrade
+   then upgrade again): all tables identical, integrity ok. Delete the copy
+   afterwards.
+3. [x] Release on `main`, notes for the user (the redone home page, the help
+   centre and the two tutorials), then `ansible-playbook gurchon_hall.yml`. The
+   role backs up the database before applying R23.
+4. [x] Read-only checks: `/health` returns the new version; the Account screen
+   says “App … · Server …”; `alembic current` on the VPS returns `e5c9a1f37b24`;
+   after the first real tutorial outcome, a `sync.batch` line carries a
+   `tutorial.record`.
+5. [x] Closure: `docs/CHANGELOG.md`, current state of `CLAUDE.md` (revisions,
+   tables, operations, number of tests), status of the lots in `docs/roadmap.md`
+   and `docs/README.md`, `decisions.md` of both lots,
    `docs/reference/deploiement.md`.
-6. [ ] Facultatif : `scripts/sync_report.py` les jours suivants, sur le VPS ou
-   sur une copie rapatriée (pas de hausse des refus).
+6. [ ] Optional: `scripts/sync_report.py` over the following days, on the VPS or
+   on a fetched copy (no rise in refusals).
 
-*Le 2026-12-30* : PR #97 fusionnée le 2026-12-29 en `93e74bb`, release `v2.6.0`
-publiée le même jour à 17:50 UTC sur ce commit. Sa CI est tombée sur un test
-instable (`vtesLot19Tutorials.test.tsx`, une lecture du miroir non attendue) ;
-corrigé dans `9add8c1`, qui ne touche que ce test et dont les quatre jobs sont
-verts. Essai de R23 refait sur la copie de production du 2026-12-29 à 15:03 UTC :
-tables identiques, intégrité ok, descente et remontée sans écart.
+*On 30 December 2026*: PR #97 merged on 29 December 2026 as `93e74bb`, release
+`v2.6.0` published the same day at 17:50 UTC on that commit. Its CI failed on a
+flaky test (`vtesLot19Tutorials.test.tsx`, a mirror read that was not awaited);
+fixed in `9add8c1`, which only touches that test and whose four jobs are green.
+R23 trial redone on the production copy of 29 December 2026 at 15:03 UTC: tables
+identical, integrity ok, downgrade and upgrade with no discrepancy.
 
-Staging déployé sur `93e74bb`, puis production déployée sur la release
-(`failed=0`, copie `vtes-avant-deploiement-20261229T233535Z.db`, API redémarrée
-le 2026-12-29 à 23:36 UTC, soit le 2026-12-30 à 00:36 à Paris). Relevés en
-lecture seule : `/health` rend `2.6.0`, la base est à `e5c9a1f37b24`, intégrité
-ok et aucune clé étrangère en défaut ; comptes, decks, exemplaires, parties et
-journal gardent leur nombre de lignes d'avant (9, 13, 1 051, 3 et 991) ; `GET
-/moi/tutoriels` sans session rend 401 ; `release-notes.json` porte la v2.6.0 en
-tête et 15 versions, jusqu'à la v1.0.0 ; le script principal passe de 179 à
-53 Ko compressé. Étape 4 confirmée par l'utilisateur
-le même jour. Premières issues réelles le 2026-12-29 à 23:39 UTC : « Masquer » et
-le tour de découverte écarté, deux `tutorial.record` appliqués sans refus. La
-descente de R23 n'est donc plus possible en production.
+Staging deployed on `93e74bb`, then production deployed on the release
+(`failed=0`, copy `vtes-avant-deploiement-20261229T233535Z.db`, API restarted on
+29 December 2026 at 23:36 UTC, i.e. 30 December 2026 at 00:36 in Paris).
+Read-only checks: `/health` returns `2.6.0`, the database is at `e5c9a1f37b24`,
+integrity ok and no foreign key at fault; accounts, decks, copies, games and
+journal keep the row counts they had before (9, 13, 1,051, 3 and 991);
+`GET /moi/tutoriels` without a session returns 401; `release-notes.json` carries
+v2.6.0 at the top and 15 versions, back to v1.0.0; the main script goes from 179
+to 53 KB compressed. Step 4 confirmed by the user the same day. First real
+outcomes on 29 December 2026 at 23:39 UTC: “Dismiss” and the discovery tour set
+aside, two `tutorial.record` applied with no refusal. Downgrading R23 is
+therefore no longer possible in production.
 
-### Retour arrière
+### Rolling back
 
-Le rôle ne fait que monter (`alembic upgrade head`) : redéployer la v2.5.1 sur
-une base à `e5c9a1f37b24` échoue, la v2.5 ne connaît pas cette révision. Il
-faut d'abord redescendre, sur le VPS, depuis le code de la nouvelle version :
-`uv run alembic downgrade d4b7e2a9c615`. La descente est refusée, avant toute
-modification, dès qu'une progression de tutoriel existe ou qu'un
-`tutorial.record` est au journal, c'est-à-dire dès la première issue de tutoriel
-synchronisée (« Plus tard » compris). Dans ce cas, restaurer la copie d'avant
-déploiement (tout ce qui a été saisi depuis est perdu), puis redéployer la
-v2.5.1. Un `tutorial.record` resté en file sur un appareil serait refusé en 422
-par la v2.5 et isolé par la bissection : le refaire après la remontée.
+The role only goes up (`alembic upgrade head`): redeploying v2.5.1 on a database
+at `e5c9a1f37b24` fails, v2.5 does not know that revision. One must first go back
+down, on the VPS, from the code of the new version:
+`uv run alembic downgrade d4b7e2a9c615`. The downgrade is refused, before any
+change, as soon as a tutorial progress row exists or a `tutorial.record` is in
+the journal, that is from the first synced tutorial outcome (“Later” included).
+In that case, restore the pre-deployment copy (everything entered since is lost),
+then redeploy v2.5.1. A `tutorial.record` left in the queue on a device would be
+refused with a 422 by v2.5 and isolated by the bisection: redo it after upgrading
+again.

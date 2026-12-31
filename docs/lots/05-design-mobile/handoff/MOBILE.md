@@ -1,6 +1,6 @@
-# Handoff Gurchon Hall: refonte mobile (direction « 1b »)
+# Handoff Gurchon Hall: mobile redesign (direction “1b”)
 
-> Rangé ici le 2026-11-29. Les prototypes `.dc.html`, les captures (`screenshots/`) et le design system (`nocturne/`) qu'il cite sont dans [`docs/design/`](../../../design/README.md).
+> Filed here on 2026-11-29. The `.dc.html` prototypes, the screenshots (`screenshots/`) and the design system (`nocturne/`) it cites are in [`docs/design/`](../../../design/README.md).
 
 ## Overview
 Gurchon Hall is a French-language, offline-first PWA for tracking *Vampire: The Eternal Struggle*
@@ -14,7 +14,7 @@ rejected operation, bundle deposit, plus empty / loading / not-found states.
 No behavioural change is intended: same routes, same data, same offline semantics.
 Only layout, type, color, spacing and navigation chrome change.
 
-> **Vue bureau (≥ 1024 px)** : voir `DESKTOP.md`, direction 3a validée, 9 écrans, captures dans `screenshots/desktop/`.
+> **Desktop view (≥ 1024 px)**: see `DESKTOP.md`, direction 3a approved, 9 screens, screenshots in `screenshots/desktop/`.
 
 ## About the Design Files
 The files in this bundle are **design references created in HTML**: prototypes showing the
@@ -55,7 +55,7 @@ All screens share:
   Active item: `var(--color-accent)` + Phosphor **fill** weight; inactive:
   `var(--color-neutral-500)` + **regular** weight.
   Tabs, in order: **Atelier** (`ph-house`, route `home`), **Collection** (`ph-stack`,
-  route `stock`), **Decks** (`ph-cards`, routes `decks` + `deck`), **Chercher**
+  route `stock`), **Decks** (`ph-cards`, routes `decks` + `deck`), **Search**
   (`ph-magnifying-glass`, catalog search: a new route; if not implemented yet, keep the
   tab disabled at 45% opacity rather than removing it).
   It replaces the current top `.nav` tab row. Keep the skip link and the
@@ -81,178 +81,178 @@ Typographic roles used throughout (Inter, weight 500 for headings, 400 body):
 ### 1. Atelier (home): route `home`, replaces `HomePage`
 Purpose: entry point; recent decks and the state of the local mirror.
 Layout, top to bottom, `gap:30px`:
-1. Kicker « Gurchon Hall » + title **Atelier** (34px) + line « Lundi 21 septembre · tout est local ».
+1. Kicker “Gurchon Hall” + title **Atelier** (34px) + line “Monday 21 September · everything is local”.
 2. **Stat row**: three figures (32px heading, `letter-spacing:-.03em`) with 12px
    `--color-neutral-500` captions, separated by 1px vertical dividers, `gap:34px`:
-   `412 entrées` (stock length), `6 decks actifs`, `2 brouillons`.
+   `412 entries` (stock length), `6 active decks`, `2 drafts`.
 3. **Sync alert**: rendered *only when something is wrong* (rejected > 0, or offline with
    pending > 0). `border-left:2px solid var(--color-accent); padding-left:14px`;
-   title 15px `--color-accent-200` « 2 opérations refusées »; body 13px
-   `--color-neutral-400`; link 13px `--color-accent-300` « Corriger maintenant → ».
+   title 15px `--color-accent-200` “2 operations rejected”; body 13px
+   `--color-neutral-400`; link 13px `--color-accent-300` “Fix now →”.
    This replaces the always-visible `.topbar` network pill + sync bar. When everything is
    fine, show nothing (the 12px footer line below carries the "all good" state).
-4. **En cours**: kicker + rows separated by `border-top:1px solid var(--color-divider)`,
+4. **In progress**: kicker + rows separated by `border-top:1px solid var(--color-divider)`,
    `padding:16px 0`. Each row: deck name 19px + meta 13px
-   (`12 crypte · 78 bibliothèque · légal`), trailing `ph-arrow-up-right` 18px in accent.
+   (`12 crypt · 78 library · legal`), trailing `ph-arrow-up-right` 18px in accent.
 5. Footer, pushed with `margin-top:auto`: a **faded rule**
    (`linear-gradient(to right,transparent,var(--color-divider) 48px,var(--color-divider) calc(100% - 48px),transparent)`,
    a Nocturne signature) then 12px `--color-neutral-500`
-   « Catalogue à jour — 3 812 cartes, synchronisé à 20:41 ».
+   “Catalogue up to date — 3,812 cards, synced at 20:41”.
 
 ### 2. Collection: route `stock`, replaces `StockPage` + `StockList`
-1. Title **Collection** (30px) + meta « 412 entrées · une ligne par carte et par langue ».
+1. Title **Collection** (30px) + meta “412 entries · one line per card and per language”.
 2. **Search**: underline field, `border-bottom:1px solid var(--color-divider)`,
    `padding:0 2px 10px`, `min-height:44px`, leading `ph-magnifying-glass` 18px
-   `--color-neutral-500`, placeholder 15px « Chercher dans ma collection ».
+   `--color-neutral-500`, placeholder 15px “Search my collection”.
    Focus: border becomes `var(--color-accent)`.
-3. **Filter row** (underline tabs, 13px): `Toutes` (active: heading font, `--color-text`,
-   `border-bottom:2px solid var(--color-accent)`, `padding-bottom:5px`) · `Crypte` ·
-   `Bibliothèque` · `Proxy`, inactive `--color-neutral-500`. The current language `<select>`
+3. **Filter row** (underline tabs, 13px): `All` (active: heading font, `--color-text`,
+   `border-bottom:2px solid var(--color-accent)`, `padding-bottom:5px`) · `Crypt` ·
+   `Library` · `Proxy`, inactive `--color-neutral-500`. The current language `<select>`
    moves into an overflow sheet; category/proxy filters are new client-side filters over the
    same `useLocalStock` result.
 4. **Entry rows**, `padding:18px 0`, `border-top:1px solid var(--color-divider)`:
    left column = card label (17px, via `cardLabel()`) + meta 12px
-   (`Crypte · Brujah · capacité 8 · EN`, `… · proxy autorisé`); right = **stepper**:
+   (`Crypt · Brujah · capacity 8 · EN`, `… · proxy allowed`); right = **stepper**:
    `−` 44×44 `--color-neutral-400`, count 18px tabular, `+` 44×44 `--color-accent`.
    Tapping the row opens screen 3. Pending entries show a 12px `--color-accent-300` line
-   « En attente de synchronisation » in the meta stack.
-   Do not render the old `Modifier` / `Supprimer` buttons inline: they move to screen 3.
+   “Pending sync” in the meta stack.
+   Do not render the old `Edit` / `Delete` buttons inline: they move to screen 3.
 
-### 3. Modifier une entrée (collection form): replaces `StockForm`
-1. Back row: `ph-arrow-left` 20px + « Collection », 14px `--color-neutral-400`.
-2. Kicker « Modifier une entrée » + card name 28px + 13px meta.
-3. **Langue**: chip row, chips 44px tall, `padding:0 16px`, `border-radius:var(--radius-md)`.
+### 3. Edit an entry (collection form): replaces `StockForm`
+1. Back row: `ph-arrow-left` 20px + “Collection”, 14px `--color-neutral-400`.
+2. Kicker “Edit an entry” + card name 28px + 13px meta.
+3. **Language**: chip row, chips 44px tall, `padding:0 16px`, `border-radius:var(--radius-md)`.
    Selected: `border:1px solid var(--color-accent); background:var(--color-accent-900);
    color:var(--color-accent-200)`. Unselected: `border:1px solid var(--color-divider);
-   color:var(--color-neutral-300)`. Last chip `Autre ⌄` opens the full language list
-   (`useLanguageOptions`). Hint 12px: « Une ligne par carte et par langue : changer la langue
-   crée une autre entrée. »
-4. **Exemplaires possédés**: 48×48 `−` / 30px tabular value / 48×48 `+` (accent border), `gap:20px`.
-5. **Proxy autorisé**: row with 1px rules top and bottom, `padding:16px 0`; label 15px +
-   12px hint « Compté comme jouable en partie amicale »; **switch** 46×28,
+   color:var(--color-neutral-300)`. Last chip `Other ⌄` opens the full language list
+   (`useLanguageOptions`). Hint 12px: “One line per card and per language: changing the language
+   creates another entry.”
+4. **Copies owned**: 48×48 `−` / 30px tabular value / 48×48 `+` (accent border), `gap:20px`.
+5. **Proxy allowed**: row with 1px rules top and bottom, `padding:16px 0`; label 15px +
+   12px hint “Counted as playable in friendly games”; **switch** 46×28,
    `border-radius:999px`, on = `background:var(--color-accent-800)`,
    `border:1px solid var(--color-accent)`, knob 22px `--color-accent-200` right;
    off = `background:var(--color-neutral-900)`, `border:1px solid var(--color-divider)`,
    knob `--color-neutral-500` left.
-6. **Notes**: label row with a trailing destructive link `ph-trash` + « Retirer »
+6. **Notes**: label row with a trailing destructive link `ph-trash` + “Remove”
    (13px `--color-accent-300`); textarea `min-height:88px`,
    `background:var(--color-surface)`, `border:1px solid var(--color-divider)`,
    `border-radius:var(--radius-md)`, `padding:12px 14px`, 14px text.
-7. Floating **Enregistrer** pill (see shared spec) + tab bar (Collection active).
-   Destructive confirm keeps the existing two-step pattern (« Confirmer la suppression » /
-   « Garder ») as an inline row under the Notes block.
+7. Floating **Save** pill (see shared spec) + tab bar (Collection active).
+   Destructive confirm keeps the existing two-step pattern (“Confirm deletion” /
+   “Keep”) as an inline row under the Notes block.
 
-### 4. Détail du deck + légalité: route `deck`, replaces `DeckDetailPage` + `DeckLegalityPanel`
+### 4. Deck detail + legality: route `deck`, replaces `DeckDetailPage` + `DeckLegalityPanel`
 1. `ph-arrow-left` 20px.
-2. Kicker « Deck actif » (status from `DECK_STATUS_LABELS`) + deck name 30px.
+2. Kicker “Active deck” (status from `DECK_STATUS_LABELS`) + deck name 30px.
 3. **Legality verdict**: `border-left:2px solid var(--color-accent); padding-left:16px`.
-   Legal → 21px `--color-accent-200` « Deck légal » + 13px `--color-neutral-400`
-   « Verdict du serveur, 21/09/2026 · recalculer ».
-   Illegal → same 21px title « Deck illégal » + 13px `--color-neutral-300`
-   « Actif mais plus légal : corrigez-le ou repassez-le en brouillon. »
+   Legal → 21px `--color-accent-200` “Deck legal” + 13px `--color-neutral-400`
+   “Server verdict, 21/09/2026 · recalculate”.
+   Illegal → same 21px title “Deck illegal” + 13px `--color-neutral-300`
+   “Active but no longer legal: fix it or put it back to draft.”
    Offline / unknown deck id → 13px `--color-neutral-400` with the existing copy
-   (« Verdict indisponible hors ligne… »). No badge pills, no panel fill: the accent rule
-   *is* the status marker. « recalculer » is the refresh action (`legality-refresh`).
+   (“Verdict unavailable offline…”). No badge pills, no panel fill: the accent rule
+   *is* the status marker. “recalculate” is the refresh action (`legality-refresh`).
 4. **Facts list**: label/value rows, `padding-bottom:12px`,
    `border-bottom:1px solid var(--color-divider)`; label 14px `--color-neutral-400`,
    value 16px heading tabular with the limit in 12px `--color-neutral-500`:
-   `Crypte 12 / min 12`, `Bibliothèque 78 / 60–90`, `Groupes 4, 5`,
-   `Cartes bannies aucune`. Issues, banned and not-yet-legal lists append as further rows.
-5. **Composition**: kicker + « Tout voir » 12px accent; rows `padding:14px 0` with
+   `Crypt 12 / min 12`, `Library 78 / 60–90`, `Groups 4, 5`,
+   `Banned cards none`. Issues, banned and not-yet-legal lists append as further rows.
+5. **Composition**: kicker + “See all” 12px accent; rows `padding:14px 0` with
    `border-top` rule, card name 15px + `×2` 15px `--color-neutral-400`.
-6. Floating actions at `bottom:104px`: **Ajouter des cartes** pill (flex 1, with `ph-plus`)
+6. Floating actions at `bottom:104px`: **Add cards** pill (flex 1, with `ph-plus`)
    + 48px round overflow button (`ph-dots-three`, `background:var(--color-surface)`,
    `box-shadow:var(--shadow-md)`) holding status change / archive / rename.
    Tab bar below with Decks active.
 
-### 5. Ajouter (card picker): replaces `CardPicker` + `AddDeckCardForm`
+### 5. Add (card picker): replaces `CardPicker` + `AddDeckCardForm`
 Full-screen sheet, no tab bar.
-1. Header: kicker = deck name, title **Ajouter** 26px, trailing `ph-x` 20px.
+1. Header: kicker = deck name, title **Add** 26px, trailing `ph-x` 20px.
 2. **Search**: underline field, active state, `border-bottom:1px solid var(--color-accent)`,
-   accent icon, 16px value, 1px × 20px accent caret. Placeholder « Nom de la carte
-   (2 lettres au moins) »; below 2 characters keep the existing hint.
+   accent icon, 16px value, 1px × 20px accent caret. Placeholder “Card name
+   (at least 2 letters)”; below 2 characters keep the existing hint.
 3. **Results**: rows `padding:16px 0` + `border-bottom:1px solid var(--color-divider)`;
    name 17px (selected row in `--color-accent-200`), meta 12px `--color-neutral-500`
-   (`Bibliothèque · Action · en collection : 6`, or `… · absente`); trailing `ph-plus` 18px
+   (`Library · Action · in collection: 6`, or `… · missing`); trailing `ph-plus` 18px
    accent, or `+2` 13px accent when already staged.
-4. **Panier** (staged additions, new): faded rule, then `Panier` 13px
-   `--color-neutral-400` / `3 cartes · 5 exemplaires` 15px heading; chips
+4. **Basket** (staged additions, new): faded rule, then `Basket` 13px
+   `--color-neutral-400` / `3 cards · 5 copies` 15px heading; chips
    (`Govern ×2`) 12px, `padding:5px 11px`, `border-radius:999px`,
-   `border:1px solid var(--color-divider)`; then the **Enregistrer dans le deck** pill
-   (50px, accent outline) and 12px centered « Enregistré localement, envoyé au prochain
-   réseau ». Each staged line becomes one queued `addDeckCard` operation on save.
+   `border:1px solid var(--color-divider)`; then the **Save to the deck** pill
+   (50px, accent outline) and 12px centered “Saved on this device, sent when you are back
+   online”. Each staged line becomes one queued `addDeckCard` operation on save.
 
 ### 6. Decks: route `decks`, replaces `DecksPage` list
-Title **Decks** 30px + « 6 decks · lecture locale »; underline search « Filtrer par nom »;
-underline tab row `En cours` / `Archivés` / `Tous` (the current radio `fieldset`);
+Title **Decks** 30px + “6 decks · read locally”; underline search “Filter by name”;
+underline tab row `In progress` / `Archived` / `All` (the current radio `fieldset`);
 rows `padding:18px 0` with `border-top` rule: deck name 18px, meta 12px
-(`#0001 · actif · vote`, or `numéro à l'attribution · brouillon`), pending decks add a 12px
-`--color-accent-300` line with `ph-clock-countdown` « En attente de synchronisation »;
-trailing `ph-arrow-up-right`. Floating **Nouveau deck** pill + tab bar (Decks active).
+(`#0001 · active · vote`, or `number to be assigned · draft`), pending decks add a 12px
+`--color-accent-300` line with `ph-clock-countdown` “Pending sync”;
+trailing `ph-arrow-up-right`. Floating **New deck** pill + tab bar (Decks active).
 
-### 7. Nouveau deck: replaces `DeckCreateForm`
-Sheet, no tab bar. Title 28px + `ph-x`. Two underline fields: **Nom du deck** (filled,
-accent underline + caret) and **Archétype (facultatif)** (placeholder « ex. grind, vote,
-combat »). Explanatory note as a quiet quote block: `border-left:2px solid
-var(--color-divider); padding-left:14px`, 13px `--color-neutral-400`, « Le deck est créé en
-brouillon. Le serveur lui attribuera son numéro (« #0001 ») à la synchronisation. »
-`margin-top:auto` then **Créer le deck** pill + 12px centered hint.
+### 7. New deck: replaces `DeckCreateForm`
+Sheet, no tab bar. Title 28px + `ph-x`. Two underline fields: **Deck name** (filled,
+accent underline + caret) and **Archetype (optional)** (placeholder “e.g. grind, vote,
+combat”). Explanatory note as a quiet quote block: `border-left:2px solid
+var(--color-divider); padding-left:14px`, 13px `--color-neutral-400`, “The deck is created as a
+draft. The server will give it its number (“#0001”) at sync.”
+`margin-top:auto` then **Create deck** pill + 12px centered hint.
 Validation error (empty name) renders as 13px `--color-accent-200` under the field,
 `role="alert"`.
 
-### 8. Synchronisation: replaces `SyncStatusBar` + `RejectedOperations`
-Reached from the home alert or the Chercher/overflow menu; tab bar with Atelier active.
-1. Kicker « Synchronisation » + title = state (**Hors ligne** / **Synchronisation en
-   cours…** / **Tout est à jour**) 28px + 14px `--color-neutral-300` detail
-   « 3 opérations en attente · nouvel essai à 21:36 ».
+### 8. Sync: replaces `SyncStatusBar` + `RejectedOperations`
+Reached from the home alert or the Search/overflow menu; tab bar with Atelier active.
+1. Kicker “Sync” + title = state (**Offline** / **Syncing…** /
+   **Everything is up to date**) 28px + 14px `--color-neutral-300` detail
+   “3 pending operations · next try at 21:36”.
    State mapping is unchanged from `SyncStatusBar` (`offline` / `syncing` / `pending` /
-   `synced`); the `Synchroniser maintenant` action lives here as a 40px pill when online
+   `synced`); the `Sync now` action lives here as a 40px pill when online
    with pending > 0.
 2. Rejected block: accent left rule, 17px `--color-accent-200`
-   « 2 opérations refusées » + 13px explanation (existing copy, including the
-   "renvoyez d'abord la création" sentence).
+   “2 operations rejected” + 13px explanation (existing copy, including the
+   "resend the creation first" sentence).
 3. **Rejected items**: rows `padding:18px 0` + `border-top` rule; description 15px
    (from `useOperationDescriber`), reason 13px `--color-accent-200`
    (`REJECTION_LABELS[code]` + server message), 12px `--color-neutral-500`
-   « Saisie du 21/09/2026 21:12 »; action chips 40px tall, `border-radius:999px`:
-   **Corriger et renvoyer** (accent outline, only when `isCorrectable`),
-   **Renvoyer tel quel** (divider outline), **Abandonner** (text only,
+   “Entered on 21/09/2026 21:12”; action chips 40px tall, `border-radius:999px`:
+   **Fix and resend** (accent outline, only when `isCorrectable`),
+   **Resend as is** (divider outline), **Discard** (text only,
    `--color-accent-300`, keeps its two-step confirm).
 
-### 9. Corriger une opération: replaces `CorrectionForm`
-Sheet, no tab bar. Kicker « Opération refusée » + title **Corriger** 26px + `ph-x`.
+### 9. Fix an operation: replaces `CorrectionForm`
+Sheet, no tab bar. Kicker “Rejected operation” + title **Fix** 26px + `ph-x`.
 Accent-rule block repeating the operation description + reason. Then the correctable
-fields (card row with a « Changer » accent link, 48px stepper for quantity, etc.).
-Note 13px `--color-neutral-400`: « Renvoyer crée une nouvelle opération : la clé refusée
-n'est jamais rejouée telle quelle. » Bottom: **Renvoyer la correction** pill +
-**Abandonner la saisie** 14px `--color-accent-300` text button (44px).
+fields (card row with a “Change” accent link, 48px stepper for quantity, etc.).
+Note 13px `--color-neutral-400`: “Resending creates a new operation: the rejected key
+is never replayed as is.” Bottom: **Resend the correction** pill +
+**Discard the entry** 14px `--color-accent-300` text button (44px).
 
-### 10. Verser un produit: replaces `BundleDeposit`
-Back row « Collection »; title 28px + 13px « Précon ou boîte : tout son contenu entre en
-collection. » **Produit**: underline row with the chosen bundle label + « Changer » accent
-link, hint 12px « 77 cartes · la recherche d'un produit demande le réseau » (when offline,
+### 10. Add a product: replaces `BundleDeposit`
+Back row “Collection”; title 28px + 13px “Precon or box: all its contents go into the
+collection.” **Product**: underline row with the chosen bundle label + “Change” accent
+link, hint 12px “77 cards · searching for a product needs the network” (when offline,
 the existing offline hint replaces it and the field is disabled at 45% opacity).
-**Langue du produit**: chip row (FR/EN/Autre ⌄). **Nombre de produits**: 48px stepper,
-hint « Entier entre 1 et 1000 ». Floating **Verser dans la collection** pill (disabled until
+**Product language**: chip row (FR/EN/Other ⌄). **Number of products**: 48px stepper,
+hint “Whole number between 1 and 1000”. Floating **Add to the collection** pill (disabled until
 a bundle is chosen) + tab bar (Collection active). Success feedback replaces the hint line,
 13px `--color-accent-200`, `aria-live="polite"`.
 
-### 11. États (empty / loading / not-found)
+### 11. States (empty / loading / not-found)
 Same page template, three cases (shown stacked in the mock, one per real screen):
-- **Collection vide**: 24px title, 14px `--color-neutral-400` copy, then two 44px pills —
-  « Ajouter une carte » (accent outline, `ph-plus`) and « Verser un produit » (divider outline).
-  Filtered-empty keeps the existing copy « Aucune entrée ne correspond à cette recherche. »
-- **Chargement**: skeleton lines, `height:17px` (62% / 48% width) and `height:12px`
+- **Empty collection**: 24px title, 14px `--color-neutral-400` copy, then two 44px pills —
+  “Add a card” (accent outline, `ph-plus`) and “Add a product” (divider outline).
+  Filtered-empty keeps the existing copy “No entry matches this search.”
+- **Loading**: skeleton lines, `height:17px` (62% / 48% width) and `height:12px`
   (40% / 54%), `border-radius:var(--radius-sm)`, `background:var(--color-neutral-900)`,
   `gap:8px` within a group, `gap:14px` between groups; caption 13px
-  « Lecture du miroir local — aucun appel réseau. » No spinner, no animation required
+  “Reading the local mirror — no network call.” No spinner, no animation required
   (a 1.4s opacity pulse `0.6 → 1` is acceptable).
-- **Page introuvable**: 24px title, 14px copy, 14px `--color-accent-300`
-  « Retour à l'atelier → ».
+- **Page not found**: 24px title, 14px copy, 14px `--color-accent-300`
+  “Back to the Atelier →”.
 
 ## Interactions & Behavior
 - **Navigation**: tab bar switches the four top-level routes; `deck` detail is a push from
-  Decks (or from Atelier « En cours »); pickers, creation, correction are full-screen sheets
+  Decks (or from Atelier “In progress”); pickers, creation, correction are full-screen sheets
   with `ph-x` dismiss. Keep the existing hash/history router and the post-navigation focus
   move to `main`.
 - **Steppers** write through the existing full-state upsert (`saveStock` with quantity,
@@ -285,8 +285,8 @@ No new global state. Reuse as-is:
   `useCatalog()`: local reads from IndexedDB (Dexie).
 - `useVtesOffline().actions`: `saveStock`, `removeStock`, `createDeck`, `addDeckCard`,
   `depositBundle`, all queued through the outbox; `useGuardedAction()` for pending/error.
-New local component state only: the picker's **panier** (staged card/quantity pairs before
-one save), the collection filter chips (`Toutes|Crypte|Bibliothèque|Proxy`), and the
+New local component state only: the picker's **basket** (staged card/quantity pairs before
+one save), the collection filter chips (`All|Crypt|Library|Proxy`), and the
 open/closed state of the language overflow sheet.
 Data fetching: reads are local (offline-first); only legality (`GET /decks/{id}/legality`)
 and bundle search (`GET /bundles`) require the network.
@@ -334,8 +334,8 @@ over 48px at each end (see the home footer rule); box borders and in-row separat
 ## Files
 - `Gurchon Hall.dc.html`: the design canvas. Section **2a** (top) holds decks, deck
   creation, sync, correction, bundle deposit and the states screen; the section below holds
-  **1b** (the chosen direction: Atelier, Collection, Deck detail, Ajouter, Modifier une
-  entrée) and **1a** (an earlier alternative, kept for reference only, its card-surface
+  **1b** (the chosen direction: Atelier, Collection, Deck detail, Add, Edit an
+  entry) and **1a** (an earlier alternative, kept for reference only, its card-surface
   treatment is *not* what should be built; only its bottom tab bar survived into 1b).
   Open it in a browser; it is self-contained apart from the two links below.
 - `screenshots/`: PNG of each screen at 2× (390×844 → 780×1688), in implementation order:
@@ -354,10 +354,10 @@ Repo mapping (screen → files to change in `Spigushe/gurchon-hall`):
 | Shell + tab bar | `frontend/src/App.tsx`, `frontend/src/index.css`, `frontend/src/app/Link.tsx` |
 | Atelier | `frontend/src/features/home/HomePage.tsx` |
 | Collection | `frontend/src/features/stock/StockPage.tsx`, `StockList.tsx` |
-| Modifier une entrée | `frontend/src/features/stock/StockForm.tsx`, `useLanguageOptions.ts` |
-| Verser un produit | `frontend/src/features/stock/BundleDeposit.tsx` |
-| Decks / Nouveau deck | `frontend/src/features/decks/DecksPage.tsx` |
-| Détail du deck + légalité | `frontend/src/features/decks/DeckDetailPage.tsx`, `DeckComposition.tsx`, `DeckLegalityPanel.tsx` |
-| Ajouter (picker) | `frontend/src/features/catalog/CardPicker.tsx`, `features/decks/AddDeckCardForm.tsx` |
-| Synchronisation / Corriger | `frontend/src/features/sync/SyncStatusBar.tsx`, `RejectedOperations.tsx`, `CorrectionForm.tsx` |
-| États | the empty/loading branches of the components above, `App.tsx` (`not-found`) |
+| Edit an entry | `frontend/src/features/stock/StockForm.tsx`, `useLanguageOptions.ts` |
+| Add a product | `frontend/src/features/stock/BundleDeposit.tsx` |
+| Decks / New deck | `frontend/src/features/decks/DecksPage.tsx` |
+| Deck detail + legality | `frontend/src/features/decks/DeckDetailPage.tsx`, `DeckComposition.tsx`, `DeckLegalityPanel.tsx` |
+| Add (picker) | `frontend/src/features/catalog/CardPicker.tsx`, `features/decks/AddDeckCardForm.tsx` |
+| Sync / Fix | `frontend/src/features/sync/SyncStatusBar.tsx`, `RejectedOperations.tsx`, `CorrectionForm.tsx` |
+| States | the empty/loading branches of the components above, `App.tsx` (`not-found`) |

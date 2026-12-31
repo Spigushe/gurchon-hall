@@ -1,53 +1,53 @@
-# Lot 4b : Ajouter une carte à la collection depuis un deck
+# Lot 4b: Adding a card to the collection from a deck
 
-> Statut : clos, amendé le 2026-09-29
-> Lot : 4b, Acquisition depuis un deck (pris pendant le Lot 5)
-> Voir aussi : [../../incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md](../../incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md)
+> Status: closed, amended on 2026-09-29
+> Lot: 4b, Acquisition from a deck (taken during Lot 5)
+> See also: [../../incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md](../../incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md)
 
-Décision de contrat prise le 2026-09-25 par l'architecte-contrat. Elle assouplit
-la décision `docs/lots/00-02-socle/decisions.md` (décision 2) sans la contourner : ce qui change, c'est qu'une
-écriture de ligne de deck peut créer l'entrée de collection dont elle a besoin,
-ou l'enrichir, dans la même transaction.
+Contract decision taken on 2026-09-25 by the contract architect. It relaxes
+decision `docs/lots/00-02-socle/decisions.md` (decision 2) without bypassing it: what changes is that a
+deck line write can create the collection entry it needs,
+or add to it, in the same transaction.
 
-> **Amendement du 2026-09-29.** Ce brief affirmait plus loin qu'« il n'existe
-> toujours pas de ligne de deck sans entrée de collection ». Ce n'est plus vrai,
-> et cette exigence s'est révélée intenable : elle rendait une ligne entièrement
-> jouée en proxy impossible à écrire, quelle que soit la valeur du champ décrit
-> ici. `deck_card` ne référence plus `card_copy` (révision `f3a91c47b2de`), et
-> une ligne qui ne consomme aucun exemplaire réel ne demande plus rien à la
-> collection. Le reste du brief tient : `acquired_quantity` sert toujours à
-> faire entrer des exemplaires **réels** avec la ligne qui les consomme.
-> Diagnostic complet dans
+> **Amendment of 2026-09-29.** This brief stated further down that “there is
+> still no deck line without a collection entry”. That is no longer true,
+> and this requirement proved untenable: it made a line entirely
+> played as proxies impossible to write, whatever the value of the field described
+> here. `deck_card` no longer references `card_copy` (revision `f3a91c47b2de`), and
+> a line that consumes no real copy no longer asks anything of the
+> collection. The rest of the brief holds: `acquired_quantity` is still used to
+> bring in **real** copies along with the line that consumes them.
+> Full diagnosis in
 > `docs/incidents/2026-09-29-lot4b-ligne-100-pourcent-proxy-refusee.md`.
 
-## Les deux besoins
+## The two needs
 
-1. Un proxy devient une vraie carte. Le joueur jouait une carte en proxy,
-   puis a obtenu l'exemplaire physique. La ligne perd un proxy, la collection
-   gagne un exemplaire, et la ligne consomme désormais cet exemplaire.
-2. Un deck existait avant l'application. Il est déjà monté sur la table ;
-   le saisir ne doit pas obliger à remplir d'abord la collection carte par
-   carte. Ajouter une ligne crée en même temps les exemplaires.
+1. A proxy becomes a real card. The player was playing a card as a proxy,
+   then obtained the physical copy. The line loses a proxy, the collection
+   gains a copy, and the line now consumes that copy.
+2. A deck existed before the application. It is already built on the table;
+   entering it must not require filling in the collection card by
+   card first. Adding a line creates the copies at the same time.
 
-## La forme retenue : un champ, pas une route
+## The chosen shape: a field, not a route
 
-Un seul champ, `acquired_quantity`, sur les écritures de ligne existantes :
+A single field, `acquired_quantity`, on the existing line writes:
 
-- `DeckCardCreate` (`POST /decks/{id}/cartes`, et `data` de `deck_card.upsert`) ;
+- `DeckCardCreate` (`POST /decks/{id}/cartes`, and `data` of `deck_card.upsert`);
 - `DeckCardUpdate` (`PATCH /decks/{id}/cartes/{card_id}/{language_code}/{card_set_id}`).
 
-Entier de 0 à 2³¹ − 1, facultatif, 0 par défaut. Il dit combien d'exemplaires
-physiques l'écriture **ajoute à la collection** sous la clé de la ligne (carte
-× langue × extension), exemplaires que la ligne consomme aussitôt.
+Integer from 0 to 2³¹ − 1, optional, 0 by default. It says how many physical
+copies the write **adds to the collection** under the line's key (card
+× language × set), copies that the line consumes immediately.
 
-Convertir `n` proxies s'écrit donc :
+Converting `n` proxies is therefore written:
 
 ```json
 PATCH /decks/12/cartes/100432/FR/7
 { "proxy_quantity": 1, "acquired_quantity": 2 }
 ```
 
-pour une ligne qui jouait trois proxies. Monter un deck s'écrit :
+for a line that played three proxies. Building a deck is written:
 
 ```json
 POST /decks/12/cartes
@@ -55,146 +55,146 @@ POST /decks/12/cartes
   "quantity": 4, "acquired_quantity": 4 }
 ```
 
-Pistes écartées :
+Avenues set aside:
 
-- **Une route de conversion dédiée** (`POST …/convertir`) : une opération de
-  plus au contrat, et un type de plus dans `/sync`, pour un effet qu'un champ
-  exprime déjà.
-- **Un nouveau type d'opération `/sync`** : la colonne `operation_type` du
-  journal porte un CHECK nommé ; un type neuf exigeait une migration. Étendre
-  `deck_card.upsert` n'en demande aucune, et le client garde une seule forme de
-  charge utile par écriture de ligne, en ligne comme hors ligne.
-- **Un booléen « ajouter à la collection »** : il ne dit pas combien. Dans une
-  ligne de quatre exemplaires, deux peuvent être déjà possédés et deux
-  nouvellement acquis.
-- **La composition dans `DeckCreate`** : créer un deck et sa composition d'une
-  seule requête aurait dupliqué toutes les règles de ligne, et par `/sync` une
-  seule ligne refusée aurait fait refuser le deck entier. La création d'un
-  deck avec sa composition reste une suite : `deck.create`, puis un
-  `deck_card.upsert` par ligne (avec `client_ref`), dans le même lot. Chaque
-  ligne porte son `acquired_quantity`.
+- **A dedicated conversion route** (`POST …/convertir`): one more operation
+  in the contract, and one more type in `/sync`, for an effect that a field
+  already expresses.
+- **A new `/sync` operation type**: the `operation_type` column of the
+  journal carries a named CHECK; a new type required a migration. Extending
+  `deck_card.upsert` requires none, and the client keeps a single payload
+  shape per line write, online and offline alike.
+- **An “add to the collection” boolean**: it does not say how many. In a
+  line of four copies, two may already be owned and two
+  newly acquired.
+- **The composition in `DeckCreate`**: creating a deck and its composition in a
+  single request would have duplicated all the line rules, and through `/sync` a
+  single refused line would have got the whole deck refused. Creating a
+  deck with its composition remains a sequence: `deck.create`, then one
+  `deck_card.upsert` per line (with `client_ref`), in the same batch. Each
+  line carries its `acquired_quantity`.
 
-## La borne qui rend le champ sûr
+## The bound that makes the field safe
 
-`acquired_quantity` n'est pas un état de la ligne mais un **delta** sur la
-collection. Il est borné par ce que l'écriture ajoute d'exemplaires réels à la
-ligne :
+`acquired_quantity` is not a state of the line but a **delta** on the
+collection. It is bounded by the number of real copies the write adds to the
+line:
 
 ```
 acquired_quantity ≤ (quantity − proxy_quantity) après − (quantity − proxy_quantity) avant
 ```
 
-une ligne neuve partant de 0. Au-delà, 422 (`loc = body.acquired_quantity`),
-ou `invalid` par `/sync`. Trois raisons :
+a new line starting from 0. Beyond that, 422 (`loc = body.acquired_quantity`),
+or `invalid` through `/sync`. Three reasons:
 
-- un exemplaire acquis depuis un deck est, par définition, dans ce deck ;
-  enrichir la collection seule relève de `/stock` ;
-- convertir plus de proxies que la ligne n'en retire devient impossible à
-  écrire ;
-- rejouer à l'identique un `PATCH` qui acquiert rend un 422 au lieu de compter
-  deux fois les mêmes cartes, et un `POST` rejoué rend déjà un 409 (ligne
-  existante). Les routes directes sont donc sûres au rejeu, sans journal.
+- a copy acquired from a deck is, by definition, in that deck;
+  adding to the collection alone belongs to `/stock`;
+- converting more proxies than the line removes becomes impossible to
+  write;
+- replaying identically a `PATCH` that acquires returns a 422 instead of counting
+  the same cards twice, and a replayed `POST` already returns a 409 (existing
+  line). The direct routes are therefore safe to replay, without a journal.
 
-Pour une ligne neuve, le schéma vérifie la borne seul
-(`acquired_quantity ≤ quantity − proxy_quantity`). Pour une ligne existante,
-seul le service connaît l'état d'avant.
+For a new line, the schema checks the bound on its own
+(`acquired_quantity ≤ quantity − proxy_quantity`). For an existing line,
+only the service knows the previous state.
 
-## Règles, point par point
+## Rules, point by point
 
-| Situation | Réponse en ligne | Verdict `/sync` |
+| Situation | Online response | `/sync` verdict |
 | --- | --- | --- |
-| Entrée de collection absente, `acquired_quantity > 0` | entrée créée à `quantity_owned = acquired_quantity`, notes vides | `applied` |
-| Entrée absente, `acquired_quantity = 0` (ou omis), ligne qui consomme du réel | 409 : les exemplaires réels doivent venir de la collection | `conflict` |
-| Entrée absente, ligne entièrement en proxy (`quantity == proxy_quantity`) | acceptée, aucune entrée créée (amendement du 2026-09-29) | `applied` |
-| Entrée présente | `quantity_owned += acquired_quantity` | `applied` |
-| Total au-delà de 2³¹ − 1 | 409, rien d'écrit | `conflict` |
-| Exemplaires disponibles insuffisants malgré l'acquisition | 409, ni entrée créée ni incrément | `conflict` |
-| Borne ci-dessus dépassée | 422 | `invalid` |
-| Deck archivé ou supprimé | 409 | `conflict` |
-| Deck inconnu | 404 | `not_found` |
-| `proxy_quantity > 0` sur un deck sans `proxy_allowed` | 409 | `conflict` |
-| Langue inconnue (entrée à créer) | 404 | `not_found` |
-| Impression inexistante, carte inconnue | 404 | `not_found` |
-| Ligne déjà présente (`POST`) | 409 | l'upsert la remplace, borne comprise |
+| Collection entry absent, `acquired_quantity > 0` | entry created with `quantity_owned = acquired_quantity`, empty notes | `applied` |
+| Entry absent, `acquired_quantity = 0` (or omitted), line consuming real copies | 409: real copies must come from the collection | `conflict` |
+| Entry absent, line entirely proxies (`quantity == proxy_quantity`) | accepted, no entry created (amendment of 2026-09-29) | `applied` |
+| Entry present | `quantity_owned += acquired_quantity` | `applied` |
+| Total beyond 2³¹ − 1 | 409, nothing written | `conflict` |
+| Available copies insufficient despite the acquisition | 409, neither entry created nor increment | `conflict` |
+| Bound above exceeded | 422 | `invalid` |
+| Archived or deleted deck | 409 | `conflict` |
+| Unknown deck | 404 | `not_found` |
+| `proxy_quantity > 0` on a deck without `proxy_allowed` | 409 | `conflict` |
+| Unknown language (entry to be created) | 404 | `not_found` |
+| Non-existent printing, unknown card | 404 | `not_found` |
+| Line already present (`POST`) | 409 | the upsert replaces it, bound included |
 
-Les exemplaires acquis comptent dans le possédé **avant** le contrôle de
-disponibilité : une ligne de trois cartes peut en acquérir deux et prendre la
-troisième au stock libre.
+The acquired copies count in what is owned **before** the availability
+check: a line of three cards can acquire two and take the
+third from free stock.
 
-Le repli sur `XX` pour une langue inconnue reste une décision de la file
-cliente (`docs/lots/03-sync/decisions.md`) ; le serveur répond `not_found`.
+The fallback to `XX` for an unknown language remains a decision of the client
+queue (`docs/lots/03-sync/decisions.md`); the server answers `not_found`.
 
-## Atomicité
+## Atomicity
 
-Tous les contrôles passent avant la première écriture. L'entrée de collection
-et la ligne sont ensuite écrites dans la même transaction et validées par un
-seul commit : un refus de la base (course, contrainte) annule les deux. Par
-`/sync`, les deux écritures tiennent sous le point de sauvegarde de
-l'opération, et un refus revient à ce point sans rien laisser de partiel.
+All checks pass before the first write. The collection entry
+and the line are then written in the same transaction and validated by a
+single commit: a refusal from the database (race, constraint) cancels both. Through
+`/sync`, the two writes sit under the operation's savepoint,
+and a refusal returns to that point without leaving anything partial.
 
-## Rejeu par `/sync`
+## Replay through `/sync`
 
-- Même `operation_id`, même corps : `replayed`, rien n'est réappliqué. C'est le
-  journal qui protège le delta, comme pour `bundle.deposit`.
-- Même saisie mise deux fois en file sous deux clés : la seconde tombe sur la
-  ligne déjà écrite, la borne vaut 0, verdict `invalid`. La collection n'est
-  pas comptée deux fois.
-- Une opération mise en file avant ce lot garde son empreinte : `fingerprint`
-  ne hache que les champs fournis, et le champ nouveau, absent, n'y entre pas.
+- Same `operation_id`, same body: `replayed`, nothing is reapplied. It is the
+  journal that protects the delta, as for `bundle.deposit`.
+- Same entry queued twice under two keys: the second lands on the
+  line already written, the bound is 0, verdict `invalid`. The collection is
+  not counted twice.
+- An operation queued before this lot keeps its fingerprint: `fingerprint`
+  only hashes the supplied fields, and the new field, absent, does not enter it.
 
-## Ce qui ne change pas
+## What does not change
 
-- Aucune migration, aucune table, aucune opération ni aucun type `/sync` de
-  plus. Le contrat reste à 24 opérations. (L'amendement du 2026-09-29 ajoute une
-  migration, mais aucune opération : elle ne touche que les clés étrangères de
+- No migration, no table, no operation and no `/sync` type
+  added. The contract stays at 24 operations. (The amendment of 2026-09-29 adds a
+  migration, but no operation: it only touches the foreign keys of
   `deck_card`.)
-- `deleted_deck_card` n'est pas concerné : une decklist figée ne réserve rien
-  et ne s'écrit pas. Supprimer un deck ne retire pas de la collection les
-  exemplaires acquis par lui : l'acquisition est définitive.
-- Un deck neuf ne naît toujours pas `active` : le créer en brouillon, le
-  composer, puis l'activer, dans le même lot si besoin.
-- Les réponses (`DeckCardRead`, verdicts `/sync`) ne changent pas. Le verdict
-  d'un `deck_card.upsert` désigne la ligne ; son triplet est aussi la clé de
-  l'entrée de collection à rafraîchir.
+- `deleted_deck_card` is not concerned: a frozen decklist reserves nothing
+  and is not written to. Deleting a deck does not remove from the collection the
+  copies acquired through it: the acquisition is final.
+- A new deck is still not born `active`: create it as a draft,
+  compose it, then activate it, in the same batch if need be.
+- The responses (`DeckCardRead`, `/sync` verdicts) do not change. The verdict
+  of a `deck_card.upsert` designates the line; its triple is also the key of
+  the collection entry to refresh.
 
-## Cas de test
+## Test cases
 
-Couverts par `backend/tests/test_deck_acquisition.py` :
+Covered by `backend/tests/test_deck_acquisition.py`:
 
-- création de l'entrée manquante, incrément d'une entrée existante (y compris
-  toute allouée ailleurs), complément par le stock libre, proxies sur un deck
-  qui les autorise ;
-- sans acquisition, l'entrée doit exister dès que la ligne consomme un
-  exemplaire réel (409), `0` explicite identique à l'absence ; une ligne
-  entièrement en proxy passe sans entrée (amendement du 2026-09-29) ;
-- refus d'allocation sans écriture partielle ; refus de la base (déclencheur
-  de test sur `deck_card`) qui annule aussi l'entrée créée, en ligne et par
-  `/sync` ;
-- bornes du champ (négatif, au-delà de 2³¹ − 1, `null`, décimal) et borne
-  métier (plus que la ligne ne consomme) ;
-- plafond de `quantity_owned` en 409, à l'ajout comme à la conversion ;
-- langue inconnue, impression inexistante, carte inconnue (404) ; deck archivé,
-  supprimé (409) ou inconnu (404) ; proxy non autorisé (409) ; ligne déjà
-  présente (409) ;
-- conversion nominale, conversion partielle sur stock libre, conversion sans
-  baisse de proxy ou au-delà des proxies retirés (422), rejeu d'un `PATCH`
-  (422, pas de double comptage), conversion à court d'exemplaires (409), achat
-  d'exemplaires supplémentaires pour une ligne, retrait de `proxy_allowed`
-  après conversion complète ;
-- exemplaires acquis conservés après suppression du deck ;
-- `/sync` : deck créé et composé dans le même lot, montage complet d'un deck
-  légal puis activation, rejeu `replayed`, doublon sous une autre clé
-  (`invalid`), conversion sur ligne existante, refus qui n'arrête pas le lot,
-  refus `conflict` et `not_found` identiques à la route en ligne, empreinte
-  inchangée pour une opération sans le champ.
+- creation of the missing entry, increment of an existing entry (including
+  one entirely allocated elsewhere), top-up from free stock, proxies on a deck
+  that allows them;
+- without acquisition, the entry must exist as soon as the line consumes a
+  real copy (409), explicit `0` identical to absence; a line
+  entirely proxies passes without an entry (amendment of 2026-09-29);
+- allocation refusal without partial write; refusal from the database (test
+  trigger on `deck_card`) which also cancels the created entry, online and through
+  `/sync`;
+- bounds of the field (negative, beyond 2³¹ − 1, `null`, decimal) and business
+  bound (more than the line consumes);
+- `quantity_owned` ceiling as 409, on addition as on conversion;
+- unknown language, non-existent printing, unknown card (404); archived,
+  deleted (409) or unknown (404) deck; proxy not allowed (409); line already
+  present (409);
+- nominal conversion, partial conversion from free stock, conversion without
+  lowering the proxies or beyond the proxies removed (422), replay of a `PATCH`
+  (422, no double counting), conversion short of copies (409), purchase
+  of extra copies for a line, withdrawal of `proxy_allowed`
+  after complete conversion;
+- acquired copies kept after deletion of the deck;
+- `/sync`: deck created and composed in the same batch, complete build of a
+  legal deck then activation, `replayed` replay, duplicate under another key
+  (`invalid`), conversion on an existing line, refusal that does not stop the batch,
+  `conflict` and `not_found` refusals identical to the online route, fingerprint
+  unchanged for an operation without the field.
 
-## Reste à faire hors contrat
+## Left to do outside the contract
 
-- **Couche offline** (`frontend/src/offline/`, pwa-offline) : transporter
-  `acquired_quantity` dans les actions de ligne ; dans le miroir local, créer
-  ou incrémenter l'entrée de stock de façon optimiste en même temps que la
-  ligne ; appliquer la même borne avant de mettre en file, pour qu'un refus
-  `invalid` reste l'exception ; ne pas vider `settled` avant que le miroir de
-  stock reflète l'acquisition.
-- **UI** (frontend) : case ou compteur « je possède ces cartes » à l'ajout
-  d'une ligne ; action « ce n'est plus un proxy » sur une ligne à proxies.
+- **Offline layer** (`frontend/src/offline/`, pwa-offline): carry
+  `acquired_quantity` in the line actions; in the local mirror, create
+  or increment the stock entry optimistically at the same time as the
+  line; apply the same bound before queuing, so that an `invalid`
+  refusal remains the exception; do not empty `settled` before the stock
+  mirror reflects the acquisition.
+- **UI** (frontend): “I own these cards” checkbox or counter when adding
+  a line; “this is no longer a proxy” action on a line with proxies.

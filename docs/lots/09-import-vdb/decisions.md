@@ -1,136 +1,136 @@
-# Décisions : Lot 9, Import de decks depuis VDB
+# Decisions: Lot 9, Deck import from VDB
 
-> Statut : clos le 2026-11-17, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
-> Lot : Lot 9, Import de decks depuis VDB
-> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
+> Status: closed on 2026-11-17, text copied on 2026-11-28 from the “Decisions” section of CLAUDE.md (full version: commit `5376a8c`), punctuation touched up on 2026-11-29
+> Lot: Lot 9, Deck import from VDB
+> See also: [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
-Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
-puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
-son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
-était au commit `5376a8c`.
+The substance of this text is frozen: only its punctuation (em dashes, bold in
+bullets) was touched up on 2026-11-29. A decision replaced since then stays in it, with its
+“*Amended*” or “*Settled*” note from the time. What applies today is in `docs/reference/`. The
+references “§5”, “§6” and “§7” point to CLAUDE.md as it
+stood at commit `5376a8c`.
 
-Tranchées pendant le Lot 9 (P1 à P10 tranchées par l'utilisateur le 2026-11-13 à
-l'étape A0, décisions A1 à A8 de conception ; plan, livraisons par étape et écarts dans
-`docs/lots/09-import-vdb/plan.md`, qui fait foi pour le détail ; pas de handoff, écrans
-validés sur captures dans `docs/qa-baselines/lot9-mobile-390x844/` et
-`lot9-desktop-1440x900/`) :
+Settled during Lot 9 (P1 to P10 settled by the user on 2026-11-13 at
+step A0, design decisions A1 to A8; plan, deliveries by step and deviations in
+`docs/lots/09-import-vdb/plan.md`, which is authoritative for the detail; no handoff, screens
+validated on screenshots in `docs/qa-baselines/lot9-mobile-390x844/` and
+`lot9-desktop-1440x900/`):
 
-- Une liste se lit dans le navigateur, un lien de deck par le serveur (P1, P3). Un
-  texte collé, un fichier `.txt` ou une adresse qui porte la liste se lisent et
-  s'apparient contre le miroir, hors ligne. L'adresse d'un deck VDB
-  (`vdb.im/decks/<id>`) se lit par `GET /vdb/decks/{id}`, en ligne, alors que le
-  navigateur aurait pu appeler VDB lui-même (CORS ouvert) : un seul endroit à adapter
-  si l'API non documentée de VDB change, et le lien gardé est de toute façon une
-  donnée du serveur. Hors ligne, un message remplace l'aperçu et invite à coller le
-  texte exporté. Dans tous les cas, le deck s'écrit par la file, jamais par le
-  serveur.
-- **Formats (P2)** : `TEXT`, `TWD` (avec ou sans indications), `JOL`, `LACKEY`, et
-  toute ligne « quantité, puis nom » ; l'adresse avec la liste et l'adresse d'un deck.
-  Écartés : l'`XLSX` et l'adresse d'Amaranth. Les `tags` de VDB ne sont pas repris.
-- **Appariement (P4, A2)**, en fonctions pures sur une table de cas commune
-  (`frontend/tests/fixtures/vdb-import-cases.json`, prête pour un jumeau Python) :
-  identifiant VEKN, puis `(ADV)`, puis groupe écrit (`(G6)` ou `Clan:6`), puis nom
-  seul. La clé de nom reprend la minification de VDB sur `foldText`, plus ł, ø, œ et
-  les tirets longs ; elle ne fait aucune collision sur le catalogue complet. Un nom
-  seul de l'un des **quinze vampires réimprimés** prend la version que le reste de la
-  crypte rend légale (« groupe déduit de la crypte »), tranchée nom par nom ; à défaut,
-  la version d'origine, comme VDB (« version supposée : G2 ; écrire (G6) pour
-  l'autre »). Énumération plafonnée à 4096 combinaisons. Écart volontaire à VDB : une
-  ligne mal formée finit au rapport avec son numéro au lieu de lever une exception, et
-  l'en-tête d'un export (« 13 players » de `TWD`) n'est jamais lu comme une carte.
-- Tout entre en proxy (P5, P6). Le deck importé reçoit `proxy_allowed`, chaque
-  carte une seule ligne tout en proxy, dans la langue choisie à l'aperçu (EN par
-  défaut) et sous sa dernière extension (D2a du Lot 4). Rien n'est pris au stock ni
-  acheté ; la conversion se fait ensuite dans le deckbuilder. Effet de bord voulu : un
-  import ne peut pas être refusé au rejeu pour exemplaires insuffisants. Prendre au
-  stock ou acheter attend les retours après la mise en ligne
-  (réserve d'idées de `docs/roadmap.md`).
-- Nom, notes, archétype, statut (P7). Nom de la liste, modifiable, « Deck
-  importé » à défaut ; archétype choisi parmi les six ; toujours en brouillon ; notes
-  « Auteur : … », la description, puis « Importé de VDB le … » pour un deck non lié,
-  **modifiables dans l'aperçu**, ce qui règle les descriptions longues sans règle de
-  coupe. Le Markdown reste brut. En passant, le détail d'un deck garde les sauts de
-  ligne des notes, et « Modifier le deck » les édite dans une zone de texte.
-- Le lien gardé et la mise à jour depuis VDB (P7, P8, A6). Un deck importé par
-  l'adresse d'un deck garde `deck.vdb_deck_id` (R14), et son détail montre le lien.
-  « Mettre à jour depuis VDB », en ligne seulement, montre les changements avant
-  d'écrire : le deck repasse en brouillon ; une carte nouvelle entre en proxy (EN,
-  dernière extension) ; une hausse sur une seule ligne s'y ajoute en proxies ; une
-  baisse sur une seule ligne suit le `−` du deckbuilder (`lowerLine`, exemplaires
-  réels rendus d'abord) ; une carte dont la quantité change alors que le deck la joue
-  sur **plusieurs lignes** est refaite en une ligne tout en proxy, avec un message ;
-  une carte retirée chez VDB est retirée ; une carte inchangée n'est pas touchée ;
-  nom, notes et archétype ne bougent pas. Refusée pour un deck archivé ; les versions
-  jouées ne bougent pas. « Appliquer » recalcule le plan sur le deck relu dans la
-  base. Écart à P7 : si le deck n'autorise plus les proxies et que la mise à jour en
-  écrit, elle lui rend l'autorisation, et l'écran le dit, sans quoi le serveur
-  refuserait les lignes. Coller l'adresse d'un deck VDB déjà lié propose de mettre ce
-  deck à jour au lieu d'en créer un second ; un texte crée toujours un deck neuf, non
-  lié.
-- Une saisie, une transaction de la file (A4). Le cœur générique gagne
-  `Outbox.enqueueAll`, qui range plusieurs opérations dans l'ordre en une transaction
-  IndexedDB, avec les contrôles d'`enqueue` étendus au lot (clé ou référence réservée
-  répétée) ; rien n'y nomme un deck, et `enqueue` n'en est plus qu'un cas. L'adaptateur
-  gagne `actions.importDeck` et `actions.refreshDeck`, les retraits passant avant les
-  écritures pour qu'une carte refaite reprenne la clé d'une ligne retirée. Le rejeu
-  reste opération par opération : la transaction protège la saisie, pas l'application
-  côté serveur. Écarté : un `deck.import` atomique côté serveur.
-- **Export au format `TEXT` de VDB (P9, A5)**, depuis un deck (archivé compris) et
-  depuis la liste d'une version jouée, lu dans le miroir, hors ligne : « Copier » et
-  « Télécharger (.txt) » (`Banu Princes#1234.txt`, `… v2.txt`). Mise en page vérifiée
-  à l'octet près contre un export réel de VDB, ordre des types de VDB (commun aux
-  tableaux depuis le 2026-11-23 : `libraryTypeOrder.ts`), `(G6)` pour la version récente d'un
-  vampire réimprimé, « X, The ». Pas de ligne `Author:` ; une version s'exporte sans
-  les notes. Hors contexte sécurisé, « Copier » sélectionne le texte et le dit.
-- **Pas de handoff (P10)** : composants existants, captures à 390 et 1440px.
-- **Aucune version Dexie** : `DeckRow.vdbDeckId` n'est pas indexé ; une ligne lue
-  avant le lot se lit « non lié » jusqu'au rafraîchissement suivant.
-- **Exports réels en fixtures** : `frontend/tests/fixtures/vdb/` (decks de référence,
-  des cas difficiles, mise à jour avant et après, TWDA, précon), avec nom d'auteur et
-  description, commités par décision de l'utilisateur.
-- **`data-testid`** : référence de clôture `docs/qa-baselines/testids-lot9-cloture.txt`
-  (611 littéraux statiques distincts, 563 à l'ouverture), aucun disparu.
+- A list is read in the browser, a deck link by the server (P1, P3). Pasted
+  text, a `.txt` file or an address that carries the list are read and
+  matched against the mirror, offline. The address of a VDB deck
+  (`vdb.im/decks/<id>`) is read by `GET /vdb/decks/{id}`, online, although the
+  browser could have called VDB itself (open CORS): a single place to adapt
+  if VDB's undocumented API changes, and the stored link is in any case a
+  server piece of data. Offline, a message replaces the preview and invites the user to paste the
+  exported text. In all cases, the deck is written through the queue, never by the
+  server.
+- **Formats (P2)**: `TEXT`, `TWD` (with or without hints), `JOL`, `LACKEY`, and
+  any line “quantity, then name”; the address with the list and the address of a deck.
+  Ruled out: `XLSX` and the Amaranth address. VDB's `tags` are not carried over.
+- **Matching (P4, A2)**, as pure functions over a shared case table
+  (`frontend/tests/fixtures/vdb-import-cases.json`, ready for a Python twin):
+  VEKN identifier, then `(ADV)`, then written group (`(G6)` or `Clan:6`), then name
+  alone. The name key takes VDB's minification over `foldText`, plus ł, ø, œ and
+  long dashes; it produces no collision on the full catalogue. A name
+  alone of one of the **fifteen reprinted vampires** takes the version that the rest of the
+  crypt makes legal (“group deduced from the crypt”), settled name by name; failing that,
+  the original version, as VDB does (“version assumed: G2; write (G6) for
+  the other one”). Enumeration capped at 4096 combinations. Deliberate departure from VDB: a
+  malformed line ends up in the report with its number instead of raising an exception, and
+  the header of an export (“13 players” of `TWD`) is never read as a card.
+- Everything goes in as proxy (P5, P6). The imported deck receives `proxy_allowed`, each
+  card a single line, all proxy, in the language chosen at the preview (EN by
+  default) and under its latest set (D2a of Lot 4). Nothing is taken from stock or
+  bought; the conversion is then done in the deckbuilder. Intended side effect: an
+  import cannot be refused at replay for insufficient copies. Taking from
+  stock or buying waits for feedback after going live
+  (reserve of ideas in `docs/roadmap.md`).
+- Name, notes, archetype, status (P7). Name of the list, editable, “Imported
+  deck” (“Deck importé”) failing that; archetype chosen among the six; always a draft; notes
+  “Author: …” (“Auteur : …”), the description, then “Imported from VDB on …” (“Importé de VDB le …”) for an unlinked deck,
+  **editable in the preview**, which deals with long descriptions without a truncation
+  rule. The Markdown stays raw. Along the way, the deck detail keeps the line
+  breaks of the notes, and “Edit deck” edits them in a text area.
+- The stored link and the update from VDB (P7, P8, A6). A deck imported from
+  the address of a deck keeps `deck.vdb_deck_id` (R14), and its detail shows the link.
+  “Update from VDB”, online only, shows the changes before
+  writing: the deck goes back to draft; a new card goes in as proxy (EN,
+  latest set); an increase on a single line is added to it as proxies; a
+  decrease on a single line follows the deckbuilder's `−` (`lowerLine`, real
+  copies given back first); a card whose quantity changes while the deck plays it
+  on **several lines** is rebuilt as one line, all proxy, with a message;
+  a card removed at VDB is removed; an unchanged card is not touched;
+  name, notes and archetype do not move. Refused for an archived deck; the played
+  versions do not move. “Apply” recomputes the plan on the deck read again from the
+  database. Deviation from P7: if the deck no longer allows proxies and the update
+  writes some, it gives the authorisation back to it, and the screen says so, without which the server
+  would refuse the lines. Pasting the address of an already linked VDB deck offers to update that
+  deck instead of creating a second one; a text always creates a new, unlinked
+  deck.
+- One entry, one queue transaction (A4). The generic core gains
+  `Outbox.enqueueAll`, which stores several operations in order in one
+  IndexedDB transaction, with the checks of `enqueue` extended to the batch (repeated
+  key or reserved reference); nothing in it names a deck, and `enqueue` is now just one case of it. The adapter
+  gains `actions.importDeck` and `actions.refreshDeck`, removals going before
+  writes so that a rebuilt card takes over the key of a removed line. The replay
+  stays operation by operation: the transaction protects the entry, not the application
+  on the server side. Ruled out: an atomic `deck.import` on the server side.
+- **Export in VDB's `TEXT` format (P9, A5)**, from a deck (archived included) and
+  from the list of a played version, read in the mirror, offline: “Copy” and
+  “Download (.txt)” (`Banu Princes#1234.txt`, `… v2.txt`). Layout checked
+  to the byte against a real VDB export, VDB's type order (shared by the
+  tables since 2026-11-23: `libraryTypeOrder.ts`), `(G6)` for the recent version of a
+  reprinted vampire, “X, The”. No `Author:` line; a version is exported without
+  the notes. Outside a secure context, “Copy” selects the text and says so.
+- **No handoff (P10)**: existing components, screenshots at 390 and 1440px.
+- **No Dexie version**: `DeckRow.vdbDeckId` is not indexed; a row read
+  before the lot reads as “not linked” until the next refresh.
+- **Real exports as fixtures**: `frontend/tests/fixtures/vdb/` (reference decks,
+  difficult cases, update before and after, TWDA, precon), with author name and
+  description, committed by the user's decision.
+- **`data-testid`**: closing reference `docs/qa-baselines/testids-lot9-cloture.txt`
+  (611 distinct static literals, 563 at opening), none gone.
 
-Limites connues à la clôture du Lot 9 :
+Known limitations at the closing of Lot 9:
 
-- **L'API de VDB n'est pas documentée** : elle peut changer ou fermer sans prévenir.
-  Une forme inattendue rend un 502 lisible, et l'import par le texte reste possible.
-  Un appel bloque un fil d'uvicorn au plus 10 s, acceptable pour un usage rare.
-- **Decks tout en proxy** : un deck importé n'est jouable que dans un tournoi qui
-  accepte les proxies tant qu'on n'a pas converti ses lignes à la main.
-- **Le presse-papiers exige HTTPS** : en `http://` sur le réseau local, « Copier » se
-  replie sur la sélection ; la copie réelle ne se vérifiera qu'après le Lot 11.
-  *Vérifiée en HTTPS le 2026-11-20* (Lot 12, A0).
-- **Lien seulement à l'import** : ni lier après coup un deck créé autrement, ni
-  délier, ni mettre à jour depuis un texte (P8). Deux decks liés au même deck VDB
-  restent possibles (deux appareils hors ligne) ; l'import propose le plus récent.
-- **Vérification sur téléphone du 2026-11-17**, en `http://` sur le réseau local
-  comme aux lots précédents : liste collée en mode avion, deck créé puis synchronisé
-  à la sortie du mode avion ; lien VDB d'un vrai deck lu par le serveur, importé, puis
-  mis à jour après une modification dans VDB ; liste exportée puis recollée dans VDB,
-  qui retrouve la même liste. Conforme. La copie par le presse-papiers reste à
-  vérifier en HTTPS (Lot 11).
-- **Mise à jour sur deux appareils** : la file fait foi, le dernier arrivé gagne ligne
-  par ligne ; une ligne refaite en proxy rend ses exemplaires réels à la collection,
-  ce que l'écran annonce avant d'appliquer.
-- **Quinze vampires tous ensemble** dépassent le plafond de l'énumération et sont tous
-  supposés d'origine, ce que dit le rapport ; cas d'école.
-- **Juste après la première connexion d'un appareil**, la liste et l'aperçu des decks
-  montrent quelques secondes des comptes « 0 / 0 » et « Hors catalogue local », le
-  temps que le catalogue s'écrive (relevé aux captures, antérieur au lot).
-  *Soldé au Lot 12 (A8)* : « Catalogue en cours de chargement » à la place.
-- **e2e de mise à jour** : le deck des cas difficiles est illégal (92 cartes de
-  bibliothèque), si bien que le retour en brouillon n'y est pas visible ; il est
-  couvert par les tests purs.
-- **Tests de référence** : `backend/tests/test_lot9_contract.py`,
-  `test_lot9_vdb_route.py`, `test_vdb_stub_script.py`, section « Lot 9 » de
-  `test_migrations.py` ; côté client `outboxEnqueueAll.test.ts`,
-  `vtesDeckImport.test.ts`, `tests/unit/features/decks/import/` (dont
-  `matchDecklist`, `parseDecklist` sur les dix exports réels, `deckPlans`,
-  `deckRefreshCombinations`, `reprintedVampires`), `export/exportVdbText.test.ts` et
+- **VDB's API is not documented**: it can change or close without warning.
+  An unexpected shape returns a readable 502, and import by text remains possible.
+  A call blocks a uvicorn thread for at most 10 s, acceptable for rare use.
+- **All-proxy decks**: an imported deck is only playable in a tournament that
+  accepts proxies as long as its lines have not been converted by hand.
+- **The clipboard requires HTTPS**: over `http://` on the local network, “Copy” falls
+  back to the selection; the real copy can only be checked after Lot 11.
+  *Checked over HTTPS on 2026-11-20* (Lot 12, A0).
+- **Link only at import**: neither linking afterwards a deck created otherwise, nor
+  unlinking, nor updating from a text (P8). Two decks linked to the same VDB deck
+  remain possible (two offline devices); import offers the most recent one.
+- **Check on a phone on 2026-11-17**, over `http://` on the local network
+  as in previous lots: list pasted in aeroplane mode, deck created then synchronised
+  on leaving aeroplane mode; VDB link of a real deck read by the server, imported, then
+  updated after a change in VDB; list exported then pasted back into VDB,
+  which finds the same list again. Compliant. The clipboard copy still has to be
+  checked over HTTPS (Lot 11).
+- **Update on two devices**: the queue is authoritative, the last to arrive wins line
+  by line; a line rebuilt as proxy returns its real copies to the collection,
+  which the screen announces before applying.
+- **Fifteen vampires all together** exceed the enumeration cap and are all
+  assumed to be original, which the report says; a textbook case.
+- **Just after a device's first sign-in**, the deck list and preview
+  show counts “0 / 0” and “Not in the local catalogue” (“Hors catalogue local”) for a few seconds, the
+  time it takes for the catalogue to be written (noted on the screenshots, predates the lot).
+  *Settled in Lot 12 (A8)*: “Catalogue loading” (“Catalogue en cours de chargement”) instead.
+- **Update e2e**: the deck of difficult cases is illegal (92 library
+  cards), so the return to draft is not visible there; it is
+  covered by the pure tests.
+- **Reference tests**: `backend/tests/test_lot9_contract.py`,
+  `test_lot9_vdb_route.py`, `test_vdb_stub_script.py`, “Lot 9” section of
+  `test_migrations.py`; on the client side `outboxEnqueueAll.test.ts`,
+  `vtesDeckImport.test.ts`, `tests/unit/features/decks/import/` (including
+  `matchDecklist`, `parseDecklist` on the ten real exports, `deckPlans`,
+  `deckRefreshCombinations`, `reprintedVampires`), `export/exportVdbText.test.ts` and
   `exportRoundTripAllTypes.test.ts`, `tests/unit/ui/deckImport.test.tsx`,
-  `deckRefresh.test.tsx`, `deckExport.test.tsx` ; e2e `lot9-import-vdb` aux deux
-  largeurs contre le vrai back (liste collée hors ligne puis rejouée, lien hors ligne,
-  mise à jour d'un deck lié sur la lecture simulée, export d'une version jouée
-  identique à l'export réel de VDB).
+  `deckRefresh.test.tsx`, `deckExport.test.tsx`; e2e `lot9-import-vdb` at both
+  widths against the real back end (list pasted offline then replayed, link offline,
+  update of a linked deck on the simulated read, export of a played version
+  identical to VDB's real export).

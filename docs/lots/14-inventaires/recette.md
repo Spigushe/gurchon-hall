@@ -1,278 +1,278 @@
-# Lot 14 : plan de recette et checklist de mise en service (F)
+# Lot 14: acceptance plan and release checklist (F)
 
-> Statut : proposé le 2026-12-04, allégé le 2026-12-08 (« Version allégée », 13 tests) ; joué et coché le 2026-12-08, v2.0.0 en production, reste le relevé du lendemain (5.6)
-> Lot : 14, Inventaires et classeurs (v2.0.0), issue #48
-> Voir aussi : [plan.md](plan.md) (« Mise en service (F) », « Livré à E »), [rapprochement-r20.sql](rapprochement-r20.sql), [../../reference/deploiement.md](../../reference/deploiement.md)
+> Status: proposed on 2026-12-04, trimmed on 2026-12-08 (“Trimmed version”, 13 tests); played and ticked on 2026-12-08, v2.0.0 in production, the next day's check (5.6) remains
+> Lot: 14, Inventories and binders (v2.0.0), issue #48
+> See also: [plan.md](plan.md) (“Release (F)”, “Delivered at E”), [rapprochement-r20.sql](rapprochement-r20.sql), [../../reference/deploiement.md](../../reference/deploiement.md)
 
-La v2.0.0 est la première version qui convertit les données de production
-(R20, `af86e280b054`) et la première montée Dexie depuis la v1.2 (8 → 10,
-affichée 80 → 100 dans le panneau Application). Ce document a deux parties :
-le plan de recette (sections 1 à 4), qui dit quoi vérifier et où, puis la
-checklist de mise en service (section 5), dans l'ordre où les choses se font.
+v2.0.0 is the first version that converts production data
+(R20, `af86e280b054`) and the first Dexie upgrade since v1.2 (8 → 10,
+displayed 80 → 100 in the Application panel). This document has two parts:
+the acceptance plan (sections 1 to 4), which says what to check and where, then the
+release checklist (section 5), in the order in which things are done.
 
-**Règle de ce lot : toute recette se joue en local ou sur le staging, jamais
-en production.** La production ne reçoit que le déploiement, des relevés en
-lecture seule et les saisies réelles de l'utilisateur, comme le veut la
-consigne du 2026-11-26 (`docs/reference/deploiement.md`). Les copies de la
-base de production rapatriées sur le poste servent à des essais locaux, et
-sont jetées ensuite.
+**Rule of this lot: all acceptance testing is done locally or on staging, never
+in production.** Production only receives the deployment, read-only
+records and the user's real entries, as the
+instruction of 2026-11-26 requires (`docs/reference/deploiement.md`). The copies of the
+production database pulled back to the workstation serve for local trials, and
+are thrown away afterwards.
 
-Les commandes `ansible-playbook` se lancent depuis `ops/` (WSL), les commandes
-`uv` depuis `backend/` (PowerShell), `npm` et `node` depuis `frontend/`.
+The `ansible-playbook` commands are run from `ops/` (WSL), the `uv`
+commands from `backend/` (PowerShell), `npm` and `node` from `frontend/`.
 
-## Version allégée (décision du 2026-12-08)
+## Trimmed version (decision of 2026-12-08)
 
-L'utilisateur a réduit la recette à 13 tests, pour passer à la suite du
-travail sur l'inventaire. Cette liste remplace la grille de la section 3 et
-les parties « recette » de 5.1 à 5.3 ; ces sections restent la référence pour
-le détail d'un scénario et les commandes. Les étapes de mise en service qui ne
-sont pas des tests (5.4 à 5.6 : PR, release, déploiement, relevés en lecture
-seule de la production, clôture) ne changent pas. La règle ne change pas non
-plus : rien ne s'écrit en production.
+The user reduced the acceptance testing to 13 tests, to move on to the rest of the
+work on the inventory. This list replaces the grid of section 3 and
+the “acceptance” parts of 5.1 to 5.3; those sections remain the reference for
+the detail of a scenario and the commands. The release steps that are
+not tests (5.4 to 5.6: PR, release, deployment, read-only records
+of production, closing) do not change. Nor does the rule:
+nothing is written in production.
 
-**En local, sur le poste** (`scripts\run.ps1 preview`, `backend/vtes.db`)
+**Locally, on the workstation** (`scripts\run.ps1 preview`, `backend/vtes.db`)
 
-- [X] **T1. Feuille d'une ligne, aux deux largeurs** (R4 et R5, après les
-  corrections du 2026-12-08) : en vue « Tout », le bloc « Exemplaires
-  possédés » porte le total ; le monter puis monter un rangement, en un seul
-  « Enregistrer » ; deux « Ajouter dans un autre rangement » sur la même
-  feuille ; « Ranger… » ; notes repliées derrière « Ajouter une note ».
-- [X] **T2. Détail des symboles, aux deux largeurs** (R2) : le nom d'un
-  rangement filtre la Collection ; le détail se replie sur un choix, un appui
-  ailleurs ou Échap.
-- [X] **T3. Rangements au téléphone** (R1, Wi-Fi local) : grilles 8 × 4 et
-  5 × 2, cases de 44 px qui ne débordent pas, refus d'un nom pris.
-- [X] **T4. Comptes et export** (R12) : compte jetable, « Non rangé » dès la
-  première ouverture ; export du compte en `format_version` 4.
-- [X] **T5. pytest complet, machine au repos** : 3470 verts et 2 `xfail`.
-  Joué le 2026-12-08, après l'e2e complet (122 verts) : 3470 verts,
-  2 `xfail`, en 32 min 36 s, alors que T6 à T8 et le build de `preview`
-  tournaient en parallèle.
+- [X] **T1. Sheet of a row, at both widths** (R4 and R5, after the
+  fixes of 2026-12-08): in the “All” view, the “Owned
+  copies” block carries the total; raise it then raise a storage place, in a single
+  “Save”; two “Add to another storage place” on the same
+  sheet; “Store…”; notes folded behind “Add a note”.
+- [X] **T2. Symbol detail, at both widths** (R2): the name of a
+  storage place filters the Collection; the detail folds back on a choice, a tap
+  elsewhere or Escape.
+- [X] **T3. Storage places on the phone** (R1, local Wi-Fi): grids 8 × 4 and
+  5 × 2, 44 px cells that do not overflow, refusal of a taken name.
+- [X] **T4. Accounts and export** (R12): disposable account, “Unsorted” from the
+  first opening; account export in `format_version` 4.
+- [X] **T5. Full pytest, machine idle**: 3470 green and 2 `xfail`.
+  Played on 2026-12-08, after the full e2e (122 green): 3470 green,
+  2 `xfail`, in 32 min 36 s, while T6 to T8 and the `preview` build were
+  running in parallel.
 
-Relevé du 2026-12-08 : T2 et T4 bons ; T1 en erreur et T3 avec un message, à
-détailler et corriger ; T5 à lancer.
+Record of 2026-12-08: T2 and T4 good; T1 in error and T3 with a message, to be
+detailed and fixed; T5 to be run.
 
-Corrections du 2026-12-08, T1 et T3 à rejouer :
+Fixes of 2026-12-08, T1 and T3 to be replayed:
 
-- T1 : la note saisie dans le bloc « Exemplaires possédés » appartient à
-  « Non rangé ». Quand la ligne n'y avait aucun exemplaire (tout rangé ailleurs),
-  elle se perdait sans message. Le bloc du total ne propose plus de note dans ce
-  cas, et quand il en propose une, son bouton et son champ nomment « Non rangé »
-  (« Ajouter une note à « Non rangé » »). Une note restée sur un « Non rangé »
-  qu'on vide est refusée avec un message plutôt que perdue. La note d'un autre
-  rangement se saisit dans son propre bloc ; elle part bien et la ligne l'affiche
-  (tests aux deux largeurs).
-- T3 : le refus d'un nom prend le statut d'alerte de Nocturne, celui de
-  `.sync-alert` (filet d'accent à gauche, texte `color-accent-200`, en gras). Le
-  champ passe en invalide, le refus lui est lié et le focus y revient.
+- T1: the note entered in the “Owned copies” block belongs to
+  “Unsorted”. When the row had no copy there (everything filed elsewhere),
+  it was lost without a message. The total block no longer offers a note in that
+  case, and when it offers one, its button and field name “Unsorted”
+  (“Add a note to “Unsorted””). A note left on an “Unsorted”
+  that is being emptied is refused with a message rather than lost. The note of another
+  storage place is entered in its own block; it is sent properly and the row displays it
+  (tests at both widths).
+- T3: the refusal of a name takes the Nocturne alert status, that of
+  `.sync-alert` (accent rule on the left, `color-accent-200` text, in bold). The
+  field becomes invalid, the refusal is linked to it and focus returns there.
 
-**Sur une copie de la production** (5.2, en local)
+**On a copy of production** (5.2, locally)
 
-- [X] **T6. R20 sur la copie** : migration, temps noté, section 4 points 1
-  et 2, tous les compteurs du rapprochement à 0.
-  Joué le 2026-12-08 sur la sauvegarde de la nuit
-  (`vtes-20261208T033005Z.db`) : `f7a3c9e1b5d2` → `af86e280b054` en 2,8 s,
-  démarrage de `uv` compris. Point 1 conforme, code de sortie 1 attendu :
-  29 tables identiques, `card_copy` 189 « disparues » et 189 « nouvelles »,
-  `deck` (12) et `sync_operation` (476) modifiées sur la seule colonne
-  `inventory_id`, `inventory` 0 → 7, `integrity_check` à `ok`,
-  `foreign_key_check` à 0. Point 2 : 7 comptes, 189 entrées (432
-  exemplaires), 12 decks, 476 opérations au journal, tous les autres
-  compteurs à 0.
-- [X] **T7. Le vrai volume** (`recette.db`) : Collection en vue « Tout »
-  identique à la production (lignes, total, disponibilité de chaque deck) ;
-  R11 (Atelier, bilan, picker d'un deck, Chercher, export VDB) ; un classeur
-  rempli de quelques centaines de lignes puis supprimé (R8), temps noté.
-  Partie scriptée, 2026-12-08 (services du back sur `recette.db`) : le
-  compte le plus fourni a 126 lignes, pas quelques centaines ; un classeur
-  rempli de toutes (126 transferts, 216 exemplaires, 3,4 s, 27 ms chacun),
-  puis supprimé en 49 ms (126 entrées, 216 exemplaires revenus dans « Non
-  rangé »). Le rapprochement de `recette.db` contre `avant.db`, rejoué
-  ensuite, est de nouveau à 0 partout : la suppression n'a rien perdu.
-  `preview` lancé sur `recette.db` (`/health` à `2.0.0`, `/inventaires` en
-  401) ; comparaison à l'écran avec la production et R11 faites par
-  l'utilisateur le 2026-12-08 : bonnes. Copies `apres.db` et `recette.db`
-  supprimées ensuite, `avant.db` gardée.
-- [X] **T8. Descente refusée** sur `recette.db`, base restée à
-  `af86e280b054`. Joué le 2026-12-08, classeur de T7 encore plein : refus
-  `RuntimeError` avant toute modification (« 1 » autre rangement, 126
-  entrées hors de « Non rangé ») ; `alembic current` à `af86e280b054`,
-  `integrity_check` à `ok`, `foreign_key_check` à 0.
+- [X] **T6. R20 on the copy**: migration, time noted, section 4 points 1
+  and 2, all the reconciliation counters at 0.
+  Played on 2026-12-08 on the nightly backup
+  (`vtes-20261208T033005Z.db`): `f7a3c9e1b5d2` → `af86e280b054` in 2.8 s,
+  `uv` startup included. Point 1 compliant, exit code 1 expected:
+  29 tables identical, `card_copy` 189 “gone” and 189 “new”,
+  `deck` (12) and `sync_operation` (476) modified on the single column
+  `inventory_id`, `inventory` 0 → 7, `integrity_check` at `ok`,
+  `foreign_key_check` at 0. Point 2: 7 accounts, 189 entries (432
+  copies), 12 decks, 476 operations in the journal, all the other
+  counters at 0.
+- [X] **T7. The real volume** (`recette.db`): Collection in the “All” view
+  identical to production (rows, total, availability of each deck);
+  R11 (Atelier, statistics, picker of a deck, Search, VDB export); a binder
+  filled with a few hundred rows then deleted (R8), time noted.
+  Scripted part, 2026-12-08 (back-end services on `recette.db`): the
+  fullest account has 126 rows, not a few hundred; a binder
+  filled with all of them (126 transfers, 216 copies, 3.4 s, 27 ms each),
+  then deleted in 49 ms (126 entries, 216 copies back in
+  “Unsorted”). The reconciliation of `recette.db` against `avant.db`, replayed
+  afterwards, is again at 0 everywhere: the deletion lost nothing.
+  `preview` run on `recette.db` (`/health` at `2.0.0`, `/inventaires` as
+  401); on-screen comparison with production and R11 done by
+  the user on 2026-12-08: good. Copies `apres.db` and `recette.db`
+  deleted afterwards, `avant.db` kept.
+- [X] **T8. Downgrade refused** on `recette.db`, database left at
+  `af86e280b054`. Played on 2026-12-08, binder of T7 still full: refusal
+  `RuntimeError` before any modification (« 1 » other storage place, 126
+  entries outside “Unsorted”); `alembic current` at `af86e280b054`,
+  `integrity_check` at `ok`, `foreign_key_check` at 0.
 
-**Sur le staging** (5.3)
+**On staging** (5.3)
 
-- [X] **T9. Montée de la base** : jeu de départ et file en mode avion
-  (section 2), déploiement de la branche, section 4 à 0, relevé du jeu
-  rejoué avec un `diff` vide.
-  État relevé le 2026-12-08, staging toujours en R19 : le jeu de 2.1 est en
-  base (compte `spigushe`, versement de produit fait le 2026-12-07), mais la
-  file de 2.2, saisie en mode avion le 2026-12-07 vers 17 h, s'est rejouée
-  contre la v1.2.2 à 17 h 43, sans refus. Le relevé du jour
-  (`releve-jeu-r19-20261208.txt`) est donc celui d'après rejeu : Deflection
-  V5 à 3 possédés, 1 joué, 2 libres, sans Anson. Il devient la référence
-  d'avant montée, et une nouvelle file est à saisir avant le déploiement
-  (2.2 bis ci-dessous).
-  Joué le 2026-12-08 : relevé d'avant déploiement identique à la référence
-  (base en `f7a3c9e1b5d2`, clone sur `e68a3a7`) ; file de 2.2 bis saisie en
-  mode avion sur le téléphone, onglet du poste laissé ouvert ; playbook sur
-  la branche (`7585f5b`, `failed=0`), `/health` à `2.0.0`. Copie
-  `vtes-apres-r20.db` prise avant toute saisie (`sync_operation` à 265 des
-  deux côtés), rapatriée avec `vtes-avant-deploiement-20261208T151753Z.db`.
-  Point 1 conforme, code de sortie 1 attendu : 29 tables identiques
-  (`card_printing_occurrence` en `--by-content`, ses clés étant réécrites
-  par l'import du catalogue), `card_copy` 45 « disparues » et 45
-  « nouvelles », `deck` (9) et `sync_operation` (265) modifiées sur la
-  seule colonne `inventory_id`, `inventory` 0 → 1, `integrity_check` à
-  `ok`, `foreign_key_check` à 0. Point 2 : 1 compte, 45 entrées, tous les
-  autres compteurs à 0. `releve-jeu-r20.txt` : `diff` vide avec
+- [X] **T9. Database upgrade**: starting set and queue in aeroplane mode
+  (section 2), deployment of the branch, section 4 at 0, record of the set
+  replayed with an empty `diff`.
+  State surveyed on 2026-12-08, staging still at R19: the set of 2.1 is in
+  the database (account `spigushe`, product added on 2026-12-07), but the
+  queue of 2.2, entered in aeroplane mode on 2026-12-07 around 17:00, replayed
+  against v1.2.2 at 17:43, without refusal. The record of the day
+  (`releve-jeu-r19-20261208.txt`) is therefore the one after replay: Deflection
+  V5 at 3 owned, 1 played, 2 available, without Anson. It becomes the
+  pre-upgrade reference, and a new queue is to be entered before the deployment
+  (2.2 bis below).
+  Played on 2026-12-08: pre-deployment record identical to the reference
+  (database at `f7a3c9e1b5d2`, clone at `e68a3a7`); queue of 2.2 bis entered in
+  aeroplane mode on the phone, workstation tab left open; playbook on
+  the branch (`7585f5b`, `failed=0`), `/health` at `2.0.0`. Copy
+  `vtes-apres-r20.db` taken before any entry (`sync_operation` at 265 on
+  both sides), pulled back with `vtes-avant-deploiement-20261208T151753Z.db`.
+  Point 1 compliant, exit code 1 expected: 29 tables identical
+  (`card_printing_occurrence` in `--by-content`, its keys being rewritten
+  by the catalogue import), `card_copy` 45 “gone” and 45
+  “new”, `deck` (9) and `sync_operation` (265) modified on the
+  single column `inventory_id`, `inventory` 0 → 1, `integrity_check` at
+  `ok`, `foreign_key_check` at 0. Point 2: 1 account, 45 entries, all the
+  other counters at 0. `releve-jeu-r20.txt`: empty `diff` with
   `releve-jeu-r19-20261208.txt`.
-- [X] **T10. Montée d'un appareil** (R13) : le téléphone rouvert en ligne
-  rejoue sa file sans refus avant de recharger ; bandeau, base à 100,
-  Collection aux nombres relevés.
-  Joué le 2026-12-08. Téléphone bon : un lot `sync.batch` à 15:22 UTC,
-  5 appliquées, 0 refusée, aucune ligne `"level":"error"` ; relevé
-  (`releve-jeu-r20-apres-file.txt`) égal à l'attendu de 2.2 bis. Poste :
-  l'onglet resté ouvert (« Application 1.2.2 · Serveur 2.0.0 ») n'a pas
-  montré le bandeau en cinq minutes, la v1.2.2 ne revérifiant son service
-  worker qu'au chargement et une fois par heure ; « Update » du panneau
-  Application l'a fait paraître. Correction : sondage de version
-  (`versionProbe.ts`, `decisions.md`), à vérifier au prochain déploiement du
-  staging (bandeau en moins de 5 minutes sur un onglet en 2.0.0).
-- [X] **T11. Passage court au téléphone installé, en mode avion** (R1, R5,
-  R8 et R9 réunis) : créer un classeur, y ranger une carte depuis la feuille
-  d'une ligne, supprimer un rangement plein, revenir en ligne ; écran
-  Synchronisation vide.
-  Joué le 2026-12-08, staging sur `7585f5b` : écran Synchronisation vide
-  (relevé de l'utilisateur). Côté serveur, un lot `sync.batch` à 15:41 UTC,
-  5 appliquées, 0 refusée : `inventory.create` (rangement 2), `stock.transfer`
-  vers lui, `inventory.create` (rangement 3), `stock.transfer` vers lui,
-  `inventory.delete` du 3, plein. Base ensuite : « Non rangé » à 45 entrées
-  (105 exemplaires), « T11-classeur » (classeur) à 1 entrée, rangement 3
-  supprimé, son contenu revenu dans « Non rangé ».
-- [X] **T12. Hors ligne et journaux** (R14) : ouverture en mode avion,
-  `check-pwa-installability.mjs`, stockage persistant ; `journalctl` sans
-  `"level":"error"`, des `sync.batch` avec `inventory.*` et `stock.transfer`.
-  Joué le 2026-12-08, staging redéployé sur `fd815b2` (sondage de version
-  servi, base restée en `af86e280b054`). Poste : service worker #3
-  (`fd815b2`) *activated* après « Mettre à jour » ; « Offline » de DevTools,
-  page rechargée : Collection (46 lignes, 106 exemplaires, égal à la base) et
-  Decks (« Légalité hors ligne ») s'affichent, « Légal » revenu en ligne ;
+- [X] **T10. Upgrade of a device** (R13): the phone reopened online
+  replays its queue without refusal before reloading; banner, database at 100,
+  Collection with the recorded numbers.
+  Played on 2026-12-08. Phone good: one `sync.batch` batch at 15:22 UTC,
+  5 applied, 0 refused, no `"level":"error"` line; record
+  (`releve-jeu-r20-apres-file.txt`) equal to the expectation of 2.2 bis. Workstation:
+  the tab left open (“Application 1.2.2 · Server 2.0.0”) did not
+  show the banner in five minutes, v1.2.2 only rechecking its service
+  worker on load and once an hour; “Update” in the
+  Application panel made it appear. Fix: version probe
+  (`versionProbe.ts`, `decisions.md`), to be checked at the next staging
+  deployment (banner in under 5 minutes on a tab in 2.0.0).
+- [X] **T11. Short run on the installed phone, in aeroplane mode** (R1, R5,
+  R8 and R9 combined): create a binder, file a card into it from the sheet
+  of a row, delete a full storage place, come back online; Sync
+  screen empty.
+  Played on 2026-12-08, staging at `7585f5b`: Sync screen empty
+  (observed by the user). Server side, one `sync.batch` batch at 15:41 UTC,
+  5 applied, 0 refused: `inventory.create` (storage place 2), `stock.transfer`
+  to it, `inventory.create` (storage place 3), `stock.transfer` to it,
+  `inventory.delete` of 3, full. Database afterwards: “Unsorted” at 45 entries
+  (105 copies), « T11-classeur » (binder) at 1 entry, storage place 3
+  deleted, its content back in “Unsorted”.
+- [X] **T12. Offline and logs** (R14): opening in aeroplane mode,
+  `check-pwa-installability.mjs`, persistent storage; `journalctl` without
+  `"level":"error"`, some `sync.batch` with `inventory.*` and `stock.transfer`.
+  Played on 2026-12-08, staging redeployed at `fd815b2` (version probe
+  served, database left at `af86e280b054`). Workstation: service worker #3
+  (`fd815b2`) *activated* after “Update”; “Offline” of DevTools,
+  page reloaded: Collection (46 rows, 106 copies, equal to the database) and
+  Decks (“Legality offline”) display, “Legal” back online;
   console `[offline] stockage persistant : persisted`.
-  `check-pwa-installability.mjs --url https://gurchon-staging.spigushe.com` :
-  OK sur les critères automatisables. `journalctl` du jour : aucune ligne
-  `"level":"error"`, deux `sync.batch` (T10 et T11) sans refus ; les types
-  `inventory.create`, `inventory.delete` et `stock.transfer` se lisent dans
-  `sync_operation` (le journal ne nomme les types que des refus).
-- [X] **T13. Répétition du retour arrière** : restauration de la copie
-  d'avant déploiement, v1.2.2 redéployée, comportement d'un appareil en Dexie
-  10 noté dans `deploiement.md`, une `inventory.*` en file refusée et isolée,
-  puis la branche redéployée et la section 4 de nouveau à 0.
-  Joué le 2026-12-08. API arrêtée, base R20 gardée en
+  `check-pwa-installability.mjs --url https://gurchon-staging.spigushe.com`:
+  OK on the automatable criteria. `journalctl` of the day: no
+  `"level":"error"` line, two `sync.batch` (T10 and T11) without refusal; the types
+  `inventory.create`, `inventory.delete` and `stock.transfer` can be read in
+  `sync_operation` (the log only names the types of refusals).
+- [X] **T13. Rollback rehearsal**: restore the pre-deployment
+  copy, v1.2.2 redeployed, behaviour of a device on Dexie
+  10 noted in `deploiement.md`, a queued `inventory.*` refused and isolated,
+  then the branch redeployed and section 4 at 0 again.
+  Played on 2026-12-08. API stopped, R20 database kept as
   `vtes.db.avant-restauration`, `vtes-avant-deploiement-20261208T151753Z.db`
-  remise (R19, journal SQLite en `delete`, aucun `-wal` à mêler) ; playbook
-  sur `main` (`2e22287`) : `/health` à `1.2.2`. Les saisies de T10 et T11
-  sont perdues, comme prévu.
-  File : le mode avion n'étant pas disponible, la création d'un rangement
-  « T13-retour » et un +1 (Gurchon Hall EN Third) ont été saisis au téléphone
-  pendant l'arrêt de l'API, puis rejoués contre la v1.2.2 : un `POST /sync`
-  en 422 à 16:05:15 UTC (type `inventory.create` inconnu, refusé avant toute
-  écriture, absent de `sync_operation`), puis le `stock.upsert` seul en 200
-  à 16:05:26, appliqué ; l'écran Synchronisation montre la création refusée.
-  Poste (onglet en `fd815b2`) : bandeau de la v1.2.2 en un peu moins de
-  2 minutes, grâce au sondage de version ; coquille v1.2.2 acceptée sur une
-  base Dexie 10 : elle s'ouvre, un +1 (.44 Magnum EN Jyhad, 16:10 UTC) part
-  et s'applique ; Collection non relue carte par carte.
-  Branche redéployée (`fd815b2`) : R20 repasse, copie `vtes-apres-r20-t13.db`
-  prise avant toute saisie (267 opérations des deux côtés). Section 4 sur
-  `vtes-avant-deploiement-20261208T161230Z.db` et cette copie : point 1
-  conforme (29 tables identiques, `card_copy` 46 « disparues » et 46
-  « nouvelles », `deck` 9 et `sync_operation` 267 sur `inventory_id` seul,
-  `inventory` 0 → 1, `integrity_check` à `ok`, `foreign_key_check` à 0) ;
-  point 2 : 1 compte, 46 entrées, tous les autres compteurs à 0 ;
-  `releve-jeu-r20-t13.txt` : `diff` vide avec `releve-jeu-r19-20261208.txt`.
+  put back (R19, SQLite journal in `delete`, no `-wal` to mix in); playbook
+  on `main` (`2e22287`): `/health` at `1.2.2`. The entries of T10 and T11
+  are lost, as expected.
+  Queue: aeroplane mode not being available, the creation of a storage place
+  « T13-retour » and a +1 (Gurchon Hall EN Third) were entered on the phone
+  while the API was stopped, then replayed against v1.2.2: a `POST /sync`
+  as 422 at 16:05:15 UTC (type `inventory.create` unknown, refused before any
+  write, absent from `sync_operation`), then the `stock.upsert` alone as 200
+  at 16:05:26, applied; the Sync screen shows the refused creation.
+  Workstation (tab at `fd815b2`): v1.2.2 banner in a little under
+  2 minutes, thanks to the version probe; v1.2.2 shell accepted on a
+  Dexie 10 database: it opens, a +1 (.44 Magnum EN Jyhad, 16:10 UTC) is sent
+  and applied; Collection not re-read card by card.
+  Branch redeployed (`fd815b2`): R20 passes again, copy `vtes-apres-r20-t13.db`
+  taken before any entry (267 operations on both sides). Section 4 on
+  `vtes-avant-deploiement-20261208T161230Z.db` and this copy: point 1
+  compliant (29 tables identical, `card_copy` 46 “gone” and 46
+  “new”, `deck` 9 and `sync_operation` 267 on `inventory_id` alone,
+  `inventory` 0 → 1, `integrity_check` at `ok`, `foreign_key_check` at 0);
+  point 2: 1 account, 46 entries, all the other counters at 0;
+  `releve-jeu-r20-t13.txt`: empty `diff` with `releve-jeu-r19-20261208.txt`.
 
-Sorti de la recette, et pourquoi :
+Taken out of the acceptance testing, and why:
 
-- R3, R6 et R7 sur le staging, et R1 à R8 en dehors de T1, T2, T3, T7 et T11 :
-  même code qu'en local, où ils sont bons aux deux largeurs (relevé de 5.1) ;
-- R9 en local : couvert contre le vrai back par les e2e `parcoursHorsLigne` et
-  `fileCompleteRejouee` ; le vrai mode avion est dans T11 ;
-- R10 : le rangement supprimé ailleurs est couvert par l'e2e
-  `correctionVersUnAutreRangement`, le même nom créé des deux côtés par
+- R3, R6 and R7 on staging, and R1 to R8 apart from T1, T2, T3, T7 and T11:
+  same code as locally, where they are good at both widths (record of 5.1);
+- R9 locally: covered against the real back end by the e2e `parcoursHorsLigne` and
+  `fileCompleteRejouee`; the real aeroplane mode is in T11;
+- R10: the storage place deleted elsewhere is covered by the e2e
+  `correctionVersUnAutreRangement`, the same name created on both sides by
   `test_inventory_create_binds_its_reference_to_the_same_name` (pytest).
 
-## 1. Où se joue quoi
+## 1. What is played where
 
-| Environnement | Ce qu'on y vérifie | Limite |
+| Environment | What is checked there | Limit |
 | --- | --- | --- |
-| **Local, suites** | pytest, vitest, Playwright (122 tests), CRAP, recensement, contrat, liens | déjà verts à E, à relancer sur l'arbre final |
-| **Local, poste** (`scripts\run.ps1 preview`, `http://localhost:4173`) | tous les écrans aux deux largeurs (fenêtre à 390 px et à 1440 px), hors ligne par DevTools, deux appareils simulés par deux profils Chrome | le service worker tourne sur `localhost` ; base `backend/vtes.db`, déjà à R20 |
-| **Local, téléphone en Wi-Fi** (`http://<ip-lan>:4173`) | rendu et toucher (grille de pictogrammes, détail des symboles, feuilles) | en `http://`, pas de service worker : **aucun test hors ligne** sur ce chemin |
-| **Local, copie de la production** | R20 sur les vraies données, rapprochement, écrans avec le vrai volume, suppression d'un gros classeur | copie jetée à la fin ; rien ne repart vers le VPS |
-| **Staging** (`gurchon-staging.spigushe.com`) | montée réelle depuis la v1.2.2, file en attente rejouée, téléphone installé en HTTPS, mode avion, deux appareils, répétition du retour arrière | données de test seulement |
-| **Production** | déploiement, `/health`, journaux, `check-me` sans `--fix`, rapprochement sur une copie rapatriée | aucun scénario, aucune écriture de recette |
+| **Local, suites** | pytest, vitest, Playwright (122 tests), CRAP, census, contract, links | already green at E, to be rerun on the final tree |
+| **Local, workstation** (`scripts\run.ps1 preview`, `http://localhost:4173`) | all screens at both widths (window at 390 px and at 1440 px), offline through DevTools, two devices simulated by two Chrome profiles | the service worker runs on `localhost`; database `backend/vtes.db`, already at R20 |
+| **Local, phone over Wi-Fi** (`http://<ip-lan>:4173`) | rendering and touch (pictogram grid, symbol detail, sheets) | over `http://`, no service worker: **no offline test** on this path |
+| **Local, production copy** | R20 on the real data, reconciliation, screens with the real volume, deletion of a big binder | copy thrown away at the end; nothing goes back to the VPS |
+| **Staging** (`gurchon-staging.spigushe.com`) | real upgrade from v1.2.2, pending queue replayed, installed phone over HTTPS, aeroplane mode, two devices, rollback rehearsal | test data only |
+| **Production** | deployment, `/health`, logs, `check-me` without `--fix`, reconciliation on a pulled-back copy | no scenario, no acceptance write |
 
-## 2. Jeu de départ du staging, en v1.2.2
+## 2. Starting set of staging, in v1.2.2
 
-À mettre en place **avant** de déployer la branche, sur le staging encore en
-v1.2.2, pour que R20 convertisse quelque chose de représentatif. Il a deux
-parties : ce qui est en base (en ligne), injecté par un script, puis la file
-en attente, saisie à la main sur le téléphone.
+To be put in place **before** deploying the branch, on staging still on
+v1.2.2, so that R20 converts something representative. It has two
+parts: what is in the database (online), injected by a script, then the pending
+queue, entered by hand on the phone.
 
-### 2.1 Partie en ligne : `jeu-de-depart-staging.sql`
+### 2.1 Online part: `jeu-de-depart-staging.sql`
 
-[jeu-de-depart-staging.sql](jeu-de-depart-staging.sql) écrit, pour le compte
-de recette, sept entrées (12 exemplaires) et trois decks, tous en brouillon :
-un deck actif doit être légal, et un brouillon réserve ses exemplaires comme
-un deck actif. Ce que le jeu couvre :
+[jeu-de-depart-staging.sql](jeu-de-depart-staging.sql) writes, for the
+acceptance account, seven entries (12 copies) and three decks, all drafts:
+an active deck must be legal, and a draft reserves its copies like
+an active deck. What the set covers:
 
-| Cas | Dans le jeu |
+| Case | In the set |
 | --- | --- |
-| une carte en deux langues | Govern the Unaligned, EN et FR (Jyhad) |
-| une carte en deux extensions | Deflection, Jyhad et V5 |
-| une entrée avec une note | Blood Doll V5, 3 exemplaires |
-| un deck en cours, réels et proxy | « Recette R20 en cours » : Blood Doll 2, Majesty 1, Conditioning 1 en proxy, sans entrée |
-| un deck archivé qui joue des réels | « Recette R20 archivé » : Majesty 1, Govern EN 1 et FR 1 |
-| un deck supprimé | « Recette R20 supprimé » : liste figée, ne réserve rien |
-| des entrées sans rien de libre | Majesty V5 (2 sur 2), Govern FR (1 sur 1) |
-| une carte de crypte | Anson, Jyhad |
+| a card in two languages | Govern the Unaligned, EN and FR (Jyhad) |
+| a card in two sets | Deflection, Jyhad and V5 |
+| an entry with a note | Blood Doll V5, 3 copies |
+| a deck in progress, real and proxy | « Recette R20 en cours »: Blood Doll 2, Majesty 1, Conditioning 1 as proxy, without an entry |
+| an archived deck that plays real copies | « Recette R20 archivé »: Majesty 1, Govern EN 1 and FR 1 |
+| a deleted deck | « Recette R20 supprimé »: frozen list, reserves nothing |
+| entries with nothing available | Majesty V5 (2 of 2), Govern FR (1 of 1) |
+| a crypt card | Anson, Jyhad |
 
-Le script s'arrête sans rien écrire, sur une contrainte au nom parlant, si la
-base n'est pas en R19, si le pseudo est inconnu, si une carte manque au
-catalogue, ou si le compte a déjà ces impressions ou un deck « Recette R20 ».
-Il ne se rejoue donc pas sur le même compte : en cas de besoin, prendre un
-autre compte de recette.
+The script stops without writing anything, on a constraint with a telling name, if the
+database is not at R19, if the pseudo is unknown, if a card is missing from the
+catalogue, or if the account already has these printings or a « Recette R20 » deck.
+It therefore cannot be replayed on the same account: if need be, take
+another acceptance account.
 
-Éprouvé le 2026-12-04 sur une copie R19 du scratchpad : les quatre refus
-(pseudo laissé, second passage, base en R20), puis l'application ; la base
-reste saine (`integrity_check`, `foreign_key_check`), les services du back
-relisent les trois decks (le supprimé reste lisible), R20 passe, le
-rapprochement est à 0 et le relevé ci-dessous ne change pas d'une ligne.
+Exercised on 2026-12-04 on an R19 copy in the scratchpad: the four refusals
+(pseudo left as is, second run, database at R20), then the application; the database
+stays sound (`integrity_check`, `foreign_key_check`), the back-end services
+re-read the three decks (the deleted one stays readable), R20 passes, the
+reconciliation is at 0 and the record below does not change by one line.
 
-Depuis la racine du dépôt, dans WSL, `<pseudo>` étant le compte de recette
-du staging (aucun fichier à copier sur le VPS : le script passe par l'entrée
-standard, et le pseudo est remplacé à la volée) :
+From the repository root, in WSL, `<pseudo>` being the acceptance account
+of staging (no file to copy to the VPS: the script goes through standard
+input, and the pseudo is replaced on the fly):
 
 ```bash
 STAGING='cd ~/projects/api-gurchon-staging.spigushe.com/backend'
 
-# 1. sauvegarde de la base du staging, avant injection
+# 1. backup of the staging database, before injection
 ssh spigushe@146.59.146.57 "$STAGING && .venv/bin/python scripts/compare_db.py backup vtes.db ~/backups/gurchon-hall-staging/vtes-avant-jeu-r20.db"
 
-# 2. injection (aucune sortie si tout va bien)
+# 2. injection (no output if all goes well)
 sed "s/'A_REMPLACER'/'<pseudo>'/" docs/lots/14-inventaires/jeu-de-depart-staging.sql \
   | ssh spigushe@146.59.146.57 "$STAGING && .venv/bin/python -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.executescript(sys.stdin.buffer.read().decode())' vtes.db"
 
-# 3. relevé, en lecture seule : à garder, c'est la référence d'après montée
+# 3. record, read-only: to be kept, it is the post-upgrade reference
 mkdir -p ops/sauvegardes/staging
 sed "s/'A_REMPLACER'/'<pseudo>'/" docs/lots/14-inventaires/releve-jeu-de-depart.sql \
   | ssh spigushe@146.59.146.57 "$STAGING && .venv/bin/python -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1],uri=True); [print(*r,sep=chr(9)) for r in c.execute(sys.stdin.buffer.read().decode())]' 'file:vtes.db?mode=ro'" \
   | tee ops/sauvegardes/staging/releve-jeu-r19.txt
 ```
 
-Attendu au relevé, pour les lignes du jeu (carte, langue, extension, possédé,
-joué, libre, proxies, note), plus les lignes que le compte aurait déjà sur
-d'autres impressions de ces six cartes :
+Expected in the record, for the rows of the set (card, language, set, owned,
+played, available, proxies, note), plus the rows the account would already have on
+other printings of these six cards:
 
 ```text
 Anson                 EN  Jyhad  1  0  1  0
@@ -285,265 +285,265 @@ Govern the Unaligned  FR  Jyhad  1  1  0  0
 Majesty               EN  V5     2  2  0  0
 ```
 
-[releve-jeu-de-depart.sql](releve-jeu-de-depart.sql) vaut avant comme après
-R20 : il additionne les rangements. Rejoué juste après la montée (5.3), avant
-toute saisie, il doit rendre exactement le même texte (`diff` vide).
+[releve-jeu-de-depart.sql](releve-jeu-de-depart.sql) is valid before as after
+R20: it adds up the storage places. Replayed right after the upgrade (5.3), before
+any entry, it must yield exactly the same text (empty `diff`).
 
-Reste à faire à la main, en ligne : un versement de produit depuis la
-Collection, et une ouverture de l'application **en ligne** sur le téléphone
-et sur le poste, pour que leurs miroirs reçoivent le jeu avant la file.
+Left to do by hand, online: adding a product from the
+Collection, and opening the application **online** on the phone
+and on the workstation, so that their mirrors receive the set before the queue.
 
-### 2.2 File en attente, à la main
+### 2.2 Pending queue, by hand
 
-- sur le téléphone (PWA du staging installée), en mode avion : +1 sur
-  Deflection V5, une entrée nouvelle (n'importe quelle autre carte), Anson
-  retiré, un exemplaire réel de Deflection V5 ajouté à « Recette R20 en
-  cours », une partie saisie ; fermer l'application sans la rouvrir en
-  ligne ;
-- sur le poste, un onglet laissé ouvert sur la v1.2.2, sans file, pour voir
-  le bandeau de mise à jour.
+- on the phone (staging PWA installed), in aeroplane mode: +1 on
+  Deflection V5, a new entry (any other card), Anson
+  removed, a real copy of Deflection V5 added to « Recette R20 en
+  cours », a game entered; close the application without reopening it
+  online;
+- on the workstation, a tab left open on v1.2.2, without a queue, to see
+  the update banner.
 
-**2.2 bis (2026-12-08)** : la première file s'étant rejouée avant la montée,
-une seconde, sur des cartes du jeu qu'elle n'a pas touchées : +1 sur
-Deflection Jyhad, une entrée nouvelle (une carte que le compte n'a pas), −1
-sur Govern the Unaligned EN Jyhad, un exemplaire réel de Deflection Jyhad
-ajouté à « Recette R20 en cours », une partie saisie. Relevé attendu après
-la montée et le rejeu : celui du 2026-12-08 avec Deflection Jyhad à 2
-possédés, 1 joué, 1 libre, et Govern the Unaligned EN Jyhad à 1 possédé,
-1 joué, 0 libre.
+**2.2 bis (2026-12-08)**: the first queue having replayed before the upgrade,
+a second one, on cards of the set it did not touch: +1 on
+Deflection Jyhad, a new entry (a card the account does not have), −1
+on Govern the Unaligned EN Jyhad, a real copy of Deflection Jyhad
+added to « Recette R20 en cours », a game entered. Expected record after
+the upgrade and the replay: that of 2026-12-08 with Deflection Jyhad at 2
+owned, 1 played, 1 available, and Govern the Unaligned EN Jyhad at 1 owned,
+1 played, 0 available.
 
-Ces cinq opérations se rejouent après la montée (R13) : relevé attendu alors,
-celui de 2.1 avec Deflection V5 à 3 possédés, 1 joué, 2 libres, et sans la
-ligne d'Anson ; l'entrée nouvelle n'y paraît pas (le relevé ne lit que les
-six cartes du jeu), elle se vérifie dans la Collection.
+These five operations replay after the upgrade (R13): expected record then,
+that of 2.1 with Deflection V5 at 3 owned, 1 played, 2 available, and without the
+Anson row; the new entry does not appear in it (the record only reads the
+six cards of the set), it is checked in the Collection.
 
-## 3. Scénarios de recette
+## 3. Acceptance scenarios
 
-Chaque scénario se joue en local (L) et sur le staging (S) ; « Mob. » et
-« Bur. » sont les deux largeurs. Un scénario hors ligne se joue en mode avion
-sur le staging, en « Offline » de DevTools en local, puis on revient en ligne
-et la file se rejoue **sans refus** (écran Synchronisation vide).
+Each scenario is played locally (L) and on staging (S); “Mob.” and
+“Desk.” are the two widths. An offline scenario is played in aeroplane mode
+on staging, in DevTools “Offline” locally, then we come back online
+and the queue replays **without refusal** (Sync screen empty).
 
-| N° | Scénario | L Mob. | L Bur. | S Mob. | S Bur. |
+| No. | Scenario | L Mob. | L Desk. | S Mob. | S Desk. |
 | --- | --- | --- | --- | --- | --- |
-| R1 | Rangements : créer, modifier, refus | [ ] | [X] | [ ] | [ ] |
-| R2 | Collection en vue « Tout » et symboles | [X] | [X] | [ ] | [ ] |
-| R3 | Filtres par rangement et par type | [X] | [X] | [ ] | [ ] |
-| R4 | Feuille d'une ligne | [X] | [X] | [ ] | [ ] |
-| R5 | Transfert | [X] | [X] | [ ] | [ ] |
-| R6 | Le deck comme zone calculée | [X] | [X] | [ ] | [ ] |
-| R7 | Champ « Rangement » des trois chemins de création | [X] | [X] | [ ] | [ ] |
-| R8 | Supprimer un rangement plein | [X] | [X] | [ ] | [ ] |
-| R9 | Tout hors ligne, puis rejeu | [ ] | [ ] | [ ] | [ ] |
-| R10 | Deux appareils et corrections de Synchronisation | [ ] | | [ ] | |
-| R11 | Lectures inchangées ailleurs | [ ] | [ ] | [ ] | [ ] |
-| R12 | Comptes et export | [ ] | | [ ] | |
-| R13 | Montée d'un appareil venu en v1.2.2 | | | [ ] | [ ] |
-| R14 | Non-régression offline (CLAUDE.md §3) | | | [ ] | [ ] |
+| R1 | Storage places: create, modify, refusals | [ ] | [X] | [ ] | [ ] |
+| R2 | Collection in the “All” view and symbols | [X] | [X] | [ ] | [ ] |
+| R3 | Filters by storage place and by type | [X] | [X] | [ ] | [ ] |
+| R4 | Sheet of a row | [X] | [X] | [ ] | [ ] |
+| R5 | Transfer | [X] | [X] | [ ] | [ ] |
+| R6 | The deck as a computed zone | [X] | [X] | [ ] | [ ] |
+| R7 | “Storage place” field of the three creation paths | [X] | [X] | [ ] | [ ] |
+| R8 | Delete a full storage place | [X] | [X] | [ ] | [ ] |
+| R9 | Everything offline, then replay | [ ] | [ ] | [ ] | [ ] |
+| R10 | Two devices and Sync corrections | [ ] | | [ ] | |
+| R11 | Unchanged reads elsewhere | [ ] | [ ] | [ ] | [ ] |
+| R12 | Accounts and export | [ ] | | [ ] | |
+| R13 | Upgrade of a device coming from v1.2.2 | | | [ ] | [ ] |
+| R14 | Offline non-regression (CLAUDE.md §3) | | | [ ] | [ ] |
 
-R10 et R12 se jouent une fois par environnement. En local, R10 prend deux
-profils Chrome sur le même compte. R13 et R14 demandent le HTTPS et une
-vraie montée de version : staging seulement.
+R10 and R12 are played once per environment. Locally, R10 takes two
+Chrome profiles on the same account. R13 and R14 require HTTPS and a
+real version upgrade: staging only.
 
-### R1. Rangements : créer, modifier, refus
+### R1. Storage places: create, modify, refusals
 
-Depuis le bouton « Rangements » de la barre de la Collection, puis depuis la
-feuille de filtres.
+From the “Storage places” button of the Collection bar, then from the filter
+sheet.
 
-- « Non rangé » en tête, avec ses compteurs, sans pictogramme ; seules ses
-  notes se modifient ;
-- créer un classeur, une boîte, un tiroir et un « autre » : le pictogramme
-  proposé suit le genre (`notebook`, `package`, `dresser`, `cube`) tant qu'on
-  n'en a pas choisi un, couleur violette par défaut ;
-- grille de 32 pictogrammes en 8 × 4 et 10 couleurs en 5 × 2, rangées
-  pleines ; au téléphone, cases de 44 px qui ne débordent pas de la feuille ;
-  chaque teinte lisible sur le fond ;
-- renommer, changer de genre, de pictogramme, de couleur, de notes ;
-- refusés : un nom déjà pris à la casse et aux accents près
-  (« classeur echanges » face à « Classeur Échanges »), « non range » et ses
-  variantes, un nom vide, un nom de plus de 80 caractères (message « Le nom
-  tient en 80 caractères au plus. »).
+- “Unsorted” at the top, with its counters, without a pictogram; only its
+  notes can be modified;
+- create a binder, a box, a drawer and an “other”: the proposed pictogram
+  follows the kind (`notebook`, `package`, `dresser`, `cube`) as long as one
+  has not been chosen, violet colour by default;
+- grid of 32 pictograms in 8 × 4 and 10 colours in 5 × 2, full
+  rows; on the phone, 44 px cells that do not overflow the sheet;
+  each hue readable on the background;
+- rename, change kind, pictogram, colour, notes;
+- refused: a name already taken regardless of case and accents
+  (« classeur echanges » against « Classeur Échanges »), « non range » and its
+  variants, an empty name, a name of more than 80 characters (message “The name
+  must be 80 characters at most.”).
 
-### R2. Collection en vue « Tout » et symboles
+### R2. Collection in the “All” view and symbols
 
-- la Collection s'ouvre sur « Tout », sans sélecteur en tête ; une ligne par
-  carte × langue × extension, quel que soit le nombre de rangements ;
-- sur chaque ligne : total possédé, puis un symbole par rangement et un par
-  deck qui joue des exemplaires réels ; rien pour « Non rangé » ;
-- détail : survol et focus clavier au bureau, appui au téléphone ; il nomme
-  chaque zone avec son nombre (« Classeur Échanges : 2 libres »,
-  « Deck … : 2 joués ») ; la somme des nombres vaut le total ;
-- au téléphone, la pilule flottante se masque pendant que le détail est
-  ouvert, et le détail reste dans la vue ;
-- colonne « Rangements » triable au bureau ; compteurs des onglets de
-  catégorie d'accord avec les lignes affichées.
+- the Collection opens on “All”, without a selector at the top; one row per
+  card × language × set, whatever the number of storage places;
+- on each row: total owned, then one symbol per storage place and one per
+  deck that plays real copies; nothing for “Unsorted”;
+- detail: hover and keyboard focus on desktop, tap on the phone; it names
+  each zone with its number (“Binder Trades: 2 available”,
+  “Deck …: 2 played”); the sum of the numbers equals the total;
+- on the phone, the floating pill is hidden while the detail is
+  open, and the detail stays in view;
+- sortable “Storage places” column on desktop; counters of the category
+  tabs in agreement with the rows displayed.
 
-### R3. Filtres par rangement et par type
+### R3. Filters by storage place and by type
 
-- filtre par rangement dans la feuille : « Tous », chaque rangement, « Dans un
-  deck » ; puce du filtre actif, retirable ; nombre du rangement mis en avant
-  sur chaque ligne ;
-- l'adresse porte le filtre (`#/collection?rangement=<id>`, `ref:<uuid>` pour
-  un rangement créé hors ligne, `decks`) : un lien collé dans un nouvel onglet
-  et le bouton retour le gardent ; un rangement créé hors ligne passe de
-  `ref:` à son identifiant après synchronisation sans perdre le filtre ;
-- type de carte de bibliothèque : désactivé tant que le catalogue local est
-  incomplet, masqué sur la Crypte, combinable avec le rangement et la
-  recherche ;
-- rangement filtré puis supprimé (ici ou depuis l'autre appareil) : retour à
-  « Tout ».
+- filter by storage place in the sheet: “All”, each storage place, “In a
+  deck”; chip of the active filter, removable; number of the storage place highlighted
+  on each row;
+- the address carries the filter (`#/collection?rangement=<id>`, `ref:<uuid>` for
+  a storage place created offline, `decks`): a link pasted into a new tab
+  and the back button keep it; a storage place created offline moves from
+  `ref:` to its identifier after sync without losing the filter;
+- library card type: disabled as long as the local catalogue is
+  incomplete, hidden on the Crypt, combinable with the storage place and the
+  search;
+- storage place filtered then deleted (here or from the other device): back to
+  “All”.
 
-### R4. Feuille d'une ligne
+### R4. Sheet of a row
 
-Appui sur une ligne au téléphone, double-clic au bureau sur une ligne
-répartie dans plusieurs rangements.
+Tap on a row on the phone, double-click on desktop on a row
+spread across several storage places.
 
-- surtitre « Dans ma collection », un bloc par rangement (symbole, quantité,
-  notes, libres, « Ranger… », « Retirer ») et les decks qui jouent la carte,
-  en lecture, avec un lien qui ouvre le deck ;
-- une modification par bloc donne une opération par bloc changé, aucune sans
-  changement ;
-- baisser sous ce que jouent les decks : refusé avant la file, avec un
-  message ; « Retirer » désactivé tant qu'un deck puise dans le rangement ;
-- « Ajouter dans un autre rangement », plusieurs fois sur la même feuille, un
-  rangement différent par ajout ; l'aide « Pour une autre langue ou une
-  autre extension, ajoutez une nouvelle ligne. » ;
-- en vue « Tout », le bloc du haut « Exemplaires possédés » porte le total :
-  le monter, puis monter un rangement ou en ajouter un, en un seul
-  « Enregistrer » ;
-- `+` et `−` de la ligne : visent le rangement filtré, sinon « Non rangé ».
+- overline “In my collection”, one block per storage place (symbol, quantity,
+  notes, available, “Store…”, “Remove”) and the decks that play the card,
+  read-only, with a link that opens the deck;
+- one modification per block gives one operation per changed block, none without
+  a change;
+- lowering below what the decks play: refused before the queue, with a
+  message; “Remove” disabled as long as a deck draws from the storage place;
+- “Add to another storage place”, several times on the same sheet, a
+  different storage place per addition; the hint “For another language or
+  another set, add a new row.”;
+- in the “All” view, the top block “Owned copies” carries the total:
+  raise it, then raise a storage place or add one, in a single
+  “Save”;
+- `+` and `−` of the row: target the filtered storage place, otherwise “Unsorted”.
 
-### R5. Transfert
+### R5. Transfer
 
-- « Ranger… » depuis un bloc : destination parmi tous les autres
-  rangements (y compris un rangement créé hors ligne), quantité bornée par le
-  libre à la source, rappel de ce que gardent les decks ;
-- source vidée : la ligne disparaît de ce rangement ; sa note passe à la
-  destination (reprise si la destination n'en a pas, ajoutée à la ligne
-  sinon, pas recopiée si identique) ;
-- **feuille qui reste ouverte** : après un transfert ou un « Ajouter dans un
-  autre rangement », tant que « Non rangé » garde au moins un exemplaire de la
-  ligne, la feuille reste ouverte et à jour ; elle se ferme quand il est vide.
-  Un simple « Enregistrer » la ferme toujours ;
-- ranger trois exemplaires un par un dans trois rangements : trois
-  transferts, la feuille se ferme au troisième.
+- “Store…” from a block: destination among all the other
+  storage places (including a storage place created offline), quantity bounded by what is
+  available at the source, reminder of what the decks keep;
+- source emptied: the row disappears from that storage place; its note goes to the
+  destination (taken over if the destination has none, added on a new line
+  otherwise, not copied again if identical);
+- **sheet that stays open**: after a transfer or an “Add to another
+  storage place”, as long as “Unsorted” keeps at least one copy of the
+  row, the sheet stays open and up to date; it closes when it is empty.
+  A plain “Save” always closes it;
+- store three copies one by one in three storage places: three
+  transfers, the sheet closes at the third.
 
-### R6. Le deck comme zone calculée
+### R6. The deck as a computed zone
 
-- une carte en « Non rangé » ajoutée en exemplaire réel à un deck : symbole
-  du deck sur la ligne, « Non rangé » baisse d'autant, total inchangé ;
-- un proxy n'apparaît nulle part dans la Collection ;
-- une carte présente seulement dans un classeur : le deck la voit
-  indisponible (picker, pastille de disponibilité) ; la transférer vers
-  « Non rangé », puis l'ajouter au deck ;
-- un deck archivé garde ses exemplaires réservés ; un deck supprimé n'en
-  garde aucun ;
-- légalité d'un deck inchangée quelle que soit la provenance des cartes.
+- a card in “Unsorted” added as a real copy to a deck: deck symbol
+  on the row, “Unsorted” goes down by as much, total unchanged;
+- a proxy appears nowhere in the Collection;
+- a card present only in a binder: the deck sees it as
+  unavailable (picker, availability badge); transfer it to
+  “Unsorted”, then add it to the deck;
+- an archived deck keeps its copies reserved; a deleted deck keeps
+  none;
+- legality of a deck unchanged wherever the cards come from.
 
-### R7. Champ « Rangement » des trois chemins de création
+### R7. “Storage place” field of the three creation paths
 
-- création d'une entrée dans la Collection, versement d'un produit, ajout
-  depuis Chercher : « Non rangé » par défaut, ou le rangement filtré si la
-  Collection l'est sur un seul ;
-- dans Chercher, champ masqué tant que le compte n'a que « Non rangé », et
-  seulement pour « Collection » : « Les deux » acquiert dans le rangement du
-  deck, donc « Non rangé » ;
-- l'acquisition depuis un deck (Lot 4b) arrive dans « Non rangé ».
+- creation of an entry in the Collection, adding a product, addition
+  from Search: “Unsorted” by default, or the filtered storage place if the
+  Collection is filtered on a single one;
+- in Search, field hidden as long as the account only has “Unsorted”, and
+  only for “Collection”: “Both” acquires into the deck's storage
+  place, hence “Unsorted”;
+- acquisition from a deck (Lot 4b) arrives in “Unsorted”.
 
-### R8. Supprimer un rangement plein
+### R8. Delete a full storage place
 
-- première feuille : ce qui part (« N exemplaires sur M lignes iront dans Non
-  rangé ») ; seconde : « Supprimer le classeur … » ;
-- après : les cartes sont dans « Non rangé », quantités additionnées sur la
-  même carte × langue × extension, notes rapprochées ; total de la Collection
-  inchangé ;
-- état vide d'un rangement filtré : « Ce rangement est vide. », « Ajouter une
-  carte » (rangement prérempli), « Ranger des cartes ici » (bandeau, rangement
-  présélectionné en destination), « Verser un produit », « Voir toute la
-  collection » ; pas de pilule flottante ;
-- en local, sur la copie de la production (5.2) : remplir un classeur de
-  quelques centaines de lignes par transferts, puis le supprimer, et noter le
-  temps de réponse (B1 mesurait 216 ms pour 1000 lignes).
+- first sheet: what leaves (“N copies over M rows will go to
+  Unsorted”); second: “Delete the binder …”;
+- afterwards: the cards are in “Unsorted”, quantities added on the
+  same card × language × set, notes reconciled; Collection total
+  unchanged;
+- empty state of a filtered storage place: “This storage place is empty.”, “Add a
+  card” (storage place pre-filled), “Store cards here” (banner, storage place
+  preselected as destination), “Add a product”, “See the whole
+  collection”; no floating pill;
+- locally, on the production copy (5.2): fill a binder with
+  a few hundred rows by transfers, then delete it, and note the
+  response time (B1 measured 216 ms for 1000 rows).
 
-### R9. Tout hors ligne, puis rejeu
+### R9. Everything offline, then replay
 
-En mode avion (staging) ou « Offline » (local), enchaîner : créer un classeur,
-y verser des cartes, transférer, renommer, filtrer par `ref:`, ajouter une
-carte à un deck, supprimer un autre rangement plein. Puis revenir en ligne :
+In aeroplane mode (staging) or “Offline” (local), chain: create a binder,
+pour cards into it, transfer, rename, filter by `ref:`, add a
+card to a deck, delete another full storage place. Then come back online:
 
-- la file se rejoue sans refus, dans l'ordre ;
-- après rafraîchissement, la Collection est identique à ce qu'elle montrait
-  hors ligne (mêmes lignes, mêmes symboles, mêmes nombres) ;
-- l'autre appareil voit le même état après son rafraîchissement.
+- the queue replays without refusal, in order;
+- after refresh, the Collection is identical to what it showed
+  offline (same rows, same symbols, same numbers);
+- the other device sees the same state after its refresh.
 
-### R10. Deux appareils et corrections de Synchronisation
+### R10. Two devices and Sync corrections
 
-- **rangement supprimé ailleurs** : A, hors ligne, range une carte dans le
-  classeur X ; B, en ligne, supprime X ; A revient en ligne. Refus
-  `not_found`, libellé qui nomme X (ou « dans le rangement supprimé ») ;
-  corriger vers « Non rangé » ou un autre rangement, la correction s'applique ;
-- **même nom des deux côtés** : A et B, hors ligne, créent « Boîte rouge » et
-  y rangent chacun une carte ; au rejeu, un seul rangement, qui contient les
-  deux cartes.
+- **storage place deleted elsewhere**: A, offline, files a card in the
+  binder X; B, online, deletes X; A comes back online. Refusal
+  `not_found`, label that names X (or “in the deleted storage place”);
+  correct to “Unsorted” or another storage place, the correction applies;
+- **same name on both sides**: A and B, offline, create « Boîte rouge » and
+  each file a card in it; on replay, a single storage place, which contains
+  both cards.
 
-Le refus d'une création au nom réservé et sa correction par renommage ne se
-jouent pas à la main : la feuille refuse ce nom avant la file, comme le
-serveur. Ils sont couverts par vitest (D2) et par `test_lot14_sync.py`.
+The refusal of a creation with the reserved name and its correction by renaming are not
+played by hand: the sheet refuses that name before the queue, like the
+server. They are covered by vitest (D2) and by `test_lot14_sync.py`.
 
-### R11. Lectures inchangées ailleurs
+### R11. Unchanged reads elsewhere
 
-Contre les nombres relevés avant la montée (staging) ou contre la production
-lue dans une autre fenêtre (copie locale, 5.2) :
+Against the numbers recorded before the upgrade (staging) or against production
+read in another window (local copy, 5.2):
 
-- Atelier, « dans N decks », bilan, disponibilité dans le picker d'un deck,
-  pastilles de disponibilité, Chercher (« possédé ») ;
-- export VDB d'un deck, comparaison d'une liste partagée, compte-rendu :
-  inchangés.
+- Atelier, “in N decks”, statistics, availability in the picker of a deck,
+  availability badges, Search (“owned”);
+- VDB export of a deck, comparison of a shared list, report:
+  unchanged.
 
-### R12. Comptes et export
+### R12. Accounts and export
 
-- inscription d'un compte jetable : « Non rangé » présent dès la première
-  ouverture de la Collection, en ligne comme après un premier hors-ligne ;
-- export complet du compte (écran Compte) : `format_version` à 4, liste
-  `inventories`, nom du rangement sur chaque entrée ;
-- `uv run python scripts/manage_accounts.py check-me` : aucun compte signalé
-  (sans `--fix`).
+- registration of a disposable account: “Unsorted” present from the first
+  opening of the Collection, online as after a first offline use;
+- full account export (Account screen): `format_version` at 4, list
+  `inventories`, name of the storage place on each entry;
+- `uv run python scripts/manage_accounts.py check-me`: no account reported
+  (without `--fix`).
 
-### R13. Montée d'un appareil venu en v1.2.2 (staging)
+### R13. Upgrade of a device coming from v1.2.2 (staging)
 
-Avec le jeu et la file de la section 2.
+With the set and the queue of section 2.
 
-- l'onglet du poste resté ouvert montre le bandeau de nouvelle version ;
-- le téléphone, rouvert en ligne : la file laissée en mode avion se rejoue
-  **avant** le rechargement, sans refus, opérations d'avant le lot posées sur
-  « Non rangé » ; puis le bandeau propose la mise à jour ;
-- tant que la file n'est pas vide, le bandeau ne recharge pas (à forcer sur
-  le poste en bloquant `api-gurchon-staging.spigushe.com` dans « Request
-  blocking » de DevTools, une saisie en file) ;
-- après rechargement : base IndexedDB à 100 (Dexie 10), magasins
-  `inventories` et `stock` remplis, Collection en vue « Tout » avec les
-  nombres relevés, plus les saisies de la file ; pied « Application 2.0.0 ·
-  Serveur 2.0.0 » ;
-- **consigne à tenir** : aucun second rangement n'est créé tant qu'un appareil
-  du compte est encore sur l'ancienne coquille (risque accepté à C1).
+- the workstation tab left open shows the new version banner;
+- the phone, reopened online: the queue left in aeroplane mode replays
+  **before** the reload, without refusal, operations from before the lot applied to
+  “Unsorted”; then the banner offers the update;
+- as long as the queue is not empty, the banner does not reload (to be forced on
+  the workstation by blocking `api-gurchon-staging.spigushe.com` in DevTools “Request
+  blocking”, with an entry queued);
+- after reload: IndexedDB database at 100 (Dexie 10), stores
+  `inventories` and `stock` filled, Collection in the “All” view with the
+  recorded numbers, plus the entries of the queue; footer “Application 2.0.0 ·
+  Server 2.0.0”;
+- **instruction to keep**: no second storage place is created as long as a device
+  of the account is still on the old shell (risk accepted at C1).
 
-### R14. Non-régression offline (staging)
+### R14. Offline non-regression (staging)
 
-- l'application s'ouvre en mode avion, Collection et decks compris ;
+- the application opens in aeroplane mode, Collection and decks included;
 - `node scripts/check-pwa-installability.mjs --url https://gurchon-staging.spigushe.com`
-  (racine du dépôt) ; panneau Application : manifeste, service worker
-  *activated* ;
-- `navigator.storage.persist()` toujours accordé (console
+  (repository root); Application panel: manifest, service worker
+  *activated*;
+- `navigator.storage.persist()` still granted (console
   `[offline] stockage persistant : persisted`).
 
-## 4. Rapprocher avant et après R20
+## 4. Reconcile before and after R20
 
-Trois passages de la même procédure : la base de recette locale n'en a pas
-besoin (déjà à R20), mais la **copie de la production** (5.2), la base du
-**staging** (5.3) et la **production** elle-même, sur une copie rapatriée
-(5.5), en ont chacun un.
+Three runs of the same procedure: the local acceptance database does not need
+it (already at R20), but the **production copy** (5.2), the **staging**
+database (5.3) and **production** itself, on a pulled-back copy
+(5.5), each have one.
 
-1. Deux relevés et le diff, la liste des 29 tables inchangées en argument :
+1. Two records and the diff, the list of the 29 unchanged tables as argument:
 
    ```powershell
    uv run python scripts/compare_db.py snapshot <avant.db> avant.json
@@ -551,380 +551,380 @@ besoin (déjà à R20), mais la **copie de la production** (5.2), la base du
    uv run python scripts/compare_db.py diff avant.json apres.json --same auth_session bundle card card_discipline_link card_printing card_printing_occurrence card_set card_translation card_type card_type_link clan deck_card deck_share deck_share_card deck_version deck_version_card deleted_deck_card discipline game language participation player sect tournament tournament_deck_version tournament_report tournament_report_version user_account venue
    ```
 
-   Attendu, et **code de sortie 1 attendu** : la clé de `card_copy` change,
-   `diff` y voit toutes les lignes « disparues » puis « nouvelles », ce qu'il
-   compte comme une perte. C'est le rapprochement du point 2 qui juge
-   `card_copy`. Le reste : les 29 tables identiques ; `deck` modifiée sur la
-   seule colonne `inventory_id` ; `sync_operation` modifiée sur la seule
-   colonne `inventory_id` (absente avant, nulle après) ; `inventory` gagne
-   autant de lignes que de comptes ; `integrity_check` à `ok`,
-   `foreign_key_check` à 0 ; révision `f7a3c9e1b5d2` → `af86e280b054`.
+   Expected, and **exit code 1 expected**: the key of `card_copy` changes,
+   `diff` sees all rows as “gone” then “new” there, which it
+   counts as a loss. It is the reconciliation of point 2 that judges
+   `card_copy`. The rest: the 29 tables identical; `deck` modified on the
+   single column `inventory_id`; `sync_operation` modified on the single
+   column `inventory_id` (absent before, null after); `inventory` gains
+   as many rows as there are accounts; `integrity_check` at `ok`,
+   `foreign_key_check` at 0; revision `f7a3c9e1b5d2` → `af86e280b054`.
 
-   Sur le staging, la mise à jour du catalogue que fait le playbook peut
-   toucher les tables du catalogue si krcg a changé : lire leur écart comme
-   une information, et passer `card_printing_occurrence` en `--by-content`.
+   On staging, the catalogue update done by the playbook may
+   touch the catalogue tables if krcg changed: read their difference as
+   information, and switch `card_printing_occurrence` to `--by-content`.
 
-2. Le rapprochement ligne à ligne, base migrée d'abord, copie d'avant
-   ensuite, les deux ouvertes en lecture seule :
+2. The row-by-row reconciliation, migrated database first, earlier copy
+   second, both opened read-only:
 
    ```powershell
    uv run python -c "import sqlite3,sys; from pathlib import Path; ro=lambda p: 'file:'+Path(p).resolve().as_posix()+'?mode=ro'; c=sqlite3.connect(ro(sys.argv[1]),uri=True); c.execute('ATTACH ? AS avant',(ro(sys.argv[2]),)); q=c.execute(Path(sys.argv[3]).read_text(encoding='utf-8')); print(dict(zip([d[0] for d in q.description],q.fetchone())))" <apres.db> <avant.db> ..\docs\lots\14-inventaires\rapprochement-r20.sql
    ```
 
-   Attendu : `entrees` et `comptes` à recopier dans la checklist, **0 sur
-   tous les autres compteurs** (entrées perdues, changées ou en trop, entrées
-   hors du « Non rangé » de leur compte, comptes sans un « Non rangé »,
-   autres rangements, decks mal rattachés, disponibilités changées, journal
-   avec un rangement). Aucun écart admis (plan, F.2).
+   Expected: `entrees` and `comptes` to be copied into the checklist, **0 on
+   all the other counters** (entries lost, changed or extra, entries
+   outside the “Unsorted” of their account, accounts without one “Unsorted”,
+   other storage places, decks wrongly attached, availabilities changed, journal
+   with a storage place). No discrepancy allowed (plan, F.2).
 
-   Éprouvé le 2026-12-04 sur une copie de la base de développement ramenée à
-   R19 dans le scratchpad : 68 entrées, tout à 0 ; puis sur une copie abîmée
-   exprès (une quantité changée, un classeur ajouté), où la requête relève
-   les quatre écarts attendus.
+   Exercised on 2026-12-04 on a copy of the development database brought back to
+   R19 in the scratchpad: 68 entries, all at 0; then on a copy damaged
+   on purpose (a quantity changed, a binder added), where the query picks up
+   the four expected discrepancies.
 
-## 5. Checklist de mise en service
+## 5. Release checklist
 
-Deux étapes ne se sautent pas : l'essai sur la copie de la production (5.2)
-avant le staging, et la répétition du retour arrière sur le staging (5.3)
-avant la production. R20 ne redescend plus dès qu'un second rangement existe :
-la sauvegarde d'avant le déploiement est le seul chemin arrière.
+Two steps are not to be skipped: the trial on the production copy (5.2)
+before staging, and the rollback rehearsal on staging (5.3)
+before production. R20 cannot go back down as soon as a second storage place exists:
+the pre-deployment backup is the only way back.
 
-### 5.0 Relevé de départ
+### 5.0 Starting survey
 
-- [X] `lot14-inventaires` poussée, à jour avec `origin/main` (`2e22287`), sans
-  PR. Relevé le 2026-12-07 : sept commits devant, le dernier poussé étant
-  `46495f0` (ce plan de recette) ; les deux fusions Dependabot et
-  `chore(release): v2.0.0` (`2f517a1`) sont venus ensuite, en local.
-- [X] Production et staging : `/health` à `1.2.2` sur les deux (relevé le
-  2026-12-07), release v1.2.2 « Latest ». Le tag `v1.2.2` est sur `f4194a5`,
-  deux commits de documentation après `e68a3a7` (fusion de la PR #78) : même
-  code. Staging sur `main` (clone du VPS, relevé le 2026-12-07).
-- [X] PR Dependabot ouvertes depuis la v1.2.2 : fusionnées dans la branche
-  (décision du 2026-12-07), une fusion par PR pour qu'elles se ferment à la
-  fusion du lot dans `main` : #80 (back, httpx 0.29.0 et coverage 7.18.0,
-  `1d5e3a4`) et #81 (front, sept mises à jour dont vite 8.4.0 et vitest 5.1.2,
+- [X] `lot14-inventaires` pushed, up to date with `origin/main` (`2e22287`), without
+  a PR. Surveyed on 2026-12-07: seven commits ahead, the last pushed being
+  `46495f0` (this acceptance plan); the two Dependabot merges and
+  `chore(release): v2.0.0` (`2f517a1`) came afterwards, locally.
+- [X] Production and staging: `/health` at `1.2.2` on both (surveyed on
+  2026-12-07), release v1.2.2 “Latest”. The tag `v1.2.2` is on `f4194a5`,
+  two documentation commits after `e68a3a7` (merge of PR #78): same
+  code. Staging on `main` (clone on the VPS, surveyed on 2026-12-07).
+- [X] Dependabot PRs opened since v1.2.2: merged into the branch
+  (decision of 2026-12-07), one merge per PR so that they close at the
+  merge of the lot into `main`: #80 (back end, httpx 0.29.0 and coverage 7.18.0,
+  `1d5e3a4`) and #81 (front end, seven updates including vite 8.4.0 and vitest 5.1.2,
   `f90a11a`).
-- [X] Appareils du compte en production : lesquels, sur quelle coquille, avec
-  quelle file. Ils serviront à tenir la consigne de R13 en 5.6.
+- [X] Devices of the account in production: which ones, on which shell, with
+  which queue. They will serve to keep the instruction of R13 in 5.6.
 
-### 5.1 Préparation sur le poste
+### 5.1 Preparation on the workstation
 
-- [X] Versions à `2.0.0` : `frontend/package.json`, `backend/pyproject.toml`,
-  `frontend/package-lock.json`, `backend/uv.lock`, contrat réexporté
-  (`uv run python scripts/export_openapi.py`, puis `--check`) et client
-  régénéré (`npm run generate:client`, rien d'autre ne doit changer).
-  Commit `2f517a1` du 2026-12-07, cinq fichiers, une ligne chacun ; le client
-  régénéré ne change pas.
-- [X] `docs/reference/deploiement.md` : « Après celui de la v2.0.0 »
-  (`/health`, `GET /inventaires` en 401 sans session, `check-me` sans
-  `--fix`, ligne `sync.batch` portant des `inventory.*` après une première
-  saisie réelle, base IndexedDB à 100) et le retour arrière (5.7). Écrit le
-  2026-12-07 ; ce que devient un appareil en Dexie 10 au retour arrière y est
-  écrit le 2026-12-08, après la répétition (T13).
-- [X] [decisions.md](decisions.md) du lot créé le 2026-12-07 (décisions A0 à E, écarts,
-  limites connues : coquille ancienne contre API nouvelle, nom d'un rangement
-  supprimé ailleurs inconnu du client, cases de 44 px). La partie « Appliqué »
-  s'y ajoute en 5.6.
-- [X] Suites sur l'arbre final, chacune au bon nombre (T5, puis CI de la PR #82 :
-  pytest 3470 et 2 `xfail`, vitest 2300 sur 136, Playwright 122) :
-  - [X] `uv run ruff check .` ; `uv run pytest` : **3470 verts et 2 `xfail`** ;
-    passage du 2026-12-07 sous couverture, machine chargée (37 min) : `ruff`
-    propre, 3469 verts, 2 `xfail` et un échec,
+- [X] Versions at `2.0.0`: `frontend/package.json`, `backend/pyproject.toml`,
+  `frontend/package-lock.json`, `backend/uv.lock`, contract re-exported
+  (`uv run python scripts/export_openapi.py`, then `--check`) and client
+  regenerated (`npm run generate:client`, nothing else must change).
+  Commit `2f517a1` of 2026-12-07, five files, one line each; the regenerated
+  client does not change.
+- [X] `docs/reference/deploiement.md`: “After that of v2.0.0”
+  (`/health`, `GET /inventaires` as 401 without a session, `check-me` without
+  `--fix`, `sync.batch` line carrying `inventory.*` after a first
+  real entry, IndexedDB database at 100) and the rollback (5.7). Written on
+  2026-12-07; what becomes of a Dexie 10 device on rollback was
+  written there on 2026-12-08, after the rehearsal (T13).
+- [X] [decisions.md](decisions.md) of the lot created on 2026-12-07 (decisions A0 to E, deviations,
+  known limits: old shell against new API, name of a storage place
+  deleted elsewhere unknown to the client, 44 px cells). The “Applied” part
+  is added to it in 5.6.
+- [X] Suites on the final tree, each with the right number (T5, then CI of PR #82:
+  pytest 3470 and 2 `xfail`, vitest 2300 in 136, Playwright 122):
+  - [X] `uv run ruff check .`; `uv run pytest`: **3470 green and 2 `xfail`**;
+    run of 2026-12-07 under coverage, loaded machine (37 min): `ruff`
+    clean, 3469 green, 2 `xfail` and one failure,
     `test_sync_concurrency.py::test_concurrent_replays_of_one_batch_apply_it_once`
-    (503 au bout de 5,7 s), vert au rejeu de son fichier seul (8 sur 8).
-    Second passage complet le même jour (35 min, machine encore chargée) :
-    3468 verts, 2 `xfail`, deux échecs dans `test_migrations.py`
-    (`MemoryError` du sous-processus Alembic, mémoire du poste épuisée au même
-    moment), verts au rejeu du fichier seul (279 verts, 1 `xfail`) ; l'échec
-    de concurrence ne s'est pas reproduit. À rejouer en entier sur une machine
-    au repos ;
-  - [X] `uv run alembic check` sur une base du scratchpad montée à la tête :
-    `af86e280b054`, « No new upgrade operations detected » (2026-12-07) ;
+    (503 after 5.7 s), green when its file is replayed alone (8 out of 8).
+    Second full run the same day (35 min, machine still loaded):
+    3468 green, 2 `xfail`, two failures in `test_migrations.py`
+    (`MemoryError` of the Alembic subprocess, workstation memory exhausted at the same
+    moment), green when the file is replayed alone (279 green, 1 `xfail`); the
+    concurrency failure did not recur. To be replayed in full on an idle
+    machine;
+  - [X] `uv run alembic check` on a scratchpad database upgraded to the head:
+    `af86e280b054`, « No new upgrade operations detected » (2026-12-07);
   - [X] `npm run lint`, `npx tsc --noEmit -p tsconfig.app.json`,
-    `npm run typecheck:tests` : propres le 2026-12-07, après les corrections
-    R5 et R2 ;
-  - [X] `npm run test` (PowerShell, `C:\…`) : **2300 sur 136 fichiers**
-    (2249 sur 134 avant les corrections R5 et R2, qui ajoutent
-    `stockLineSheetModel.test.ts` et six tests de feuille, 2273 avant les
-    retouches du 2026-12-08) ; 2275 vert le 2026-12-08 sous couverture, avec
-    lint, types, CRAP front et recensement ; 2288 vert le même jour sur
-    l'arbre d'après les corrections T1 et T3 ; 2300 sur 136 vert le même
-    jour sous couverture, CRAP sans régression, après le sondage de version
-    (T10) ;
-  - [X] `npm run test:e2e` : **122 tests** (9 `chromium`, 62 `real-backend`,
-    4 `desktop`, 47 `desktop-real-backend`) ; un `EPERM` au nettoyage ou un
-    worker Chromium planté se rejoue, un total différent de 122 ne vaut pas
-    vert ; si un back de développement tourne, les deux échecs « Reconnexion
-    nécessaire » du projet `desktop` sont connus. Passage du 2026-12-07 sur
-    l'arbre final : 120 verts et deux workers plantés (`0xC0000409`,
-    `offline-db-schema.spec.ts` et `lot13-dupliquer-comparer.spec.ts`), verts
-    au rejeu. Il a fallu d'abord corriger `playwright.config.ts` : depuis
-    Vite 8.4.0 (#81), un second `vite preview` du même projet refuse de
-    démarrer (« Found another Vite preview process »), et la config en lance
-    deux (`dist/` et `dist-real/`) ; les deux reçoivent `--bypass-lock`. La
-    CI aurait échoué de même ;
-  - [X] `scripts\run.ps1 crap` sans régression ; back fait le 2026-12-07
-    (560 fonctions, pire 21, aucune régression, `export_openapi --check` à
-    jour) ; front le même jour sur l'arbre final (4292 fonctions, aucune
-    au-dessus de 30, aucune régression) ;
+    `npm run typecheck:tests`: clean on 2026-12-07, after the fixes
+    R5 and R2;
+  - [X] `npm run test` (PowerShell, `C:\…`): **2300 in 136 files**
+    (2249 in 134 before the R5 and R2 fixes, which add
+    `stockLineSheetModel.test.ts` and six sheet tests, 2273 before the
+    touch-ups of 2026-12-08); 2275 green on 2026-12-08 under coverage, with
+    lint, types, front-end CRAP and census; 2288 green the same day on
+    the tree after the T1 and T3 fixes; 2300 in 136 green the same
+    day under coverage, CRAP without regression, after the version probe
+    (T10);
+  - [X] `npm run test:e2e`: **122 tests** (9 `chromium`, 62 `real-backend`,
+    4 `desktop`, 47 `desktop-real-backend`); an `EPERM` at cleanup or a
+    crashed Chromium worker is replayed, a total other than 122 does not count as
+    green; if a development back end is running, the two “Reconnection
+    needed” failures of the `desktop` project are known. Run of 2026-12-07 on
+    the final tree: 120 green and two workers crashed (`0xC0000409`,
+    `offline-db-schema.spec.ts` and `lot13-dupliquer-comparer.spec.ts`), green
+    on replay. `playwright.config.ts` had to be fixed first: since
+    Vite 8.4.0 (#81), a second `vite preview` of the same project refuses to
+    start (« Found another Vite preview process »), and the config runs
+    two (`dist/` and `dist-real/`); both receive `--bypass-lock`. The
+    CI would have failed likewise;
+  - [X] `scripts\run.ps1 crap` without regression; back end done on 2026-12-07
+    (560 functions, worst 21, no regression, `export_openapi --check` up to
+    date); front end the same day on the final tree (4292 functions, none
+    above 30, no regression);
   - [X] `node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-lot14-cloture.txt`
-    (1051 identifiants) : aucun disparu (2026-12-07) ;
-  - [X] `node scripts/check-docs-links.mjs` (racine) : propre le 2026-12-07,
-    après correction du renvoi à `decisions.md`, alors pas encore créé.
-- [X] **Recette locale sur le poste** (section 3, colonnes L ; remplacée le
-  2026-12-08 par T1 à T4 de la version allégée), avec
-  `scripts\run.ps1 preview` contre `backend/vtes.db` (déjà à R20, trois
-  rangements de recette). Défauts corrigés sur la branche, suites relancées
-  sur ce qui a changé.
+    (1051 identifiers): none gone (2026-12-07);
+  - [X] `node scripts/check-docs-links.mjs` (root): clean on 2026-12-07,
+    after fixing the reference to `decisions.md`, not yet created at the time.
+- [X] **Local acceptance testing on the workstation** (section 3, L columns; replaced on
+  2026-12-08 by T1 to T4 of the trimmed version), with
+  `scripts\run.ps1 preview` against `backend/vtes.db` (already at R20, three
+  acceptance storage places). Defects fixed on the branch, suites rerun
+  on what changed.
 
-  Relevé du 2026-12-07 (largeur précisée quand l'utilisateur l'a donnée) :
+  Record of 2026-12-07 (width stated when the user gave it):
 
-  - R1 : bon au bureau ;
-  - R2 : bon au téléphone et au bureau ;
-  - R3, R4, R6 : bons aux deux largeurs ;
-  - R5 : bon aux deux largeurs, avec une demande (ci-dessous) ;
-  - R7 : bon depuis la Collection, depuis un deck (acquisition du Lot 4b
-    vérifiée sur Masika : l'exemplaire entre dans « Non rangé », réservé par
-    le deck) et depuis Chercher, après un premier passage noté KO (ci-dessous) ;
-  - R8 : bon aux deux largeurs ; classeur de 188 lignes supprimé, réponse
-    immédiate à l'œil.
+  - R1: good on desktop;
+  - R2: good on phone and desktop;
+  - R3, R4, R6: good at both widths;
+  - R5: good at both widths, with one request (below);
+  - R7: good from the Collection, from a deck (Lot 4b acquisition
+    checked on Masika: the copy goes into “Unsorted”, reserved by
+    the deck) and from Search, after a first run noted as failed (below);
+  - R8: good at both widths; binder of 188 rows deleted, response
+    immediate to the eye.
 
-  À corriger ou à trancher en fin de recette locale :
+  To be fixed or settled at the end of local acceptance testing:
 
-  - [X] R5, ajout dans un rangement depuis la feuille d'une ligne, en vue
-    « Tout » : la quantité peut dépasser le total que la Collection annonce pour
-    la ligne, ce qui crée des exemplaires sans le dire. Exemple relevé :
-    Ariete, versé par 4 préconstruits, est arrivé à 30 exemplaires. En vue
-    filtrée sur un rangement, l'ajout reste normal. Décision de l'utilisateur
-    (2026-12-07) : en vue « Tout », la quantité est bornée par le total de la
-    ligne. Avec 4 au total dont 2 dans GTEST, Échanges ne passe pas 2 ; pour
-    aller au-delà, on monte « Non rangé » ou on baisse GTEST.
-    Corrigé le 2026-12-07 (`stockLineSheetModel.ts`, `pooledPlan`) : en vue
-    « Tout », « Non rangé » est la réserve de la ligne et le seul bloc dont la
-    quantité ajoute ou retire des exemplaires (montré à 0 s'il n'a pas
-    d'entrée). Monter un autre rangement, ou « Ajouter dans un autre
-    rangement », part en `stock.transfer` depuis « Non rangé », borné à ce
-    qu'il a de libre, decks déduits ; baisser un rangement lui rend ses
-    exemplaires. La vue filtrée garde l'écriture directe. Tests :
-    `stockLineSheetModel.test.ts` et `stockLineSheet.test.tsx`. À revoir au
-    poste ;
-  - [X] amélioration (R2) : dans le détail des symboles, cliquer sur le nom d'un
-    rangement ouvre la Collection filtrée sur ce rangement. Fait le 2026-12-07
-    (`ZoneSymbols.tsx`, `stock-entry-zone-link`) ; un deck reste du texte. À
-    revoir au poste, aux deux largeurs ;
-  - [X] retouches du 2026-12-08 : le détail des symboles se replie sur un
-    choix, un appui ailleurs ou Échap, et au bureau le survol ne le rouvre
-    qu'une fois la souris sortie de la zone (`data-dismissed`) ; les notes
-    d'une entrée, dans la feuille d'une ligne et à la création, sont repliées
-    derrière « Ajouter une note » (`NotesField.tsx`, `stock-notes-toggle`),
-    une note déjà écrite reste visible. À revoir au poste, aux deux largeurs ;
-  - [X] R5, demande du 2026-12-08 : dans la feuille d'une ligne en vue
-    « Tout », on doit pouvoir ajouter un exemplaire puis le ranger sans
-    enregistrer entre deux. Le bloc du haut s'intitule « Exemplaires
-    possédés » et porte le total de la ligne (champ « Total, tous rangements
-    réunis »), avec ce qui reste dans « Non rangé » et ce que les
-    decks y jouent ; monter le total ouvre aussitôt la place dans les autres
-    rangements, un seul « Enregistrer » envoie l'entrée de « Non rangé » puis
-    le transfert. Le total ne descend pas sous ce qui est rangé ailleurs et
-    joué. Sous le total, « Retirer » disparaît ; une ligne qui n'est dans
-    aucun autre rangement garde le bloc « Non rangé » d'avant. Corrigé le
-    2026-12-08 (`pooledTotal`, `pooledTotalFloor`, `StockLineSheet.tsx`) ;
-    e2e `lot14-inventaires` vert (10). À revoir au poste, aux deux largeurs ;
-  - [X] demandes du 2026-12-08, même feuille : « Déplacer » devient
-    « Ranger » partout (bouton « Ranger… » de chaque bloc, feuille de
-    transfert « Ranger des exemplaires », bouton « Ranger », « Exemplaires à
-    ranger », « Ranger des cartes ici » de l'état vide et son bandeau) ; et
-    « Ajouter dans un autre rangement » s'ouvre plusieurs fois sur la même
-    feuille, un rangement différent par ajout, les ajouts bornés ensemble par
-    ce que « Non rangé » a de libre, un transfert chacun au même
-    « Enregistrer ». À revoir au poste, aux deux largeurs.
+  - [X] R5, adding to a storage place from the sheet of a row, in the “All”
+    view: the quantity can exceed the total that the Collection announces for
+    the row, which creates copies without saying so. Example noted:
+    Ariete, added by 4 preconstructed decks, reached 30 copies. In a view
+    filtered on a storage place, addition remains normal. Decision of the user
+    (2026-12-07): in the “All” view, the quantity is bounded by the total of the
+    row. With 4 in total including 2 in GTEST, Trades does not go beyond 2; to
+    go further, raise “Unsorted” or lower GTEST.
+    Fixed on 2026-12-07 (`stockLineSheetModel.ts`, `pooledPlan`): in the
+    “All” view, “Unsorted” is the reserve of the row and the only block whose
+    quantity adds or removes copies (shown at 0 if it has no
+    entry). Raising another storage place, or “Add to another
+    storage place”, goes as `stock.transfer` from “Unsorted”, bounded by what
+    it has available, decks deducted; lowering a storage place gives it back its
+    copies. The filtered view keeps the direct write. Tests:
+    `stockLineSheetModel.test.ts` and `stockLineSheet.test.tsx`. To be reviewed on
+    the workstation;
+  - [X] improvement (R2): in the symbol detail, clicking the name of a
+    storage place opens the Collection filtered on that storage place. Done on 2026-12-07
+    (`ZoneSymbols.tsx`, `stock-entry-zone-link`); a deck remains text. To be
+    reviewed on the workstation, at both widths;
+  - [X] touch-ups of 2026-12-08: the symbol detail folds back on a
+    choice, a tap elsewhere or Escape, and on desktop hover only reopens it
+    once the mouse has left the zone (`data-dismissed`); the notes
+    of an entry, in the sheet of a row and at creation, are folded
+    behind “Add a note” (`NotesField.tsx`, `stock-notes-toggle`),
+    a note already written stays visible. To be reviewed on the workstation, at both widths;
+  - [X] R5, request of 2026-12-08: in the sheet of a row in the “All”
+    view, one must be able to add a copy then file it without
+    saving in between. The top block is titled “Owned
+    copies” and carries the total of the row (field “Total, all storage places
+    combined”), with what remains in “Unsorted” and what the
+    decks play there; raising the total immediately opens room in the other
+    storage places, a single “Save” sends the “Unsorted” entry then
+    the transfer. The total does not go below what is filed elsewhere and
+    played. Under the total, “Remove” disappears; a row that is in
+    no other storage place keeps the “Unsorted” block as before. Fixed on
+    2026-12-08 (`pooledTotal`, `pooledTotalFloor`, `StockLineSheet.tsx`);
+    e2e `lot14-inventaires` green (10). To be reviewed on the workstation, at both widths;
+  - [X] requests of 2026-12-08, same sheet: “Move” becomes
+    “Store” [« Déplacer » becomes « Ranger »] everywhere (“Store…” button of each block,
+    transfer sheet “Store copies”, “Store” button, “Copies to
+    store”, “Store cards here” of the empty state and its banner); and
+    “Add to another storage place” opens several times on the same
+    sheet, a different storage place per addition, the additions bounded together by
+    what “Unsorted” has available, one transfer each on the same
+    “Save”. To be reviewed on the workstation, at both widths.
 
-### 5.2 Essai de R20 sur une copie de la production (local)
+### 5.2 Trial of R20 on a copy of production (local)
 
-Joué le 2026-12-08 sous la forme de T6 à T8 (version allégée, relevés en tête
-de ce document) ; les cases ci-dessous sont cochées à ce titre.
+Played on 2026-12-08 in the form of T6 to T8 (trimmed version, records at the top
+of this document); the boxes below are ticked on that basis.
 
-Dossier de travail : `ops\sauvegardes\essai-r20\`, ignoré par git avec le
-reste de `ops/sauvegardes/`.
+Working folder: `ops\sauvegardes\essai-r20\`, ignored by git with the
+rest of `ops/sauvegardes/`.
 
-- [X] `bash ops/fetch_backups.sh` (WSL), puis, depuis `backend/` :
+- [X] `bash ops/fetch_backups.sh` (WSL), then, from `backend/`:
   `uv run python scripts/compare_db.py backup ..\ops\sauvegardes\vtes-<date>.db ..\ops\sauvegardes\essai-r20\avant.db`,
-  et la même commande vers `apres.db`. `avant.db` ne sera jamais migrée.
+  and the same command to `apres.db`. `avant.db` will never be migrated.
 - [X] `$env:DATABASE_URL = "sqlite:///C:/Users/Martin/Desktop/gurchon-hall/ops/sauvegardes/essai-r20/apres.db"`,
-  **vérifié par `$env:DATABASE_URL` avant de lancer**, puis
-  `uv run alembic upgrade head` : `f7a3c9e1b5d2` → `af86e280b054`, temps
-  noté.
-- [X] Section 4, points 1 et 2. Relevé : comptes …, entrées …, decks …,
-  opérations au journal … ; tous les compteurs du rapprochement à 0.
-- [X] Troisième copie `recette.db` (`backup` depuis `apres.db`), pour la
-  recette locale sur les vraies données : `$env:DATABASE_URL` pointé dessus,
-  `scripts\run.ps1 preview` dans la même console (le back lancé hérite de la
-  variable), connexion à son propre compte dans un profil Chrome à part.
-  - [X] l'API démarre (`/health` à `2.0.0`, `/inventaires` en 401 sans
-    session) ;
-  - [X] Collection en vue « Tout » : même nombre de lignes et même total
-    d'exemplaires que la production lue dans une autre fenêtre ; aucun
-    symbole ; chaque deck montre la même disponibilité ;
-  - [X] R1 à R8 et R11 sur le vrai volume, dont la suppression d'un gros
-    classeur (R8) ;
-  - [X] descente refusée avant toute modification (`uv run alembic downgrade f7a3c9e1b5d2`
-    sur `recette.db`, qui a maintenant des rangements), base restée à
+  **checked with `$env:DATABASE_URL` before running**, then
+  `uv run alembic upgrade head`: `f7a3c9e1b5d2` → `af86e280b054`, time
+  noted.
+- [X] Section 4, points 1 and 2. Record: accounts …, entries …, decks …,
+  operations in the journal …; all the reconciliation counters at 0.
+- [X] Third copy `recette.db` (`backup` from `apres.db`), for
+  local acceptance testing on the real data: `$env:DATABASE_URL` pointed at it,
+  `scripts\run.ps1 preview` in the same console (the launched back end inherits the
+  variable), sign-in to one's own account in a separate Chrome profile.
+  - [X] the API starts (`/health` at `2.0.0`, `/inventaires` as 401 without a
+    session);
+  - [X] Collection in the “All” view: same number of rows and same total
+    of copies as production read in another window; no
+    symbol; each deck shows the same availability;
+  - [X] R1 to R8 and R11 on the real volume, including the deletion of a big
+    binder (R8);
+  - [X] downgrade refused before any modification (`uv run alembic downgrade f7a3c9e1b5d2`
+    on `recette.db`, which now has storage places), database left at
     `af86e280b054`.
-- [X] `Remove-Item Env:DATABASE_URL`, puis suppression de `apres.db` et de
-  `recette.db` (`avant.db` peut rester, comme toute sauvegarde rapatriée).
+- [X] `Remove-Item Env:DATABASE_URL`, then deletion of `apres.db` and
+  `recette.db` (`avant.db` may remain, like any pulled-back backup).
 
-### 5.3 Staging, sur la branche
+### 5.3 Staging, on the branch
 
-Comme pour la v1.2.2 : le staging sur la branche avant la PR, pour qu'un
-correctif trouvé là entre dans la même PR.
+As for v1.2.2: staging on the branch before the PR, so that a
+fix found there goes into the same PR.
 
-- [X] Jeu de départ de la section 2 sur le staging encore en v1.2.2 :
-  sauvegarde, `jeu-de-depart-staging.sql`, relevé gardé dans
-  `ops/sauvegardes/staging/releve-jeu-r19.txt`, versement de produit, miroirs
-  rafraîchis en ligne, puis file en attente (2.2).
-- [X] `ansible-playbook gurchon_hall.yml -e deploy_env=staging -e gurchon_git_branch=lot14-inventaires` :
-  R20 s'applique, l'API redémarre, `/health` à `2.0.0`.
-- [X] `bash ops/fetch_backups.sh --environment staging` rapatrie
-  `vtes-avant-deploiement-<date>.db` ; une copie d'après déploiement, prise
-  **avant toute saisie** sur le VPS
+- [X] Starting set of section 2 on staging still on v1.2.2:
+  backup, `jeu-de-depart-staging.sql`, record kept in
+  `ops/sauvegardes/staging/releve-jeu-r19.txt`, product added, mirrors
+  refreshed online, then pending queue (2.2).
+- [X] `ansible-playbook gurchon_hall.yml -e deploy_env=staging -e gurchon_git_branch=lot14-inventaires`:
+  R20 applies, the API restarts, `/health` at `2.0.0`.
+- [X] `bash ops/fetch_backups.sh --environment staging` pulls back
+  `vtes-avant-deploiement-<date>.db`; a post-deployment copy, taken
+  **before any entry** on the VPS
   (`cd ~/projects/api-gurchon-staging.spigushe.com/backend && uv run python scripts/compare_db.py backup vtes.db ~/backups/gurchon-hall-staging/vtes-apres-r20.db`),
-  rapatriée par le même script ; section 4 sur la paire, tout à 0 ; relevé de
-  2.1 rejoué (vers `releve-jeu-r20.txt`), `diff` vide avec
-  `releve-jeu-r19.txt` (référence prise le 2026-12-08 :
-  `releve-jeu-r19-20261208.txt`, voir T9).
-- [X] R13 (montée des appareils), puis la section 3, colonnes S, téléphone et
-  poste.
+  pulled back by the same script; section 4 on the pair, all at 0; record of
+  2.1 replayed (into `releve-jeu-r20.txt`), empty `diff` with
+  `releve-jeu-r19.txt` (reference taken on 2026-12-08:
+  `releve-jeu-r19-20261208.txt`, see T9).
+- [X] R13 (upgrade of the devices), then section 3, S columns, phone and
+  workstation.
 - [X] R14.
-- [X] `journalctl -u gurchon-api-staging -o cat --since today` : aucune ligne
-  `"level":"error"` ; des lignes `sync.batch` avec les types `inventory.*` et
+- [X] `journalctl -u gurchon-api-staging -o cat --since today`: no
+  `"level":"error"` line; `sync.batch` lines with the types `inventory.*` and
   `stock.transfer`.
-- [X] **Répétition du retour arrière**, sur le staging seulement :
-  - [X] restaurer la copie d'avant déploiement (commandes de
-    `deploiement.md`, « Restaurer une copie », avec `gurchon-api-staging` et
-    le clone `api-gurchon-staging.spigushe.com`), puis
-    `ansible-playbook gurchon_hall.yml -e deploy_env=staging` (sur `main`,
-    v1.2.2) : `/health` à `1.2.2` ;
-  - [X] sur un appareil monté en Dexie 10 avec une file vide : ce que fait la
-    coquille v1.2.2 (s'ouvre-t-elle, la Collection est-elle juste, faut-il
-    effacer les données du site ?). Le noter dans `deploiement.md`, retour
-    arrière depuis la v2.0.0 ;
-  - [X] une opération `inventory.*` restée en file face à l'API v1.2.2 :
-    refus attendu et isolé par la bissection, sans bloquer le reste ;
-  - [X] redéployer la branche : R20 repasse sur la base restaurée, section 4
-    à nouveau à 0.
-- [X] Relevé par l'utilisateur ; correctifs sur la branche, staging repassé,
-  scénarios touchés rejoués.
+- [X] **Rollback rehearsal**, on staging only:
+  - [X] restore the pre-deployment copy (commands of
+    `deploiement.md`, « Restaurer une copie », with `gurchon-api-staging` and
+    the clone `api-gurchon-staging.spigushe.com`), then
+    `ansible-playbook gurchon_hall.yml -e deploy_env=staging` (on `main`,
+    v1.2.2): `/health` at `1.2.2`;
+  - [X] on a device upgraded to Dexie 10 with an empty queue: what the
+    v1.2.2 shell does (does it open, is the Collection right, must
+    the site data be erased?). Note it in `deploiement.md`, rollback
+    from v2.0.0;
+  - [X] an `inventory.*` operation left in the queue facing the v1.2.2 API:
+    refusal expected and isolated by the bisection, without blocking the rest;
+  - [X] redeploy the branch: R20 passes again on the restored database, section 4
+    at 0 again.
+- [X] Reviewed by the user; fixes on the branch, staging run again,
+  affected scenarios replayed.
 
-### 5.4 Fusion et release
+### 5.4 Merge and release
 
-- [X] PR `lot14-inventaires` → `main`, CI verte, **fusion par commit de
-  fusion**, pas en squash.
-- [X] `ansible-playbook gurchon_hall.yml -e deploy_env=staging` (sur `main`) :
-  `/health` à `2.0.0`, rien à migrer, un scénario court (créer un rangement,
-  y transférer une carte, le supprimer).
-  Joué le 2026-12-08 : staging sur `fad8743` (fusion de la PR #82), base
-  restée en `af86e280b054`, `integrity_check` à `ok`. Scénario : trois lots
-  `sync.batch` à 17:08 UTC, `inventory.create`, `stock.transfer` puis
-  `inventory.delete`, chacun appliqué, aucun refus ; il ne reste que « Non
-  rangé ».
-- [X] Tag `v2.0.0` sur la tête de `main`, **release complète, pas en
-  pré-release** (`fastapi_backend` lit `GET /releases/latest`).
+- [X] PR `lot14-inventaires` → `main`, CI green, **merge by merge
+  commit**, not squash.
+- [X] `ansible-playbook gurchon_hall.yml -e deploy_env=staging` (on `main`):
+  `/health` at `2.0.0`, nothing to migrate, a short scenario (create a storage place,
+  transfer a card into it, delete it).
+  Played on 2026-12-08: staging at `fad8743` (merge of PR #82), database
+  left at `af86e280b054`, `integrity_check` at `ok`. Scenario: three
+  `sync.batch` batches at 17:08 UTC, `inventory.create`, `stock.transfer` then
+  `inventory.delete`, each applied, no refusal; only “Unsorted”
+  remains.
+- [X] Tag `v2.0.0` on the head of `main`, **full release, not a
+  pre-release** (`fastapi_backend` reads `GET /releases/latest`).
 
 ### 5.5 Production
 
-Rien de ce qui suit n'écrit de données de recette.
+Nothing that follows writes acceptance data.
 
-- [X] Juste avant : la sauvegarde de la nuit présente et rapatriée
-  (`bash ops/fetch_backups.sh`) ; aucune saisie réelle en cours.
-- [X] `ansible-playbook gurchon_hall.yml --tags backend` puis
-  `--tags frontend` ; `vtes-avant-deploiement-<date>.db` présente sur le VPS.
-- [X] Copie d'après déploiement, **avant toute saisie réelle**, sur le VPS :
+- [X] Just before: the nightly backup present and pulled back
+  (`bash ops/fetch_backups.sh`); no real entry in progress.
+- [X] `ansible-playbook gurchon_hall.yml --tags backend` then
+  `--tags frontend`; `vtes-avant-deploiement-<date>.db` present on the VPS.
+- [X] Post-deployment copy, **before any real entry**, on the VPS:
   `cd ~/projects/api-gurchon.spigushe.com/backend && uv run python scripts/compare_db.py backup vtes.db ~/backups/gurchon-hall/vtes-apres-r20.db`
-  (lecture seule de la base servie) ; les deux copies rapatriées par
-  `bash ops/fetch_backups.sh`, puis section 4 en local : tout à 0, mêmes
-  `comptes` et `entrees` qu'en 5.2 à la marge des saisies réelles faites
-  entre les deux copies.
-- [X] Depuis le poste, en lecture seule : `/health` à `2.0.0` ;
-  `curl -si https://api-gurchon.spigushe.com/inventaires` en 401 sans
-  `Set-Cookie` ; `/listes/zzzzzzzz` et `/comptes-rendus/zzzzzzzz` toujours
-  en 404 ; `journalctl -u gurchon-api -o cat --since today` sans
+  (read-only access to the served database); both copies pulled back by
+  `bash ops/fetch_backups.sh`, then section 4 locally: all at 0, same
+  `comptes` and `entrees` as in 5.2 give or take the real entries made
+  between the two copies.
+- [X] From the workstation, read-only: `/health` at `2.0.0`;
+  `curl -si https://api-gurchon.spigushe.com/inventaires` as 401 without
+  `Set-Cookie`; `/listes/zzzzzzzz` and `/comptes-rendus/zzzzzzzz` still
+  as 404; `journalctl -u gurchon-api -o cat --since today` without
   `"level":"error"`.
-- [X] Sur le VPS : `uv run python scripts/manage_accounts.py check-me`, sans
-  `--fix` : aucun compte sans « Moi » ni sans « Non rangé ».
-- [X] Release v2.0.0 « Latest ».
+- [X] On the VPS: `uv run python scripts/manage_accounts.py check-me`, without
+  `--fix`: no account without “Me” or without “Unsorted”.
+- [X] Release v2.0.0 “Latest”.
 
-Relevé de 5.5, le 2026-12-08 : release v2.0.0 « Latest », tag sur `fad8743`
-(publiée à 17:15 UTC). Avant : production en `1.2.2` (`e68a3a7`), sauvegarde
-de la nuit `vtes-20261208T033005Z.db` rapatriée, aucune écriture depuis
-30 minutes (lectures d'un appareil du compte vers 17:08 UTC). Playbooks
-`--tags backend` puis `--tags frontend` passés ;
-`vtes-avant-deploiement-20261208T171844Z.db` sur le VPS. `/health` à `2.0.0`
-sur `fad8743`, base en `af86e280b054`. Copie `vtes-apres-r20.db` prise à
-17:23 UTC, aucune synchronisation entre les deux copies (479 opérations au
-journal, dont 3 saisies réelles du jour faites avant le déploiement). Section
-4 : point 1 conforme, code de sortie 1 attendu (29 tables identiques,
-`card_printing_occurrence` en `--by-content` après la relecture du catalogue,
-`card_copy` 189 « disparues » et 189 « nouvelles », `deck` 12 et
-`sync_operation` 479 modifiées sur `inventory_id` seul, `inventory` 0 → 7,
-`integrity_check` à `ok`, `foreign_key_check` à 0) ; point 2 : 7 comptes,
-189 entrées, tous les autres compteurs à 0, comme en T6. `/inventaires` en
-401 sans `Set-Cookie`, `/listes/zzzzzzzz` et `/comptes-rendus/zzzzzzzz` en
-404, aucune ligne `"level":"error"` du jour, `check-me` : « Tous les comptes
+Record of 5.5, on 2026-12-08: release v2.0.0 “Latest”, tag on `fad8743`
+(published at 17:15 UTC). Before: production at `1.2.2` (`e68a3a7`), nightly
+backup `vtes-20261208T033005Z.db` pulled back, no write for
+30 minutes (reads from a device of the account around 17:08 UTC). Playbooks
+`--tags backend` then `--tags frontend` passed;
+`vtes-avant-deploiement-20261208T171844Z.db` on the VPS. `/health` at `2.0.0`
+on `fad8743`, database at `af86e280b054`. Copy `vtes-apres-r20.db` taken at
+17:23 UTC, no sync between the two copies (479 operations in the
+journal, including 3 real entries of the day made before the deployment). Section
+4: point 1 compliant, exit code 1 expected (29 tables identical,
+`card_printing_occurrence` in `--by-content` after the catalogue re-read,
+`card_copy` 189 “gone” and 189 “new”, `deck` 12 and
+`sync_operation` 479 modified on `inventory_id` alone, `inventory` 0 → 7,
+`integrity_check` at `ok`, `foreign_key_check` at 0); point 2: 7 accounts,
+189 entries, all the other counters at 0, as in T6. `/inventaires` as
+401 without `Set-Cookie`, `/listes/zzzzzzzz` and `/comptes-rendus/zzzzzzzz` as
+404, no `"level":"error"` line of the day, `check-me`: « Tous les comptes
 ont un joueur Moi et un rangement Non rangé. »
 
-### 5.6 Appareils et clôture
+### 5.6 Devices and closing
 
-- [X] Chaque appareil du compte (relevé en 5.0) : bandeau accepté, base à
-  100, pied « Application 2.0.0 · Serveur 2.0.0 », Collection en vue
-  « Tout » avec le total d'avant, aucun symbole. Lecture seule ; si une
-  saisie réelle attendait, elle s'est rejouée (écran Synchronisation vide),
-  mais on n'en provoque pas.
-  Relevé de l'utilisateur, le 2026-12-08 : tous les appareils passés en
-  2.0.0, Collection bonne.
-- [X] **Consigne** : premier rangement réel créé seulement une fois tous les
-  appareils passés en 2.0.0. Levée le 2026-12-08, tous les appareils étant en
+- [X] Each device of the account (surveyed in 5.0): banner accepted, database at
+  100, footer “Application 2.0.0 · Server 2.0.0”, Collection in the
+  “All” view with the previous total, no symbol. Read-only; if a
+  real entry was waiting, it replayed (Sync screen empty),
+  but none is provoked.
+  Observed by the user, on 2026-12-08: all devices moved to
+  2.0.0, Collection good.
+- [X] **Instruction**: first real storage place created only once all the
+  devices have moved to 2.0.0. Lifted on 2026-12-08, all devices being on
   2.0.0.
-- [X] Le lendemain : sauvegarde de la nuit rapatriée, `.vtes-*.db.part`
-  absent du VPS.
-  Relevé du 2026-12-09 : `bash ops/fetch_backups.sh` recopie
-  `vtes-20261209T033011Z.db` (19 copies sur le serveur, 18 déjà sur le
-  poste) ; aucun `.vtes-*.db.part` dans `~/backups/gurchon-hall/`. La copie
-  rapatriée, ouverte en lecture seule : `integrity_check` à `ok`, base en
-  `af86e280b054`, 7 lignes dans `inventory`.
-- [X] Issue #48 fermée par l'utilisateur.
-- [X] Clôture : `docs/CHANGELOG.md` (v2.0.0, date, tag, R20, contenu, lien
-  vers `decisions.md`) ; CLAUDE.md (en-tête : v2.0.0, 33 tables, vingt
-  révisions appliquées, 77 opérations sur 48 chemins ; chiffres des suites :
-  pytest 3470 et 2 `xfail`, vitest 2300 sur 136, e2e 122 (9, 62, 4, 47) ;
-  recensement `testids-lot14-cloture.txt`) ; `docs/roadmap.md` et
-  `docs/README.md` (Lot 14 livré, Lot 14b suivant) ; `decisions.md`
-  « Appliqué le … » ; cette checklist cochée.
+- [X] The next day: nightly backup pulled back, `.vtes-*.db.part`
+  absent from the VPS.
+  Record of 2026-12-09: `bash ops/fetch_backups.sh` copies
+  `vtes-20261209T033011Z.db` (19 copies on the server, 18 already on the
+  workstation); no `.vtes-*.db.part` in `~/backups/gurchon-hall/`. The
+  pulled-back copy, opened read-only: `integrity_check` at `ok`, database at
+  `af86e280b054`, 7 rows in `inventory`.
+- [X] Issue #48 closed by the user.
+- [X] Closing: `docs/CHANGELOG.md` (v2.0.0, date, tag, R20, content, link
+  to `decisions.md`); CLAUDE.md (header: v2.0.0, 33 tables, twenty
+  revisions applied, 77 operations on 48 paths; suite figures:
+  pytest 3470 and 2 `xfail`, vitest 2300 in 136, e2e 122 (9, 62, 4, 47);
+  census `testids-lot14-cloture.txt`); `docs/roadmap.md` and
+  `docs/README.md` (Lot 14 delivered, Lot 14b next); `decisions.md`
+  “Applied on …”; this checklist ticked.
 
-### 5.7 Retour arrière depuis la v2.0.0
+### 5.7 Rollback from v2.0.0
 
-À recopier dans `deploiement.md` en 5.1, complété par la répétition de 5.3.
+To be copied into `deploiement.md` in 5.1, completed by the rehearsal of 5.3.
 
-- R20 ne redescend pas dès qu'un compte a un second rangement, qu'une entrée
-  ou un deck vise un autre rangement que « Non rangé », qu'une opération de
-  rangement est au journal ou qu'un « Non rangé » porte une note. En pratique,
-  le retour arrière est la restauration de `vtes-avant-deploiement-<date>.db`,
-  puis `ansible-playbook gurchon_hall.yml -e gurchon_release_tag=v1.2.2`. Tout
-  ce qui a été saisi depuis est perdu, rangements compris.
-- Sur chaque appareil monté en Dexie 10 : rien à faire d'après la répétition
-  (T13) ; la coquille v1.2.2 s'ouvre sur la base et synchronise. Si la
-  Collection semblait fausse, vider la file puis effacer les données du site.
-- Une opération `inventory.*` ou `stock.transfer` restée en file serait
-  refusée par l'API v1.2.2 et isolée par la bissection : la ressaisir après
-  la remontée.
+- R20 cannot go back down as soon as an account has a second storage place, an entry
+  or a deck targets a storage place other than “Unsorted”, a storage
+  place operation is in the journal or an “Unsorted” carries a note. In practice,
+  the rollback is the restoration of `vtes-avant-deploiement-<date>.db`,
+  then `ansible-playbook gurchon_hall.yml -e gurchon_release_tag=v1.2.2`. Everything
+  entered since is lost, storage places included.
+- On each device upgraded to Dexie 10: nothing to do according to the rehearsal
+  (T13); the v1.2.2 shell opens on the database and syncs. If the
+  Collection seemed wrong, empty the queue then erase the site data.
+- An `inventory.*` or `stock.transfer` operation left in the queue would be
+  refused by the v1.2.2 API and isolated by the bisection: enter it again after
+  upgrading again.
 
-## 6. Critère de fin
+## 6. Completion criterion
 
-Repris du plan : un compte crée ses rangements avec leur symbole, les remplit
-à la main ou par transfert, lit sa Collection en vue « Tout » avec les
-symboles de ses rangements et de ses decks, la filtre par rangement et par
-type, supprime un rangement plein sans perdre de carte, le tout hors ligne,
-en mobile et en bureau (T1 à T13 de la version allégée du 2026-12-08, qui
-remplace ici la section 3) ; la production est
-migrée sans écart (5.2 et 5.5, tout à 0) ; une file en attente s'est rejouée
-sur un téléphone (R13, staging) ; suites vertes au bon nombre ; v2.0.0
-publiée, issue #48 fermée, décisions consignées.
+Taken from the plan: an account creates its storage places with their symbol, fills them
+by hand or by transfer, reads its Collection in the “All” view with the
+symbols of its storage places and its decks, filters it by storage place and by
+type, deletes a full storage place without losing a card, all offline,
+on mobile and desktop (T1 to T13 of the trimmed version of 2026-12-08, which
+replaces section 3 here); production is
+migrated without discrepancy (5.2 and 5.5, all at 0); a pending queue has replayed
+on a phone (R13, staging); green suites with the right numbers; v2.0.0
+published, issue #48 closed, decisions recorded.

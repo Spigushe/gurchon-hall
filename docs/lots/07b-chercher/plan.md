@@ -1,1578 +1,1577 @@
-# Lot Chercher : recherche dans le catalogue, hors ligne
+# Search lot: catalogue search, offline
 
-> Statut : clos le 2026-11-06
-> Lot : Chercher
-> Voir aussi : [brief.md](brief.md), [handoff/CHERCHER.md](handoff/CHERCHER.md)
+> Status: closed on 2026-11-06
+> Lot: Search
+> See also: [brief.md](brief.md), [handoff/CHERCHER.md](handoff/CHERCHER.md)
 
-Statut : A0 close le 2026-11-03 : propositions tranchées ; E0, D1a, D1b et A1
-livrées le même jour ; neuf précisions tranchées après A1 ; B1 livrée le
-2026-11-05, essai de mise en service sur copie compris ; C1a, C1b et E1
-livrées le même jour ; B1b, la mise en service sur `backend/vtes.db`, faite
-le 2026-11-05 sur feu vert de l'utilisateur ; D0, le handoff de design, reçu
-et versé le même jour (« Handoff reçu », sous P6) ; D1c et D2 livrées le même
-jour, D3 le 2026-11-06 ; E2, E3 et F le même jour, vérification sur téléphone
-comprise (« Livré à l'étape F »). Lot clos.
+Status: A0 closed on 2026-11-03: proposals decided; E0, D1a, D1b and A1
+delivered the same day; nine clarifications decided after A1; B1 delivered on
+2026-11-05, go-live trial on a copy included; C1a, C1b and E1
+delivered the same day; B1b, the go-live on `backend/vtes.db`, done
+on 2026-11-05 with the user's go-ahead; D0, the design handoff, received
+and filed the same day (“Handoff received”, under P6); D1c and D2 delivered the same
+day, D3 on 2026-11-06; E2, E3 and F the same day, phone check
+included (“Delivered at step F”). Lot closed.
 
-Rédigé le 2026-11-03 par l'orchestrateur sur la branche `lot-chercher`, à
-partir de `fce352f` (Lot 7 livré, plan du lot Inventaires versé), relu le même
-jour par architecte-contrat, backend-fastapi, pwa-offline, frontend-react et
-qa-tests, puis tranché par l'utilisateur à l'étape A0, toujours le 2026-11-03.
-Les revues sont résumées en fin de document ; leurs corrections, leurs mesures
-et les décisions de l'utilisateur sont intégrées dans le corps du plan, qui
-fait foi. Il reprend le brief du 2026-09-25 (`docs/lots/07b-chercher/brief.md`), les
-deux points que le Lot 5c a renvoyés à ce lot (`docs/lots/05c-symetrie/plan.md`,
-table d'écarts, ligne 8 et ligne sans numéro du champ de recherche global), et
-la place que l'utilisateur a donnée au lot le 2026-10-29 : après le Lot 7,
-avant le Lot 8 (P9 de `docs/lots/07-parties/plan.md`, `docs/roadmap.md`, point 9).
+Written on 2026-11-03 by the orchestrator on the `lot-chercher` branch, starting
+from `fce352f` (Lot 7 delivered, Inventories lot plan filed), reviewed the same
+day by architecte-contrat, backend-fastapi, pwa-offline, frontend-react and
+qa-tests, then decided by the user at step A0, still on 2026-11-03.
+The reviews are summarised at the end of the document; their corrections, their measurements
+and the user's decisions are integrated into the body of the plan, which
+is authoritative. It takes up the brief of 2026-09-25 (`docs/lots/07b-chercher/brief.md`), the
+two points that Lot 5c deferred to this lot (`docs/lots/05c-symetrie/plan.md`,
+gap table, row 8 and unnumbered row of the global search field), and
+the place the user gave the lot on 2026-10-29: after Lot 7,
+before Lot 8 (P9 of `docs/lots/07-parties/plan.md`, `docs/roadmap.md`, point 9).
 
-Il suit la forme de `docs/lots/07-parties/plan.md` et de
-`docs/lots/a-venir/inventaires-plan.md` : les décisions de l'utilisateur (P1 à P15),
-les décisions de conception (A1 à A10), le découpage par agent, ce qui a été
-livré étape par étape, ce qui peut casser.
+It follows the form of `docs/lots/07-parties/plan.md` and of
+`docs/lots/a-venir/inventaires-plan.md`: the user's decisions (P1 to P15),
+the design decisions (A1 to A10), the breakdown by agent, what was
+delivered step by step, what may break.
 
-Le nom « lot Chercher » ne décale pas la numérotation des Lots 8 à 11.
+The name “Search lot” does not shift the numbering of Lots 8 to 11.
 
-## Portée
+## Scope
 
-Le lot remplace l'onglet Chercher, désactivé depuis le Lot 5, par un écran qui
-parcourt le catalogue entier avec les filtres de VDB, hors ligne comme en
-ligne, et qui permet d'ajouter une carte trouvée à un deck, à la collection, ou
-aux deux. Il livre ses deux dispositions, mobile et bureau, sans rien laisser à
-un lot de symétrie (`docs/lots/05bis-design-bureau/decisions.md`, ouverture du Lot 5bis).
+The lot replaces the Search tab, disabled since Lot 5, with a screen that
+browses the whole catalogue with VDB's filters, offline as well as
+online, and that lets you add a card found to a deck, to the collection, or to
+both. It delivers its two layouts, mobile and desktop, leaving nothing to
+a symmetry lot (`docs/lots/05bis-design-bureau/decisions.md`, opening of Lot 5bis).
 
-Il apporte :
+It brings:
 
-1. le cœur des filtres de recherche de VDB (P1), avec le sens krcg des
-   exigences de discipline, plus la légalité à une date et le statut en
-   collection et en deck, qui sont propres à l'outil ;
-2. deux données de catalogue nouvelles, importées : la **secte** des cartes de
-   crypte, dérivée du texte comme le fait VDB (P13), et les **exigences de
-   secte et de titre** des cartes de bibliothèque, lues dans
-   `vteslibmeta.csv` du dépôt officiel vtescsv (P15), seconde source à côté
-   de krcg ; d'où une migration (douzième révision) et un rejeu de l'import sur
-   `backend/vtes.db` ;
-3. un miroir local du catalogue enrichi de ce qu'il faut pour filtrer, rangé
-   dans un magasin Dexie à part pour ne pas alourdir les lectures existantes ;
-4. des fonctions de filtrage locales, testées sur des tables de cas, et une
-   règle de légalité d'une carte à une date écrite des deux côtés sur une table
-   de cas commune, comme le GW certain au Lot 7 ;
-5. la compression des réponses de l'API, qui ramène la lecture complète du
-   catalogue enrichi de 3,3 Mo à environ 440 Ko ;
-6. l'écran Chercher et sa fiche de carte, en mobile et en bureau ;
-7. une feuille d'ajout à trois choix (deck, collection, les deux) qui partage
-   sa logique avec l'ajout de ligne du deckbuilder (hook livré à l'étape D1a)
-   et l'acquisition du Lot 4b, sans type d'opération `/sync` nouveau ;
-8. le retour du champ de recherche global de la barre haute bureau, masqué
-   depuis le Lot 5c, et l'image de carte là où le Lot 5c l'a laissée en
-   suspens.
+1. the core of VDB's search filters (P1), with the krcg meaning of
+   discipline requirements, plus legality at a date and the collection
+   and deck status, which are specific to the tool;
+2. two new catalogue data items, imported: the **sect** of crypt
+   cards, derived from the text as VDB does (P13), and the **sect and title
+   requirements** of library cards, read from
+   `vteslibmeta.csv` of the official vtescsv repository (P15), a second source alongside
+   krcg; hence a migration (twelfth revision) and a replay of the import on
+   `backend/vtes.db`;
+3. a local mirror of the catalogue enriched with what is needed to filter, stored
+   in a separate Dexie store so as not to weigh down the existing reads;
+4. local filtering functions, tested on case tables, and a
+   rule for the legality of a card at a date written on both sides on a shared case
+   table, like the certain GW in Lot 7;
+5. compression of the API responses, which brings the full read of the
+   enriched catalogue from 3.3 MB down to about 440 KB;
+6. the Search screen and its card view, on mobile and on desktop;
+7. an add sheet with three choices (deck, collection, both) that shares
+   its logic with the deckbuilder's line adding (hook delivered at step D1a)
+   and the acquisition of Lot 4b, with no new `/sync` operation type;
+8. the return of the global search field of the desktop top bar, hidden
+   since Lot 5c, and the card image where Lot 5c left it
+   pending.
 
-Taille du lot. Les décisions de l'A0 l'ont élargi par rapport au plan relu :
-une migration, une seconde source d'import, un rejeu sur la base de
-développement, et un jeu de filtres plus riche (lignes de texte, paires de
-disciplines, votes, lignes de capacité, quatre modes de discipline en
-bibliothèque, secte et titre des deux côtés). Il reste un lot sans route
-nouvelle, sans type `/sync` nouveau et sans table nouvelle si l'architecte
-retient la forme de stockage recommandée (A3). C'est le plus gros lot côté
-front depuis le Lot 7, et le premier depuis le Lot 6 à changer l'import.
+Size of the lot. The A0 decisions widened it compared with the reviewed plan:
+a migration, a second import source, a replay on the development
+database, and a richer set of filters (text rows, discipline
+pairs, votes, capacity rows, four discipline modes for the
+library, sect and title on both sides). It remains a lot with no new
+route, no new `/sync` type and no new table if the architect
+keeps the recommended storage form (A3). It is the biggest lot on the front
+side since Lot 7, and the first since Lot 6 to change the import.
 
-Pour le pilote, l'intérêt est double : le miroir du catalogue s'alourdit, et sa
-montée de version Dexie doit se faire sans laisser un téléphone sans catalogue
-au club. Barrin rencontrera les deux.
+For the pilot, the interest is twofold: the catalogue mirror gets heavier, and its
+Dexie version upgrade must be done without leaving a phone with no catalogue
+at the club. Barrin will meet both.
 
-Ce que le lot ne fait pas. Pas d'inventaires multiples ni de classeurs, pas
-d'import de collection ou de deck depuis VDB, pas de suggestion de decklists :
-tout cela relève du lot Inventaires et du Lot 9. L'ajout « à la collection »
-vise la collection unique d'aujourd'hui, qui deviendra l'inventaire principal
-au lot Inventaires (P0 de `docs/lots/a-venir/inventaires-plan.md`). Pas de statistiques
-de deck. Pas de légende des raccourcis `?`. Pas de recherche dans les textes
-traduits. Les filtres de VDB laissés hors du cœur (traits, regex libre,
-capacité exigée, artiste, précon, « Not in TWD », options d'extension) sont
-versés à la réserve d'idées de `docs/roadmap.md`. Aucune règle de légalité de deck ne
-change.
+What the lot does not do. No multiple inventories or binders, no
+import of a collection or deck from VDB, no decklist suggestion:
+all of that belongs to the Inventories lot and to Lot 9. Adding “to the collection”
+targets today's single collection, which will become the main inventory
+in the Inventories lot (P0 of `docs/lots/a-venir/inventaires-plan.md`). No deck
+statistics. No shortcut legend `?`. No search in the translated
+texts. The VDB filters left outside the core (traits, free regex,
+required capacity, artist, precon, “Not in TWD”, set options) are
+moved to the idea backlog of `docs/roadmap.md`. No deck legality rule
+changes.
 
-## Ce qui a changé depuis le brief
+## What has changed since the brief
 
-Le brief date du 2026-09-25, avant les Lots 6 et 7. Relu contre le code au
-2026-11-03 :
+The brief dates from 2026-09-25, before Lots 6 and 7. Reviewed against the code as of
+2026-11-03:
 
-- `GET /cartes`, `GET /cartes/{id}` et `GET /extensions` restent publics
-  (Lot 6, P5). Le lot n'ajoute aucune route.
-- Le miroir vit dans une base IndexedDB par compte
-  (`gurchon-hall-offline-u<id>`, Lot 6) : le catalogue est copié dans la base
-  de chaque compte qui ouvre l'application sur un appareil.
-- La base Dexie est en version 5 depuis le Lot 7. Le brief parlait d'une
-  montée « comme aux versions 3 et 4 », c'est-à-dire en vidant des magasins :
-  le plan ajoute au contraire un magasin, sans rien vider.
-- Les références client du Lot 7 ne touchent pas ce lot : les ajouts passent
-  par `stock.upsert` et `deck_card.upsert`.
-- Le brief proposait un filtre de secte, impossible sans import. L'utilisateur
-  a fait entrer la secte dans le lot (P13), et avec elle l'exigence de secte et
-  de titre des cartes de bibliothèque (P15).
-- Les URL d'image par impression existent déjà en base
-  (`card_printing.image_url`) et sont servies par `GET /cartes/{id}`.
+- `GET /cartes`, `GET /cartes/{id}` and `GET /extensions` remain public
+  (Lot 6, P5). The lot adds no route.
+- The mirror lives in one IndexedDB database per account
+  (`gurchon-hall-offline-u<id>`, Lot 6): the catalogue is copied into the database
+  of each account that opens the application on a device.
+- The Dexie database has been at version 5 since Lot 7. The brief spoke of an
+  upgrade “as for versions 3 and 4”, that is, by emptying stores:
+  the plan instead adds a store, without emptying anything.
+- The client references of Lot 7 do not touch this lot: additions go
+  through `stock.upsert` and `deck_card.upsert`.
+- The brief proposed a sect filter, impossible without import. The user
+  brought sect into the lot (P13), and with it the sect and
+  title requirement of library cards (P15).
+- The per-printing image URLs already exist in the database
+  (`card_printing.image_url`) and are served by `GET /cartes/{id}`.
 
-## État de départ relevé dans le code
+## Starting state noted in the code
 
-### Back
+### Back end
 
-`GET /cartes` (`backend/app/routers/catalog.py`, opération `listCards`) prend
-`q` (1 à 80 caractères, sous-chaîne du nom anglais, repliée par
-`contains_folded`), `category`, `clan_id`, `limit` (1 à 200, 50 par défaut) et
-`offset`. Il rend des `CardListItem` triés par `Card.name`, `group_code`,
-`id`, en collation binaire de SQLite (limite connue n° 5 de `docs/lots/07b-chercher/decisions.md`).
+`GET /cartes` (`backend/app/routers/catalog.py`, operation `listCards`) takes
+`q` (1 to 80 characters, substring of the English name, folded by
+`contains_folded`), `category`, `clan_id`, `limit` (1 to 200, 50 by default) and
+`offset`. It returns `CardListItem`s sorted by `Card.name`, `group_code`,
+`id`, in SQLite binary collation (known limit no. 5 of `docs/lots/07b-chercher/decisions.md`).
 
-`CardListItem` (`backend/app/schemas/catalog.py`) hérite de `CardSummary`
+`CardListItem` (`backend/app/schemas/catalog.py`) inherits from `CardSummary`
 (`id`, `vekn_id`, `name`, `category`, `clan`, `capacity`, `group_code`,
-`advanced`, `image_url`) et ajoute `card_set_ids` et `latest_card_set_id`
-(Lot 4). `CardRead`, la fiche de `GET /cartes/{id}`, hérite de `CardListItem`
-et ajoute `sect`, `title`, `path`, `cost_type`, `cost_value`, `burn_option`,
+`advanced`, `image_url`) and adds `card_set_ids` and `latest_card_set_id`
+(Lot 4). `CardRead`, the card sheet of `GET /cartes/{id}`, inherits from `CardListItem`
+and adds `sect`, `title`, `path`, `cost_type`, `cost_value`, `burn_option`,
 `trifle`, `clan_requirement`, `path_requirement`, `discipline_requirement`
 (`mono`, `choice`, `combo`), `card_text`, `flavor_text`, `artist`,
-`banned_on`, `legal_from`, `types`, `discipline_links`, `printings` et
-`translations`. `CardSummary` reste la vue courte embarquée dans le stock, les
-decks et les produits.
+`banned_on`, `legal_from`, `types`, `discipline_links`, `printings` and
+`translations`. `CardSummary` remains the short view embedded in the stock, the
+decks and the products.
 
-Le service (`backend/app/services/catalog.py`) construit la liste par
-`CardListItem(**CardSummary.model_validate(card).model_dump(), …)` : ce chemin
-ignore tout champ qui n'est pas dans `CardSummary`. `list_cards` précharge le
-clan, les impressions, leurs extensions et leurs occurrences, mais ni les types
-ni les disciplines ; `get_card` précharge les deux et remplit `CardRead` par
-`getattr` sur chaque champ du schéma. Les relations `Card.types` et
-`Card.discipline_links` n'ont pas d'`order_by`. Aucun `GZipMiddleware`.
+The service (`backend/app/services/catalog.py`) builds the list with
+`CardListItem(**CardSummary.model_validate(card).model_dump(), …)`: this path
+ignores any field that is not in `CardSummary`. `list_cards` preloads the
+clan, the printings, their sets and their occurrences, but neither the types
+nor the disciplines; `get_card` preloads both and fills `CardRead` by
+`getattr` on each field of the schema. The relations `Card.types` and
+`Card.discipline_links` have no `order_by`. No `GZipMiddleware`.
 
-L'import (`backend/app/services/catalog_import.py`) ne lit que krcg
-(`vtes.json`, `expansions.json` ; `docs/lots/07b-chercher/decisions.md` décision 1, « source unique »). Il
-remplit clan, capacité, groupe, *advanced*, titre, coût (en chaîne, 25 cartes
-coûtant « X »), prérequis de clan et de voie joints par `", "`, exigence de
-discipline, texte, dates, types et disciplines (vertus des *imbued* comprises,
-codes `def`, `inn`, `jud`, `mar`, `red`, `ven`, `viz`). La secte n'est pas
-importée : la table `sect` est vide et `card.sect_id` nul (point [à
-confirmer] du §6). Aucune exigence de secte ou de titre des cartes de
-bibliothèque n'est connue : krcg v5 ne l'expose pas.
+The import (`backend/app/services/catalog_import.py`) only reads krcg
+(`vtes.json`, `expansions.json`; `docs/lots/07b-chercher/decisions.md` decision 1, “single source”). It
+fills clan, capacity, group, *advanced*, title, cost (as a string, 25 cards
+costing “X”), clan and path prerequisites joined by `", "`, discipline
+requirement, text, dates, types and disciplines (virtues of the *imbued* included,
+codes `def`, `inn`, `jud`, `mar`, `red`, `ven`, `viz`). Sect is not
+imported: the `sect` table is empty and `card.sect_id` null ([to be
+confirmed] point of §6). No sect or title requirement of library
+cards is known: krcg v5 does not expose it.
 
-L'API refuse de démarrer contre une base qui n'est pas à la tête des scripts
-(`backend/app/db/schema_check.py`) : dès qu'une douzième révision existe,
-`backend/vtes.db` doit être migrée pour que l'application démarre.
+The API refuses to start against a database that is not at the head of the scripts
+(`backend/app/db/schema_check.py`): as soon as a twelfth revision exists,
+`backend/vtes.db` must be migrated for the application to start.
 
-Relevé sur une copie de `backend/vtes.db` (révision `e2a7819dd4a2`) par
-l'architecte, le back et pwa-offline : 4149 cartes (1785 de crypte, dont 1765
-vampires et 20 *imbued*, et 2364 de bibliothèque), 51 extensions, 113
-produits, 47 clans dont les 7 credos des *imbued*, aucun nom de clan à
-virgule, 39 disciplines, 13 types, aucune secte ; 428 cartes traduites (FR et
-ES) ; 435 cartes titrées (13 valeurs : Prince, Primogen, Bishop, Archbishop,
-Justicar, Priscus, Cardinal, Baron, Magaji, Inner Circle, Regent, « 1 Vote »,
-« 2 Votes ») ; 20 cartes bannies ; `legal_from` renseigné pour les 4149
-cartes, au plus tard le 2026-02-28, si bien qu'aucune carte n'est aujourd'hui
-« pas encore légale » ; 10 010 impressions, dont 676 sans image ; textes de 168
-caractères en moyenne, 0,7 Mo au total ; 1215 textes à icônes de discipline
-(`[pot]`, `[POT]`), 52 textes `[MERGED]`. Les 1765 vampires commencent tous
-leur texte par l'une des cinq sectes (Camarilla 606, Sabbat 600, Independent
-374, Anarch 102, Laibon 83), précédée au besoin de « Advanced, » ; six
-*advanced* ont un texte fusionné qui change de secte. Le fixture
-`backend/tests/fixtures/krcg_vtes.json` compte dix cartes, pas neuf comme
-l'écrit CLAUDE.md (à corriger à l'étape F).
+Noted on a copy of `backend/vtes.db` (revision `e2a7819dd4a2`) by
+the architect, the back end and pwa-offline: 4149 cards (1785 crypt, of which 1765
+vampires and 20 *imbued*, and 2364 library), 51 sets, 113
+products, 47 clans including the 7 *imbued* creeds, no clan name with a
+comma, 39 disciplines, 13 types, no sect; 428 translated cards (FR and
+ES); 435 titled cards (13 values: Prince, Primogen, Bishop, Archbishop,
+Justicar, Priscus, Cardinal, Baron, Magaji, Inner Circle, Regent, “1 Vote”,
+“2 Votes”); 20 banned cards; `legal_from` filled for all 4149
+cards, at the latest 2026-02-28, so that no card is today
+“not yet legal”; 10,010 printings, 676 of them without an image; texts of 168
+characters on average, 0.7 MB in total; 1215 texts with discipline icons
+(`[pot]`, `[POT]`), 52 `[MERGED]` texts. The 1765 vampires all begin
+their text with one of the five sects (Camarilla 606, Sabbat 600, Independent
+374, Anarch 102, Laibon 83), preceded where needed by “Advanced, ”; six
+*advanced* have a merged text that changes sect. The fixture
+`backend/tests/fixtures/krcg_vtes.json` has ten cards, not nine as
+CLAUDE.md writes (to be corrected at step F).
 
-### Front
+### Front end
 
-Le miroir du catalogue est le magasin Dexie `cards`
-(`frontend/src/offline/vtes/db.ts`), clé `id`, index `foldedName` et
-`category`, rempli par `refreshCatalog` (`refresh.ts`), qui lit `GET /cartes`
-par pages de 200 (21 requêtes), puis vide et réécrit le magasin dans une
+The catalogue mirror is the Dexie store `cards`
+(`frontend/src/offline/vtes/db.ts`), key `id`, indexes `foldedName` and
+`category`, filled by `refreshCatalog` (`refresh.ts`), which reads `GET /cartes`
+in pages of 200 (21 requests), then empties and rewrites the store in one
 transaction.
 
-`cards` n'est pas lu que par la recherche : `readProjection` (`reads.ts`),
-appelée par presque toute lecture de l'application, fait `db.cards.toArray()`
-et n'en tire que le nom et la catégorie. Toute ligne alourdie dans `cards`
-serait désérialisée à chaque lecture de projection, sur tous les écrans.
+`cards` is not read only by the search: `readProjection` (`reads.ts`),
+called by almost every read of the application, does `db.cards.toArray()`
+and only takes the name and the category from it. Any row made heavier in `cards`
+would be deserialised at every projection read, on every screen.
 
-Historique des versions Dexie, avec la multiplication par 10 que Dexie
-applique (la version 5 déclarée est la version 50 d'IndexedDB) : la version 3
-supprime `stock` et `deckCards` et ajoute `cardSets` ; la version 4 recrée
-`stock` et `deckCards` avec l'extension dans leur clé, et vide `cards` et
-`decks` dans son `upgrade` ; la version 5 ajoute les quatre magasins de la
-pratique (déclarés dans `VTES_STORES_V4`), sans `upgrade`.
+History of the Dexie versions, with the multiplication by 10 that Dexie
+applies (declared version 5 is IndexedDB version 50): version 3
+deletes `stock` and `deckCards` and adds `cardSets`; version 4 recreates
+`stock` and `deckCards` with the set in their key, and empties `cards` and
+`decks` in its `upgrade`; version 5 adds the four stores of
+play (declared in `VTES_STORES_V4`), with no `upgrade`.
 
-Le catalogue ne se relit que sur demande, par `refresh({ catalog: true })` :
-`CatalogProvider` le télécharge une fois quand le magasin est vide, et
-`CatalogPanel` offre le bouton « Mettre à jour le catalogue ». La relecture du
-catalogue est la dernière étape de `runRefresh` (`runtime.ts`), sous un délai
-global de 60 s, et toute la séquence est rejouée jusqu'à trois fois si un
-verdict de sync tombe pendant la lecture.
+The catalogue is only re-read on request, by `refresh({ catalog: true })`:
+`CatalogProvider` downloads it once when the store is empty, and
+`CatalogPanel` offers the button “Update the catalogue”. The re-read of the
+catalogue is the last step of `runRefresh` (`runtime.ts`), under a global
+delay of 60 s, and the whole sequence is replayed up to three times if a
+sync verdict arrives during the read.
 
-La recherche locale est `searchCards` : un parcours de `db.cards.filter(...)`
-sur le nom replié et la catégorie. `CardPicker` l'appelle avec `limit: 20` et à
-partir de deux lettres. `foldText` reproduit `fold_text` du back à l'identique.
+The local search is `searchCards`: a pass of `db.cards.filter(...)`
+on the folded name and the category. `CardPicker` calls it with `limit: 20` and from
+two letters on. `foldText` reproduces the back end's `fold_text` identically.
 
-L'onglet Chercher de la tab bar mobile est un `<span aria-disabled="true">`
-sans `data-testid` (`App.tsx`, `TabBar`). La barre haute bureau a cinq onglets
-(raccourcis `G A/C/D/P/S`) et ne rend plus le champ de recherche global. Chaque
-page est chargée en `lazy`, avec une liste de préchauffement. Le routeur à hash
-(`frontend/src/app/routes.ts`) ne lit dans la query que le paramètre `action`.
+The Search tab of the mobile tab bar is a `<span aria-disabled="true">`
+with no `data-testid` (`App.tsx`, `TabBar`). The desktop top bar has five tabs
+(shortcuts `G A/C/D/P/S`) and no longer renders the global search field. Each
+page is loaded with `lazy`, with a warm-up list. The hash router
+(`frontend/src/app/routes.ts`) only reads the `action` parameter in the query.
 
-`useKeyboardShortcuts` pose un écouteur `keydown` sur `document` par appel,
-sans priorité : deux liaisons de la même touche se déclenchent toutes les deux.
-`AddDeckCardForm` lie déjà `/` au champ du picker du deckbuilder bureau ; les
-touches simples de page évitent toutes `A`, `C`, `D`, `P` et `S`, prises par
-les chords de navigation. Sur la Collection, `F` ouvre la feuille de filtres.
+`useKeyboardShortcuts` installs a `keydown` listener on `document` per call,
+with no priority: two bindings of the same key both fire.
+`AddDeckCardForm` already binds `/` to the field of the desktop deckbuilder picker; the
+single page keys all avoid `A`, `C`, `D`, `P` and `S`, taken by
+the navigation chords. On the Collection, `F` opens the filter sheet.
 
-`CardImage` prend une seule URL, en deux tailles (`sm`, `lg`), sans
-`crossOrigin`, et se replie sur un pictogramme si l'URL manque, si l'image
-échoue ou hors ligne. Il sert au bureau seulement, avec l'image générique.
-Aucun `runtimeCaching` dans le service worker, pas de CSP. `static.krcg.org`
-répond avec `Access-Control-Allow-Origin: *` (relevé le 2026-11-03).
+`CardImage` takes a single URL, in two sizes (`sm`, `lg`), without
+`crossOrigin`, and falls back to a pictogram if the URL is missing, if the image
+fails or offline. It is used on desktop only, with the generic image.
+No `runtimeCaching` in the service worker, no CSP. `static.krcg.org`
+replies with `Access-Control-Allow-Origin: *` (noted on 2026-11-03).
 
-`AddDeckCardForm` envoyait `quantity: copies`, `copies` repartant de 1, alors
-que `deck_card.upsert` remplace la quantité d'une ligne existante : le défaut
-présumé à la relecture a été confirmé et corrigé à l'étape D1a (section
-« Livraisons »).
+`AddDeckCardForm` sent `quantity: copies`, with `copies` starting again from 1, whereas
+`deck_card.upsert` replaces the quantity of an existing line: the defect
+presumed at review was confirmed and fixed at step D1a (section
+“Deliveries”).
 
-### Handoffs de design
+### Design handoffs
 
-Aucun handoff ne dessine l'écran Chercher. `MOBILE.md` ne décrit que l'onglet ;
-`DESKTOP.md` décrit le champ de la barre haute (280 × 34, kbd `/`), les deux
-formes d'URL d'image krcg, et une CSP `img-src` sans objet tant qu'aucune CSP
-n'existe (à reprendre au Lot 11).
+No handoff designs the Search screen. `MOBILE.md` only describes the tab;
+`DESKTOP.md` describes the field of the top bar (280 × 34, kbd `/`), the two
+forms of krcg image URL, and an `img-src` CSP that has no object as long as no CSP
+exists (to be taken up at Lot 11).
 
-### VDB et vtescsv
+### VDB and vtescsv
 
-Les filtres de VDB ont été relevés le 2026-11-03 dans son code source
-(`smeea/vdb`, branche `master`, commit `99520ec991fac52c57cb629b0585d796aecb27ee`,
-`frontend/src/utils/cardFilters.js` et `components/search_forms/`). VDB filtre
-entièrement côté client, sur des fichiers générés depuis les CSV de vtescsv.
-Les tableaux utiles du relevé sont recopiés dans la réserve d'idées de `docs/roadmap.md`
-(entrée « Filtres de VDB non repris par le lot Chercher ») ; le cœur retenu
-est décrit en P1.
+VDB's filters were noted on 2026-11-03 in its source code
+(`smeea/vdb`, `master` branch, commit `99520ec991fac52c57cb629b0585d796aecb27ee`,
+`frontend/src/utils/cardFilters.js` and `components/search_forms/`). VDB filters
+entirely on the client side, on files generated from the vtescsv CSVs.
+The useful tables of the survey are copied into the idea backlog of `docs/roadmap.md`
+(entry “Filtres de VDB non repris par le lot Chercher”); the core kept
+is described in P1.
 
-`vteslibmeta.csv` est publié dans le dépôt officiel vtescsv de GiottoVerducci,
-source des textes de cartes :
+`vteslibmeta.csv` is published in GiottoVerducci's official vtescsv repository,
+the source of the card texts:
 `https://raw.githubusercontent.com/GiottoVerducci/vtescsv/main/vteslibmeta.csv`,
-en-tête `"Id","Name","Requirement"`, environ 380 lignes, `Id` = identifiant
-VEKN, donc notre `card.vekn_id`. Valeurs relevées : `sabbat`, `anarch`,
+header `"Id","Name","Requirement"`, about 380 lines, `Id` = VEKN
+identifier, hence our `card.vekn_id`. Values noted: `sabbat`, `anarch`,
 `laibon`, `imbued`, `justicar,inner circle`, `prince,justicar`,
 `non-anarch,titled`, `non-sterile`, `1 Gehenna`, `2 Gehenna`,
-`capacity 7 or …`. Le dépôt ne déclare aucune licence ; krcg (MIT) dérive
-lui-même de vtescsv.
+`capacity 7 or …`. The repository declares no licence; krcg (MIT) itself derives
+from vtescsv.
 
-### Tests et chiffres de départ
+### Tests and starting figures
 
-2276 tests pytest et 2 `xfail`, 752 tests vitest sur 49 fichiers, 59 tests
-Playwright en 28 fichiers (8 `chromium`, 30 `real-backend`, 3 `desktop`, 18
-`desktop-real-backend`), références CRAP vides des deux côtés. Tests voisins à
-étendre plutôt qu'à recréer : `frontend/tests/e2e-real/search-parity.spec.ts`,
+2276 pytest tests and 2 `xfail`, 752 vitest tests on 49 files, 59 Playwright
+tests in 28 files (8 `chromium`, 30 `real-backend`, 3 `desktop`, 18
+`desktop-real-backend`), empty CRAP baselines on both sides. Neighbouring tests to
+extend rather than recreate: `frontend/tests/e2e-real/search-parity.spec.ts`,
 `frontend/tests/unit/offline/vtesDbV5.test.ts`, `vtesReads.test.ts`,
-`offline-db-schema.spec.ts`, `vtesLegacyAdoption.test.ts`. Après E0 et D1a,
-vitest compte 766 tests sur 51 fichiers (section « Livraisons »).
+`offline-db-schema.spec.ts`, `vtesLegacyAdoption.test.ts`. After E0 and D1a,
+vitest has 766 tests on 51 files (section “Deliveries”).
 
-## Décisions de l'utilisateur
+## The user's decisions
 
-Tranchées le 2026-11-03 à l'étape A0. P1, P13 et P15 ont été décidées par
-l'utilisateur au-delà des recommandations ; P2 à P12 et P14 adoptent les
-recommandations du plan relu.
+Decided on 2026-11-03 at step A0. P1, P13 and P15 were decided by
+the user beyond the recommendations; P2 to P12 and P14 adopt the
+recommendations of the reviewed plan.
 
-| # | Sujet | Décision |
+| # | Subject | Decision |
 | --- | --- | --- |
-| P1 | Filtres | le cœur des filtres de VDB, avec le sens krcg pour les modes ET et SEULEMENT des disciplines de bibliothèque ; légalité et statut en plus ; le reste de VDB en pistes |
-| P2 | Noms traduits | oui, noms FR et ES seulement |
-| P3 | Texte de carte | oui, texte anglais, par les lignes de texte de P1 |
-| P4 | Statut | « possédée » et « dans ce deck » à trois états |
-| P5 | Filtres côté serveur | non |
-| P6 | Handoff de design | oui, court, pour Chercher seulement |
-| P7 | Images | en ligne seulement ; image par impression lue à la demande |
-| P8 | Champ global bureau | rétabli, il ouvre Chercher ; pas de sixième onglet |
-| P9 | Tri | nom replié par défaut, tris secondaires par catégorie |
-| P10 | « Les deux » | achat déclaré, quantité totale, proxies remplacés d'abord |
-| P11 | Mise à jour du catalogue | relecture automatique une fois, quand les détails manquent |
-| P12 | Chercher depuis un deck | oui, deck cible présélectionné |
-| P13 | Secte | dans ce lot, dérivée du texte à l'import comme le fait VDB |
-| P14 | Stockage persistant | oui, un appel à `navigator.storage.persist()` au démarrage |
-| P15 | `vteslibmeta.csv` | intégré à l'import comme seconde source, exigences de secte et de titre filtrables |
+| P1 | Filters | the core of VDB's filters, with the krcg meaning for the AND and ONLY modes of library disciplines; legality and status in addition; the rest of VDB as ideas |
+| P2 | Translated names | yes, FR and ES names only |
+| P3 | Card text | yes, English text, by the text rows of P1 |
+| P4 | Status | “owned” and “in this deck” with three states |
+| P5 | Server-side filters | no |
+| P6 | Design handoff | yes, short, for Search only |
+| P7 | Images | online only; per-printing image read on demand |
+| P8 | Desktop global field | restored, it opens Search; no sixth tab |
+| P9 | Sort | folded name by default, secondary sorts by category |
+| P10 | “Both” | declared purchase, total quantity, proxies replaced first |
+| P11 | Catalogue update | automatic re-read once, when the details are missing |
+| P12 | Search from a deck | yes, target deck preselected |
+| P13 | Sect | in this lot, derived from the text at import as VDB does |
+| P14 | Persistent storage | yes, one call to `navigator.storage.persist()` at startup |
+| P15 | `vteslibmeta.csv` | integrated into the import as a second source, sect and title requirements filterable |
 
-### Précisions tranchées le 2026-11-03 (après A1)
+### Clarifications decided on 2026-11-03 (after A1)
 
-Après la livraison d'A1 et de D1b, l'utilisateur a tranché neuf points que le
-plan ou les livraisons laissaient ouverts ou présentaient comme des choix de
-l'orchestrateur à confirmer. Ils sont reportés dans les sections concernées.
+After the delivery of A1 and D1b, the user decided nine points that the
+plan or the deliveries left open or presented as choices of the
+orchestrator to be confirmed. They are carried into the sections concerned.
 
-| # | Point | Décision |
+| # | Point | Decision |
 | --- | --- | --- |
-| 1 | Bishop | implique le Sabbat, contre VDB (P15) |
-| 2 | « non-anarch » | toute secte sauf Anarch : une secte est nécessaire, la carte ne répond ni à « non requise » ni à Anarch, et répond aux autres sectes ; forme au choix de l'architecte (P1, P15) |
-| 3 | Black Hand et Seraph | traits du Sabbat restés dans les autres valeurs, sans impliquer le Sabbat ; traitement versé aux pistes (P15) |
-| 4 | Mode SEULEMENT des disciplines de bibliothèque | « jouable avec les seules disciplines cochées », validé (P1) |
-| 5 | Champ principal de Chercher et champ global | nom (FR et ES compris) et texte anglais, comme VDB, contre la recommandation « nom seul » (P1, P3, P8, P9) |
-| 6 | Cartes de groupe « Any » | affichées avec tout groupe coché, validé (P1) |
-| 7 | *Advanced* fusionné qui change de secte | secte de sa face, validé (P1, P13) |
-| 8 | Lien provisoire vers Chercher dans la barre haute | aucun avant D3 (P8) |
-| 9 | Mise en service sur `backend/vtes.db` | B1 s'arrête avant ; migration et réimport de la vraie base sur feu vert explicite de l'utilisateur, en B1b (découpage, risques) |
+| 1 | Bishop | implies the Sabbat, against VDB (P15) |
+| 2 | “non-anarch” | any sect except Anarch: a sect is necessary, the card matches neither “not required” nor Anarch, and matches the other sects; form at the architect's choice (P1, P15) |
+| 3 | Black Hand and Seraph | Sabbat traits left in the other values, without implying the Sabbat; handling moved to the ideas (P15) |
+| 4 | ONLY mode of library disciplines | “playable with only the ticked disciplines”, validated (P1) |
+| 5 | Main field of Search and global field | name (FR and ES included) and English text, like VDB, against the “name only” recommendation (P1, P3, P8, P9) |
+| 6 | Group “Any” cards | shown with every ticked group, validated (P1) |
+| 7 | Merged *advanced* that changes sect | sect of its face, validated (P1, P13) |
+| 8 | Temporary link to Search in the top bar | none before D3 (P8) |
+| 9 | Go-live on `backend/vtes.db` | B1 stops before; migration and reimport of the real database with the user's explicit go-ahead, in B1b (breakdown, risks) |
 
-### P1. Les filtres de VDB : tranchée le 2026-11-03
+### P1. VDB's filters: decided on 2026-11-03
 
-Décision : « les filtres suivent ceux de VDB », dans leur cœur, avec trois
-arbitrages de l'utilisateur. Le relevé de VDB est résumé dans l'état de départ
-et recopié dans les pistes. Entre filtres différents, tout se combine en ET,
-comme chez VDB. Les modes de combinaison d'un filtre suivent le bouton de VDB :
-OU, ET, NON (aucune des valeurs), SEULEMENT, selon ce que chaque filtre
-expose.
+Decision: “the filters follow those of VDB”, in their core, with three
+rulings by the user. The VDB survey is summarised in the starting state
+and copied into the ideas. Between different filters, everything combines with AND,
+as in VDB. The combination modes of a filter follow VDB's button:
+OR, AND, NOT (none of the values), ONLY, according to what each filter
+exposes.
 
-Communs :
+Common:
 
-- Texte, en lignes multiples. Chaque ligne porte un champ (nom et texte, nom
-  seul, texte seul) et un mode, ET (doit correspondre) ou NON (ne doit pas) ;
-  les lignes se combinent en ET. Le champ principal de l'écran, et celui de la
-  barre haute, cherchent dans le nom (noms FR et ES compris, P2) et dans le
-  texte anglais, comme VDB : tranché le 2026-11-03 (après A1) par
-  l'utilisateur, contre la recommandation « nom seul » de l'orchestrateur. Les
-  lignes ajoutées sont « nom et texte » par défaut, et chacune peut se
-  restreindre au nom seul ou au texte seul. Tout passe par `foldText`, si bien
-  que la recherche n'est sensible ni à la casse ni aux accents, nom comme
-  texte (VDB est sensible aux accents sur le texte : défaut non repris).
-- Conséquences du champ principal sur nom et texte. Pertinence : « bleed »
-  ramène quelques cartes par leur nom et des centaines par leur texte.
-  Proposition, à valider en D1c : sous le tri par défaut, les cartes dont le
-  nom correspond (nom, variantes, noms traduits) passent devant celles qui ne
-  correspondent que par le texte, chaque groupe gardant ensuite le tri de P9 ;
-  un tri explicite choisi par l'utilisateur (capacité, coût) ignore ce
-  regroupement. Le compteur de résultats peut distinguer les deux groupes.
-  Performance : le texte replié est déjà en mémoire (lecture mémoire de la
-  couche offline) et une passe sur nom et texte des 4149 cartes a été mesurée à
-  environ 1 ms par pwa-offline ; le coût reste celui du rendu, traité par
-  l'affichage par tranches. Le champ principal ne se désactive donc pas sur un
-  miroir incomplet pour le nom, mais il n'y cherche que le nom tant que le
-  texte manque, et l'écran le dit.
-- Variantes de nom retenues : le nom sans ponctuation (« 44 magnum » trouve
-  « .44 Magnum », « jacks » trouve un nom à apostrophe) ; les initiales, pour
-  une saisie de deux à cinq lettres sans espace, comparée aux initiales des
-  mots du nom (« tb » trouve « Theo Bell »), en plus de la sous-chaîne ; les
-  noms traduits (P2). La variante « The X » trouve « X, The » de VDB tient à la
-  forme des noms de vtescsv ; elle n'est reprise que si le catalogue krcg
-  contient des noms en « X, The », ce que C1b vérifie (sinon la sous-chaîne
-  suffit). Non retenues : le nom ASCII de VDB (`unidecode`), que `foldText`
-  couvre pour toute lettre qui se décompose, les autres (« œ », « ł ») restant
-  la limite connue de `docs/lots/07b-chercher/decisions.md` ; les alias `aka` (krcg `name_variants`, non
-  importés), versés aux pistes.
-- Regex libre : versée aux pistes. Si elle entre un jour, une expression
-  invalide ne correspond à rien et le dit, au lieu de tout faire correspondre
-  comme chez VDB.
-- Catégorie : toutes, crypte, bibliothèque.
-- Extension : plusieurs, en OU (carte imprimée dans l'une des extensions).
-  Les options de VDB pour une extension seule (Or Newer, Or Older, Not Newer,
-  Not Older), les modes Only In, First Print et Reprint, et « ANY BCP » sont
-  versés aux pistes : rien dans l'usage ne les demande aujourd'hui, et First
-  Print et Reprint supposent une chronologie des impressions par carte que le
-  miroir n'a pas. Or Newer serait bon marché (les dates d'extension sont dans
-  `cardSets`) ; il attendra un besoin.
-- Légalité, hors VDB : légale, bannie, pas encore légale, à la date du jour
-  (A5). VDB n'a que « Banned », en positif.
-- Statut, hors VDB : « possédée » et « dans ce deck », à trois états (P4).
+- Text, in multiple rows. Each row carries a field (name and text, name
+  only, text only) and a mode, AND (must match) or NOT (must not);
+  the rows combine with AND. The main field of the screen, and that of the
+  top bar, search the name (FR and ES names included, P2) and the
+  English text, like VDB: decided on 2026-11-03 (after A1) by
+  the user, against the orchestrator's “name only” recommendation. The
+  added rows are “name and text” by default, and each can be
+  restricted to the name alone or the text alone. Everything goes through `foldText`, so
+  that the search is sensitive neither to case nor to accents, name as well as
+  text (VDB is sensitive to accents on the text: defect not reproduced).
+- Consequences of the main field on name and text. Relevance: “bleed”
+  brings back a few cards by name and hundreds by text.
+  Proposal, to be validated at D1c: under the default sort, cards whose
+  name matches (name, variants, translated names) come before those that
+  only match by text, each group then keeping the sort of P9;
+  an explicit sort chosen by the user (capacity, cost) ignores this
+  grouping. The result counter may distinguish the two groups.
+  Performance: the folded text is already in memory (memory read of the
+  offline layer) and a pass over the name and text of the 4149 cards was measured at
+  about 1 ms by pwa-offline; the cost remains that of rendering, handled by
+  display in batches. The main field is therefore not disabled on an
+  incomplete mirror for the name, but it only searches the name there as long as
+  the text is missing, and the screen says so.
+- Name variants kept: the name without punctuation (“44 magnum” finds
+  “.44 Magnum”, “jacks” finds a name with an apostrophe); the initials, for
+  an entry of two to five letters without a space, compared with the initials of the
+  words of the name (“tb” finds “Theo Bell”), in addition to the substring; the
+  translated names (P2). VDB's “The X” finds “X, The” variant comes from the
+  form of the vtescsv names; it is only taken up if the krcg catalogue
+  contains names in “X, The”, which C1b checks (otherwise the substring
+  is enough). Not kept: VDB's ASCII name (`unidecode`), which `foldText`
+  covers for every letter that decomposes, the others (“œ”, “ł”) remaining
+  the known limit of `docs/lots/07b-chercher/decisions.md`; the `aka` aliases (krcg `name_variants`, not
+  imported), moved to the ideas.
+- Free regex: moved to the ideas. If it comes in one day, an invalid
+  expression matches nothing and says so, instead of matching everything
+  as in VDB.
+- Category: all, crypt, library.
+- Set: several, with OR (card printed in one of the sets).
+  VDB's options for a single set (Or Newer, Or Older, Not Newer,
+  Not Older), the Only In, First Print and Reprint modes, and “ANY BCP” are
+  moved to the ideas: nothing in usage asks for them today, and First
+  Print and Reprint assume a per-card chronology of printings that the
+  mirror does not have. Or Newer would be cheap (the set dates are in
+  `cardSets`); it will wait for a need.
+- Legality, outside VDB: legal, banned, not yet legal, as of today's date
+  (A5). VDB only has “Banned”, as a positive.
+- Status, outside VDB: “owned” and “in this deck”, with three states (P4).
 
-Crypte :
+Crypt:
 
-- Disciplines : la grille des disciplines, un clic passant de rien à
-  inférieure, à supérieure, puis à rien. ET entre disciplines ; inférieure se
-  lit « au moins inférieure », supérieure « supérieure seulement ».
-- Paires « OU » : des groupes d'exactement deux disciplines, chacune à un
-  niveau ; OU dans un groupe, ET entre groupes et avec la grille.
-- Vertus des *imbued* : les sept vertus, en ET, avec la même grille (elles sont
-  des disciplines dans notre table).
-- Clan : plusieurs, en OU, ET ou NON, comparé au clan et à la voie de la carte
-  (ET n'a de sens qu'entre un clan et une voie). Les credos des *imbued* et les
-  quatre voies sont proposés, comme chez VDB.
-- Secte (P13) : Camarilla, Sabbat, Laibon, Independent, Anarch, Imbued, en OU
-  ou NON.
-- Groupe : plusieurs, en OU. Écart à VDB, tranché le 2026-11-03 (après A1) :
-  VDB écarte les deux cartes de groupe « Any » dès qu'un groupe est coché ;
-  elles restent ici affichées avec tout groupe coché, comme dans la légalité
-  d'un deck (§5), où elles sont neutres, parce qu'elles vont dans toute
-  crypte.
-- Capacité : des lignes `≤`, `=` ou `≥` suivies d'une valeur de 1 à 11, en OU
-  ou NON (une plage 4 à 7 s'écrit NON [`≤ 3`, `≥ 8`], comme chez VDB). Les
-  *imbued* y rangent leur vie, ce que l'aide dit.
-- Titre : Primogen, Prince, Justicar, Inner Circle, Baron, 1 vote, 2 votes,
-  Bishop, Archbishop, Priscus, Cardinal, Regent, Magaji, Non titré, en OU.
-- Votes : indifférent, aucun, 1 et plus, 2 et plus, 3 et plus, 4 et plus,
-  selon le barème de VDB : primogen 1, prince 2, justicar 3, imperator 3,
+- Disciplines: the discipline grid, a click going from nothing to
+  inferior, to superior, then back to nothing. AND between disciplines; inferior
+  reads “at least inferior”, superior “superior only”.
+- “OR” pairs: groups of exactly two disciplines, each at a
+  level; OR within a group, AND between groups and with the grid.
+- Virtues of the *imbued*: the seven virtues, with AND, with the same grid (they are
+  disciplines in our table).
+- Clan: several, with OR, AND or NOT, compared with the card's clan and path
+  (AND only makes sense between a clan and a path). The *imbued* creeds and the
+  four paths are offered, as in VDB.
+- Sect (P13): Camarilla, Sabbat, Laibon, Independent, Anarch, Imbued, with OR
+  or NOT.
+- Group: several, with OR. Difference from VDB, decided on 2026-11-03 (after A1):
+  VDB discards the two group “Any” cards as soon as a group is ticked;
+  here they stay shown with every ticked group, as in the legality
+  of a deck (§5), where they are neutral, because they go into any
+  crypt.
+- Capacity: `≤`, `=` or `≥` rows followed by a value from 1 to 11, with OR
+  or NOT (a range 4 to 7 is written NOT [`≤ 3`, `≥ 8`], as in VDB). The
+  *imbued* put their life there, which the help says.
+- Title: Primogen, Prince, Justicar, Inner Circle, Baron, 1 vote, 2 votes,
+  Bishop, Archbishop, Priscus, Cardinal, Regent, Magaji, Untitled, with OR.
+- Votes: either, none, 1 and more, 2 and more, 3 and more, 4 and more,
+  according to VDB's scale: primogen 1, prince 2, justicar 3, imperator 3,
   inner circle 4, bishop 1, archbishop 2, priscus 3, cardinal 3, regent 4,
   1 vote 1, 2 votes 2, magaji 2, kholo 2, baron 2.
 
-Le titre et la secte d'un *advanced* sont ceux de sa face (premier mot du
-texte, titre krcg), pas ceux de son texte fusionné (tranché le 2026-11-03,
-après A1) ; VDB fait de même pour la secte, mais fait aussi correspondre un titre nommé après `[MERGED]`. Ce
-rattrapage des titres fusionnés est versé aux pistes ; les six cas de secte
-fusionnée sont listés dans la table de cas de la dérivation (P13), avec leur
-valeur attendue.
+The title and sect of an *advanced* are those of its face (first word of the
+text, krcg title), not those of its merged text (decided on 2026-11-03,
+after A1); VDB does the same for the sect, but also matches a title named after `[MERGED]`. This
+catch-up of merged titles is moved to the ideas; the six cases of merged
+sect are listed in the case table of the derivation (P13), with their
+expected value.
 
-Bibliothèque :
+Library:
 
-- Type : plusieurs, en OU, ET ou NON ; une carte à plusieurs types répond à
-  chacun. Valeurs : les types présents au catalogue, plus « Reflex », que VDB
-  définit comme « le texte contient `[REFLEX]` ».
-- Disciplines : premier arbitrage, ci-dessous.
-- Clan requis : plusieurs, en OU ou NON, plus « non requis » (ni clan ni
-  voie exigés). Le prérequis à deux clans est découpé avant comparaison.
-- Secte requise (P15) : Camarilla, Sabbat, Laibon, Independent, Anarch,
-  Imbued, en OU ou NON, plus « non requise ». Un titre exigé implique sa secte
-  (une carte qui exige un Prince exige un vampire Camarilla ; un Bishop, un
-  vampire Sabbat, contre VDB qui le range dans la Camarilla, tranché le
-  2026-11-03 après A1). Une exigence « non-anarch » se lit « toute secte sauf
-  Anarch » (tranché le 2026-11-03, après A1) : une secte est nécessaire, si
-  bien que la carte ne répond ni à « non requise » ni à Anarch, et répond à
-  chacune des autres sectes de vampire. La forme revient à l'architecte ; à
-  l'avis de l'orchestrateur, les sectes exigées valent alors les sectes de
-  vampire sauf Anarch. Black Hand et Seraph, traits du Sabbat, restent dans les
-  autres valeurs sans impliquer le Sabbat ; leur traitement est versé aux
-  pistes.
-- Titre requis (P15) : n'importe quel titre (exigence `titled`), non titré
-  (`non-titled`), ou un titre précis, en OU ou NON. L'option « Titled
-  (specific) » de VDB, dont le sens n'est pas confirmé par le relevé, n'est
-  reprise que si A1 l'établit dans `generate_library.py`.
-- Coût en sang et coût en pool : une ligne chacun, `≤`, `=` ou `≥` suivi d'une
-  valeur (0 à 4 pour le sang, 0 à 6 pour le pool) ; un coût absent vaut 0, un
-  coût « X » passe toujours, comme chez VDB. Le coût en conviction n'est pas
-  filtrable (VDB non plus ; six cartes).
+- Type: several, with OR, AND or NOT; a card with several types matches
+  each. Values: the types present in the catalogue, plus “Reflex”, which VDB
+  defines as “the text contains `[REFLEX]`”.
+- Disciplines: first ruling, below.
+- Required clan: several, with OR or NOT, plus “not required” (neither clan nor
+  path required). The two-clan prerequisite is split before comparison.
+- Required sect (P15): Camarilla, Sabbat, Laibon, Independent, Anarch,
+  Imbued, with OR or NOT, plus “not required”. A required title implies its sect
+  (a card that requires a Prince requires a Camarilla vampire; a Bishop, a
+  Sabbat vampire, against VDB which puts it in the Camarilla, decided on
+  2026-11-03 after A1). A “non-anarch” requirement reads “any sect except
+  Anarch” (decided on 2026-11-03, after A1): a sect is necessary, so
+  that the card matches neither “not required” nor Anarch, and matches
+  each of the other vampire sects. The form is for the architect to decide; in
+  the orchestrator's opinion, the required sects then equal the vampire
+  sects except Anarch. Black Hand and Seraph, Sabbat traits, stay in the
+  other values without implying the Sabbat; their handling is moved to the
+  ideas.
+- Required title (P15): any title (requirement `titled`), untitled
+  (`non-titled`), or a specific title, with OR or NOT. VDB's option “Titled
+  (specific)”, whose meaning is not confirmed by the survey, is only
+  taken up if A1 establishes it in `generate_library.py`.
+- Blood cost and pool cost: one row each, `≤`, `=` or `≥` followed by a
+  value (0 to 4 for blood, 0 to 6 for pool); an absent cost counts as 0, an
+  “X” cost always passes, as in VDB. The conviction cost is not
+  filterable (not in VDB either; six cards).
 
-#### Disciplines de bibliothèque : l'interface de VDB, le sens de krcg
+#### Library disciplines: VDB's interface, krcg's meaning
 
-Premier arbitrage de l'utilisateur. L'interface est celle de VDB : des lignes
-de disciplines (disciplines, Flight, Maleficia, Striga et vertus), un bouton à
-quatre modes, OU, ET, NON, SEULEMENT, et une valeur « non requise ». Le sens
-diffère : VDB compare des sous-chaînes de la chaîne d'exigence
-(`Dominate/Obfuscate/Vicissitude`), si bien que son ET rend *The World's a
-Canvas*, carte au choix, pour Dominate ET Obfuscate. Ici ET et SEULEMENT lisent
-l'exigence krcg, `mono`, `choice` ou `combo`, avec l'ensemble *D* de ses
+First ruling by the user. The interface is VDB's: discipline
+rows (disciplines, Flight, Maleficia, Striga and virtues), a button with
+four modes, OR, AND, NOT, ONLY, and a “not required” value. The meaning
+differs: VDB compares substrings of the requirement string
+(`Dominate/Obfuscate/Vicissitude`), so that its AND returns *The World's a
+Canvas*, a choice card, for Dominate AND Obfuscate. Here AND and ONLY read
+the krcg requirement, `mono`, `choice` or `combo`, with the set *D* of its
 disciplines.
 
-Soit *S* l'ensemble des disciplines cochées. Une carte sans exigence de
-discipline n'a pas de *D*.
+Let *S* be the set of ticked disciplines. A card with no discipline
+requirement has no *D*.
 
-| Mode | `mono` (*D* = {d}) | `choice` (l'une de *D*) | `combo` (toutes celles de *D*) | sans exigence |
+| Mode | `mono` (*D* = {d}) | `choice` (one of *D*) | `combo` (all of *D*) | no requirement |
 | --- | --- | --- | --- | --- |
-| OU : mentionne l'une des cochées | d ∈ *S* | *D* ∩ *S* non vide | *D* ∩ *S* non vide | non |
-| ET : exige chacune des cochées | *S* = {d} | jamais, sauf *S* et *D* réduits à la même discipline | *S* ⊆ *D* | non |
-| NON : ne mentionne aucune des cochées | d ∉ *S* | *D* ∩ *S* vide | *D* ∩ *S* vide | oui |
-| SEULEMENT : jouable avec les seules cochées | d ∈ *S* | *D* ∩ *S* non vide | *D* ⊆ *S* | non |
-| non requise | non | non | non | oui |
+| OR: mentions one of the ticked | d ∈ *S* | *D* ∩ *S* non-empty | *D* ∩ *S* non-empty | no |
+| AND: requires each of the ticked | *S* = {d} | never, unless *S* and *D* reduce to the same discipline | *S* ⊆ *D* | no |
+| NOT: mentions none of the ticked | d ∉ *S* | *D* ∩ *S* empty | *D* ∩ *S* empty | yes |
+| ONLY: playable with only the ticked | d ∈ *S* | *D* ∩ *S* non-empty | *D* ⊆ *S* | no |
+| not required | no | no | no | yes |
 
-OU et NON gardent le sens de VDB (mention). ET se lit « la carte ne peut pas
-se jouer sans chacune des disciplines cochées » : une carte au choix n'exige
-aucune discipline en particulier. SEULEMENT se lit « un vampire qui n'a que les
-disciplines cochées peut jouer la carte » (« jouable avec les seules
-disciplines cochées », sens validé par l'utilisateur le 2026-11-03, après
-A1) : c'est la question de qui construit une bibliothèque pour sa crypte. VDB, lui, lit SEULEMENT comme « la chaîne
-mentionne exactement les cochées », et rend 34 cartes pour Dominate seul, là où
-ce plan rend les `mono` Dominate et les cartes au choix qui proposent
+OR and NOT keep VDB's meaning (mention). AND reads “the card cannot be
+played without each of the ticked disciplines”: a choice card requires
+no discipline in particular. ONLY reads “a vampire that has only the
+ticked disciplines can play the card” (“playable with only the ticked
+disciplines”, meaning validated by the user on 2026-11-03, after
+A1): it is the question of someone building a library for their crypt. VDB, for its part, reads ONLY as “the string
+mentions exactly the ticked ones”, and returns 34 cards for Dominate alone, where
+this plan returns the Dominate `mono` cards and the choice cards that offer
 Dominate.
 
-Exemple gravé dans la table de cas de `filterCards`, *S* = {Dominate,
-Obfuscate} :
+Example engraved in the case table of `filterCards`, *S* = {Dominate,
+Obfuscate}:
 
-- OU : les `mono` Dominate et Obfuscate, et toute carte au choix ou combinée
-  qui mentionne l'une des deux, *The World's a Canvas* comprise ;
-- ET : les seules cartes combinées qui exigent Dominate et Obfuscate (leur
-  nombre est relevé en A1 ; il peut être nul). *The World's a Canvas*
-  (`choice` Dominate, Obfuscate, Vicissitude) n'y est pas, alors que VDB la
-  rend ;
-- NON : toute carte qui ne mentionne ni l'une ni l'autre, cartes sans
-  discipline comprises ;
-- SEULEMENT : les `mono` Dominate et Obfuscate, les cartes au choix qui
-  proposent l'une des deux (*The World's a Canvas* comprise, jouable avec
-  Dominate), et les combinées dont toutes les disciplines sont parmi les deux ;
-- non requise : les cartes sans exigence de discipline.
+- OR: the Dominate and Obfuscate `mono` cards, and any choice or combo card
+  that mentions one of the two, *The World's a Canvas* included;
+- AND: only the combo cards that require Dominate and Obfuscate (their
+  number is noted at A1; it may be zero). *The World's a Canvas*
+  (`choice` Dominate, Obfuscate, Vicissitude) is not in it, whereas VDB
+  returns it;
+- NOT: any card that mentions neither, cards with no
+  discipline included;
+- ONLY: the Dominate and Obfuscate `mono` cards, the choice cards that
+  offer one of the two (*The World's a Canvas* included, playable with
+  Dominate), and the combo cards all of whose disciplines are among the two;
+- not required: the cards with no discipline requirement.
 
-Le niveau n'a pas de sens en bibliothèque (aucun lien supérieur sur 1218).
+Level makes no sense in the library (no superior link out of 1218).
 
-#### Défauts de VDB non repris
+#### VDB defects not reproduced
 
-Une regex invalide qui fait tout correspondre ; la recherche dans le texte
-sensible aux accents ; l'exclusion des cartes de groupe « Any ».
+An invalid regex that matches everything; the text search
+sensitive to accents; the exclusion of group “Any” cards.
 
-### P2. Noms traduits : tranchée le 2026-11-03
+### P2. Translated names: decided on 2026-11-03
 
-Décision : oui, les noms FR et ES seulement, pas les textes. Coût mesuré :
-130 Ko bruts, 14 Ko compressés, une requête SQL de plus par page. La recherche
-locale trouvera « Majesté » quand `GET /cartes?q=majeste` ne trouvera rien,
-`q` restant limité au nom anglais (P5) ; c'est écrit dans la description de
-`listCards` et le sera dans `docs/lots/07b-chercher/decisions.md`.
+Decision: yes, the FR and ES names only, not the texts. Measured cost:
+130 KB raw, 14 KB compressed, one more SQL query per page. The local
+search will find “Majesté” where `GET /cartes?q=majeste` will find nothing,
+`q` remaining limited to the English name (P5); this is written in the description of
+`listCards` and will be in `docs/lots/07b-chercher/decisions.md`.
 
-### P3. Recherche dans le texte : tranchée le 2026-11-03
+### P3. Search in the text: decided on 2026-11-03
 
-Décision : oui, sur le texte anglais, dans le champ principal (nom et texte,
-tranché le 2026-11-03 après A1) et dans les lignes de texte de P1. Limite à
-écrire dans l'aide : les icônes de discipline du texte (`[pot]`, `[POT]`) se
-replient de la même façon, et un mot court comme « pre » trouve toutes les
-cartes à icône Presence.
+Decision: yes, on the English text, in the main field (name and text,
+decided on 2026-11-03 after A1) and in the text rows of P1. Limit to
+write in the help: the discipline icons of the text (`[pot]`, `[POT]`) are
+folded in the same way, and a short word such as “pre” finds all the
+cards with a Presence icon.
 
-### P4. Statut : tranchée le 2026-11-03
+### P4. Status: decided on 2026-11-03
 
-Décision : « possédée » à trois états (possédée, non possédée, indifférent),
-une carte comptant comme possédée dès qu'une de ses entrées a au moins un
-exemplaire ; « deck » à trois états (indifférent, dans ce deck, pas dans ce
-deck), un deck vivant à la fois. Les deux lisent la projection locale.
-« Disponible » est laissé au lot Inventaires.
+Decision: “owned” with three states (owned, not owned, either),
+a card counting as owned as soon as one of its entries has at least one
+copy; “deck” with three states (either, in this deck, not in this
+deck), one live deck at a time. Both read the local projection.
+“Available” is left to the Inventories lot.
 
-### P5. Filtres côté serveur : tranchée le 2026-11-03
+### P5. Server-side filters: decided on 2026-11-03
 
-Décision : non. Sans eux, les règles écrites deux fois se limitent à la
-légalité d'une carte (A5) ; la secte et les exigences sont calculées une seule
-fois, côté serveur, à l'import ou à la lecture (A3), et le client ne fait que
-les comparer. `GET /cartes` garde `q`, `category` et `clan_id`, et
-`search-parity.spec.ts` vérifie que le miroir et l'API rendent les mêmes
-identifiants pour ces deux filtres.
+Decision: no. Without them, the rules written twice are limited to the
+legality of a card (A5); the sect and the requirements are computed only
+once, on the server side, at import or at read (A3), and the client merely
+compares them. `GET /cartes` keeps `q`, `category` and `clan_id`, and
+`search-parity.spec.ts` checks that the mirror and the API return the same
+identifiers for these two filters.
 
-### P6. Handoff de design : tranchée le 2026-11-03
+### P6. Design handoff: decided on 2026-11-03
 
-Décision : oui, un handoff court limité à l'écran Chercher. Le brief à Claude
-Design (D0) demandera : la ligne de résultat et sa vignette, l'affichage par
-tranches, la colonne de filtres au bureau et la feuille de filtres en mobile
-(dense : lignes de texte, grille de disciplines à trois états, paires OU,
-boutons de mode), l'état « catalogue à mettre à jour », la fiche de carte, la
-feuille d'ajout en contrôle segmenté, la taille de l'image du picker mobile, la
-place de « Ajouter… » quand le clavier est ouvert, et le libellé du champ
-global.
+Decision: yes, a short handoff limited to the Search screen. The brief to Claude
+Design (D0) will ask for: the result row and its thumbnail, the display in
+batches, the filter column on desktop and the filter sheet on mobile
+(dense: text rows, three-state discipline grid, OR pairs,
+mode buttons), the “catalogue to update” state, the card view, the
+add sheet as a segmented control, the size of the mobile picker image, the
+place of “Add…” when the keyboard is open, and the label of the global
+field.
 
-#### Handoff reçu (2026-11-05)
+#### Handoff received (2026-11-05)
 
-Versé dans `docs/design/` : `CHERCHER.md`, prototypes `Gurchon Hall
-Chercher.dc.html` (mobile, écrans 26 à 42) et `Gurchon Hall Chercher
-Bureau.dc.html` (bureau, d17 à d21), `TopBar.dc.html` (champ global, prop
-`field`) et `TabBar.dc.html` (onglet Chercher actif) mis à jour. `support.js`
-et `nocturne/` du bundle sont identiques à ceux du dépôt, aux fins de ligne
-près, et n'ont pas été recopiés. Le bundle ne contenait pas les captures :
-`1b-26` à `1b-42` et `d17` à `d21` ont été tirées des prototypes par
-Playwright, au format des précédentes. Aucun token nouveau.
+Filed in `docs/design/`: `CHERCHER.md`, prototypes `Gurchon Hall
+Chercher.dc.html` (mobile, screens 26 to 42) and `Gurchon Hall Chercher
+Bureau.dc.html` (desktop, d17 to d21), `TopBar.dc.html` (global field, prop
+`field`) and `TabBar.dc.html` (Search tab active) updated. `support.js`
+and `nocturne/` of the bundle are identical to those of the repository, apart from
+line endings, and were not copied again. The bundle did not contain the captures:
+`1b-26` to `1b-42` and `d17` to `d21` were taken from the prototypes by
+Playwright, in the format of the previous ones. No new token.
 
-Relu contre ce plan : conforme sur le fond. Pas de vignette dans les lignes
-(P7), filtres de P1 avec leurs modes et les quatre phrases d'aide, filtres de
-catégorie masqués sous « Toutes », regroupement nom puis texte effacé par un
-tri choisi (P9), tranches de 50, état « catalogue à mettre à jour » réduit au
-nom (P11), feuille d'ajout à trois choix avec l'effet dit avant l'envoi
-(P10), champ global et `/` (P8), lien depuis un deck et bandeau de deck ciblé
-(P12), raccourcis sans `A C D P S`. Le handoff fait foi pour la forme ; restent
-les points suivants, à trancher avant ou pendant D1c.
+Reviewed against this plan: compliant in substance. No thumbnail in the rows
+(P7), filters of P1 with their modes and the four help sentences, category
+filters hidden under “All”, name then text grouping removed by a
+chosen sort (P9), batches of 50, “catalogue to update” state reduced to the
+name (P11), add sheet with three choices with the effect stated before sending
+(P10), global field and `/` (P8), link from a deck and targeted deck banner
+(P12), shortcuts without `A C D P S`. The handoff is authoritative for form; there remain
+the following points, to be decided before or during D1c.
 
-- Table d'icônes incomplète. Oblivion (`obl`, `ø` / `Ø`, la spirale),
-  Striga (`str`, `à` / `á`) et Maleficia (`mal`, `â` / `ã`) manquent à la table
-  du handoff, alors que le catalogue les connaît ; `ankha2.otf` les contient
-  (`krcg-blogger.js` pour Striga et Maleficia, rendu de la police pour
-  Oblivion). Obfuscate est bien `o` / `O` : l'icône est un carré (inférieure)
-  ou un losange (supérieure) sans motif, vérifiée par l'utilisateur, et non un
-  glyphe manquant. La table se relit sur la police à D1c, par une page de
-  rendu de chaque code.
-- Polices auto-hébergées. Elles ne peuvent pas être chargées depuis krcg
-  hors ligne : copiées dans `frontend/`, ajoutées au précache (185 Ko et
-  336 Ko en OTF, moins en `woff2`). `ankha2.otf` déclare la licence SIL OFL,
-  avec la mention de Paradox Interactive ; `vtes-clans.otf` ne porte que la
-  mention de Paradox, sans licence. À consigner dans `docs/lots/07b-chercher/decisions.md` à l'étape F, avec la
-  licence de vtescsv.
-- Accessibilité des glyphes. Une icône est une lettre : sans libellé, un
-  lecteur d'écran lit « p » pour Potence. Chaque glyphe porte un nom
-  accessible (« Potence supérieure »), et la pastille de mode qui cycle
-  annonce son mode courant et la phrase d'aide qui va avec.
-- Tableau bureau. La colonne « Deck » n'existe que dans le tableau de
-  bibliothèque ; la crypte en a besoin aussi quand un deck est ciblé. Le tri
-  au clic d'en-tête est à limiter aux tris de P9 (nom, capacité, groupe,
-  coût) : type, clan, collection et deck ne sont pas des tris prévus.
-- **Fiche mobile extensible** (33, 34). Le geste « tirer vers le haut » doit
-  avoir un équivalent au toucher simple et au clavier (la poignée ou la ligne
-  d'invite comme bouton).
-- **Ligne confirmée maintenue** (38). Une carte ajoutée reste à sa place
-  jusqu'au prochain changement de filtre, même si « pas dans ce deck » devrait
-  l'écarter : retenu, il faut donc garder en mémoire de page les cartes
-  ajoutées et les réinjecter dans le filtrage.
-- **Entrée depuis le deckbuilder bureau** (d21). P12 place le lien dans le
-  détail d'un deck ; au bureau, ce détail est le deckbuilder, et le handoff
-  met le lien sous le champ du picker. Même entrée, retenue.
+- Incomplete icon table. Oblivion (`obl`, `ø` / `Ø`, the spiral),
+  Striga (`str`, `à` / `á`) and Maleficia (`mal`, `â` / `ã`) are missing from the
+  handoff table, although the catalogue knows them; `ankha2.otf` contains them
+  (`krcg-blogger.js` for Striga and Maleficia, font rendering for
+  Oblivion). Obfuscate is indeed `o` / `O`: the icon is a square (inferior)
+  or a diamond (superior) with no motif, checked by the user, and not a
+  missing glyph. The table is re-read on the font at D1c, by a page
+  rendering each code.
+- Self-hosted fonts. They cannot be loaded from krcg
+  offline: copied into `frontend/`, added to the precache (185 KB and
+  336 KB as OTF, less as `woff2`). `ankha2.otf` declares the SIL OFL licence,
+  with the Paradox Interactive notice; `vtes-clans.otf` only carries the
+  Paradox notice, with no licence. To be recorded in `docs/lots/07b-chercher/decisions.md` at step F, with the
+  vtescsv licence.
+- Accessibility of the glyphs. An icon is a letter: without a label, a
+  screen reader reads “p” for Potence. Each glyph has an accessible
+  name (“Superior Potence”), and the cycling mode pill
+  announces its current mode and the help sentence that goes with it.
+- Desktop table. The “Deck” column only exists in the library
+  table; the crypt needs it too when a deck is targeted. Sorting
+  by header click is to be limited to the sorts of P9 (name, capacity, group,
+  cost): type, clan, collection and deck are not planned sorts.
+- **Expandable mobile card view** (33, 34). The “pull up” gesture must
+  have an equivalent on a simple tap and on the keyboard (the handle or the prompt
+  row as a button).
+- **Confirmed row kept** (38). An added card stays in place
+  until the next filter change, even if “not in this deck” should
+  remove it: retained, so the added cards must be kept in page
+  memory and reinjected into the filtering.
+- **Entry from the desktop deckbuilder** (d21). P12 places the link in the
+  detail of a deck; on desktop, this detail is the deckbuilder, and the handoff
+  puts the link under the field of the picker. Same entry, retained.
 
-### P7. Images : tranchée le 2026-11-03
+### P7. Images: decided on 2026-11-03
 
-Décision : en ligne seulement, pas de précache ni de cache (4149 images, plus
-de 200 Mo). Un cache à l'exécution exigerait `crossOrigin="anonymous"` sur
-l'image, faute de quoi la réponse serait opaque et comptée très au-delà de sa
-taille dans le quota ; il reste une piste. L'image de l'impression sert quand on
-parle d'un exemplaire, l'image générique sinon. L'image par impression se lit
-à la demande, en ligne, par `GET /cartes/{id}`, gardée en mémoire par carte
-pour la session ; `CardImage` retombe sur l'image générique (676 impressions
-sans image) avant le pictogramme, et gagne une taille pour le picker mobile.
+Decision: online only, no precache or cache (4149 images, more
+than 200 MB). A runtime cache would require `crossOrigin="anonymous"` on
+the image, without which the response would be opaque and counted far above its
+size in the quota; it remains an idea. The printing image is used when
+speaking of a copy, the generic image otherwise. The per-printing image is read
+on demand, online, by `GET /cartes/{id}`, kept in memory per card
+for the session; `CardImage` falls back to the generic image (676 printings
+without an image) before the pictogram, and gains a size for the mobile picker.
 
-### P8. Champ global bureau : tranchée le 2026-11-03
+### P8. Desktop global field: decided on 2026-11-03
 
-Décision : le champ revient dans la barre haute, libellé « Chercher une carte
-(catalogue) ». Valider ouvre Chercher avec le texte dans le champ principal,
-qui cherche dans le nom et le texte (tranché le 2026-11-03, après A1) ; sur
-Chercher, il écrit dans le champ de la page. `/` le focalise depuis tout
-écran, la Collection comprise, sauf le deckbuilder. Pas de sixième onglet ni de
-chord. Pas de lien provisoire vers Chercher dans la barre haute avant D3
-(tranché le 2026-11-03, après A1) : jusque-là, le bureau n'atteint Chercher
-que par l'adresse `#/chercher`.
+Decision: the field comes back in the top bar, labelled “Search for a card
+(catalogue)”. Submitting opens Search with the text in the main field,
+which searches the name and the text (decided on 2026-11-03, after A1); on
+Search, it writes into the page's field. `/` focuses it from every
+screen, the Collection included, except the deckbuilder. No sixth tab and no
+chord. No temporary link to Search in the top bar before D3
+(decided on 2026-11-03, after A1): until then, desktop only reaches Search
+by the address `#/chercher`.
 
-### P9. Tri : tranchée le 2026-11-03
+### P9. Sort: decided on 2026-11-03
 
-Décision : nom replié, puis groupe et identifiant, par défaut ; capacité et
-groupe pour la crypte, coût pour la bibliothèque (valeur croissante, « X »
-après les nombres, sans coût en dernier). Tri local, écart d'ordre avec la
-Collection accepté. Proposition à valider en D1c, née du champ principal sur
-nom et texte : sous le tri par défaut, les correspondances par le nom passent
-devant celles par le texte seul (P1).
+Decision: folded name, then group and identifier, by default; capacity and
+group for the crypt, cost for the library (ascending value, “X”
+after the numbers, no cost last). Local sort, order difference with the
+Collection accepted. Proposal to be validated at D1c, born from the main field on
+name and text: under the default sort, matches by name come
+before those by text alone (P1).
 
-### P10. « Les deux » : tranchée le 2026-11-03
+### P10. “Both”: decided on 2026-11-03
 
-Décision, pour *n* exemplaires saisis, les quantités étant des états et non des
-deltas :
+Decision, for *n* copies entered, the quantities being states and not
+deltas:
 
-- Deck : la logique du deckbuilder, partagée par `useAddDeckCard` (D1a) ; la
-  quantité envoyée est celle de la ligne après ajout ;
-- Collection : un `stock.upsert` à la quantité de la projection plus *n* ;
-- Les deux : un achat déclaré, une seule opération `deck_card.upsert` avec
-  `acquired_quantity = n`. Si la ligne joue déjà la carte en proxy, les *n*
-  exemplaires remplacent d'abord des proxies, puis s'ajoutent au-delà ; l'écran
-  le dit avant l'envoi.
+- Deck: the deckbuilder's logic, shared by `useAddDeckCard` (D1a); the
+  quantity sent is that of the line after adding;
+- Collection: a `stock.upsert` at the projection quantity plus *n*;
+- Both: a declared purchase, a single `deck_card.upsert` operation with
+  `acquired_quantity = n`. If the line already plays the card as a proxy, the *n*
+  copies replace proxies first, then are added beyond; the screen
+  says so before sending.
 
-### P11. Mise à jour du catalogue : tranchée le 2026-11-03
+### P11. Catalogue update: decided on 2026-11-03
 
-Décision : une relecture automatique, une fois, quand le magasin des détails est
-vide ou incomplet et qu'on est en ligne ; sinon le bouton actuel. L'`ETag` est
-versé aux pistes.
+Decision: an automatic re-read, once, when the details store is
+empty or incomplete and one is online; otherwise the current button. The `ETag` is
+moved to the ideas.
 
-### P12. Chercher depuis un deck : tranchée le 2026-11-03
+### P12. Search from a deck: decided on 2026-11-03
 
-Décision : un lien « Chercher une carte pour ce deck » dans le détail d'un deck
-non archivé ouvre Chercher avec ce deck comme cible et le filtre deck sur « pas
-dans ce deck » ; la cible voyage dans le hash (`#/chercher?deck=<clé>`),
-validée par la forme de clé d'un deck, une clé inconnue étant ignorée.
+Decision: a link “Search for a card for this deck” in the detail of a
+non-archived deck opens Search with this deck as target and the deck filter on “not
+in this deck”; the target travels in the hash (`#/chercher?deck=<clé>`),
+validated by the key shape of a deck, an unknown key being ignored.
 
-### P13. Secte des cartes de crypte : tranchée le 2026-11-03
+### P13. Sect of crypt cards: decided on 2026-11-03
 
-Décision : dans ce lot. La secte est dérivée du texte à l'import, comme le fait
-VDB : le premier mot du texte, ou le second quand le premier est « Advanced » ;
-une carte *imbued* reçoit la secte « Imbued ». La dérivation est une fonction
-pure côté serveur (skill `regles-vtes`), testée sur une table de cas, et l'import
-remplit la table `sect` et `card.sect_id`, qui existent déjà : pas de migration
-pour la secte de crypte. Une carte dont le premier mot n'est pas une secte
-connue est signalée dans le rapport d'import, sans faire échouer l'import.
+Decision: in this lot. The sect is derived from the text at import, as VDB
+does: the first word of the text, or the second when the first is “Advanced”;
+an *imbued* card receives the sect “Imbued”. The derivation is a pure
+server-side function (`regles-vtes` skill), tested on a case table, and the import
+fills the `sect` table and `card.sect_id`, which already exist: no migration
+for the crypt sect. A card whose first word is not a known
+sect is flagged in the import report, without failing the import.
 
-Les six vampires *advanced* dont le texte fusionné change de secte gardent la
-secte de leur face (premier mot), comme chez VDB ; ils figurent nommément dans
-la table de cas avec cette valeur attendue, pour que le comportement soit fixé
-et non subi. Le point [à confirmer] du §6 sur la secte est levé à l'étape F.
+The six *advanced* vampires whose merged text changes sect keep the
+sect of their face (first word), as in VDB; they appear by name in
+the case table with this expected value, so that the behaviour is fixed
+and not endured. The [to be confirmed] point of §6 on sect is lifted at step F.
 
-### P14. Stockage persistant : tranchée le 2026-11-03
+### P14. Persistent storage: decided on 2026-11-03
 
-Décision : un appel à `navigator.storage.persist()` au démarrage (étape C1a),
-sans écran, résultat noté dans le README de la couche offline et vérifié à la
-main à l'étape F. Le comportement varie selon les navigateurs (Chrome accorde
-selon l'usage, dont l'installation ; Firefox peut demander à l'utilisateur),
-point [à vérifier] en C1a.
+Decision: a call to `navigator.storage.persist()` at startup (step C1a),
+with no screen, result noted in the README of the offline layer and checked by
+hand at step F. Behaviour varies between browsers (Chrome grants
+according to usage, including installation; Firefox may ask the user),
+point [to be checked] at C1a.
 
-### P15. Exigences de secte et de titre des cartes de bibliothèque : tranchée le 2026-11-03
+### P15. Sect and title requirements of library cards: decided on 2026-11-03
 
-Troisième arbitrage de l'utilisateur. krcg v5 n'expose pas ce qu'une carte de
-bibliothèque exige du vampire qui la joue ; VDB le lit dans `vteslibmeta.csv`,
-publié dans le dépôt officiel vtescsv, source des textes de cartes. Décision :
-ce fichier entre à l'import comme seconde source, à côté de krcg.
+Third ruling by the user. krcg v5 does not expose what a library
+card requires of the vampire that plays it; VDB reads it from `vteslibmeta.csv`,
+published in the official vtescsv repository, the source of the card texts. Decision:
+this file enters the import as a second source, alongside krcg.
 
-Conséquences :
+Consequences:
 
-- la décision `docs/lots/00-02-socle/decisions.md` (décision 1) « krcg, source unique » est amendée ; l'amendement est
-  consigné dans `docs/lots/07b-chercher/decisions.md` à l'étape F ;
-- URL figée (branche `main` du dépôt, comme `v5` pour krcg), fichier
-  d'échantillon dans les fixtures de test, import rejouable ;
-- jointure par identifiant VEKN ; un `Id` inconnu de krcg, une carte de
-  crypte, ou un nom qui ne correspond pas sont signalés dans le rapport
-  d'import, sans échec ;
-- le stockage de l'exigence demande une migration (A3), dont la forme revient à
-  l'architecte ;
-- la lecture de l'exigence suit les règles de VDB : un titre exigé implique sa
-  secte (prince, primogen, justicar, inner circle, imperator ⇒ camarilla ;
-  bishop, archbishop, priscus, cardinal, regent ⇒ sabbat ; baron ⇒ anarch ;
-  magaji, kholo ⇒ laibon ; 1 vote, 2 votes ⇒ independent ; vérifié en A1, cf.
-  « Livré à l'étape A1 ») ; une carte sans exigence de secte répond à « non
-  requise » ;
-- écart à VDB, tranché le 2026-11-03 (après A1) : bishop implique le Sabbat,
-  là où VDB le range dans la Camarilla ;
-- « non-anarch » se lit « toute secte sauf Anarch », tranché le 2026-11-03
-  (après A1) : une secte est nécessaire, la carte ne répond ni à « non
-  requise » ni à Anarch, et répond à chacune des autres sectes. La forme
-  revient à l'architecte (à l'avis de l'orchestrateur, sectes exigées = sectes
-  de vampire sauf Anarch) ;
-- les valeurs qui ne sont ni une secte ni un titre (`non-sterile`, `Gehenna`,
-  `capacity …`, `black hand`, `seraph`, `red list`…) sont stockées brutes et
-  non filtrées dans ce lot ; leur filtrage est versé aux pistes. Black Hand et
-  Seraph, traits du Sabbat, restent dans ces autres valeurs sans impliquer le
-  Sabbat (tranché le 2026-11-03, après A1, traitement reporté).
+- the decision `docs/lots/00-02-socle/decisions.md` (decision 1) “krcg, single source” is amended; the amendment is
+  recorded in `docs/lots/07b-chercher/decisions.md` at step F;
+- pinned URL (`main` branch of the repository, like `v5` for krcg), sample
+  file in the test fixtures, replayable import;
+- join by VEKN identifier; an `Id` unknown to krcg, a
+  crypt card, or a name that does not match are flagged in the import
+  report, without failure;
+- storing the requirement requires a migration (A3), whose form is for
+  the architect to decide;
+- reading the requirement follows VDB's rules: a required title implies its
+  sect (prince, primogen, justicar, inner circle, imperator ⇒ camarilla;
+  bishop, archbishop, priscus, cardinal, regent ⇒ sabbat; baron ⇒ anarch;
+  magaji, kholo ⇒ laibon; 1 vote, 2 votes ⇒ independent; checked at A1, cf.
+  “Delivered at step A1”); a card with no sect requirement matches “not
+  required”;
+- difference from VDB, decided on 2026-11-03 (after A1): bishop implies the Sabbat,
+  where VDB puts it in the Camarilla;
+- “non-anarch” reads “any sect except Anarch”, decided on 2026-11-03
+  (after A1): a sect is necessary, the card matches neither “not
+  required” nor Anarch, and matches each of the other sects. The form
+  is for the architect to decide (in the orchestrator's opinion, required sects = vampire
+  sects except Anarch);
+- the values that are neither a sect nor a title (`non-sterile`, `Gehenna`,
+  `capacity …`, `black hand`, `seraph`, `red list`…) are stored raw and
+  not filtered in this lot; filtering them is moved to the ideas. Black Hand and
+  Seraph, Sabbat traits, stay in these other values without implying the
+  Sabbat (decided on 2026-11-03, after A1, handling deferred).
 
-Le dépôt vtescsv ne déclare aucune licence : point noté, à porter dans `docs/lots/07b-chercher/decisions.md` avec
-l'amendement. krcg, sous licence MIT, en dérive déjà.
+The vtescsv repository declares no licence: point noted, to be carried into `docs/lots/07b-chercher/decisions.md` with
+the amendment. krcg, under the MIT licence, already derives from it.
 
-## Décisions de conception
+## Design decisions
 
-Proposées par l'orchestrateur, revues par l'architecte et le back, ajustées
-après l'A0. Elles peuvent être rouvertes à la demande de l'utilisateur.
+Proposed by the orchestrator, reviewed by the architect and the back end, adjusted
+after A0. They can be reopened at the user's request.
 
-### A1. Enrichir `CardListItem`
+### A1. Enriching `CardListItem`
 
-On remonte de `CardRead` vers `CardListItem` : `sect`, `title`, `path`,
+The following move up from `CardRead` to `CardListItem`: `sect`, `title`, `path`,
 `path_requirement`, `cost_type`, `cost_value`, `clan_requirement`,
 `discipline_requirement`, `card_text`, `banned_on`, `legal_from`, `types`,
-`discipline_links`, et l'on y ajoute l'exigence de bibliothèque de P15 (forme
-au choix de l'architecte, A3). Restent propres à la fiche : `burn_option`,
+`discipline_links`, and the library requirement of P15 is added to it (form
+at the architect's choice, A3). The following stay specific to the card sheet: `burn_option`,
 `trifle`, `flavor_text`, `artist`, `printings`, `translations`. `CardSummary`
-ne change pas.
+does not change.
 
-`CardRead` garde le même ensemble de propriétés, de types et d'obligations, à
-l'exigence de bibliothèque près, qu'elle gagne par héritage ; l'ordre de ses
-propriétés change (Pydantic range les champs hérités en premier), dans le
-contrat exporté comme dans la réponse. Le test compare les ensembles, le schéma
-de chaque propriété, et un instantané JSON d'une fiche par contenu.
+`CardRead` keeps the same set of properties, types and obligations, apart from
+the library requirement, which it gains by inheritance; the order of its
+properties changes (Pydantic puts inherited fields first), in the
+exported contract as in the response. The test compares the sets, the schema
+of each property, and a JSON snapshot of a card sheet by content.
 
-`list_cards` reprend le patron de `get_card` (validation depuis l'objet, plus
-les champs calculés), précharge `types`, `discipline_links` et `sect` (sans
-quoi une page coûte 401 requêtes au lieu de 5 ou 6), et trie les types par nom
-et les disciplines par abréviation. `clan_requirement` reste une chaîne jointe
-par `", "`, découpée par le client. `discipline_links` garde sa forme
-d'objets : la compression d'A2 rend l'écart avec une liste de codes
-négligeable. Ajout pur au contrat, champs nouveaux obligatoires en sortie (§7).
+`list_cards` takes up the pattern of `get_card` (validation from the object, plus
+the computed fields), preloads `types`, `discipline_links` and `sect` (without
+which a page costs 401 queries instead of 5 or 6), and sorts the types by name
+and the disciplines by abbreviation. `clan_requirement` remains a string joined
+by `", "`, split by the client. `discipline_links` keeps its object
+form: the compression of A2 makes the difference with a list of codes
+negligible. Pure addition to the contract, new fields required on output (§7).
 
-### A2. Compression des réponses, pagination inchangée
+### A2. Response compression, pagination unchanged
 
-Mesures du back et de l'architecte sur une copie de `vtes.db`, lecture complète
-en 21 pages de 200 :
+Measurements by the back end and the architect on a copy of `vtes.db`, full read
+in 21 pages of 200:
 
-| Forme | JSON | Compressé | Requêtes par page | Durée côté serveur |
+| Form | JSON | Compressed | Queries per page | Server-side duration |
 | --- | --- | --- | --- | --- |
-| actuelle | 1,08 Mo | 132 Ko | 3 à 4 | 1,2 à 1,4 s |
-| enrichie (A1 avant l'A0) | 3,28 Mo | 440 Ko | 5 à 6 | 1,6 à 2,0 s |
-| enrichie, noms traduits (A7) | 3,41 Mo | 454 Ko | 6 à 7 | 1,7 à 1,9 s |
+| current | 1.08 MB | 132 KB | 3 to 4 | 1.2 to 1.4 s |
+| enriched (A1 before A0) | 3.28 MB | 440 KB | 5 to 6 | 1.6 to 2.0 s |
+| enriched, translated names (A7) | 3.41 MB | 454 KB | 6 to 7 | 1.7 to 1.9 s |
 
-La secte et les exigences de P15 ajoutent peu (une secte par carte de crypte,
-environ 380 exigences) ; B1 refait la mesure. La compression est une livraison
-de B1 : `GZipMiddleware`, seuil de l'ordre de 1000 octets, sur toute
-l'application, en vérifiant qu'elle ne retire ni l'exposition CORS de
-`Retry-After` ni `Cache-Control: private, no-store`. Aucun corps ne porte de
-secret (§7), d'où l'absence de risque de type BREACH. `limit` reste à 200.
+The sect and the P15 requirements add little (one sect per crypt card,
+about 380 requirements); B1 redoes the measurement. Compression is a delivery
+of B1: `GZipMiddleware`, threshold of the order of 1000 bytes, on the whole
+application, checking that it removes neither the CORS exposure of
+`Retry-After` nor `Cache-Control: private, no-store`. No body carries a
+secret (§7), hence no risk of the BREACH type. `limit` stays at 200.
 
-### A3. Une migration, pour l'exigence de bibliothèque
+### A3. A migration, for the library requirement
 
-La première version de ce plan n'avait aucune migration. P15 en demande une :
-l'exigence d'une carte de bibliothèque n'a pas de place dans le schéma. La
-secte de crypte, elle, entre dans `sect` et `card.sect_id`, qui existent.
+The first version of this plan had no migration. P15 requires one:
+the requirement of a library card has no place in the schema. The
+crypt sect, for its part, goes into `sect` and `card.sect_id`, which exist.
 
-Question posée à l'architecte pour l'étape A1, avec trois options :
+Question put to the architect for step A1, with three options:
 
-1. une colonne texte nullable `card.library_requirement`, recopie brute de
-   `vteslibmeta.csv` (`"prince,justicar"`), lue par le client. Migration
-   minimale ; mais la règle « un titre implique sa secte » s'écrirait dans le
-   client seul, sans test pytest ni table commune ;
-2. la colonne brute, plus deux tables de liaison (`card_required_sect`,
-   `card_required_title`) remplies par l'import. Requêtes et contraintes
-   possibles côté base ; mais deux tables de plus (27), une migration plus
-   lourde, et des préchargements de plus dans `list_cards`, pour des filtres
-   qui ne tournent que dans le client (P5) ;
-3. recommandée : la colonne brute seule en base, et une fonction pure côté
-   serveur (`vtes_rules.py`) qui la lit en trois listes exposées au contrat
-   (sectes exigées, titres exigés, autres valeurs), sur le modèle de
-   `latest_card_set_id`, calculé une fois par le serveur pour ne pas ouvrir
-   d'écart entre en ligne et hors ligne. La règle s'écrit une fois, se teste
-   en pytest sur une table de cas, et le client compare des listes. Une
-   colonne, aucune table : le modèle reste à 25 tables.
+1. a nullable text column `card.library_requirement`, a raw copy of
+   `vteslibmeta.csv` (`"prince,justicar"`), read by the client. Minimal
+   migration; but the rule “a title implies its sect” would be written in the
+   client alone, with no pytest test or shared table;
+2. the raw column, plus two link tables (`card_required_sect`,
+   `card_required_title`) filled by the import. Queries and constraints
+   possible on the database side; but two more tables (27), a heavier
+   migration, and more preloading in `list_cards`, for filters
+   that only run in the client (P5);
+3. recommended: the raw column alone in the database, and a pure server-side
+   function (`vtes_rules.py`) that reads it into three lists exposed in the contract
+   (required sects, required titles, other values), on the model of
+   `latest_card_set_id`, computed once by the server so as not to open a
+   gap between online and offline. The rule is written once, is tested
+   in pytest on a case table, and the client compares lists. One
+   column, no table: the model stays at 25 tables.
 
-Dans les trois cas : douzième révision, nullable, sans conversion de données
-(l'import la remplit au rejeu), sur la forme des révisions récentes (hors mode
-batch, montée rendue hors ligne par `--sql`) ; descente sans garde, ou qui
-vide la colonne, au choix de l'architecte. L'import change : dérivation de la
-secte (P13), lecture de `vteslibmeta.csv` (P15), rapport enrichi. Le rejeu sur
-`backend/vtes.db` est fait en B1 (section « Découpage »).
+In all three cases: twelfth revision, nullable, without data conversion
+(the import fills it at replay), in the form of the recent revisions (outside batch
+mode, upgrade rendered offline by `--sql`); downgrade with no guard, or which
+empties the column, at the architect's choice. The import changes: derivation of the
+sect (P13), reading of `vteslibmeta.csv` (P15), enriched report. The replay on
+`backend/vtes.db` is done in B1 (section “Breakdown”).
 
-### A4. Le repli du texte se fait côté client
+### A4. Text folding is done on the client side
 
-Le client replie texte, noms traduits et variantes de nom avec `foldText`, dont
-la parité avec Python est garantie par les tables générées. Stocker le texte
-replié ou le recalculer au chargement se décide en C1b sur une mesure ; par
-défaut, on le stocke.
+The client folds text, translated names and name variants with `foldText`, whose
+parity with Python is guaranteed by the generated tables. Storing the folded
+text or recomputing it at load is decided at C1b on a measurement; by
+default, it is stored.
 
-### A5. Légalité d'une carte à une date : deux booléens, deux écritures
+### A5. Legality of a card at a date: two booleans, two implementations
 
-`card_legality(banned_on, legal_from, on)` rend deux booléens, `banned`
-(à partir de `banned_on`, jour inclus) et `not_yet_legal` (`legal_from`
-strictement postérieure à `on`), qui ne s'excluent pas ; la carte est légale
-quand aucun n'est vrai. *Playing for Keeps*, bannie le 1995-11-01 et légale à
-partir du 1996-01-14, est les deux à la fois entre ces dates. `banned_cards`,
-`not_yet_legal_cards` et `/legalite` ne changent pas de sortie. Dans Chercher,
-chaque option du filtre lit son propre booléen, et la ligne de résultat
-affiche « bannie » de préférence.
+`card_legality(banned_on, legal_from, on)` returns two booleans, `banned`
+(from `banned_on` on, that day included) and `not_yet_legal` (`legal_from`
+strictly later than `on`), which are not mutually exclusive; the card is legal
+when neither is true. *Playing for Keeps*, banned on 1995-11-01 and legal from
+1996-01-14, is both at once between those dates. `banned_cards`,
+`not_yet_legal_cards` and `/legalite` do not change their output. In Search,
+each filter option reads its own boolean, and the result row
+displays “banned” in preference.
 
-La jumelle TypeScript, dans `vtes/`, compare des chaînes ISO `YYYY-MM-DD`,
-jamais des `Date`. Les deux fonctions prennent la date en paramètre ; seul
-l'appelant lit l'horloge (`todayUtc()`), à la date UTC comme `_today()` côté
-serveur, ce que l'aide du filtre explique.
+The TypeScript twin, in `vtes/`, compares ISO `YYYY-MM-DD` strings,
+never `Date`s. Both functions take the date as a parameter; only
+the caller reads the clock (`todayUtc()`), at the UTC date like `_today()` on the
+server side, which the filter help explains.
 
-Table commune `backend/tests/fixtures/card_legality_cases.json`, avec un champ
-`description` et des attendus `{banned, not_yet_legal}` : veille, jour et
-lendemain de chaque date ; dates absentes ; `banned_on` seule ; `legal_from`
-seule ; `banned_on` avant, égale et après `legal_from` ; *Playing for Keeps*.
-Chaque test vérifie que la table contient au moins un cas par combinaison de
-résultats. Aucune carte n'étant « pas encore légale » dans la base, les tests
-de bout en bout passent par des cartes synthétiques ou une date injectée.
+Shared table `backend/tests/fixtures/card_legality_cases.json`, with a
+`description` field and expected values `{banned, not_yet_legal}`: the day before, the day and
+the day after each date; absent dates; `banned_on` alone; `legal_from`
+alone; `banned_on` before, equal to and after `legal_from`; *Playing for Keeps*.
+Each test checks that the table contains at least one case per combination of
+results. Since no card is “not yet legal” in the database, the end-to-end
+tests go through synthetic cards or an injected date.
 
-### A6. Les filtres sont des fonctions pures du client
+### A6. The filters are pure client functions
 
-`filterCards(cards, criteria, context)` dans `vtes/`, où `cards` est le
-tableau déjà joint des deux magasins et `context` porte ce qui ne vient pas du
-catalogue (cartes possédées, lignes du deck choisi, date d'évaluation). Une
-fonction par filtre de P1, composées par une fonction courte, sans `switch`
-sur les clés (que l'analyseur CRAP compterait par `case`). Les filtres à
-modes sont eux-mêmes écrits en petites fonctions : les quatre modes et « non
-requise » des disciplines de bibliothèque (tableau de P1), les lignes de
-texte, les paires OU de la crypte, les lignes de capacité, le barème des
-votes. Les sectes et titres exigés arrivent déjà lus par le serveur (A3,
-option 3) : le client ne réécrit pas la règle « un titre implique sa secte ».
-Les ensembles précalculés vivent dans un objet distinct, construit et invalidé
-avec la lecture mémoire.
+`filterCards(cards, criteria, context)` in `vtes/`, where `cards` is the
+array already joined from the two stores and `context` carries what does not come from the
+catalogue (cards owned, lines of the chosen deck, evaluation date). One
+function per filter of P1, composed by a short function, without any `switch`
+on the keys (which the CRAP analyser would count per `case`). The filters with
+modes are themselves written as small functions: the four modes and “not
+required” of the library disciplines (table of P1), the text
+rows, the crypt OR pairs, the capacity rows, the vote
+scale. The required sects and titles already arrive read by the server (A3,
+option 3): the client does not rewrite the rule “a title implies its sect”.
+The precomputed sets live in a separate object, built and invalidated
+with the memory read.
 
-### A7. Noms traduits
+### A7. Translated names
 
-La route de liste rend une classe fille de `CardListItem`, propre à elle (nom
-au choix de l'architecte), qui ajoute `translated_names`, liste de
-`{language_code, name}` ; `CardRead` n'en hérite pas. Le contrat gagne deux
-schémas. Codes de langue en majuscules.
+The list route returns a subclass of `CardListItem`, specific to it (name
+at the architect's choice), which adds `translated_names`, a list of
+`{language_code, name}`; `CardRead` does not inherit from it. The contract gains two
+schemas. Language codes in uppercase.
 
-### A8. Images par impression hors du contrat de liste
+### A8. Per-printing images outside the list contract
 
-`GET /cartes/{id}` sert déjà `printings[].image_url` : aucune évolution de
-contrat pour les images. Reconstruire une URL d'impression depuis l'URL
-générique est écarté (convention d'un tiers).
+`GET /cartes/{id}` already serves `printings[].image_url`: no contract
+change for the images. Rebuilding a printing URL from the generic
+URL is ruled out (a third party's convention).
 
-### A9. `/sync` inchangé
+### A9. `/sync` unchanged
 
-Aucun type d'opération, genre de référence ou colonne de journal nouveau. Les
-quantités sont des états (P10).
+No new operation type, reference kind or journal column. The
+quantities are states (P10).
 
-### A10. Contrat : ce qui bouge, ce qui ne bouge pas
+### A10. Contract: what moves, what does not
 
-49 opérations sur 29 chemins, `API_ROUTE_PREFIXES` inchangés. `CardListItem`
-s'enrichit (A1, A3), l'ordre des propriétés de `CardRead` change, deux schémas
-apparaissent (A7), et un ou plusieurs selon la forme de l'exigence (A3). La
-description de `listCards` et la docstring de `CardListItem` sont réécrites.
-Client TS régénéré ; `fakeServer.ts` apprend les champs nouveaux et une
-pagination au-delà de 200 lignes.
+49 operations on 29 paths, `API_ROUTE_PREFIXES` unchanged. `CardListItem`
+is enriched (A1, A3), the order of the properties of `CardRead` changes, two schemas
+appear (A7), and one or more depending on the form of the requirement (A3). The
+description of `listCards` and the docstring of `CardListItem` are rewritten.
+TS client regenerated; `fakeServer.ts` learns the new fields and a
+pagination beyond 200 rows.
 
-## Couche offline
+## Offline layer
 
-### Un magasin de détails en version 6
+### A details store in version 6
 
-`cards` ne change ni de forme ni de clé. La version 6 ajoute un magasin
-`cardDetails`, clé `id`, sans `upgrade`, sur le patron de la version 5
-(constantes `VTES_STORES_V5`, déclarées en version 6). Il porte ce que les
-filtres demandent : secte, titre, voie, coût, prérequis de clan découpés,
-exigence et disciplines avec leur niveau, types, sectes et titres exigés,
-texte et texte replié, dates de légalité, noms traduits et variantes de nom
-repliés.
+`cards` changes neither shape nor key. Version 6 adds a store
+`cardDetails`, key `id`, with no `upgrade`, on the model of version 5
+(constants `VTES_STORES_V5`, declared in version 6). It carries what the
+filters ask for: sect, title, path, cost, split clan prerequisites,
+requirement and disciplines with their level, types, required sects and titles,
+text and folded text, legality dates, translated names and folded name
+variants.
 
-- Aucune ligne n'est vidée : un téléphone qui exécute le nouveau code pour la
-  première fois hors ligne garde son catalogue, son picker et ses libellés.
-- « Miroir incomplet » se lit sans marqueur : `cardDetails` vide ou plus court
-  que `cards`. Tant qu'il l'est, Chercher garde le champ principal, réduit au
-  nom anglais faute de texte et de noms traduits, et la catégorie, et désactive les autres filtres, légalité comprise, avec le message
-  « catalogue à mettre à jour, réseau requis ». Le filtre de légalité ne lit
-  jamais une carte sans détails comme légale.
-- `refreshCatalog` écrit les deux magasins dans une seule transaction, après
-  avoir tout lu ; une lecture interrompue ne touche à aucun des deux.
-- Face à un serveur qui ne renvoie pas les champs nouveaux, `cards` est relue
-  comme avant, `cardDetails` n'est pas écrit, le miroir reste incomplet.
-- La montée se joue dans chaque base de compte et dans la base d'avant le
-  Lot 6 quand `legacy.ts` l'ouvre, sans toucher la file, `settled`, les
-  correspondances ni les miroirs de la pratique.
-- À vérifier en C1a : l'ouverture par l'ancien code d'une base montée en
-  version 6 ; résultat noté dans le README.
+- No row is emptied: a phone that runs the new code for the
+  first time offline keeps its catalogue, its picker and its labels.
+- “Incomplete mirror” is read without a marker: `cardDetails` empty or shorter
+  than `cards`. While it is so, Search keeps the main field, reduced to the
+  English name for lack of text and translated names, and the category, and disables the other filters, legality included, with the message
+  “catalogue to update, network required”. The legality filter never
+  reads a card without details as legal.
+- `refreshCatalog` writes both stores in a single transaction, after
+  having read everything; an interrupted read touches neither of the two.
+- Facing a server that does not return the new fields, `cards` is re-read
+  as before, `cardDetails` is not written, the mirror stays incomplete.
+- The upgrade plays in each account database and in the database from before
+  Lot 6 when `legacy.ts` opens it, without touching the queue, `settled`, the
+  mappings or the mirrors of play.
+- To be checked at C1a: the opening by the old code of a database upgraded to
+  version 6; result noted in the README.
 
-C'est le patron que le README propose à Barrin : un miroir qu'on enrichit se
-double d'un magasin de détails à clé identique, ajouté sans migration.
+This is the pattern that the README proposes to Barrin: a mirror that is enriched is
+doubled by a details store with an identical key, added without migration.
 
-Le rejeu de l'import en B1 change le contenu du catalogue servi (sectes,
-exigences) sans changer sa forme : un appareil déjà à jour le récupère par le
-bouton « Mettre à jour le catalogue » ; un appareil dont `cardDetails` est
-vide le relit seul (P11).
+The replay of the import at B1 changes the content of the served catalogue (sects,
+requirements) without changing its shape: a device already up to date gets it by the
+“Update the catalogue” button; a device whose `cardDetails` is
+empty re-reads it on its own (P11).
 
-### Relecture du catalogue hors de la séquence de 60 s
+### Catalogue re-read outside the 60 s sequence
 
-`refresh({ catalog: true })` lance la relecture du catalogue après les autres
-miroirs, avec son propre délai (de l'ordre de 180 s, fixé en C1a), sans la
-rejouer si un verdict de sync tombe en route. `CatalogProvider` déclenche la
-relecture automatique quand le miroir est vide ou incomplet (P11).
+`refresh({ catalog: true })` starts the catalogue re-read after the other
+mirrors, with its own delay (of the order of 180 s, set at C1a), without
+replaying it if a sync verdict arrives on the way. `CatalogProvider` triggers the
+automatic re-read when the mirror is empty or incomplete (P11).
 
-### Lecture et filtrage
+### Reading and filtering
 
-Le filtre ne coûte presque rien (environ 1 ms par passe sur 4149 cartes,
-mesuré hors navigateur). Ce qui coûte : la désérialisation, la jointure, les
-ensembles, le rendu. Le catalogue joint est chargé une fois en mémoire et
-filtré en mémoire, sans parcours Dexie par frappe. Ce cache vit dans le
-runtime, un par base de compte, relu quand `cards` ou `cardDetails` changent,
-jeté par `purge()` et à la fermeture de la base, dans `vtes/`. Résultats
-affichés par tranches. Au bureau, la recherche se relance à chaque changement
-après un court délai (VDB : 250 ms). Le picker et la feuille d'entrée de la
-Collection peuvent passer par cette lecture en gardant `limit: 20` et deux
-lettres au moins.
+The filter costs almost nothing (about 1 ms per pass over 4149 cards,
+measured outside a browser). What costs: the deserialisation, the join, the
+sets, the rendering. The joined catalogue is loaded once into memory and
+filtered in memory, without a Dexie pass per keystroke. This cache lives in the
+runtime, one per account database, re-read when `cards` or `cardDetails` change,
+thrown away by `purge()` and at the closing of the database, in `vtes/`. Results
+displayed in batches. On desktop, the search restarts at each change
+after a short delay (VDB: 250 ms). The picker and the entry sheet of the
+Collection can go through this read while keeping `limit: 20` and at least
+two letters.
 
-### Projections, poids, persistance
+### Projections, weight, persistence
 
-Les filtres de statut lisent la projection existante ; la disponibilité de la
-feuille d'ajout vient de `useAvailableStock`. Poids mesuré : 1,5 à 2,5 Mo par
-base de compte, sans enjeu de quota. P14 traite l'éviction.
+The status filters read the existing projection; the availability of the
+add sheet comes from `useAvailableStock`. Measured weight: 1.5 to 2.5 MB per
+account database, no quota stake. P14 handles eviction.
 
-## Écrans
+## Screens
 
-Les écrans suivent le handoff (P6) ; ce qui suit est l'intention fonctionnelle
-et les contraintes du code.
+The screens follow the handoff (P6); what follows is the functional intent
+and the constraints of the code.
 
 ### Routes
 
-`#/chercher`, avec dans la query du hash le texte cherché (`q`) et le deck
-cible (`deck`), lus à l'arrivée ; ensuite la page n'écrit dans l'adresse que par
-`history.replaceState`, sans entrée d'historique par frappe. `parseHash` les lit
-sans les confondre avec `action`. La fiche s'ouvre dans une feuille (mobile) ou
-dans la colonne de détail (bureau). La règle de `apiRoutes.ts` vise les
-chemins, pas le hash ; `#/chercher` est préféré à `#/cartes` pour ne pas
-laisser croire qu'elle est levée. La page est ajoutée au chargement paresseux
-et au préchauffement d'`App.tsx`, et `NavKey` et `navActive` l'apprennent.
+`#/chercher`, with in the query of the hash the searched text (`q`) and the target
+deck (`deck`), read on arrival; afterwards the page only writes to the address through
+`history.replaceState`, with no history entry per keystroke. `parseHash` reads them
+without confusing them with `action`. The card view opens in a sheet (mobile) or
+in the detail column (desktop). The rule of `apiRoutes.ts` targets the
+paths, not the hash; `#/chercher` is preferred to `#/cartes` so as not to
+suggest that it is lifted. The page is added to the lazy loading
+and to the warm-up of `App.tsx`, and `NavKey` and `navActive` learn it.
 
 ### Mobile
 
-Onglet Chercher activé (`nav-search`). En tête, le champ principal (nom et
-texte, P1), puis des puces de catégorie et un bouton « Filtres » qui ouvre une feuille, avec le
-nombre de filtres actifs. Une ligne de résultat : nom (`cardLabel`), méta selon
-la catégorie (clan, secte, capacité, disciplines ; ou type, coût, prérequis),
-mention « 3 en collection », mention de légalité. Un toucher ouvre la fiche :
-image (en ligne), texte, prérequis et exigences, légalité, impressions,
-exemplaires possédés par langue et extension, decks qui la jouent, « Ajouter… ».
-États : catalogue absent, catalogue à mettre à jour, aucun résultat, hors
-ligne.
+Search tab enabled (`nav-search`). At the top, the main field (name and
+text, P1), then category chips and a “Filters” button that opens a sheet, with the
+number of active filters. A result row: name (`cardLabel`), meta depending on
+the category (clan, sect, capacity, disciplines; or type, cost, prerequisites),
+mention “3 in collection”, legality mention. A tap opens the card view:
+image (online), text, prerequisites and requirements, legality, printings,
+copies owned by language and set, decks that play it, “Add…”.
+States: catalogue absent, catalogue to update, no result,
+offline.
 
-### Bureau
+### Desktop
 
-Filtres en colonne à gauche ; résultats au centre en tableau triable ; fiche à
-droite. Raccourcis de page : `F` focalise la colonne de filtres, `↑↓`
-parcourent, `↵` ouvre la fiche (avec `ignoreTarget: isInteractiveTarget`), `N`
-ouvre la feuille d'ajout. Les touches simples de page ne prennent jamais `A`,
-`C`, `D`, `P` ni `S`.
+Filters in a column on the left; results in the centre as a sortable table; card view on
+the right. Page shortcuts: `F` focuses the filter column, `↑↓`
+browse, `↵` opens the card view (with `ignoreTarget: isInteractiveTarget`), `N`
+opens the add sheet. The single page keys never take `A`,
+`C`, `D`, `P` or `S`.
 
-### Clavier : le `/` global
+### Keyboard: the global `/`
 
-Un seul `/` existe à la fois. La liaison globale vit dans `App`, avec
-`enabled: false` sur la route du deckbuilder, où `/` reste au picker ; elle est
-inerte dans un champ et sous une feuille ouverte (cible dans un
-`[role="dialog"]`) ; sur Chercher, la page ne lie pas `/`, le global focalise
-son champ principal. Un test vitest compte un seul `onTrigger` par frappe.
+Only one `/` exists at a time. The global binding lives in `App`, with
+`enabled: false` on the deckbuilder route, where `/` stays with the picker; it is
+inert in a field and under an open sheet (target in a
+`[role="dialog"]`); on Search, the page does not bind `/`, the global one focuses
+its main field. A vitest test counts a single `onTrigger` per keystroke.
 
-### Feuille d'ajout
+### Add sheet
 
-Contrôle segmenté à trois choix exclusifs, selon P10. La logique du deckbuilder
-est dans `useAddDeckCard` (D1a) ; le calcul de l'opération est une fonction
-pure, `buildAddOperation(choix, état)`, qui réutilise `computeAddedLine` (D1a)
-et ajoute le remplacement des proxies propre à « les deux ». Un deck archivé
-n'est pas proposé. Préfixe `search-add-*`. Rien n'attend le réseau.
+Segmented control with three exclusive choices, according to P10. The deckbuilder's logic
+is in `useAddDeckCard` (D1a); the computation of the operation is a pure
+function, `buildAddOperation(choix, état)`, which reuses `computeAddedLine` (D1a)
+and adds the proxy replacement specific to “both”. An archived deck
+is not offered. Prefix `search-add-*`. Nothing waits for the network.
 
-### Images et champ global
+### Images and global field
 
-`CardImage` gagne une seconde source et une taille mobile ; la fiche lue en
-ligne est gardée en mémoire par carte, rien n'est lancé hors ligne. Le champ
-global réapparaît dans `TopBar`. Les `data-testid` existants ne disparaissent
-pas ; les nouveaux sont ceux qu'E0 a fixés (section « Livraisons »).
+`CardImage` gains a second source and a mobile size; the card sheet read
+online is kept in memory per card, nothing is started offline. The global
+field reappears in `TopBar`. The existing `data-testid`s do not
+disappear; the new ones are those that E0 fixed (section “Deliveries”).
 
-## Découpage en étapes ordonnées
+## Breakdown into ordered steps
 
-| Étape | Agent | Contenu | Dépend de |
+| Step | Agent | Content | Depends on |
 | --- | --- | --- | --- |
-| A0 | orchestrateur, utilisateur | P1 à P15 tranchées, brief mis à jour, pistes versées (**fait le 2026-11-03** | rien |
-| E0 | qa-tests | recensement des `data-testid` avec sa méthode, identifiants nouveaux pour D1b) **fait le 2026-11-03** | rien |
-| D1a | frontend-react | hook `useAddDeckCard`, défaut d'écrasement confirmé et corrigé, **fait le 2026-11-03** | rien |
-| A1 | architecte-contrat, qa-tests | forme de l'exigence (A3) et douzième révision ; import : dérivation de la secte (P13), lecture de `vteslibmeta.csv` (P15), fixture, rapport ; fonctions pures et tables de cas (secte, exigence, `card_legality`) ; `CardListItem` enrichi, classe fille des noms traduits ; export du contrat, client TS : **fait le 2026-11-03**, correctif « non-anarch » en cours (précision 2 après A1) | A0 |
-| B1 | backend-fastapi | `list_cards` (patron de `get_card`, préchargements, tri), `GZipMiddleware`, tests ; mesures ; essai complet de migration et de rejeu de l'import sur une **copie** de `backend/vtes.db` (vérification de `DATABASE_URL`, `upgrade head`, rejeu, comparaisons ligne à ligne), procédure et résultats consignés ; contrôle CRAP. B1 ne touche pas à `backend/vtes.db`, **fait le 2026-11-05** | A1 |
-| B1b | backend-fastapi, sur feu vert explicite de l'utilisateur | mise en service sur `backend/vtes.db` : vérification de `DATABASE_URL`, sauvegarde datée, `upgrade head`, rejeu de l'import, comparaisons ligne à ligne avec la sauvegarde, selon la procédure éprouvée en B1 : **fait le 2026-11-05** | B1, feu vert |
-| C1a | pwa-offline | `cardDetails` en version 6, `refreshCatalog` sur deux magasins, miroir incomplet, relecture hors des 60 s et P11, ancien serveur, ancien code, `persist()` (P14), README ; contrôle CRAP : **fait le 2026-11-05** | A1 |
-| C1b | pwa-offline | légalité TS, `filterCards` et ses modes (A6), variantes de nom, lecture mémoire dans le runtime, hooks, mesure de `foldText` ; contrôle CRAP : **fait le 2026-11-05** | A1 |
-| E1 | qa-tests | fabrique de catalogue synthétique, table de cas de `filterCards` avec pwa-offline (modes de disciplines, lignes de texte, votes, capacité, exigences), faux serveur paginé, squelette du test de montée (**fait le 2026-11-05** | A1 |
-| D0 | orchestrateur, utilisateur, Claude Design | brief de design, puis handoff de l'écran Chercher) **fait le 2026-11-05** (`CHERCHER.md` ; points ouverts dans « Handoff reçu », sous P6) | A0 |
-| D1b | frontend-react | route, onglet, chargement paresseux et préchauffement, page avec la recherche par nom existante, mobile et bureau : **fait le 2026-11-03** | A0, E0 |
-| D1c | frontend-react | filtres de P1, tri, fiche de carte, mobile puis bureau ; contrôle CRAP : **fait le 2026-11-05** | C1a, C1b, D0, D1b |
-| D2 | frontend-react | feuille d'ajout (P10, `buildAddOperation`) ; contrôle CRAP : **fait le 2026-11-05** | D1a, D1c |
-| D3 | frontend-react | champ global et `/`, `CardImage`, image du picker mobile, lecture à la demande, entrée depuis un deck (P12) ; contrôle CRAP : **fait le 2026-11-06** | D2 |
-| E2 | qa-tests | e2e de recherche et de filtres aux deux largeurs, scénario de la base Dexie 5, extension de `search-parity.spec.ts`, `desktop-real-backend` de `deckbuilder.spec.ts` (non lancé à D1a) : **fait le 2026-11-06** | D1c |
-| E3 | qa-tests | e2e d'ajout, `/`, images, P12 ; mesures à la main ; décompte final et contrôle de clôture des `data-testid` : **fait le 2026-11-06**, mesures prises sur Chromium ralenti, le téléphone restant à F | D3 |
-| F | orchestrateur | CLAUDE.md (§5 ou §6 secte, §6 révision et exigence, §7, `docs/lots/07b-chercher/decisions.md` avec l'amendement de `docs/lots/00-02-socle/decisions.md` (décision 1), la licence vtescsv et la correction de D1a, `docs/roadmap.md`, fixture à dix cartes), brief clos, vérification à la main sur téléphone : **fait le 2026-11-06**, téléphone compris ; `persist()` non relevé faute de contexte sécurisé | E3, B1b |
+| A0 | orchestrator, user | P1 to P15 decided, brief updated, ideas filed (**done on 2026-11-03** | nothing |
+| E0 | qa-tests | census of the `data-testid`s with its method, new identifiers for D1b) **done on 2026-11-03** | nothing |
+| D1a | frontend-react | hook `useAddDeckCard`, overwrite defect confirmed and fixed, **done on 2026-11-03** | nothing |
+| A1 | architecte-contrat, qa-tests | form of the requirement (A3) and twelfth revision; import: derivation of the sect (P13), reading of `vteslibmeta.csv` (P15), fixture, report; pure functions and case tables (sect, requirement, `card_legality`); enriched `CardListItem`, subclass for translated names; contract export, TS client: **done on 2026-11-03**, “non-anarch” fix in progress (clarification 2 after A1) | A0 |
+| B1 | backend-fastapi | `list_cards` (pattern of `get_card`, preloading, sort), `GZipMiddleware`, tests; measurements; full trial of the migration and import replay on a **copy** of `backend/vtes.db` (check of `DATABASE_URL`, `upgrade head`, replay, row-by-row comparisons), procedure and results recorded; CRAP check. B1 does not touch `backend/vtes.db`, **done on 2026-11-05** | A1 |
+| B1b | backend-fastapi, with the user's explicit go-ahead | go-live on `backend/vtes.db`: check of `DATABASE_URL`, dated backup, `upgrade head`, import replay, row-by-row comparisons with the backup, following the procedure tried at B1: **done on 2026-11-05** | B1, go-ahead |
+| C1a | pwa-offline | `cardDetails` in version 6, `refreshCatalog` on two stores, incomplete mirror, re-read outside the 60 s and P11, old server, old code, `persist()` (P14), README; CRAP check: **done on 2026-11-05** | A1 |
+| C1b | pwa-offline | TS legality, `filterCards` and its modes (A6), name variants, memory read in the runtime, hooks, measurement of `foldText`; CRAP check: **done on 2026-11-05** | A1 |
+| E1 | qa-tests | synthetic catalogue factory, case table of `filterCards` with pwa-offline (discipline modes, text rows, votes, capacity, requirements), paginated fake server, skeleton of the upgrade test (**done on 2026-11-05** | A1 |
+| D0 | orchestrator, user, Claude Design | design brief, then handoff of the Search screen) **done on 2026-11-05** (`CHERCHER.md`; open points in “Handoff received”, under P6) | A0 |
+| D1b | frontend-react | route, tab, lazy loading and warm-up, page with the existing search by name, mobile and desktop: **done on 2026-11-03** | A0, E0 |
+| D1c | frontend-react | filters of P1, sort, card view, mobile then desktop; CRAP check: **done on 2026-11-05** | C1a, C1b, D0, D1b |
+| D2 | frontend-react | add sheet (P10, `buildAddOperation`); CRAP check: **done on 2026-11-05** | D1a, D1c |
+| D3 | frontend-react | global field and `/`, `CardImage`, mobile picker image, on-demand read, entry from a deck (P12); CRAP check: **done on 2026-11-06** | D2 |
+| E2 | qa-tests | search and filter e2e at both widths, Dexie 5 database scenario, extension of `search-parity.spec.ts`, `desktop-real-backend` of `deckbuilder.spec.ts` (not run at D1a): **done on 2026-11-06** | D1c |
+| E3 | qa-tests | e2e of adding, `/`, images, P12; manual measurements; final count and closing check of the `data-testid`s: **done on 2026-11-06**, measurements taken on a throttled Chromium, the phone being left to F | D3 |
+| F | orchestrator | CLAUDE.md (§5 or §6 sect, §6 revision and requirement, §7, `docs/lots/07b-chercher/decisions.md` with the amendment of `docs/lots/00-02-socle/decisions.md` (decision 1), the vtescsv licence and the D1a fix, `docs/roadmap.md`, fixture with ten cards), brief closed, manual check on a phone: **done on 2026-11-06**, phone included; `persist()` not recorded for lack of a secure context | E3, B1b |
 
-Qui fait quoi. L'architecte porte en A1 tout ce qui touche au modèle, à
-l'import et aux règles : migration, dérivation de la secte, lecture de
-l'exigence, `card_legality`, schémas. qa-tests écrit avec lui les tables de cas
-communes. Le back reprend en B1 le service de liste et la compression, et
-éprouve la mise en service sur une copie de la base ; il ne migre
-`backend/vtes.db` qu'en B1b, sur feu vert explicite de l'utilisateur
-(précision 9 après A1). Entre-temps, les tests et les e2e contre le vrai back
-tournent sur des bases éphémères et ne sont pas gênés, mais l'API refuse de
-démarrer contre `backend/vtes.db` restée à la onzième révision
-(`schema_check.py`) : l'usage manuel de l'application sur la vraie base
-attend B1b. pwa-offline et le front ne lisent que le contrat.
+Who does what. The architect carries in A1 everything that touches the model, the
+import and the rules: migration, derivation of the sect, reading of
+the requirement, `card_legality`, schemas. qa-tests writes the shared case
+tables with them. The back end takes over in B1 the list service and the compression, and
+tries the go-live on a copy of the database; it only migrates
+`backend/vtes.db` in B1b, with the user's explicit go-ahead
+(clarification 9 after A1). In the meantime, the tests and the e2e against the real back end
+run on ephemeral databases and are not hindered, but the API refuses to
+start against `backend/vtes.db` left at the eleventh revision
+(`schema_check.py`): manual use of the application on the real database
+waits for B1b. pwa-offline and the front end only read the contract.
 
-B1, C1a, C1b et E1 avancent en parallèle une fois le contrat exporté à A1. D1b
-ne dépend que de l'A0 et d'E0 et peut commencer tout de suite. D0 est sur le
-chemin critique de D1c et D2 seulement.
+B1, C1a, C1b and E1 proceed in parallel once the contract is exported at A1. D1b
+depends only on A0 and E0 and can start right away. D0 is on the
+critical path of D1c and D2 only.
 
-## Livraisons
+## Deliveries
 
-### Livré à l'étape E0 (2026-11-03)
+### Delivered at step E0 (2026-11-03)
 
-Recensement des `data-testid` par un script versionné,
-`frontend/scripts/testid-census.mjs`, avec son test miroir
-`frontend/tests/unit/testidCensus.test.ts` (8 tests). Trois familles sont
-comptées à part : les littéraux `data-testid` (403 distincts, 480 mentions,
-le chiffre comparable aux 193 du Lot 5c), les littéraux passés par une prop en
-`…testId` (17), et les gabarits `${…}` (24 motifs, exclus des totaux et listés
-comme motifs). Les expressions qui relaient une prop ou posent un littéral dans
-une condition ne sont pas comptées. Référence d'ouverture :
-`docs/qa-baselines/testids-lot-chercher-ouverture.txt` (444 lignes).
-`node scripts/testid-census.mjs --check <référence>` échoue si un identifiant a
-disparu, ignore les ajouts, et sert de contrôle de clôture. Aucun script npm
-n'est ajouté, point laissé à décider.
+Census of the `data-testid`s by a versioned script,
+`frontend/scripts/testid-census.mjs`, with its mirror test
+`frontend/tests/unit/testidCensus.test.ts` (8 tests). Three families are
+counted separately: the `data-testid` literals (403 distinct, 480 mentions,
+the figure comparable to the 193 of Lot 5c), the literals passed by a prop in
+`…testId` (17), and the `${…}` templates (24 patterns, excluded from the totals and listed
+as patterns). The expressions that relay a prop or set a literal in
+a condition are not counted. Opening baseline:
+`docs/qa-baselines/testids-lot-chercher-ouverture.txt` (444 lines).
+`node scripts/testid-census.mjs --check <référence>` fails if an identifier has
+gone, ignores additions, and serves as the closing check. No npm script
+is added, a point left to be decided.
 
-Identifiants nouveaux pour D1b, sous les préfixes `search-*`, `search-add-*`,
-`nav-search`, `topnav-search` et `topbar-search`. Neuf sont à fixer dès D1b :
+New identifiers for D1b, under the prefixes `search-*`, `search-add-*`,
+`nav-search`, `topnav-search` and `topbar-search`. Nine are to be fixed from D1b:
 `nav-search`, `topnav-search`, `topbar-search`, `search-page`,
 `search-input`, `search-results`, `search-row`, `search-no-result`,
-`search-empty-catalog`. Liste complète proposée : `search-clear`,
+`search-empty-catalog`. Full list proposed: `search-clear`,
 `search-count`, `search-category-all`, `-crypt`, `-library`,
 `search-filters-open`, `-count`, `-sheet`, `-done`, `-reset`, `-column`,
 `search-row-owned`, `search-row-legality`, `search-sort-*`,
-`search-outdated`, `search-offline`, `search-loading`, `search-detail` (et
+`search-outdated`, `search-offline`, `search-loading`, `search-detail` (and
 `-empty`, `-close`, `-sheet`, `-image`, `-printings`, `-owned`, `-decks`,
 `-add`), `search-add-sheet`, `search-add-target-deck`, `-collection`, `-both`,
 `search-add-deck`, `search-add-copies`, `search-add-card-set`,
-`search-add-submit`, `search-add-error`, `search-add-feedback`. Les filtres de
-P1 décidés depuis demanderont des identifiants de plus (lignes de texte,
-grille de disciplines, modes), fixés par qa-tests au brief de D1c.
+`search-add-submit`, `search-add-error`, `search-add-feedback`. The filters of
+P1 decided since will ask for more identifiers (text rows,
+discipline grid, modes), fixed by qa-tests at the brief of D1c.
 
-### Livré à l'étape D1a (2026-11-03)
+### Delivered at step D1a (2026-11-03)
 
-La logique d'ajout est sortie d'`AddDeckCardForm` dans le hook
+The add logic was moved out of `AddDeckCardForm` into the hook
 `useAddDeckCard(deck, card)` (`frontend/src/features/decks/useAddDeckCard.ts`),
-qui ne connaît ni le picker ni Chercher ; le formulaire est réduit à la
-présentation, DOM et `data-testid` inchangés.
+which knows neither the picker nor Search; the form is reduced to
+presentation, DOM and `data-testid`s unchanged.
 
-Défaut confirmé : `AddDeckCardForm` envoyait `quantity: copies`, `copies`
-repartant de 1. Ajouter une copie à une ligne Élan vital FR à deux exemplaires
-et deux proxies la ramenait à 1/1 au lieu de 3/3, au mobile comme au bureau
-(même `submit`) ; « Dans le deck : N » était purement informatif. Le défaut est
-reproduit par un test de `tests/unit/ui/decks.test.tsx`, qui échouait avant la
-correction, et corrigé dans la fonction pure `computeAddedLine` :
-`quantity` = existant + copies ; `proxyQuantity` = proxies existants +
-(copies − possédées) ; `acquiredQuantity` = min(possédées, max(0, réels
-existants + possédées − disponible)), le disponible étant compté hors de ce
-deck. Sans ligne existante, rien ne change. Le remplacement des proxies
-d'abord (P10) reste propre à « les deux » (D2). Refus local nouveau si la ligne
-dépasserait 2³¹ − 1 (« Le deck ne peut pas contenir autant d'exemplaires de
-cette carte. »).
+Defect confirmed: `AddDeckCardForm` sent `quantity: copies`, with `copies`
+starting again from 1. Adding one copy to an Élan vital FR line with two copies
+and two proxies brought it back to 1/1 instead of 3/3, on mobile as on desktop
+(same `submit`); “In the deck: N” was purely informative. The defect is
+reproduced by a test in `tests/unit/ui/decks.test.tsx`, which failed before the
+fix, and fixed in the pure function `computeAddedLine`:
+`quantity` = existing + copies; `proxyQuantity` = existing proxies +
+(copies − owned); `acquiredQuantity` = min(owned, max(0, existing
+real + owned − available)), the available being counted outside this
+deck. Without an existing line, nothing changes. Replacing proxies
+first (P10) remains specific to “both” (D2). New local refusal if the line
+would exceed 2³¹ − 1 (“The deck cannot hold that many copies of
+this card.”).
 
-Aucun changement de contrat, de backend ni de `offline/core`. Fichiers :
-`src/features/decks/useAddDeckCard.ts` (nouveau), `AddDeckCardForm.tsx`,
-`tests/unit/addDeckCardLine.test.ts` (nouveau, 4 tests),
-`tests/unit/ui/decks.test.tsx` (2 tests de plus). Vitest : 766 tests sur 51
-fichiers (752 sur 49 avant le lot, plus 8 à E0 et 6 à D1a), lint et `tsc`
-propres, CRAP sans régression (`AddDeckCardForm` à 23). Les e2e d'acquisition
-et `lot5c-symetrie` sont verts en `real-backend` ; `deckbuilder.spec.ts` en
-`desktop-real-backend` n'a pas été lancé et l'est en E2. Correction à consigner
-dans `docs/lots/07b-chercher/decisions.md` à l'étape F.
+No change to the contract, the backend or `offline/core`. Files:
+`src/features/decks/useAddDeckCard.ts` (new), `AddDeckCardForm.tsx`,
+`tests/unit/addDeckCardLine.test.ts` (new, 4 tests),
+`tests/unit/ui/decks.test.tsx` (2 more tests). Vitest: 766 tests on 51
+files (752 on 49 before the lot, plus 8 at E0 and 6 at D1a), lint and `tsc`
+clean, CRAP without regression (`AddDeckCardForm` at 23). The acquisition e2e
+and `lot5c-symetrie` are green in `real-backend`; `deckbuilder.spec.ts` in
+`desktop-real-backend` was not run and is at E2. Fix to be recorded
+in `docs/lots/07b-chercher/decisions.md` at step F.
 
-### Livré à l'étape D1b (2026-11-03)
+### Delivered at step D1b (2026-11-03)
 
-Route cliente `#/chercher`, qui lit `q` et un `deck` de forme valide (le deck
-est conservé dans l'adresse sans être exploité, P12 étant pour D3) ; le texte
-cherché est réécrit par `history.replaceState` (`replaceSearchQuery`), sans
-entrée d'historique. Page `features/search/SearchPage.tsx`, chargée à la
-demande et préchauffée dans `App.tsx` ; l'onglet Chercher de la tab bar est
-actif (`nav-search`). La page réutilise `useLocalCardSearch` (seuil de 2
-lettres, plafond de 200 résultats, compteur) et rend une ligne par carte : nom,
-catégorie, clan, capacité et exemplaires en collection ; états catalogue absent
-(`CatalogPanel compact`, champ désactivé) et aucun résultat.
+Client route `#/chercher`, which reads `q` and a `deck` of valid shape (the deck
+is kept in the address without being used, P12 being for D3); the searched
+text is rewritten by `history.replaceState` (`replaceSearchQuery`), with no
+history entry. Page `features/search/SearchPage.tsx`, loaded on
+demand and warmed up in `App.tsx`; the Search tab of the tab bar is
+active (`nav-search`). The page reuses `useLocalCardSearch` (threshold of 2
+letters, cap of 200 results, counter) and renders one row per card: name,
+category, clan, capacity and copies in collection; states catalogue absent
+(`CatalogPanel compact`, field disabled) and no result.
 
-Pas d'entrée dans la barre haute bureau (P8) : la page s'y ouvre par son
-adresse jusqu'au champ global de D3. Identifiants posés : `nav-search`,
+No entry in the desktop top bar (P8): the page opens there by its
+address until the global field of D3. Identifiers set: `nav-search`,
 `search-page`, `search-input`, `search-count`, `search-results`, `search-row`,
-`search-no-result`, `search-empty-catalog` ; `topnav-search` et `topbar-search`
-restent à D3. 7 tests vitest (773 sur 52 fichiers), 2 e2e contre le vrai back
-(`e2e-real/chercher-d1b.spec.ts` à 390 px, `e2e-desktop-real/chercher-d1b.spec.ts`
-à 1440 px : recherche par nom, rechargement hors ligne), lint et `tsc` propres,
-CRAP sans régression, aucun identifiant disparu au recensement.
+`search-no-result`, `search-empty-catalog`; `topnav-search` and `topbar-search`
+are left to D3. 7 vitest tests (773 on 52 files), 2 e2e against the real back end
+(`e2e-real/chercher-d1b.spec.ts` at 390 px, `e2e-desktop-real/chercher-d1b.spec.ts`
+at 1440 px: search by name, offline reload), lint and `tsc` clean,
+CRAP without regression, no identifier gone at the census.
 
-### Livré à l'étape A1 (2026-11-03)
+### Delivered at step A1 (2026-11-03)
 
-Forme de l'exigence de bibliothèque (A3) : option 3. Une colonne brute
-`card.library_requirement`, recopie de `vteslibmeta.csv`, lue par
-`vtes_rules.library_requirement` en sectes exigées (celles qu'un titre implique
-comprises), titres précis, titré, non titré et autres valeurs, exposées au
-contrat (`required_sects`, `required_titles`, `requires_titled`,
-`requires_non_titled`, `other_requirements`). Une exclusion (« non-anarch »)
-reste dans les autres valeurs : elle ne répond pas au filtre Anarch, et la
-carte répond à « non requise ». La table titre ⇒ secte est celle de VDB, sauf
-« bishop », que VDB range dans la Camarilla et qui est ici un titre du Sabbat
-(aucune ligne du fichier ne l'exige). « Titled (specific) » se déduit de
-`required_titles` non vide.
+Form of the library requirement (A3): option 3. A raw column
+`card.library_requirement`, a copy of `vteslibmeta.csv`, read by
+`vtes_rules.library_requirement` into required sects (those a title implies
+included), specific titles, titled, untitled and other values, exposed in the
+contract (`required_sects`, `required_titles`, `requires_titled`,
+`requires_non_titled`, `other_requirements`). An exclusion (“non-anarch”)
+stays in the other values: it does not match the Anarch filter, and the
+card matches “not required”. The title ⇒ sect table is VDB's, except
+“bishop”, which VDB puts in the Camarilla and which here is a Sabbat title
+(no line of the file requires it). “Titled (specific)” is deduced from
+`required_titles` being non-empty.
 
-Douzième révision, `8ab23342a26f` : `ADD COLUMN` nullable, sans recréer `card`
-(visée par six clés étrangères) ni convertir de données, rendue hors ligne dans
-les deux sens. Sa descente retire la colonne sans garde, l'exigence étant la
-copie d'une source publique qu'un rejeu de l'import rétablit. Toujours 25
-tables. Vérifiée sur une base jetable ; `backend/vtes.db` n'a pas été touchée
-(mise en service à B1).
+Twelfth revision, `8ab23342a26f`: nullable `ADD COLUMN`, without recreating `card`
+(targeted by six foreign keys) or converting data, rendered offline in
+both directions. Its downgrade removes the column with no guard, the requirement being the
+copy of a public source that a replay of the import restores. Still 25
+tables. Checked on a throwaway database; `backend/vtes.db` was not touched
+(go-live at B1).
 
-Import : la secte des vampires est dérivée du texte (`vtes_rules.crypt_sect`)
-et rangée dans `sect` et `card.sect_id` ; un premier mot inconnu est signalé
-(`unknown_sect_cards`), jamais deviné, et le rapport donne le compte par secte.
-Les six *advanced* dont le texte fusionné change de secte (Count Germaine,
-Dominique, Jeremy MacNeil, Tariq, Valerius Maior, Yazid Tamari) gardent la
-secte de leur face. `vteslibmeta.csv` est la seconde source : URL figée sur
-`main`, en-tête vérifié avant toute écriture, jointure par identifiant VEKN.
-Un identifiant inconnu, une carte de crypte, un nom divergent ou un doublon
-sont signalés au rapport et en `--json` sans échec ; le nom divergent est
-appliqué quand même. L'article final de vtescsv (« Embrace, The ») n'est pas un
-écart (18 cartes). Le fichier est facultatif avec `--from-dir` : sans lui, les
-exigences en base ne bougent pas. Fixture krcg inchangée à dix cartes,
-échantillon CSV à part (`vteslibmeta_sample.csv`).
+Import: the sect of vampires is derived from the text (`vtes_rules.crypt_sect`)
+and stored in `sect` and `card.sect_id`; an unknown first word is flagged
+(`unknown_sect_cards`), never guessed, and the report gives the count per sect.
+The six *advanced* whose merged text changes sect (Count Germaine,
+Dominique, Jeremy MacNeil, Tariq, Valerius Maior, Yazid Tamari) keep the
+sect of their face. `vteslibmeta.csv` is the second source: URL pinned on
+`main`, header checked before any write, join by VEKN identifier.
+An unknown identifier, a crypt card, a divergent name or a duplicate
+are flagged in the report and in `--json` without failure; the divergent name is
+applied anyway. The trailing article of vtescsv (“Embrace, The ”) is not a
+discrepancy (18 cards). The file is optional with `--from-dir`: without it, the
+requirements in the database do not move. krcg fixture unchanged at ten cards,
+CSV sample separate (`vteslibmeta_sample.csv`).
 
-Fonctions pures et tables de cas : `card_legality(banned_on, legal_from, on)`
-rend deux booléens et sert de base à `banned_cards` et `not_yet_legal_cards`,
-dont les sorties ne changent pas. Tables `card_legality_cases.json` (23 cas,
-commune avec C1b, *Playing for Keeps* à sept dates), `crypt_sect_cases.json`
-(23) et `library_requirement_cases.json` (40), ces deux dernières lues par
-pytest seul.
+Pure functions and case tables: `card_legality(banned_on, legal_from, on)`
+returns two booleans and serves as the basis of `banned_cards` and `not_yet_legal_cards`,
+whose outputs do not change. Tables `card_legality_cases.json` (23 cases,
+shared with C1b, *Playing for Keeps* at seven dates), `crypt_sect_cases.json`
+(23) and `library_requirement_cases.json` (40), these last two read by
+pytest alone.
 
-Contrat : `CardListItem` enrichi (A1, A3) ; `GET /cartes` rend
-`CardSearchItem`, qui en hérite et ajoute `translated_names`
-(`CardTranslatedName`, toutes les traductions connues, FR et ES aujourd'hui).
-`CardRead` gagne l'exigence et rien d'autre. `CardListItem` ne figure plus
-comme schéma au contrat exporté : le front lira `CardSearchItem`. Toujours 49
-opérations sur 29 chemins ; nouveau test `test_contract_card_search.py` par
-ensembles de propriétés ; client TS régénéré. `list_cards` remplit déjà la
-forme nouvelle avec l'assembleur commun de `get_card` et ses préchargements
-(une réponse sans eux aurait été fausse ou en N+1) ; l'ordre des types et des
-disciplines, le compte des requêtes, la compression, les mesures et la mise en
-service sur `vtes.db` restent à B1.
+Contract: enriched `CardListItem` (A1, A3); `GET /cartes` returns
+`CardSearchItem`, which inherits from it and adds `translated_names`
+(`CardTranslatedName`, all known translations, FR and ES today).
+`CardRead` gains the requirement and nothing else. `CardListItem` no longer appears
+as a schema in the exported contract: the front end will read `CardSearchItem`. Still 49
+operations on 29 paths; new test `test_contract_card_search.py` by
+property sets; TS client regenerated. `list_cards` already fills the
+new shape with the common assembler of `get_card` and its preloads
+(a response without them would have been wrong or N+1); the order of types and
+disciplines, the query count, compression, measurements and
+go-live on `vtes.db` are left to B1.
 
-Chiffres : pytest 2446 tests et 2 `xfail` (2276 à l'ouverture), 711 s sous
-couverture ; ruff propre ; CRAP back sans régression (`library_requirement` à
-10, couverte à 100 %) ; vitest 773 tests et `tsc` propres. Relevés : krcg compte
-4212 cartes au 2026-11-03, 63 de plus qu'en base, dont 1822 de crypte (B1
-attendra 1822 sectes, pas 1785) ; aucune carte combinée n'exige Dominate et
-Obfuscate, si bien que le mode ET de l'exemple de P1 ne rend aucune carte
-réelle. Points ouverts : vtescsv ne déclare aucune licence (`docs/lots/07b-chercher/decisions.md` à F) ; Black
-Hand et Seraph restent dans les autres valeurs sans impliquer le Sabbat, comme
-chez VDB ; « city title » et « inquisitor » restent bruts ; le `SKILL.md` de
-`regles-vtes` est à compléter des trois fonctions nouvelles à F.
+Figures: pytest 2446 tests and 2 `xfail` (2276 at opening), 711 s under
+coverage; ruff clean; back CRAP without regression (`library_requirement` at
+10, 100% covered); vitest 773 tests and `tsc` clean. Observations: krcg counts
+4212 cards on 2026-11-03, 63 more than in the database, of which 1822 crypt (B1
+will expect 1822 sects, not 1785); no combo card requires Dominate and
+Obfuscate, so that the AND mode of the P1 example returns no real
+card. Open points: vtescsv declares no licence (`docs/lots/07b-chercher/decisions.md` at F); Black
+Hand and Seraph stay in the other values without implying the Sabbat, as
+in VDB; “city title” and “inquisitor” stay raw; the `SKILL.md` of
+`regles-vtes` is to be completed with the three new functions at F.
 
-**Corrigé après revue de l'utilisateur (2026-11-03).** Une exclusion de secte
-de `vteslibmeta.csv` (« non-anarch ») veut dire « toute secte de vampire sauf
-celle-là ». `required_sects` garde sa sémantique « l'une de » : « non-anarch »
-y donne Camarilla, Sabbat, Laibon et Independent, sans Imbued puisque ces
-cartes visent un vampire. La carte ne répond donc plus à « secte non requise »,
-ni à Anarch, mais à chacune des quatre autres sectes. Combinée à une secte
-exigée ou impliquée par un titre, l'exclusion la restreint (« non-anarch,prince »
-donne la Camarilla) au lieu de l'élargir ; un test le croise pour les quinze
-titres. Les exclusions quittent `other_requirements` ; la valeur brute reste
-dans `library_requirement`. Le contrat garde sa forme, seules deux descriptions
-changent (contrat réexporté, client TS régénéré). Bishop reste un titre du
-Sabbat, contre VDB. Black Hand et Seraph restent bruts et n'impliquent pas le
-Sabbat, leur traitement étant reporté (pistes). La table
-`library_requirement_cases.json` fige ces lectures (49 cas). pytest compte 2474
-tests et 2 `xfail`, ruff est propre, et le contrôle CRAP back est sans
-régression (331 fonctions, pire score 21).
+**Fixed after review by the user (2026-11-03).** A sect exclusion
+of `vteslibmeta.csv` (“non-anarch”) means “any vampire sect except
+that one”. `required_sects` keeps its “one of” semantics: “non-anarch”
+gives there Camarilla, Sabbat, Laibon and Independent, without Imbued since these
+cards target a vampire. The card therefore no longer matches “sect not required”,
+nor Anarch, but each of the four other sects. Combined with a sect
+required or implied by a title, the exclusion restricts it (“non-anarch,prince”
+gives the Camarilla) instead of widening it; a test crosses it for the fifteen
+titles. Exclusions leave `other_requirements`; the raw value stays
+in `library_requirement`. The contract keeps its shape, only two descriptions
+change (contract re-exported, TS client regenerated). Bishop remains a Sabbat
+title, against VDB. Black Hand and Seraph stay raw and do not imply the
+Sabbat, their handling being deferred (ideas). The table
+`library_requirement_cases.json` pins these readings (49 cases). pytest counts 2474
+tests and 2 `xfail`, ruff is clean, and the back CRAP check is without
+regression (331 functions, worst score 21).
 
-### Livré à l'étape B1 (2026-11-05)
+### Delivered at step B1 (2026-11-05)
 
-Service de liste. L'assembleur commun de `list_cards` et `get_card` range les
-types par nom et les disciplines par abréviation (puis par identifiant), si
-bien que la liste et la fiche rendent le même ordre d'un appel à l'autre ;
-avant, il dépendait du plan de requête de SQLite. Le test de l'ordre échoue
-sans le tri. Une page coûte le même nombre de requêtes pour une carte que pour
-dix (six sur la fixture) ; sur la copie de la vraie base, six ou sept par page
-de 200, la septième venant de ce que SQLAlchemy découpe un `selectin` au-delà
-de 500 clés quand les impressions de la page dépassent ce nombre. Le contrat ne
-change pas (`export_openapi.py --check` à jour).
+List service. The common assembler of `list_cards` and `get_card` orders the
+types by name and the disciplines by abbreviation (then by identifier), so
+that the list and the card sheet return the same order from one call to the next;
+before, it depended on SQLite's query plan. The order test fails
+without the sort. A page costs the same number of queries for one card as for
+ten (six on the fixture); on the copy of the real database, six or seven per page
+of 200, the seventh coming from SQLAlchemy splitting a `selectin` beyond
+500 keys when the printings of the page exceed that number. The contract does not
+change (`export_openapi.py --check` up to date).
 
-Compression. `GZipMiddleware` de Starlette, seuil de 1000 octets, niveau 6.
-Elle est ajoutée en **première**, donc au plus près des routes, et non en
-dernière par-dessus le CORS : les deux couches écrites en
-`BaseHTTPMiddleware` (slowapi et le contrôle d'origine du Lot 6) relaient le
-corps en flux, et une compression placée au-dessus d'elles prenait toute
-réponse pour un flux, compressait `/health` sous le seuil et perdait le
-`Content-Length`. Le test de la réponse courte l'a montré. Niveau 6 plutôt que
-le 9 de Starlette : sur la lecture complète, 501 Ko contre 496, pour un temps
-de compression de 121 à 132 ms contre 186 à 205 ms sur les 22 pages.
-`test_compression.py` vérifie la compression d'une page du catalogue, une
-réponse courte en clair, les en-têtes CORS et l'exposition de `Retry-After`
-sur une réponse compressée comme sur un 429, et `Cache-Control: private,
-no-store` sur une réponse authentifiée compressée (`GET /stock`, vingt
-entrées).
+Compression. Starlette's `GZipMiddleware`, threshold of 1000 bytes, level 6.
+It is added **first**, hence closest to the routes, and not
+last on top of CORS: the two layers written as
+`BaseHTTPMiddleware` (slowapi and the origin check of Lot 6) relay the
+body as a stream, and a compression placed above them took every
+response for a stream, compressed `/health` under the threshold and lost the
+`Content-Length`. The short-response test showed it. Level 6 rather than
+Starlette's 9: on the full read, 501 KB against 496, for a compression
+time of 121 to 132 ms against 186 to 205 ms over the 22 pages.
+`test_compression.py` checks the compression of a catalogue page, a
+short response in clear, the CORS headers and the exposure of `Retry-After`
+on a compressed response as on a 429, and `Cache-Control: private,
+no-store` on a compressed authenticated response (`GET /stock`, twenty
+entries).
 
-Instantané de fiche. `test_card_sheet_snapshot.py` compare par contenu trois
-fiches de la fixture (Aidan Lyle, 419 Operation, Tyranny) à
-`fixtures/card_sheet_snapshot.json`, identifiants techniques retirés,
-impressions, occurrences et traductions triées (leur ordre n'est pas défini),
-types et disciplines dans leur ordre. Il se régénère par
-`uv run python -m tests.test_card_sheet_snapshot`. Les mêmes fiches produites
-par le code d'avant A1 (`00336ec`, dans un worktree jetable) ne diffèrent que
-par ce qui était voulu : la secte dérivée, les six champs d'exigence et
-l'ordre des disciplines.
+Card sheet snapshot. `test_card_sheet_snapshot.py` compares by content three
+card sheets of the fixture (Aidan Lyle, 419 Operation, Tyranny) with
+`fixtures/card_sheet_snapshot.json`, technical identifiers removed,
+printings, occurrences and translations sorted (their order is not defined),
+types and disciplines in their order. It is regenerated by
+`uv run python -m tests.test_card_sheet_snapshot`. The same sheets produced
+by the code from before A1 (`00336ec`, in a throwaway worktree) only differ
+by what was intended: the derived sect, the six requirement fields and
+the order of the disciplines.
 
-Mesures, sur la copie migrée et réimportée, lecture complète par
-`TestClient` en pages de 200 (deux passes) :
+Measurements, on the migrated and reimported copy, full read by
+`TestClient` in pages of 200 (two passes):
 
-| Mesure | Valeur |
+| Measurement | Value |
 | --- | --- |
-| Pages, cartes | 22, 4212 |
-| JSON | 4,32 Mo |
-| Transmis, gzip niveau 6 | 501 Ko |
-| gzip niveau 9 | 496 Ko |
-| Requêtes par page | 6 à 7 |
-| Durée par page, médiane | 185 à 200 ms |
-| Durée totale | 4,6 à 5,5 s |
-| Dont service seul (requêtes et assemblage) | 3,0 s, soit 135 ms par page |
-| Dont sérialisation JSON | 0,1 s |
+| Pages, cards | 22, 4212 |
+| JSON | 4.32 MB |
+| Transmitted, gzip level 6 | 501 KB |
+| gzip level 9 | 496 KB |
+| Queries per page | 6 to 7 |
+| Duration per page, median | 185 to 200 ms |
+| Total duration | 4.6 to 5.5 s |
+| Of which service alone (queries and assembly) | 3.0 s, that is 135 ms per page |
+| Of which JSON serialisation | 0.1 s |
 
-Le JSON dépasse l'estimation d'A2 (3,41 Mo) : 63 cartes de plus, la secte et
-les six champs d'exigence. Les durées ne se comparent pas à celles d'A2,
-mesurées autrement ; le profil d'une page met le temps dans le chargement des
-objets par l'ORM, pas dans le tri ni dans Pydantic. La lecture complète
-n'arrive qu'au premier chargement et à chaque mise à jour du catalogue.
+The JSON exceeds the estimate of A2 (3.41 MB): 63 more cards, the sect and
+the six requirement fields. The durations do not compare with those of A2,
+measured differently; the profile of a page puts the time in the loading of the
+objects by the ORM, not in the sort or in Pydantic. The full read
+only happens at the first load and at each catalogue update.
 
-Essai de mise en service, sur une copie. Un outil versionné,
-`backend/scripts/compare_db.py`, fait la copie et les comparaisons, pour que
-B1b rejoue la même procédure : `backup` copie par l'API de sauvegarde de SQLite,
-source ouverte en lecture seule, sans jamais écraser un fichier ; `snapshot`
-relève en lecture seule toutes les lignes de toutes les tables, la révision,
-`integrity_check` et `foreign_key_check` ; `diff` compare deux relevés par clé
-primaire, échoue sur un écart dans une table déclarée intouchable (`--same`),
-sur une ligne disparue de n'importe quelle table et sur une base malsaine, et
-compare par contenu les tables que l'import réécrit en bloc (`--by-content`).
-Huit tests (`test_compare_db_script.py`). L'essai a été fait deux fois le
-2026-11-05, la seconde avec l'outil, sur une copie neuve ; mêmes résultats.
+Go-live trial, on a copy. A versioned tool,
+`backend/scripts/compare_db.py`, makes the copy and the comparisons, so that
+B1b replays the same procedure: `backup` copies through SQLite's backup API,
+source opened read-only, never overwriting a file; `snapshot`
+records read-only all the rows of all the tables, the revision,
+`integrity_check` and `foreign_key_check`; `diff` compares two snapshots by primary
+key, fails on a discrepancy in a table declared untouchable (`--same`),
+on a row gone from any table and on an unhealthy database, and
+compares by content the tables that the import rewrites in bulk (`--by-content`).
+Eight tests (`test_compare_db_script.py`). The trial was done twice on
+2026-11-05, the second time with the tool, on a fresh copy; same results.
 
-Procédure, depuis `backend/`, à reprendre telle quelle en B1b :
+Procedure, from `backend/`, to be taken up as is in B1b:
 
-1. `DATABASE_URL` vide (vérifié : la commande vise alors `backend/vtes.db`),
-   API arrêtée.
-2. `uv run python scripts/compare_db.py backup vtes.db <copie>` ; en B1b, la
-   copie est la sauvegarde datée (`vtes.db.pre-lot-chercher-<date>.bak`).
-3. `snapshot` de la base avant migration.
-4. `upgrade head` : en B1, `DATABASE_URL` vise la copie ; en B1b, il est vide
-   et vise `vtes.db`.
-5. `snapshot`, puis `diff` avant/après avec `--same` sur les treize tables
-   privées ou de référence non importées : `user_account`, `auth_session`,
+1. `DATABASE_URL` empty (checked: the command then targets `backend/vtes.db`),
+   API stopped.
+2. `uv run python scripts/compare_db.py backup vtes.db <copie>`; in B1b, the
+   copy is the dated backup (`vtes.db.pre-lot-chercher-<date>.bak`).
+3. `snapshot` of the database before migration.
+4. `upgrade head`: in B1, `DATABASE_URL` targets the copy; in B1b, it is empty
+   and targets `vtes.db`.
+5. `snapshot`, then `diff` before/after with `--same` on the thirteen private
+   or reference tables not imported: `user_account`, `auth_session`,
    `language`, `card_copy`, `deck`, `deck_card`, `deleted_deck_card`,
    `sync_operation`, `player`, `venue`, `tournament`, `game`,
    `participation`.
-6. `uv run python scripts/import_catalog.py --json`, rapport conservé.
-7. `snapshot`, puis `diff` avant/après avec les mêmes `--same` et
+6. `uv run python scripts/import_catalog.py --json`, report kept.
+7. `snapshot`, then `diff` before/after with the same `--same` and
    `--by-content card_printing_occurrence`.
-8. Second rejeu de l'import, `snapshot`, et `diff` entre les deux rejeux : rien
-   ne doit bouger.
+8. Second replay of the import, `snapshot`, and `diff` between the two replays: nothing
+   must move.
 
-Résultats de l'essai. Base de départ à `e2a7819dd4a2`, conforme à l'état
-connu : 28 entrées de stock, un deck et ses 20 lignes, 66 opérations au
-journal, deux parties, trois participations, un tournoi, deux joueurs, deux
-lieux, cinq sessions. La migration passe en moins de deux secondes et ne touche
-que `card`, par la colonne nouvelle. Après l'import, les treize tables
-protégées sont identiques ligne à ligne, `integrity_check` vaut `ok` et
-`foreign_key_check` est vide. Catalogue : aucune carte, extension, produit,
-impression, clan, discipline ni type disparu, aucune clé naturelle changée,
-donc tous les identifiants conservés ; 63 cartes nouvelles (37 de crypte, 26
-de bibliothèque, identifiants 4150 à 4212), 2 produits, 121 impressions et
-leurs occurrences, 135 liens de discipline, 63 liens de type ; les six sectes
-créées ; les 1822 cartes de crypte ont une secte (Anarch 109, Camarilla 625,
-Imbued 20, Independent 379, Laibon 83, Sabbat 606), aucune n'est signalée ;
-382 cartes de bibliothèque ont une exigence (379 parmi les cartes déjà en
-base) ; aucun écart avec vtescsv au rapport. Sur les 4149 cartes déjà en base,
-42 textes de règles et un texte d'ambiance changent : ce sont des corrections
-publiées par krcg depuis le dernier import (2026-09-29), pas des espaces. Les
-entrées de stock et les lignes de deck pointent toutes une impression
-existante. Le second rejeu ne change rien. `backend/vtes.db` n'a pas été
-touchée : même empreinte SHA-256 avant et après l'essai.
+Results of the trial. Starting database at `e2a7819dd4a2`, matching the known
+state: 28 stock entries, one deck and its 20 lines, 66 operations in the
+journal, two games, three participations, one tournament, two players, two
+venues, five sessions. The migration runs in under two seconds and only touches
+`card`, with the new column. After the import, the thirteen protected
+tables are identical row by row, `integrity_check` is `ok` and
+`foreign_key_check` is empty. Catalogue: no card, set, product,
+printing, clan, discipline or type gone, no natural key changed,
+so all identifiers kept; 63 new cards (37 crypt, 26
+library, identifiers 4150 to 4212), 2 products, 121 printings and
+their occurrences, 135 discipline links, 63 type links; the six sects
+created; the 1822 crypt cards have a sect (Anarch 109, Camarilla 625,
+Imbued 20, Independent 379, Laibon 83, Sabbat 606), none is flagged;
+382 library cards have a requirement (379 among the cards already in the
+database); no discrepancy with vtescsv in the report. On the 4149 cards already in the database,
+42 rules texts and one flavour text change: they are corrections
+published by krcg since the last import (2026-09-29), not spaces. The
+stock entries and the deck lines all point to an existing
+printing. The second replay changes nothing. `backend/vtes.db` was not
+touched: same SHA-256 fingerprint before and after the trial.
 
-Conséquence pour C1a : le rejeu change le contenu de 42 textes en plus des
-sectes et des exigences, ce que le bouton « Mettre à jour le catalogue » ou la
-relecture de P11 rapportent sans traitement particulier.
+Consequence for C1a: the replay changes the content of 42 texts in addition to the
+sects and requirements, which the “Update the catalogue” button or the
+re-read of P11 bring back without any particular handling.
 
-Chiffres : pytest 2491 tests et 2 `xfail` (2474 après A1 ; 2483 en 887 s
-sous couverture, plus les 8 de `compare_db.py` passés à part) ; ruff propre ;
-contrat inchangé ; CRAP back sans régression (332 fonctions, aucune au-dessus
-de 30, pire score 21 ; `compare_db.py` est hors de la mesure, qui ne porte que
-sur `app`). Côté navigateur, contre le vrai back compressé : les deux e2e
-Chercher de D1b, `idempotence.spec.ts` (503 simulé et réel, `Retry-After`
-exposé en CORS) et `club-sans-reseau.spec.ts`, 8 tests verts. Le feu vert de
-l'utilisateur pour B1b est à demander maintenant.
+Figures: pytest 2491 tests and 2 `xfail` (2474 after A1; 2483 in 887 s
+under coverage, plus the 8 of `compare_db.py` run separately); ruff clean;
+contract unchanged; back CRAP without regression (332 functions, none above
+30, worst score 21; `compare_db.py` is outside the measure, which only covers
+`app`). On the browser side, against the compressed real back end: the two D1b Search
+e2e, `idempotence.spec.ts` (simulated and real 503, `Retry-After`
+exposed over CORS) and `club-sans-reseau.spec.ts`, 8 tests green. The user's
+go-ahead for B1b is to be requested now.
 
-### Livré à l'étape B1b (2026-11-05)
+### Delivered at step B1b (2026-11-05)
 
-Feu vert de l'utilisateur donné le 2026-11-05 (« oui pour b1b »). Procédure
-de B1 suivie telle quelle, depuis `backend/`, avec `compare_db.py` ; relevés
-gardés hors du dépôt.
+Go-ahead from the user given on 2026-11-05 (“yes for b1b”). Procedure
+of B1 followed as is, from `backend/`, with `compare_db.py`; snapshots
+kept outside the repository.
 
-1. `DATABASE_URL` vide, cible vérifiée (`database_url()` rend
-   `backend/vtes.db`), aucune API en cours d'exécution. Base à `e2a7819dd4a2`,
-   tête des scripts à `8ab23342a26f`.
-2. Sauvegarde `backend/vtes.db.pre-lot-chercher-20261105.bak`, par l'API de
-   sauvegarde de SQLite. Son empreinte diffère de la base (pages réécrites),
-   mais son relevé est identique ligne à ligne à celui de la base.
-3. Relevé d'avant : 28 entrées de stock, un deck et ses 20 lignes, 66
-   opérations au journal, deux parties, trois participations, un tournoi,
-   deux joueurs, deux lieux, cinq sessions, un compte ; `integrity_check` à
-   `ok`, `foreign_key_check` vide. C'est l'état connu.
-4. `upgrade head` : `e2a7819dd4a2` vers `8ab23342a26f`, seule `card` change, par
-   la colonne `library_requirement`. Les treize tables protégées sont
-   identiques ligne à ligne.
-5. `import_catalog.py --json` : 4212 cartes, dont 63 créées ; 115 produits ;
-   sectes Anarch 109, Camarilla 625, Imbued 20, Independent 379, Laibon 83,
-   Sabbat 606 (1822, aucune carte de crypte sans secte, aucune signalée) ; 382
-   exigences de bibliothèque ; aucun écart avec vtescsv, aucune extension
-   tampon. Rapport conservé dans
-   `backend/vtes.db.lot-chercher-import-20261105.json.bak` (nom ignoré par
-   git, comme les sauvegardes).
-6. Comparaison avec le relevé d'avant (`--same` sur les treize tables,
-   `--by-content card_printing_occurrence`) : treize tables identiques, aucune
-   ligne disparue ; 63 cartes, 2 produits, 121 impressions et leurs
-   occurrences, 135 liens de discipline, 63 liens de type et les six sectes en
-   plus ; sur les cartes existantes, 42 textes de règles et un texte
-   d'ambiance corrigés par krcg, et la secte des 1785 cartes de crypte. Les
-   mêmes chiffres qu'à l'essai sur copie.
-7. Second rejeu : rien ne change, occurrences comprises (comparées par
-   contenu).
+1. `DATABASE_URL` empty, target checked (`database_url()` returns
+   `backend/vtes.db`), no API running. Database at `e2a7819dd4a2`,
+   head of the scripts at `8ab23342a26f`.
+2. Backup `backend/vtes.db.pre-lot-chercher-20261105.bak`, through SQLite's backup
+   API. Its fingerprint differs from the database (pages rewritten),
+   but its snapshot is identical row by row to that of the database.
+3. Before snapshot: 28 stock entries, one deck and its 20 lines, 66
+   operations in the journal, two games, three participations, one tournament,
+   two players, two venues, five sessions, one account; `integrity_check` at
+   `ok`, `foreign_key_check` empty. It is the known state.
+4. `upgrade head`: `e2a7819dd4a2` to `8ab23342a26f`, only `card` changes, with
+   the column `library_requirement`. The thirteen protected tables are
+   identical row by row.
+5. `import_catalog.py --json`: 4212 cards, of which 63 created; 115 products;
+   sects Anarch 109, Camarilla 625, Imbued 20, Independent 379, Laibon 83,
+   Sabbat 606 (1822, no crypt card without a sect, none flagged); 382
+   library requirements; no discrepancy with vtescsv, no placeholder
+   set. Report kept in
+   `backend/vtes.db.lot-chercher-import-20261105.json.bak` (name ignored by
+   git, like the backups).
+6. Comparison with the before snapshot (`--same` on the thirteen tables,
+   `--by-content card_printing_occurrence`): thirteen tables identical, no
+   row gone; 63 cards, 2 products, 121 printings and their
+   occurrences, 135 discipline links, 63 type links and the six sects in
+   addition; on the existing cards, 42 rules texts and one flavour
+   text corrected by krcg, and the sect of the 1785 crypt cards. The
+   same figures as in the trial on a copy.
+7. Second replay: nothing changes, occurrences included (compared by
+   content).
 
-Contrôles après coup, en lecture seule : toutes les entrées de stock et
-toutes les lignes de deck pointent une impression existante ; l'API démarre
-contre la base (le contrôle de révision passe) et `GET /cartes` rend secte et
-exigences, compressé. L'application s'utilise de nouveau à la main sur la
-vraie base. L'en-tête de CLAUDE.md (révision de `backend/vtes.db`, liste des
-sauvegardes) est mis à jour à l'étape F, avec le reste.
+Checks afterwards, read-only: all stock entries and
+all deck lines point to an existing printing; the API starts
+against the database (the revision check passes) and `GET /cartes` returns sect and
+requirements, compressed. The application is usable by hand again on the
+real database. The header of CLAUDE.md (revision of `backend/vtes.db`, list of
+backups) is updated at step F, with the rest.
 
-### Livré aux étapes C1a, C1b et E1 (2026-11-05)
+### Delivered at steps C1a, C1b and E1 (2026-11-05)
 
-Les trois étapes ont été faites ensemble : E1 fournit le catalogue synthétique
-dont C1a et C1b ont besoin pour leurs tests, et la table de cas de
-`filterCards` s'écrit avec la fonction. Aucun changement de contrat ni de
-backend.
+The three steps were done together: E1 provides the synthetic catalogue
+that C1a and C1b need for their tests, and the case table of
+`filterCards` is written with the function. No contract or
+back end change.
 
-**C1a, le miroir enrichi.** La version 6 de la base (60 pour IndexedDB) ajoute
-le magasin `cardDetails` (`VTES_STORES_V5`), clé `id`, sans index ni
-`upgrade`. Une ligne (`CardDetailRow`) porte secte, titre, voie, coût,
-prérequis de clan et de voie découpés, exigence et disciplines (code en
-minuscules, nom, niveau), types, exigence brute et sa lecture par le serveur
+**C1a, the enriched mirror.** Version 6 of the database (60 for IndexedDB) adds
+the store `cardDetails` (`VTES_STORES_V5`), key `id`, with no index or
+`upgrade`. A row (`CardDetailRow`) carries sect, title, path, cost,
+split clan and path prerequisites, requirement and disciplines (code in
+lowercase, name, level), types, raw requirement and its reading by the server
 (`requiredSects`, `requiredTitles`, `requiresTitled`, `requiresNonTitled`,
-`otherRequirements`), texte et texte replié, dates de légalité, noms traduits
-et noms traduits repliés. `cards` ne change pas.
+`otherRequirements`), text and folded text, legality dates, translated names
+and folded translated names. `cards` does not change.
 
-`refreshCatalog` lit toutes les pages, puis remplace les deux magasins dans une
-seule transaction ; une lecture interrompue ne touche à aucun des deux. Un
-serveur d'avant le lot se reconnaît à l'absence des listes que le contrat rend
-toujours : `cards` est relu comme avant et `cardDetails` laissé tel quel, ni
-écrit ni vidé. `readCatalogState` dit le miroir complet quand `cardDetails`
-couvre `cards`. `CatalogProvider` relance la lecture une fois, en ligne, quand
-le catalogue est vide ou incomplet (P11), sans boucler si le serveur ne rend
-toujours pas les détails ; `CatalogState` gagne `detailsComplete`, que D1c
-lira.
+`refreshCatalog` reads all the pages, then replaces both stores in a
+single transaction; an interrupted read touches neither of the two. A
+server from before the lot is recognised by the absence of the lists that the contract always
+returns: `cards` is re-read as before and `cardDetails` left as is, neither
+written nor emptied. `readCatalogState` says the mirror is complete when `cardDetails`
+covers `cards`. `CatalogProvider` restarts the read once, online, when
+the catalogue is empty or incomplete (P11), without looping if the server still does not
+return the details; `CatalogState` gains `detailsComplete`, which D1c
+will read.
 
-Le catalogue se lit désormais après les autres miroirs, hors de leur délai de
-60 s, sous le sien (`catalogTimeoutMs`, 180 s), et n'est pas rejoué quand un
-verdict de sync tombe pendant sa lecture. Un échec du seul catalogue laisse
-les autres miroirs à jour.
+The catalogue is now read after the other mirrors, outside their 60 s
+delay, under its own (`catalogTimeoutMs`, 180 s), and is not replayed when a
+sync verdict arrives during its read. A failure of the catalogue alone leaves
+the other mirrors up to date.
 
-P14 : `requestPersistentStorage()`, générique (`offline/core/storage.ts`), est
-appelé au démarrage dans `main.tsx`, ne lève jamais et écrit son résultat en
-console. Le résultat sur le téléphone reste à relever à l'étape F.
+P14: `requestPersistentStorage()`, generic (`offline/core/storage.ts`), is
+called at startup in `main.tsx`, never throws and writes its result to the
+console. The result on the phone remains to be recorded at step F.
 
-Constat demandé au plan : sous Dexie 4.4, le code du Lot 7 ouvre une base déjà
-montée en version 6, à la version installée, sans `VersionError`, et y lit ses
-magasins ; `cardDetails` reste intact. Consigné dans le README de la couche
-offline, avec le patron du magasin de détails proposé à Barrin.
+Finding requested by the plan: under Dexie 4.4, the Lot 7 code opens a database already
+upgraded to version 6, at the installed version, without `VersionError`, and reads its
+stores from it; `cardDetails` remains intact. Recorded in the README of the offline
+layer, with the details store pattern proposed to Barrin.
 
-**C1b, la recherche.** `cardLegality(bannedOn, legalFrom, on)` et `todayUtc()`
-(`vtes/cardLegality.ts`) lisent la table commune avec pytest
-(`card_legality_cases.json`, 23 cas). `vtes/cardSearch.ts` porte l'index
-(`buildSearchCatalog` : nom sans ponctuation, initiales, disciplines par code,
-types avec « Reflex », votes du titre), les critères (`SearchCriteria`, avec
-`crypt` et `library`), une fonction par filtre de P1, `filterCards`,
-`sortCards` et `nameMatchesFirst`. Aucune fonction n'a de `switch` : les modes
-sont des tables de petites fonctions. `vtes/catalogMemory.ts` garde le
-catalogue joint et indexé en mémoire, un par runtime, relu par `liveQuery`
-quand `cards` ou `cardDetails` changent, jeté par `dispose()` et `purge()`.
-Hooks : `useSearchCatalog`, `useCardSearchStatus` (cartes possédées et cartes
-du deck choisi, lues dans la projection, file comprise) et `useCardSearch`,
-dont le calcul est sorti en fonction pure (`runCardSearch`).
+**C1b, the search.** `cardLegality(bannedOn, legalFrom, on)` and `todayUtc()`
+(`vtes/cardLegality.ts`) read the table shared with pytest
+(`card_legality_cases.json`, 23 cases). `vtes/cardSearch.ts` carries the index
+(`buildSearchCatalog`: name without punctuation, initials, disciplines by code,
+types with “Reflex”, title votes), the criteria (`SearchCriteria`, with
+`crypt` and `library`), one function per filter of P1, `filterCards`,
+`sortCards` and `nameMatchesFirst`. No function has a `switch`: the modes
+are tables of small functions. `vtes/catalogMemory.ts` keeps the
+catalogue joined and indexed in memory, one per runtime, re-read by `liveQuery`
+when `cards` or `cardDetails` change, thrown away by `dispose()` and `purge()`.
+Hooks: `useSearchCatalog`, `useCardSearchStatus` (cards owned and cards
+of the chosen deck, read in the projection, queue included) and `useCardSearch`,
+whose computation is moved into a pure function (`runCardSearch`).
 
-Choix faits en écrivant, à relire en D1c :
+Choices made while writing, to be reviewed at D1c:
 
-- un filtre propre à une catégorie écarte l'autre : une carte de bibliothèque
-  ne répond à aucun filtre de crypte, même sous la catégorie « toutes » ;
-- une carte sans détails ne répond à aucun filtre qui en a besoin, légalité
-  comprise ; le champ principal la cherche par son nom anglais seulement ;
-  catégorie, extension, groupe, capacité et statut restent utilisables ;
-- variante sans ponctuation : seul le nom de la carte perd sa ponctuation, pas
-  la saisie, sinon « [obf] » trouvait tout nom contenant « obf » ; les
-  initiales se comparent à égalité (« tb » trouve « Theo Bell », pas tout nom
-  dont les initiales commencent par « tb ») ;
-- la variante « The X » trouve « X, The » n'est pas reprise : la base de
-  développement ne compte aucun nom en « X, The » (relevé en lecture seule le
-  2026-11-05 ; 123 noms commencent par « The »), la sous-chaîne suffit ;
-- titre requis en bibliothèque : les titres précis, plus trois valeurs,
-  « titré » (`requires_titled`), « titre précis, quel qu'il soit »
-  (`required_titles` non vide, le « Titled (specific) » de VDB) et « non
-  titré » ;
-- tri : nom replié, groupe, identifiant par défaut ; capacité, groupe (« Any »
-  en dernier) et coût (« X » après les nombres, sans coût en dernier) avec le
-  nom pour départage, dans les deux sens. La proposition de P1, les
-  correspondances par le nom d'abord, est écrite (`nameMatchesFirst`, option
-  de `useCardSearch`) et reste à valider en D1c.
+- a filter specific to a category discards the other: a library card
+  matches no crypt filter, even under the “all” category;
+- a card without details matches no filter that needs them, legality
+  included; the main field only searches it by its English name;
+  category, set, group, capacity and status remain usable;
+- variant without punctuation: only the card's name loses its punctuation, not
+  the input, otherwise “[obf]” found any name containing “obf”; the
+  initials are compared for equality (“tb” finds “Theo Bell”, not every name
+  whose initials start with “tb”);
+- the “The X” finds “X, The” variant is not taken up: the development
+  database has no name in “X, The” (read-only observation on
+  2026-11-05; 123 names start with “The”), the substring is enough;
+- required title in the library: the specific titles, plus three values,
+  “titled” (`requires_titled`), “a specific title, whichever it is”
+  (`required_titles` non-empty, VDB's “Titled (specific)”) and “untitled”;
+- sort: folded name, group, identifier by default; capacity, group (“Any”
+  last) and cost (“X” after the numbers, no cost last) with the
+  name as tie-breaker, in both directions. The proposal of P1,
+  matches by name first, is written (`nameMatchesFirst`, option
+  of `useCardSearch`) and remains to be validated at D1c.
 
-Le picker et la feuille d'entrée de la Collection gardent `searchCards` : les
-faire passer par la lecture mémoire est permis par le plan, pas exigé, et
-relève de D1c ou D3 s'il y a un gain.
+The picker and the entry sheet of the Collection keep `searchCards`: making
+them go through the memory read is allowed by the plan, not required, and
+belongs to D1c or D3 if there is a gain.
 
-Mesure de `foldText` (A4) sur 4149 cartes synthétiques, sous vitest et jsdom :
-1,7 ms pour replier tous les textes, 10,9 ms pour construire l'index. Le texte
-replié reste stocké, ce qui garde une seule écriture du repli, à la lecture du
-serveur.
+Measurement of `foldText` (A4) on 4149 synthetic cards, under vitest and jsdom:
+1.7 ms to fold all the texts, 10.9 ms to build the index. The folded
+text stays stored, which keeps a single writing of the folding, at the read of the
+server.
 
-**E1, le banc d'essai.** `tests/unit/offline/fixtures/syntheticCatalog.ts`
-fabrique des cartes dans la forme du contrat (`CardSearchItem`), avec des
-valeurs neutres par défaut : `searchItem`, `crypt`, `library`, `mirrorRows`
-(les lignes que `refreshCatalog` écrirait), `legacyListItem` (la forme d'un
-ancien serveur) et `bulkCatalog` (4149 cartes de volume). La table de cas
-(`fixtures/searchCases.ts`) compte 32 cartes et 80 cas, dont le tableau de P1
-avec *S* = {Dominate, Obfuscate} et *The World's a Canvas*, les paires OU, les
-vertus, le groupe « Any », la capacité en NON, le barème des votes,
-« non-anarch », le coût « X », les lignes de texte, les variantes de nom et
-*Playing for Keeps* à une date injectée ; le test vérifie que chaque cas a au
-moins une carte positive et une négative. Le serveur factice sert
-`state.catalog` dans la forme du contrat, page par page au-delà de 200 cartes,
-ou dans la forme d'avant le lot (`legacyCatalog`). Le test de montée n'est pas
-resté un squelette : `vtesDbV6.test.ts` couvre la montée sans perte, la base
-d'avant le Lot 6 ouverte par l'adoption, la double ouverture et l'ancien code.
-Le fixture krcg du back n'a pas été étendu (décision par défaut d'E1).
+**E1, the test bench.** `tests/unit/offline/fixtures/syntheticCatalog.ts`
+builds cards in the shape of the contract (`CardSearchItem`), with
+neutral default values: `searchItem`, `crypt`, `library`, `mirrorRows`
+(the rows `refreshCatalog` would write), `legacyListItem` (the shape of an
+old server) and `bulkCatalog` (4149 volume cards). The case table
+(`fixtures/searchCases.ts`) has 32 cards and 80 cases, including the table of P1
+with *S* = {Dominate, Obfuscate} and *The World's a Canvas*, the OR pairs, the
+virtues, the “Any” group, capacity in NOT, the vote scale,
+“non-anarch”, the “X” cost, the text rows, the name variants and
+*Playing for Keeps* at an injected date; the test checks that each case has at
+least one positive and one negative card. The fake server serves
+`state.catalog` in the contract shape, page by page beyond 200 cards,
+or in the shape from before the lot (`legacyCatalog`). The upgrade test did not
+stay a skeleton: `vtesDbV6.test.ts` covers the upgrade without loss, the database
+from before Lot 6 opened by adoption, the double opening and the old code.
+The back end's krcg fixture was not extended (default decision of E1).
 
-Fichiers. Nouveaux : `src/offline/vtes/cardLegality.ts`, `cardSearch.ts`,
-`catalogMemory.ts`, `src/offline/core/storage.ts` ; six fichiers de test
+Files. New: `src/offline/vtes/cardLegality.ts`, `cardSearch.ts`,
+`catalogMemory.ts`, `src/offline/core/storage.ts`; six test files
 (`vtesDbV6`, `vtesCatalogRefresh`, `storage`, `vtesCardLegality`,
-`vtesCardSearch`, `vtesCatalogMemory`) et deux fixtures. Modifiés : `db.ts`,
-`refresh.ts`, `reads.ts`, `runtime.ts`, `hooks.ts`, les deux barrels,
-`CatalogProvider.tsx`, `catalogContext.ts`, `main.tsx`, le README de la couche
-offline, `fakeServer.ts`, `stock.test.tsx` (quatre cas P11), `vtesDbV5` et
-`vtesDbUpgrade` (version attendue 6, `versionchange` éprouvé à la version 7),
-et `e2e-real/offline-db-schema.spec.ts` (version 60, magasin `cardDetails`).
+`vtesCardSearch`, `vtesCatalogMemory`) and two fixtures. Modified: `db.ts`,
+`refresh.ts`, `reads.ts`, `runtime.ts`, `hooks.ts`, both barrels,
+`CatalogProvider.tsx`, `catalogContext.ts`, `main.tsx`, the README of the offline
+layer, `fakeServer.ts`, `stock.test.tsx` (four P11 cases), `vtesDbV5` and
+`vtesDbUpgrade` (expected version 6, `versionchange` tried at version 7),
+and `e2e-real/offline-db-schema.spec.ts` (version 60, store `cardDetails`).
 
-Chiffres : vitest 923 tests sur 58 fichiers (773 sur 52 après D1b), sous
-couverture ; lint et `tsc` propres ; CRAP front 1731 fonctions, aucune
-au-dessus de 30, sans régression, références toujours vides. Playwright contre
-le vrai back, sur un `dist-real` reconstruit : `offline-db-schema`,
+Figures: vitest 923 tests on 58 files (773 on 52 after D1b), under
+coverage; lint and `tsc` clean; front CRAP 1731 functions, none
+above 30, without regression, baselines still empty. Playwright against
+the real back end, on a rebuilt `dist-real`: `offline-db-schema`,
 `chercher-d1b`, `search-parity`, `club-sans-reseau`, `printings`, `acquisition`
-à 390 px, et `chercher-d1b`, `club-sans-reseau`, `deckbuilder` à 1440 px,
-11 tests verts. `deckbuilder.spec.ts` en `desktop-real-backend`, que D1a
-n'avait pas lancé, passe donc. Suite complète (`npm run test:e2e`) : 61 tests,
-60 verts au premier passage ; le dernier, `rejections.spec.ts` (deck archivé
-entre-temps), attendait encore qu'« Ajouter 2 » sur une ligne à 1 donne 2,
-l'ancien écrasement que D1a a corrigé, et D1a ne l'avait pas lancé. Attendu
-porté à 3 avec un commentaire ; le fichier repasse vert (4 tests).
+at 390 px, and `chercher-d1b`, `club-sans-reseau`, `deckbuilder` at 1440 px,
+11 tests green. `deckbuilder.spec.ts` in `desktop-real-backend`, which D1a
+had not run, therefore passes. Full suite (`npm run test:e2e`): 61 tests,
+60 green on the first pass; the last one, `rejections.spec.ts` (deck archived
+in the meantime), still expected that “Add 2” on a line at 1 gives 2,
+the old overwrite that D1a fixed, and D1a had not run it. Expectation
+raised to 3 with a comment; the file passes green again (4 tests).
 
-### Livré à l'étape D1c (2026-11-05)
+### Delivered at step D1c (2026-11-05)
 
-La page Chercher de D1b devient l'écran du handoff, mobile puis bureau :
-filtres de P1, tri de P9, fiche d'une carte. Une seule source d'état
-(`useSearchPage`) pour deux dispositions choisies par la largeur
-(`SearchMobile`, `SearchDesktop`) ; la traduction de l'état en critères de
-`filterCards`, les résumés, le compteur, la réinitialisation et les tris sont
-des fonctions pures (`searchModel.ts`). Aucun changement de contrat ni de
-backend.
+The Search page of D1b becomes the screen of the handoff, mobile then desktop:
+filters of P1, sort of P9, card view of a card. A single source of state
+(`useSearchPage`) for two layouts chosen by width
+(`SearchMobile`, `SearchDesktop`); the translation of the state into criteria of
+`filterCards`, the summaries, the counter, the reset and the sorts are
+pure functions (`searchModel.ts`). No contract or back end
+change.
 
-**Icônes.** Les deux polices de krcg sont copiées dans
-`frontend/src/assets/fonts/` (`ankha2.otf`, 185 Ko ; `vtes-clans.otf`,
-336 Ko) et précachées (`otf` ajouté aux `globPatterns` de `vite.config.ts`),
-sans conversion en `woff2` faute d'outil installé. La table du handoff a été
-relue sur les polices par une page de rendu de chaque code : Oblivion
-(`ø` / `Ø`), Striga (`à` / `á`) et Maleficia (`â` / `ã`) y sont et entrent
-dans `glyphs.ts`, avec Flight et les sept vertus (un seul glyphe). Hecata n'a
-pas de glyphe connu dans `vtes-clans.otf` : il s'affiche sans icône plutôt
-qu'avec une icône devinée. Chaque glyphe porte `role="img"` et un nom
-accessible (« Potence supérieure », « Defense » pour une vertu), y compris
-dans le texte de carte, où `[pot]`, `[POT]`, `[MERGED]`, `[FLIGHT]`, les types
-et `[N CONVICTION]` deviennent des icônes. Les licences restent à consigner
-dans `docs/lots/07b-chercher/decisions.md` à l'étape F.
+**Icons.** The two krcg fonts are copied into
+`frontend/src/assets/fonts/` (`ankha2.otf`, 185 KB; `vtes-clans.otf`,
+336 KB) and precached (`otf` added to the `globPatterns` of `vite.config.ts`),
+without conversion to `woff2` for lack of an installed tool. The handoff table was
+re-read on the fonts by a page rendering each code: Oblivion
+(`ø` / `Ø`), Striga (`à` / `á`) and Maleficia (`â` / `ã`) are there and go
+into `glyphs.ts`, with Flight and the seven virtues (a single glyph). Hecata has
+no known glyph in `vtes-clans.otf`: it is displayed without an icon rather
+than with a guessed icon. Each glyph carries `role="img"` and an accessible
+name (“Superior Potence”, “Defense” for a virtue), including
+in the card text, where `[pot]`, `[POT]`, `[MERGED]`, `[FLIGHT]`, the types
+and `[N CONVICTION]` become icons. The licences remain to be recorded
+in `docs/lots/07b-chercher/decisions.md` at step F.
 
-**Filtres.** Tous ceux de P1, en éditeurs partagés : feuille plein écran au
-mobile (liste, puis un écran par filtre), colonne à gauche au bureau (lignes
-qui se déplient, grilles de disciplines ouvertes d'emblée). Pastille de mode
-qui cycle, avec ses points et sa phrase d'aide ; les quatre phrases du
-handoff pour les disciplines de bibliothèque, une phrase générique ailleurs.
-Les valeurs proposées (disciplines, vertus, clans, credos et voies, types,
-titres) sont lues dans le catalogue en mémoire (`searchOptions.ts`) ; les
-listes fermées de P1 (sectes, titres de crypte, votes) gardent leur ordre.
-Choix faits en écrivant :
+**Filters.** All those of P1, as shared editors: full-screen sheet on
+mobile (list, then one screen per filter), column on the left on desktop (rows
+that unfold, discipline grids open straight away). Cycling mode
+pill, with its dots and its help sentence; the four sentences of the
+handoff for the library disciplines, a generic sentence elsewhere.
+The offered values (disciplines, virtues, clans, creeds and paths, types,
+titles) are read from the catalogue in memory (`searchOptions.ts`); the
+closed lists of P1 (sects, crypt titles, votes) keep their order.
+Choices made while writing:
 
-- sous « Toutes », les filtres de crypte et de bibliothèque sont masqués et
-  ne s'appliquent pas ; ils restent dans l'état, si bien que revenir à leur
-  catégorie les retrouve ;
-- un filtre vidé garde son mode : choisir NON avant la première valeur n'est
-  pas perdu, et le filtre reste inactif tant qu'il est vide ;
-- les changements s'appliquent aussitôt, sans brouillon ; « Voir N
-  résultats » ferme la feuille, « Effacer » vide le filtre ouvert,
-  « Réinitialiser » vide ceux de la catégorie choisie et garde le texte, la
-  catégorie, le deck cible et le tri ;
-- le filtre « deck » propose tous les decks vivants, rangés compris (marqués
-  « rangé ») : filtrer ne modifie rien. La feuille d'ajout de D2 écartera les
-  decks archivés ;
-- sur un miroir incomplet, le bouton « Filtres » (mobile) et la colonne
-  (bureau, à 45 %) sont désactivés, la recherche ne porte que sur le nom, et
-  le bloc « Recherche dans le nom seulement » propose la mise à jour, grisée
-  hors ligne et masquée pendant la relecture automatique (P11).
+- under “All”, the crypt and library filters are hidden and
+  do not apply; they stay in the state, so that returning to their
+  category brings them back;
+- an emptied filter keeps its mode: choosing NOT before the first value is not
+  lost, and the filter stays inactive while it is empty;
+- changes apply at once, without a draft; “Show N
+  results” closes the sheet, “Clear” empties the open filter,
+  “Reset” empties those of the chosen category and keeps the text, the
+  category, the target deck and the sort;
+- the “deck” filter offers all live decks, stored ones included (marked
+  “stored”): filtering modifies nothing. The add sheet of D2 will discard
+  archived decks;
+- on an incomplete mirror, the “Filters” button (mobile) and the column
+  (desktop, at 45%) are disabled, the search only covers the name, and
+  the block “Searching the name only” offers the update, greyed out
+  offline and hidden during the automatic re-read (P11).
 
-**Tri et compteur.** La proposition de P1 et P9, retenue par le handoff, est
-appliquée : sous le tri par défaut, les cartes trouvées par leur nom passent
-devant celles trouvées par leur texte, et le compteur dit « 1 par le nom ·
-1 par le texte » ; un tri choisi efface ce regroupement. Mobile : un
-`<select>` des tris de la catégorie. Bureau : clic sur les en-têtes Nom,
-Cap., Grp et Coût seulement, le second clic inversant le sens.
+**Sort and counter.** The proposal of P1 and P9, retained by the handoff, is
+applied: under the default sort, cards found by their name come
+before those found by their text, and the counter says “1 by name ·
+1 by text”; a chosen sort removes this grouping. Mobile: a
+`<select>` of the category's sorts. Desktop: click on the headers Name,
+Cap., Grp and Cost only, the second click reversing the direction.
 
-**Résultats.** Mobile : une ligne par carte (nom, méta avec glyphe de clan ou
-de type, disciplines, « 3 en collection », « dans ce deck ×2 », légalité
-seulement quand la carte n'est pas légale, capacité ou coût à droite). Bureau :
-tableau aux colonnes du handoff ; la colonne Deck s'ajoute dès qu'un deck est
-ciblé, en crypte comme en bibliothèque. Tranches de 50 aux deux largeurs, au
-défilement (`IntersectionObserver`) et au bouton « Afficher 50 de plus ».
+**Results.** Mobile: one row per card (name, meta with clan or
+type glyph, disciplines, “3 in collection”, “in this deck ×2”, legality
+only when the card is not legal, capacity or cost on the right). Desktop:
+table with the columns of the handoff; the Deck column is added as soon as a deck is
+targeted, for the crypt as for the library. Batches of 50 at both widths, on
+scroll (`IntersectionObserver`) and with the “Show 50 more” button.
 
-**Fiche.** Mobile : demi-feuille que la poignée ou la ligne d'invite étendent,
-toutes deux des boutons (`aria-expanded`), donc atteignables au toucher simple
-et au clavier. Bureau : colonne de droite toujours visible. Contenu : catégorie
-et groupe, nom, faits (crypte : capacité, groupe, clan · secte · voie, titre,
-disciplines ; bibliothèque : types, disciplines au choix ou combinées,
-exigence, coût), légalité du jour, texte avec ses icônes, mes exemplaires par
-langue et extension, decks qui la jouent, impressions. L'image est la
-générique du miroir ; l'image par impression vient à D3. Le texte d'ambiance
-et l'artiste du handoff ne sont pas dans le miroir et ne sont pas affichés.
+**Card view.** Mobile: half-sheet that the handle or the prompt row expand,
+both of them buttons (`aria-expanded`), hence reachable by a simple tap
+and by keyboard. Desktop: right-hand column always visible. Content: category
+and group, name, facts (crypt: capacity, group, clan · sect · path, title,
+disciplines; library: types, choice or combo disciplines,
+requirement, cost), legality of the day, text with its icons, my copies by
+language and set, decks that play it, printings. The image is the
+generic one of the mirror; the per-printing image comes at D3. The flavour text
+and the artist of the handoff are not in the mirror and are not displayed.
 
-**Deck cible.** Le `deck` de l'adresse cible un deck (bandeau « Pour le
-deck », filtre « pas dans ce deck », P12). Une clé inconnue des decks locaux
-est ignorée sans être effacée, et ne quitte l'adresse qu'une fois les decks
-lus. `App.tsx` ne remonte plus la page sur un changement de deck (la `key`
-de D1b) : `useRoute` relit l'adresse à chaque rendu, et choisir ou retirer le
-deck cible remontait la page en perdant les filtres.
+**Target deck.** The `deck` of the address targets a deck (banner “For the
+deck”, filter “not in this deck”, P12). A key unknown to the local decks
+is ignored without being erased, and only leaves the address once the decks
+are read. `App.tsx` no longer remounts the page on a change of deck (the `key`
+of D1b): `useRoute` re-reads the address at each render, and choosing or removing the
+target deck remounted the page, losing the filters.
 
-**Clavier, bureau.** `F` focalise la colonne de filtres, `↑ ↓` parcourent le
-tableau et mettent la fiche à jour, `↵` porte le focus sur la fiche ; aucun
-ne prend `A C D P S`, et `↑ ↓ ↵` laissent la main à un contrôle focalisé.
-`N` et `/` viennent avec D2 et D3.
+**Keyboard, desktop.** `F` focuses the filter column, `↑ ↓` browse the
+table and update the card view, `↵` moves focus to the card view; none
+takes `A C D P S`, and `↑ ↓ ↵` leave the hand to a focused control.
+`N` and `/` come with D2 and D3.
 
-**Couche offline.** Deux ajouts de lecture, sans changement de schéma :
-`CardSearchStatus` gagne `ownedCounts` et `deckQuantities` (quantités par
-carte, collection et deck ciblé) ; `readCardUsage` et `useCardUsage` donnent
-les exemplaires et les decks d'une carte pour la fiche.
+**Offline layer.** Two read additions, with no schema change:
+`CardSearchStatus` gains `ownedCounts` and `deckQuantities` (quantities per
+card, collection and target deck); `readCardUsage` and `useCardUsage` give
+the copies and the decks of a card for the card view.
 
-Identifiants nouveaux, sous `search-*` : `search-meta`, `search-clear`,
+New identifiers, under `search-*`: `search-meta`, `search-clear`,
 `search-category-all`, `-crypt`, `-library`, `search-filters-open`, `-count`,
 `-sheet`, `-done`, `-reset`, `-column`, `-to-crypt`, `-to-library`,
-`search-filter-<clé>-open` (une par filtre), `search-filter-back`,
-`search-filter-clear`, les éditeurs (`search-filter-crypt-disciplines`,
-`-library-disciplines` et son `-mode` et `-none`, `-virtues`, `-crypt-clans`,
+`search-filter-<clé>-open` (one per filter), `search-filter-back`,
+`search-filter-clear`, the editors (`search-filter-crypt-disciplines`,
+`-library-disciplines` and its `-mode` and `-none`, `-virtues`, `-crypt-clans`,
 `-crypt-sects`, `-groups`, `-capacity-mode`, `-capacity-line`,
 `-capacity-add`, `-crypt-titles`, `-votes`, `-types`, `-library-clans`,
 `-library-sects`, `-library-titles`, `-bloodCost`, `-poolCost`,
@@ -1583,667 +1582,667 @@ Identifiants nouveaux, sous `search-*` : `search-meta`, `search-clear`,
 `search-outdated-update`, `search-offline`, `search-loading`,
 `search-no-result-clear`, `-reset`, `-all`, `search-deck-banner`,
 `search-deck-clear`, `search-detail`, `-empty`, `-sheet`, `-expand`,
-`-close`, `-image`, `-owned`, `-decks`, `-printings`. Aucun identifiant
-disparu au recensement (444 en référence).
+`-close`, `-image`, `-owned`, `-decks`, `-printings`. No identifier
+gone at the census (444 in the baseline).
 
-Fichiers. Nouveaux, dans `src/features/search/` : `glyphs.ts`, `Glyph.tsx`,
+Files. New, in `src/features/search/`: `glyphs.ts`, `Glyph.tsx`,
 `searchModel.ts`, `searchOptions.ts`, `searchFormat.ts`, `useSearchPage.ts`,
 `useTranches.ts`, `FilterControls.tsx`, `FilterEditor.tsx`,
 `FilterPanels.tsx`, `SearchResults.tsx`, `CardDetail.tsx`, `SearchParts.tsx`,
-`SearchMobile.tsx`, `SearchDesktop.tsx` ; `src/assets/fonts/` ; deux fichiers
-de test (`tests/unit/features/search/searchModel.test.ts`, `glyphs.test.ts`).
-Modifiés : `SearchPage.tsx` (réécrit), `App.tsx`, `index.css`,
+`SearchMobile.tsx`, `SearchDesktop.tsx`; `src/assets/fonts/`; two test
+files (`tests/unit/features/search/searchModel.test.ts`, `glyphs.test.ts`).
+Modified: `SearchPage.tsx` (rewritten), `App.tsx`, `index.css`,
 `vite.config.ts`, `offline/vtes/reads.ts`, `hooks.ts`, `index.ts`,
-`tests/unit/ui/search.test.tsx` (réécrit aux deux largeurs, sur le catalogue
-synthétique d'E1).
+`tests/unit/ui/search.test.tsx` (rewritten at both widths, on the synthetic
+catalogue of E1).
 
-Chiffres : vitest 956 tests sur 60 fichiers (923 sur 58 avant D1c), sous
-couverture ; lint et `tsc` propres ; CRAP front 2151 fonctions, aucune
-au-dessus de 30 (`LibraryFacts`, à 110 au premier passage faute de test,
-découpée et couverte), références toujours vides. Playwright contre le vrai
-back, sur un `dist-real` reconstruit : `chercher-d1b` aux deux largeurs,
-`search-parity` et `offline-db-schema`, 5 tests verts. Le rendu a été relu sur
-des captures à 390 et 1440 px contre le vrai back.
+Figures: vitest 956 tests on 60 files (923 on 58 before D1c), under
+coverage; lint and `tsc` clean; front CRAP 2151 functions, none
+above 30 (`LibraryFacts`, at 110 on the first pass for lack of a test,
+split and covered), baselines still empty. Playwright against the real
+back end, on a rebuilt `dist-real`: `chercher-d1b` at both widths,
+`search-parity` and `offline-db-schema`, 5 tests green. The rendering was reviewed on
+captures at 390 and 1440 px against the real back end.
 
-### Livré à l'étape D2 (2026-11-05)
+### Delivered at step D2 (2026-11-05)
 
-La feuille d'ajout de P10, depuis la fiche d'une carte : « Ajouter… » dans la
-demi-feuille mobile, bouton « Ajouter… » et touche `N` dans la colonne de
-fiche au bureau, où la même feuille devient le panneau latéral et se valide
-par `⌘↵`. Aucun changement de contrat, de backend ni de couche offline : les
-écritures passent par `saveDeckCard` et `saveStock`, donc par la file.
+The add sheet of P10, from the card view of a card: “Add…” in the
+mobile half-sheet, button “Add…” and key `N` in the card view column
+on desktop, where the same sheet becomes the side panel and is confirmed
+with `⌘↵`. No contract, back end or offline layer change: the
+writes go through `saveDeckCard` and `saveStock`, hence through the queue.
 
-Le calcul est une fonction pure, `buildAddOperation(choix, état, où)`
-(`features/search/addOperation.ts`), qui rend l'opération, l'effet dit avant
-l'envoi, le détail des quantités et le nombre d'exemplaires ajoutés, ou le
-motif du refus :
+The computation is a pure function, `buildAddOperation(choix, état, où)`
+(`features/search/addOperation.ts`), which returns the operation, the effect stated before
+sending, the detail of the quantities and the number of copies added, or the
+reason for refusal:
 
-- **Deck** : la logique du deckbuilder (`computeAddedLine`, D1a). « Dont
-  possédées » prend au stock disponible pour ce deck, ligne existante déduite
-  (`stockFreeFor`), et n'acquiert jamais rien : l'achat relève de « Les
-  deux ». Le reste est en proxy. Un deck qui refuse les proxies ne prend que
-  ce que le stock couvre, sinon le refus du handoff (écran 37) : « Ce deck
-  n'autorise pas les proxies : il manque 2 exemplaires au stock. Baissez les
-  copies à 6 ou ajoutez-les aussi à la collection (Les deux). » ;
-- **Collection** : `stock.upsert` à la quantité de la projection plus *n*,
-  effet « Vous en aurez 6 en anglais (KoT) » ;
-- **Les deux** : une seule `deck_card.upsert` avec `acquired_quantity = n` ;
-  les *n* exemplaires remplacent d'abord les proxies de la ligne, puis s'y
-  ajoutent (« 2 exemplaires remplacent 2 proxies · 1 s'ajoute au deck »).
-  L'acquisition vaut exactement les exemplaires réels que l'écriture ajoute,
-  la borne de `saveDeckCard` et du serveur.
+- **Deck**: the deckbuilder's logic (`computeAddedLine`, D1a). “Of which
+  owned” takes from the stock available for this deck, existing line deducted
+  (`stockFreeFor`), and never acquires anything: purchase belongs to “Les
+  deux”. The rest is a proxy. A deck that refuses proxies only takes
+  what the stock covers, otherwise the refusal of the handoff (screen 37): “This deck
+  does not allow proxies: 2 copies are missing from stock. Lower the
+  copies to 6 or add them to the collection too (Both).”;
+- **Collection**: `stock.upsert` at the projection quantity plus *n*,
+  effect “You will have 6 in English (KoT)”;
+- **Both**: a single `deck_card.upsert` with `acquired_quantity = n`;
+  the *n* copies replace the line's proxies first, then are added
+  to it (“2 copies replace 2 proxies · 1 is added to the deck”).
+  The acquisition equals exactly the real copies that the write adds,
+  the bound of `saveDeckCard` and of the server.
 
-Choix faits en écrivant :
+Choices made while writing:
 
-- langue et extension de départ : l'entrée de collection la mieux fournie,
-  sinon la dernière version de la carte en français, comme le deckbuilder ;
-- choix de départ : « Deck » avec un deck ciblé non archivé, « Collection »
-  sinon ; « Deck » et « Les deux » sont désactivés sans deck actif, et les
-  decks archivés ne sont pas proposés ;
-- rien n'est jugé avant que decks, collection et stock disponible soient lus
-  (sinon « Choisissez un deck » s'affichait le temps d'une lecture) ;
-- les quantités se règlent aux steppers existants (`Stepper`), dont le champ
-  numérique reste saisissable.
+- starting language and set: the best-stocked collection entry,
+  otherwise the latest version of the card in French, like the deckbuilder;
+- starting choice: “Deck” with a non-archived targeted deck, “Collection”
+  otherwise; “Deck” and “Both” are disabled without an active deck, and
+  archived decks are not offered;
+- nothing is judged before decks, collection and available stock are read
+  (otherwise “Choose a deck” was displayed for the duration of a read);
+- quantities are set with the existing steppers (`Stepper`), whose numeric
+  field stays typable.
 
-Confirmation (écran 38, d19) : la feuille se ferme, la ligne se teinte trois
-secondes avec « +3 à l'instant », et reste à sa place jusqu'au prochain
-changement de filtre même quand « pas dans ce deck » devrait l'écarter
-(`withHeld`, fonction pure de `searchModel.ts`). Une région `aria-live`
-annonce l'ajout ; l'annonce attend la fermeture du panneau, le reste de
-l'application étant `inert` tant qu'il est ouvert au bureau.
+Confirmation (screen 38, d19): the sheet closes, the row is tinted three
+seconds with “+3 just now”, and stays in place until the next
+filter change even when “not in this deck” should remove it
+(`withHeld`, pure function of `searchModel.ts`). An `aria-live` region
+announces the addition; the announcement waits for the panel to close, the rest of
+the application being `inert` as long as it is open on desktop.
 
-Identifiants nouveaux : `search-detail-add`, `search-add-sheet`,
+New identifiers: `search-detail-add`, `search-add-sheet`,
 `search-add-target-deck`, `-collection`, `-both`, `search-add-deck`,
 `search-add-copies`, `search-add-possessed`, `search-add-card-set`,
 `search-add-effect`, `search-add-error`, `search-add-submit`,
 `search-add-feedback`, `search-row-confirmed`.
 
-Fichiers. Nouveaux : `src/features/search/addOperation.ts`, `AddSheet.tsx`,
-`tests/unit/features/search/addOperation.test.ts`. Modifiés :
+Files. New: `src/features/search/addOperation.ts`, `AddSheet.tsx`,
+`tests/unit/features/search/addOperation.test.ts`. Modified:
 `searchModel.ts` (`withHeld`), `useSearchPage.ts`, `SearchResults.tsx`,
 `SearchMobile.tsx`, `SearchDesktop.tsx`, `SearchParts.tsx`, `index.css`,
-`tests/unit/ui/search.test.tsx` (cinq scénarios d'ajout aux deux largeurs).
+`tests/unit/ui/search.test.tsx` (five add scenarios at both widths).
 
-Chiffres : vitest 972 tests sur 61 fichiers, sous couverture ; lint et `tsc`
-propres ; CRAP front 2211 fonctions, aucune au-dessus de 30 (`AddSheet`, à
-36 au premier passage par sa seule complexité, découpée en un hook et trois
-sous-composants), références toujours vides. Playwright contre le vrai back,
-sur un `dist-real` reconstruit : `chercher-d1b` aux deux largeurs,
-`search-parity`, `deckbuilder` en `desktop-real-backend`, 6 tests verts, plus
-une capture de la feuille d'ajout relue à 390 px. Un test de minutage de C1a
-(`vtesCatalogRefresh`, catalogue plus lent que le délai des miroirs) a échoué
-une fois sous la suite complète, vert en isolé ; ses délais ont été élargis
-(600 ms pour les miroirs, 900 ms pour le catalogue) sans changer ce qu'il
-vérifie.
+Figures: vitest 972 tests on 61 files, under coverage; lint and `tsc`
+clean; front CRAP 2211 functions, none above 30 (`AddSheet`, at
+36 on the first pass from its complexity alone, split into a hook and three
+subcomponents), baselines still empty. Playwright against the real back end,
+on a rebuilt `dist-real`: `chercher-d1b` at both widths,
+`search-parity`, `deckbuilder` in `desktop-real-backend`, 6 tests green, plus
+a capture of the add sheet reviewed at 390 px. A timing test of C1a
+(`vtesCatalogRefresh`, catalogue slower than the mirrors' delay) failed
+once under the full suite, green in isolation; its delays were widened
+(600 ms for the mirrors, 900 ms for the catalogue) without changing what it
+checks.
 
-### Livré à l'étape D3 (2026-11-06)
+### Delivered at step D3 (2026-11-06)
 
-Les entrées de Chercher et les images. Aucun changement de contrat, de backend
-ni de couche offline.
+The entry points of Search and the images. No contract, back end
+or offline layer change.
 
-**Champ global et `/` (P8).** Le champ revient dans la barre haute bureau
-(`GlobalSearchField`, chargé avec la coquille) : « Chercher une carte
-(catalogue) », kbd `/` au repos et `↵` en saisie. `↵` ouvre Chercher avec le
-texte dans le champ principal, puis vide le champ global. Sur Chercher, il ne
-double pas le champ de la page : il devient un bouton souligné « Chercher ·
-sur cette page » qui y porte le focus. Un seul `/` à la fois : la liaison vit
-dans `App`, coupée sur la route du deckbuilder où `/` reste au picker, inerte
-dans un champ (comportement par défaut du hook) et tant qu'une feuille est
-ouverte ; elle focalise le champ de la page sur Chercher, le champ global
-ailleurs (`focusSearch`). Au mobile, la barre haute est masquée et `/` n'a
-pas de cible hors de Chercher.
+**Global field and `/` (P8).** The field comes back in the desktop top bar
+(`GlobalSearchField`, loaded with the shell): “Search for a card
+(catalogue)”, kbd `/` at rest and `↵` while typing. `↵` opens Search with the
+text in the main field, then empties the global field. On Search, it does not
+double the page's field: it becomes an underlined button “Search ·
+on this page” that moves the focus there. Only one `/` at a time: the binding lives
+in `App`, cut off on the deckbuilder route where `/` stays with the picker, inert
+in a field (default behaviour of the hook) and as long as a sheet is
+open; it focuses the page's field on Search, the global field
+elsewhere (`focusSearch`). On mobile, the top bar is hidden and `/` has no
+target outside Search.
 
-**Lecture à la demande (P7).** `useCardOnline` (`features/catalog/`) lit
-`GET /cartes/{id}` en ligne seulement, une fois par carte et par session
-(cache de module, le catalogue étant commun à tous les comptes) ; hors ligne,
-rien n'est lancé. Elle apporte les images par impression, et aussi le texte
-d'ambiance et l'artiste, que la fiche étendue affiche désormais en citation
-quand ils existent (D1c ne les avait pas, faute de miroir).
+**On-demand read (P7).** `useCardOnline` (`features/catalog/`) reads
+`GET /cartes/{id}` online only, once per card and per session
+(module cache, the catalogue being common to all accounts); offline,
+nothing is started. It brings the per-printing images, and also the flavour
+text and the artist, which the expanded card view now displays as a quote
+when they exist (D1c did not have them, for lack of a mirror).
 
-**Images.** `CardImage` gagne une seconde source (`fallbackSrc`, l'image
-générique, essayée après l'image de l'impression et avant le pictogramme),
-une taille `picker` (88 × 123) et un repli expliqué (`explain`) : « Image
-indisponible hors ligne » ou « Pas d'image pour cette impression ». Les écrans
-d'avant le lot ne passent pas `explain` et gardent le pictogramme seul. La
-fiche montre l'image générique (on y parle de la carte) avec le repli
-expliqué. Le picker du deckbuilder montre l'image de l'impression choisie (on
-y parle d'un exemplaire), puis la générique : au bureau à la place de l'image
-générique de D1c, au mobile dans la ligne de la carte choisie (écran 41), en
-ligne seulement, un toucher l'agrandissant ou la réduisant. Hors ligne, la
-ligne mobile reste celle d'avant. Le composant est à part
-(`ChosenCardImage`), pour ne pas alourdir `AddDeckCardForm`.
+**Images.** `CardImage` gains a second source (`fallbackSrc`, the generic
+image, tried after the printing image and before the pictogram),
+a `picker` size (88 × 123) and an explained fallback (`explain`): “Image
+unavailable offline” or “No image for this printing”. The screens
+from before the lot do not pass `explain` and keep the pictogram alone. The
+card view shows the generic image (it is about the card) with the explained
+fallback. The deckbuilder picker shows the image of the chosen printing (it
+is about a copy), then the generic one: on desktop in place of the generic
+image of D1c, on mobile in the row of the chosen card (screen 41),
+online only, a tap enlarging or shrinking it. Offline, the
+mobile row stays as before. The component is separate
+(`ChosenCardImage`), so as not to weigh down `AddDeckCardForm`.
 
-**Depuis un deck (P12).** « Chercher une carte pour ce deck » sous la
-composition du détail mobile (écran 42), « Chercher une carte pour ce deck,
-avec filtres » sous le champ du picker bureau (d21) ; les deux mènent à
-`#/chercher?deck=<clé>`, donc au bandeau et au filtre « pas dans ce deck » de
-D1c. Absents d'un deck archivé (`SearchForDeckLink`).
+**From a deck (P12).** “Search for a card for this deck” under the
+composition of the mobile detail (screen 42), “Search for a card for this deck,
+with filters” under the field of the desktop picker (d21); both lead to
+`#/chercher?deck=<clé>`, hence to the banner and the “not in this deck” filter of
+D1c. Absent from an archived deck (`SearchForDeckLink`).
 
-**Corrigé en passant.** La classe `.filter-row` des filtres de Chercher
-reprenait le nom d'une classe de la Collection ; elle devient `.filter-line`.
-Un relevé des sélecteurs du lot contre le reste de `index.css` ne trouve pas
-d'autre collision.
+**Fixed in passing.** The class `.filter-row` of the Search filters
+took the name of a Collection class; it becomes `.filter-line`.
+A survey of the lot's selectors against the rest of `index.css` finds
+no other collision.
 
-Identifiants nouveaux : `topbar-search` (le champ, ou le bouton sur
-Chercher), `topnav-search` (son conteneur), `search-from-deck`,
+New identifiers: `topbar-search` (the field, or the button on
+Search), `topnav-search` (its container), `search-from-deck`,
 `search-detail-flavor`, `deck-card-form-image`.
 
-Fichiers. Nouveaux : `src/features/search/GlobalSearchField.tsx`,
+Files. New: `src/features/search/GlobalSearchField.tsx`,
 `globalSearch.ts`, `src/features/catalog/useCardOnline.ts`,
-`ChosenCardImage.tsx`, `src/features/decks/SearchForDeckLink.tsx`. Modifiés :
+`ChosenCardImage.tsx`, `src/features/decks/SearchForDeckLink.tsx`. Modified:
 `App.tsx`, `CardImage.tsx`, `AddDeckCardForm.tsx`, `DeckDetailPage.tsx`,
 `CardDetail.tsx`, `SearchParts.tsx`, `FilterPanels.tsx`, `index.css`,
-`tests/unit/components/CardImage.test.tsx` (trois cas), `tests/unit/ui/harness.tsx`
-(le banc sert `GET /cartes/{id}`), `tests/unit/ui/search.test.tsx` (six
-scénarios aux deux largeurs).
+`tests/unit/components/CardImage.test.tsx` (three cases), `tests/unit/ui/harness.tsx`
+(the bench serves `GET /cartes/{id}`), `tests/unit/ui/search.test.tsx` (six
+scenarios at both widths).
 
-Chiffres : vitest 981 tests sur 61 fichiers, sous couverture ; lint et `tsc`
-propres ; CRAP front 2235 fonctions, aucune au-dessus de 30, références
-toujours vides ; aucun identifiant disparu au recensement. Suite Playwright
-complète (`npm run test:e2e`, deux builds compris) : 61 tests, 60 verts au
-premier passage. Le dernier, `lot5c-symetrie.spec.ts` en
-`desktop-real-backend`, vérifiait que la barre haute n'avait plus de champ de
-recherche, retiré au Lot 5c faute de cible ; P8 le rétablit. Le test garde
-son but (aucun champ inerte « Recherche ») et vérifie désormais qu'il n'y a
-qu'un champ dans la barre, « Chercher une carte (catalogue) », et qu'il ouvre
-Chercher avec le texte saisi ; le fichier repasse vert (10 tests).
+Figures: vitest 981 tests on 61 files, under coverage; lint and `tsc`
+clean; front CRAP 2235 functions, none above 30, baselines
+still empty; no identifier gone at the census. Full Playwright
+suite (`npm run test:e2e`, both builds included): 61 tests, 60 green on
+the first pass. The last one, `lot5c-symetrie.spec.ts` in
+`desktop-real-backend`, checked that the top bar no longer had a search
+field, removed at Lot 5c for lack of a target; P8 restores it. The test keeps
+its purpose (no inert field “Recherche”) and now checks that there is only
+one field in the bar, “Search for a card (catalogue)”, and that it opens
+Search with the text entered; the file passes green again (10 tests).
 
-### Livré aux étapes E2 et E3 (2026-11-06)
+### Delivered at steps E2 and E3 (2026-11-06)
 
-Les scénarios Playwright du lot, contre le vrai back, aux deux largeurs. Aucun
-changement de l'application : seuls des tests et leur harnais.
+The Playwright scenarios of the lot, against the real back end, at both widths. No
+change to the application: only tests and their harness.
 
-**Harnais.** La base modèle des e2e importe désormais, à côté de la fixture
-krcg, un `vteslibmeta.csv` de deux lignes (419 Operation : `prince,justicar` ;
-Absolute Tyranny : `non-anarch,titled`), tirées de l'échantillon pytest sans
-ses lignes d'erreur volontaires. Les filtres « Titre requis » et « Secte
-requise » ont ainsi de quoi mordre sur la fixture, ce que le plan laissait
-ouvert (point 7 de la liste Playwright). Les gestes de Chercher sont réunis
-dans `tests/e2e-real/support/search.ts` : feuille et colonne de filtres, puces
-par valeur, grille de disciplines, lignes de texte, interception des images de
-`static.krcg.org` (`serveKrcgImages`, une image d'un pixel, chaque adresse
-notée), et `rebuildAsDexieV5`, décrit plus bas.
+**Harness.** The e2e template database now imports, beside the krcg
+fixture, a two-line `vteslibmeta.csv` (419 Operation: `prince,justicar`;
+Absolute Tyranny: `non-anarch,titled`), taken from the pytest sample without
+its deliberate error lines. The filters “Required title” and “Required
+sect” thus have something to bite on in the fixture, which the plan left
+open (point 7 of the Playwright list). The Search gestures are gathered
+in `tests/e2e-real/support/search.ts`: filter sheet and column, chips
+by value, discipline grid, text rows, interception of the images of
+`static.krcg.org` (`serveKrcgImages`, a one-pixel image, each address
+noted), and `rebuildAsDexieV5`, described below.
 
-**E2, recherche et filtres.**
+**E2, search and filters.**
 
-- `chercher-filtres.spec.ts`, aux deux largeurs : hors ligne, Potence
-  supérieure (deux cartes), clan Ventrue (une), ligne de texte « bleed » ; la
-  même ligne passée à « transfer » rend zéro carte, ce qui montre que les
-  filtres se combinent en ET (« transfer » est dans le texte de Tarbaby Jack,
-  que le clan écarte). La fiche s'ouvre sur Aaradhya, « Réinitialiser » rend
-  les cinq cartes de crypte. Les trois filtres retirent chacun une carte au
-  lieu de la combinaison Tremere du plan, qui n'en retirait aucune : Aidan
-  Lyle est le seul Tremere de la fixture.
-- Au mobile, secte et exigences : secte Camarilla (Aidan Lyle), Sabbat (deux
-  cartes) ; titre requis Prince (419 Operation) ; secte requise Camarilla
-  (419 Operation, dont le titre implique la secte, et Absolute Tyranny, par
-  « non-anarch ») ; secte requise Sabbat (Absolute Tyranny seule).
-- Scénarios 3 et 4, base Dexie 5 : la base du compte est relue, supprimée,
-  puis recréée en version 50 avec les mêmes magasins moins `cardDetails`, et un
-  catalogue ancien (Tarbaby Jack retirée). Pour qu'aucune connexion de
-  l'application ne tienne la base pendant l'opération, le compte actif est
-  oublié le temps d'un rechargement : le mur de connexion n'ouvre aucune base.
-  Ouverte hors ligne, la base monte en version 6 sans rien perdre (neuf cartes,
-  zéro détail) ; le picker de la Collection trouve Awe ; Chercher affiche « Recherche
-  dans le nom seulement », désactive le bouton des filtres au mobile et éteint
-  la colonne au bureau ; « intercept », qui n'est que dans un texte, ne trouve
-  rien. Au retour du réseau, la relecture part seule (P11) : dix cartes, dix
-  détails, filtres actifs, Tarbaby Jack retrouvée.
-- `search-parity.spec.ts` gagne deux tests. Le texte et les noms traduits
-  n'ont pas d'équivalent serveur (`GET /cartes?q=` ne regarde que le nom, P5) :
-  la référence est `fold_text`, appelé dans le Python du back sur `name`,
-  `card_text` et `translated_names` de `GET /cartes`, pour quinze saisies
-  (icônes `[pre]`, pleine chasse, accent, carte sans extension…). La catégorie
-  et chaque clan de crypte sont comparés à `?category=` et `?clan_id=`. Une
-  combinaison avec `q` a été retirée en cours d'écriture : le champ principal
-  cherche aussi dans le texte, et « ab » y trouve « able ».
-- `deckbuilder.spec.ts` en `desktop-real-backend`, laissé ouvert à D1a : lancé
-  depuis à D2 et à D3, rien à ajouter.
+- `chercher-filtres.spec.ts`, at both widths: offline, superior Potence
+  (two cards), Ventrue clan (one), text row “bleed”; the
+  same row changed to “transfer” returns zero cards, which shows that the
+  filters combine with AND (“transfer” is in the text of Tarbaby Jack,
+  which the clan discards). The card view opens on Aaradhya, “Reset” returns
+  the five crypt cards. The three filters each remove one card instead of
+  the Tremere combination of the plan, which removed none: Aidan
+  Lyle is the only Tremere of the fixture.
+- On mobile, sect and requirements: sect Camarilla (Aidan Lyle), Sabbat (two
+  cards); required title Prince (419 Operation); required sect Camarilla
+  (419 Operation, whose title implies the sect, and Absolute Tyranny, through
+  “non-anarch”); required sect Sabbat (Absolute Tyranny alone).
+- Scenarios 3 and 4, Dexie 5 database: the account database is re-read, deleted,
+  then recreated at version 50 with the same stores minus `cardDetails`, and an
+  old catalogue (Tarbaby Jack removed). So that no connection of the
+  application holds the database during the operation, the active account is
+  forgotten for the duration of a reload: the sign-in wall opens no database.
+  Opened offline, the database upgrades to version 6 without losing anything (nine cards,
+  zero details); the Collection picker finds Awe; Search displays “Searching
+  the name only”, disables the filter button on mobile and switches off
+  the column on desktop; “intercept”, which is only in a text, finds
+  nothing. On the network's return, the re-read starts on its own (P11): ten cards, ten
+  details, filters active, Tarbaby Jack found again.
+- `search-parity.spec.ts` gains two tests. The text and the translated names
+  have no server equivalent (`GET /cartes?q=` only looks at the name, P5):
+  the reference is `fold_text`, called in the back end's Python on `name`,
+  `card_text` and `translated_names` of `GET /cartes`, for fifteen inputs
+  (icons `[pre]`, full width, accent, card without a set…). The category
+  and each crypt clan are compared with `?category=` and `?clan_id=`. A
+  combination with `q` was removed while writing: the main field
+  also searches the text, and “ab” finds “able” there.
+- `deckbuilder.spec.ts` in `desktop-real-backend`, left open at D1a: run
+  since at D2 and at D3, nothing to add.
 
-**E3, ajout, `/`, images et P12.**
+**E3, adding, `/`, images and P12.**
 
-- `chercher-ajout.spec.ts`, aux deux largeurs : hors ligne, deux copies
-  d'Aaradhya au deck (deux proxies, « 0 disponible au stock »), puis « Les
-  deux » (« 1 exemplaire remplace 1 proxy ») ; deux `deck_card.upsert` en
-  file, rechargement hors ligne, « 1 en collection » sur la ligne, aucun
-  `POST /sync` parti ; au retour du réseau, deux opérations envoyées une fois,
-  et sur le serveur une ligne de deck à 2 dont 1 proxy et une entrée de
-  collection à 1 (FR, dernière version). Au bureau, le même parcours au
-  clavier : `/` sur l'Atelier focalise le champ global, `↵` ouvre Chercher
-  avec le texte, `/` sur Chercher focalise le champ de la page, `↓` choisit,
-  `N` ouvre le panneau, `Ctrl+↵` valide.
-- P12 : « Chercher une carte pour ce deck » mène à `#/chercher?deck=id%3A<n>`,
-  bandeau du deck, neuf cartes sur dix (Awe, déjà dans le deck, écartée), dix
-  après « retirer le deck » ; au mobile, plus de lien une fois le deck archivé ;
-  au bureau, le lien « avec filtres » du picker.
-- `/` gardé au picker du deckbuilder : le champ du picker reçoit le focus, pas
-  le champ global.
-- Images, sous interception : au mobile, la fiche étendue charge le scan
-  générique en ligne et dit « Image indisponible hors ligne » une fois coupé ;
-  le picker montre l'image de l'impression choisie, lue par `GET /cartes/{id}`,
-  l'agrandit au toucher, et la retire hors ligne. Au bureau, l'image de
-  l'impression dans le picker.
+- `chercher-ajout.spec.ts`, at both widths: offline, two copies
+  of Aaradhya to the deck (two proxies, “0 available in stock”), then “Les
+  deux” (“1 copy replaces 1 proxy”); two `deck_card.upsert` in the
+  queue, offline reload, “1 in collection” on the row, no
+  `POST /sync` sent; on the network's return, two operations sent once,
+  and on the server a deck line at 2 of which 1 proxy and a collection
+  entry at 1 (FR, latest version). On desktop, the same journey with the
+  keyboard: `/` on the Workshop focuses the global field, `↵` opens Search
+  with the text, `/` on Search focuses the page's field, `↓` chooses,
+  `N` opens the panel, `Ctrl+↵` confirms.
+- P12: “Search for a card for this deck” leads to `#/chercher?deck=id%3A<n>`,
+  deck banner, nine cards out of ten (Awe, already in the deck, discarded), ten
+  after “remove the deck”; on mobile, no more link once the deck is archived;
+  on desktop, the “with filters” link of the picker.
+- `/` kept with the deckbuilder picker: the picker field receives the focus, not
+  the global field.
+- Images, under interception: on mobile, the expanded card view loads the
+  generic scan online and says “Image unavailable offline” once cut off;
+  the picker shows the image of the chosen printing, read by `GET /cartes/{id}`,
+  enlarges it on tap, and removes it offline. On desktop, the image of
+  the printing in the picker.
 
-**Défaut relevé à E2, corrigé le même jour.** Les puces de clan et de type
-s'annonçaient deux fois : l'icône est une image dont le nom accessible est
-celui du clan, suivie du même nom en texte, si bien qu'un lecteur d'écran
-lisait « Ventrue Ventrue ». Même doublon dans la méta d'une ligne de résultat
-(« Ventrue Ventrue · Sabbat »), dans la colonne « Clan · secte » et la colonne
-Type du tableau bureau, et dans la fiche. `GlyphIcon` gagne une option
-`decorative` (`aria-hidden`, l'infobulle reste), passée par `ClanGlyph` et
-`TypeGlyph` aux huit endroits où le nom suit l'icône ; les deux où l'icône est
-seule (ligne réduite de la fiche, colonne « Requiert » sous « Toutes ») gardent
-leur nom. Un test vitest le fige (puce et ligne) ; l'ancien test de la colonne
-bureau, qui trouvait la puce par le nom de l'icône, passe par le nom de la case.
+**Defect noted at E2, fixed the same day.** The clan and type chips
+announced themselves twice: the icon is an image whose accessible name is
+that of the clan, followed by the same name in text, so that a screen reader
+read “Ventrue Ventrue”. Same duplicate in the meta of a result row
+(“Ventrue Ventrue · Sabbat”), in the “Clan · sect” column and the Type
+column of the desktop table, and in the card view. `GlyphIcon` gains an option
+`decorative` (`aria-hidden`, the tooltip stays), passed by `ClanGlyph` and
+`TypeGlyph` at the eight places where the name follows the icon; the two where the icon is
+alone (reduced row of the card view, “Requires” column under “All”) keep
+their name. A vitest test pins it (chip and row); the old test of the desktop
+column, which found the chip by the name of the icon, goes through the name of the box.
 
-**Emboldened Councilor sous « Titre requis : Primogen »** (question de
-l'utilisateur, 2026-11-06). Sur une copie de `backend/vtes.db` : exigence brute
-`primogen`, lue par le serveur en `required_titles = ["Primogen"]` et
-`required_sects = ["Camarilla"]` ; sept cartes de bibliothèque exigent un
+**Emboldened Councilor under “Required title: Primogen”** (question from the
+user, 2026-11-06). On a copy of `backend/vtes.db`: raw requirement
+`primogen`, read by the server as `required_titles = ["Primogen"]` and
+`required_sects = ["Camarilla"]`; seven library cards require a
 Primogen (Backroom Deal, Emboldened Councilor, Expulsion, Of Noble Blood,
-Protected District, The Art Hole, New York, Will of the Council). Côté client,
-un test vitest charge la carte telle que le serveur la rend, la fait passer par
-le miroir et coche « Primogen » : elle est seule à sortir.
+Protected District, The Art Hole, New York, Will of the Council). On the client side,
+a vitest test loads the card as the server returns it, passes it through
+the mirror and ticks “Primogen”: it is the only one to come out.
 
-**Mesures**, à défaut de téléphone : Chromium de Playwright à 390 × 844, réseau
-ralenti par CDP (150 ms de latence, 1,6 Mbit/s descendant, 750 kbit/s
-montant) et processeur ralenti quatre fois, contre une copie de
-`backend/vtes.db` (4212 cartes) servie par une API locale, copie supprimée
-ensuite. Lecture complète du catalogue après connexion : 14,3 s (16,1 s à un
-premier essai), 22 pages, 508 Ko transférés en gzip.
-`navigator.storage.estimate()` : 6,9 Mo pour l'origine, dont 5,4 Mo
-d'IndexedDB, plus que les 1,5 à 2,5 Mo estimés au plan (Chromium compte les
-pages de la base, pas les seules données). `persist()` : refusé, attendu sur un
-navigateur sans historique d'usage ; la réponse d'un téléphone où
-l'application est installée reste à relever. Chargement à froid de Chercher
-(nouvel onglet, service worker en place, jusqu'à la première ligne) : 1,3 s,
-1,3 s et 4,3 s. Filtrage et rendu par frappe, de l'événement `input` à la
-dernière mutation du DOM : 30 à 121 ms (« p » 104, « po » 121, « pot » 47,
-« potence » 30, « intercept » 67). `readProjection` n'est pas mesurable de
-l'extérieur sans instrumenter le code, et n'a pas été mesuré. Ces chiffres
-n'ont pas valeur de réussite (plan) et ne remplacent pas le téléphone : la
-vérification de l'étape F en relèvera au moins `persist()` et la lecture du
-catalogue sur un vrai réseau.
+**Measurements**, failing a phone: Playwright's Chromium at 390 × 844, network
+throttled through CDP (150 ms latency, 1.6 Mbit/s down, 750 kbit/s
+up) and processor slowed four times, against a copy of
+`backend/vtes.db` (4212 cards) served by a local API, copy deleted
+afterwards. Full catalogue read after sign-in: 14.3 s (16.1 s on a
+first try), 22 pages, 508 KB transferred as gzip.
+`navigator.storage.estimate()`: 6.9 MB for the origin, of which 5.4 MB
+of IndexedDB, more than the 1.5 to 2.5 MB estimated in the plan (Chromium counts the
+pages of the database, not the data alone). `persist()`: refused, expected on a
+browser with no usage history; the response of a phone where
+the application is installed remains to be recorded. Cold load of Search
+(new tab, service worker in place, up to the first row): 1.3 s,
+1.3 s and 4.3 s. Filtering and rendering per keystroke, from the `input` event to the
+last DOM mutation: 30 to 121 ms (“p” 104, “po” 121, “pot” 47,
+“potence” 30, “intercept” 67). `readProjection` cannot be measured from
+outside without instrumenting the code, and was not measured. These figures
+have no pass value (plan) and do not replace the phone: the
+step F check will record at least `persist()` and the catalogue
+read on a real network.
 
-Fichiers. Nouveaux : `tests/e2e-real/support/search.ts`,
+Files. New: `tests/e2e-real/support/search.ts`,
 `tests/e2e-real/chercher-filtres.spec.ts`, `chercher-ajout.spec.ts`,
 `tests/e2e-desktop-real/chercher-filtres.spec.ts`, `chercher-ajout.spec.ts`.
-Modifiés : `tests/e2e-real/support/backend.ts` (exigences de bibliothèque),
-`tests/e2e-real/search-parity.spec.ts`. Correction des icônes :
+Modified: `tests/e2e-real/support/backend.ts` (library requirements),
+`tests/e2e-real/search-parity.spec.ts`. Icon fix:
 `src/features/search/Glyph.tsx`, `CardDetail.tsx`, `FilterEditor.tsx`,
-`SearchResults.tsx`, `tests/unit/ui/search.test.tsx` (deux tests, un sélecteur
-corrigé).
+`SearchResults.tsx`, `tests/unit/ui/search.test.tsx` (two tests, one selector
+fixed).
 
-Chiffres : suite Playwright complète (`npm run test:e2e`, deux builds compris),
-73 tests verts au premier passage, ventilés 8 `chromium`, 39 `real-backend`,
-3 `desktop`, 23 `desktop-real-backend` (61 à la clôture de D3 : 12 de plus,
-huit à 390 px et quatre à 1440 px), décompte identique par `--list` et à
-l'exécution. Le critère de fin de lot (au moins 64, dont 33 et 20) est tenu.
-`npm run lint` propre. Recensement des `data-testid` : 464 littéraux distincts
-(403 à l'ouverture), `--check` contre la référence d'ouverture vert, aucun
-identifiant disparu. Après la correction des icônes : vitest 983 tests sur 61
-fichiers sous couverture, lint et `tsc` propres, aucune régression CRAP ; e2e
-de Chercher, `search-parity` et `lot5c-symetrie` relancés aux deux largeurs
-sur un `dist-real` reconstruit, verts. Un échec isolé du scénario Dexie 5 au
-bureau (suppression de la base signalée « bloquée » par la connexion de la page
-d'avant le rechargement) a conduit à attendre la fin du blocage au lieu
-d'échouer aussitôt ; les deux scénarios Dexie 5 sont ensuite passés trois fois
-chacun.
+Figures: full Playwright suite (`npm run test:e2e`, both builds included),
+73 tests green on the first pass, broken down as 8 `chromium`, 39 `real-backend`,
+3 `desktop`, 23 `desktop-real-backend` (61 at the closure of D3: 12 more,
+eight at 390 px and four at 1440 px), identical count by `--list` and at
+execution. The lot's end criterion (at least 64, of which 33 and 20) is met.
+`npm run lint` clean. `data-testid` census: 464 distinct literals
+(403 at opening), `--check` against the opening baseline green, no
+identifier gone. After the icon fix: vitest 983 tests on 61
+files under coverage, lint and `tsc` clean, no CRAP regression; Search
+e2e, `search-parity` and `lot5c-symetrie` re-run at both widths
+on a rebuilt `dist-real`, green. An isolated failure of the Dexie 5 scenario on
+desktop (database deletion reported “blocked” by the connection of the page
+from before the reload) led to waiting for the block to end instead
+of failing at once; both Dexie 5 scenarios then passed three times
+each.
 
-### Livré à l'étape F (2026-11-06)
+### Delivered at step F (2026-11-06)
 
-CLAUDE.md mis à jour : en-tête (lot livré, commandes et chiffres de tests,
-révision `8ab23342a26f` de `backend/vtes.db` et sauvegarde d'avant le lot,
-`compare_db.py`, recensement des `data-testid`), §5 (secte des cartes de
-crypte, exigence des cartes de bibliothèque, légalité d'une carte seule), §6
-(douzième révision, `sect_id` rempli, `library_requirement`, point
-« [à confirmer] » de la secte levé), §7 (`CardSearchItem`, compression,
-contrat inchangé), `docs/lots/07b-chercher/decisions.md` (amendement de `docs/lots/00-02-socle/decisions.md` (décision 1) pour `vteslibmeta.csv` et sa
-licence absente, fixture à dix cartes, renvois du Lot 5c soldés, section
-« Tranchées pendant le lot Chercher » avec les licences des polices et la
-correction de D1a, limites connues), `docs/roadmap.md` (lot livré, Lot 8 en suivant). La
-skill `regles-vtes` décrit `card_legality`, `crypt_sect` et
-`library_requirement`, et la seconde exception à « pas de règle dans le
-front » (`cardLegality`). Brief marqué clos.
+CLAUDE.md updated: header (lot delivered, commands and test figures,
+revision `8ab23342a26f` of `backend/vtes.db` and pre-lot backup,
+`compare_db.py`, `data-testid` census), §5 (sect of crypt
+cards, requirement of library cards, legality of a single card), §6
+(twelfth revision, `sect_id` filled, `library_requirement`, “[to be
+confirmed]” point on the sect lifted), §7 (`CardSearchItem`, compression,
+contract unchanged), `docs/lots/07b-chercher/decisions.md` (amendment of `docs/lots/00-02-socle/decisions.md` (decision 1) for `vteslibmeta.csv` and its
+absent licence, fixture with ten cards, Lot 5c deferrals settled, section
+“Decided during the Search lot” with the font licences and the
+D1a fix, known limits), `docs/roadmap.md` (lot delivered, Lot 8 next). The
+`regles-vtes` skill describes `card_legality`, `crypt_sect` and
+`library_requirement`, and the second exception to “no rule in the
+front end” (`cardLegality`). Brief marked closed.
 
-Contrôles de clôture : `pytest --collect-only` compte 2493 tests, soit 2491
-verts et 2 `xfail` comme à B1, aucun code back n'ayant changé depuis ;
-`testid-census.mjs --check` vert contre la référence d'ouverture ; références
-CRAP vides des deux côtés.
+Closing checks: `pytest --collect-only` counts 2493 tests, that is 2491
+green and 2 `xfail` as at B1, no back end code having changed since;
+`testid-census.mjs --check` green against the opening baseline; CRAP
+baselines empty on both sides.
 
-Vérification à la main sur téléphone, faite par l'utilisateur le 2026-11-06,
-sur le build servi par `scripts\run.ps1 preview` (sous-commande ajoutée pour
-l'occasion, avec le port 4173 autorisé en CORS ; il manquait jusque-là) et
-ouvert par `http://192.168.1.91:4173` en Wifi :
+Manual check on a phone, done by the user on 2026-11-06,
+on the build served by `scripts\run.ps1 preview` (subcommand added for
+the occasion, with port 4173 allowed in CORS; it was missing until then) and
+opened at `http://192.168.1.91:4173` over Wi-Fi:
 
-- catalogue lu en entier en ligne, 4212 cartes, en une dizaine de secondes
-  (14 à 16 s mesurées en E3 sur Chromium ralenti) ;
-- en mode avion, une recherche et un ajout à un deck et à la collection, puis
-  synchronisés à la sortie du mode avion : tout est passé ;
-- `persist()` : résultat non relevé. Une page en `http://` sur une IP n'est
-  pas un contexte sécurisé : `navigator.storage` y est absent, donc la
-  fonction rend `unsupported` (écrit dans la console seulement), et le
-  service worker ne s'enregistre pas non plus. La vraie réponse demande
-  HTTPS, au plus tard au Lot 11 ;
-- montée en version 6 d'une base déjà en service : non établie. L'origine
-  `:4173` n'avait sans doute pas de base avant ; la montée reste couverte par
-  `vtesDbV6.test.ts` et par le scénario Dexie 5 des e2e aux deux largeurs.
+- catalogue read in full online, 4212 cards, in about ten seconds
+  (14 to 16 s measured at E3 on throttled Chromium);
+- in aeroplane mode, a search and an add to a deck and to the collection, then
+  synchronised on leaving aeroplane mode: everything went through;
+- `persist()`: result not recorded. An `http://` page on an IP is not
+  a secure context: `navigator.storage` is absent there, so the
+  function returns `unsupported` (written to the console only), and the
+  service worker does not register either. The real answer requires
+  HTTPS, at Lot 11 at the latest;
+- upgrade to version 6 of a database already in service: not established. The
+  `:4173` origin probably had no database before; the upgrade remains covered by
+  `vtesDbV6.test.ts` and by the Dexie 5 e2e scenario at both widths.
 
-Le lot est clos.
+The lot is closed.
 
-## Tests attendus
+## Expected tests
 
-### Côté back
+### Back end side
 
-- Dérivation de la secte sur une table de cas : premier mot, « Advanced, » en
-  tête, chaque secte, *imbued*, les six textes `[MERGED]` qui changent de secte
-  (secte de la face attendue), un premier mot inconnu (signalé) ; sur la base
-  rejouée, toutes les cartes de crypte avec une secte (1822 à l'essai de B1).
-- Lecture de l'exigence de bibliothèque sur une table de cas :
-  `prince,justicar` (Camarilla impliquée), `justicar,inner circle`, `baron`,
-  `magaji`, `1 vote`, `bishop` (Sabbat impliqué, contre VDB),
-  `non-anarch,titled` (une secte nécessaire : répond à Camarilla, Sabbat,
-  Laibon, Independent, pas à Anarch ni à « non requise »), `imbued`,
-  `black hand` et `seraph` (autres valeurs, sans Sabbat impliqué),
-  `non-sterile`, `1 Gehenna`, `capacity 7 or …` (valeurs brutes conservées,
-  non filtrables), exigence vide.
-- Import de `vteslibmeta.csv` sur un fichier d'échantillon : jointure par
-  identifiant, `Id` inconnu, carte de crypte, nom discordant, tous signalés au
-  rapport ; rejeu sans doublon ni changement ; krcg seul sans le fichier
-  (l'import ne doit pas dépendre de la présence des deux sources si l'architecte
-  en décide ainsi en A1).
-- Douzième révision : montée et descente sur base vide, montée sur une base
-  peuplée sans perte, montée hors ligne (`--sql`).
-- `GET /cartes` rend les champs nouveaux (secte, exigences, types, disciplines,
-  texte, coût « X », carte bannie, type multiple, prérequis à deux clans) ; une
-  carte créée en test avec `legal_from` au lendemain de la date injectée.
-- Nombre de requêtes égal pour `limit=1` et `limit=10`, et borné, sur le patron
-  du compteur de `test_play_routes.py`.
-- `GET /cartes/{id}` : instantané JSON comparé par contenu, schéma comparé
-  propriété par propriété.
-- Compression : réponse compressée quand le client l'accepte, `Retry-After`
-  exposé, `Cache-Control` inchangé.
-- `card_legality` sur `card_legality_cases.json` ; `/legalite` inchangé,
-  *Playing for Keeps* compris ; un test de bout en bout avec `_today` remplacé.
-- Contrat exporté à jour (`export_openapi.py --check`).
+- Derivation of the sect on a case table: first word, “Advanced, ” at the
+  head, each sect, *imbued*, the six `[MERGED]` texts that change sect
+  (expected face sect), an unknown first word (flagged); on the replayed
+  database, all the crypt cards with a sect (1822 at the B1 trial).
+- Reading of the library requirement on a case table:
+  `prince,justicar` (Camarilla implied), `justicar,inner circle`, `baron`,
+  `magaji`, `1 vote`, `bishop` (Sabbat implied, against VDB),
+  `non-anarch,titled` (a sect necessary: matches Camarilla, Sabbat,
+  Laibon, Independent, not Anarch or “not required”), `imbued`,
+  `black hand` and `seraph` (other values, without Sabbat implied),
+  `non-sterile`, `1 Gehenna`, `capacity 7 or …` (raw values kept,
+  not filterable), empty requirement.
+- Import of `vteslibmeta.csv` on a sample file: join by
+  identifier, unknown `Id`, crypt card, discordant name, all flagged in the
+  report; replay without duplicate or change; krcg alone without the file
+  (the import must not depend on the presence of both sources if the architect
+  so decides at A1).
+- Twelfth revision: upgrade and downgrade on an empty database, upgrade on a
+  populated database without loss, offline upgrade (`--sql`).
+- `GET /cartes` returns the new fields (sect, requirements, types, disciplines,
+  text, “X” cost, banned card, multiple type, two-clan prerequisites); a
+  card created in a test with `legal_from` the day after the injected date.
+- Query count equal for `limit=1` and `limit=10`, and bounded, on the model
+  of the counter of `test_play_routes.py`.
+- `GET /cartes/{id}`: JSON snapshot compared by content, schema compared
+  property by property.
+- Compression: response compressed when the client accepts it, `Retry-After`
+  exposed, `Cache-Control` unchanged.
+- `card_legality` on `card_legality_cases.json`; `/legalite` unchanged,
+  *Playing for Keeps* included; an end-to-end test with `_today` replaced.
+- Exported contract up to date (`export_openapi.py --check`).
 
-### Côté front
+### Front end side
 
-- Montée 5 vers 6 sur le patron de `vtesDbV5.test.ts`, base d'avant le Lot 6
-  comprise, double ouverture, ancien code face à une base 6.
-- `refreshCatalog` : deux magasins ensemble, lecture interrompue sans effet,
-  ancien serveur sans les champs, deux comptes indépendants.
-- `filterCards` sur sa table de cas, construite sur un catalogue synthétique,
-  une carte positive et une négative par filtre et par mode. Pour les
-  disciplines de bibliothèque, le tableau de P1 ligne par ligne, avec
-  *S* = {Dominate, Obfuscate} et une carte au choix sur le modèle de *The
-  World's a Canvas* (absente en ET, présente en OU et en SEULEMENT), une
-  combinée Dominate et Obfuscate (présente en ET), une combinée Dominate et
-  Potence (absente en ET et en SEULEMENT), une `mono` Dominate (présente en OU
-  et SEULEMENT, absente en ET), une carte sans exigence (présente en NON et
-  « non requise » seulement). Pour la crypte : niveaux, paires OU, vertus,
-  groupe « Any » retenu, lignes de capacité en OU et NON, barème des votes,
-  secte. Pour la bibliothèque : types en OU, ET, NON et « Reflex », clan et
-  secte requis avec « non requis », titre impliquant sa secte (lu sur les
-  listes du serveur), « non-anarch » qui répond aux sectes autres qu'Anarch,
-  coût absent valant 0, « X » qui passe toujours. Pour le texte : champ
-  principal sur nom (FR et ES compris) et texte anglais ; lignes ET et NON,
-  nom seul, texte seul, les deux ; variantes de nom (ponctuation, initiales),
-  noms traduits, icônes de discipline ; champ principal réduit au nom anglais
-  sur un miroir incomplet. Si la proposition de P9 est retenue en D1c : sous le
-  tri par défaut, une carte trouvée par son nom passe devant une carte trouvée
-  par son texte seul.
-- Légalité TS sur la table commune ; test d'horloge autour de minuit UTC.
-- Filtres avancés, légalité comprise, désactivés sur un miroir incomplet.
-- Lecture mémoire : aucun parcours Dexie par frappe, relecture après
-  `refreshCatalog` et après la montée, sur 4149 lignes synthétiques.
-- Affichage par tranches ; `buildAddOperation` pour les trois choix, ligne
-  existante, ligne avec proxies ; `/` déclenché une seule fois, gardé au picker
-  sur le deckbuilder, inerte dans un champ et sous une feuille ; tests qui
-  comptent les onglets mis à jour.
+- Upgrade 5 to 6 on the model of `vtesDbV5.test.ts`, database from before Lot 6
+  included, double opening, old code facing a version 6 database.
+- `refreshCatalog`: both stores together, interrupted read with no effect,
+  old server without the fields, two independent accounts.
+- `filterCards` on its case table, built on a synthetic catalogue,
+  one positive and one negative card per filter and per mode. For the
+  library disciplines, the table of P1 line by line, with
+  *S* = {Dominate, Obfuscate} and a choice card on the model of *The
+  World's a Canvas* (absent in AND, present in OR and in ONLY), a
+  Dominate and Obfuscate combo (present in AND), a Dominate and
+  Potence combo (absent in AND and in ONLY), a Dominate `mono` (present in OR
+  and ONLY, absent in AND), a card with no requirement (present in NOT and
+  “not required” only). For the crypt: levels, OR pairs, virtues,
+  group “Any” kept, capacity rows in OR and NOT, vote scale,
+  sect. For the library: types in OR, AND, NOT and “Reflex”, required clan and
+  sect with “not required”, title implying its sect (read from the
+  server's lists), “non-anarch” which matches the sects other than Anarch,
+  absent cost counting as 0, “X” which always passes. For the text: main
+  field on name (FR and ES included) and English text; AND and NOT rows,
+  name only, text only, both; name variants (punctuation, initials),
+  translated names, discipline icons; main field reduced to the English name
+  on an incomplete mirror. If the proposal of P9 is retained at D1c: under the
+  default sort, a card found by its name comes before a card found
+  by its text alone.
+- TS legality on the shared table; clock test around midnight UTC.
+- Advanced filters, legality included, disabled on an incomplete mirror.
+- Memory read: no Dexie pass per keystroke, re-read after
+  `refreshCatalog` and after the upgrade, on 4149 synthetic rows.
+- Display in batches; `buildAddOperation` for the three choices, existing
+  line, line with proxies; `/` triggered only once, kept with the picker
+  on the deckbuilder, inert in a field and under a sheet; tests that
+  count the tabs updated.
 
-La couverture qui compte pour le score CRAP est celle de vitest seul.
+The coverage that counts for the CRAP score is that of vitest alone.
 
 ### Playwright
 
-Contre le vrai back, avec interception de `static.krcg.org` par `page.route` :
+Against the real back end, with interception of `static.krcg.org` by `page.route`:
 
-1. `real-backend`, 390 × 844 : hors ligne, chercher avec trois filtres combinés
-   qui ne rendent qu'une carte du fixture (clan Tremere, discipline
-   supérieure, un mot du texte), ouvrir la fiche, ajouter à un deck puis aux
-   deux, recharger hors ligne, revenir en ligne, vérifier le rejeu et l'état
-   serveur ;
-2. `desktop-real-backend`, 1440 × 900 : le même parcours, plus `/` et le champ
-   global, et `/` gardé au picker du deckbuilder ;
-3. `real-backend` : base Dexie à la version 5 (50 en IndexedDB brut) avec un
-   catalogue ancien, ouverte hors ligne : picker utilisable, filtres avancés
-   désactivés, tout actif au retour du réseau ;
-4. `desktop-real-backend` : variante bureau du scénario 3, ou justification
-   écrite ;
-5. P12 : un test par largeur ;
-6. `search-parity.spec.ts` étendu au texte, aux noms traduits, et aux filtres
-   `category` et `clan_id` ;
-7. un filtre de secte et un filtre d'exigence de bibliothèque sur le fixture,
-   si les cartes du fixture le permettent ; sinon, couverts par vitest seul, ce
-   que E2 écrit.
+1. `real-backend`, 390 × 844: offline, search with three combined filters
+   that return only one card of the fixture (clan Tremere, superior
+   discipline, a word of the text), open the card view, add to a deck then to
+   both, reload offline, come back online, check the replay and the server
+   state;
+2. `desktop-real-backend`, 1440 × 900: the same journey, plus `/` and the global
+   field, and `/` kept with the deckbuilder picker;
+3. `real-backend`: Dexie database at version 5 (50 in raw IndexedDB) with an
+   old catalogue, opened offline: picker usable, advanced filters
+   disabled, everything active on the network's return;
+4. `desktop-real-backend`: desktop variant of scenario 3, or a written
+   justification;
+5. P12: one test per width;
+6. `search-parity.spec.ts` extended to the text, to the translated names, and to the
+   `category` and `clan_id` filters;
+7. a sect filter and a library requirement filter on the fixture,
+   if the fixture cards allow it; otherwise, covered by vitest alone, which
+   E2 writes.
 
-Décompte par `--list` et à l'exécution (précaution OneDrive, `docs/lots/04-inventaire/decisions.md`).
+Count by `--list` and at execution (OneDrive precaution, `docs/lots/04-inventaire/decisions.md`).
 
-### Mesures à la main
+### Manual measurements
 
-Consignées en E3, sans valeur de réussite : lecture complète du catalogue en
-ligne sur le téléphone, poids de la base par `navigator.storage.estimate()`,
-chargement à froid, filtrage et rendu par frappe, `readProjection` avant et
-après le lot, résultat de `persist()`.
+Recorded at E3, with no pass value: full catalogue read
+online on the phone, database weight by `navigator.storage.estimate()`,
+cold load, filtering and rendering per keystroke, `readProjection` before and
+after the lot, result of `persist()`.
 
-### Score CRAP
+### CRAP score
 
-Contrôle à la fin de B1, C1a, C1b, D1c, D2 et D3 (D1a : fait, sans
-régression). Fonctions à risque : la dérivation de la secte et la lecture de
-l'exigence côté back, la fonction d'import qui les appelle, `filterCards` et
-ses modes, la lecture mémoire, `buildAddOperation`, la page Chercher et la
-colonne de filtres (découpées en sous-composants dès la première version).
-Aucune entrée ajoutée aux références `docs/qa-baselines/crap/`.
+Check at the end of B1, C1a, C1b, D1c, D2 and D3 (D1a: done, without
+regression). Functions at risk: the derivation of the sect and the reading of
+the requirement on the back end side, the import function that calls them, `filterCards` and
+its modes, the memory read, `buildAddOperation`, the Search page and the
+filter column (split into subcomponents from the first version).
+No entry added to the `docs/qa-baselines/crap/` baselines.
 
-## Risques et points d'attention
+## Risks and points of attention
 
-- Rejeu sur `backend/vtes.db` : la base contient la vraie collection et la
-  pratique de l'utilisateur. B1 éprouve migration et rejeu sur une copie
-  seulement ; la vraie base n'est touchée qu'en B1b, sur feu vert explicite de
-  l'utilisateur (précision 9 après A1) : vérifier `DATABASE_URL`, sauvegarde
-  datée, puis comparer ligne à ligne stock, decks, lignes, journal et pratique
-  avant et après (ils ne doivent pas bouger), et le catalogue (4149 cartes,
-  mêmes identifiants de carte, d'extension et d'impression, sectes et exigences
-  en plus).
-- Attente de B1b : tant que `backend/vtes.db` reste à la onzième révision,
-  l'API refuse de démarrer contre elle (`schema_check.py`), donc l'application
-  ne s'utilise pas à la main sur la vraie base ; les tests et les e2e, sur bases
-  éphémères, ne sont pas concernés. Plus le feu vert tarde, plus cette fenêtre
-  dure ; à demander dès que B1 est livrée.
-- Champ principal sur nom et texte : une recherche courte ramène beaucoup de
-  cartes par leur texte ; la proposition de P9 (correspondances par le nom
-  d'abord) est à valider en D1c, sur des recherches réelles.
-- Licence de vtescsv : aucune licence déclarée. L'usage reste celui de krcg,
-  qui en dérive ; à consigner dans `docs/lots/07b-chercher/decisions.md`, et à revoir si le dépôt en publie une
-  restrictive.
-- Désynchronisation entre krcg et vtescsv : un identifiant présent dans l'un
-  et pas dans l'autre, ou un nom qui diverge, après une mise à jour d'un seul
-  des deux dépôts. Le rapport d'import le signale ; aucune exigence n'est
-  inventée, et une carte sans ligne dans `vteslibmeta.csv` est lue « sans
-  exigence ».
-- URL sur une branche, `main`, et non sur une version : un changement de forme
-  du CSV casserait l'import au rejeu ; le test sur l'échantillon et l'en-tête
-  vérifié à la lecture le rendent visible.
-- Dérivation de la secte : elle dépend de la forme des textes krcg ; une carte
-  nouvelle qui ne commence pas par une secte est signalée, pas devinée.
-- Poids du catalogue sur une connexion lente : couvert par la compression et le
-  délai propre de la relecture.
-- Téléphone sans catalogue au club : couvert par le magasin de détails ajouté
-  sans vidage ; à vérifier à la main à l'étape F.
-- Régression de toutes les lectures : `cards` ne grossit pas ; mesure de
-  `readProjection` avant et après.
-- Deux écritures de la légalité d'une carte : deux booléens, une table
-  commune.
-- Sens des filtres de disciplines : écart volontaire avec VDB sur ET et
-  SEULEMENT ; un utilisateur habitué à VDB peut être surpris. L'aide du bouton
-  dit le sens de chaque mode ; la table de cas le fige.
-- Densité de l'écran de filtres : le cœur de VDB fait beaucoup de contrôles
-  pour un téléphone ; c'est l'objet du handoff (P6).
-- Images servies par un tiers, ancien onglet pendant la montée, éviction de la
-  base (P14), catalogue copié par compte, catalogue jamais rafraîchi après un
-  import serveur (hors P11), données krcg qui révèlent des défauts : inchangés
-  depuis la relecture.
+- Replay on `backend/vtes.db`: the database contains the user's real collection and
+  play. B1 tries migration and replay on a copy
+  only; the real database is only touched in B1b, with the user's explicit
+  go-ahead (clarification 9 after A1): check `DATABASE_URL`, dated
+  backup, then compare row by row stock, decks, lines, journal and play
+  before and after (they must not move), and the catalogue (4149 cards,
+  same card, set and printing identifiers, sects and requirements
+  in addition).
+- Waiting for B1b: as long as `backend/vtes.db` stays at the eleventh revision,
+  the API refuses to start against it (`schema_check.py`), so the application
+  cannot be used by hand on the real database; the tests and e2e, on ephemeral
+  databases, are not concerned. The later the go-ahead, the longer this window
+  lasts; to be requested as soon as B1 is delivered.
+- Main field on name and text: a short search brings back many
+  cards by their text; the proposal of P9 (matches by name
+  first) is to be validated at D1c, on real searches.
+- vtescsv licence: no licence declared. The use remains that of krcg,
+  which derives from it; to be recorded in `docs/lots/07b-chercher/decisions.md`, and to be reviewed if the repository publishes a
+  restrictive one.
+- Desynchronisation between krcg and vtescsv: an identifier present in one
+  and not in the other, or a name that diverges, after an update of only one
+  of the two repositories. The import report flags it; no requirement is
+  invented, and a card with no line in `vteslibmeta.csv` is read “without
+  requirement”.
+- URL on a branch, `main`, and not on a version: a change in the shape
+  of the CSV would break the import on replay; the test on the sample and the header
+  checked at read make it visible.
+- Derivation of the sect: it depends on the form of the krcg texts; a new card
+  that does not start with a sect is flagged, not guessed.
+- Weight of the catalogue on a slow connection: covered by compression and the
+  re-read's own delay.
+- Phone without a catalogue at the club: covered by the details store added
+  without emptying; to be checked by hand at step F.
+- Regression of all reads: `cards` does not grow; measurement of
+  `readProjection` before and after.
+- Two writings of the legality of a card: two booleans, one shared
+  table.
+- Meaning of the discipline filters: deliberate difference from VDB on AND and
+  ONLY; a user used to VDB may be surprised. The button's help
+  says the meaning of each mode; the case table pins it.
+- Density of the filter screen: the core of VDB makes many controls
+  for a phone; that is the object of the handoff (P6).
+- Images served by a third party, old tab during the upgrade, eviction of the
+  database (P14), catalogue copied per account, catalogue never refreshed after a
+  server import (outside P11), krcg data that reveals defects: unchanged
+  since the review.
 
-## Critère de fin de lot
+## End-of-lot criterion
 
-- Décisions de l'A0 reportées dans `docs/lots/07b-chercher/decisions.md` à l'étape F, avec
-  l'amendement de `docs/lots/00-02-socle/decisions.md` (décision 1) et la licence de vtescsv ; brief marqué clos.
-- Handoff versé dans `docs/design/` et écrans conformes en mobile et en
-  bureau.
-- Douzième révision appliquée sur `backend/vtes.db` en B1b, sur feu vert de
-  l'utilisateur, après essai sur copie en B1 et sauvegarde, import rejoué : toutes les cartes de crypte avec une secte (1822 à l'essai de B1), exigences
-  de bibliothèque chargées, comparaison ligne à ligne sans écart sur les
-  données de l'utilisateur.
-- Contrat à 49 opérations, `CardListItem` enrichi, client TS régénéré,
-  `API_ROUTE_PREFIXES` inchangé ; réponses compressées.
-- `uv run pytest` vert à 2276 + N tests, les deux `xfail` inchangés, `ruff
-  check` propre ; `npm run lint`, `npx tsc --noEmit -p tsconfig.app.json` et
-  `npm run test` propres, à 766 + N tests sur 51 + M fichiers ; Playwright vert
-  à au moins 64 tests, ventilés 8 `chromium`, au moins 33 `real-backend`, 3
-  `desktop`, au moins 20 `desktop-real-backend` ; totaux exacts relevés en E3.
-- `card_legality_cases.json` lue par pytest et par vitest ; tables de cas de la
-  secte, de l'exigence et de `filterCards` en place.
-- Contrôles CRAP verts, références toujours vides.
+- A0 decisions carried into `docs/lots/07b-chercher/decisions.md` at step F, with
+  the amendment of `docs/lots/00-02-socle/decisions.md` (decision 1) and the vtescsv licence; brief marked closed.
+- Handoff filed in `docs/design/` and screens compliant on mobile and
+  desktop.
+- Twelfth revision applied to `backend/vtes.db` in B1b, with the user's
+  go-ahead, after a trial on a copy in B1 and a backup, import replayed: all crypt cards with a sect (1822 at the B1 trial), library
+  requirements loaded, row-by-row comparison without discrepancy on the
+  user's data.
+- Contract at 49 operations, `CardListItem` enriched, TS client regenerated,
+  `API_ROUTE_PREFIXES` unchanged; responses compressed.
+- `uv run pytest` green at 2276 + N tests, the two `xfail` unchanged, `ruff
+  check` clean; `npm run lint`, `npx tsc --noEmit -p tsconfig.app.json` and
+  `npm run test` clean, at 766 + N tests on 51 + M files; Playwright green
+  at least at 64 tests, broken down as 8 `chromium`, at least 33 `real-backend`, 3
+  `desktop`, at least 20 `desktop-real-backend`; exact totals recorded at E3.
+- `card_legality_cases.json` read by pytest and by vitest; case tables of the
+  sect, the requirement and `filterCards` in place.
+- CRAP checks green, baselines still empty.
 - `node scripts/testid-census.mjs --check docs/qa-baselines/testids-lot-chercher-ouverture.txt`
-  vert à la clôture.
-- Les deux points renvoyés par le Lot 5c soldés.
-- Vérification à la main sur téléphone : mise à jour en ligne, puis en mode
-  avion, une recherche filtrée et un ajout à un deck, synchronisés au retour du
-  réseau ; résultat de `persist()`.
-- CLAUDE.md à jour : en-tête, §6 (secte, exigence, douzième révision), §7,
-  `docs/lots/07b-chercher/decisions.md`, `docs/roadmap.md`, fixture à dix cartes.
+  green at closure.
+- The two points deferred by Lot 5c settled.
+- Manual check on a phone: online update, then in aeroplane
+  mode, a filtered search and an add to a deck, synchronised on the network's
+  return; result of `persist()`.
+- CLAUDE.md up to date: header, §6 (sect, requirement, twelfth revision), §7,
+  `docs/lots/07b-chercher/decisions.md`, `docs/roadmap.md`, fixture with ten cards.
 
-## Revue des agents
+## Review by the agents
 
-Les cinq agents ont relu le plan le 2026-11-03, avant l'A0, chacun dans son
-périmètre, avec des vérifications dans le code et sur une copie de
-`backend/vtes.db` en lecture seule. Les cinq rendent « validé sous réserves ».
-Toutes les réserves ont été levées ou écartées avec leur raison. Les décisions
-de l'utilisateur prises ensuite (P1, P13, P15) ont élargi le lot au-delà de ce
-qu'ils ont relu : migration, seconde source, rejeu, filtres de VDB. Ces
-ajouts n'ont pas été relus par les agents ; l'architecte les reprend en
-ouvrant A1, et les autres agents à l'ouverture de leur étape.
+The five agents reviewed the plan on 2026-11-03, before A0, each within their
+scope, with checks in the code and on a read-only copy of
+`backend/vtes.db`. All five return “validated with reservations”.
+All the reservations were lifted or set aside with their reason. The user's
+decisions taken afterwards (P1, P13, P15) widened the lot beyond what
+they had reviewed: migration, second source, replay, VDB filters. These
+additions were not reviewed by the agents; the architect takes them up
+when opening A1, and the other agents at the opening of their step.
 
 ### architecte-contrat
 
-Verdict : validé sous réserves.
+Verdict: validated with reservations.
 
-Il confirme qu'aucune migration n'était nécessaire au plan relu, que le contrat
-reste à 49 opérations et que `/sync` ne bouge pas. Ses réserves : `CardRead`
-change l'ordre de ses propriétés ; la compression doit être livrée ; une
-légalité de carte à verdict unique ferait disparaître *Playing for Keeps* de
-l'une des deux listes de `/legalite` ; le sens « toutes » des disciplines de
-bibliothèque écarterait les cartes `mono`. Il apporte les mesures de poids, le
-séparateur `", "`, le tri des types et disciplines, la limite des icônes dans le
-texte, les titres, la faisabilité mesurée de la secte, et la question des
-proxies dans « les deux ».
+They confirm that no migration was necessary in the reviewed plan, that the contract
+stays at 49 operations and that `/sync` does not move. Their reservations: `CardRead`
+changes the order of its properties; compression must be delivered; a
+single-verdict card legality would make *Playing for Keeps* disappear from
+one of the two lists of `/legalite`; the “all” meaning of library
+disciplines would discard the `mono` cards. They bring the weight measurements, the
+`", "` separator, the sorting of types and disciplines, the limit of the icons in the
+text, the titles, the measured feasibility of the sect, and the question of
+proxies in “both”.
 
-Intégré : A1, A2, A5, A7, A10, P1 (niveaux de crypte, groupe Any, capacité des
-*imbued*, credos, titres), P3, P10, P13, fixture à dix cartes. Écarté : la forme
-compacte de `discipline_links`, que la compression rend inutile ; la
-compression limitée aux routes publiques, aucun corps ne portant de secret. Son
-sens « jouable avec » pour les disciplines de bibliothèque est devenu, après
-l'A0, le mode SEULEMENT.
+Integrated: A1, A2, A5, A7, A10, P1 (crypt levels, Any group, capacity of the
+*imbued*, creeds, titles), P3, P10, P13, fixture with ten cards. Set aside: the compact
+form of `discipline_links`, which compression makes unnecessary; compression
+limited to the public routes, no body carrying a secret. Their
+“playable with” meaning for library disciplines became, after
+A0, the ONLY mode.
 
 ### backend-fastapi
 
-Verdict : validé sous réserves.
+Verdict: validated with reservations.
 
-Ses mesures font de la compression une mesure du lot. Il relève que
-l'assemblage par `model_dump` perdrait les champs nouveaux, que
-`translated_names` sur `CardListItem` ferait lever `get_card`, que la
-précédence des motifs de légalité manque, qu'aucune carte n'est « pas encore
-légale », et que la forme actuelle pèse 1,08 Mo.
+Their measurements make compression a measure of the lot. They note that
+assembly by `model_dump` would lose the new fields, that
+`translated_names` on `CardListItem` would make `get_card` raise, that the
+precedence of the legality reasons is missing, that no card is “not yet
+legal”, and that the current form weighs 1.08 MB.
 
-Intégré : A1, A2, A5, A7 (la seconde de ses deux solutions), tests côté back,
-pistes (`ETag`). Écarté : la compression au proxy du Lot 11, le pilote tournant
-sans proxy ; la première solution d'A7 ; le tri des liens par identifiant, au
-profit d'un tri par nom et abréviation.
+Integrated: A1, A2, A5, A7 (the second of their two solutions), back end tests,
+ideas (`ETag`). Set aside: compression at the Lot 11 proxy, the pilot running
+without a proxy; the first solution of A7; sorting links by identifier, in
+favour of a sort by name and abbreviation.
 
 ### pwa-offline
 
-Verdict : validé sous réserves.
+Verdict: validated with reservations.
 
-Sa remarque principale renverse la conception du miroir : `readProjection`
-relit `cards` à chaque lecture, d'où le magasin `cardDetails` ajouté en version
-6 sans `upgrade`. Il demande l'écriture des deux magasins dans une transaction,
-la sortie de la relecture du catalogue hors des 60 s, le refus de déclarer
-complet un miroir lu sur un ancien serveur, corrige les versions 3 et 4,
-rappelle la multiplication par 10 de Dexie, mesure filtre et poids, vérifie
-CORS et `crossOrigin`, constate le double `/`, et propose `persist()`.
+Their main remark overturns the design of the mirror: `readProjection`
+re-reads `cards` at each read, hence the `cardDetails` store added in version
+6 without `upgrade`. They ask for both stores to be written in one transaction,
+for the catalogue re-read to be moved out of the 60 s, for a mirror read from an old server
+not to be declared complete, correct versions 3 and 4,
+recall Dexie's multiplication by 10, measure filter and weight, check
+CORS and `crossOrigin`, note the double `/`, and propose `persist()`.
 
-Intégré : couche offline, état de départ, P7, P14, clavier, C1a et C1b, tests
-et mesures. Écarté : `AbortController` (hors lot, comme il le proposait) ; une
-aide générique dans `core/`, faute d'usage chez Barrin.
+Integrated: offline layer, starting state, P7, P14, keyboard, C1a and C1b, tests
+and measurements. Set aside: `AbortController` (outside the lot, as they proposed); a
+generic helper in `core/`, for lack of use at Barrin.
 
 ### frontend-react
 
-Verdict : validé sous réserves.
+Verdict: validated with reservations.
 
-Il établit que le `/` n'a pas de départage, que `A` entre en collision avec `G
-A`, et que la quantité de `deck_card.upsert` est un état, d'où le défaut
-présumé d'`AddDeckCardForm`, confirmé depuis à D1a. Il relève le chargement
-paresseux, `CardImage`, le sens de `F` sur la Collection, et propose D1a, la
-lecture du hash à l'arrivée, le filtre deck à trois états, `search-add-*` et
+They establish that `/` has no tie-break, that `A` collides with `G
+A`, and that the quantity of `deck_card.upsert` is a state, hence the presumed
+defect of `AddDeckCardForm`, confirmed since at D1a. They note the lazy
+loading, `CardImage`, the meaning of `F` on the Collection, and propose D1a, the
+reading of the hash on arrival, the three-state deck filter, `search-add-*` and
 `buildAddOperation`.
 
-Intégré : écrans, P4, P6, P8, P9, P10, P12, découpage D1a à D3. Écarté : `/` vers
-le champ local de la Collection, au profit d'un libellé explicite ; un magasin
-pour les fiches lues en ligne.
+Integrated: screens, P4, P6, P8, P9, P10, P12, breakdown D1a to D3. Set aside: `/` to
+the local field of the Collection, in favour of an explicit label; a store
+for the card sheets read online.
 
 ### qa-tests
 
-Verdict : validé sous réserves.
+Verdict: validated with reservations.
 
-Ses réserves portent sur A5, sur la fixture trop pauvre (catalogue
-synthétique), et sur l'absence de tests de volume et de cas d'échec. Il cite les
-tests voisins, décrit l'amorçage du scénario sur base version 5, demande
-l'interception des images, le décompte par projet, un contrôle CRAP à chaque
-étape, le recensement des `data-testid` avec sa méthode et les étapes E1 à E3.
+Their reservations concern A5, the too-poor fixture (synthetic
+catalogue), and the absence of volume tests and failure cases. They cite the
+neighbouring tests, describe the bootstrapping of the version 5 database scenario, ask for
+image interception, the count per project, a CRAP check at each
+step, the census of the `data-testid`s with its method and steps E1 to E3.
 
-Intégré : A5, tests, scénarios Playwright, mesures, CRAP, critère de fin,
-étapes E0 à E3. Écarté : un seuil de temps dans un test. Renvoyé à E1 avec
-l'architecte : ajouter ou non deux cartes au fixture krcg ; par défaut non. Les
-tables de cas de la secte et de l'exigence, nées de l'A0, relèvent de la même
-décision : l'échantillon de `vteslibmeta.csv` est un fichier à part.
+Integrated: A5, tests, Playwright scenarios, measurements, CRAP, end criterion,
+steps E0 to E3. Set aside: a time threshold in a test. Referred to E1 with
+the architect: whether or not to add two cards to the krcg fixture; by default no. The
+case tables of the sect and the requirement, born of A0, fall under the same
+decision: the `vteslibmeta.csv` sample is a separate file.
 
-## Validation de l'orchestrateur
+## Validation by the orchestrator
 
-Verdict : validé, le 2026-11-03, puis A0 close le même jour.
+Verdict: validated, on 2026-11-03, then A0 closed the same day.
 
-Les cinq revues convergeaient et leurs réserves sont levées. L'A0 a tranché les
-quinze propositions (section « Décisions de l'utilisateur ») ; aucune ne reste
-ouverte. Trois décisions de l'utilisateur vont au-delà du plan relu et changent
-la nature du lot : les filtres suivent le cœur de VDB (P1), la secte est
-dérivée dans ce lot (P13), `vteslibmeta.csv` devient une seconde source (P15).
-Elles amènent une migration, un changement d'import et un rejeu sur la base de
-développement, que les agents n'avaient pas relus ; l'architecte les reprend en
-ouvrant A1.
+The five reviews converged and their reservations are lifted. A0 decided the
+fifteen proposals (section “The user's decisions”); none remains
+open. Three of the user's decisions go beyond the reviewed plan and change
+the nature of the lot: the filters follow the core of VDB (P1), the sect is
+derived in this lot (P13), `vteslibmeta.csv` becomes a second source (P15).
+They bring a migration, an import change and a replay on the development
+database, which the agents had not reviewed; the architect takes them up
+when opening A1.
 
-E0 et D1a sont livrées (section « Livraisons ») : la référence des
-`data-testid` est posée, et le défaut d'écrasement d'une ligne de deck est
-corrigé avant que Chercher ne réutilise la logique d'ajout.
+E0 and D1a are delivered (section “Deliveries”): the `data-testid` baseline
+is laid down, and the overwrite defect of a deck line is
+fixed before Search reuses the add logic.
 
-Condition d'ouverture de l'étape A1 : remplie. Une seule question reste à
-l'architecte, qu'il tranche en ouvrant A1 : la forme de stockage de l'exigence
-de bibliothèque (A3, option 3 recommandée).
+Opening condition of step A1: met. A single question remains for the
+architect, which they settle when opening A1: the storage form of the library
+requirement (A3, option 3 recommended).
 
-Après A1 et D1b, l'utilisateur a tranché neuf précisions (section « Précisions
-tranchées le 2026-11-03 (après A1) ») ; les choix de l'orchestrateur qui
-attendaient confirmation (sens de SEULEMENT, groupe « Any », secte de la face
-d'un *advanced*) sont validés, et deux recommandations sont renversées : le
-champ principal cherche dans le nom et le texte, et la mise en service sur
-`backend/vtes.db` devient une étape à part, B1b, sur feu vert explicite. Reste
-une proposition de l'orchestrateur à valider en D1c : sous le tri par défaut,
-les correspondances par le nom passent devant celles par le texte seul (P1,
+After A1 and D1b, the user decided nine clarifications (section “Clarifications
+decided on 2026-11-03 (after A1)”); the orchestrator's choices that
+were awaiting confirmation (meaning of ONLY, “Any” group, face sect
+of an *advanced*) are validated, and two recommendations are overturned: the
+main field searches the name and the text, and the go-live on
+`backend/vtes.db` becomes a separate step, B1b, with explicit go-ahead. There remains
+one proposal by the orchestrator to be validated at D1c: under the default sort,
+matches by name come before those by text alone (P1,
 P9).

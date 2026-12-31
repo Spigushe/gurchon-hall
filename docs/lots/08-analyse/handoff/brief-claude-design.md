@@ -1,251 +1,251 @@
-# Brief Claude Design : Lot 8, analyse
+# Claude Design brief: Lot 8, analysis
 
-> Rangé ici le 2026-11-29. Les prototypes `.dc.html`, les captures (`screenshots/`) et le design system (`nocturne/`) qu'il cite sont dans [`docs/design/`](../../../design/README.md).
+> Filed here on 2026-11-29. The `.dc.html` prototypes, screenshots (`screenshots/`) and design system (`nocturne/`) it mentions are in [`docs/design/`](../../../design/README.md).
 
-À transmettre à Claude Design avec le dossier `docs/design/` (tokens
-`nocturne/`, prototypes des Lots 5 à 7, du lot Chercher et de l'affichage des
-decks, captures `screenshots/`). Décision P10 du plan
-`docs/lots/08-analyse/plan.md` : les écrans du Lot 8 attendent ce handoff avant
-d'être implémentés.
+To be sent to Claude Design with the folder `docs/design/` (tokens
+`nocturne/`, prototypes of Lots 5 to 7, of the Search lot and of the deck
+display, screenshots `screenshots/`). Decision P10 of the plan
+`docs/lots/08-analyse/plan.md`: the Lot 8 screens wait for this handoff before
+being implemented.
 
-## Le produit, en deux phrases
+## The product, in two sentences
 
-Gurchon Hall est une PWA personnelle pour suivre sa pratique de *Vampire: The
-Eternal Struggle* : collection, decks, parties et tournois. L'application
-fonctionne hors ligne et se synchronise au retour du réseau ; l'analyse de ce
-lot se calcule elle aussi sur le téléphone, sans réseau.
+Gurchon Hall is a personal PWA for tracking one's practice of *Vampire: The
+Eternal Struggle*: collection, decks, games and tournaments. The application
+works offline and synchronises when the network returns; this lot's analysis
+is also computed on the phone, without a network.
 
-## Ce qu'on attend
+## What is expected
 
-Le même genre de livrable qu'aux Lots 7 et Chercher :
+The same kind of deliverable as in Lots 7 and Search:
 
-- une section **mobile** (390 × 844, direction « 1b ») et une section
-  **bureau** (1440 × 900, direction « 3a », au-delà de 1024 px), dans le
-  design system Nocturne, sans nouveau token sauf nécessité ;
-- un prototype `.dc.html` par disposition (`Gurchon Hall Bilan.dc.html`,
-  `Gurchon Hall Bilan Bureau.dc.html`), ou des pages ajoutées aux prototypes
-  Parties existants pour les écrans 1 et 2 ;
-- des captures dans la suite des existantes : mobile à partir de `1b-45-…`,
-  bureau à partir de `d25-…` ;
-- un texte de handoff, `LOT8.md`, qui décrit chaque écran, ses états et sa
-  copie française, sur le modèle de `LOT7.md`.
+- a **mobile** section (390 × 844, direction “1b”) and a
+  **desktop** section (1440 × 900, direction “3a”, above 1024px), in the
+  Nocturne design system, without a new token unless necessary;
+- one `.dc.html` prototype per layout (`Gurchon Hall Bilan.dc.html`,
+  `Gurchon Hall Bilan Bureau.dc.html`), or pages added to the existing Games
+  prototypes for screens 1 and 2;
+- screenshots following on from the existing ones: mobile from `1b-45-…`,
+  desktop from `d25-…`;
+- a handoff text, `LOT8.md`, describing each screen, its states and its
+  French copy, on the model of `LOT7.md`.
 
-Contraintes reprises de l'existant : application uniquement sombre, police
-Inter, icônes Phosphor, glyphes de clan de krcg (`vtes-clans.otf`, déjà dans
-les prototypes Chercher et Decks) selon la règle de `DECKS.md`, copie en
-français. Réutiliser les composants en place : feuille `Sheet`, `Pill`, puces,
-sélecteur segmenté `.seg`, lignes `.row`, tableau du bureau, maître/détail.
-**Aucune bibliothèque de graphiques** : si une barre ou une jauge aide à lire
-un chiffre, elle se dessine en CSS ou en SVG simple.
+Constraints carried over from what exists: dark-only application, Inter
+font, Phosphor icons, krcg clan glyphs (`vtes-clans.otf`, already in
+the Search and Decks prototypes) following the rule of `DECKS.md`, copy in
+French. Reuse the components in place: `Sheet`, `Pill`, chips,
+`.seg` segmented selector, `.row` rows, desktop table, master/detail.
+**No charting library**: if a bar or a gauge helps to read
+a figure, it is drawn in CSS or simple SVG.
 
-## Les deux moments d'usage
+## The two moments of use
 
-**Au club, entre deux rondes**, le moment déjà soigné au Lot 7 : la saisie
-d'une partie doit rester sous la minute. Ce lot y ajoute le deck de mes
-adversaires, qui ne doit rien ralentir. Il est facultatif, replié, et souvent
-partiel : on sait que sa proie jouait Ministry sans connaître son nom.
+**At the club, between two rounds**, the moment already polished in Lot 7: entering
+a game must stay under a minute. This lot adds my opponents' decks to it,
+which must not slow anything down. It is optional, collapsed, and often
+partial: one knows that one's prey played Ministry without knowing their name.
 
-**Le lendemain, au calme**, devant le bilan : « mon deck Banu Princes gagne-t-il
-plus depuis que j'ai changé la crypte ? », « comment je m'en sors quand ma proie
-joue du vote ? », « est-ce que je joue mieux au Bar à Dés qu'au club de
-Villeurbanne ? ». Le bilan se lit sur téléphone autant qu'au bureau.
+**The next day, at leisure**, in front of the statistics: “does my Banu Princes deck win
+more since I changed the crypt?”, “how do I fare when my prey
+plays vote?”, “do I play better at the Bar à Dés than at the
+Villeurbanne club?”. The statistics are read on a phone as much as on a desktop.
 
-Rappel de périmètre : on ne suit que **mes** résultats, VP et Game Win (GW). Ni
-score des adversaires, ni points de tournoi, ni place à la table.
+Scope reminder: only **my** results are tracked, VP and Game Win (GW). No
+opponents' score, tournament points, or place at the table.
 
-## Vocabulaire et règles à connaître
+## Vocabulary and rules to know
 
-- Version d'un deck. Quand je joue un deck, l'application fige sa liste :
-  si elle a changé depuis la dernière partie, elle devient la version suivante
-  (v1, v2, v3…). Un deck jamais joué n'a aucune version. Une partie saisie hors
-  ligne n'a sa version qu'à la synchronisation (« liste figée à la
-  synchronisation »).
-- Une version par tournoi. Dans un tournoi, la liste figée à la première
-  partie jouée avec un deck vaut pour toutes les autres parties du tournoi avec
-  ce deck, finale comprise : un deck ne change pas pendant un tournoi. Une
-  retouche faite entre deux rondes ne compte qu'à partir du tournoi suivant.
-- **Archétypes** : six, pour toute l'application, un seul par deck et
-  facultatif : **Bleed, Vote, Wall, Toolbox, Rush, Combo**, écrits ainsi, en
-  anglais. Ils remplacent le champ texte « Archétype » de mes propres decks.
-- **Clan principal** : pour un deck adverse, il se choisit dans la liste des
-  clans du jeu, avec son glyphe. Pour mes decks, il ne se saisit pas : c'est le
-  clan le plus représenté de la crypte.
-- Positions à la table. Le jeu tourne dans l'ordre des sièges : ma proie
-  est le joueur assis après moi, mon prédateur celui assis avant (le siège 1 a
-  pour prédateur le dernier siège). Ce sont ceux du début de partie, et ce sont
-  les deux decks qui comptent le plus. Plus loin : ma **grande proie** est
-  deux sièges après moi, mon **grand prédateur** deux sièges avant. À cinq, mes
-  quatre adversaires sont exactement ces quatre positions ; à quatre, le joueur
-  d'en face est à la fois grande proie et grand prédateur ; à trois ou moins,
-  il n'y a pas de grande position. Le siège est facultatif : une partie sans
-  mon siège ne compte pas dans l'analyse par position, et l'écran dit combien
-  de parties sont dans ce cas. Si je connais mon siège mais que rien n'est
-  saisi au siège visé, l'adversaire à cette position est « inconnu », ce qui
-  reste un groupe affiché.
-- **Adversaire non nommé** : une ligne de la table peut porter un siège et un
-  deck sans nom de joueur. Elle s'affiche « Joueur non nommé ».
-- **Jamais de pourcentage**, quel que soit le nombre de parties. On écrit
-  « 6 GW sur 14 parties », jamais « 43 % ». Le VP moyen par partie reste
-  (« 1,9 VP par partie »). Le nombre de parties derrière chaque chiffre reste
-  toujours visible.
+- Version of a deck. When I play a deck, the application freezes its list:
+  if it has changed since the last game, it becomes the next version
+  (v1, v2, v3…). A deck never played has no version. A game entered
+  offline only has its version at synchronisation (“list frozen at
+  synchronisation” («liste figée à la synchronisation»)).
+- One version per tournament. In a tournament, the list frozen at the first
+  game played with a deck applies to all the other games of the tournament with
+  that deck, final included: a deck does not change during a tournament. A
+  change made between two rounds only counts from the next tournament.
+- **Archetypes**: six, for the whole application, only one per deck and
+  optional: **Bleed, Vote, Wall, Toolbox, Rush, Combo**, written thus, in
+  English. They replace the “Archetype” («Archétype») text field of my own decks.
+- **Main clan**: for an opposing deck, it is chosen from the list of the
+  game's clans, with its glyph. For my decks, it is not entered: it is the
+  most represented clan of the crypt.
+- Positions at the table. Play goes in seat order: my prey
+  is the player seated after me, my predator the one seated before (seat 1 has
+  the last seat as predator). These are those of the start of the game, and they are
+  the two decks that matter most. Further: my **grand prey** is
+  two seats after me, my **grand predator** two seats before. With five, my
+  four opponents are exactly these four positions; with four, the player
+  opposite is both grand prey and grand predator; with three or fewer,
+  there is no grand position. The seat is optional: a game without
+  my seat does not count in the analysis by position, and the screen says how many
+  games are in that case. If I know my seat but nothing is
+  entered for the targeted seat, the opponent at that position is “unknown”, which
+  remains a displayed group.
+- **Unnamed opponent**: a table row can carry a seat and a
+  deck without a player name. It displays as “Unnamed player” («Joueur non nommé»).
+- **Never a percentage**, whatever the number of games. We write
+  “6 GW out of 14 games” («6 GW sur 14 parties»), never “43%”. The average VP per game stays
+  (“1.9 VP per game” («1,9 VP par partie»)). The number of games behind each figure always
+  remains visible.
 
-## Écrans
+## Screens
 
-### 1. Saisie d'une partie : le deck des adversaires
+### 1. Entering a game: the opponents' decks
 
-Écran existant (`LOT7.md`, écrans 13 et 14 mobile, d11 bureau). Sous chaque
-adversaire du bloc « Adversaires », un sous-bloc « Son deck », replié par
-défaut, avec trois champs : **Clan principal** (sélecteur à glyphes),
-**Archétype** (six puces, une seule cochée, un second toucher décoche),
-**Nom du deck** (texte libre, facultatif, « Ministry stealth bleed »). Replié,
-le sous-bloc résume ce qui est saisi (glyphe Ministry · Bleed). Le clan et
-l'archétype doivent se saisir au pouce en deux gestes : le nom est le moins
-important des trois.
+Existing screen (`LOT7.md`, screens 13 and 14 mobile, d11 desktop). Under each
+opponent of the “Opponents” («Adversaires») block, a “Their deck” («Son deck») sub-block, collapsed by
+default, with three fields: **Main clan** («Clan principal», glyph selector),
+**Archetype** (six chips, only one ticked, a second tap unticks),
+**Deck name** («Nom du deck», free text, optional, “Ministry stealth bleed”). Collapsed,
+the sub-block sums up what is entered (Ministry glyph · Bleed). The clan and
+the archetype must be enterable with the thumb in two gestures: the name is the least
+important of the three.
 
-S'y ajoutent :
+Added to this:
 
-- une action **« Ajouter un siège sans nom »** à côté de l'ajout d'un
-  adversaire du carnet : elle crée une ligne « Joueur non nommé » qui attend un
-  siège ou un deck ;
-- sur un adversaire qui joue l'un de **mes** decks prêtés (cas existant), pas
-  de sous-bloc « Son deck » : le deck est déjà connu ;
-- quand mon siège et le nombre de joueurs sont connus, une aide discrète
-  nomme la proie et le prédateur (« Votre proie : siège 4 · Votre prédateur :
-  siège 2 »), pour que le joueur sache quels decks noter en priorité.
+- an action **“Add an unnamed seat”** («Ajouter un siège sans nom») next to adding an
+  opponent from the address book: it creates an “Unnamed player” row that waits for a
+  seat or a deck;
+- on an opponent who plays one of **my** lent decks (existing case), no
+  “Their deck” sub-block: the deck is already known;
+- when my seat and the number of players are known, a discreet help line
+  names prey and predator (“Your prey: seat 4 · Your predator:
+  seat 2” («Votre proie : siège 4 · Votre prédateur : siège 2»)), so the player knows which decks to note first.
 
-Messages : un champ de deck sur ma ligne ou sur un deck prêté est refusé par
-le serveur (patron des refus du Lot 7, écran Synchronisation) ; une ligne sans
-nom qui ne porte ni siège ni deck ne peut pas être enregistrée.
+Messages: a deck field on my row or on a lent deck is refused by
+the server (pattern of the Lot 7 refusals, Synchronisation screen); a row without
+a name that carries neither seat nor deck cannot be saved.
 
-### 2. Détail d'une partie
+### 2. Game detail
 
-Écran existant (`LOT7.md`, écran 16 mobile, panneau de détail de d10 au bureau). Il gagne :
+Existing screen (`LOT7.md`, screen 16 mobile, detail panel of d10 on desktop). It gains:
 
-- sous mon deck, **la version jouée** (« Banu Princes#1234 · v3 ») avec un
-  lien vers la liste de cette version, et, pour une partie pas encore
-  synchronisée, « liste figée à la synchronisation » ;
-- pour une partie de tournoi, la mention de la partie où la liste a été figée
-  (« liste du tournoi, figée à la ronde 1 ») ;
-- une action **« Figer sur la liste actuelle »**, en bouton explicite parmi les
-  autres (pas de menu overflow), avec une confirmation qui dit ce qu'elle fait.
-  Deux textes : en amicale, « La partie sera rattachée à la liste actuelle de
-  Banu Princes. Utile si vous avez saisi la partie après avoir modifié le
-  deck. » ; en tournoi, « Les 3 parties de l'Open de Lyon jouées avec Banu
-  Princes (rondes 2 et 3, finale) seront rattachées à sa liste actuelle. »
-- dans la table par siège, le deck de chaque adversaire (glyphe de clan,
-  archétype, nom), et la position de chaque siège par rapport au mien
-  (« proie », « prédateur », « grande proie », « grand prédateur »), les deux
-  premières plus visibles que les deux autres.
+- under my deck, **the version played** (“Banu Princes#1234 · v3”) with a
+  link to the list of that version, and, for a game not yet
+  synchronised, “list frozen at synchronisation”;
+- for a tournament game, the mention of the game where the list was frozen
+  (“tournament list, frozen at round 1” («liste du tournoi, figée à la ronde 1»));
+- an action **“Freeze on the current list”** («Figer sur la liste actuelle»), as an explicit button among the
+  others (no overflow menu), with a confirmation that says what it does.
+  Two texts: in a casual game, “The game will be attached to the current list of
+  Banu Princes. Useful if you entered the game after changing the
+  deck.” («La partie sera rattachée à la liste actuelle de Banu Princes. Utile si vous avez saisi la partie après avoir modifié le deck.»); in a tournament, “The 3 games of the Open de Lyon played with Banu
+  Princes (rounds 2 and 3, final) will be attached to its current list.” («Les 3 parties de l'Open de Lyon jouées avec Banu Princes (rondes 2 et 3, finale) seront rattachées à sa liste actuelle.»)
+- in the table by seat, each opponent's deck (clan glyph,
+  archetype, name), and each seat's position relative to mine
+  (“prey”, “predator”, “grand prey”, “grand predator”), the first
+  two more visible than the other two.
 
-### 3. Liste d'une version de deck
+### 3. List of a deck version
 
-Lecture seule, ouverte depuis le détail d'une partie ou depuis les résultats
-d'un deck : nom du deck, numéro de version, date de la première partie jouée
-avec, nombre de parties, puis la liste en deux tableaux crypte et
-bibliothèque, **sans quantités possédées ni proxies** (une version ne retient
-que carte × quantité). Réutiliser `DeckTables` en lecture seule (`DECKS.md`)
-plutôt qu'un nouveau tableau. Entre deux versions, montrer ce qui a changé
-serait utile (cartes entrées, sorties, quantités modifiées) : à proposer si
-cela tient, sinon laisser pour plus tard.
+Read-only, opened from a game's detail or from a deck's
+results: deck name, version number, date of the first game played with
+it, number of games, then the list in two tables, crypt and
+library, **without quantities owned or proxies** (a version only keeps
+card × quantity). Reuse `DeckTables` read-only (`DECKS.md`)
+rather than a new table. Between two versions, showing what changed
+would be useful (cards added, removed, quantities changed): to be offered if
+it fits, otherwise leave for later.
 
-### 4. Bilan (nouvel écran)
+### 4. Statistics (new screen)
 
-Troisième segment du sélecteur de l'onglet Parties : **« Parties | Tournois |
-Bilan »**, route `#/bilan`. Pas de sixième onglet.
+Third segment of the Games tab selector: **“Games | Tournaments |
+Statistics”** («Parties | Tournois | Bilan»), route `#/bilan`. No sixth tab.
 
-En tête, des **filtres communs** : période (de, à, avec des raccourcis « cette
-année », « 12 derniers mois », « tout »), type de partie (amicale,
-préliminaire, finale ; plusieurs au choix), deck. Puis un **résumé** : parties
-jouées, GW, VP total, VP moyen par partie.
+At the top, **common filters**: period (from, to, with shortcuts “this
+year”, “last 12 months”, “all”), game type (casual,
+preliminary, final; several may be chosen), deck. Then a **summary**: games
+played, GW, total VP, average VP per game.
 
-Ensuite cinq sections, une par axe, chacune en tableau (mobile : lignes
-empilées ; bureau : tableau triable) avec les mêmes colonnes : parties, GW,
-VP total, VP moyen.
+Then five sections, one per axis, each as a table (mobile: stacked
+rows; desktop: sortable table) with the same columns: games, GW,
+total VP, average VP.
 
-1. **Par deck**, avec le glyphe de son clan principal et son archétype, chaque
-   deck dépliable en ses versions ;
-2. **Par lieu** ;
-3. **Par mois**, le plus récent en haut ;
-4. **Face à ma proie / face à mon prédateur** : un sélecteur proie ou
-   prédateur, un second pour regrouper par archétype ou par clan (glyphe et
-   nom), puis une ligne par groupe, « inconnu » compris ; en pied, « N parties
-   sans siège ne sont pas comptées ici ». Sous le même axe, une section
-   **repliée par défaut**, « Plus loin à la table », reprend la même lecture
-   pour la grande proie et le grand prédateur, avec sa propre note de pied
-   (« les parties à trois joueurs ou moins n'ont pas de grande position ») :
-   elle doit se lire comme un complément, pas à égalité avec la proie et le
-   prédateur ;
-5. **Par adversaire nommé** : mes résultats aux tables où il était.
+1. **By deck**, with the glyph of its main clan and its archetype, each
+   deck expandable into its versions;
+2. **By venue**;
+3. **By month**, the most recent at the top;
+4. **Against my prey / against my predator**: a selector for prey or
+   predator, a second to group by archetype or by clan (glyph and
+   name), then one row per group, “unknown” included; in the footer, “N games
+   without a seat are not counted here”. Under the same axis, a section
+   **collapsed by default**, “Further round the table” («Plus loin à la table»), repeats the same reading
+   for grand prey and grand predator, with its own footnote
+   (“games with three players or fewer have no grand position”):
+   it must read as a complement, not on a par with prey and
+   predator;
+5. **By named opponent**: my results at the tables where they were.
 
-Pour un tournoi, le bilan existant du Lot 7 (rondes, finale, classement) reste
-dans le détail du tournoi ; le bilan général ajoute seulement, dans le résumé,
-« tournois joués » et « finales atteintes ».
+For a tournament, the existing statistics of Lot 7 (rounds, final, standing) stay
+in the tournament detail; the general statistics only add, in the summary,
+“tournaments played” and “finals reached”.
 
-Au mobile, cinq sections empilées font une longue page : proposer une façon
-de passer d'un axe à l'autre (puces d'ancrage, sections repliables, ou autre).
-Au bureau, la disposition est libre : par exemple filtres et résumé à gauche,
-axes à droite.
+On mobile, five stacked sections make a long page: propose a way
+to move from one axis to another (anchor chips, collapsible sections, or other).
+On desktop, the layout is free: for example filters and summary on the left,
+axes on the right.
 
-### 5. Résultats d'un deck
+### 5. Results of a deck
 
-Un encart **« Résultats »** dans l'aperçu bureau de `#/decks` (sous les
-tableaux de `DECKS.md`) et dans le détail mobile d'un deck : parties, GW, VP
-moyen, puis une ligne par version. Un lien « Voir dans le bilan » ouvre le
-bilan filtré sur ce deck. Un deck jamais joué n'affiche pas l'encart, ou une
-seule ligne « Pas encore joué ».
+A **“Results”** («Résultats») panel in the desktop preview of `#/decks` (under the
+tables of `DECKS.md`) and in a deck's mobile detail: games, GW, average
+VP, then one line per version. A “View in statistics” («Voir dans le bilan») link opens the
+statistics filtered on that deck. A deck never played does not show the panel, or a
+single line “Not played yet” («Pas encore joué»).
 
-### 6. Détail d'un tournoi
+### 6. Tournament detail
 
-Écran existant (`LOT7.md`, écran 19 mobile, détail de d12 au bureau). Deux ajouts :
+Existing screen (`LOT7.md`, screen 19 mobile, detail of d12 on desktop). Two additions:
 
-- pour chaque deck joué dans le tournoi, sa version et la partie où elle a été
-  figée (« Banu Princes · v2, figée à la ronde 2 »), avec un lien vers la
-  liste ; en multi-deck, une ligne par deck ;
-- à côté de chaque deck, une pastille de légalité **à la date du tournoi**
-  (« Légal le 24 octobre »), sur le modèle de la pastille du deckbuilder bureau
-  (`DECKS.md`), indisponible hors ligne comme toute légalité. La dessiner de
-  façon qu'elle se retire sans toucher au reste : c'est la dernière étape du
-  lot, détachable s'il traîne.
+- for each deck played in the tournament, its version and the game where it was
+  frozen (“Banu Princes · v2, frozen at round 2” («Banu Princes · v2, figée à la ronde 2»)), with a link to the
+  list; in multi-deck, one line per deck;
+- next to each deck, a legality pill **on the date of the tournament**
+  (“Legal on 24 October” («Légal le 24 octobre»)), on the model of the desktop deckbuilder pill
+  (`DECKS.md`), unavailable offline like all legality. Draw it so
+  that it can be removed without touching the rest: it is the last step of the
+  lot, detachable if it drags on.
 
-### 7. Formulaire de deck : l'archétype
+### 7. Deck form: the archetype
 
-Écran existant (feuille « Nouveau deck » et modification d'un deck, `MOBILE.md`
-et `DESKTOP.md`). Le champ texte « Archétype » devient les six puces Bleed,
-Vote, Wall, Toolbox, Rush, Combo, même composant que dans le deck d'un
-adversaire (écran 1), une seule cochée ou aucune.
+Existing screen (“New deck” («Nouveau deck») sheet and deck editing, `MOBILE.md`
+and `DESKTOP.md`). The “Archetype” text field becomes the six chips Bleed,
+Vote, Wall, Toolbox, Rush, Combo, the same component as in an opponent's
+deck (screen 1), one ticked or none.
 
-## Données de démonstration
+## Demonstration data
 
-À reprendre telles quelles pour que les captures se comparent. Elles
-prolongent celles de `LOT7.md` (Open de Lyon, Bar à Dés).
+To be taken as is so that the screenshots can be compared. It
+extends that of `LOT7.md` (Open de Lyon, Bar à Dés).
 
-- Decks : **Banu Princes** (Banu Haqim, Toolbox ; v1 jouée en septembre, v2
-  depuis le 10 octobre) et **Toreador Mass Vote** (Toreador, Vote ; v1).
-- Lieux : Bar à Dés (Lyon), Le Donjon (Villeurbanne).
-- 14 parties de septembre à novembre : 9 avec Banu Princes (4 en v1, 5 en
-  v2), 5 avec Toreador Mass Vote ; 6 amicales, 7 préliminaires, 1 finale ;
-  au total 6 GW et 26,5 VP. À l'Open de Lyon (24 octobre, multi-deck),
-  Toreador Mass Vote en ronde 1, Banu Princes v2 en rondes 2 et 3 et en
-  finale, liste figée à la ronde 2.
-- Proies rencontrées : Ministry (4 fois, Bleed), Tremere (3, Wall),
-  Malkavian (2, Bleed), proie inconnue (3) ; deux parties sans mon siège ; une
-  partie à trois joueurs (pas de grande position).
-- Prédateurs rencontrés : Brujah (4, Rush), Ventrue (3, Vote), Nosferatu
-  (2, Toolbox), prédateur inconnu (3).
-- Adversaires nommés : Marc, Léa, Mikael ; un « Joueur non nommé » Ministry à
-  l'Open de Lyon.
+- Decks: **Banu Princes** (Banu Haqim, Toolbox; v1 played in September, v2
+  since 10 October) and **Toreador Mass Vote** (Toreador, Vote; v1).
+- Venues: Bar à Dés (Lyon), Le Donjon (Villeurbanne).
+- 14 games from September to November: 9 with Banu Princes (4 in v1, 5 in
+  v2), 5 with Toreador Mass Vote; 6 casual, 7 preliminaries, 1 final;
+  in total 6 GW and 26.5 VP. At the Open de Lyon (24 October, multi-deck),
+  Toreador Mass Vote in round 1, Banu Princes v2 in rounds 2 and 3 and in
+  the final, list frozen at round 2.
+- Prey met: Ministry (4 times, Bleed), Tremere (3, Wall),
+  Malkavian (2, Bleed), unknown prey (3); two games without my seat; one
+  three-player game (no grand position).
+- Predators met: Brujah (4, Rush), Ventrue (3, Vote), Nosferatu
+  (2, Toolbox), unknown predator (3).
+- Named opponents: Marc, Léa, Mikael; one Ministry “Unnamed player” at
+  the Open de Lyon.
 
-## États à dessiner
+## States to draw
 
-Bilan sans aucune partie ; bilan dont les filtres ne laissent aucune partie ;
-axe proie / prédateur sans aucune partie avec siège ; section « Plus loin à la
-table » sans aucune partie de quatre joueurs ou plus ; deck jamais joué ;
-partie en attente de synchronisation (version pas encore figée) ; liste d'une
-version indisponible hors ligne si elle n'a jamais été lue ; chargement.
+Statistics with no game at all; statistics whose filters leave no game;
+prey / predator axis with no game with a seat; “Further round the
+table” section with no game of four players or more; deck never played;
+game pending synchronisation (version not yet frozen); list of a
+version unavailable offline if it has never been read; loading.
 
-## Hors du brief
+## Outside the brief
 
-Résultats et scores des adversaires, points de tournoi, classement complet
-d'une table ou d'un tournoi, courbes d'évolution dans le temps, statistiques de
-composition d'un deck (disciplines, coûts), import depuis Archon (Lot 9),
-suggestions de decks (lot Inventaires), mode clair.
+Opponents' results and scores, tournament points, full standings
+of a table or tournament, evolution curves over time, deck composition
+statistics (disciplines, costs), import from Archon (Lot 9),
+deck suggestions (Inventories lot), light mode.

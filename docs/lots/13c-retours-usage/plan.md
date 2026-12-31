@@ -1,703 +1,703 @@
-# Lot 13c, Retours d'usage (v1.2.2) : plan d'implémentation
+# Lot 13c, Usage feedback (v1.2.2): implementation plan
 
-> Statut : livré, v1.2.2 en production depuis le 2026-11-28 ; issues #72 et #73 fermées le même jour
-> Lot : v1.2.2, Retours d'usage
-> Voir aussi : [../13b-compte-rendu/plan.md](../13b-compte-rendu/plan.md), [handoff/COMPTE-RENDU-ECRAN.md](handoff/COMPTE-RENDU-ECRAN.md)
+> Status: delivered, v1.2.2 in production since 2026-11-28; issues #72 and #73 closed the same day
+> Lot: v1.2.2, Usage feedback
+> See also: [../13b-compte-rendu/plan.md](../13b-compte-rendu/plan.md), [handoff/COMPTE-RENDU-ECRAN.md](handoff/COMPTE-RENDU-ECRAN.md)
 
-Statut : **ouvert le 2026-11-27** sur la branche `issues72-73-notes-adversaire`,
-partie de `main` à `681b844` (v1.2.1 en production depuis le 2026-11-26, lot
-Compte-rendu clos le 2026-11-27). Contenu arrêté par l'utilisateur le
-2026-11-26 ; les PR Dependabot ouvertes y sont entrées d'abord (étape 0, faite le 2026-11-27), P1
-à P3 tranchées par l'utilisateur le même jour (A0), **B livrée le 2026-11-27**
-(cf. « Livré le 2026-11-27 ») ; ajout du même jour (écran du compte-rendu, nom
-à afficher) livré en B4 à B6 ; **C verte le 2026-11-27** (cf. « Étape C,
-passe complète »), D faite, F à venir. La forme suit
-`docs/lots/13b-compte-rendu/plan.md`, en plus court : la version ne touche au modèle
-et au contrat que par une case du compte-rendu (A8).
+Status: **opened on 2026-11-27** on the branch `issues72-73-notes-adversaire`,
+started from `main` at `681b844` (v1.2.1 in production since 2026-11-26, Report
+lot closed on 2026-11-27). Content fixed by the user on
+2026-11-26; the open Dependabot PRs went into it first (step 0, done on 2026-11-27), P1
+to P3 settled by the user the same day (A0), **B delivered on 2026-11-27**
+(see “Delivered on 2026-11-27”); addition of the same day (report screen, display
+name) delivered in B4 to B6; **C green on 2026-11-27** (see “Step C,
+full pass”), D done, F to come. The form follows
+`docs/lots/13b-compte-rendu/plan.md`, but shorter: the version only touches the model
+and the contract through one report checkbox (A8).
 
-Après la v1.2.2 vient la v2.0.0 du Lot 14 (Inventaires), sans v1.3.0
-(décision du 2026-11-26).
+After v1.2.2 comes v2.0.0 of Lot 14 (Inventories), with no v1.3.0
+(decision of 2026-11-26).
 
-## Portée
+## Scope
 
-Trois retours d'usage, front seul sauf une case du compte-rendu (A8) :
+Three pieces of usage feedback, front end only apart from one report checkbox (A8):
 
-1. **Issue #72**, légalité d'un deck : plus aucun recalcul manuel, une étiquette
-   réduite à « Légal » ou « Illégal », les motifs au survol (bureau) ou au
-   toucher (téléphone).
-2. **Issue #73**, verser un produit : une liste déroulante de tous les produits à
-   la place de la recherche à deux caractères.
-3. **Notes de table** : un champ « Note » par ligne de la table dans le
-   formulaire de partie, la mienne comprise (P2). Sans lui, la case « Inclure les notes sur les
-   adversaires » du compte-rendu (v1.2.1) n'a rien à publier (limite connue à la
-   clôture du lot Compte-rendu).
+1. **Issue #72**, legality of a deck: no more manual recalculation, a label
+   reduced to “Legal” or “Illegal”, the reasons on hover (desktop) or on
+   tap (phone).
+2. **Issue #73**, adding a product: a drop-down list of all products in
+   place of the two-character search.
+3. **Table notes**: a “Note” field per table row in the game
+   form, mine included (P2). Without it, the report's “Include notes on
+   opponents” checkbox (v1.2.1) has nothing to publish (known limit at the
+   closing of the Report lot).
 
-Ni route, ni type d'opération `/sync`, ni version Dexie. Une seule révision,
-R18, pour la case « Inclure mes notes de table » du compte-rendu (A8,
-amendement du 2026-11-27) : une colonne sur `tournament_report` et un champ
-facultatif dans le contrat. Sans elle, tout le reste serait front seul.
+No route, no `/sync` operation type, no Dexie version. A single revision,
+R18, for the report's “Include my table notes” checkbox (A8,
+amendment of 2026-11-27): a column on `tournament_report` and an optional
+field in the contract. Without it, everything else would be front end only.
 
-La branche embarque aussi les mises à jour de dépendances ouvertes par
-Dependabot (étape 0), pour qu'une seule passe de tests, à l'étape C, valide
-ensemble les bumps et les trois changements, et que la mise en service les
-livre d'un coup au lieu de rouvrir F pour eux.
+The branch also carries the dependency updates opened by
+Dependabot (step 0), so that a single test pass, at step C, validates
+the bumps and the three changes together, and so that the release
+ships them in one go instead of reopening F for them.
 
-## Ce qui existe
+## What exists
 
-### Légalité
+### Legality
 
 `useDeckLegality(deckId, online, version, refreshToken)`
-(`frontend/src/features/decks/useDeckLegality.ts`) lit
-`GET /decks/{id}/legalite`. Les appelants passent tous
-`version = deck.pending ? "pending" : "synced"` : la lecture se relance au
-montage, au retour du réseau et à chaque passage de « en attente » à
-« synchronisé ». `refreshToken` sert au recalcul manuel.
+(`frontend/src/features/decks/useDeckLegality.ts`) reads
+`GET /decks/{id}/legalite`. The callers all pass
+`version = deck.pending ? "pending" : "synced"`: the read reruns on
+mount, when the network returns and at every move from “pending” to
+“synced”. `refreshToken` serves the manual recalculation.
 
-Quatre affichages s'en servent :
+Four displays use it:
 
-- `DeckLegalityTag`, aperçu bureau de `#/decks` : « Légal », ou « Illégal ·
-  bibliothèque 56/60 » (`illegalReason`, premier motif) ;
-- `DeckLegalityBadge`, en-tête du deckbuilder bureau : même libellé, dans un
-  bouton qui recalcule au clic, raccourci `R`, infobulle au survol ou au focus
-  (`DeckLegalityDetails` : motifs, cartes bannies, alertes, avertissement de
-  version) ;
-- `DeckLegalityPanel`, détail d'un deck au téléphone : bloc « Deck légal » /
-  « Deck illégal », comptes, groupes, cartes bannies, motifs, lien
-  « recalculer », et « Recalculer le verdict » sur une erreur ;
-- `HomeDeckTableRow`, tableau « Joués » de l'Atelier bureau : déjà « Légal » /
-  « Illégal », sans bouton.
+- `DeckLegalityTag`, desktop preview of `#/decks`: “Legal”, or “Illegal ·
+  library 56/60” (`illegalReason`, first reason);
+- `DeckLegalityBadge`, header of the desktop deck builder: same label, in a
+  button that recalculates on click, shortcut `R`, tooltip on hover or focus
+  (`DeckLegalityDetails`: reasons, banned cards, warnings, version
+  notice);
+- `DeckLegalityPanel`, detail of a deck on the phone: “Deck legal” /
+  “Deck illegal” block, counts, groups, banned cards, reasons,
+  “recalculate” link, and “Recalculate the verdict” on an error;
+- `HomeDeckTableRow`, “Played” table of the desktop Atelier: already “Legal” /
+  “Illegal”, with no button.
 
-À part, `versionLegalityTag` (`features/games/tournamentDecksModel.ts`) donne la
-pastille d'une version jouée dans « Decks joués » d'un tournoi : « Légal le
-24 octobre », « Illégal le 24 octobre · 1 carte bannie », motifs en infobulle.
-Elle n'a jamais eu de recalcul.
+Apart from these, `versionLegalityTag` (`features/games/tournamentDecksModel.ts`) gives the
+badge of a played version in a tournament's “Decks played”: “Legal on
+24 October”, “Illegal on 24 October · 1 banned card”, reasons in a tooltip.
+It never had a recalculation.
 
-Une limite de la relecture automatique, aujourd'hui masquée par le bouton : un
-deck modifié depuis un autre appareil arrive par le rafraîchissement du miroir
-sans jamais passer par « en attente », si bien que le verdict affiché reste
-celui d'avant tant que l'écran n'est pas remonté.
+One limit of the automatic re-read, today masked by the button: a
+deck modified from another device arrives through the mirror refresh
+without ever going through “pending”, so that the verdict shown remains
+the earlier one until the screen is remounted.
 
-### Produits
+### Products
 
-`BundleDeposit` (`features/stock/BundleDeposit.tsx`) cherche par
-`GET /bundles?q=…` à partir de deux caractères, montre vingt résultats, puis une
-ligne « Produit choisi » avec « Changer ». `GET /bundles` sans `q` rend tous les
-produits d'un coup, sans pagination (115 sur la base de développement), et
-`BundleRead` porte `card_set_id`, `code`, `name`, `size` et `release_date`. Les
-extensions sont au miroir (`cardSets`, `useLocalCardSets`), donc lisibles hors
-ligne. Le versement passe par la file, la liste des produits demande le réseau.
+`BundleDeposit` (`features/stock/BundleDeposit.tsx`) searches with
+`GET /bundles?q=…` from two characters, shows twenty results, then a
+“Chosen product” line with “Change”. `GET /bundles` without `q` returns all
+products at once, without pagination (115 on the development database), and
+`BundleRead` carries `card_set_id`, `code`, `name`, `size` and `release_date`. The
+sets are in the mirror (`cardSets`, `useLocalCardSets`), so readable
+offline. Adding the product goes through the queue, the product list requires the network.
 
-### Notes de participation
+### Participation notes
 
-Le serveur accepte `participation.notes` sur chaque ligne depuis le Lot 7, sans
-borne. `buildParticipations` (`features/games/gameFormModel.ts`) envoie déjà
-`opponent.notes` et `meNotes`, et le formulaire reprend celles qui existent ;
-mais `OpponentsSection` crée chaque ligne à `notes: null` et aucun champ ne les
-saisit. Au compte-rendu, `build_snapshot` ne copie les notes d'un adversaire que
-si `include_opponent_notes` est coché, et `ReportView` ne montre jamais la note
-de ma propre ligne (`!seat.is_me`).
+The server has accepted `participation.notes` on each row since Lot 7, with no
+bound. `buildParticipations` (`features/games/gameFormModel.ts`) already sends
+`opponent.notes` and `meNotes`, and the form takes back those that exist;
+but `OpponentsSection` creates each row with `notes: null` and no field lets you
+enter them. In the report, `build_snapshot` only copies an opponent's notes
+if `include_opponent_notes` is ticked, and `ReportView` never shows the note
+on my own row (`!seat.is_me`).
 
-## Points tranchés (P)
+## Points to settle (P)
 
-Tranchés par l'utilisateur le 2026-11-27 (A0) : P1 et P3 comme recommandé, P2
-contre la recommandation. Le texte d'origine est gardé, la décision suit
-chaque point.
+Settled by the user on 2026-11-27 (A0): P1 and P3 as recommended, P2
+against the recommendation. The original text is kept, the decision follows
+each point.
 
-**P1. La pastille d'une version jouée dans « Decks joués ».** L'issue #72 vise
-la légalité d'un deck ; la pastille d'une version porte une date qui compte
-(légalité au jour du tournoi). Recommandation : « Légal le 24 octobre » /
-« Illégal le 24 octobre », le motif passant dans l'infobulle qui existe déjà,
-pour une seule règle d'étiquette dans toute l'application. Autre choix : ne pas
-y toucher.
-*Tranché : comme recommandé.*
+**P1. The badge of a played version in “Decks played”.** Issue #72 is about
+the legality of a deck; a version's badge carries a date that matters
+(legality on the day of the tournament). Recommendation: “Legal on 24 October” /
+“Illegal on 24 October”, the reason moving into the tooltip that already exists,
+for a single labelling rule across the whole application. Other choice: do not
+touch it.
+*Settled: as recommended.*
 
-**P2. Une note sur ma propre ligne.** `meNotes` existe mais le compte-rendu ne
-l'affiche pas, et la partie a déjà son champ « Notes ». Recommandation : pas de
-champ pour ma ligne ; le formulaire continue de reprendre une note existante
-telle quelle. Autre choix : un champ « Note » sur ma ligne aussi, et alors
-décider si le compte-rendu la montre.
-*Tranché : un champ sur ma ligne aussi.* Il sert à décrire ce qui me concerne
-seul, comme le tirage de départ, là où les notes de la partie racontent son
-déroulé, ses dynamiques, les erreurs. Le compte-rendu la montre (A8).
+**P2. A note on my own row.** `meNotes` exists but the report does not
+display it, and the game already has its “Notes” field. Recommendation: no
+field for my row; the form keeps taking back an existing note
+as it is. Other choice: a “Note” field on my row too, and then
+decide whether the report shows it.
+*Settled: a field on my row too.* It serves to describe what concerns me
+alone, such as the opening draw, where the game notes recount how it
+unfolded, its dynamics, the mistakes. The report shows it (A8).
 
-**P3. Éditer une note d'adversaire depuis l'aperçu du compte-rendu.** L'aperçu
-édite sur place les notes du tournoi et des parties. Recommandation : non pour
-cette version, le formulaire de partie suffit ; la case « Inclure les notes sur
-les adversaires » reçoit une aide qui dit où elles se saisissent. Autre choix :
-une édition sur place par siège, qui passerait par un `game.update` de la table
-entière.
-*Tranché : comme recommandé*, et valable aussi pour la note de ma ligne.
+**P3. Editing an opponent note from the report preview.** The preview
+edits the tournament and game notes in place. Recommendation: no for
+this version, the game form is enough; the “Include notes on
+opponents” checkbox gets a hint saying where they are entered. Other choice:
+in-place editing per seat, which would go through a `game.update` of the whole
+table.
+*Settled: as recommended*, and also valid for the note on my row.
 
-## Décisions de conception (A)
+## Design decisions (A)
 
-**A1. Relecture automatique, sans jeton de recalcul.** `useDeckLegality` perd
-`refreshToken`. Sa `version` devient une empreinte du deck tel que le miroir le
-connaît, calculée par une fonction pure (`deckLegalityVersion`) : état en
-attente, statut, et la liste carte × quantité totale triée. Un deck modifié sur
-un autre appareil relance donc la lecture dès que le miroir le reflète, ce qui
-ferme la limite décrite plus haut. Les écrans ont déjà les lignes en main
-(`useLocalDeckCards` dans le deckbuilder, `useLocalDeckCardsByDeck` dans la
-liste et l'Atelier). Reste sans relecture un changement du catalogue seul (une
-carte bannie entre deux imports) : il apparaît au prochain montage de l'écran,
-limite acceptée.
+**A1. Automatic re-read, without a recalculation token.** `useDeckLegality` loses
+`refreshToken`. Its `version` becomes a fingerprint of the deck as the mirror
+knows it, computed by a pure function (`deckLegalityVersion`): pending
+state, status, and the sorted list of card × total quantity. A deck modified on
+another device therefore reruns the read as soon as the mirror reflects it, which
+closes the limit described above. The screens already have the rows in hand
+(`useLocalDeckCards` in the deck builder, `useLocalDeckCardsByDeck` in the
+list and the Atelier). A change to the catalogue alone (a
+card banned between two imports) still triggers no re-read: it appears the next time the screen is mounted,
+an accepted limit.
 
-**A2. Étiquette.** `legalityTag` rend « Légal » ou « Illégal », sans motif. Les
-états sans verdict gardent leur libellé (« Verdict en attente », « Légalité hors
-ligne », « Légalité… », « Légalité indisponible ») : ce ne sont pas des
-verdicts. Après P1, `versionLegalityTag` rend « Légal le 24 octobre » /
-« Illégal le 24 octobre » et garde son infobulle de motifs (`issues`) ;
-`illegalReason` n'a plus d'appelant et disparaît avec ses cas de test.
+**A2. Label.** `legalityTag` returns “Legal” or “Illegal”, without a reason. The
+states without a verdict keep their label (“Verdict pending”, “Legality
+offline”, “Legality…”, “Legality unavailable”): these are not
+verdicts. After P1, `versionLegalityTag` returns “Legal on 24 October” /
+“Illegal on 24 October” and keeps its tooltip of reasons (`issues`);
+`illegalReason` has no caller any more and disappears with its test cases.
 
-**A3. Une seule pastille aux deux largeurs.** `DeckLegalityBadge` devient le
-composant de la légalité d'un deck partout où le détail se lit : en-tête du
-deckbuilder bureau, et en-tête du détail mobile à la place de
-`DeckLegalityPanel`, qui disparaît. La pastille reste un `<button>` : au bureau,
-le détail s'ouvre au survol et au focus comme aujourd'hui ; au toucher, un appui
-l'ouvre et le referme (`aria-expanded`), déplié sous l'en-tête plutôt qu'en
-infobulle flottante, que le téléphone n'a pas la place de tenir. Le clic ne
-recalcule plus rien. Le détail est `DeckLegalityDetails` aux deux largeurs ; son
-titre porte les effectifs (crypte, bibliothèque) et la date du verdict, les
-groupes s'y ajoutent. La liste des faits du panneau mobile n'est pas reprise
-ligne à ligne : les comptes sont aussi dans les en-têtes de `DeckTables`.
-Dans l'aperçu bureau de `#/decks`, `DeckLegalityTag` n'est qu'un libellé, sans
-détail : il cède la place à la même pastille, pour que les motifs s'y lisent
-aussi au survol. `DeckLegalityTag` disparaît s'il n'a plus d'appelant.
+**A3. A single badge at both widths.** `DeckLegalityBadge` becomes the
+component for the legality of a deck wherever the detail is read: header of the
+desktop deck builder, and header of the mobile detail in place of
+`DeckLegalityPanel`, which disappears. The badge remains a `<button>`: on desktop,
+the detail opens on hover and focus as today; on touch, a tap
+opens and closes it (`aria-expanded`), unfolded under the header rather than as a
+floating tooltip, which the phone has no room to hold. The click no longer
+recalculates anything. The detail is `DeckLegalityDetails` at both widths; its
+title carries the counts (crypt, library) and the date of the verdict, the
+groups are added to it. The list of facts of the mobile panel is not taken up
+line by line: the counts are also in the headers of `DeckTables`.
+In the desktop preview of `#/decks`, `DeckLegalityTag` is only a label, with no
+detail: it gives way to the same badge, so that the reasons can be read there
+on hover too. `DeckLegalityTag` disappears if it has no caller left.
 
-**A4. Erreur de lecture.** Pas de bouton : le détail dit « Verdict
-indisponible : (motif de l'échec). Modifiez le deck pour relancer le calcul. » La lecture
-se relance aussi d'elle-même au retour du réseau.
+**A4. Read error.** No button: the detail says “Verdict
+unavailable: (reason for the failure). Modify the deck to rerun the calculation.” The read
+also reruns by itself when the network returns.
 
-**A5. Raccourci `R` retiré** du deckbuilder bureau, et donc de la légende `?`,
-qui lit le registre des raccourcis montés.
+**A5. Shortcut `R` removed** from the desktop deck builder, and therefore from the `?` legend,
+which reads the register of mounted shortcuts.
 
-**A6. Liste des produits.** À l'ouverture de la feuille, en ligne, un seul
-`GET /bundles` sans `q`, relancé au retour du réseau tant qu'il n'a pas abouti.
-Une fonction pure, `groupBundles(bundles, cardSets)`
-(`features/stock/bundleOptions.ts`), range les produits par extension : un
-`<optgroup>` par extension, au nom complet (`full_name`, à défaut
-l'abréviation), les extensions de la plus récente à la plus ancienne (sans date
-en dernier, puis par abréviation), et dans chacune les produits par date
-décroissante puis par nom replié. L'option affiche le libellé actuel
-(`bundleLabel`) suivi du nombre de cartes. Un `<select>` natif, première option
-« Choisir un produit… » ; la ligne « Produit choisi » et « Changer »
-disparaissent, le `<select>` montrant le choix. Hors ligne, le `<select>` est
-désactivé avec l'aide qui existe (`bundle-offline-hint`) ; une erreur de lecture
-garde « Les produits n'ont pas pu être chargés. » Après un versement, le
-`<select>` revient à « Choisir un produit… », comme aujourd'hui.
+**A6. Product list.** When the sheet opens, online, a single
+`GET /bundles` without `q`, rerun when the network returns as long as it has not succeeded.
+A pure function, `groupBundles(bundles, cardSets)`
+(`features/stock/bundleOptions.ts`), arranges the products by set: one
+`<optgroup>` per set, with the full name (`full_name`, failing that
+the abbreviation), sets from the most recent to the oldest (undated
+last, then by abbreviation), and within each the products by descending
+date then by folded name. The option shows the current label
+(`bundleLabel`) followed by the number of cards. A native `<select>`, first option
+“Choose a product…”; the “Chosen product” line and “Change”
+disappear, the `<select>` showing the choice. Offline, the `<select>` is
+disabled with the existing hint (`bundle-offline-hint`); a read error
+keeps “The products could not be loaded.” After adding a product, the
+`<select>` goes back to “Choose a product…”, as today.
 
-**A7. Note par ligne de la table.** Dans `OpponentRow`, sous le bloc du deck
-adverse, un champ « Note » (zone de texte de deux lignes, facultatif), aux deux
-largeurs. Ma ligne reçoit le même champ dans le bloc de ma participation (deck,
-siège, VP), lié à `meNotes`, avec une aide qui le distingue des notes de la
-partie : « Ce qui ne concerne que vous, comme votre tirage de départ. Le
-déroulé de la partie va dans ses notes. » Le brouillon garde le texte tel quel ; à l'envoi, une note vide une
-fois rognée part en `null`, comme les notes de la partie. Une note seule ne rend
-pas valide une ligne sans joueur (`isEmptyUnnamed` inchangé, le serveur la
-refuserait) ; le message d'erreur existant le dit déjà. Aucun changement de
-`buildParticipations` ni de `participationsOf`, qui portent déjà les notes ;
-seule la normalisation au rognage s'ajoute, avec ses cas de test. Au
-compte-rendu, l'aide de la case « Inclure les notes sur les adversaires » dit
-qu'elles se saisissent dans le formulaire de partie (P3).
+**A7. A note per table row.** In `OpponentRow`, under the block for the opposing
+deck, a “Note” field (two-line text area, optional), at both
+widths. My row gets the same field in the block of my participation (deck,
+seat, VP), bound to `meNotes`, with a hint that distinguishes it from the game
+notes: “What concerns only you, such as your opening draw. How
+the game unfolded goes in its notes.” The draft keeps the text as it is; on sending, a note that is empty
+once trimmed goes as `null`, like the game notes. A note alone does not make
+a row without a player valid (`isEmptyUnnamed` unchanged, the server would
+refuse it); the existing error message already says so. No change to
+`buildParticipations` or `participationsOf`, which already carry the notes;
+only the normalisation by trimming is added, with its test cases. In the
+report, the hint of the “Include notes on opponents” checkbox says
+that they are entered in the game form (P3).
 
-**A8. Ma note au compte-rendu, derrière une case pré-cochée.** Amendée le
-2026-11-27 par l'utilisateur : d'abord publiée sans condition, elle passe
-derrière une case « Inclure mes notes de table », cochée par défaut, à côté de
-« Inclure les notes sur les adversaires » dans les options du compte-rendu.
+**A8. My note in the report, behind a pre-ticked checkbox.** Amended on
+2026-11-27 by the user: first published unconditionally, it goes
+behind an “Include my table notes” checkbox, ticked by default, next to
+“Include notes on opponents” in the report options.
 
-Aujourd'hui, l'instantané porte déjà ma note sans condition, des deux côtés
-(`_seat` côté serveur, `buildPreview` côté client : `is_me or
-include_opponent_notes`) ; seuls les deux rendus la cachent. Le serveur
-construisant l'instantané, le réglage doit vivre chez lui, comme
-`include_opponent_notes` :
+Today, the snapshot already carries my note unconditionally, on both sides
+(`_seat` on the server side, `buildPreview` on the client side: `is_me or
+include_opponent_notes`); only the two renderings hide it. Since the server
+builds the snapshot, the setting has to live on its side, like
+`include_opponent_notes`:
 
-- **R18**, dix-huitième révision : `ADD COLUMN include_my_notes BOOLEAN NOT
-  NULL DEFAULT 1` sur `tournament_report`, sur le patron de R12, R14 et R15,
-  sans recréer la table ni convertir de données ; montée hors ligne. La
-  descente refuse de tourner dès qu'un compte-rendu a la case décochée, seule
-  valeur qu'elle perdrait, et ne se rend donc pas hors ligne (comme R14).
-  Modèle : `default=True, server_default=true()`.
-- **Contrat** : `include_my_notes: bool | None` dans
-  `TournamentReportRequest` (avec `update` seulement, omis = inchangé, vrai à
-  la création), obligatoire dans `TournamentReportRead` et dans le
-  compte-rendu de l'export du compte (champ ajouté : `format_version` reste à
-  3, selon la règle de `account_export.py`). Toujours 70 opérations sur 45
-  chemins.
-- **`/sync`** : aucun type nouveau ; le champ, facultatif dans
-  `tournament.update`, laisse une opération écrite avant la v1.2.2 se rejouer
-  avec la même empreinte (`exclude_unset`), comme au Lot 8.
-- **Serveur** : `build_snapshot` reçoit les deux réglages, et `_seat` garde ma
-  note si `include_my_notes`, celle d'un adversaire si
-  `include_opponent_notes`. La forme de l'instantané ne change pas
-  (`REPORT_FORMAT_VERSION` reste à 1) : case cochée, il est identique à
-  aujourd'hui, si bien que la v1.2.2 ne fait couper aucune version d'elle-même.
-- **Client** : `TournamentRow.report.includeMyNotes`, non indexé donc sans
-  version Dexie, lu comme vrai s'il manque (ligne lue avant la mise à jour) ;
-  `buildPreview` suit la même règle que le serveur. La case voyage avec la
-  demande de mise à jour, comme l'autre, et se règle donc hors ligne.
-- **Rendus** : `ReportView` affiche ma note sous ma ligne (retrait de
-  `!seat.is_me`), `printModel` lui donne un libellé dans la page imprimée,
-  comme celle d'un adversaire. Ils montrent ce que l'instantané contient, sans
-  relire le réglage.
+- **R18**, eighteenth revision: `ADD COLUMN include_my_notes BOOLEAN NOT
+  NULL DEFAULT 1` on `tournament_report`, on the pattern of R12, R14 and R15,
+  without recreating the table or converting data; upgrade offline. The
+  downgrade refuses to run as soon as a report has the checkbox unticked, the only
+  value it would lose, and therefore does not render offline (like R14).
+  Model: `default=True, server_default=true()`.
+- **Contract**: `include_my_notes: bool | None` in
+  `TournamentReportRequest` (with `update` only, omitted = unchanged, true at
+  creation), required in `TournamentReportRead` and in the
+  report of the account export (added field: `format_version` stays at
+  3, according to the rule in `account_export.py`). Still 70 operations on 45
+  paths.
+- **`/sync`**: no new type; the field, optional in
+  `tournament.update`, lets an operation written before v1.2.2 replay
+  with the same fingerprint (`exclude_unset`), as in Lot 8.
+- **Server**: `build_snapshot` receives both settings, and `_seat` keeps my
+  note if `include_my_notes`, an opponent's if
+  `include_opponent_notes`. The shape of the snapshot does not change
+  (`REPORT_FORMAT_VERSION` stays at 1): with the checkbox ticked, it is identical to
+  today's, so that v1.2.2 cuts no version by itself.
+- **Client**: `TournamentRow.report.includeMyNotes`, not indexed hence without
+  a Dexie version, read as true if missing (row read before the update);
+  `buildPreview` follows the same rule as the server. The checkbox travels with the
+  update request, like the other one, and can therefore be set offline.
+- **Renderings**: `ReportView` displays my note under my row (removal of
+  `!seat.is_me`), `printModel` gives it a label in the printed page,
+  like an opponent's. They show what the snapshot contains, without
+  re-reading the setting.
 
-Une version figée avant un changement de la case garde ce qu'elle contenait :
-décocher puis « Mettre à jour » coupe une version sans ma note, la précédente
-la garde.
+A version frozen before a change of the checkbox keeps what it contained:
+unticking then “Update” cuts a version without my note, the previous one
+keeps it.
 
-## Étapes
+## Steps
 
-**Étape 0. Mises à jour Dependabot**, avant toute ligne de code. Les PR
-ouvertes au 2026-11-27 entrent dans la branche par un `git merge --no-ff` de
-leur tête (`origin/<branche>`), sans cherry-pick, pour que GitHub marque chaque
-PR comme fusionnée quand la branche arrivera sur `main`. Toutes trois partent de
-`a9573ea`, portent un commit chacune et touchent des fichiers distincts : aucun
-conflit attendu (vérifié par `git merge-tree` pour la plus lourde).
+**Step 0. Dependabot updates**, before any line of code. The PRs
+open on 2026-11-27 enter the branch through a `git merge --no-ff` of
+their head (`origin/<branch>`), without cherry-pick, so that GitHub marks each
+PR as merged when the branch reaches `main`. All three start from
+`a9573ea`, carry one commit each and touch distinct files: no
+conflict expected (checked with `git merge-tree` for the heaviest).
 
-| PR | Branche | Contenu | CI de la PR |
+| PR | Branch | Content | CI of the PR |
 | --- | --- | --- | --- |
-| #75 | `dependabot/github_actions/github-actions-ab053d56de` | `astral-sh/setup-uv` 10.3.3 → 10.4.0 (`.github/workflows/ci.yml`) | verte |
-| #76 | `dependabot/npm_and_yarn/frontend/frontend-929f08b76d` | `@testing-library/jest-dom` 7.0.1 → **8.0.0** (majeure), `@vitest/coverage-v8` et `vitest` 5.1.0 → 5.1.1, `typescript-eslint` 8.73.0 → 8.74.0 | verte |
-| #77 | `dependabot/uv/backend/backend-f691e3fcab` | `fastapi` 0.163.1 → 0.165.0, `pydantic` 2.14.3 → 2.14.4, `ruff` 0.17.5 → 0.17.6, `coverage` 7.17.3 → 7.17.5 (`backend/uv.lock`) | backend verte ; job frontend rouge sur un seul test de `decks.test.tsx` (« borne le nombre de proxies à convertir… »), instabilité sous charge déjà connue, sans lien avec un `uv.lock` |
+| #75 | `dependabot/github_actions/github-actions-ab053d56de` | `astral-sh/setup-uv` 10.3.3 → 10.4.0 (`.github/workflows/ci.yml`) | green |
+| #76 | `dependabot/npm_and_yarn/frontend/frontend-929f08b76d` | `@testing-library/jest-dom` 7.0.1 → **8.0.0** (major), `@vitest/coverage-v8` and `vitest` 5.1.0 → 5.1.1, `typescript-eslint` 8.73.0 → 8.74.0 | green |
+| #77 | `dependabot/uv/backend/backend-f691e3fcab` | `fastapi` 0.163.1 → 0.165.0, `pydantic` 2.14.3 → 2.14.4, `ruff` 0.17.5 → 0.17.6, `coverage` 7.17.3 → 7.17.5 (`backend/uv.lock`) | backend green; frontend job red on a single test of `decks.test.tsx` (« borne le nombre de proxies à convertir… »), a known instability under load, unrelated to a `uv.lock` |
 
-Pas de passe de tests dédiée : chaque PR a déjà sa CI, et la passe complète de
-l'étape C couvre les bumps avec le reste. On se contente, après les trois
-fusions, de `scripts/run.ps1 install`, puis de `uv run ruff check .`,
-`npm run lint` et `npx tsc --noEmit -p tsconfig.app.json`, qui disent en une
-minute si un bump casse la compilation. Deux points à surveiller à l'étape C :
-la majeure de `jest-dom` (matchers renommés ou retirés) et `fastapi` 0.165, dont
-l'export du contrat doit rester identique (`export_openapi.py --check`). Une PR
-Dependabot ouverte d'ici l'étape D suit le même chemin ; après D, elle attend la
-version suivante. Les deux branches distantes restées sans PR ouverte
-(`backend-4165b9db5d`, PR #61 fermée ; `frontend-ad441a7b4e`, PR #64 fusionnée)
-ne sont pas reprises.
+No dedicated test pass: each PR already has its CI, and the full pass of
+step C covers the bumps with the rest. After the three
+merges, we only run `scripts/run.ps1 install`, then `uv run ruff check .`,
+`npm run lint` and `npx tsc --noEmit -p tsconfig.app.json`, which tell in a
+minute whether a bump breaks the build. Two points to watch at step C:
+the `jest-dom` major (matchers renamed or removed) and `fastapi` 0.165, whose
+contract export must stay identical (`export_openapi.py --check`). A Dependabot
+PR opened between now and step D follows the same path; after D, it waits for the
+next version. The two remote branches left without an open PR
+(`backend-4165b9db5d`, PR #61 closed; `frontend-ad441a7b4e`, PR #64 merged)
+are not taken up.
 
-**A0.** Trancher P1 à P3, amender A2, A3 et A7 en conséquence. *Fait le
-2026-11-27 : A2 et A7 amendées, A8 ajoutée.*
+**A0.** Settle P1 to P3, amend A2, A3 and A7 accordingly. *Done on
+2026-11-27: A2 and A7 amended, A8 added.*
 
-**B1. Légalité (#72)**, agent `frontend-react` : A1 à A5 ;
+**B1. Legality (#72)**, agent `frontend-react`: A1 to A5;
 `useDeckLegality`, `legalityTagModel`, `DeckLegalityBadge`, `DeckLegalityTag`,
-`DeckLegalityDetails`, `DeckDetailPage`, `HomePage`, et
-`tournamentDecksModel` selon P1 ; suppression de `DeckLegalityPanel`.
+`DeckLegalityDetails`, `DeckDetailPage`, `HomePage`, and
+`tournamentDecksModel` according to P1; removal of `DeckLegalityPanel`.
 
-**B2. Produits (#73)**, agent `frontend-react` : A6, `BundleDeposit` et
+**B2. Products (#73)**, agent `frontend-react`: A6, `BundleDeposit` and
 `bundleOptions.ts`.
 
-**B3. Notes de table**, en trois temps :
+**B3. Table notes**, in three stages:
 
-- agent `architecte-contrat` : R18, modèle, `TournamentReportRequest`,
-  `TournamentReportRead`, export du compte, contrat réexporté et client TS
-  régénéré (A8) ;
-- agent `backend-fastapi` : `build_snapshot`, `_seat`, application du réglage
-  dans `tournament.update`, lecture et export ;
-- agent `frontend-react` : A7 (`OpponentsSection`, `GameForm` pour ma ligne,
-  `gameFormModel`) et la partie client de A8 (`operations.ts`, `refresh.ts`,
-  `overlayPlay.ts`, `reportModel`, case et aide dans `TournamentReportPage`,
+- agent `architecte-contrat`: R18, model, `TournamentReportRequest`,
+  `TournamentReportRead`, account export, contract re-exported and TS client
+  regenerated (A8);
+- agent `backend-fastapi`: `build_snapshot`, `_seat`, application of the setting
+  in `tournament.update`, read and export;
+- agent `frontend-react`: A7 (`OpponentsSection`, `GameForm` for my row,
+  `gameFormModel`) and the client part of A8 (`operations.ts`, `refresh.ts`,
+  `overlayPlay.ts`, `reportModel`, checkbox and hint in `TournamentReportPage`,
   `ReportView`, `printModel`).
 
-B1, B2 et B3 sont indépendantes ; l'ordre B1, B2, B3 n'est qu'une proposition.
-Dans B3, le contrat passe avant le back et le front.
+B1, B2 and B3 are independent; the order B1, B2, B3 is only a suggestion.
+Within B3, the contract comes before the back end and the front end.
 
-**C. Tests**, agent `qa-tests`, seule passe complète de la version, bumps de
-l'étape 0 compris :
+**C. Tests**, agent `qa-tests`, the only full pass of the version, step 0 bumps
+included:
 
-- vitest : `deckLegalityVersion` et `legalityTag` (fonctions pures),
-  `groupBundles` (tri des extensions, extension sans date, produit sans nom ni
-  date), normalisation des notes ; `decks.test.tsx` réécrit sur les recalculs
-  (plus de `legality-refresh` ni de `deck-legality-refresh`, relecture après une
-  modification du deck, détail ouvert au toucher), tests de `BundleDeposit` et
-  du formulaire de partie (note de ma ligne et des adversaires reprises à la
-  modification) ; `ReportView` et `printModel` montrent ma note, et celle d'un
-  adversaire seulement si la case est cochée ;
-- pytest : `_seat` sur les quatre combinaisons des deux cases, réglage appliqué
-  par `tournament.update` en ligne et par `/sync`, rejeu d'une opération sans
-  le champ (même empreinte, case inchangée), lecture et export du compte, R18
-  dans `test_migrations.py` (montée sur une base peuplée, valeur par défaut,
-  descente refusée avec une case décochée), matrice d'autorisation inchangée ;
-- e2e : `idempotence.spec.ts` choisit le produit dans le `<select>`
-  (`BUNDLE_KIASYD`) ; `lot9.ts` lit toujours `deck-legality-tag` ; un scénario
-  « note de ma ligne et note d'adversaire saisies hors ligne, case cochée,
-  version coupée au retour du réseau qui les contient » s'ajoute à `compte-rendu`, aux deux largeurs contre le
-  vrai back ;
-- score CRAP sans fonction nouvelle au-dessus de 30 ni hausse ;
-- recensement des `data-testid` : nouvelle référence
-  `docs/qa-baselines/testids-v1.2.2-cloture.txt`. Disparitions attendues, à
-  justifier : `legality-refresh`, `legality-panel`, `legality-verdict`,
-  `legality-badge`, `legality-crypt`, `legality-library` (panneau mobile), et
-  `deck-legality-refresh`, renommé `deck-legality-toggle` puisqu'il ne recalcule
-  plus.
+- vitest: `deckLegalityVersion` and `legalityTag` (pure functions),
+  `groupBundles` (sorting of sets, undated set, product with neither name nor
+  date), note normalisation; `decks.test.tsx` rewritten on the recalculations
+  (no more `legality-refresh` or `deck-legality-refresh`, re-read after a
+  modification of the deck, detail opened by touch), tests of `BundleDeposit` and
+  of the game form (my note and the opponents' notes taken back on
+  editing); `ReportView` and `printModel` show my note, and an
+  opponent's only if the checkbox is ticked;
+- pytest: `_seat` on the four combinations of the two checkboxes, setting applied
+  by `tournament.update` online and by `/sync`, replay of an operation without
+  the field (same fingerprint, checkbox unchanged), read and account export, R18
+  in `test_migrations.py` (upgrade on a populated database, default value,
+  downgrade refused with a checkbox unticked), authorisation matrix unchanged;
+- e2e: `idempotence.spec.ts` chooses the product in the `<select>`
+  (`BUNDLE_KIASYD`); `lot9.ts` still reads `deck-legality-tag`; a scenario
+  “note on my row and opponent note entered offline, checkbox ticked,
+  version cut when the network returns that contains them” is added to `compte-rendu`, at both widths against the
+  real back end;
+- CRAP score with no new function above 30 and no rise;
+- `data-testid` census: new reference
+  `docs/qa-baselines/testids-v1.2.2-cloture.txt`. Expected disappearances, to be
+  justified: `legality-refresh`, `legality-panel`, `legality-verdict`,
+  `legality-badge`, `legality-crypt`, `legality-library` (mobile panel), and
+  `deck-legality-refresh`, renamed `deck-legality-toggle` since it no longer
+  recalculates.
 
-**D. Docs et version**, orchestrateur : versions à `1.2.2`
-(`backend/pyproject.toml`, `frontend/package.json`, `backend/uv.lock` et
-`frontend/package-lock.json` pour le paquet lui-même), contrat réexporté ;
-CLAUDE.md (état actuel, une entrée « Tranchées pendant la v1.2.2 » dans `docs/lots/13c-retours-usage/decisions.md`, `docs/roadmap.md`,
-dix-huit révisions au §6, champ du compte-rendu au §7) ;
+**D. Docs and version**, orchestrator: versions to `1.2.2`
+(`backend/pyproject.toml`, `frontend/package.json`, `backend/uv.lock` and
+`frontend/package-lock.json` for the package itself), contract re-exported;
+CLAUDE.md (current state, a “Settled during v1.2.2” entry in `docs/lots/13c-retours-usage/decisions.md`, `docs/roadmap.md`,
+eighteen revisions in §6, report field in §7);
 README.
 
-**F. Mise en service**, agent `devops-deploiement`, sur la checklist de
-`docs/reference/deploiement.md` :
+**F. Release**, agent `devops-deploiement`, on the checklist of
+`docs/reference/deploiement.md`:
 
-- staging d'abord, où se jouent tous les scénarios qui écrivent : deck modifié
-  puis verdict relu sans clic, détail au toucher au téléphone, produit versé par
-  la liste, notes de ma ligne et d'un adversaire saisies et publiées dans un
-  compte-rendu, à l'écran et à l'impression ;
-- R18 essayée d'abord sur une copie de la base servie (sauvegarde de la nuit,
-  `compare_db.py`) : les 32 tables identiques ligne à ligne hors la colonne
-  neuve, `integrity_check` à `ok`, `foreign_key_check` vide ; R18 sera la
-  quatrième révision appliquée en production. La sauvegarde d'avant
-  déploiement reste faite par le playbook et se recopie sur le poste
-  (`ops/fetch_backups.sh`) ;
-- au staging, ajouter : case décochée, version coupée sans ma note, la
-  précédente qui la garde ;
-- release complète v1.2.2, `--tags backend` puis `--tags frontend` (la version
-  de l'API change aussi, pour que le pied de l'écran Compte dise
-  « Application 1.2.2 · Serveur 1.2.2 ») ;
-- en production, lecture seule et saisies réelles de l'utilisateur : `/health`
-  à `1.2.2`, bandeau du mode `prompt` qui attend une saisie laissée en file,
-  saisie rejouée sans refus ni perte, pied de page.
+- staging first, where all the scenarios that write are played: deck modified
+  then verdict re-read without a click, detail by touch on the phone, product added through
+  the list, notes on my row and on an opponent entered and published in a
+  report, on screen and in print;
+- R18 tried first on a copy of the served database (nightly backup,
+  `compare_db.py`): the 32 tables identical row by row apart from the new
+  column, `integrity_check` at `ok`, `foreign_key_check` empty; R18 will be the
+  fourth revision applied in production. The pre-deployment
+  backup is still made by the playbook and copied back to the workstation
+  (`ops/fetch_backups.sh`);
+- on staging, add: checkbox unticked, version cut without my note, the
+  previous one keeping it;
+- full release v1.2.2, `--tags backend` then `--tags frontend` (the API
+  version changes too, so that the footer of the Account screen says
+  “Application 1.2.2 · Server 1.2.2”);
+- in production, read-only and real entries by the user: `/health`
+  at `1.2.2`, banner of `prompt` mode waiting for an entry left in the queue,
+  entry replayed without refusal or loss, page footer.
 
-## Livré le 2026-11-27
+## Delivered on 2026-11-27
 
-B1, B2 et la partie A7 de B3 ont tourné en parallèle, puis le contrat de A8, puis sa
-partie client. Versions passées à 1.2.2 et contrat réexporté avant C. Écarts et
-précisions par rapport aux décisions :
+B1, B2 and the A7 part of B3 ran in parallel, then the contract of A8, then its
+client part. Versions moved to 1.2.2 and contract re-exported before C. Deviations and
+clarifications with respect to the decisions:
 
-- **A1** : `deckLegalityVersion` rend `null` tant que les lignes du deck ne sont pas
-  lues, et `useDeckLegality` ne lit rien tant que la version est nulle : sans cela, le
-  verdict se lisait deux fois au montage. Dans l'Atelier, `HomeDeckTableRow` lit les
-  lignes par `useLocalDeckCards`, un abonnement par ligne comme `HomeDeckListItem`,
-  plutôt que par `useLocalDeckCardsByDeck`.
-- **A3** : au téléphone, le détail déplié reste un `role="tooltip"` (classe
-  `legality-badge__tooltip--open`) ; dans l'aperçu de `#/decks`, le `<p>` qui
-  entourait l'étiquette devient un `<div>`. `deck-legality-tag` est sur le libellé de
-  la pastille aux deux largeurs, `data-legal` sur le bouton.
-- **A6** : une extension absente du miroir se range en dernier, sous « Extension N » ;
-  le `<select>` reste désactivé tant que la liste n'est pas lue ; l'aide hors ligne
-  devient « La liste des produits demande une connexion. ».
-- **A7** : une note vide une fois rognée n'est pas envoyée du tout (le serveur
-  remplace la table entière, l'effet est celui d'un `null`) ; ma note est un
-  sous-composant, `MyNoteField`, placé entre les VP et le GW ; chaque note d'adversaire
-  porte un nom accessible « Note sur `<nom>` ».
-- **A8, serveur** : R18 est `e6d2a4b8c1f5`. Les réglages passent par une petite
-  fonction, `_apply_settings`, plutôt que par un `if` de plus dans `apply_request`.
-  Un compte-rendu neuf reçoit ses deux réglages en clair : la valeur par défaut de la
-  colonne n'arrivant qu'au flush, la première version aurait perdu ma note.
-- **A8, client** : ma note s'affiche avec le testid `report-seat-notes` et, à
-  l'impression, le libellé « Ma note · » ; « Mettre à jour » n'envoie que les
-  réglages qui ont changé (`updateRequest`). Dans l'e2e `compte-rendu`, les deux
-  notes sont semées par l'API et non saisies dans le formulaire, que vitest couvre
-  (`gamesLot8`) ; la case et la mise à jour s'y font bien hors ligne.
+- **A1**: `deckLegalityVersion` returns `null` as long as the deck rows have not been
+  read, and `useDeckLegality` reads nothing as long as the version is null: without that, the
+  verdict was read twice on mount. In the Atelier, `HomeDeckTableRow` reads the
+  rows with `useLocalDeckCards`, one subscription per row like `HomeDeckListItem`,
+  rather than with `useLocalDeckCardsByDeck`.
+- **A3**: on the phone, the unfolded detail remains a `role="tooltip"` (class
+  `legality-badge__tooltip--open`); in the preview of `#/decks`, the `<p>` that
+  surrounded the label becomes a `<div>`. `deck-legality-tag` is on the label of
+  the badge at both widths, `data-legal` on the button.
+- **A6**: a set missing from the mirror is filed last, under “Set N”;
+  the `<select>` stays disabled as long as the list has not been read; the offline hint
+  becomes “The product list requires a connection.”.
+- **A7**: a note empty once trimmed is not sent at all (the server
+  replaces the whole table, the effect is that of a `null`); my note is a
+  subcomponent, `MyNoteField`, placed between the VP and the GW; each opponent note
+  carries an accessible name “Note on `<name>`”.
+- **A8, server**: R18 is `e6d2a4b8c1f5`. The settings go through a small
+  function, `_apply_settings`, rather than through one more `if` in `apply_request`.
+  A new report receives its two settings explicitly: since the column's default value
+  only arrives at flush, the first version would have lost my note.
+- **A8, client**: my note is displayed with the testid `report-seat-notes` and, in
+  print, the label “My note · ”; “Update” only sends the
+  settings that have changed (`updateRequest`). In the e2e `compte-rendu`, the two
+  notes are seeded through the API and not entered in the form, which vitest covers
+  (`gamesLot8`); the checkbox and the update are indeed done offline there.
 
-## Ajout du 2026-11-27 : écran du compte-rendu
+## Addition of 2026-11-27: report screen
 
-Ajouté à la v1.2.2 par l'utilisateur le 2026-11-27, sur le handoff
-`docs/lots/13c-retours-usage/handoff/COMPTE-RENDU-ECRAN.md` (Claude Design, code relevé à
-`681b844`), qui refait l'écran `#/tournois/<clé>/compte-rendu` en mobile et au
-bureau sans changer son comportement : mêmes routes, données, file hors ligne et
-`data-testid`. `ReportView` servant aussi la page publique, celle-ci suit ; la
-page imprimée ne change pas (`ReportPrint.tsx`, `reportPrint.css`).
+Added to v1.2.2 by the user on 2026-11-27, on the handoff
+`docs/lots/13c-retours-usage/handoff/COMPTE-RENDU-ECRAN.md` (Claude Design, code surveyed at
+`681b844`), which redoes the screen `#/tournois/<clé>/compte-rendu` on mobile and on
+desktop without changing its behaviour: same routes, data, offline queue and
+`data-testid`. Since `ReportView` also serves the public page, the latter follows; the
+printed page does not change (`ReportPrint.tsx`, `reportPrint.css`).
 
-### Points tranchés (P4 à P6), le 2026-11-27
+### Settled points (P4 to P6), on 2026-11-27
 
-**P4. Badge « Moi ».** Le handoff demandait de garder le badge ou de l'enlever,
-« Moi (@pseudo) » redisant déjà le nom. *Tranché autrement : l'écran Compte gagne
-un nom à afficher dans le compte-rendu ; ma ligne porte ce nom et le badge
-« Moi ».* Cela ajoute une donnée au compte (A9 à A11).
+**P4. “Me” badge.** The handoff asked to keep the badge or remove it,
+“Me (@pseudo)” already repeating the name. *Settled differently: the Account screen gains
+a name to display in the report; my row carries this name and the
+“Me” badge.* This adds a piece of data to the account (A9 to A11).
 
-**P5. Panneau collant au bureau.** *Tranché : non collant*, comme le reste de
-Nocturne hors des feuilles.
+**P5. Sticky panel on desktop.** *Settled: not sticky*, like the rest of
+Nocturne outside sheets.
 
-**P6. Impression au téléphone.** *Tranché : dans la feuille Réglages*, comme le
-dessine le handoff.
+**P6. Printing on the phone.** *Settled: in the Settings sheet*, as the
+handoff draws it.
 
-### Décisions de conception (A9 à A13)
+### Design decisions (A9 to A13)
 
-**A9. Nom à afficher, une donnée du compte.** R19, dix-neuvième révision :
-`ADD COLUMN user_account.display_name VARCHAR(64)`, nullable, sur le patron de
-R15 ; montée hors ligne ; la descente refuse de tourner dès qu'un compte en a un
-(une saisie, comme le lien VDB de R14) et ne se rend donc pas hors ligne. R18 est
-déjà commitée : la règle de `docs/lots/00-02-socle/decisions.md` (Lot 1) veut une révision nouvelle plutôt qu'un
-amendement. Le nom se rogne ; vide, il redevient nul. Ce n'est pas le « Moi » du
-carnet, qui reste un joueur renommable du Lot 7.
+**A9. Display name, a piece of account data.** R19, nineteenth revision:
+`ADD COLUMN user_account.display_name VARCHAR(64)`, nullable, on the pattern of
+R15; upgrade offline; the downgrade refuses to run as soon as an account has one
+(user input, like the VDB link of R14) and therefore does not render offline. R18 is
+already committed: the rule of `docs/lots/00-02-socle/decisions.md` (Lot 1) requires a new revision rather than an
+amendment. The name is trimmed; if empty, it becomes null again. This is not the “Me” of the
+address book, which remains a renamable player from Lot 7.
 
-**A10. Route.** `PATCH /moi` (`updateCurrentUser`), corps `{display_name}`
-(`null` l'efface), rend `UserRead`, qui gagne `display_name` ; en ligne
-seulement, comme le reste de l'écran Compte (Lot 12). Contrat à 71 opérations
-sur 45 chemins ; la matrice d'autorisation gagne la route. L'export du compte
-gagne le champ (`format_version` inchangée). Pas de type `/sync`.
+**A10. Route.** `PATCH /moi` (`updateCurrentUser`), body `{display_name}`
+(`null` erases it), returns `UserRead`, which gains `display_name`; online
+only, like the rest of the Account screen (Lot 12). Contract at 71 operations
+on 45 paths; the authorisation matrix gains the route. The account export
+gains the field (`format_version` unchanged). No `/sync` type.
 
-**A11. Le nom entre dans l'instantané.** `ReportSnapshot` gagne
-`my_display_name` (nul sans nom), lu par `build_snapshot` à l'application de
-« Mettre à jour » ; `buildPreview` le lit dans la copie de `GET /moi` que le
-client garde déjà, donc hors ligne. Un nom changé fait couper une version à la
-mise à jour suivante ; une version figée garde le nom de son époque. Champ
-facultatif à la lecture : une version d'avant la v1.2.2 se lit sans lui, et
-`REPORT_FORMAT_VERSION` reste à 1.
+**A11. The name goes into the snapshot.** `ReportSnapshot` gains
+`my_display_name` (null without a name), read by `build_snapshot` when
+“Update” is applied; `buildPreview` reads it from the copy of `GET /moi` that the
+client already keeps, hence offline. A changed name makes the next
+update cut a version; a frozen version keeps the name of its time. Field
+optional on read: a version from before v1.2.2 is read without it, and
+`REPORT_FORMAT_VERSION` stays at 1.
 
-**A12. Ma ligne.** Nom affiché : `my_display_name`, à défaut `@pseudo`, à défaut
-« Moi » (sans badge dans ce dernier cas, qui le redirait). Badge « Moi » sur ma
-ligne à l'écran du propriétaire comme sur la page publique ; la page imprimée
-prend le même nom, sans badge.
+**A12. My row.** Name displayed: `my_display_name`, failing that `@pseudo`, failing that
+“Me” (without a badge in that last case, which would repeat it). “Me” badge on my
+row on the owner's screen as on the public page; the printed page
+takes the same name, without a badge.
 
-**A13. Mise en page du handoff**, telle qu'écrite dans
-`COMPTE-RENDU-ECRAN.md` (disposition, panneau et feuille, en-tête, résultat en
-grille, titres, rondes, CSS) : `useIsDesktop()` choisit entre panneau en place et
-feuille Réglages ; interrupteurs par `components/Switch.tsx` ; badge de version
-par une prop (`showVersionBadge`) de `ReportView`, à l'écran du propriétaire
-seulement ; copies nouvelles du handoff (« Version figée, en lecture seule… »,
-« Prises en compte à la prochaine mise à jour. », « Copier » avec
-`aria-label="Copier le lien"`, « Les notes du tournoi et des parties
-restent. »). La seconde case, « Inclure mes notes de table » (A8), venue après
-le relevé du handoff, se range à côté de celle des adversaires, sous le même
-modèle. Mêmes `data-testid` ; un identifiant ajouté s'écrit, aucun ne disparaît.
+**A13. Handoff layout**, as written in
+`COMPTE-RENDU-ECRAN.md` (arrangement, panel and sheet, header, result as a
+grid, headings, rounds, CSS): `useIsDesktop()` chooses between an in-place panel and
+a Settings sheet; toggles through `components/Switch.tsx`; version badge
+through a prop (`showVersionBadge`) of `ReportView`, on the owner's screen
+only; new copy from the handoff (“Frozen version, read-only…”,
+“Taken into account at the next update.”, “Copy” with
+`aria-label="Copy link"`, “The tournament and game notes
+remain.”). The second checkbox, “Include my table notes” (A8), which came after
+the handoff survey, sits next to the opponents' one, following the same
+model. Same `data-testid`; an added identifier is written down, none disappears.
 
-### Étapes de l'ajout
+### Steps of the addition
 
-- **B4**, agent `frontend-react` : A13, sans attendre le contrat ; le nom de ma
-  ligne reste celui d'aujourd'hui jusqu'à B6.
-- **B5**, agent `architecte-contrat` : A9 à A11 côté serveur (R19, `PATCH /moi`,
-  `UserRead`, export, instantané), contrat et client régénérés, pytest. Après la
-  partie back de C, pour ne pas changer les migrations sous une passe en cours.
-- **B6**, agent `frontend-react` : champ « Nom à afficher dans les comptes-rendus »
-  de l'écran Compte (en ligne), copie de `GET /moi`, `buildPreview`, A12 dans
-  `ReportView` et `printModel`.
-- **C** se rejoue ensuite en entier côté front (vitest, Playwright, recensement des
-  `data-testid`), et côté back pour B5 ; F ajoute au staging : nom saisi dans
-  Compte, version coupée qui le porte, page publique et impression ; et R19 à
-  l'essai sur une copie de la base servie, avec R18.
+- **B4**, agent `frontend-react`: A13, without waiting for the contract; the name of my
+  row stays as today until B6.
+- **B5**, agent `architecte-contrat`: A9 to A11 on the server side (R19, `PATCH /moi`,
+  `UserRead`, export, snapshot), contract and client regenerated, pytest. After the
+  back-end part of C, so as not to change the migrations while a pass is running.
+- **B6**, agent `frontend-react`: “Name displayed in reports” field
+  of the Account screen (online), copy of `GET /moi`, `buildPreview`, A12 in
+  `ReportView` and `printModel`.
+- **C** is then replayed in full on the front-end side (vitest, Playwright, `data-testid`
+  census), and on the back-end side for B5; F adds on staging: name entered in
+  Account, version cut that carries it, public page and printing; and R19 on
+  trial on a copy of the served database, with R18.
 
-### Livré le 2026-11-27 (B4 à B6)
+### Delivered on 2026-11-27 (B4 to B6)
 
-- **B4** : deux fichiers neufs, `ReportSettings.tsx` (panneau, barre de version,
-  feuille Réglages, groupes) et `ReportShare.tsx` (lien public) ; `ReportView`
-  prend `showVersionBadge`. Écarts : « Modifier » des notes d'une ronde reste sous
-  les notes, comme sur la capture bureau ; le style pressé des puces
-  (`.chip[aria-pressed]`) est ajouté ; au téléphone, « Imprimer » ferme la feuille
-  (`flushSync`) avant `window.print()`, la feuille étant un portail hors de la zone
-  imprimée. L'aide de la case des adversaires garde les deux phrases, « Prises en
-  compte à la prochaine mise à jour. Elles se saisissent dans le formulaire de
-  partie. » (décision de l'utilisateur). Testids ajoutés : `report-version-badge`,
+- **B4**: two new files, `ReportSettings.tsx` (panel, version bar,
+  Settings sheet, groups) and `ReportShare.tsx` (public link); `ReportView`
+  takes `showVersionBadge`. Deviations: “Edit” for a round's notes stays under
+  the notes, as on the desktop screenshot; the pressed style of the chips
+  (`.chip[aria-pressed]`) is added; on the phone, “Print” closes the sheet
+  (`flushSync`) before `window.print()`, the sheet being a portal outside the
+  printed area. The hint of the opponents' checkbox keeps both sentences, “Taken into
+  account at the next update. They are entered in the game
+  form.” (decision by the user). Testids added: `report-version-badge`,
   `report-version-bar`, `report-version-group`, `report-status`,
   `report-notes-options`, `report-settings-open`, `report-settings-sheet`,
   `report-seat-me-badge`.
-- **B5** : R19 est `f7a3c9e1b5d2`. `my_display_name` est omis du texte canonique
-  quand il est nul, sans quoi la première mise à jour d'un compte sans nom aurait
-  coupé une version. `PATCH /moi` suit la convention des `*Update` : un champ omis ne
-  change rien. Ajouté sur décision de l'orchestrateur : un caractère de contrôle
-  (catégorie `Cc`) resté après le rognage rend 422, le nom tenant sur une ligne.
-- **B6** : section « Comptes-rendus » de l'écran Compte, avant le mot de passe ; la
-  copie locale du compte (`LocalAccount`, magasin `meta`) est réécrite après un
-  `PATCH /moi` réussi. L'écran du propriétaire passe désormais le pseudo à
-  `ReportView` : sans nom à afficher, ma ligne y dit « @pseudo » avec le badge, et la
-  page publique remplace « Moi (@auteur) » par « @auteur » avec le badge (A12).
-  Testids ajoutés : `account-display-name`, `account-display-name-save`,
+- **B5**: R19 is `f7a3c9e1b5d2`. `my_display_name` is omitted from the canonical text
+  when it is null, without which the first update of an account without a name would have
+  cut a version. `PATCH /moi` follows the convention of the `*Update` schemas: an omitted field changes
+  nothing. Added on the orchestrator's decision: a control character
+  (category `Cc`) remaining after trimming returns 422, the name fitting on one line.
+- **B6**: “Reports” section of the Account screen, before the password; the
+  local copy of the account (`LocalAccount`, `meta` store) is rewritten after a
+  successful `PATCH /moi`. The owner's screen now passes the pseudo to
+  `ReportView`: without a display name, my row there says “@pseudo” with the badge, and the
+  public page replaces “Me (@author)” with “@author” with the badge (A12).
+  Testids added: `account-display-name`, `account-display-name-save`,
   `account-display-name-error`, `account-display-name-done`.
 
-## Étape C, passe complète (2026-11-27)
+## Step C, full pass (2026-11-27)
 
-Une seule passe sur l'état final, bumps de l'étape 0 compris, après un premier
-passage arrêté au lint du front pendant B4.
+A single pass on the final state, step 0 bumps included, after a first
+run stopped at the front-end lint during B4.
 
-- **pytest** sous couverture : 3293 réussis, 2 `xfail` attendus ; `ruff` propre ;
-  contrat à jour (`fastapi` 0.165 ne change pas l'export).
-- **vitest** sous couverture : 2040 tests sur 120 fichiers ; lint et typecheck des
-  tests propres.
-- **Playwright** : 112 tests (9 `chromium`, 57 `real-backend`, 4 `desktop`, 42
-  `desktop-real-backend`), aucun test nouveau, les scénarios existants étendus.
-  Un crash de worker (`0xC0000409`, instabilité connue sous Windows) sur
-  `carnet.spec.ts` au bureau, vert relancé seul : les 112 sont verts, pas dans le
-  même run.
-- **CRAP** : back, 516 fonctions, aucune au-dessus de 30 (pire 21,0) ; front, 3943
-  fonctions, aucune au-dessus de 30 (pire 30,0, `AddDeckCardForm.moveNav` et deux
-  entrées de `useOperationLabels.ts`, inchangées). L'alerte sur `ShareBlock` venait
-  d'une couverture périmée : la fonction n'existe plus depuis B4.
-- **`data-testid`** : contre `testids-compte-rendu-cloture.txt`, exactement les
-  sept disparitions attendues ; référence de clôture
-  `docs/qa-baselines/testids-v1.2.2-cloture.txt`, 834 littéraux statiques
-  distincts (825 avant, −7 et +16).
-- **Corrigés en route** (tests seulement, aucun défaut du produit) :
-  `bilan.test.tsx` attendait encore le motif dans le libellé d'une version jouée
-  (P1) ; `account.test.tsx` saisissait le nom avant que le champ soit activé,
-  échec visible seulement sous couverture dans la suite complète.
-- Les bumps (jest-dom 8, vitest 5.1.1, typescript-eslint 8.74, fastapi 0.165,
-  pydantic 2.14.4, ruff 0.17.6, coverage 7.17.5, setup-uv 10.4) n'ont rien cassé.
+- **pytest** under coverage: 3293 passed, 2 expected `xfail`; `ruff` clean;
+  contract up to date (`fastapi` 0.165 does not change the export).
+- **vitest** under coverage: 2040 tests in 120 files; lint and typecheck of the
+  tests clean.
+- **Playwright**: 112 tests (9 `chromium`, 57 `real-backend`, 4 `desktop`, 42
+  `desktop-real-backend`), no new test, the existing scenarios extended.
+  A worker crash (`0xC0000409`, known instability on Windows) on
+  `carnet.spec.ts` on desktop, green when rerun alone: the 112 are green, not in the
+  same run.
+- **CRAP**: back end, 516 functions, none above 30 (worst 21.0); front end, 3943
+  functions, none above 30 (worst 30.0, `AddDeckCardForm.moveNav` and two
+  entries of `useOperationLabels.ts`, unchanged). The alert on `ShareBlock` came
+  from stale coverage: the function has no longer existed since B4.
+- **`data-testid`**: against `testids-compte-rendu-cloture.txt`, exactly the
+  seven expected disappearances; closing reference
+  `docs/qa-baselines/testids-v1.2.2-cloture.txt`, 834 distinct static
+  literals (825 before, −7 and +16).
+- **Fixed along the way** (tests only, no product defect):
+  `bilan.test.tsx` still expected the reason in the label of a played version
+  (P1); `account.test.tsx` typed the name before the field was enabled,
+  a failure visible only under coverage in the full suite.
+- The bumps (jest-dom 8, vitest 5.1.1, typescript-eslint 8.74, fastapi 0.165,
+  pydantic 2.14.4, ruff 0.17.6, coverage 7.17.5, setup-uv 10.4) broke nothing.
 
-## Avancement de F
+## Progress of F
 
-Checklist ouverte le 2026-11-27, sur le modèle de celle du lot Compte-rendu. Les
-étapes sont dans l'ordre où elles se font. Les commandes `ansible-playbook` se
-lancent depuis `ops/` (WSL), les commandes `uv` depuis `backend/`. Deux révisions
-montent ensemble : `b3f1c7a9e2d4` (R17) → `e6d2a4b8c1f5` (R18) → `f7a3c9e1b5d2`
-(R19), quatrième et cinquième appliquées en production. Aucune version Dexie,
-aucun type `/sync` : la base IndexedDB d'un appareil reste en version 8.
+Checklist opened on 2026-11-27, on the model of that of the Report lot. The
+steps are in the order in which they are done. The `ansible-playbook` commands are
+run from `ops/` (WSL), the `uv` commands from `backend/`. Two revisions
+go up together: `b3f1c7a9e2d4` (R17) → `e6d2a4b8c1f5` (R18) → `f7a3c9e1b5d2`
+(R19), fourth and fifth applied in production. No Dexie version,
+no `/sync` type: a device's IndexedDB database stays at version 8.
 
-### 0. Relevé de départ
+### 0. Starting survey
 
-- [X] `origin/main` à `681b844` ; `issues72-73-notes-adversaire` 13 commits
-  devant, rien derrière, poussée jusqu'à `091fade`, sans PR (relevé du
+- [X] `origin/main` at `681b844`; `issues72-73-notes-adversaire` 13 commits
+  ahead, nothing behind, pushed up to `091fade`, without a PR (surveyed on
   2026-11-27).
-- [X] **Dependabot, ascendance manquante** (relevé du 2026-11-27) : `b1e9998`
-  (« Merge PRs #75 #76 #77 ») n'a qu'un parent. Le contenu des trois PR est dans
-  la branche (setup-uv 10.4.0, jest-dom 8, typescript-eslint 8.74, fastapi 0.165,
-  pydantic 2.14.4, ruff 0.17.6, coverage 7.17.5), mais leurs têtes (`76a904d`,
-  `639e88d`, `ea40706`) n'en sont pas des ancêtres : GitHub ne les marquera pas
-  fusionnées, contre le critère de fin. Remède proposé, sans rien changer au
-  contenu : `git merge -s ours --no-ff origin/dependabot/github_actions/github-actions-ab053d56de origin/dependabot/npm_and_yarn/frontend/frontend-929f08b76d origin/dependabot/uv/backend/backend-f691e3fcab`,
-  puis `git diff HEAD~1 HEAD` vide et `git merge-base --is-ancestor` à 0 pour
-  chacune. À défaut, fermer les trois PR à la main après la fusion sur `main`,
-  en citant `b1e9998`. *Fait par `301cd95`* : `git diff 091fade 301cd95` vide,
-  les trois têtes ancêtres de la branche (vérifié le 2026-11-27).
-- [X] Production et staging : `/health` à `1.2.1`, tag `v1.2.1` sur `a9573ea`,
-  release « Latest ».
-- [X] Aucune PR Dependabot ouverte depuis l'étape D : une nouvelle attend la
-  version suivante.
-- [X] **Avant de toucher à la production**, sur le téléphone encore en v1.2.1 :
-  laisser une saisie hors ligne en file (mode avion, fermer l'application), pour
-  vérifier au 5 que le bandeau attend et qu'elle se rejoue sans perte.
+- [X] **Dependabot, missing ancestry** (surveyed on 2026-11-27): `b1e9998`
+  (“Merge PRs #75 #76 #77”) has only one parent. The content of the three PRs is in
+  the branch (setup-uv 10.4.0, jest-dom 8, typescript-eslint 8.74, fastapi 0.165,
+  pydantic 2.14.4, ruff 0.17.6, coverage 7.17.5), but their heads (`76a904d`,
+  `639e88d`, `ea40706`) are not ancestors of it: GitHub will not mark them
+  merged, against the completion criterion. Proposed remedy, without changing anything in
+  the content: `git merge -s ours --no-ff origin/dependabot/github_actions/github-actions-ab053d56de origin/dependabot/npm_and_yarn/frontend/frontend-929f08b76d origin/dependabot/uv/backend/backend-f691e3fcab`,
+  then `git diff HEAD~1 HEAD` empty and `git merge-base --is-ancestor` at 0 for
+  each. Failing that, close the three PRs by hand after the merge into `main`,
+  citing `b1e9998`. *Done by `301cd95`*: `git diff 091fade 301cd95` empty,
+  the three heads ancestors of the branch (checked on 2026-11-27).
+- [X] Production and staging: `/health` at `1.2.1`, tag `v1.2.1` on `a9573ea`,
+  release “Latest”.
+- [X] No Dependabot PR opened since step D: a new one waits for the
+  next version.
+- [X] **Before touching production**, on the phone still in v1.2.1:
+  leave an offline entry in the queue (aeroplane mode, close the application), in order to
+  check at 5 that the banner waits and that the entry is replayed without loss.
 
-### 1. Préparation sur le poste
+### 1. Preparation on the workstation
 
-- [X] Versions à `1.2.2` (`41147b3`), contrat réexporté.
-- [X] `docs/reference/deploiement.md` : vérifications après le déploiement de la v1.2.2
-  (`/health`, pied de page, `PATCH /moi` au gabarit `/moi` dans `journalctl`
-  après un vrai réglage du nom) et retour arrière : R19 ne redescend pas dès
-  qu'un compte a un nom, R18 dès qu'un compte-rendu a la case décochée ;
-  restaurer la copie d'avant déploiement (noms et réglages saisis depuis perdus),
-  puis redéployer `v1.2.1`. Une coquille v1.2.2 en cache qui enverrait
-  `include_my_notes` à une API v1.2.1 se ferait refuser en 422 : en cas de
-  retour arrière, la coquille redescend avec l'API.
-- [X] README : rien à changer avant la clôture (« la v1.2.2 est en
-  préparation »). `backend/.env.example` : aucune variable nouvelle.
-- [X] Suites : la passe complète de C tourne sur `e450f6e`. De là à `301cd95`,
-  seuls des documents changent (README, plan, handoff `COMPTE-RENDU-ECRAN.md`
-  avec ses captures et son script de capture), et la fusion `-s ours` ne change
-  rien : pas de nouvelle passe. À relancer si du code change d'ici le tag. La CI
-  de la #78 tourne sur `301cd95`.
-- [X] **Vérification à l'œil** par l'utilisateur le 2026-11-27, `scripts\run.ps1 preview`,
-  aux deux largeurs : pastille de légalité sans recalcul (survol au bureau,
-  toucher au téléphone, plus de `R` dans la légende `?`) ; « Verser un produit »
-  en liste groupée ; « Note » sur chaque ligne de la table ; écran du
-  compte-rendu contre `COMPTE-RENDU-ECRAN.md` (panneau non collant au bureau,
-  barre de version et feuille Réglages au téléphone, « Imprimer » dans la
-  feuille) ; nom à afficher dans Compte ; page publique ; impression inchangée
-  hormis « Ma note · » et le nom de ma ligne.
-- [X] **Retour du 2026-11-27, corrigé** : au téléphone, la pastille « Légal »
-  portait la bordure claire par défaut du `<button>`, que seule la règle du
-  bureau retirait. Remise à zéro sortie du `@media` (`index.css`, CSS seul) ;
-  « Illégal » et « Inconnu » perdent au passage le fond du bouton.
-- [X] Relecture et commit de cette checklist et de `docs/reference/deploiement.md`.
+- [X] Versions at `1.2.2` (`41147b3`), contract re-exported.
+- [X] `docs/reference/deploiement.md`: checks after the deployment of v1.2.2
+  (`/health`, page footer, `PATCH /moi` under the `/moi` template in `journalctl`
+  after a real setting of the name) and rollback: R19 cannot go back down as soon as
+  an account has a name, R18 as soon as a report has the checkbox unticked;
+  restore the pre-deployment copy (names and settings entered since then are lost),
+  then redeploy `v1.2.1`. A cached v1.2.2 shell that sent
+  `include_my_notes` to a v1.2.1 API would be refused with 422: in case of
+  rollback, the shell goes back down with the API.
+- [X] README: nothing to change before the closing (“v1.2.2 is in
+  preparation”). `backend/.env.example`: no new variable.
+- [X] Suites: the full pass of C runs on `e450f6e`. From there to `301cd95`,
+  only documents change (README, plan, handoff `COMPTE-RENDU-ECRAN.md`
+  with its screenshots and its capture script), and the `-s ours` merge changes
+  nothing: no new pass. To be rerun if code changes before the tag. The CI
+  of #78 runs on `301cd95`.
+- [X] **Visual check** by the user on 2026-11-27, `scripts\run.ps1 preview`,
+  at both widths: legality badge without recalculation (hover on desktop,
+  tap on the phone, no more `R` in the `?` legend); “Add a product”
+  as a grouped list; “Note” on each table row; report screen
+  against `COMPTE-RENDU-ECRAN.md` (non-sticky panel on desktop,
+  version bar and Settings sheet on the phone, “Print” in the
+  sheet); display name in Account; public page; printing unchanged
+  apart from “My note · ” and the name on my row.
+- [X] **Feedback of 2026-11-27, fixed**: on the phone, the “Legal” badge
+  carried the default light `<button>` border, which only the desktop
+  rule removed. Reset moved out of the `@media` (`index.css`, CSS only);
+  “Illegal” and “Unknown” lose the button background along the way.
+- [X] Proofreading and commit of this checklist and of `docs/reference/deploiement.md`.
 
 ### 2. Staging
 
-Proposé : le staging **sur la branche, avant la PR**
+Proposed: staging **on the branch, before the PR**
 (`-e deploy_env=staging -e gurchon_git_branch=issues72-73-notes-adversaire`),
-pour qu'un correctif trouvé là entre dans la même PR au lieu d'une PR de plus
-(cas de la #70 au Lot 13) ; puis un dernier passage sur `main` après la fusion.
+so that a fix found there goes into the same PR instead of one more PR
+(the case of #70 in Lot 13); then a last pass on `main` after the merge.
 
-- [X] `ansible-playbook gurchon_hall.yml -e deploy_env=staging -e gurchon_git_branch=issues72-73-notes-adversaire` :
-  R18 puis R19 s'appliquent ; `/health` et pied de Compte à `1.2.2`.
-- [X] Bandeau « nouvelle version » sur un appareil déjà venu.
-- [X] **Neutralité des révisions** : le compte-rendu de test laissé par la
-  v1.2.1, « Mettre à jour » sans rien changer et sans nom à afficher, ne coupe
-  pas de version (`include_my_notes` vrai par défaut, `my_display_name` omis
-  quand il est nul).
-- [X] **#72** : retirer une carte de crypte d'un deck légal → « Illégal » sans
-  clic, motif au survol au bureau, au toucher au téléphone ; la remettre →
-  « Légal » ; deck modifié depuis l'autre appareil → la pastille suit au
-  rafraîchissement du miroir ; aucune pastille ni touche ne recalcule ; version
-  jouée dans « Decks joués » : « Illégal le … ».
-- [X] **#73** : « Verser un produit » liste tous les produits groupés par
-  extension, plus récentes en tête ; un versement appliqué ; hors ligne, la
-  liste désactivée avec « La liste des produits demande une connexion. ».
-- [X] **Notes de table** : sur une partie de tournoi, une note sur ma ligne et
-  une sur un adversaire, saisies en mode avion, synchronisées au retour du
-  réseau, reprises à la modification de la partie.
-- [X] **Compte-rendu** : « Mettre à jour » → version qui montre ma note, pas
-  celle de l'adversaire ; case des adversaires cochée → version suivante qui la
-  montre ; case « Inclure mes notes de table » décochée → version sans ma note,
-  la précédente la garde ; à l'écran, sur la page publique (fenêtre privée) et
-  à l'impression, sur Chrome Windows et Chrome Android.
-- [X] **Nom à afficher** : saisi dans Compte (champ désactivé hors ligne),
-  « Mettre à jour » → version qui le porte avec le badge « Moi », la précédente
-  garde « @pseudo » ; page publique avec le badge, impression sans badge ; nom
-  effacé → retour à « @pseudo » à la version suivante.
-- [X] Relevé par l'utilisateur ; correctifs éventuels sur la branche, puis
-  staging repassé.
+- [X] `ansible-playbook gurchon_hall.yml -e deploy_env=staging -e gurchon_git_branch=issues72-73-notes-adversaire`:
+  R18 then R19 are applied; `/health` and Account footer at `1.2.2`.
+- [X] “New version” banner on a device that had already visited.
+- [X] **Neutrality of the revisions**: the test report left by
+  v1.2.1, “Update” without changing anything and without a display name, cuts
+  no version (`include_my_notes` true by default, `my_display_name` omitted
+  when it is null).
+- [X] **#72**: remove a crypt card from a legal deck → “Illegal” without a
+  click, reason on hover on desktop, on tap on the phone; put it back →
+  “Legal”; deck modified from the other device → the badge follows at the
+  mirror refresh; no badge or key recalculates; played
+  version in “Decks played”: “Illegal on …”.
+- [X] **#73**: “Add a product” lists all products grouped by
+  set, most recent first; one product added and applied; offline, the
+  list disabled with “The product list requires a connection.”.
+- [X] **Table notes**: on a tournament game, a note on my row and
+  one on an opponent, entered in aeroplane mode, synced when the
+  network returns, taken back on editing the game.
+- [X] **Report**: “Update” → version that shows my note, not
+  the opponent's; opponents' checkbox ticked → next version that
+  shows it; “Include my table notes” checkbox unticked → version without my note,
+  the previous one keeps it; on screen, on the public page (private window) and
+  in print, on Chrome Windows and Chrome Android.
+- [X] **Display name**: entered in Account (field disabled offline),
+  “Update” → version that carries it with the “Me” badge, the previous one
+  keeps “@pseudo”; public page with the badge, printing without a badge; name
+  erased → back to “@pseudo” at the next version.
+- [X] Reviewed by the user; any fixes on the branch, then
+  staging run again.
 
-### 3. Essai de R18 et R19 sur une copie de la production
+### 3. Trial of R18 and R19 on a copy of production
 
-- [X] `bash ops/fetch_backups.sh`, puis la sauvegarde de la nuit la plus
-  récente copiée par
+- [X] `bash ops/fetch_backups.sh`, then the most recent nightly backup
+  copied with
   `uv run python scripts/compare_db.py backup ..\ops\sauvegardes\vtes-<date>.db ..\ops\sauvegardes\essai-r18-r19\copie.db`.
-  *Fait le 2026-11-27* : une copie recopiée, `vtes-20261127T033011Z.db`.
-- [X] `compare_db.py snapshot` avant ; `$env:DATABASE_URL` pointé sur la copie
-  (vérifié avant de lancer), `uv run alembic upgrade head` :
-  `b3f1c7a9e2d4` → `e6d2a4b8c1f5` → `f7a3c9e1b5d2` ; `snapshot` après ;
-  `compare_db.py diff avant.json apres.json --same <les 30 autres tables>`.
-- [X] Attendu : les 30 autres tables identiques ligne à ligne ;
-  `tournament_report` et `user_account` ne gagnent qu'une colonne,
-  `include_my_notes` à 1 partout, `display_name` nul partout, autres valeurs
-  inchangées ; `integrity_check` à `ok`, `foreign_key_check` vide.
-  *Relevé* : les 30 tables identiques (12 decks, 421 lignes, 7 comptes,
-  464 opérations au journal, aucun tournoi ni compte-rendu) ;
-  `user_account` ne diffère que par `display_name`, nul sur les 7 comptes ;
-  `include_my_notes` en `BOOLEAN NOT NULL DEFAULT 1`, sur une table encore
-  vide en production ; `integrity_check` à `ok`, `foreign_key_check` vide.
-- [X] Contrôle sur une seconde copie, jetée ensuite : l'API démarre (`/health`
-  à `1.2.2`, `/decks` en 401 sans session) ; un compte jetable règle son nom
-  (`PATCH /moi`), saisit un tournoi et une partie avec deux notes de table ;
-  « Mettre à jour » coupe la v1 avec ma note et le nom ; case décochée, la v2
-  sans ma note ; descente refusée avant toute modification (R19 cite le compte
-  nommé). *Conforme* : nom rogné, saut de ligne refusé en 422, note de
-  l'adversaire absente de la v1, pas de version sur une mise à jour sans
-  changement, la v1 garde ma note après la v2 ; descente refusée (« 1
-  compte(s) ont un nom à afficher »), base restée à `f7a3c9e1b5d2` ; aucune
-  erreur dans les journaux de l'API.
-- [X] `Remove-Item Env:DATABASE_URL` à la fin.
+  *Done on 2026-11-27*: one copy copied back, `vtes-20261127T033011Z.db`.
+- [X] `compare_db.py snapshot` before; `$env:DATABASE_URL` pointed at the copy
+  (checked before running), `uv run alembic upgrade head`:
+  `b3f1c7a9e2d4` → `e6d2a4b8c1f5` → `f7a3c9e1b5d2`; `snapshot` after;
+  `compare_db.py diff avant.json apres.json --same <the 30 other tables>`.
+- [X] Expected: the 30 other tables identical row by row;
+  `tournament_report` and `user_account` only gain one column,
+  `include_my_notes` at 1 everywhere, `display_name` null everywhere, other values
+  unchanged; `integrity_check` at `ok`, `foreign_key_check` empty.
+  *Record*: the 30 tables identical (12 decks, 421 rows, 7 accounts,
+  464 operations in the journal, no tournament or report);
+  `user_account` differs only by `display_name`, null on the 7 accounts;
+  `include_my_notes` as `BOOLEAN NOT NULL DEFAULT 1`, on a table still
+  empty in production; `integrity_check` at `ok`, `foreign_key_check` empty.
+- [X] Check on a second copy, thrown away afterwards: the API starts (`/health`
+  at `1.2.2`, `/decks` as 401 without a session); a disposable account sets its name
+  (`PATCH /moi`), enters a tournament and a game with two table notes;
+  “Update” cuts v1 with my note and the name; checkbox unticked, v2
+  without my note; downgrade refused before any modification (R19 cites the named
+  account). *Compliant*: name trimmed, line break refused with 422, opponent's
+  note absent from v1, no version on an update without
+  a change, v1 keeps my note after v2; downgrade refused (« 1
+  compte(s) ont un nom à afficher »), database still at `f7a3c9e1b5d2`; no
+  error in the API logs.
+- [X] `Remove-Item Env:DATABASE_URL` at the end.
 
-### 4. Fusion, release et production
+### 4. Merge, release and production
 
-- [X] PR `issues72-73-notes-adversaire` → `main`, CI verte, **fusion par commit
-  de fusion** (comme la #74), pas en squash, sans quoi ni les commits de la
-  branche ni les têtes Dependabot n'arrivent sur `main`.
-- [X] `ansible-playbook gurchon_hall.yml -e deploy_env=staging` (sur `main`) :
-  `/health` à `1.2.2`, rien à migrer.
-- [X] Tag `v1.2.2` sur la tête de `main`, **release complète, pas en
-  pré-release** (`fastapi_backend` lit `GET /releases/latest`).
-- [X] `ansible-playbook gurchon_hall.yml --tags backend` puis
-  `--tags frontend` ; sauvegarde `vtes-avant-deploiement-<date>.db` présente
-  sur le VPS et recopiée par `bash ops/fetch_backups.sh`.
-- [X] Depuis le poste, en lecture seule : `/health` à `1.2.2`,
-  `/comptes-rendus/zzzzzzzz` et `/listes/zzzzzzzz` toujours en 404 sans
-  `Set-Cookie` ; `journalctl -u gurchon-api -o cat --since today` sans ligne
-  `"level":"error"`. Release v1.2.2 « Latest ».
-- [X] PR #75, #76 et #77 marquées fusionnées par GitHub (sinon, fermées à la
-  main, cf. 0).
+- [X] PR `issues72-73-notes-adversaire` → `main`, CI green, **merge by merge
+  commit** (like #74), not squash, without which neither the branch
+  commits nor the Dependabot heads reach `main`.
+- [X] `ansible-playbook gurchon_hall.yml -e deploy_env=staging` (on `main`):
+  `/health` at `1.2.2`, nothing to migrate.
+- [X] Tag `v1.2.2` on the head of `main`, **full release, not a
+  pre-release** (`fastapi_backend` reads `GET /releases/latest`).
+- [X] `ansible-playbook gurchon_hall.yml --tags backend` then
+  `--tags frontend`; backup `vtes-avant-deploiement-<date>.db` present
+  on the VPS and copied back with `bash ops/fetch_backups.sh`.
+- [X] From the workstation, read-only: `/health` at `1.2.2`,
+  `/comptes-rendus/zzzzzzzz` and `/listes/zzzzzzzz` still 404 without
+  `Set-Cookie`; `journalctl -u gurchon-api -o cat --since today` with no
+  `"level":"error"` line. Release v1.2.2 “Latest”.
+- [X] PRs #75, #76 and #77 marked merged by GitHub (otherwise, closed by
+  hand, see 0).
 
-### 5. Sur le téléphone et clôture
+### 5. On the phone and closing
 
-- [X] Le bandeau du mode `prompt` attend la saisie laissée en file au 0, puis
-  propose la mise à jour ; saisie rejouée sans refus ni perte ; base IndexedDB
-  toujours en version 8 ; ouverture en mode avion ; pied « Application 1.2.2 ·
-  Serveur 1.2.2 ».
-- [X] En lecture seule : un deck ouvert montre son verdict sans clic ; la
-  feuille « Verser un produit » ouverte montre la liste, sans verser.
-  Facultatif, saisie réelle : le nom à afficher, s'il est voulu.
-- [X] Issues #72 et #73 fermées par l'utilisateur.
-- [X] Clôture : CLAUDE.md (en-tête, §6 pour R18 et R19 appliquées, `docs/lots/13c-retours-usage/decisions.md`
-  « Appliqué le … » et limites connues, `docs/roadmap.md`), README, ce plan.
+- [X] The banner of `prompt` mode waits for the entry left in the queue at 0, then
+  offers the update; entry replayed without refusal or loss; IndexedDB database
+  still at version 8; opening in aeroplane mode; footer “Application 1.2.2 ·
+  Server 1.2.2”.
+- [X] Read-only: an opened deck shows its verdict without a click; the
+  “Add a product” sheet, once opened, shows the list, without adding anything.
+  Optional, real entry: the display name, if wanted.
+- [X] Issues #72 and #73 closed by the user.
+- [X] Closing: CLAUDE.md (header, §6 for R18 and R19 applied, `docs/lots/13c-retours-usage/decisions.md`
+  “Applied on …” and known limits, `docs/roadmap.md`), README, this plan.
 
-## Critère de fin
+## Completion criterion
 
-- Aucun bouton, clic ni raccourci ne recalcule la légalité ; le verdict suit le
-  deck, y compris modifié depuis un autre appareil, et ses motifs se lisent au
-  survol au bureau, au toucher au téléphone.
-- Un produit se choisit dans une liste groupée par extension, sans rien taper.
-- Une note se saisit sur chaque ligne de la table, la mienne comprise, hors
-  ligne ; au compte-rendu, chacune paraît quand sa case est cochée, la mienne
-  l'étant par défaut.
-- Les PR Dependabot #75, #76 et #77 fusionnées dans la branche, et marquées
-  fusionnées par GitHub à l'arrivée sur `main`.
-- Suites vertes (pytest, vitest, Playwright au bon nombre de tests), lint et
-  `tsc` propres, CRAP sans hausse, `data-testid` disparus justifiés.
-- L'écran du compte-rendu suit le handoff `COMPTE-RENDU-ECRAN.md` aux deux
-  largeurs ; ma ligne porte mon nom à afficher et le badge « Moi ».
-- v1.2.2 en production, issues #72 et #73 fermées par l'utilisateur.
+- No button, click or shortcut recalculates legality; the verdict follows the
+  deck, including when modified from another device, and its reasons can be read on
+  hover on desktop, on tap on the phone.
+- A product is chosen from a list grouped by set, without typing anything.
+- A note is entered on each table row, mine included,
+  offline; in the report, each appears when its checkbox is ticked, mine
+  being so by default.
+- Dependabot PRs #75, #76 and #77 merged into the branch, and marked
+  merged by GitHub on arrival on `main`.
+- Green suites (pytest, vitest, Playwright with the right number of tests), lint and
+  `tsc` clean, CRAP without a rise, disappeared `data-testid` justified.
+- The report screen follows the handoff `COMPTE-RENDU-ECRAN.md` at both
+  widths; my row carries my display name and the “Me” badge.
+- v1.2.2 in production, issues #72 and #73 closed by the user.

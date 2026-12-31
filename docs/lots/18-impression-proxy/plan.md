@@ -1,57 +1,54 @@
-# Lot 18 : changer l'impression d'une ligne de deck (v2.4) : plan d'implémentation
+# Lot 18: changing the printing of a deck line (v2.4): implementation plan
 
-> Statut : ouvert le 2026-12-12 sur la branche `lot-v24`, après la relecture V16 ; D1 à D9 décidés par l'utilisateur le même jour, contrat et migration posés à l'étape A1 (architecte-contrat) le même jour ; Q1 à Q4 tranchées le 2026-12-13 (D10 à D13) ; **livré et mis en production le 2026-12-14** (v2.4.0, PR #94, tag sur `d7f6ab7`, recette du staging passée : [recette.md](recette.md), décisions : [decisions.md](decisions.md))
-> Lot : 18 (v2.4), point 27 de la feuille de route (V13, avancé en v2.4 par V15, précisé le 2026-12-12)
-> Voir aussi : [decisions.md](decisions.md), [../../roadmap.md](../../roadmap.md), [../14c-import-vdb/plan.md](../14c-import-vdb/plan.md), [../17-manques-assemblage/decisions.md](../17-manques-assemblage/decisions.md), [../../reference/sync.md](../../reference/sync.md)
+> Status: opened on 12 December 2026 on the `lot-v24` branch, after the V16 review; D1 to D9 decided by the user the same day, contract and migration set at step A1 (architecte-contrat) the same day; Q1 to Q4 settled on 13 December 2026 (D10 to D13); **delivered and put into production on 14 December 2026** (v2.4.0, PR #94, tag on `d7f6ab7`, staging acceptance tests passed: [recette.md](recette.md), decisions: [decisions.md](decisions.md))
+> Lot: 18 (v2.4), item 27 of the roadmap (V13, brought forward to v2.4 by V15, clarified on 12 December 2026)
+> See also: [decisions.md](decisions.md), [../../roadmap.md](../../roadmap.md), [../14c-import-vdb/plan.md](../14c-import-vdb/plan.md), [../17-manques-assemblage/decisions.md](../17-manques-assemblage/decisions.md), [../../reference/sync.md](../../reference/sync.md)
 
-Statut : **ouvert le 2026-12-12**, sur la branche `lot-v24`, où la relecture de
-la refonte d'apparence (V16) est terminée. Les décisions D1 à D9 sont celles de
-l'utilisateur, prises le même jour avant tout code ; elles sont recopiées dans
-[decisions.md](decisions.md). Les décisions C1 à C14 sont celles de
-l'architecte à l'étape A1, qui a posé le contrat, la migration et les tests de la
-table de cas. Q1 à Q4 touchent ce que l'utilisateur voit et restent à trancher.
-Rien n'est commité (D9).
+Status: **opened on 12 December 2026**, on the `lot-v24` branch, where the review of
+the appearance redesign (V16) is finished. Decisions D1 to D9 are the user's, taken
+the same day before any code; they are copied into [decisions.md](decisions.md).
+Decisions C1 to C14 are the architect's at step A1, who set the contract, the
+migration and the tests of the case table. Q1 to Q4 touch what the user sees and
+remain to be settled. Nothing is committed (D9).
 
-## Portée
+## Scope
 
-Dans un deck, changer l'impression (extension × langue) d'une ligne sans la
-retirer, pour une part de ses proxies ou de ses exemplaires possédés, d'un seul
-geste, en ligne comme hors ligne. Le cœur du lot (D1) : le contrat, `/sync`, le
-service, la projection et la file hors ligne, l'interface au téléphone et au
-bureau, les tests (pytest, vitest, e2e), le score CRAP et les docs de référence.
-La recette sur le staging, le journal des versions et la release n'en font pas
-partie.
+In a deck, change the printing (set × language) of a line without removing it, for
+a part of its proxies or of its owned copies, in a single action, online as
+offline. The core of the lot (D1): the contract, `/sync`, the service, the offline
+projection and queue, the interface on phone and desktop, the tests (pytest,
+vitest, e2e), the CRAP score and the reference docs. The staging acceptance tests,
+the changelog and the release are not part of it.
 
-Ce que le lot ne fait pas : choisir le rangement d'où puise un deck (Lot 15),
-afficher l'impression dans la checklist d'assemblage (D8), acheter des cartes
-(l'acquisition reste celle de « Ajouter à ma collection » et de la conversion).
+What the lot does not do: choose the storage place a deck draws from (Lot 15),
+display the printing in the assembly checklist (D8), buy cards (acquisition remains
+that of “Add to my collection” and of the conversion).
 
-## Ce que le code fait aujourd'hui
+## What the code does today
 
-L'extension et la langue font partie de la clé d'une ligne de deck
-(`deck_card` : deck, carte, langue, extension). Changer d'impression revient
-donc à baisser ou retirer une ligne et à en écrire une autre. Aucun écran ne le
-propose : il faut retirer la carte puis l'ajouter de nouveau, en deux saisies.
-« Prendre au stock » (lot Import VDB, P1 et P10) sait déjà servir une ligne en
-proxy par des exemplaires d'une autre impression, en deux temps sur la clé de
-la nouvelle impression (la part en proxy, puis la prise), parce qu'à l'époque
-aucun type `/sync` ne savait écrire deux lignes d'un bloc.
+The set and the language are part of the key of a deck line (`deck_card`: deck,
+card, language, set). Changing the printing therefore amounts to lowering or
+removing one line and writing another. No screen offers it: the card must be removed
+then added again, in two entries. “Take from stock” (VDB import lot, P1 and P10)
+already knows how to serve a proxy line with copies of another printing, in two
+steps on the key of the new printing (the proxy part, then the take), because at the
+time no `/sync` type could write two lines as one block.
 
-Le serveur applique chaque opération d'un lot `/sync` sous son propre point de
-sauvegarde : une opération refusée n'écrit rien. C'est ce qui rend atomique une
-opération unique qui touche deux lignes, et c'est ce que D4 demande.
+The server applies each operation of a `/sync` batch under its own savepoint: a
+refused operation writes nothing. That is what makes a single operation touching two
+lines atomic, and that is what D4 asks.
 
-Côté collection, un deck puise dans un rangement (`deck.inventory_id`), « Non
-rangé » pour tous les decks jusqu'au Lot 15. Une ligne n'écrit jamais dans
-`card_copy` : elle alloue des exemplaires réels de l'entrée carte × langue ×
-extension de ce rangement. Baisser ou retirer une ligne ne déplace donc aucune
-carte ; les exemplaires cessent d'être alloués et redeviennent libres là où ils
-étaient. « Prendre au stock » transfère d'abord vers « Non rangé » les
-exemplaires choisis dans un autre rangement (`stock.transfer`), puis les prend.
+On the collection side, a deck draws from a storage place (`deck.inventory_id`),
+“Unsorted” for all decks until Lot 15. A line never writes into `card_copy`: it
+allocates real copies from the card × language × set entry of that storage place.
+Lowering or removing a line therefore moves no card; the copies stop being allocated
+and become available again where they were. “Take from stock” first transfers to
+“Unsorted” the copies chosen in another storage place (`stock.transfer`), then takes
+them.
 
-## L'opération `deck_card.reprint`
+## The `deck_card.reprint` operation
 
-Un type `/sync` nouveau, le vingt-cinquième, et sa route en ligne :
+A new `/sync` type, the twenty-fifth, and its online route:
 
 ```json
 {
@@ -71,280 +68,275 @@ Un type `/sync` nouveau, le vingt-cinquième, et sa route en ligne :
 }
 ```
 
-- `deck` (`DeckRef`), `card_id`, `language_code`, `card_set_id` à plat : la ligne
-  d'origine, comme `deck_card.delete` ;
-- `data` (`DeckCardReprint`) : la nouvelle impression (`language_code`,
-  `card_set_id`) et ce qui y passe, `proxy_quantity` proxies et `real_quantity`
-  exemplaires réels, chacun de 0 à 2³¹ − 1, au moins un des deux non nul ;
-- route en ligne : `POST /decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}/impression`
-  (`reprintDeckCard`), corps `DeckCardReprint`, réponse 200
-  `DeckCardReprintResult` (`source`, la ligne d'origine après le changement,
-  nulle si elle a été retirée ; `target`, la ligne de la nouvelle impression),
-  codes 401, 403, 404, 409, 422.
+- `deck` (`DeckRef`), `card_id`, `language_code`, `card_set_id` flat: the original
+  line, like `deck_card.delete`;
+- `data` (`DeckCardReprint`): the new printing (`language_code`, `card_set_id`) and
+  what moves to it, `proxy_quantity` proxies and `real_quantity` real copies, each
+  from 0 to 2³¹ − 1, at least one of the two non-zero;
+- online route: `POST /decks/{deck_id}/cartes/{card_id}/{language_code}/{card_set_id}/impression`
+  (`reprintDeckCard`), body `DeckCardReprint`, response 200
+  `DeckCardReprintResult` (`source`, the original line after the change, null if it
+  was removed; `target`, the line of the new printing), codes 401, 403, 404, 409,
+  422.
 
-Effet, d'un bloc : la ligne d'origine passe de (`q`, `p`) à
-(`q − proxy − réel`, `p − proxy`) et disparaît si elle tombe à zéro ; la ligne
-de la nouvelle impression passe de (`q'`, `p'`), ou de rien, à
-(`q' + proxy + réel`, `p' + proxy`). Les exemplaires réels de la nouvelle
-impression sont alloués dans le rangement d'où le deck puise, ceux de
-l'ancienne y redeviennent libres. Aucune écriture dans `card_copy`, aucun
-changement de `proxy_allowed` ni du statut.
+Effect, as one block: the original line goes from (`q`, `p`) to
+(`q − proxy − real`, `p − proxy`) and disappears if it falls to zero; the line of
+the new printing goes from (`q'`, `p'`), or from nothing, to
+(`q' + proxy + real`, `p' + proxy`). The real copies of the new printing are
+allocated in the storage place the deck draws from, those of the old one become
+available there again. No write into `card_copy`, no change of `proxy_allowed` or
+of the status.
 
-Verdict appliqué : `resource.kind = "deck_card"`, `deck_id`, `card_id`, et la
-langue et l'extension de la **nouvelle** impression, la ligne qui existe après
-le changement. Le journal n'a besoin d'aucune colonne nouvelle.
+Applied verdict: `resource.kind = "deck_card"`, `deck_id`, `card_id`, and the
+language and set of the **new** printing, the line that exists after the change. The
+journal needs no new column.
 
-Service : `decks.reprint_card(db, user_id, deck_id, card_id, language_code,
-card_set_id, payload) -> (DeckCard | None, DeckCard)`, stub posé à A1 avec
-l'ordre de ses contrôles en docstring ; `services/sync.py` et la route l'appellent
-déjà.
+Service: `decks.reprint_card(db, user_id, deck_id, card_id, language_code,
+card_set_id, payload) -> (DeckCard | None, DeckCard)`, stub set at A1 with the
+order of its checks in the docstring; `services/sync.py` and the route already call
+it.
 
-## Décisions de conception (A1)
+## Design decisions (A1)
 
-**C1. Un nom, une route.** `deck_card.reprint`, sur le patron
-`<ressource>.<verbe>` des vingt-quatre autres types : le verbe dit qu'une ligne
-est « réimprimée » sous une autre impression. Il a sa route en ligne, comme
-chaque type `/sync` : `/sync` traverse le service de la route équivalente et
-reprend sa charge utile telle quelle (`docs/reference/sync.md`, « Ce que `/sync`
-fait »). Le front n'utilise pas la route (toute saisie passe par la file), mais
-elle garde la règle « une opération n'est refusée par `/sync` que si la route
-l'aurait refusée en ligne », et elle sert aux tests. Le contrat passe à 78
-opérations sur 49 chemins.
+**C1. One name, one route.** `deck_card.reprint`, on the `<resource>.<verb>` pattern
+of the other twenty-four types: the verb says that a line is “reprinted” under
+another printing. It has its online route, like each `/sync` type: `/sync` goes
+through the service of the equivalent route and takes its payload as is
+(`docs/reference/sync.md`, “Ce que `/sync` fait”). The front end does not use the
+route (every entry goes through the queue), but it keeps the rule “an operation is
+refused by `/sync` only if the route would have refused it online”, and it serves
+the tests. The contract moves to 78 operations on 49 paths.
 
-**C2. Un delta, pas l'état des deux lignes.** L'opération dit « fais passer
-`n` proxies et `m` réels de telle ligne vers telle impression », comme
-`stock.transfer` dit « fais passer `n` exemplaires de tel rangement vers tel
-autre ». Un état complet des deux lignes (deux upserts déguisés) écraserait au
-rejeu ce qu'un autre appareil aurait changé entre-temps, et ne permettrait pas
-de refuser quand la ligne d'origine ne tient plus la part : c'est ce refus qui
-garantit « tout ou rien, la ligne d'origine intacte » (D4). La clé
-d'idempotence empêche d'appliquer deux fois le même changement.
+**C2. A delta, not the state of the two lines.** The operation says “move `n`
+proxies and `m` real copies from this line to this printing”, as `stock.transfer`
+says “move `n` copies from this storage place to that other one”. A complete state
+of the two lines (two disguised upserts) would overwrite at replay what another
+device had changed in the meantime, and would not allow refusing when the original
+line no longer holds the part: it is that refusal that guarantees “all or nothing,
+the original line intact” (D4). The idempotency key prevents applying the same
+change twice.
 
-**C3. Les deux parts dans le contrat.** L'interface envoie une part à la fois
-(D8), mais le contrat accepte les deux ensemble : un seul chemin de code, aucun
-coût, et un plan futur (« tout passer sous l'impression X ») n'aura pas à
-découper.
+**C3. Both parts in the contract.** The interface sends one part at a time (D8),
+but the contract accepts both together: a single code path, no cost, and a future
+plan (“move everything under printing X”) will not have to split.
 
-**C4. La ligne d'origine à plat, la cible dans `data`.** Le chemin de la route
-désigne la ligne sur laquelle on agit, comme `PATCH` et `DELETE` sur ce même
-chemin ; `data` est le corps. Les champs ont les noms de `DeckCardCreate`
-(`language_code`, `card_set_id`, `proxy_quantity`) ; `real_quantity` reprend le
-vocabulaire du service (`allocated_real`, « exemplaires réels »).
+**C4. The original line flat, the target in `data`.** The route's path designates
+the line being acted on, like `PATCH` and `DELETE` on that same path; `data` is the
+body. The fields have the names of `DeckCardCreate` (`language_code`,
+`card_set_id`, `proxy_quantity`); `real_quantity` takes up the vocabulary of the
+service (`allocated_real`, “real copies”).
 
-**C5. L'ordre des contrôles et leurs codes.** Ressource introuvable avant règle
-contredite, comme `add_card` (« une entrée qui ne peut pas exister est un 404 ») :
-deck (`not_found`, `unresolved_client_ref`, puis `conflict` s'il est archivé ou
-supprimé), impression identique (`invalid`), ligne d'origine (`not_found`),
-nouvelle impression puis sa langue (`not_found`), parts de la ligne d'origine
-(`conflict`), quantité fusionnée (`invalid`), puis le contrôle commun
-`_check_allocation` sur l'état final de la ligne cible (`conflict`).
+**C5. The order of the checks and their codes.** Resource not found before rule
+contradicted, like `add_card` («une entrée qui ne peut pas exister est un 404», “an
+entry that cannot exist is a 404”): deck (`not_found`, `unresolved_client_ref`,
+then `conflict` if it is archived or deleted), identical printing (`invalid`),
+original line (`not_found`), new printing then its language (`not_found`), parts of
+the original line (`conflict`), merged quantity (`invalid`), then the common check
+`_check_allocation` on the final state of the target line (`conflict`).
 
-**C6. Une part que la ligne ne tient plus est un `conflict`.** C'est un état qui
-a changé (un autre appareil a retiré ou converti des proxies), pas une charge
-mal formée : même code que `stock.transfer` au-delà du disponible.
+**C6. A part that the line no longer holds is a `conflict`.** It is a state that has
+changed (another device removed or converted proxies), not a badly formed payload:
+same code as `stock.transfer` beyond the available quantity.
 
-**C7. L'impression d'origine comme cible est `invalid`, par le service.** Le
-contrôle se fait après normalisation de la langue (« en » et « EN » désignent la
-même), donc dans le service, pas dans le schéma : un verdict sur une opération,
-pas un 422 qui ferait refuser tout le lot. Le schéma, lui, refuse une opération
-qui ne déplace rien (les deux quantités à 0) : un bogue du client, 422 avant
-toute écriture, comme `proxy_quantity > quantity` dans `DeckCardWrite`.
+**C7. The original printing as target is `invalid`, by the service.** The check is
+made after normalising the language (“en” and “EN” designate the same one), hence in
+the service, not in the schema: a verdict on an operation, not a 422 that would have
+the whole batch refused. The schema, for its part, refuses an operation that moves
+nothing (both quantities at 0): a client bug, 422 before any write, like
+`proxy_quantity > quantity` in `DeckCardWrite`.
 
-**C8. Le rangement d'où puise le deck (D3, D6 vérifiés).** Le serveur alloue les
-réels de la nouvelle impression dans `deck.inventory_id`, comme toute ligne, et
-les réels libérés y redeviennent libres sans écriture. Jusqu'au Lot 15, c'est
-« Non rangé » pour tous les decks, et c'est là que « Prendre au stock »
-transfère. Le client range donc, avant le changement et dans la même transaction,
-un `stock.transfer` d'un autre rangement vers « Non rangé » pour ce qui manque à
-« Non rangé ». D6 demande que les libérés aillent « dans Non rangé, comme toute
-carte retirée d'un deck » : c'est exactement ce qui se passe, sans opération de
-plus.
+**C8. The storage place the deck draws from (D3, D6 verified).** The server
+allocates the real copies of the new printing in `deck.inventory_id`, like any line,
+and the released real copies become available there again without a write. Until Lot
+15, that is “Unsorted” for all decks, and that is where “Take from stock”
+transfers. The client therefore files, before the change and in the same
+transaction, a `stock.transfer` from another storage place to “Unsorted” for what
+“Unsorted” is missing. D6 asks that the released copies go “to Unsorted, like any
+card removed from a deck”: that is exactly what happens, without one more
+operation.
 
-**C9. Pas d'acquisition.** `DeckCardReprint` n'a pas d'`acquired_quantity` :
-faire entrer des cartes en collection reste l'affaire de « Ajouter à ma
-collection » et de la conversion d'un proxy.
+**C9. No acquisition.** `DeckCardReprint` has no `acquired_quantity`: bringing
+cards into the collection remains the business of “Add to my collection” and of the
+conversion of a proxy.
 
-**C10. Ni autorisation de proxy, ni statut.** La légalité se compte par carte,
-impressions confondues, et le total des proxies du deck ne bouge pas : le statut
-est le même avant et après, et le retrait de `proxy_allowed` du Lot 17 (P12) ne
-se déclenche jamais. Le service passe quand même par `_status_before_write` et
-`_drop_proxy_on_completion`, comme les trois autres écritures de ligne, pour que
-la veille de fin de lot note le deck. Le client n'envoie pas de `deck.update
-proxy_allowed: true` autour du changement : une ligne qui joue un proxy implique
-l'autorisation, et déplacer des proxies n'en ajoute aucun. Le cas « proxy vers un
-deck sans autorisation » ne se produit donc pas tant que les invariants tiennent ;
-`_check_allocation` le refuserait quand même (`conflict`, R13).
+**C10. Neither proxy permission nor status.** Legality is counted per card,
+printings together, and the deck's proxy total does not move: the status is the same
+before and after, and the Lot 17 removal of `proxy_allowed` (P12) never triggers.
+The service still goes through `_status_before_write` and
+`_drop_proxy_on_completion`, like the other three line writes, so that the
+end-of-batch watch notes the deck. The client does not send a
+`deck.update proxy_allowed: true` around the change: a line that plays a proxy
+implies the permission, and moving proxies adds none. The case “proxy to a deck
+without permission” therefore does not occur as long as the invariants hold;
+`_check_allocation` would refuse it anyway (`conflict`, R13).
 
-**C11. La migration R21 recrée le journal à la main.** Le brief demandait le mode
-batch ; la révision suit plutôt la forme de R7 à R20 (renommer, recréer avec un
-DDL fixe, recopier), parce que le mode batch recopie les contraintes dans un
-ordre qui varie d'un processus à l'autre (mesuré à `f3a91c47b2de`) et que
-l'aller-retour est comparé au texte près. Seul le CHECK du type change ; aucun
-genre nouveau. La descente est refusée tant qu'un `deck_card.reprint` est au
-journal : le supprimer ferait d'un rejeu une seconde application d'un delta.
+**C11. The R21 migration recreates the journal by hand.** The brief asked for batch
+mode; the revision follows instead the form of R7 to R20 (rename, recreate with a
+fixed DDL, copy back), because batch mode copies the constraints in an order that
+varies from one process to another (measured at `f3a91c47b2de`) and the round trip
+is compared to the exact text. Only the type CHECK changes; no new kind. The
+downgrade is refused as long as a `deck_card.reprint` is in the journal: deleting it
+would turn a replay into a second application of a delta.
 
-**C12. Compatibilité des files.** Aucune forme existante ne change : une file
-écrite par la v2.3 se rejoue telle quelle sur la v2.4, empreintes comprises. Une
-file v2.4 qui porte un `deck_card.reprint`, envoyée à un serveur v2.3, reçoit un
-422 du lot (type inconnu), que la bissection du client isole : accepté par D4,
-back et front se déploient ensemble.
+**C12. Queue compatibility.** No existing shape changes: a queue written by v2.3 is
+replayed as is on v2.4, fingerprints included. A v2.4 queue that carries a
+`deck_card.reprint`, sent to a v2.3 server, receives a 422 from the batch (unknown
+type), which the client's bisection isolates: accepted by D4, back end and front end
+are deployed together.
 
-**C13. Pas de règle VtES nouvelle.** Rien n'entre dans `vtes_rules.py` ni dans sa
-jumelle TypeScript : les libres se comptent par `availableStock` sur la
-projection, comme pour « Prendre au stock ». La convention d'usage est décrite
-dans `docs/reference/regles-vtes.md`, « Changer l'impression d'une ligne ».
+**C13. No new VtES rule.** Nothing goes into `vtes_rules.py` or its TypeScript twin:
+available copies are counted by `availableStock` on the projection, as for “Take
+from stock”. The usage convention is described in
+`docs/reference/regles-vtes.md`, “Changer l'impression d'une ligne”.
 
-**C14. Pas de version Dexie a priori.** La file range des opérations JSON sans
-index par type ; un type de plus ne change pas le schéma IndexedDB. L'étape C1 le
-confirme.
+**C14. No Dexie version a priori.** The queue stores JSON operations without an
+index by type; one more type does not change the IndexedDB schema. Step C1 confirms
+it.
 
-## Table de cas
+## Case table
 
-Chaque cas a son test dans `backend/tests/test_lot18_reprint.py`, du même numéro.
-Les cas marqués B1 sont en échec attendu strict (`PENDING_B1`) jusqu'à
-l'implémentation du service. « Intacte » : la ligne d'origine et la collection
-sont exactement celles d'avant.
+Each case has its test in `backend/tests/test_lot18_reprint.py`, with the same
+number. The cases marked B1 are strict expected failures (`PENDING_B1`) until the
+service is implemented. “Intact”: the original line and the collection are exactly
+those from before.
 
-| N° | Situation | Verdict | Effet |
+| No. | Situation | Verdict | Effect |
 | --- | --- | --- | --- |
-| N1 | ligne (3, 3), 1 proxy vers une impression sans entrée de collection | `applied` | (2, 2) et (1, 1) |
-| N2 | ligne (3, 3), les 3 proxies | `applied` | origine retirée, (3, 3) |
-| N3 | ligne mixte (3, 1), son proxy | `applied` | (2, 0) et (1, 1), les possédés restent |
-| N4 | même extension, autre langue | `applied` | ligne FR, sans entrée de collection |
-| N5 | ligne (2, 0), 1 possédé, 2 libres de la cible | `applied` | (1, 0) et (1, 0), un libre de l'origine en plus |
-| N6 | ligne (2, 0), les 2 possédés | `applied` | origine retirée, (2, 0), deux libres de l'origine |
-| N7 | ligne (3, 1), 1 proxy et 2 possédés ensemble | `applied` | (3, 1) sous la cible |
-| N8 | fusion : 2 proxies vers une ligne (1, 0) | `applied` | (3, 2), origine retirée |
-| N9 | fusion : 1 possédé vers une ligne (2, 1) | `applied` | (3, 1), un libre de plus pris |
-| N10 | `stock.transfer` d'un classeur puis le changement, même transaction | `applied`, `applied` | possédés sous la cible, classeur vidé |
-| N11 | deck créé plus haut dans le lot, désigné par `client_ref` | `applied` | ligne sous la cible |
-| N12 | deck complet (possédés) ou en préparation (proxies) | `applied` | statut et `proxy_allowed` inchangés |
-| N13 | même clé, même corps ; puis même clé, autre corps | `replayed` ; `mismatched_replay` | appliqué une fois |
-| N14 | la route en ligne, en partie puis en totalité | 200 | `source` puis `source: null` |
-| R1 | possédés : aucune entrée de la cible, un seul libre, ou libres pris par un autre deck | `conflict` | intacte |
-| R2 | transfert refusé (classeur vidé ailleurs), puis changement | `not_found`, `conflict` | intacte |
-| R3 | transfert appliqué, changement refusé (libres pris entre-temps) | `applied`, `conflict` | intacte ; les cartes ont seulement changé de rangement |
-| R4 | deck archivé | `conflict` | intacte |
-| R5 | deck supprimé | `conflict` | rien |
-| R6 | deck d'un autre compte, ou identifiant inconnu | `not_found` (même message) | intacte |
-| R7 | `client_ref` du deck jamais créée | `unresolved_client_ref` | rien |
-| R8 | ligne d'origine absente | `not_found` | rien |
-| R9 | plus de proxies, ou de possédés, que la ligne n'en tient | `conflict` | intacte |
-| R10 | cible identique à l'origine, langue en minuscules comprise | `invalid` (422 en ligne) | intacte |
-| R11 | la carte n'a pas été imprimée dans l'extension cible | `not_found` | intacte |
-| R12 | langue cible absente de la table | `not_found` | intacte |
-| R13 | proxies vers un deck sans autorisation (état posé en base, impossible par l'API) | `conflict` | intacte |
-| R14 | rien à déplacer, quantité négative, extension 0, langue vide, champ inconnu | 422 du lot | rien |
-| R15 | quantité fusionnée au-delà de 2³¹ − 1 | `invalid` | intacte (non testé, inatteignable en pratique) |
+| N1 | line (3, 3), 1 proxy to a printing without a collection entry | `applied` | (2, 2) and (1, 1) |
+| N2 | line (3, 3), all 3 proxies | `applied` | original removed, (3, 3) |
+| N3 | mixed line (3, 1), its proxy | `applied` | (2, 0) and (1, 1), the owned copies stay |
+| N4 | same set, other language | `applied` | FR line, without a collection entry |
+| N5 | line (2, 0), 1 owned, 2 available of the target | `applied` | (1, 0) and (1, 0), one more available of the original |
+| N6 | line (2, 0), both owned | `applied` | original removed, (2, 0), two available of the original |
+| N7 | line (3, 1), 1 proxy and 2 owned together | `applied` | (3, 1) under the target |
+| N8 | merge: 2 proxies to a line (1, 0) | `applied` | (3, 2), original removed |
+| N9 | merge: 1 owned to a line (2, 1) | `applied` | (3, 1), one more available taken |
+| N10 | `stock.transfer` from a binder then the change, same transaction | `applied`, `applied` | owned copies under the target, binder emptied |
+| N11 | deck created earlier in the batch, designated by `client_ref` | `applied` | line under the target |
+| N12 | complete deck (owned) or in preparation (proxies) | `applied` | status and `proxy_allowed` unchanged |
+| N13 | same key, same body; then same key, other body | `replayed`; `mismatched_replay` | applied once |
+| N14 | the online route, in part then in full | 200 | `source` then `source: null` |
+| R1 | owned: no entry of the target, a single available copy, or available copies taken by another deck | `conflict` | intact |
+| R2 | refused transfer (binder emptied elsewhere), then change | `not_found`, `conflict` | intact |
+| R3 | applied transfer, refused change (available copies taken in the meantime) | `applied`, `conflict` | intact; the cards have only changed storage place |
+| R4 | archived deck | `conflict` | intact |
+| R5 | deleted deck | `conflict` | nothing |
+| R6 | deck of another account, or unknown identifier | `not_found` (same message) | intact |
+| R7 | deck `client_ref` never created | `unresolved_client_ref` | nothing |
+| R8 | original line absent | `not_found` | nothing |
+| R9 | more proxies, or owned copies, than the line holds | `conflict` | intact |
+| R10 | target identical to the original, lower-case language included | `invalid` (422 online) | intact |
+| R11 | the card was not printed in the target set | `not_found` | intact |
+| R12 | target language absent from the table | `not_found` | intact |
+| R13 | proxies to a deck without permission (state set in the database, impossible through the API) | `conflict` | intact |
+| R14 | nothing to move, negative quantity, set 0, empty language, unknown field | 422 from the batch | nothing |
+| R15 | merged quantity beyond 2³¹ − 1 | `invalid` | intact (not tested, unreachable in practice) |
 
-## Les écritures du client
+## The client's writes
 
-Une seule transaction de la file (`Outbox.enqueueAll`), dans cet ordre :
+A single queue transaction (`Outbox.enqueueAll`), in this order:
 
-1. pour la part possédée seulement, un `stock.transfer` par autre rangement
-   (source) vers « Non rangé » (destination), pour ce qui manque aux libres de
-   « Non rangé » dans la nouvelle impression (D3, C8 ; l'ordre des rangements est
-   la question Q1) ;
-2. le `deck_card.reprint`.
+1. for the owned part only, one `stock.transfer` per other storage place (source) to
+   “Unsorted” (destination), for what the available copies of “Unsorted” are missing
+   in the new printing (D3, C8; the order of the storage places is question Q1);
+2. the `deck_card.reprint`.
 
-Aucune `deck.update`, aucune autre ligne. Si un transfert est refusé au rejeu, le
-changement l'est aussi faute de libres, et la ligne reste intacte ; si un
-transfert passe et que le changement est refusé, les cartes ont seulement changé
-de rangement. La file coupe ses envois à 200 opérations sans regarder les
-transactions : un transfert et le changement peuvent partir dans deux lots, sans
-autre conséquence que ce délai.
+No `deck.update`, no other line. If a transfer is refused at replay, the change is
+too for lack of available copies, and the line stays intact; if a transfer goes
+through and the change is refused, the cards have only changed storage place. The
+queue cuts its sends at 200 operations without regard to transactions: a transfer
+and the change may go in two batches, with no other consequence than that delay.
 
-La projection hors ligne applique le changement comme le serveur : origine
-baissée ou retirée, cible créée ou fusionnée, rien sur la collection ; les
-libres de `availableStock` suivent d'eux-mêmes, puisqu'ils se calculent sur les
-lignes des decks. Un refus retire l'opération de la projection et la ligne
-d'origine réapparaît telle quelle.
+The offline projection applies the change like the server: original lowered or
+removed, target created or merged, nothing on the collection; the available copies
+of `availableStock` follow by themselves, since they are computed on the deck lines.
+A refusal removes the operation from the projection and the original line reappears
+as it was.
 
-## Découpage et délégation
+## Breakdown and delegation
 
-Ordre contract-first, sur la branche `lot-v24`. Rien n'est commité, aucune
-écriture git, aucune action sortante (D9).
+Contract-first order, on the `lot-v24` branch. Nothing is committed, no git write,
+no outgoing action (D9).
 
-- **A1, architecte-contrat (fait le 2026-12-12).** Schémas `DeckCardReprint`,
-  `DeckCardReprintResult` et `DeckCardReprintOperation`, joints à l'union ;
-  `SyncOperationType.DECK_CARD_REPRINT` ; route `reprintDeckCard` ; câblage de
-  `services/sync.py` ; stub `decks.reprint_card` ; révision R21 `c18e5a7d3f20`,
-  essayée montée, descente refusée puis permise, et hors ligne, sur une base du
-  scratchpad ; `contracts/openapi.json` et `frontend/src/api-client/schema.d.ts`
-  régénérés ; tests de contrat et de migration verts, tests de la table de cas en
-  échec attendu ; comptes des anciens tests de contrat mis à jour (78 opérations,
-  49 chemins, 25 types) ; docs de référence.
-- **B1, backend-fastapi.** Écrire `decks.reprint_card` selon sa docstring et
-  C5 : contrôles avant toute écriture, puis baisse ou retrait de la ligne
-  d'origine, création ou fusion de la cible, `deck.updated_at`, la veille du
-  Lot 17, `_commit`, et rendre les deux lignes relues (`_load_line`, avec la
-  carte, pour `DeckCardReprintResult`). Retirer `PENDING_B1` de
-  `tests/test_lot18_reprint.py` ; tous les cas passent sans changer leur
-  verdict. Ajouter les tests de la route en ligne qui manquent (404 d'un autre
-  compte, 409 archivé, 422 identique, `Origin` refusé en 403 comme les autres
-  écritures). `uv run ruff check .`, `uv run pytest` complet, CRAP du back sans
-  fonction au-dessus de 30 (découper si besoin).
-- **C1, pwa-offline.** Dans `frontend/src/offline/` : le constructeur
-  `deckCardReprint` (`vtes/operations.ts`), l'application du type dans
-  `vtes/overlay.ts` (sortie de l'`assertNever`), `REFERENCE_FIELDS` (`[DECK]`),
-  une action du runtime (`reprintDeckCard(deck, line, target, part, count,
-  transfers)`) qui range les transferts puis le changement en une transaction, et
-  qui lève sans rien ranger si la ligne d'origine ne tient pas la part dans la
-  projection ; le faux serveur des tests vitest, s'il doit connaître le type ; les
-  libellés minimaux de l'écran Synchronisation (`features/sync/describeOperation.ts`,
-  `useOperationLabels.ts`, qui ne compilent plus sans) et `features/share/shareModel.ts`
-  si le compilateur le demande. Tests vitest : opération, projection (partie,
-  totalité, fusion, refus qui rend la ligne), transaction rangée d'un bloc, rejeu.
-  Confirmer C14 (pas de version Dexie).
-- **D1, frontend-react.** La fonction pure du choix d'impression
-  (`features/decks/reprint/`, nom libre) et sa table de cas : impressions de la
-  collection en tête avec leurs libres tous rangements, puis, pour une part en
-  proxy, chaque extension de la carte croisée avec chaque langue de `language`,
-  l'impression de la ligne exclue (D7, Q2, Q4) ; le calcul des transferts (D3,
-  Q1). Le contrôle « Changer d'impression » sous chaque rangée langue ×
-  extension du détail d'une carte (`DeckComposition.tsx` et voisins), dans la
-  ligne et sans feuille par-dessus : choix de la part si la ligne a des proxies
-  et des possédés, stepper de 1 au nombre de la part, choix de l'impression,
-  validation (D8) ; absent d'un deck archivé. Libellés de l'écran
-  Synchronisation repris de C1. Tests vitest du plan et des composants, captures
-  à 390 et 1440 px.
-- **E1, qa-tests.** e2e contre le vrai back aux deux largeurs : proxies changés
-  en partie puis en totalité, possédés changés vers une impression de « Non
-  rangé » puis d'un classeur (transfert), fusion avec une ligne existante ; hors
-  ligne, rechargement, retour du réseau, rejeu sans refus, deck et collection
-  vérifiés ; un refus au rejeu (libres pris sur un autre appareil) qui laisse la
-  ligne intacte. CRAP sans hausse aux deux couches, recensement des `data-testid`
-  contre `docs/qa-baselines/testids-lot-17-cloture.txt`, suites complètes.
-- **Clôture, orchestrateur.** `decisions.md` complété, `docs/roadmap.md`,
-  `docs/README.md`, comptes de `CLAUDE.md` (vingt et une révisions, 78
-  opérations sur 49 chemins), puis recette, journal et release hors de ce
-  périmètre (D1).
+- **A1, architecte-contrat (done on 12 December 2026).** Schemas `DeckCardReprint`,
+  `DeckCardReprintResult` and `DeckCardReprintOperation`, joined to the union;
+  `SyncOperationType.DECK_CARD_REPRINT`; route `reprintDeckCard`; wiring of
+  `services/sync.py`; stub `decks.reprint_card`; revision R21 `c18e5a7d3f20`, tried
+  upgrade, downgrade refused then allowed, and offline, on a database in the
+  scratchpad; `contracts/openapi.json` and `frontend/src/api-client/schema.d.ts`
+  regenerated; contract and migration tests green, case table tests expected to
+  fail; counts of the old contract tests updated (78 operations, 49 paths, 25
+  types); reference docs.
+- **B1, backend-fastapi.** Write `decks.reprint_card` according to its docstring and
+  C5: checks before any write, then lowering or removal of the original line,
+  creation or merge of the target, `deck.updated_at`, the Lot 17 watch, `_commit`,
+  and return the two lines re-read (`_load_line`, with the card, for
+  `DeckCardReprintResult`). Remove `PENDING_B1` from
+  `tests/test_lot18_reprint.py`; all cases pass without changing their verdict. Add
+  the missing online route tests (404 for another account, 409 archived, 422
+  identical, `Origin` refused with 403 like the other writes). `uv run ruff check .`,
+  full `uv run pytest`, back-end CRAP without a function above 30 (split if needed).
+- **C1, pwa-offline.** In `frontend/src/offline/`: the `deckCardReprint` builder
+  (`vtes/operations.ts`), the application of the type in `vtes/overlay.ts` (out of
+  the `assertNever`), `REFERENCE_FIELDS` (`[DECK]`), a runtime action
+  (`reprintDeckCard(deck, line, target, part, count, transfers)`) that files the
+  transfers then the change in one transaction, and that throws without filing
+  anything if the original line does not hold the part in the projection; the fake
+  server of the vitest tests, if it must know the type; the minimal labels of the
+  Sync screen (`features/sync/describeOperation.ts`, `useOperationLabels.ts`, which
+  no longer compile without them) and `features/share/shareModel.ts` if the compiler
+  asks for it. Vitest tests: operation, projection (part, whole, merge, refusal that
+  returns the line), transaction filed as one block, replay. Confirm C14 (no Dexie
+  version).
+- **D1, frontend-react.** The pure function for the choice of printing
+  (`features/decks/reprint/`, name free) and its case table: printings of the
+  collection first with their available copies across all storage places, then, for
+  a proxy part, each set of the card crossed with each language of `language`, the
+  line's printing excluded (D7, Q2, Q4); the computation of the transfers (D3, Q1).
+  The “Change printing” control under each language × set row of a card's detail
+  (`DeckComposition.tsx` and neighbours), in the line and without a sheet on top:
+  choice of the part if the line has proxies and owned copies, stepper from 1 to the
+  number of the part, choice of printing, confirmation (D8); absent from an archived
+  deck. Labels of the Sync screen taken over from C1. Vitest tests of the plan and
+  the components, captures at 390 and 1440 px.
+- **E1, qa-tests.** e2e against the real back end at both widths: proxies changed in
+  part then in full, owned copies changed to a printing of “Unsorted” then of a
+  binder (transfer), merge with an existing line; offline, reload, return of the
+  network, replay without refusal, deck and collection checked; a refusal at replay
+  (available copies taken on another device) that leaves the line intact. CRAP with
+  no increase on both layers, `data-testid` census against
+  `docs/qa-baselines/testids-lot-17-cloture.txt`, full suites.
+- **Close, orchestrator.** `decisions.md` completed, `docs/roadmap.md`,
+  `docs/README.md`, counts in `CLAUDE.md` (twenty-one revisions, 78 operations on
+  49 paths), then acceptance tests, changelog and release outside this perimeter
+  (D1).
 
-## Questions pour l'utilisateur
+## Questions for the user
 
-Tranchées le 2026-12-13 : voir D10 à D13 dans [decisions.md](decisions.md), qui priment sur les propositions ci-dessous.
+Settled on 13 December 2026: see D10 to D13 in [decisions.md](decisions.md), which
+take precedence over the proposals below.
 
-**Q1. D'où viennent les possédés qui manquent à « Non rangé ».** D3 dit « d'abord
-Non rangé, puis un autre rangement ». Quand il en faut plusieurs, proposition : le
-rangement qui a le plus d'exemplaires libres de cette impression d'abord (le
-moins de transferts possible), à égalité dans l'ordre de la Collection. Variante :
-l'ordre de la Collection seul, plus prévisible.
+**Q1. Where the owned copies missing from “Unsorted” come from.** D3 says “first
+Unsorted, then another storage place”. When several are needed, proposal: the
+storage place with the most available copies of that printing first (as few
+transfers as possible), in case of a tie in the order of the Collection. Variant:
+the order of the Collection alone, more predictable.
 
-**Q2. Une impression qui n'a pas assez de libres pour le stepper.** D8 fait choisir
-le nombre avant l'impression. Proposition : pour une part possédée, l'impression
-reste dans la liste, grisée, avec « 2 libres », tant que le stepper demande plus ;
-baisser le stepper la rend choisissable. Variante : la liste ne montre que les
-impressions qui suffisent.
+**Q2. A printing that does not have enough available copies for the stepper.** D8
+has the number chosen before the printing. Proposal: for an owned part, the printing
+stays in the list, greyed out, with “2 available”, as long as the stepper asks for
+more; lowering the stepper makes it selectable. Variant: the list shows only the
+printings that are sufficient.
 
-**Q3. Ce que montre le contrôle sur la ligne.** Proposition : un lien « Changer
-d'impression » sous chaque rangée (possédés et proxies, depuis la relecture du
-lot Import VDB, sont déjà deux rangées), qui déplie le contrôle dans la ligne ;
-le choix de la part disparaît alors, la rangée disant déjà laquelle. D8 prévoyait
-un choix de la part « quand la ligne a les deux » : à confirmer selon que le
-contrôle vit sous la ligne ou sous chaque rangée.
+**Q3. What the control shows on the line.** Proposal: a “Change printing” link under
+each row (owned and proxies, since the review of the VDB import lot, are already two
+rows), which unfolds the control in the line; the choice of the part then
+disappears, the row already saying which. D8 provided for a choice of the part “when
+the line has both”: to be confirmed depending on whether the control lives under the
+line or under each row.
 
-**Q4. Quelles impressions « présentes en collection » pour une part en proxy.**
-Proposition : toute impression dont la collection a au moins un exemplaire, même
-s'ils sont tous joués ailleurs (le compteur dit alors « 0 libre »), pour pouvoir
-aligner des proxies sur les cartes qu'on possède. Pour une part possédée, seules
-celles qui ont au moins un libre.
+**Q4. Which printings are “present in collection” for a proxy part.** Proposal:
+every printing of which the collection has at least one copy, even if they are all
+played elsewhere (the counter then says “0 available”), so that proxies can be
+lined up with the cards one owns. For an owned part, only those that have at least
+one available copy.

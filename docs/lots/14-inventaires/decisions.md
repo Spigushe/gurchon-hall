@@ -1,275 +1,276 @@
-# Décisions : Lot 14, Inventaires et classeurs (v2.0.0)
+# Decisions: Lot 14, Inventories and binders (v2.0.0)
 
-> Statut : écrit le 2026-12-07 pendant l'étape F ; appliqué le 2026-12-08 (v2.0.0 en production, section « Appliqué le 2026-12-08 »)
-> Lot : 14, Inventaires et classeurs (v2.0.0), issue #48
-> Voir aussi : [plan.md](plan.md), [recette.md](recette.md), [../../reference/modele-donnees.md](../../reference/modele-donnees.md), [../../reference/sync.md](../../reference/sync.md)
+> Status: written on 2026-12-07 during step F; applied on 2026-12-08 (v2.0.0 in production, section “Applied on 2026-12-08”)
+> Lot: 14, Inventories and binders (v2.0.0), issue #48
+> See also: [plan.md](plan.md), [recette.md](recette.md), [../../reference/modele-donnees.md](../../reference/modele-donnees.md), [../../reference/sync.md](../../reference/sync.md)
 
-Tranchées pendant le Lot 14 (P1 à P9 tranchées par l'utilisateur le 2026-11-29 à
-l'étape A0, avec quatre questions de suivi ; décisions de conception A1 à A10,
-précisées par l'architecte à A1 ; écarts et exigences ajoutées à chaque étape de B1
-à E). Le plan, les livraisons par étape et le détail des écarts sont dans
-[plan.md](plan.md), qui fait foi pour le détail. Ce qui vaut aujourd'hui est dans
-`docs/reference/` : modèle, contrat, routes et `/sync`.
+Settled during Lot 14 (P1 to P9 settled by the user on 2026-11-29 at
+step A0, with four follow-up questions; design decisions A1 to A10,
+clarified by the architect at A1; deviations and requirements added at each step from B1
+to E). The plan, the deliveries per step and the detail of the deviations are in
+[plan.md](plan.md), which is authoritative for the detail. What holds today is in
+`docs/reference/`: model, contract, routes and `/sync`.
 
-À l'écran on parle de **rangements** (classeur, boîte, tiroir) ; dans le code, le
-contrat et la base, la ressource s'appelle `inventory`. « Non rangé » est le
-rangement réservé de chaque compte, « Tout » la vue de la Collection qui réunit
-rangements et decks.
+On screen we speak of **storage places** (binder, box, drawer); in the code, the
+contract and the database, the resource is called `inventory`. “Unsorted” is the
+reserved storage place of each account, “All” the view of the Collection that brings together
+storage places and decks.
 
-## Tranché
+## Settled
 
-- **Un rangement (P1)** est un ensemble physique de cartes, à un seul niveau.
-  Chaque exemplaire possédé est dans exactement un rangement, « Non rangé »
-  compris, et le stock d'un compte est la somme de ses rangements. Les decks ne
-  sont pas des rangements en base.
-- **Genres et symboles (P2, A1).** Quatre genres au choix, `binder`, `box`,
-  `drawer` et `other` ; `unsorted` est réservé à « Non rangé ». Chaque rangement a
-  un pictogramme et une couleur, pris dans des listes fermées pour un rendu
-  identique partout, hors ligne compris. Trente-deux pictogrammes de
-  `@phosphor-icons/react` 2.1.10, sans `Stack` ni `Cards`, déjà pris par la
-  Collection et les decks ; le genre propose le sien (`notebook`, `package`,
-  `dresser`, `cube`) tant que l'utilisateur n'en a pas choisi. Les glyphes de clan
-  de krcg sont écartés : leur police ne déclare aucune licence. Les listes sont des
-  CHECK nommés, donc un pictogramme de plus demandera une révision.
-- **Dix couleurs, écart au plan validé le 2026-11-29.** Le thème Nocturne n'a
-  qu'un accent et une rampe neutre, rien à choisir : `neutral`, `violet` (l'accent,
-  couleur par défaut) et huit teintes nouvelles, devenues les tokens
-  `--color-inventory-<nom>` du design system. Elles servent au trait du
-  pictogramme, jamais en aplat, à 4,5:1 au moins sur le fond et la surface (4,7:1
-  au plus bas, vérifié par un test). Un `red` choisi pour une boîte n'est pas un
-  état d'interface.
-- **« Non rangé » (A1)**, un par compte (index unique partiel), stocké sous ce nom.
-  Il ne se renomme pas, ne change ni de genre ni de symbole et ne se supprime pas ;
-  seules ses notes se modifient. Un nom qui se replie sur « non range » est refusé
-  en 409. R20, l'inscription et `manage_accounts.py create` le créent ;
-  `check-me` signale un compte sans « Moi » ou sans « Non rangé », et `--fix` crée
-  ce qui manque.
-- **La Collection en vue « Tout » (P3).** Elle s'ouvre toujours sur « Tout », sans
-  sélecteur : le rangement est un filtre, porté par l'adresse
-  (`#/collection?rangement=<id>|ref:<uuid>|decks`) pour qu'un lien et le bouton
-  retour le gardent. Une ligne reste une carte × langue × extension et regroupe
-  ses entrées de tous les rangements ; ce regroupement se fait dans le miroir, ce
-  n'est pas une ressource de l'API (A2). La ligne porte le total, puis un symbole
-  par rangement et un par deck qui joue des exemplaires réels ; « Non rangé » n'a
-  pas de symbole. Le détail s'ouvre au survol et au focus clavier au bureau, à
-  l'appui au téléphone. Le filtre par type de carte de bibliothèque lit
-  `cardDetails`, se désactive tant que le catalogue local est incomplet et
-  disparaît sur la Crypte.
-- **Le deck, zone calculée (P4, A3).** Rien ne bouge en base : une carte jouée
-  reste comptée dans son rangement et réduit son nombre de libres. À l'écran, le
-  deck montre ses exemplaires réels sous un même pictogramme pour tous les decks,
-  le rangement d'où il puise montre ce qui reste libre, et la somme vaut le total.
-  Les proxies n'apparaissent pas dans la Collection. `deck.inventory_id` est
-  obligatoire pour un deck non supprimé, archivé compris, et nul pour un deck
-  supprimé, qui ne réserve rien. Au Lot 14 le service pose toujours « Non rangé »,
-  et `DeckCreate` comme `DeckUpdate` refusent le champ : jouer une carte d'un
-  classeur, c'est la transférer vers « Non rangé » puis l'ajouter au deck.
-- **Comptabilité par rangement (A4).** Pour chaque rangement et chaque entrée, les
-  exemplaires réels alloués par les decks non supprimés qui y puisent ne dépassent
-  pas `quantity_owned`. Le rangement est un paramètre obligatoire, sans défaut, de
-  chaque fonction de `services/stock.py`, si bien qu'un oubli échoue au typage ;
-  « Non rangé » par défaut ne se résout que dans les routes. L'acquisition depuis
-  un deck (Lot 4b) entre dans le rangement du deck. Comme toutes les entrées et
-  tous les decks sont sur « Non rangé » après R20, la disponibilité de chaque entrée
-  y est la même qu'avant : c'est ce que compare le rapprochement.
-- **Le transfert (A5, P5)** est un delta, `POST /stock/transferts` et
-  `stock.transfer`, idempotent par le journal comme le versement. Deux
-  `stock.upsert` laisseraient la collection fausse si le second était refusé. 409
-  au-delà du libre à la source ou du plafond de la destination, 422 pour un même
-  rangement comparé après résolution. La destination est créée au besoin ; la
-  source vidée est supprimée, et sa note passe à la destination : reprise si la
-  destination n'en a pas, ajoutée à la ligne sinon, pas recopiée si identique.
-- **Supprimer un rangement plein (P6)** est permis. Le serveur verse chaque entrée
-  dans « Non rangé », quantités additionnées sous la même clé et notes rapprochées
-  comme au transfert, puis supprime le rangement, en une transaction et une seule
-  opération `inventory.delete`. Un dépassement du plafond rend 409 sans rien
-  déplacer. La route rend 200 et ce qu'elle a versé (`InventoryDeleteResult`), pas
-  204. À l'écran, deux confirmations dans la même feuille, la première annonçant
-  ce qui part. Mesuré à B1 : 1000 lignes en 216 ms, 3000 en 724 ms.
-- **Gestion (P7, P8)** dans une feuille « Rangements », ouverte depuis la barre de
-  la Collection et depuis le filtre, sans handoff de design. Grilles en rangées
-  pleines (exigence du 2026-12-03) : 32 pictogrammes en 8 × 4, 10 couleurs en
-  5 × 2 ; les libellés des quatre groupes de pictogrammes ne sont donc plus
-  rendus, l'ordre de la grille les garde.
-- **Feuille d'une ligne et champ « Rangement » (D2).** Un bloc par rangement
-  (quantité, notes, libres, « Déplacer… », « Retirer »), les decks qui jouent la
-  carte en lecture, « Ajouter dans un autre rangement ». Un `stock.upsert` par bloc
-  modifié, aucun sans changement ; une baisse sous ce que jouent les decks est
-  refusée avant la file. Après un transfert, la feuille reste ouverte tant que
-  « Non rangé » garde un exemplaire de la ligne (exigence du 2026-12-03). Le `+` et
-  le `−` d'une ligne visent le rangement filtré, sinon « Non rangé ». La création,
-  le versement et Chercher ont un champ « Rangement », « Non rangé » par défaut ou
-  le rangement filtré ; dans Chercher il reste masqué tant que le compte n'a que
-  « Non rangé », et « Les deux » acquiert dans le rangement du deck.
-- **Feuille d'une ligne en vue « Tout », corrigée en recette (F, décisions des
-  2026-12-07 et 2026-12-08).** La feuille ne crée plus d'exemplaires sans le
-  dire. Dès que la ligne est rangée ailleurs que dans « Non rangé », le bloc du
-  haut s'intitule « Exemplaires possédés » et porte le total : c'est le seul
-  endroit où l'on en ajoute ou en retire, et ce qu'aucun rangement ne prend reste
-  dans « Non rangé ». Monter un autre rangement y prend des exemplaires libres,
-  le baisser les y rend, par `stock.transfer` ; on peut donc monter le total puis
-  ranger sans enregistrer entre deux, un seul « Enregistrer » envoyant l'entrée de
-  « Non rangé » puis les transferts. Le total ne descend pas sous ce qui est rangé
-  ailleurs et joué par des decks. En vue filtrée sur un rangement, chaque bloc
-  garde son écriture directe. « Ajouter dans un autre rangement » s'ouvre
-  plusieurs fois sur la même feuille, un rangement différent par ajout. Le
-  transfert s'appelle « Ranger » partout (« Ranger… », « Ranger des cartes
-  ici »), à la place de « Déplacer ». Autres retouches de la recette : le nom d'un
-  rangement, dans le détail des symboles, filtre la Collection sur lui ; ce
-  détail se replie sur un choix, un appui ailleurs ou Échap ; les notes d'une
-  entrée sont repliées derrière « Ajouter une note » tant qu'elles sont vides.
-- **Contrat (A6) : 77 opérations sur 48 chemins.** `/inventaires` et
-  `/inventaires/{id}` sur le patron de `/lieux`, avec trois compteurs en lecture.
-  Les routes de `/stock` gardent leurs chemins et prennent `inventory_id` en
-  paramètre facultatif, « Non rangé » par défaut : un appel ancien vise l'endroit
-  où toute la collection se trouvait avant le lot. `CardCopyCreate` et
-  `BundleDeposit` prennent une `InventoryRef` facultative ; une `client_ref`
-  envoyée en ligne rend 422, le rangement d'un autre compte 404.
-- **`/sync` (A7).** Quatre types, `inventory.create`, `inventory.update`,
-  `inventory.delete` et `stock.transfer`. `stock.upsert`, `stock.delete` et
-  `bundle.deposit` gagnent une référence de rangement facultative : c'est un écart
-  voulu à D4 du Lot 4, pour qu'une opération saisie avant le lot se rejoue sur
-  « Non rangé », là où elle aurait porté. `inventory.create` lie sa `client_ref`
-  au rangement de même nom replié, sans reprendre le genre ni le symbole reçus, et
-  refuse le nom de « Non rangé » en `conflict`. Un rangement supprimé, inconnu ou
-  d'un autre compte rend `not_found`. Le journal porte `inventory_id`, celui de la
-  destination pour un transfert. Le verdict d'un `stock.upsert` donne désormais
-  l'identifiant de « Non rangé » au lieu de `null`. Le Lot 15 changera le rangement
-  d'un deck par `deck.update`, sans type nouveau ; le Lot 14b recréera le journal
-  s'il met des prêts en file.
-- **R20, `af86e280b054` (A8).** Crée `inventory` et un « Non rangé » par compte,
-  puis recrée `card_copy` (rangement dans la clé, toutes les entrées dans le « Non
-  rangé » de leur compte), `deck` et `sync_operation`, journal recopié ligne à
-  ligne. Montée sans garde, rendue hors ligne par `--sql`. La descente est refusée
-  avant toute modification dès qu'un compte a un second rangement, qu'une entrée
-  ou un deck vise un autre rangement, qu'une opération de rangement est au journal
-  ou y a laissé un `inventory_id` hors de « Non rangé », ou qu'un « Non rangé »
-  porte une note. Les relations ORM `CardCopy.deck_allocations` et
-  `DeckCard.card_copy` sont retirées, puisque la correspondance passe désormais
-  par `deck.inventory_id`. 33 tables, vingt révisions.
-- **Export du compte en forme 4 (A9)**, accepté le 2026-11-30 : liste
-  `inventories` sans identifiant et nom du rangement sur chaque entrée, une même
-  carte pouvant y figurer plusieurs fois.
-- **Couche hors ligne (A10).** Dexie en deux crans, comme au Lot 4 : la version 9
-  ajoute `inventories` et supprime `stock`, la version 10 recrée `stock` sous la
-  clé `[inventoryId+cardId+languageCode+cardSetId]` et vide `decks` (pas
-  nécessaire, gardé par l'utilisateur le 2026-11-30). La file, les opérations
-  tranchées et les références ne bougent pas. `refreshStock` lit `/inventaires`
-  puis `/stock` et remplace les deux magasins dans une seule transaction ; contre
-  une API d'avant le lot, il échoue sans toucher au miroir. Une opération sans
-  rangement vise « Non rangé » et n'écrit pas le champ, si bien que l'empreinte
-  d'une opération d'avant le lot ne change pas. Un rangement créé hors ligne se
-  lit sous `ref:<uuid>`. Une seule projection (`projectStockLines`) donne pour
-  chaque ligne le total, le libre par rangement et l'alloué par deck ; ses zones
-  calculées passent par `COMPUTED_ZONE_SOURCES`, où les prêts du Lot 14b
-  s'ajouteront. Le cœur générique ne nomme aucun rangement.
-- **Écran Synchronisation.** Un sélecteur de rangement (garder, « Non rangé » ou
-  un autre, origine et destination pour un transfert) corrige un `not_found` sur
-  un rangement supprimé et un `unresolved_client_ref`. Un `inventory.create`
-  refusé pour nom réservé se corrige en le renommant. Le libellé d'un refus nomme
-  le rangement quand la file garde son nom, sinon il dit « dans le rangement
-  supprimé ».
-- **Ce que le lot ne fait pas** : aucun deck ne puise ailleurs que dans « Non
-  rangé » (Lot 15, #49) ; pas de prêts (Lot 14b, v2.1) ; pas d'import ni d'export
-  d'une collection VDB (Lot 16) ; pas de rangement partagé entre comptes (P9,
-  réserve d'idées) ni d'emplacement fin dans un classeur. La légalité d'un deck ne
-  dépend pas de la provenance des exemplaires.
-- **Mises à jour Dependabot embarquées** (5.0, décision du 2026-12-07) : #80
-  (back) et #81 (front) entrent dans la branche par une fusion chacune, avant
-  `chore(release): v2.0.0`, pour qu'elles se ferment à la fusion du lot dans
-  `main` et qu'une seule passe de tests les valide avec le reste.
-- **Sondage de version (recette T10, 2026-12-08).** Un onglet du poste resté
-  ouvert sur la v1.2.2 n'a pas montré le bandeau de la v2.0.0 en cinq minutes :
-  la coquille ne revérifie son service worker qu'au chargement d'une page et une
-  fois par heure. À la demande de l'utilisateur, la coquille sonde désormais
-  `GET /health` toutes les 5 minutes et revérifie aussitôt, puis chaque minute,
-  quand la version du serveur diffère de la sienne (`versionProbe.ts`). Rien
-  côté API ni contrat. Le gain ne vaut qu'à la mise à jour suivante : les
-  appareils de production en v1.2.2 gardent le délai d'une heure pour passer en
+- **A storage place (P1)** is a physical set of cards, at a single level.
+  Each owned copy is in exactly one storage place, “Unsorted”
+  included, and an account's stock is the sum of its storage places. Decks are
+  not storage places in the database.
+- **Kinds and symbols (P2, A1).** Four kinds to choose from, `binder`, `box`,
+  `drawer` and `other`; `unsorted` is reserved for “Unsorted”. Each storage place has
+  a pictogram and a colour, taken from closed lists for an identical rendering
+  everywhere, offline included. Thirty-two pictograms from
+  `@phosphor-icons/react` 2.1.10, without `Stack` or `Cards`, already taken by the
+  Collection and the decks; the kind proposes its own (`notebook`, `package`,
+  `dresser`, `cube`) as long as the user has not chosen one. The krcg clan
+  glyphs are discarded: their font declares no licence. The lists are
+  named CHECKs, so one more pictogram will require a revision.
+- **Ten colours, deviation from the plan validated on 2026-11-29.** The Nocturne theme has
+  only one accent and a neutral ramp, nothing to choose from: `neutral`, `violet` (the accent,
+  default colour) and eight new hues, now the tokens
+  `--color-inventory-<nom>` of the design system. They serve as the stroke of the
+  pictogram, never as a flat fill, at 4.5:1 at least on the background and the surface (4.7:1
+  at the lowest, checked by a test). A `red` chosen for a box is not an
+  interface state.
+- **“Unsorted” (A1)**, one per account (partial unique index), stored under that name.
+  It cannot be renamed, changes neither kind nor symbol and cannot be deleted;
+  only its notes can be modified. A name that folds to « non range » is refused
+  with 409. R20, registration and `manage_accounts.py create` create it;
+  `check-me` reports an account without “Me” or without “Unsorted”, and `--fix` creates
+  what is missing.
+- **The Collection in the “All” view (P3).** It always opens on “All”, without a
+  selector: the storage place is a filter, carried by the address
+  (`#/collection?rangement=<id>|ref:<uuid>|decks`) so that a link and the back
+  button keep it. A row remains a card × language × set and groups
+  its entries from all storage places; this grouping is done in the mirror, it
+  is not an API resource (A2). The row carries the total, then one symbol
+  per storage place and one per deck that plays real copies; “Unsorted” has
+  no symbol. The detail opens on hover and keyboard focus on desktop, on
+  tap on the phone. The filter by library card type reads
+  `cardDetails`, is disabled as long as the local catalogue is incomplete and
+  disappears on the Crypt.
+- **The deck, a computed zone (P4, A3).** Nothing moves in the database: a played card
+  remains counted in its storage place and reduces its number of available copies. On screen, the
+  deck shows its real copies under the same pictogram for all decks,
+  the storage place it draws from shows what remains available, and the sum equals the total.
+  Proxies do not appear in the Collection. `deck.inventory_id` is
+  mandatory for a non-deleted deck, archived included, and null for a deleted
+  deck, which reserves nothing. In Lot 14 the service always sets “Unsorted”,
+  and `DeckCreate` like `DeckUpdate` refuse the field: playing a card from a
+  binder means transferring it to “Unsorted” then adding it to the deck.
+- **Accounting per storage place (A4).** For each storage place and each entry, the
+  real copies allocated by the non-deleted decks that draw from it do not exceed
+  `quantity_owned`. The storage place is a mandatory parameter, without a default, of
+  each function of `services/stock.py`, so that an omission fails at type checking;
+  “Unsorted” by default is only resolved in the routes. Acquisition from
+  a deck (Lot 4b) goes into the deck's storage place. Since all entries and
+  all decks are on “Unsorted” after R20, the availability of each entry
+  there is the same as before: that is what the reconciliation compares.
+- **The transfer (A5, P5)** is a delta, `POST /stock/transferts` and
+  `stock.transfer`, idempotent through the journal like adding a product. Two
+  `stock.upsert` would leave the collection wrong if the second were refused. 409
+  beyond what is available at the source or the destination's ceiling, 422 for the same
+  storage place compared after resolution. The destination is created if needed; the
+  emptied source is deleted, and its note goes to the destination: taken over if the
+  destination has none, added on a new line otherwise, not copied again if identical.
+- **Deleting a full storage place (P6)** is allowed. The server pours each entry
+  into “Unsorted”, quantities added under the same key and notes reconciled
+  as in the transfer, then deletes the storage place, in one transaction and a single
+  `inventory.delete` operation. Exceeding the ceiling returns 409 without moving
+  anything. The route returns 200 and what it poured (`InventoryDeleteResult`), not
+  204. On screen, two confirmations in the same sheet, the first announcing
+  what leaves. Measured at B1: 1000 rows in 216 ms, 3000 in 724 ms.
+- **Management (P7, P8)** in a “Storage places” sheet, opened from the Collection
+  bar and from the filter, without a design handoff. Grids with full
+  rows (requirement of 2026-12-03): 32 pictograms in 8 × 4, 10 colours in
+  5 × 2; the labels of the four pictogram groups are therefore no longer
+  rendered, the grid order keeps them.
+- **Sheet of a row and “Storage place” field (D2).** One block per storage place
+  (quantity, notes, available, “Move…”, “Remove”), the decks that play the
+  card read-only, “Add to another storage place”. One `stock.upsert` per modified
+  block, none without a change; a decrease below what the decks play is
+  refused before the queue. After a transfer, the sheet stays open as long as
+  “Unsorted” keeps a copy of the row (requirement of 2026-12-03). The `+` and
+  the `−` of a row target the filtered storage place, otherwise “Unsorted”. Creation,
+  adding a product and Search have a “Storage place” field, “Unsorted” by default or
+  the filtered storage place; in Search it stays hidden as long as the account only has
+  “Unsorted”, and “Both” acquires into the deck's storage place.
+- **Sheet of a row in the “All” view, fixed during acceptance testing (F, decisions of
+  2026-12-07 and 2026-12-08).** The sheet no longer creates copies without
+  saying so. As soon as the row is filed elsewhere than in “Unsorted”, the top
+  block is titled “Owned copies” and carries the total: it is the only
+  place where copies are added or removed, and what no storage place takes stays
+  in “Unsorted”. Raising another storage place takes available copies from it,
+  lowering it gives them back to it, through `stock.transfer`; one can therefore raise the total then
+  file without saving in between, a single “Save” sending the
+  “Unsorted” entry then the transfers. The total does not go below what is filed
+  elsewhere and played by decks. In a view filtered on a storage place, each block
+  keeps its direct write. “Add to another storage place” opens
+  several times on the same sheet, a different storage place per addition. The
+  transfer is called “Store” [French « Ranger »] everywhere (“Store…”, “Store cards
+  here” [« Ranger… », « Ranger des cartes ici »]), in place of “Move” [« Déplacer »].
+  Other touch-ups from acceptance testing: the name of a
+  storage place, in the symbol detail, filters the Collection on it; this
+  detail folds back on a choice, a tap elsewhere or Escape; the notes of an
+  entry are folded behind “Add a note” as long as they are empty.
+- **Contract (A6): 77 operations on 48 paths.** `/inventaires` and
+  `/inventaires/{id}` on the pattern of `/lieux`, with three read counters.
+  The `/stock` routes keep their paths and take `inventory_id` as an
+  optional parameter, “Unsorted” by default: an old call targets the place
+  where the whole collection was before the lot. `CardCopyCreate` and
+  `BundleDeposit` take an optional `InventoryRef`; a `client_ref`
+  sent online returns 422, another account's storage place 404.
+- **`/sync` (A7).** Four types, `inventory.create`, `inventory.update`,
+  `inventory.delete` and `stock.transfer`. `stock.upsert`, `stock.delete` and
+  `bundle.deposit` gain an optional storage place reference: it is an intended
+  deviation from D4 of Lot 4, so that an operation entered before the lot replays on
+  “Unsorted”, where it would have applied. `inventory.create` binds its `client_ref`
+  to the storage place with the same folded name, without taking the received kind or symbol, and
+  refuses the name of “Unsorted” as `conflict`. A storage place that is deleted, unknown or
+  of another account returns `not_found`. The journal carries `inventory_id`, that of the
+  destination for a transfer. The verdict of a `stock.upsert` now gives
+  the identifier of “Unsorted” instead of `null`. Lot 15 will change the storage
+  place of a deck through `deck.update`, without a new type; Lot 14b will recreate the journal
+  if it queues loans.
+- **R20, `af86e280b054` (A8).** Creates `inventory` and one “Unsorted” per account,
+  then recreates `card_copy` (storage place in the key, all entries in the
+  “Unsorted” of their account), `deck` and `sync_operation`, journal copied row by
+  row. Upgrade without a guard, rendered offline by `--sql`. The downgrade is refused
+  before any modification as soon as an account has a second storage place, an entry
+  or a deck targets another storage place, a storage place operation is in the journal
+  or has left in it an `inventory_id` outside “Unsorted”, or an “Unsorted”
+  carries a note. The ORM relationships `CardCopy.deck_allocations` and
+  `DeckCard.card_copy` are removed, since the correspondence now goes
+  through `deck.inventory_id`. 33 tables, twenty revisions.
+- **Account export in form 4 (A9)**, accepted on 2026-11-30: list of
+  `inventories` without identifier and name of the storage place on each entry, the same
+  card possibly appearing several times.
+- **Offline layer (A10).** Dexie in two notches, as in Lot 4: version 9
+  adds `inventories` and drops `stock`, version 10 recreates `stock` under the
+  key `[inventoryId+cardId+languageCode+cardSetId]` and empties `decks` (not
+  necessary, kept by the user on 2026-11-30). The queue, the settled
+  operations and the references do not move. `refreshStock` reads `/inventaires`
+  then `/stock` and replaces both stores in a single transaction; against
+  an API from before the lot, it fails without touching the mirror. An operation without a
+  storage place targets “Unsorted” and does not write the field, so that the fingerprint
+  of an operation from before the lot does not change. A storage place created offline is
+  read under `ref:<uuid>`. A single projection (`projectStockLines`) gives for
+  each row the total, the available count per storage place and the allocated count per deck; its computed
+  zones go through `COMPUTED_ZONE_SOURCES`, where the loans of Lot 14b
+  will be added. The generic core names no storage place.
+- **Sync screen.** A storage place selector (keep, “Unsorted” or
+  another, origin and destination for a transfer) corrects a `not_found` on
+  a deleted storage place and an `unresolved_client_ref`. An `inventory.create`
+  refused for a reserved name is corrected by renaming it. The label of a refusal names
+  the storage place when the queue keeps its name, otherwise it says “in the deleted
+  storage place”.
+- **What the lot does not do**: no deck draws from anywhere other than
+  “Unsorted” (Lot 15, #49); no loans (Lot 14b, v2.1); no import or export
+  of a VDB collection (Lot 16); no storage place shared between accounts (P9,
+  ideas reserve) and no fine position in a binder. The legality of a deck does not
+  depend on where the copies come from.
+- **Dependabot updates taken on board** (5.0, decision of 2026-12-07): #80
+  (back end) and #81 (front end) enter the branch by one merge each, before
+  `chore(release): v2.0.0`, so that they close when the lot is merged into
+  `main` and a single test pass validates them with the rest.
+- **Version probe (acceptance test T10, 2026-12-08).** A tab of the workstation left
+  open on v1.2.2 did not show the v2.0.0 banner in five minutes:
+  the shell only rechecks its service worker when a page loads and once
+  an hour. At the user's request, the shell now probes
+  `GET /health` every 5 minutes and rechecks at once, then every minute,
+  when the server version differs from its own (`versionProbe.ts`). Nothing
+  on the API or contract side. The gain only applies from the next update: the
+  production devices in v1.2.2 keep the one-hour delay to move to
   v2.0.0.
-- **`data-testid`** : référence de clôture
-  `docs/qa-baselines/testids-lot14-cloture.txt`, 1051 identifiants, aucun disparu.
+- **`data-testid`**: closing reference
+  `docs/qa-baselines/testids-lot14-cloture.txt`, 1051 identifiers, none gone.
 
-## Mise en service
+## Release
 
-C'est la première version qui convertit des données de production, et la première
-montée Dexie depuis la v1.2 (8 → 10, affichée 80 → 100 dans le panneau
-Application). Le plan de recette et la checklist sont dans [recette.md](recette.md) :
+This is the first version that converts production data, and the first
+Dexie upgrade since v1.2 (8 → 10, displayed 80 → 100 in the Application
+panel). The acceptance plan and the checklist are in [recette.md](recette.md):
 
-- toute recette se joue en local ou sur le staging, jamais en production ;
-- le staging, encore en v1.2.2, reçoit un jeu de départ par script
-  (`jeu-de-depart-staging.sql`, relevé par `releve-jeu-de-depart.sql`) et une file
-  saisie en mode avion, pour que R20 et la montée d'un appareil aient quelque chose
-  à convertir ;
-- R20 s'essaie d'abord sur une copie de la production, puis sur le staging, puis
-  sur la production ; chaque passage se rapproche ligne à ligne
-  (`rapprochement-r20.sql`), sans écart admis ;
-- le retour arrière se répète sur le staging avant la production ;
-- consigne : aucun second rangement tant qu'un appareil du compte est encore sur
-  l'ancienne coquille.
+- all acceptance testing is done locally or on staging, never in production;
+- staging, still in v1.2.2, receives a starting set by script
+  (`jeu-de-depart-staging.sql`, recorded by `releve-jeu-de-depart.sql`) and a queue
+  entered in aeroplane mode, so that R20 and the upgrade of a device have something
+  to convert;
+- R20 is tried first on a copy of production, then on staging, then
+  on production; each run is reconciled row by row
+  (`rapprochement-r20.sql`), with no discrepancy allowed;
+- the rollback is rehearsed on staging before production;
+- instruction: no second storage place as long as a device of the account is still on
+  the old shell.
 
-## Limites connues
+## Known limits
 
-- **Coquille ancienne contre API nouvelle.** Un appareil resté en Dexie 8
-  rafraîchit `GET /stock` sous l'ancienne clé : deux entrées de la même ligne dans
-  deux rangements s'y écrasent, et un appui sur le stepper écrirait dans « Non
-  rangé » la quantité d'un autre rangement. Aucune garde serveur simple ne
-  reconnaît l'ancien client : risque accepté le 2026-11-30, tenu par la consigne
-  ci-dessus.
-- **Pas de retour arrière par la migration** une fois l'usage commencé : la
-  descente de R20 est refusée, et seule la sauvegarde d'avant déploiement ramène
-  la v1.2.2, avec la perte de tout ce qui a été saisi depuis.
-- **Bandeau de la v2.0.0 sur un onglet en v1.2.2** : jusqu'à une heure après
-  l'ouverture de l'onglet, sauf rechargement ; le sondage de version n'existe
-  qu'à partir de la v2.0.0.
-- **Nom d'un rangement supprimé depuis un autre appareil** : le client ne le
-  connaît pas, et le refus dit « dans le rangement supprimé ».
-- **« Non rangé » provisoire** : tant que le miroir ne l'a pas reçu, sa clé est
-  `id:0` et le transfert depuis ou vers lui est désactivé.
-- **Cases de pictogramme au téléphone** : 44 × 44 px en 8 × 4, obtenus en laissant
-  la grille empiéter de 14 px de chaque côté sur la marge de la feuille ; aucun
-  diviseur de 32 ne tient 44 px dans la largeur utile.
-- **Création au nom réservé** : la feuille refuse ce nom avant la file, comme le
-  serveur, si bien que son refus par `/sync` et la correction par renommage ne se
-  jouent pas à la main ; vitest et `test_lot14_sync.py` les couvrent.
-- **e2e sous Windows** : `EPERM` au nettoyage de la base jetable et plantage d'un
-  worker Chromium, rejoués verts ; un run ne vaut que s'il compte 122 tests.
-- **Tests de référence** : `backend/tests/test_lot14_contract.py`,
-  `test_lot14_inventories.py`, `test_lot14_sync.py`, section « Lot 14 » de
-  `test_migrations.py` et la matrice `test_lot6_authorization_matrix.py` ; côté
-  client `vtesLot14Db`, `vtesLot14Lines`, `vtesLot14Operations`,
+- **Old shell against new API.** A device left on Dexie 8
+  refreshes `GET /stock` under the old key: two entries of the same row in
+  two storage places overwrite each other there, and a tap on the stepper would write into
+  “Unsorted” the quantity of another storage place. No simple server guard
+  recognises the old client: risk accepted on 2026-11-30, held in check by the instruction
+  above.
+- **No rollback through the migration** once use has started: the
+  R20 downgrade is refused, and only the pre-deployment backup brings back
+  v1.2.2, with the loss of everything entered since.
+- **v2.0.0 banner on a tab in v1.2.2**: up to an hour after
+  the tab was opened, unless reloaded; the version probe only exists
+  from v2.0.0.
+- **Name of a storage place deleted from another device**: the client does not
+  know it, and the refusal says “in the deleted storage place”.
+- **Temporary “Unsorted”**: as long as the mirror has not received it, its key is
+  `id:0` and the transfer from or to it is disabled.
+- **Pictogram cells on the phone**: 44 × 44 px in 8 × 4, obtained by letting
+  the grid encroach by 14 px on each side on the sheet margin; no
+  divisor of 32 fits 44 px in the usable width.
+- **Creation with the reserved name**: the sheet refuses this name before the queue, like the
+  server, so that its refusal by `/sync` and the correction by renaming are not
+  played by hand; vitest and `test_lot14_sync.py` cover them.
+- **e2e on Windows**: `EPERM` when cleaning up the disposable database and crash of a
+  Chromium worker, replayed green; a run only counts if it has 122 tests.
+- **Reference tests**: `backend/tests/test_lot14_contract.py`,
+  `test_lot14_inventories.py`, `test_lot14_sync.py`, section “Lot 14” of
+  `test_migrations.py` and the matrix `test_lot6_authorization_matrix.py`; on the
+  client side `vtesLot14Db`, `vtesLot14Lines`, `vtesLot14Operations`,
   `vtesLot14Overlay`, `stockLinesModel`, `inventoriesModel`, `inventorySymbol`,
   `stockInventories`, `stockLineSheet`, `searchInventory`,
-  `syncInventoryCorrection` et `lot14LabelsAndCorrections` ; e2e
-  `lot14-inventaires` aux deux largeurs contre le vrai back ; captures de
+  `syncInventoryCorrection` and `lot14LabelsAndCorrections`; e2e
+  `lot14-inventaires` at both widths against the real back end; screenshots of
   `docs/qa-baselines/lot14-e/`.
 
-## Appliqué le 2026-12-08
+## Applied on 2026-12-08
 
-Mise en service de la v2.0.0, étape F ; checklist et relevés complets dans
-[recette.md](recette.md), recette allégée à treize tests le 2026-12-08.
+Release of v2.0.0, step F; checklist and full records in
+[recette.md](recette.md), acceptance testing trimmed to thirteen tests on 2026-12-08.
 
-- **En local (T1 à T5)** : feuille d'une ligne et rangements au téléphone corrigés
-  pendant la recette (note de « Non rangé » jamais perdue, refus d'un nom au statut
-  d'alerte), puis rejoués ; pytest complet, 3470 verts et 2 `xfail`.
-- **Sur une copie de la production (T6 à T8)** : R20 en 2,8 s, 7 comptes, 189 entrées,
-  rapprochement à 0 ; Collection et lectures identiques à la production ; un
-  classeur de 126 lignes rempli puis supprimé sans perte ; descente refusée.
-- **Sur le staging (T9 à T13)** : montée depuis la v1.2.2 avec jeu de départ et
-  file en attente, rapprochement à 0 et relevé identique ; file du téléphone
-  rejouée sans refus ; parcours hors ligne d'un classeur ; retour arrière répété
-  (copie restaurée, v1.2.2 redéployée, `inventory.create` en file refusé en 422
-  sans bloquer le reste, coquille v1.2.2 ouverte sur une base Dexie 10), puis R20
-  rejouée, rapprochement à 0.
-- **Sondage de version** ajouté pendant la recette (T10, `fd815b2`) : bandeau en
-  moins de 2 minutes au retour arrière du staging, contre une heure au plus avant.
-- **PR #82 fusionnée par commit de fusion, tag `v2.0.0` sur `fad8743`**, release
-  « Latest » ; staging sur `main`, scénario court sans refus.
-- **Production** : `--tags backend` puis `--tags frontend` ; R20 appliquée,
-  rapprochement de la copie d'avant déploiement et de la copie prise avant toute
-  saisie à 0 (7 comptes, 189 entrées), `check-me` sans `--fix` sans écart, journal
-  sans erreur. Tous les appareils de l'utilisateur passés en 2.0.0, Collection
-  bonne ; la consigne sur le second rangement est levée.
-- **Suites à la fusion** (CI de la PR #82) : pytest 3470 et 2 `xfail`, vitest 2300
-  sur 136 fichiers, Playwright 122 ; recensement de 1051 `data-testid`, aucun
-  disparu.
+- **Locally (T1 to T5)**: sheet of a row and storage places on the phone fixed
+  during acceptance testing (the “Unsorted” note never lost, refusal of a name with alert
+  status), then replayed; full pytest, 3470 green and 2 `xfail`.
+- **On a copy of production (T6 to T8)**: R20 in 2.8 s, 7 accounts, 189 entries,
+  reconciliation at 0; Collection and reads identical to production; a
+  binder of 126 rows filled then deleted without loss; downgrade refused.
+- **On staging (T9 to T13)**: upgrade from v1.2.2 with starting set and
+  pending queue, reconciliation at 0 and identical record; phone queue
+  replayed without refusal; offline journey of a binder; rollback rehearsed
+  (copy restored, v1.2.2 redeployed, queued `inventory.create` refused with 422
+  without blocking the rest, v1.2.2 shell opened on a Dexie 10 database), then R20
+  replayed, reconciliation at 0.
+- **Version probe** added during acceptance testing (T10, `fd815b2`): banner in
+  under 2 minutes on the staging rollback, against at most an hour before.
+- **PR #82 merged by merge commit, tag `v2.0.0` on `fad8743`**, release
+  “Latest”; staging on `main`, short scenario without refusal.
+- **Production**: `--tags backend` then `--tags frontend`; R20 applied,
+  reconciliation of the pre-deployment copy and of the copy taken before any
+  entry at 0 (7 accounts, 189 entries), `check-me` without `--fix` with no discrepancy, log
+  without errors. All the user's devices moved to 2.0.0, Collection
+  good; the instruction on the second storage place is lifted.
+- **Suites at the merge** (CI of PR #82): pytest 3470 and 2 `xfail`, vitest 2300
+  in 136 files, Playwright 122; census of 1051 `data-testid`, none
+  gone.

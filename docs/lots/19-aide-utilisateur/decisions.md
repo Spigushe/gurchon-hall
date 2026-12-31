@@ -1,331 +1,342 @@
-# Décisions : Lot 19, centre d'aide et tutoriels (livraison de l'accueil guidé)
+# Decisions: Lot 19, help centre and tutorials (delivery of the guided home page)
 
-> Statut : ouvert le 2026-12-19 à la reprise du lot (V24), D1 à D4 décidés par l'utilisateur, A1 à A10 posés par l'architecte le même jour pour la donnée de D4 ; livré en v2.6.0 (V25), en production le 2026-12-30 (PR #97)
-> Lot : 19 (v3 selon V23), repris en parallèle du Lot 15 pour l'accueil et l'onboarding ; cette livraison ne traite que ce dont l'aide et les tutoriels ont besoin
-> Voir aussi : [plan.md](plan.md), [../15-accueil/plan.md](../15-accueil/plan.md), [../../roadmap-v3.md](../../roadmap-v3.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/modele-donnees.md](../../reference/modele-donnees.md)
+> Status: opened on 19 December 2026 when the lot was resumed (V24), D1 to D4 decided by the user, A1 to A10 set by the architect the same day for the data of D4; delivered in v2.6.0 (V25), in production on 2026-12-30 (PR #97)
+> Lot: 19 (v3 according to V23), resumed in parallel with Lot 15 for the home page and onboarding; this delivery only covers what the help and tutorials need
+> See also: [plan.md](plan.md), [../15-accueil/plan.md](../15-accueil/plan.md), [../../roadmap-v3.md](../../roadmap-v3.md), [../../reference/sync.md](../../reference/sync.md), [../../reference/modele-donnees.md](../../reference/modele-donnees.md)
 
-Le plan cadre tout le Lot 19 (PostgreSQL, identity, site documentaire, domaine,
-Archon). Cette livraison n'en prend que le centre d'aide et les deux premiers
-tutoriels ; le reste garde sa place dans la feuille de route (V19, V23). Ce qui
-vaut aujourd'hui est dans `docs/reference/` : la table et la révision R23 dans
-`modele-donnees.md`, les deux routes dans `contrat-api.md` et `routes.md`,
-l'opération `tutorial.record` dans `sync.md`.
+The plan frames the whole of Lot 19 (PostgreSQL, identity, documentation site,
+domain, Archon). This delivery takes only the help centre and the first two
+tutorials; the rest keeps its place in the roadmap (V19, V23). What holds today
+is in `docs/reference/`: the table and revision R23 in `modele-donnees.md`, the
+two routes in `contrat-api.md` and `routes.md`, the `tutorial.record` operation
+in `sync.md`.
 
-> Renuméroté le 2026-12-28 à la fusion du Lot 14b (V25) : la révision, écrite en
-> R22 `d4b7e2a91c6f`, est devenue R23 `e5c9a1f37b24` ; la base IndexedDB passe en
-> version 12 ; les comptes du contrat incluent ceux des prêts.
+> Renumbered on 2026-12-28 when Lot 14b was merged (V25): the revision, written
+> as R22 `d4b7e2a91c6f`, became R23 `e5c9a1f37b24`; the IndexedDB database moves
+> to version 12; the contract counts include those of loans.
 
-## Décidé par l'utilisateur (2026-12-19)
+## Decided by the user (19 December 2026)
 
-Ces quatre décisions répondent aux questions 8 à 10 du plan (§9) et à la place
-du contenu, que le chiffrage de 6,5 à 10 jours supposait déjà.
+These four decisions answer questions 8 to 10 of the plan (§9) and the question
+of where the content lives, which the estimate of 6.5 to 10 days already assumed.
 
-**D1. Le contenu vit dans l'application.** Les articles d'aide sont des fichiers
-Markdown versionnés dans le dépôt, embarqués dans la PWA et lisibles hors ligne.
-Pas de site autonome ni de domaine dans cette livraison : l'objectif 2 du plan
-(documentation consultable sur le web) et l'objectif 6 (domaine dédié) restent
-à venir.
+**D1. The content lives in the application.** The help articles are Markdown
+files versioned in the repository, embedded in the PWA and readable offline. No
+standalone site or domain in this delivery: objective 2 of the plan
+(documentation that can be read on the web) and objective 6 (dedicated domain)
+are still to come.
 
-**D2. Une page dédiée.** Le centre d'aide s'ouvre sur la route `#/aide`, et un
-article sur `#/aide/<article>`, ce qui permet les liens profonds depuis un écran
-ou un tutoriel. Ni panneau latéral ni nouvel onglet.
+**D2. A dedicated page.** The help centre opens on the `#/aide` route, and an
+article on `#/aide/<article>`, which allows deep links from a screen or a
+tutorial. Neither a side panel nor a new tab.
 
-**D3. Les tutoriels se lancent à la demande.** « Découvrir l'application » et
-« Ajouter une carte à sa collection » se lancent depuis l'application ou depuis
-l'article d'aide correspondant. Ils sont proposés au premier lancement de
-l'accueil guidé, jamais lancés automatiquement.
+**D3. Tutorials are started on demand.** “Discover the app” and “Add a card to
+your collection” are started from the application or from the matching help
+article. They are offered on the first launch of the guided home page, never
+started automatically.
 
-**D4. La progression est mémorisée en base, par compte.** Pas seulement sur
-l'appareil : un tutoriel terminé sur le téléphone ne se repropose pas sur
-l'ordinateur. L'écriture suit la règle de l'outil (CLAUDE.md §10) : elle marche
-hors ligne et se synchronise.
+**D4. Progress is stored in the database, per account.** Not only on the device:
+a tutorial finished on the phone is not offered again on the computer. The write
+follows the rule of the tool (CLAUDE.md §10): it works offline and syncs.
 
-**D5 (2026-12-19). Pas de remise à zéro.** Aucune action « revoir l'accueil
-guidé » ni aucun type `tutorial.reset` : la progression ne fait que monter
-(A4). Un tutoriel terminé ou quitté se relance quand même à la demande, depuis
-l'aide ou l'article correspondant, sans effacer la ligne.
+**D5 (19 December 2026). No reset.** No “see the guided home page again” action
+and no `tutorial.reset` type: progress only ever goes up (A4). A tutorial that
+was finished or quit can still be started again on demand, from the help or the
+matching article, without erasing the row.
 
-**D6 (2026-12-19). La progression reste hors de l'export du compte.** L'export
-(`GET /moi/export`, `format_version` 4) ne change pas : une progression de
-tutoriels n'a pas de valeur de restauration.
+**D6 (19 December 2026). Progress stays out of the account export.** The export
+(`GET /moi/export`, `format_version` 4) does not change: tutorial progress has no
+restore value.
 
-## Posé par l'architecte (2026-12-19) : la donnée de D4
+## Set by the architect (19 December 2026): the data of D4
 
-**A1. Aucune table existante ne convient.** Le modèle n'a pas de table de
-préférences ni de réglages par compte. `user_account` ne porte que l'identité et
-`display_name` ; une colonne par tutoriel y imposerait une révision à chaque
-tutoriel ajouté, et un champ JSON y échapperait aux contraintes nommées et à la
-fusion ligne à ligne. La progression prend donc une table à elle,
-`tutorial_progress`, la trente-quatrième.
+**A1. No existing table fits.** The model has no table of preferences or
+per-account settings. `user_account` only carries the identity and
+`display_name`; one column per tutorial there would require a revision for each
+tutorial added, and a JSON field would escape the named constraints and the
+row-by-row merge. Progress therefore gets a table of its own,
+`tutorial_progress`, the thirty-fourth.
 
-**A2. Une ligne par compte et par tutoriel, pour l'issue seulement.** Colonnes :
-`user_id` (clé étrangère vers `user_account`, sans `ON DELETE`, comme toute donnée
-privée), `tutorial_key`, `status`, `created_at`, `updated_at`. Clé primaire
-(`user_id`, `tutorial_key`) : le client désigne la ligne par la clé qu'il connaît
-déjà, sans identifiant serveur, sans `client_ref`, et donc sans
-`AUTOINCREMENT`. Un tutoriel en cours n'a pas de ligne : l'étape courante reste
-sur l'appareil, et un tutoriel interrompu par une fermeture d'onglet reprend au
-début. Le plan ne demande que de relancer un tutoriel, pas de le reprendre à
-l'étape quittée.
+**A2. One row per account and per tutorial, for the outcome only.** Columns:
+`user_id` (foreign key to `user_account`, with no `ON DELETE`, like all private
+data), `tutorial_key`, `status`, `created_at`, `updated_at`. Primary key
+(`user_id`, `tutorial_key`): the client designates the row by the key it already
+knows, with no server identifier, no `client_ref`, and therefore no
+`AUTOINCREMENT`. A tutorial in progress has no row: the current step stays on the
+device, and a tutorial interrupted by a tab being closed starts again from the
+beginning. The plan only asks for a tutorial to be restartable, not for it to be
+resumed at the step where it was left.
 
-**A3. Deux statuts : `dismissed` puis `completed`.** `completed` (terminé) quand
-l'utilisateur arrive au bout ; `dismissed` (quitté) quand il ferme le tutoriel
-avant la fin ou refuse la proposition du premier lancement (D3). Un tutoriel sans
-ligne n'a jamais eu d'issue : c'est ce qui le fait proposer. Liste fermée, sous le
-CHECK nommé `ck_tutorial_progress_tutorial_status`.
+**A3. Two statuses: `dismissed` then `completed`.** `completed` (finished) when
+the user reaches the end; `dismissed` (quit) when they close the tutorial before
+the end or decline the offer on first launch (D3). A tutorial with no row has
+never had an outcome: that is what gets it offered. Closed list, under the named
+CHECK `ck_tutorial_progress_tutorial_status`.
 
-**A4. Le plus avancé l'emporte.** Le serveur garde le statut de plus haut rang
-(`completed` sur `dismissed`) : un `dismissed` reçu après un `completed` est
-accepté sans rien écrire, et renvoyer le même statut ne change rien.
-L'écriture est ainsi idempotente et indifférente à l'ordre : deux appareils qui
-synchronisent dans n'importe quel ordre aboutissent au même état, sans arbitrage
-d'horloge (`sync.md`, « Politique de conflit », point 1). `updated_at` ne bouge
-qu'à une montée réelle de statut ; l'heure du téléphone reste au journal
-(`recorded_at`).
+**A4. The most advanced one wins.** The server keeps the status of highest rank
+(`completed` over `dismissed`): a `dismissed` received after a `completed` is
+accepted without writing anything, and sending the same status again changes
+nothing. The write is thus idempotent and indifferent to order: two devices that
+sync in any order reach the same state, with no clock arbitration (`sync.md`,
+“Politique de conflit”, point 1). `updated_at` only moves on an actual rise in
+status; the phone's time stays in the journal (`recorded_at`).
 
-**A5. La clé est ouverte, sa forme est fermée.** Le contenu des tutoriels vit dans
-le client (D1), qui en tient la liste : la base n'énumère pas les tutoriels, et
-un tutoriel ajouté par une version du client n'exige ni révision ni déploiement
-du back. Le schéma exige `^[a-z0-9]+(?:-[a-z0-9]+)*$`, 64 caractères au plus ;
-la base garde l'alphabet et la longueur sous le CHECK
-`ck_tutorial_progress_tutorial_key_format` (`GLOB`, propre à SQLite comme celui
-du jeton de `deck_share`, à réécrire à la migration PostgreSQL). Clés proposées
-pour les deux premiers tutoriels : `decouvrir-l-application` et
-`ajouter-une-carte`. Une clé, une fois publiée, ne change plus : la renommer
-ferait reproposer le tutoriel à tous les comptes.
+**A5. The key is open, its shape is closed.** The content of the tutorials lives
+in the client (D1), which holds the list: the database does not enumerate
+tutorials, and a tutorial added by a client version requires neither a revision
+nor a back-end deployment. The schema requires `^[a-z0-9]+(?:-[a-z0-9]+)*$`, 64
+characters at most; the database keeps the alphabet and the length under the
+CHECK `ck_tutorial_progress_tutorial_key_format` (`GLOB`, specific to SQLite like
+that of the `deck_share` token, to be rewritten at the PostgreSQL migration).
+Keys proposed for the first two tutorials: `decouvrir-l-application` and
+`ajouter-une-carte`. Once published, a key no longer changes: renaming it would
+get the tutorial offered again to every account.
 
-**A6. Un plafond de 100 lignes par compte.** La clé étant libre, le plafond borne
-ce qu'un client défaillant pourrait écrire. Il ne joue que pour une clé nouvelle :
-409 en ligne, `conflict` par `/sync`. C'est le seul refus métier.
+**A6. A cap of 100 rows per account.** Since the key is free, the cap bounds what
+a faulty client could write. It only applies to a new key: 409 online, `conflict`
+through `/sync`. It is the only business refusal.
 
-**A7. L'écriture passe par `/sync` : un type, `tutorial.record`.** Charge utile :
-`tutorial_key` et `data: TutorialProgressWrite` (`{"status": …}`), reprise de la
-route en ligne `PUT /moi/tutoriels/{tutorial_key}` (`recordTutorialProgress`),
-qui rend l'état après fusion. Verdict : `resource.kind = "tutorial"`, sans
-identifiant (aucune colonne nouvelle au journal : la clé est dans l'opération que
-le client garde). Le type et le genre entrent dans les CHECK du journal par R23,
-qui recrée `sync_operation` comme R21. Vingt-six types, dix genres. Refus : `conflict`
-(plafond, A6) ; une clé mal formée rend le 422 du lot, comme toute charge utile
-hors bornes.
+**A7. The write goes through `/sync`: one type, `tutorial.record`.** Payload:
+`tutorial_key` and `data: TutorialProgressWrite` (`{"status": …}`), taken from the
+online route `PUT /moi/tutoriels/{tutorial_key}` (`recordTutorialProgress`),
+which returns the state after the merge. Verdict: `resource.kind = "tutorial"`,
+with no identifier (no new column in the journal: the key is in the operation the
+client keeps). The type and the kind enter the journal's CHECKs through R23,
+which recreates `sync_operation` as R21 did. Twenty-six types, ten kinds.
+Refusal: `conflict` (cap, A6); a malformed key returns the 422 of the batch, like
+any out-of-bounds payload.
 
-**A8. La lecture est une route, `GET /moi/tutoriels`.** `listTutorialProgress`,
-sous session, rend toutes les lignes du compte par clé croissante. Le préfixe
-`/moi` est déjà dans `API_ROUTE_PREFIXES`. Il n'y a pas de 404 à rendre : le
-propriétaire vient de la session, et aucune clé ne désigne la ligne d'un autre
-compte. Le contrat passe à 86 opérations sur 54 chemins.
+**A8. Reading is a route, `GET /moi/tutoriels`.** `listTutorialProgress`, under a
+session, returns all the rows of the account by ascending key. The `/moi` prefix
+is already in `API_ROUTE_PREFIXES`. There is no 404 to return: the owner comes
+from the session, and no key designates another account's row. The contract moves
+to 86 operations on 54 paths.
 
-**A9. Le miroir côté client (à faire par `pwa-offline`).** Une table Dexie
-`tutorialProgress`, clé `tutorialKey`, remplie par `GET /moi/tutoriels` au
-rafraîchissement du compte et vidée avec le reste de la base locale à la
-déconnexion. L'issue d'un tutoriel s'écrit dans une transaction qui met à jour le
-miroir avec la même règle de fusion (A4) et met `tutorial.record` en file ; l'état
-affiché est le miroir fusionné avec les opérations en attente, comme pour les
-autres données. La décision « proposer au premier lancement » se lit dans le
-miroir : aucune ligne pour `decouvrir-l-application`. Hors ligne et avant la
-première synchronisation d'un appareil neuf, le miroir est vide et la proposition
-peut s'afficher une fois de trop ; elle ne lance rien (D3).
+**A9. The client-side mirror (to be done by `pwa-offline`).** A Dexie table
+`tutorialProgress`, key `tutorialKey`, filled by `GET /moi/tutoriels` when the
+account is refreshed and emptied with the rest of the local database on sign-out.
+The outcome of a tutorial is written in a transaction that updates the mirror
+with the same merge rule (A4) and queues `tutorial.record`; the displayed state
+is the mirror merged with the pending operations, as for other data. The decision
+“offer on first launch” is read from the mirror: no row for
+`decouvrir-l-application`. Offline and before the first sync of a new device, the
+mirror is empty and the offer may show once too often; it starts nothing (D3).
 
-**A9, réalisé (2026-12-19).** La couche locale suit A9 sans l'écarter : table Dexie
-`tutorialProgress` (clé `tutorialKey`, statut, `createdAt`, `updatedAt`) en **version 12** de la
-base, sans `upgrade`, si bien que la file, `settled`, les correspondances et les autres miroirs
-passent la montée intacts ; `refreshTutorialProgress` en dernière étape de `refresh`, qui reprend
-les `tutorial.record` tranchés ; `purge()` supprime la base entière, progression comprise ;
-`actions.recordTutorial(clé, statut)` fusionne le miroir et met l'opération en file dans une seule
-transaction, et rend `null` sans rien ranger quand l'issue n'apporte rien ; la lecture est
-`useTutorialProgress()` (miroir plus file, plus avancé l'emporte) et `useShouldProposeDiscovery()`.
-Deux précisions de mise en œuvre : une issue sans effet (déjà atteinte ou dépassée) ne met rien en
-file, ce que le serveur aurait accepté sans rien écrire (A4) ; un refus de plafond reste en
-« refusées » de l'écran Synchronisation, sans renvoi automatique, et le miroir local revient à
-celui du serveur au rafraîchissement suivant. Signatures et tests : `frontend/src/offline/README.md`,
-`frontend/tests/unit/offline/vtesLot19Tutorials.test.tsx`, et le rejeu contre un vrai back,
-`frontend/tests/e2e-real/lot19-tutoriels-sync.spec.ts` (écrit, pas encore lancé).
+**A9, carried out (19 December 2026).** The local layer follows A9 without
+departing from it: Dexie table `tutorialProgress` (key `tutorialKey`, status,
+`createdAt`, `updatedAt`) in **version 12** of the database, with no `upgrade`,
+so that the queue, `settled`, the mappings and the other mirrors come through the
+upgrade intact; `refreshTutorialProgress` as the last step of `refresh`, which
+picks up the settled `tutorial.record` operations; `purge()` deletes the whole
+database, progress included; `actions.recordTutorial(clé, statut)` merges the
+mirror and queues the operation in a single transaction, and returns `null`
+without storing anything when the outcome adds nothing; reading is
+`useTutorialProgress()` (mirror plus queue, the most advanced wins) and
+`useShouldProposeDiscovery()`. Two implementation details: an outcome with no
+effect (already reached or passed) queues nothing, which the server would have
+accepted without writing anything (A4); a cap refusal stays under “refused” on
+the Sync screen, with no automatic resend, and the local mirror goes back to the
+server's at the next refresh. Signatures and tests:
+`frontend/src/offline/README.md`,
+`frontend/tests/unit/offline/vtesLot19Tutorials.test.tsx`, and the replay against
+a real back end, `frontend/tests/e2e-real/lot19-tutoriels-sync.spec.ts` (written,
+not yet run).
 
-**A10. La révision R23 (`e5c9a1f37b24`).** Crée `tutorial_progress` (vide) et
-recrée le journal ; la montée n'a pas de garde et se rend hors ligne. La descente
-est refusée, avant toute modification, dès qu'une progression existe ou qu'un
-`tutorial.record` est au journal, sur le patron de R16, R17 et R21 ; sinon elle
-rend le journal de R21 au caractère près et supprime la table. Essayée le
-2026-12-19 sur une copie de base de recette par `scripts/compare_db.py` (montée,
-descente, relevés identiques, `integrity_check` et `foreign_key_check` propres).
-Essayée de nouveau le 2026-12-27 sur une copie de la sauvegarde de production de la nuit
-(`vtes-20261227T033001Z.db`, rapatriée par `ops/fetch_backups.sh`, base en `c18e5a7d3f20`,
-33 tables, 9 comptes, 13 decks, 1 051 exemplaires, 983 opérations au journal) : la montée
-ne change aucune ligne des 33 tables (relevés identiques par `compare_db.py`) et ajoute
-`tutorial_progress`, vide ; la descente rend un relevé identique à celui de départ, puis la
-remontée repasse ; `integrity_check` et `foreign_key_check` propres à chaque étape. La copie
-de travail et les relevés ont été supprimés. Restent à faire la mise en service sur le
-staging (l'API contre la base migrée, les scénarios d'écriture) puis la production.
+**A10. Revision R23 (`e5c9a1f37b24`).** Creates `tutorial_progress` (empty) and
+recreates the journal; the upgrade has no guard and renders offline. The
+downgrade is refused, before any change, as soon as a progress row exists or a
+`tutorial.record` is in the journal, on the pattern of R16, R17 and R21;
+otherwise it restores the R21 journal to the character and drops the table. Tried
+on 19 December 2026 on a copy of the acceptance-testing database with
+`scripts/compare_db.py` (upgrade, downgrade, identical snapshots,
+`integrity_check` and `foreign_key_check` clean). Tried again on 27 December 2026
+on a copy of that night's production backup (`vtes-20261227T033001Z.db`, fetched
+with `ops/fetch_backups.sh`, database at `c18e5a7d3f20`, 33 tables, 9 accounts,
+13 decks, 1,051 copies, 983 operations in the journal): the upgrade changes no row
+in the 33 tables (identical snapshots by `compare_db.py`) and adds
+`tutorial_progress`, empty; the downgrade gives a snapshot identical to the
+starting one, then upgrading again works; `integrity_check` and
+`foreign_key_check` clean at every step. The working copy and the snapshots were
+deleted. Still to do: the release on staging (the API against the migrated
+database, the write scenarios), then production.
 
-## Réalisé côté interface (2026-12-20)
+## Carried out on the interface side (20 December 2026)
 
-Le centre d'aide, les deux tutoriels et la proposition du premier lancement. Choix
-du frontend, dans la limite de D1 à D6 ; aucune décision plus haut n'est modifiée.
-Code : `frontend/src/features/help/`, `frontend/src/features/tour/`.
+The help centre, the two tutorials and the offer on first launch. Front-end
+choices, within the limits of D1 to D6; no decision above is changed. Code:
+`frontend/src/features/help/`, `frontend/src/features/tour/`.
 
-**I1. Où l'on trouve l'aide.** Trois entrées, de la moins à la plus visible.
-Une icône « ? » (`aria-label` et infobulle « Aide ») dans la coquille : dans
-`.shell-bar` à côté du nom du compte au téléphone (`shell-help`), dans la barre
-haute avant l'état du réseau au bureau (`topbar-help`). Elle n'a pas de libellé,
-pour ne rien ajouter à une barre déjà serrée à 390 px, et pas d'entrée dans le menu
-du compte : un menu fermé ne montrerait pas où est l'aide au tutoriel « Découvrir
-l'application ». Puis des liens « Aide » discrets, du texte de 12 px sous le titre,
-vers l'article de l'écran : l'accueil (Premiers pas), la Collection, les Decks et
-Synchronisation (`help-link-*`, `features/help/helpTopics.ts`). Enfin la route
-`#/aide` et `#/aide/<article>`, du front seulement : `API_ROUTE_PREFIXES` ne change
-pas. L'écart au téléphone n'a pu être vérifié qu'à la lecture du CSS, pas à l'écran
-(voir « Limites »).
+**I1. Where the help is found.** Three entry points, from the least to the most
+visible. A “?” icon (`aria-label` and tooltip “Help”) in the shell: in
+`.shell-bar` next to the account name on the phone (`shell-help`), in the top bar
+before the network status on the desktop (`topbar-help`). It has no label, so as
+not to add anything to a bar that is already tight at 390 px, and no entry in the
+account menu: a closed menu would not show where the help is in the “Discover the
+app” tutorial. Then discreet “Help” links, 12 px text under the title, to the
+article for the screen: the home page (Getting started), the Collection, Decks
+and Sync (`help-link-*`, `features/help/helpTopics.ts`). Finally the `#/aide` and
+`#/aide/<article>` route, front end only: `API_ROUTE_PREFIXES` does not change.
+The gap on the phone could only be checked by reading the CSS, not on screen (see
+“Limits”).
 
-**I2. Format des articles.** Un fichier Markdown par article dans
-`features/help/articles/`, l'identifiant étant le nom du fichier (donc la fin de
-l'adresse). En-tête `title`, `summary`, `category`, `order`, et `tutorial` (clé du
-tutoriel que l'article lance) facultatif. Chargés par `import.meta.glob(…, { query:
-"?raw", eager: true })` dans le chunk de la page d'aide (28,7 ko, 10,3 ko
-compressés) : le service worker le précache comme les autres chunks (`globPatterns`
-couvre les `.js`), sans changement de `vite.config.ts`, et les articles ne pèsent
-pas sur les écrans qui ne montrent qu'un lien (`helpTopics.ts` ne porte que
-l'identifiant et le titre, un test le recoupe avec les fichiers). Cinq catégories :
-Démarrer, Collection, Decks, Parties et tournois, Compte et appareil. Neuf articles,
-ceux du plan §3, écrits contre l'interface livrée : « Compte et connexion » décrit la
-connexion et la session actuelles, rien sur le SSO ni sur Identity. Un test parcourt
-tous les articles (titre, résumé, catégorie, corps, liens `#/…` qui mènent à une
-route et à un article existants, aucun des mots SSO, Identity, Archon, PostgreSQL).
+**I2. Article format.** One Markdown file per article in
+`features/help/articles/`, the identifier being the file name (hence the end of
+the address). Header `title`, `summary`, `category`, `order`, and an optional
+`tutorial` (key of the tutorial the article starts). Loaded by
+`import.meta.glob(…, { query: "?raw", eager: true })` into the help page chunk
+(28.7 kB, 10.3 kB compressed): the service worker precaches it like the other
+chunks (`globPatterns` covers `.js`), with no change to `vite.config.ts`, and the
+articles add no weight to the screens that only show a link (`helpTopics.ts` only
+carries the identifier and the title, a test cross-checks it against the files).
+Five categories: Start, Collection, Decks, Games and tournaments, Account and
+device. Nine articles, those of plan §3, written against the delivered interface:
+“Account and sign-in” describes the current sign-in and session, nothing about SSO
+or Identity. A test goes through all the articles (title, summary, category,
+body, `#/…` links that lead to an existing route and article, none of the words
+SSO, Identity, Archon, PostgreSQL).
 
-**I3. Rendu Markdown, sans dépendance.** Un lecteur maison de 150 lignes
-(`markdownParser.ts`, sur le modèle de `releaseNotesMarkdown.ts`, qui reste tel
-quel) : titres, paragraphes, listes, citations, gras, italique, code, liens. Le
-texte devient des éléments React, que React échappe : aucun HTML injecté, pas de
-`dangerouslySetInnerHTML`, et une balise écrite dans un article reste du texte. Un
-lien n'est suivi que s'il est interne (`#/…`) ou en `https://` (ouvert dans un autre
-onglet, `rel="noopener noreferrer"`) ; `javascript:`, `data:`, `http:` et le reste
-ne laissent que le texte du lien. Aucune dépendance ajoutée.
+**I3. Markdown rendering, with no dependency.** A 150-line in-house reader
+(`markdownParser.ts`, modelled on `releaseNotesMarkdown.ts`, which stays as it
+is): headings, paragraphs, lists, quotes, bold, italic, code, links. The text
+becomes React elements, which React escapes: no injected HTML, no
+`dangerouslySetInnerHTML`, and a tag written in an article stays text. A link is
+only followed if it is internal (`#/…`) or `https://` (opened in another tab,
+`rel="noopener noreferrer"`); `javascript:`, `data:`, `http:` and the rest leave
+only the link text. No dependency added.
 
-**I4. Recherche et page.** Recherche locale dans le titre, le résumé et le contenu,
-par `foldText` (casse et accents ignorés, comme le reste de l'application), tous les
-mots saisis exigés, le titre classé avant le résumé et le contenu. La saisie n'est
-pas dans l'adresse. L'accueil de l'aide liste les thèmes puis les tours guidés (avec
-leur état : terminé ou quitté, lu dans la progression locale) ; un article montre son
-fil d'Ariane, son résumé, le bouton de son tour guidé s'il en a un et les articles de
-sa catégorie. Au bureau (≥ 1024 px), un sommaire sticky accompagne la page. Un article
-inconnu reste une route valide et affiche « Article introuvable » avec un retour à
-l'aide. Aucun appel serveur : la page se lit hors ligne.
+**I4. Search and page.** Local search in the title, summary and content, through
+`foldText` (case and accents ignored, like the rest of the application), all the
+words typed being required, the title ranked before the summary and the content.
+What is typed is not in the address. The help home page lists the topics then the
+guided tours (with their status: finished or quit, read from local progress); an
+article shows its breadcrumb, its summary, the button of its guided tour if it
+has one and the articles of its category. On the desktop (≥ 1024 px), a sticky
+table of contents accompanies the page. An unknown article remains a valid route
+and shows “Article not found” with a way back to the help. No server call: the
+page reads offline.
 
-**I5. Moteur de tutoriels.** Un tutoriel est une donnée (`tours.ts`) : une clé (celle
-de la couche locale), un titre, un résumé, l'article qui le lance, et des étapes
-`{ id, title, text, target?, targetLabel?, route?, missing? }`. `target` est le
-nom d'un ancrage `data-tour`, jamais une classe CSS ; le même nom peut être posé au
-téléphone et au bureau, l'étape prend le premier élément **visible**
-(`getClientRects`). `route` est l'écran de l'étape : le tutoriel y va (par le hash)
-quand on n'y est pas, et toujours quand elle porte une intention d'ouverture (la
-feuille d'ajout de la Collection) ; c'est la seule chose qu'un tutoriel « fait ».
-L'état de l'étape courante est un `useState` du fournisseur (`TourProvider`, monté
-autour de la coquille) : en mémoire seulement (A2), un rechargement ferme le tour.
-« Terminer » écrit `recordTutorial(clé, "completed")`, Quitter, Échap ou lancer un
-autre tour écrit `"dismissed"`, par la couche locale (miroir et file dans une
-transaction, sans appel serveur) ; l'écriture ne bloque jamais le tour. Relancer
-depuis l'aide ou l'article un tutoriel terminé ou quitté ne défait rien (A4, D5).
+**I5. Tutorial engine.** A tutorial is data (`tours.ts`): a key (that of the
+local layer), a title, a summary, the article that starts it, and steps
+`{ id, title, text, target?, targetLabel?, route?, missing? }`. `target` is the
+name of a `data-tour` anchor, never a CSS class; the same name can be set on the
+phone and on the desktop, and the step takes the first **visible** element
+(`getClientRects`). `route` is the screen of the step: the tutorial goes there
+(through the hash) when one is not there, and always when it carries an intention
+to open something (the add sheet of the Collection); that is the only thing a
+tutorial “does”. The state of the current step is a `useState` of the provider
+(`TourProvider`, mounted around the shell): in memory only (A2), a reload closes
+the tour. “Finish” writes `recordTutorial(clé, "completed")`; Quit, Escape or
+starting another tour writes `"dismissed"`, through the local layer (mirror and
+queue in one transaction, with no server call); the write never blocks the tour.
+Starting again, from the help or the article, a tutorial that was finished or
+quit undoes nothing (A4, D5).
 
-**I6. La carte du tutoriel et son accessibilité.** Une carte flottante
-(`role="region"` nommée « Tutoriel : … »), sans fond qui bloque : la cible reçoit un
-anneau posé par l'attribut `data-tour-active`, la page reste utilisable et défile. La
-carte se range en haut quand la cible est dans la moitié basse de l'écran (barre
-d'onglets, pied de feuille), en bas sinon, et au bureau du côté opposé à la cible. Elle
-porte « 2 sur 7 », Précédent, Suivant (ou Passer, ou Terminer) et Quitter. Elle est
-rendue par un portail marqué comme une feuille (`components/sheetPortal.ts`) : sous
-une feuille du bureau, le reste de l'application est `inert`, pas la carte. Le focus
-va à la carte à chaque étape et revient où il était à la fermeture, et la coquille ne
-le reprend pas à un changement d'écran tant qu'un tour est en cours. Une région
-`aria-live="polite"` annonce « Étape 2 sur 7 : titre ». Clavier : Échap quitte (devant
-une feuille ouverte, Échap la ferme et le tour continue), → et Entrée (sur la carte)
-avancent, ← recule ; les boutons gardent leur sens natif. Alternative à la seule mise
-en évidence visuelle : « Repère : … », le nom de l'élément en toutes lettres.
+**I6. The tutorial card and its accessibility.** A floating card
+(`role="region"` named “Tutorial: …”), with no blocking backdrop: the target gets
+a ring set by the `data-tour-active` attribute, the page stays usable and
+scrolls. The card moves to the top when the target is in the lower half of the
+screen (tab bar, foot of a sheet), to the bottom otherwise, and on the desktop to
+the side opposite the target. It carries “2 of 7”, Previous, Next (or Skip, or
+Finish) and Quit. It is rendered through a portal marked like a sheet
+(`components/sheetPortal.ts`): under a desktop sheet, the rest of the application
+is `inert`, not the card. Focus goes to the card at each step and returns where
+it was on closing, and the shell does not take it back on a screen change while a
+tour is in progress. An `aria-live="polite"` region announces “Step 2 of 7:
+title”. Keyboard: Escape quits (in front of an open sheet, Escape closes it and
+the tour goes on), → and Enter (on the card) move forward, ← goes back; the
+buttons keep their native meaning. Alternative to visual highlighting alone:
+“Landmark: …”, the name of the element spelled out.
 
-**I7. Cible absente ou masquée.** La carte cherche la cible à l'arrivée, puis à chaque
-changement du document, redimensionnement ou défilement (page qui se charge, feuille
-qui s'ouvre). Absente au bout de 600 ms, ou masquée par CSS à cette largeur, elle
-affiche le message de l'étape (« La feuille … n'est pas ouverte… ») ou un message
-commun, l'étape est annoncée avec lui, et « Suivant » devient « Passer ». Rien ne
-bloque : Précédent, Passer et Quitter restent actifs.
+**I7. Missing or hidden target.** The card looks for the target on arrival, then
+at each change of the document, resize or scroll (page loading, sheet opening).
+Absent after 600 ms, or hidden by CSS at that width, it shows the step's message
+(“The sheet … is not open…”) or a common message, the step is announced with it,
+and “Next” becomes “Skip”. Nothing blocks: Previous, Skip and Quit stay active.
 
-**I8. Les deux parcours.** « Découvrir l'application » : sept étapes (bienvenue,
-Collection, Decks, Parties, Chercher, compte et synchronisation, aide), sans changer
-d'écran. « Ajouter une carte à sa collection » : six étapes (la Collection, le bouton
-d'ajout, puis, après l'ouverture de la feuille par le tutoriel, la carte, la langue,
-les exemplaires et l'extension, le bouton d'enregistrement). Il ne clique jamais à la
-place de l'utilisateur : la dernière étape dit que l'enregistrement reste le sien, et
-le tour se termine sans rien écrire dans le stock (vérifié par un test). Ancrages
-posés : `nav-stock`, `nav-decks`, `nav-games`, `nav-search`, `account-menu`,
-`help-link`, `stock-header`, `stock-add`, `stock-form-card`, `stock-form-language`,
-`stock-form-quantity`, `stock-form-submit`.
+**I8. The two paths.** “Discover the app”: seven steps (welcome, Collection,
+Decks, Games, Search, account and sync, help), without changing screen. “Add a
+card to your collection”: six steps (the Collection, the add button, then, after
+the tutorial opens the sheet, the card, the language, the copies and the set, the
+save button). It never clicks in the user's place: the last step says that saving
+remains theirs to do, and the tour ends without writing anything to the stock
+(checked by a test). Anchors set: `nav-stock`, `nav-decks`, `nav-games`,
+`nav-search`, `account-menu`, `help-link`, `stock-header`, `stock-add`,
+`stock-form-card`, `stock-form-language`, `stock-form-quantity`,
+`stock-form-submit`.
 
-**I9. Proposition du premier lancement (D3).** Sur l'accueil, sous l'en-tête, quand
-`useShouldProposeDiscovery()` est vrai : une carte « Faire le tour de l'application »
-avec « Faire le tour » et « Plus tard ». Rien tant que la lecture n'a pas abouti
-(le hook rend faux), rien pendant le tour, rien après une issue. « Plus tard » écrit
-« quitté » et la proposition ne revient pas ; le tutoriel reste dans l'aide. Pas de
-démarrage automatique, pas de fenêtre modale.
+**I9. Offer on first launch (D3).** On the home page, under the header, when
+`useShouldProposeDiscovery()` is true: a “Take the app tour” card with “Take the
+tour” and “Later”. Nothing until the read has succeeded (the hook returns false),
+nothing during the tour, nothing after an outcome. “Later” writes “quit” and the
+offer does not come back; the tutorial stays in the help. No automatic start, no
+modal window.
 
-**I10 (2026-12-27). L'aide dans le menu du compte.** Le lien « Aide » de l'accueil, sous le
-titre, passe dans le menu déroulant du compte (bureau), en entrée « Aide » au-dessus de
-« Raccourcis » (`account-menu-help`, vers `#/aide`). Cela revient sur ce qu'I1 disait du menu
-(« pas d'entrée dans le menu du compte ») : l'icône « ? » de la barre reste l'accès que montre le
-tutoriel, le menu en est un second. `help-link-home` est retiré ; les liens des autres écrans
-(Collection, Decks, Synchronisation) restent. Au téléphone, le nom du compte est un lien vers
-l'écran Compte et non un menu : l'accès à l'aide y est l'icône « ? » de `.shell-bar`.
+**I10 (27 December 2026). Help in the account menu.** The “Help” link of the home
+page, under the title, moves to the account drop-down menu (desktop), as a “Help”
+entry above “Shortcuts” (`account-menu-help`, to `#/aide`). This reverses what I1
+said about the menu (“no entry in the account menu”): the “?” icon of the bar
+remains the access the tutorial shows, the menu is a second one.
+`help-link-home` is removed; the links of the other screens (Collection, Decks,
+Sync) stay. On the phone, the account name is a link to the Account screen and
+not a menu: access to the help there is the “?” icon of `.shell-bar`.
 
-### Limites de cette livraison
+### Limits of this delivery
 
-- Revenir d'une étape de la feuille d'ajout à l'étape du bouton laisse la feuille
-  ouverte : l'anneau est alors sur un bouton qu'elle recouvre. Le message de l'étape
-  suffit, rien ne bloque ; fermer la feuille au passage demanderait de la piloter
-  depuis le tutoriel.
-- Le rendu à 390 et 1440 px (position de la carte, de l'icône d'aide dans la barre
-  du téléphone, anneau de mise en évidence) a été vu dans Chromium le 2026-12-27,
-  sur un compte neuf : l'accueil, la page et un article d'aide, les sept étapes de
-  « Découvrir l'application » et les six de « Ajouter une carte à sa collection », sans
-  erreur de console. La carte se range en haut ou en bas selon la cible, l'anneau
-  est posé sur la bonne cible et l'icône « ? » tient dans la barre du téléphone.
-  Captures : [lot15-19-accueil-aide](../../qa-baselines/lot15-19-accueil-aide/README.md).
-  Au bureau, la carte de la dernière étape recouvre une partie des chiffres de
-  l'accueil, sans rien bloquer. Restent à voir la recette sur un vrai téléphone et
-  le service worker (relevé fait sans). Les deux e2e Playwright de la page d'aide
-  hors ligne (`tests/e2e/aide-hors-ligne.spec.ts`,
-  `tests/e2e-desktop/aide-hors-ligne.spec.ts`) sont écrits ; leur exécution est celle
-  de la CI.
-- La carte de proposition s'ajoute à l'accueil d'un compte sans issue : un e2e qui
-  suppose un accueil à une hauteur ou à un nombre d'éléments précis peut avoir bougé.
+- Going back from a step of the add sheet to the button step leaves the sheet
+  open: the ring is then on a button that it covers. The step message is enough,
+  nothing blocks; closing the sheet on the way would require the tutorial to
+  drive it.
+- The rendering at 390 and 1440 px (position of the card, of the help icon in the
+  phone bar, highlight ring) was seen in Chromium on 27 December 2026, on a new
+  account: the home page, the help page and an article, the seven steps of
+  “Discover the app” and the six of “Add a card to your collection”, with no
+  console error. The card moves to the top or bottom depending on the target, the
+  ring is set on the right target and the “?” icon fits in the phone bar.
+  Screenshots: [lot15-19-accueil-aide](../../qa-baselines/lot15-19-accueil-aide/README.md).
+  On the desktop, the card of the last step covers part of the figures of the
+  home page, without blocking anything. Still to see: the acceptance testing on a
+  real phone and the service worker (the check was made without it). The two
+  Playwright e2e tests of the help page offline
+  (`tests/e2e/aide-hors-ligne.spec.ts`,
+  `tests/e2e-desktop/aide-hors-ligne.spec.ts`) are written; they are run by the
+  CI.
+- The offer card is added to the home page of an account with no outcome: an e2e
+  test that assumes a home page of a precise height or number of elements may
+  have moved.
 
-### Écarté
+### Ruled out
 
-- **Mémoire locale seulement** (`localStorage` ou Dexie sans serveur) : contraire à
-  D4, et perdu à la déconnexion, qui purge la base locale.
-- **Une colonne ou un champ JSON sur `user_account`** : voir A1.
-- **Une énumération fermée des tutoriels en base** : une révision par tutoriel
-  ajouté, et un client plus récent que le serveur verrait ses opérations refusées
-  par le lot entier.
-- **Le dernier horodatage gagne** : l'horloge d'un téléphone n'est pas une
-  autorité (`sync.md`), et un « quitté » tardif ferait reproposer un tutoriel
-  terminé. La fusion monotone d'A4 n'a pas besoin d'horloge.
-- **La dernière écriture de la file gagne**, règle générale de `/sync` : elle ne
-  vaut que pour une file, pas entre deux appareils, ce qui est le cas visé ici.
-- **Un statut « en cours » ou l'étape atteinte en base** : sans usage dans le plan
-  (A2), et chaque étape franchie aurait fait une opération en file.
-- **Lire la progression dans `GET /moi`** : `UserRead` sert partout, et chaque
-  lecture du compte aurait porté la liste ; une route à part se rafraîchit seule.
-- **Pas de route en ligne, `/sync` seulement** : plus petit d'une opération, mais
-  toutes les opérations de `/sync` reprennent le corps d'une route existante
-  (`sync.md`), convention gardée.
-- **Une remise à zéro (« revoir l'accueil guidé »)** : écartée par l'utilisateur
-  (D5). Avec la fusion d'A4, elle aurait demandé un type de plus
-  (`tutorial.reset`, suppression des lignes).
+- **Local memory only** (`localStorage` or Dexie with no server): contrary to D4,
+  and lost on sign-out, which purges the local database.
+- **A column or a JSON field on `user_account`**: see A1.
+- **A closed enumeration of tutorials in the database**: one revision per tutorial
+  added, and a client newer than the server would have its operations refused by
+  the whole batch.
+- **The latest timestamp wins**: a phone's clock is not an authority (`sync.md`),
+  and a late “quit” would get a finished tutorial offered again. The monotonic
+  merge of A4 needs no clock.
+- **The last write in the queue wins**, the general rule of `/sync`: it only holds
+  for one queue, not between two devices, which is the case targeted here.
+- **An “in progress” status or the step reached in the database**: no use in the
+  plan (A2), and each step passed would have made a queued operation.
+- **Reading progress in `GET /moi`**: `UserRead` is used everywhere, and every
+  read of the account would have carried the list; a separate route refreshes on
+  its own.
+- **No online route, `/sync` only**: smaller by one operation, but all `/sync`
+  operations take the body of an existing route (`sync.md`), a convention that is
+  kept.
+- **A reset (“see the guided home page again”)**: ruled out by the user (D5). With
+  the merge of A4, it would have required one more type (`tutorial.reset`,
+  deletion of the rows).
 
-### Point resté ouvert, puis soldé
+### Point left open, then settled
 
-- **Le compte de la livraison** : R23 est livrée en v2.6.0 (V25), en production le
-  2026-12-30. Les fichiers de référence portent ce numéro depuis la clôture.
+- **The delivery count**: R23 is delivered in v2.6.0 (V25), in production on
+  2026-12-30. The reference files have carried that number since closure.
 
-## Les prêts dans l'aide (2026-12-28)
+## Loans in the help (28 December 2026)
 
-Demandé par l'utilisateur après la fusion du Lot 14b : un dixième article,
-« Prêts et emprunts », lié depuis « Mes prêts », et une huitième étape au tour
-« Découvrir l'application », sur le bouton « Rangements » de la Collection. Qui a
-déjà terminé ou quitté le tour ne le revoit pas.
+Asked for by the user after Lot 14b was merged: a tenth article, “Loans and
+borrowing”, linked from “My loans”, and an eighth step in the “Discover the app”
+tour, on the “Storage places” button of the Collection. Anyone who has already
+finished or quit the tour does not see it again.

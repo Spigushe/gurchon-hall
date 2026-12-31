@@ -1,117 +1,116 @@
-# Refus « Deck inconnu » après la suppression d'un deck qui avait des lignes en attente
+# “Unknown deck” refusal after deleting a deck that had pending lines
 
-> Statut : clos, soldé le 2026-10-01
-> Lot : 5c
-> Voir aussi : [../lots/05c-symetrie/plan.md](../lots/05c-symetrie/plan.md)
+> Status: closed, settled on 2026-10-01
+> Lot: 5c
+> See also: [../lots/05c-symetrie/plan.md](../lots/05c-symetrie/plan.md)
 
-Constaté le 2026-10-01 pendant l'audit du Lot 5c, par qa-tests, dans un parcours
-Playwright exploratoire (script jetable, hors suite versionnée) joué contre un vrai
-back sur base éphémère. Une opération est ressortie refusée, avec ce message :
+Observed on 2026-10-01 during the Lot 5c audit, by qa-tests, in an exploratory
+Playwright run (throwaway script, outside the versioned suite) played against a real
+back end on an ephemeral database. One operation came back refused, with this message:
 
-> Deck deck inconnu : 3 × Awe
+> Deck unknown deck: 3 × Awe
+> [«Deck deck inconnu : 3 × Awe»]
 
-Le parcours venait de supprimer un deck alors que des lignes de composition de ce
-même deck attendaient encore dans la file offline.
+The run had just deleted a deck while composition lines of that same deck were still
+waiting in the offline queue.
 
-## Ce qu'on sait
+## What is known
 
-Peu de chose, et c'est voulu : le sujet a été ouvert sans investigation, pour ne pas
-élargir le Lot 5c, dont il ne relève pas (aucune asymétrie mobile / bureau en jeu).
+Little, and on purpose: the subject was opened without investigation, so as not to
+widen Lot 5c, to which it does not belong (no mobile / desktop asymmetry at stake).
 
-- Le refus est apparu une fois, comme effet de bord de l'ordre des étapes du script ;
-  il n'a pas été reproduit volontairement.
-- La formulation « Deck deck inconnu » double le mot « deck ». C'est peut-être un
-  simple défaut de libellé, peut-être le signe que le message est assemblé à partir
-  d'un identifiant de deck absent.
-- L'ordre en cause est plausible pour un utilisateur réel : composer un deck hors
-  ligne, l'archiver puis le supprimer avant que la file se soit vidée.
+- The refusal appeared once, as a side effect of the order of the script's steps; it
+  was not reproduced deliberately.
+- The wording “Deck unknown deck” («Deck deck inconnu») doubles the word “deck”. It may
+  be a simple wording flaw, it may be a sign that the message is assembled from a
+  missing deck identifier.
+- The order in question is plausible for a real user: building a deck offline,
+  archiving it then deleting it before the queue has emptied.
 
-## Questions à trancher
+## Questions to settle
 
-1. Le refus est-il le bon verdict ? Une ligne visant un deck supprimé n'a plus de
-   sens, mais le serveur l'aurait-il refusée de la même façon en ligne (CLAUDE.md
-   `docs/lots/03-sync/decisions.md` : « les seuls refus sont ceux que le serveur aurait déjà opposés en
-   ligne ») ?
-2. Si le refus est légitime, l'utilisateur peut-il en sortir proprement depuis l'écran
-   Synchronisation (« Abandonner » suffit-il, le message est-il compréhensible) ?
-3. Le client devrait-il plutôt purger de la file les lignes d'un deck qu'il supprime,
-   ou est-ce contraire au principe « la file fait foi » ?
-4. D'où vient le libellé « Deck deck inconnu » ?
+1. Is the refusal the right verdict? A line aimed at a deleted deck no longer makes
+   sense, but would the server have refused it in the same way online (CLAUDE.md
+   `docs/lots/03-sync/decisions.md`: “the only refusals are those the server would
+   already have made online”)?
+2. If the refusal is legitimate, can the user get out of it cleanly from the
+   Synchronisation screen (is “Discard” enough, is the message understandable)?
+3. Should the client rather purge from the queue the lines of a deck it deletes, or is
+   that contrary to the principle “the queue is authoritative”?
+4. Where does the wording “Deck unknown deck” come from?
 
-## Suite
+## Next
 
-Confié à **pwa-offline**, avec l'architecte-contrat si la réponse à la question 1
-touche au contrat de `/sync` (`docs/lots/03-sync/brief.md`). Première étape : écrire
-un scénario reproductible (de préférence un e2e `real-backend`) avant toute
-correction.
+Entrusted to **pwa-offline**, with architecte-contrat if the answer to question 1
+touches the `/sync` contract (`docs/lots/03-sync/brief.md`). First step: write a
+reproducible scenario (preferably a `real-backend` e2e) before any fix.
 
-## Résolution (2026-10-01)
+## Resolution (2026-10-01)
 
-**Verdict : le refus est légitime, seul le libellé était faux.** Corrigé côté client.
-Le contrat de `/sync` et le backend ne changent pas, et l'architecte-contrat n'a pas eu
-à intervenir.
+**Verdict: the refusal is legitimate, only the wording was wrong.** Fixed on the client
+side. The `/sync` contract and the backend do not change, and architecte-contrat did not
+have to step in.
 
 ### Reproduction
 
-Scénario `real-backend` : `frontend/tests/e2e-real/deck-supprime-file.spec.ts`.
+`real-backend` scenario: `frontend/tests/e2e-real/deck-supprime-file.spec.ts`.
 
-1. Le serveur a deux exemplaires d'Awe (EN), et un deck « Déjà servi » en alloue un. Le
-   miroir local voit donc un exemplaire libre.
-2. L'app passe hors ligne. Pendant la coupure, un autre appareil monte « Déjà servi » à
-   deux exemplaires.
-3. Toujours hors ligne, l'utilisateur crée « Éphémère », y ajoute 1 × Awe, l'archive
-   puis le supprime. La file compte quatre opérations.
-4. Au retour du réseau, un seul `POST /sync` part, dans l'ordre de saisie :
-   `deck.create`, `deck_card.upsert`, `deck.update` (archivage), `deck.delete`.
-5. Création, archivage et suppression sont appliqués. La ligne est refusée en
-   `conflict` (exemplaires insuffisants), et l'écran Synchronisation affichait
-   « Deck deck inconnu : 1 × « Awe » … ».
+1. The server has two copies of Awe (EN), and a deck “Déjà servi” allocates one. The
+   local mirror therefore sees one available copy.
+2. The app goes offline. During the outage, another device raises “Déjà servi” to two
+   copies.
+3. Still offline, the user creates “Éphémère”, adds 1 × Awe to it, archives it then
+   deletes it. The queue counts four operations.
+4. When the network comes back, a single `POST /sync` goes out, in entry order:
+   `deck.create`, `deck_card.upsert`, `deck.update` (archiving), `deck.delete`.
+5. Creation, archiving and deletion are applied. The line is refused as `conflict`
+   (not enough copies), and the Synchronisation screen displayed
+   “Deck unknown deck: 1 × « Awe » …”.
 
-Les autres séquences essayées ne donnent rien. Quand la ligne est valide, elle passe
-avant la suppression. L'UI verrouille la composition d'un deck archivé, donc on ne
-peut pas y ajouter de ligne après coup. Enfin, la file ne réordonne ni ne fusionne
-aucune opération. Le parcours exploratoire du Lot 5c tombait donc dans ce cas : une
-ligne refusée pour une autre raison, puis un deck supprimé.
+The other sequences tried give nothing. When the line is valid, it goes through before
+the deletion. The UI locks the composition of an archived deck, so no line can be added
+to it afterwards. Finally, the queue neither reorders nor merges any operation. The
+exploratory run of Lot 5c therefore fell into this case: a line refused for another
+reason, then a deleted deck.
 
-### Réponses aux questions
+### Answers to the questions
 
-1. Le refus est le bon verdict. Le premier refus ne doit rien à la suppression :
-   en ligne, l'ajout aurait reçu le même 409 pour manque d'exemplaires (`_execute`,
-   branche `DeckCardUpsertOperation` vers `decks.add_card`, dans
-   `backend/app/services/sync.py`). Si l'on renvoie la ligne après la suppression, le
-   journal résout la `client_ref` vers le deck, puis `add_card` refuse l'écriture sur
-   un deck supprimé : verdict `conflict`. En ligne, le même appel aurait reçu un 409.
-   Le principe « les seuls refus sont ceux que le serveur aurait déjà opposés en
-   ligne » tient. Le code `unresolved_client_ref` ne sort que si la création n'a
-   jamais été appliquée, ce qui n'est pas le cas ici.
-2. « Abandonner » suffit. Le scénario le vérifie : après confirmation, le refus
-   disparaît et la file est vide. Le motif affiché (« exemplaires insuffisants », puis
-   « deck supprimé » après un renvoi) se comprend. Il restait le libellé, corrigé (point 4).
-   On pourrait masquer « Renvoyer tel quel » quand le deck visé est connu comme
-   supprimé, mais ce n'est pas fait : le renvoi ne casse rien, il reçoit seulement un
-   refus de même nature.
-3. Pas de purge. Retirer de la file les lignes d'un deck qu'on supprime
-   réécrirait la file. Cela contredirait « la file fait foi » et les clés
-   d'idempotence tirées à la saisie. Ce serait aussi inutile : avec l'ordre de saisie,
-   les lignes valides sont appliquées avant la suppression. Seules celles que le
-   serveur refuse restent visibles, et il reste à les abandonner.
-4. Le libellé venait du client, pas du serveur. Dans
-   `frontend/src/features/sync/useOperationLabels.ts`, la description d'une ligne
-   commence par « Deck », suivi du nom du deck. Pour un deck créé hors ligne puis
-   supprimé, le nom n'est plus disponible : le deck a quitté le miroir local, sa
-   création appliquée n'est plus en file, et il ne reste qu'une `client_ref`. Le
-   repli « deck inconnu » se retrouvait alors collé à « Deck ». La fonction rend
-   désormais un groupe nominal complet : « deck « Nom » », « deck n° N » ou « deck
-   introuvable localement (supprimé ?) ». Une majuscule est ajoutée en tête de
-   phrase. Le miroir ne garde pas les decks supprimés, donc le nom exact reste
-   inaccessible.
+1. The refusal is the right verdict. The first refusal owes nothing to the deletion:
+   online, the addition would have received the same 409 for lack of copies
+   (`_execute`, `DeckCardUpsertOperation` branch to `decks.add_card`, in
+   `backend/app/services/sync.py`). If the line is sent again after the deletion, the
+   journal resolves the `client_ref` to the deck, then `add_card` refuses the write on
+   a deleted deck: verdict `conflict`. Online, the same call would have received a 409.
+   The principle “the only refusals are those the server would already have made
+   online” holds. The code `unresolved_client_ref` only comes out if the creation was
+   never applied, which is not the case here.
+2. “Discard” is enough. The scenario checks it: after confirmation, the refusal
+   disappears and the queue is empty. The reason displayed (“not enough copies”, then
+   “deleted deck” after a resend) is understandable. The wording remained, fixed
+   (point 4). “Resend as is” could be hidden when the targeted deck is known to be
+   deleted, but this is not done: resending breaks nothing, it only receives a refusal
+   of the same kind.
+3. No purge. Removing from the queue the lines of a deck being deleted would rewrite
+   the queue. That would contradict “the queue is authoritative” and the idempotency
+   keys drawn at entry time. It would also be useless: with the entry order, the valid
+   lines are applied before the deletion. Only those the server refuses stay visible,
+   and all that remains is to discard them.
+4. The wording came from the client, not from the server. In
+   `frontend/src/features/sync/useOperationLabels.ts`, the description of a line starts
+   with “Deck”, followed by the name of the deck. For a deck created offline then
+   deleted, the name is no longer available: the deck has left the local mirror, its
+   applied creation is no longer in the queue, and only a `client_ref` remains. The
+   fallback “unknown deck” («deck inconnu») then ended up stuck to “Deck”. The function
+   now returns a complete noun phrase: “deck « Name »” [«deck « Nom »»], “deck no. N”
+   [«deck n° N»] or “deck not found locally (deleted?)” [«deck introuvable localement
+   (supprimé ?)»]. A capital is added at the start of a sentence. The mirror does not
+   keep deleted decks, so the exact name remains out of reach.
 
-### Fichiers touchés
+### Files touched
 
-- `frontend/src/features/sync/useOperationLabels.ts` : le libellé.
-- `frontend/tests/unit/ui/sync.test.tsx` : deux tests vitest, l'un pour un deck
-  introuvable désigné par `client_ref`, l'autre pour « deck n° N » sur une ligne et
-  une suppression.
-- `frontend/tests/e2e-real/deck-supprime-file.spec.ts` : nouveau scénario. Il vérifie
-  le lot unique et son ordre, le refus `conflict`, le libellé corrigé, le renvoi
-  refusé pour deck supprimé, puis l'abandon et la file vide.
+- `frontend/src/features/sync/useOperationLabels.ts`: the wording.
+- `frontend/tests/unit/ui/sync.test.tsx`: two vitest tests, one for a deck not found
+  designated by `client_ref`, the other for “deck no. N” on a line and a deletion.
+- `frontend/tests/e2e-real/deck-supprime-file.spec.ts`: new scenario. It checks the
+  single batch and its order, the `conflict` refusal, the corrected wording, the resend
+  refused for a deleted deck, then the discard and the empty queue.

@@ -1,263 +1,263 @@
-# Handoff Compte-rendu de tournoi : impression A4
+# Tournament report handoff: A4 printing
 
-> Rangé ici le 2026-11-29. Les prototypes `.dc.html`, les captures (`screenshots/`) et le design system (`nocturne/`) qu'il cite sont dans [`docs/design/`](../../../design/README.md).
+> Filed here on 2026-11-29. The `.dc.html` prototypes, the screenshots (`screenshots/`) and the design system (`nocturne/`) it quotes are in [`docs/design/`](../../../design/README.md).
 
-Complète le brief [`brief-claude-design.md`](brief-claude-design.md),
-qui fait foi pour les règles du jeu et des données ; ce document fixe la forme et la copie de
-la **page imprimée** du compte-rendu (lot Compte-rendu de tournoi, v1.3). D'après la décision
-P12 citée par le brief, le PDF sort de l'impression du navigateur (« Enregistrer au format
-PDF » de Chrome Android et Chrome Windows) : aucun PDF n'est fabriqué par le serveur, ce qui
-remplace le point 2 de la décision V7 (`docs/roadmap.md`). Les écrans du
-compte-rendu se font avec les composants en place et ne sont pas couverts ici.
+Completes the brief [`brief-claude-design.md`](brief-claude-design.md),
+which is authoritative for the game and data rules; this document fixes the form and the copy of
+the **printed page** of the report (tournament report lot, v1.3). According to decision
+P12 quoted by the brief, the PDF comes out of the browser's printing (“Save as
+PDF” of Chrome Android and Chrome Windows): no PDF is made by the server, which
+replaces point 2 of decision V7 (`docs/roadmap.md`). The screens of the
+report are made with the components in place and are not covered here.
 
-> Le plan `docs/lots/13b-compte-rendu/plan.md`, où le brief situe P12, n'est pas encore dans le
-> dépôt (vérifié sur `48cd1a4`).
+> The plan `docs/lots/13b-compte-rendu/plan.md`, where the brief places P12, is not yet in the
+> repository (checked on `48cd1a4`).
 
-Fichiers :
+Files:
 
-- `Gurchon Hall Compte-rendu Impression.dc.html` : les huit pages A4 des deux exemples du brief
-  (mono-deck, 4 pages ; multi-deck imprimé en aperçu non synchronisé, 4 pages), sur un fond
-  gris d'écran.
-- `compte-rendu-print.css` : feuille d'impression complète (`@page`, pied, sauts, tailles,
-  filets, glyphes en noir).
-- `frontend/src/assets/icons/master.svg` : l'icône du type Master (voir « Glyphe Master »).
+- `Gurchon Hall Compte-rendu Impression.dc.html`: the eight A4 pages of the two examples of the brief
+  (single-deck, 4 pages; multi-deck printed as an unsynced preview, 4 pages), on a grey
+  screen background.
+- `compte-rendu-print.css`: complete print sheet (`@page`, footer, breaks, sizes,
+  rules, glyphs in black).
+- `frontend/src/assets/icons/master.svg`: the icon of the Master type (see “Master glyph”).
 
-Variante retenue : **trame A « Fiche »**, dense, proche d'un export de tournoi. La trame B
-« Chronique » (corps 12 pt, accent bordeaux, listes à la suite) a été écartée.
+Variant adopted: **template A “Sheet”**, dense, close to a tournament export. Template B
+“Chronicle” (12 pt body, burgundy accent, lists one after another) was ruled out.
 
-## Règles communes
+## Common rules
 
-- Papier blanc, encre noire. Texte `#111111`, secondaire `#333333`, étiquettes `#444444`,
-  rien de plus clair. Aucune couleur d'accent. Une seule teinte de fond, le gris `#ececec` de
-  ma ligne dans une table, qui double le gras et ne porte jamais seul l'information.
-- **Police Inter**, chiffres tabulaires partout (`font-variant-numeric: tabular-nums`).
-- **Filets** : 3 px sous un résultat et un titre de liste, 2 px en tête de ronde, 1 px `#111111`
-  sous les en-têtes de tableau, 1 px `#9a9a9a` entre les lignes. Rien sous 1 px.
-- Jamais de pourcentage. « 2 GW · 6,5 VP » « en 3 rondes ».
-- **Jamais de score des autres** : ni leurs VP, ni leurs points, ni leur place. Pas de colonne
-  pour eux.
-- **« pas de GW » ne s'écrit nulle part** : une ronde sans GW montre seulement ses VP
-  (« 1 VP »), une ronde avec GW « 3 VP · GW ».
-- **Une donnée absente disparaît** avec son étiquette : ni tiret, ni « inconnu », ni case vide.
-  Seule exception, le siège « – » de « Moi » quand mon siège n'est pas saisi (voir Rondes).
-- **Nombres** : virgule décimale (« 6,5 VP », « 0,5 VP ») ; ordinal « 1er », « 2e », « 3e ».
-- **Dates** : un jour, « Samedi 14 novembre 2026 » ; deux jours du même mois, « Du 5 au
-  6 décembre 2026 » ; de mois différents, « Du 30 novembre au 1er décembre 2026 » ; d'années
-  différentes, « Du 31 décembre 2026 au 1er janvier 2027 ». Le 1er du mois s'écrit « 1er ».
+- White paper, black ink. Text `#111111`, secondary `#333333`, labels `#444444`,
+  nothing lighter. No accent colour. A single background tint, the grey `#ececec` of
+  my row in a table, which doubles the bold and never carries the information alone.
+- **Inter font**, tabular figures everywhere (`font-variant-numeric: tabular-nums`).
+- **Rules**: 3 px under a result and a list title, 2 px at the head of a round, 1 px `#111111`
+  under table headers, 1 px `#9a9a9a` between rows. Nothing under 1 px.
+- Never a percentage. “2 GW · 6,5 VP” “in 3 rounds” [« en 3 rondes »].
+- **Never the others' scores**: neither their VP, nor their points, nor their place. No column
+  for them.
+- **“no GW” [« pas de GW »] is written nowhere**: a round without GW shows only its VP
+  (“1 VP”), a round with GW “3 VP · GW”.
+- **Missing data disappears** with its label: no dash, no “unknown”, no empty cell.
+  Only exception, the seat “–” of “Me” [« Moi »] when my seat has not been entered (see Rounds).
+- **Numbers**: decimal comma (“6,5 VP”, “0,5 VP”); ordinals “1st”, “2nd”, “3rd” [« 1er », « 2e », « 3e »].
+- **Dates**: one day, “Saturday 14 November 2026” [« Samedi 14 novembre 2026 »]; two days of the same month, “From 5 to
+  6 December 2026” [« Du 5 au 6 décembre 2026 »]; of different months, “From 30 November to 1 December 2026” [« Du 30 novembre au 1er décembre 2026 »]; of different
+  years, “From 31 December 2026 to 1 January 2027” [« Du 31 décembre 2026 au 1er janvier 2027 »]. The 1st of the month is written “1er” in French.
 
 ## Page
 
-- **A4 portrait**, marges `@page` 14 mm en haut, 15 mm sur les côtés, 18 mm en bas.
-  Zone utile ≈ 680 px de large.
-- **Pied, dans la marge basse, sur chaque page** : filet 1 px sur toute la largeur, puis à
-  gauche « Compte-rendu de Coupe de Lutèce · version 2 du 24 novembre 2026 ·
-  gurchon.spigushe.com », à droite « Page 1 / 4 ». 12 px `#333333`. Il porte tout ce qui
-  compte, puisque l'utilisateur peut couper les en-têtes et pieds du navigateur.
-- **Bandeau d'état, dans la marge haute, sur chaque page**, seulement pour un aperçu ou une
-  version antérieure (voir « États »). Cadre 2 px, 12 px. Marge haute portée à 24 mm. Le
-  prototype le dessine en tête de la zone de texte ; en production, c'est une boîte de marge.
-- Le texte du pied et du bandeau varie : le composant écrit sa propre règle `@page` (mode
-  d'emploi en fin de `compte-rendu-print.css`).
+- **A4 portrait**, `@page` margins 14 mm at the top, 15 mm on the sides, 18 mm at the bottom.
+  Usable area ≈ 680 px wide.
+- **Footer, in the bottom margin, on each page**: 1 px rule across the whole width, then on the
+  left “Report of Coupe de Lutèce · version 2 of 24 November 2026 ·
+  gurchon.spigushe.com”, on the right “Page 1 / 4”. 12 px `#333333`. It carries everything that
+  matters, since the user can turn off the browser's headers and footers.
+- **Status banner, in the top margin, on each page**, only for a preview or an
+  earlier version (see “States”). 2 px frame, 12 px. Top margin raised to 24 mm. The
+  prototype draws it at the head of the text area; in production, it is a margin box.
+- The text of the footer and banner varies: the component writes its own `@page` rule (instructions
+  at the end of `compte-rendu-print.css`).
 
-## Blocs, dans l'ordre
+## Blocks, in order
 
-### 1 · En-tête
+### 1 · Header
 
-- Sur-titre, étiquette 11 px capitales `.08em` `#444444` :
-  **« V:TES · Compte-rendu de tournoi · Gurchon Hall »**.
-- Nom du tournoi, 30 px, graisse 800, interligne 1,15.
-- Une ligne par deck joué, 16 px graisse 500 :
-  - mono-deck : « Guns and shit (mostly guns) — Rush » ;
-  - multi-deck : « Guns and shit (mostly guns) — Rush · rondes 1 et 3 », « Brujah Trophy
-    Hunter · ronde 2 ». Les rondes s'écrivent « ronde 2 », « rondes 1 et 3 », « rondes 1, 2
-    et 3 », et « finale » s'ajoute après une virgule (« rondes 2 et 3, finale »).
-  - sans archétype, le tiret et l'archétype disparaissent (« Brujah Trophy Hunter · ronde 2 »).
-- Grille de faits, trois colonnes (gouttière 24 px, 12 px entre rangées), chaque fait =
-  étiquette + valeur 14 px. Dans cet ordre, ceux qui existent :
+- Kicker, 11 px label in capitals `.08em` `#444444`:
+  **“V:TES · Tournament report · Gurchon Hall”** [« V:TES · Compte-rendu de tournoi · Gurchon Hall »].
+- Tournament name, 30 px, weight 800, line height 1.15.
+- One line per deck played, 16 px weight 500:
+  - single-deck: “Guns and shit (mostly guns) — Rush”;
+  - multi-deck: “Guns and shit (mostly guns) — Rush · rounds 1 and 3”, “Brujah Trophy
+    Hunter · round 2”. Rounds are written “round 2”, “rounds 1 and 3”, “rounds 1, 2
+    and 3” [« ronde 2 », « rondes 1 et 3 », « rondes 1, 2 et 3 »], and “final” [« finale »] is added after a comma (“rounds 2 and 3, final”).
+  - without archetype, the dash and the archetype disappear (“Brujah Trophy Hunter · round 2”).
+- Fact grid, three columns (24 px gutter, 12 px between rows), each fact =
+  label + 14 px value. In this order, those that exist:
 
-  | Étiquette | Valeur | Absent si |
+  | Label | Value | Absent if |
   | --- | --- | --- |
-  | Date / Dates | « Samedi 14 novembre 2026 » ou « Du 5 au 6 décembre 2026 » | jamais |
-  | Lieu | « Le Dé Pipé, Paris », ou la ville seule « Lyon » | ni lieu ni ville |
-  | Niveau | Standard, Championnat national, Grand Prix, Championnat continental | non saisi |
-  | Format | « Construit · mono-deck · 3R+F » | jamais |
-  | Participation | « 22 joueuses et joueurs » | nombre non saisi |
-  | Finale | « Au meilleur deck » (règle de finale) | mono-deck, ou règle non saisie |
-  | Auteur | « @spigushe » | jamais |
+  | Date / Dates | “Saturday 14 November 2026” or “From 5 to 6 December 2026” | never |
+  | Venue [Lieu] | “Le Dé Pipé, Paris”, or the city alone “Lyon” | neither venue nor city |
+  | Level [Niveau] | Standard, National championship, Grand Prix, Continental championship | not entered |
+  | Format | “Constructed · single-deck · 3R+F” | never |
+  | Attendance [Participation] | “22 players” [« 22 joueuses et joueurs »] | number not entered |
+  | Final [Finale] | “Best deck” [« Au meilleur deck »] (final rule) | single-deck, or rule not entered |
+  | Author [Auteur] | “@spigushe” | never |
 
-  **Format** : « Construit » ou « Draft », puis « mono-deck » ou « multi-deck », puis la
-  structure « 3R+F » (3 rondes suivies d'une finale) ou « 3R » (pas de finale au tournoi). Le
-  nombre est celui des rondes préliminaires du tournoi.
-- Filet 1 px sous l'en-tête, 18 px plus bas.
+  **Format**: “Constructed” or “Draft”, then “single-deck” or “multi-deck”, then the
+  structure “3R+F” (3 rounds followed by a final) or “3R” (no final at the tournament). The
+  number is that of the tournament's preliminary rounds.
+- 1 px rule under the header, 18 px further down.
 
-### 2 · Résultat
+### 2 · Result
 
-Filet 3 px au-dessus, 1 px en dessous ; trois colonnes. Chaque case : étiquette, valeur 22 px
-graisse 700, sous-ligne 13 px `#333333` facultative.
+3 px rule above, 1 px below; three columns. Each cell: label, value 22 px
+weight 700, optional 13 px `#333333` sub-line.
 
-| Case | Valeur | Sous-ligne | Absente si |
+| Cell | Value | Sub-line | Absent if |
 | --- | --- | --- | --- |
-| Classement | « 3e sur 22 » (« 3e » sans nombre de joueurs) | « classement final » | pas de classement |
-| Préliminaires | « 2 GW · 6,5 VP » (« 0 GW · 4 VP » se dit) | « en 3 rondes » (« en 1 ronde ») | aucune ronde jouée |
-| Finale | « 1 VP », ou « 3 VP · GW » | aucune | finale non jouée |
+| Standing [Classement] | “3rd of 22” [« 3e sur 22 »] (“3rd” without a number of players) | “final standing” [« classement final »] | no standing |
+| Preliminaries [Préliminaires] | “2 GW · 6,5 VP” (“0 GW · 4 VP” is said) | “in 3 rounds” (“in 1 round”) | no round played |
+| Final [Finale] | “1 VP”, or “3 VP · GW” | none | final not played |
 
-Les cases présentes se tassent à gauche (exemple 2 : Préliminaires seule).
+The cells present pack to the left (example 2: Preliminaries alone).
 
-### 3 · Notes du tournoi
+### 3 · Tournament notes
 
-Étiquette « Notes du tournoi », puis le texte, 14 px, interligne 1,5, 640 px de mesure au
-plus. **Texte brut** : un paragraphe par bloc séparé d'une ligne vide (8 px entre
-paragraphes), un saut simple gardé (`white-space: pre-line`). Ni gras, ni liste, ni lien
-interprété. Absent si vide : le bloc disparaît.
+Label “Tournament notes” [« Notes du tournoi »], then the text, 14 px, line height 1.5, 640 px of measure at
+most. **Plain text**: one paragraph per block separated by an empty line (8 px between
+paragraphs), a single line break kept (`white-space: pre-line`). No bold, list or link
+interpreted. Absent if empty: the block disappears.
 
-### 4 · Rondes, puis la finale
+### 4 · Rounds, then the final
 
-Une section par ronde dans l'ordre, puis la finale, 22 px au-dessus.
+One section per round in order, then the final, 22 px above.
 
-- **Ligne de tête**, filet 2 px au-dessus : « Ronde 1 » ou « Finale » (17 px, 800) ; à sa
-  suite, 13 px `#333333`, le deck de la ronde en multi-deck puis la table, séparés par « · »
-  (« Guns and shit (mostly guns) · Table à 5 ») ; à droite le score, 15 px graisse 700 :
-  « 3 VP · GW », « 1 VP », « 0 VP ». Sans score saisi, rien à droite.
-- **Table des sièges**, colonnes `Siège 44 px · Joueur 170 px · Deck · Position 110 px`,
-  en-tête 10 px capitales, lignes de 24 px :
-  - **Joueur** : le nom du carnet ou « Joueur non nommé ».
-  - **Deck** adverse : glyphe de clan + clan · archétype · « nom libre » entre guillemets
-    français (« [glyphe] Ventrue · Vote · « Princes de Paris » »). Champs absents omis, avec
-    leur séparateur ; cellule vide si les trois manquent.
-  - **Ma ligne** : « Moi » en gras, fond `#ececec`, et dans Deck le nom de mon deck.
-  - **Position** : étiquette encadrée (1 px, rayon 3 px, 12 px graisse 600) « ma proie » sur
-    le siège suivant le mien, « mon prédateur » sur le précédent, d'après les sièges de
-    départ. À deux joueurs, le même siège porte « ma proie et mon prédateur ».
-  - **Note sur un adversaire** (si l'utilisateur les a incluses) : une ligne sous la sienne,
-    décalée sous la colonne Joueur, 13 px : étiquette 10 px « Note sur Thomas · » puis le
-    texte. Pour un « Joueur non nommé » : « Note sur le siège 4 · ». Pas de note, pas de ligne.
-- **Notes de la partie**, 10 px sous la table, mêmes règles que les notes du tournoi.
+- **Head line**, 2 px rule above: “Round 1” [« Ronde 1 »] or “Final” (17 px, 800); after
+  it, 13 px `#333333`, the deck of the round in multi-deck then the table, separated by “·”
+  (“Guns and shit (mostly guns) · Table of 5” [« Table à 5 »]); on the right the score, 15 px weight 700:
+  “3 VP · GW”, “1 VP”, “0 VP”. Without an entered score, nothing on the right.
+- **Seat table**, columns `Seat 44 px · Player 170 px · Deck · Position 110 px`,
+  10 px header in capitals, 24 px rows:
+  - **Player** [Joueur]: the address book name or “Unnamed player” [« Joueur non nommé »].
+  - Opponent's **Deck**: clan glyph + clan · archetype · “free name” between French
+    guillemets (“[glyph] Ventrue · Vote · « Princes de Paris »”). Missing fields omitted, with
+    their separator; cell empty if all three are missing.
+  - **My row**: “Me” in bold, `#ececec` background, and in Deck the name of my deck.
+  - **Position**: framed label (1 px, radius 3 px, 12 px weight 600) “my prey” [« ma proie »] on
+    the seat after mine, “my predator” [« mon prédateur »] on the previous one, according to the starting
+    seats. With two players, the same seat carries “my prey and my predator” [« ma proie et mon prédateur »].
+  - **Note on an opponent** (if the user included them): a line under theirs,
+    offset under the Player column, 13 px: 10 px label “Note on Thomas · ” [« Note sur Thomas · »] then the
+    text. For an “Unnamed player”: “Note on seat 4 · ” [« Note sur le siège 4 · »]. No note, no line.
+- **Game notes**, 10 px under the table, same rules as the tournament notes.
 
-Variantes :
+Variants:
 
-- **Sans table saisie** : la ligne de tête seule (« Ronde 2 », « Brujah Trophy Hunter », « 0,5
-  VP »), sans « Table à n ».
-- **Mon siège non saisi** : les adversaires à leur siège, puis une dernière ligne, fond
-  `#ececec` : « – » · « Moi » · « Guns and shit (mostly guns) · siège non saisi ». Ni proie ni
-  prédateur.
-- **Sans notes** : rien sous la table.
-- **Ronde ni table ni notes ni score** : « Ronde 3 » seul, avec son filet.
+- **Without an entered table**: the head line alone (“Round 2”, “Brujah Trophy Hunter”, “0,5
+  VP”), without “Table of n”.
+- **My seat not entered**: the opponents at their seat, then a last row, `#ececec`
+  background: “–” · “Me” · “Guns and shit (mostly guns) · seat not entered” [« siège non saisi »]. No prey or
+  predator.
+- **Without notes**: nothing under the table.
+- **Round with no table, notes or score**: “Round 3” alone, with its rule.
 
-### 5 · Listes jouées
+### 5 · Lists played
 
-Chaque liste commence une nouvelle page, une par deck joué, dans l'ordre de première ronde.
+Each list starts a new page, one per deck played, in order of first round.
 
-- **Tête** : étiquette « Liste jouée » ; nom du deck 24 px 800 et, à côté, étiquette encadrée
-  « liste v2 » (13 px 700) ; sous-ligne 13 px « Crypte 12 cartes · bibliothèque 80 cartes ·
-  Rush » (archétype omis s'il manque). Filet 3 px dessous.
-- **Crypte** : titre « Crypte » 15 px 800, à droite « 12 cartes · groupes 5 et 6 » (« groupe
-  6 », « groupes 4, 5 et 6 »). Tableau `Qté · Cap. · Nom · Disciplines · Clan · Gr.`, 13 px,
-  lignes de 22 px : « 2× », capacité en gras, nom, disciplines en glyphes (18 px, 5 px
-  d'écart, ordre du serveur), glyphe de clan + nom du clan, groupe aligné à droite. Un vampire
-  avancé porte l'étiquette « ADV » (10 px 700, encadrée) après son nom.
-- **Bibliothèque** : titre « Bibliothèque », à droite « 80 cartes », filet 1 px. Trois
-  colonnes (gouttière 26 px). Groupes dans l'ordre et le regroupement de `DeckTables`,
-  ceux de VDB pour toutes les decklists depuis le 2026-11-23 (`cardtypeSortedFull.json`, lu
-  par `features/decks/libraryTypeOrder.ts` : Master, Conviction, Power, Action, Political
-  Action, Ally, Equipment, Retainer, Action Modifier, Reaction, Combat, Event, chaque
-  combinaison à sa place dans la liste) ; tête de groupe : icône de type 16 px, nom 13 px 700, total à droite,
-  filet 1 px ; puis une carte par ligne, « 7 Villein » (quantité sur 26 px, sans « × »).
-- Ni langue, ni extension, ni proxy, ni « trifle ». Pas de légende des disciplines.
+- **Head**: label “List played” [« Liste jouée »]; deck name 24 px 800 and, beside it, a framed label
+  “list v2” [« liste v2 »] (13 px 700); 13 px sub-line “Crypt 12 cards · library 80 cards ·
+  Rush” [« Crypte 12 cartes · bibliothèque 80 cartes · Rush »] (archetype omitted if missing). 3 px rule below.
+- **Crypt**: title “Crypt” [« Crypte »] 15 px 800, on the right “12 cards · groups 5 and 6” (“group
+  6”, “groups 4, 5 and 6”). Table `Qty · Cap. · Name · Disciplines · Clan · Gr.`, 13 px,
+  22 px rows: “2×”, capacity in bold, name, disciplines as glyphs (18 px, 5 px
+  apart, server order), clan glyph + clan name, group aligned right. An advanced vampire
+  carries the “ADV” label (10 px 700, framed) after its name.
+- **Library**: title “Library” [« Bibliothèque »], on the right “80 cards”, 1 px rule. Three
+  columns (26 px gutter). Groups in the order and grouping of `DeckTables`,
+  those of VDB for all decklists since 2026-11-23 (`cardtypeSortedFull.json`, read
+  by `features/decks/libraryTypeOrder.ts`: Master, Conviction, Power, Action, Political
+  Action, Ally, Equipment, Retainer, Action Modifier, Reaction, Combat, Event, each
+  combination in its place in the list); group head: 16 px type icon, name 13 px 700, total on the right,
+  1 px rule; then one card per line, “7 Villein” (quantity over 26 px, without “×”).
+- No language, set, proxy or “trifle”. No legend of disciplines.
 
-## Glyphes krcg
+## krcg glyphs
 
-- **Où** : clan des adversaires (table des sièges), disciplines et clan de la crypte, type de
-  carte en tête de groupe. Le clan s'écrit toujours aussi en toutes lettres à côté de son
-  glyphe ; les disciplines sont en glyphes seuls (la forme distingue inférieure et
-  supérieure).
-- **Encre** : noire, sans le filet clair de l'écran (`text-shadow` et `filter` retirés en
-  impression) ; le dessin sombre sur clair d'ankha2 se lit tel quel sur papier blanc.
-- **Glyphe inconnu** : le nom (clan) ou le code (discipline, « dom ») en texte, jamais une
-  lettre brute de la police. Les fonctions `clanGlyph`, `disciplineGlyph` et `typeGlyph`
-  renvoient déjà `null` dans ce cas.
+- **Where**: opponents' clan (seat table), disciplines and clan of the crypt, card
+  type at the head of a group. The clan is also always written out in full next to its
+  glyph; disciplines are glyphs only (the shape distinguishes inferior and
+  superior).
+- **Ink**: black, without the screen's light outline (`text-shadow` and `filter` removed in
+  printing); ankha2's dark-on-light drawing reads as is on white paper.
+- **Unknown glyph**: the name (clan) or the code (discipline, “dom”) as text, never a
+  raw letter of the font. The functions `clanGlyph`, `disciplineGlyph` and `typeGlyph`
+  already return `null` in that case.
 
-### Glyphe Master
+### Master glyph
 
-`ankha2.otf` n'a pas d'icône Master (relu le 2026-11-23 : 106 glyphes, tous encodés, aucun
-caché ni produit par ligature, aucun dessin Master). L'icône vient de VDB
-(`smeea/vdb`, `frontend/public/images/types/master.svg`, licence MIT) :
-`frontend/src/assets/icons/master.svg`. Trois tracés : un carré noir percé d'un disque, un
-« M » noir, et le disque blanc au « M » en creux ; donc sombre sur clair, comme ankha2.
+`ankha2.otf` has no Master icon (checked on 2026-11-23: 106 glyphs, all encoded, none
+hidden or produced by ligature, no Master drawing). The icon comes from VDB
+(`smeea/vdb`, `frontend/public/images/types/master.svg`, MIT licence):
+`frontend/src/assets/icons/master.svg`. Three paths: a black square pierced by a disc, a
+black “M”, and the white disc with the hollow “M”; so dark on light, like ankha2.
 
-Elle vaut pour **tout le projet**, pas seulement l'impression : `typeGlyph("Master")` renvoie
-`MASTER_GLYPH` (`font: "image"`), que `GlyphIcon` rend en `<img>` de 1 em dans
-`.glyph--image`, avec le même filet clair que les glyphes d'ankha à l'écran. Elle paraît donc
-partout où un type a son icône : titres de groupe de `DeckTables`, résultats et fiche de
-Chercher, filtres par type.
+It applies to **the whole project**, not only printing: `typeGlyph("Master")` returns
+`MASTER_GLYPH` (`font: "image"`), which `GlyphIcon` renders as a 1 em `<img>` in
+`.glyph--image`, with the same light outline as the ankha glyphs on screen. It therefore appears
+wherever a type has its icon: group titles of `DeckTables`, Search results and card
+record, type filters.
 
-## Sauts de page
+## Page breaks
 
-- **Une ronde ne se coupe pas** si elle tient sur une page (`break-inside: avoid`) : elle passe
-  entière à la page suivante, quitte à laisser du blanc (exemple 2 : la ronde 3 ouvre la
+- **A round is not split** if it fits on one page (`break-inside: avoid`): it moves
+  whole to the next page, even if that leaves white space (example 2: round 3 opens
   page 2).
-- **Plus haute qu'une page**, elle se coupe dans ses notes, jamais entre sa ligne de tête et
-  sa table (`.cr-round__top` insécable, `break-after: avoid`).
-- **Notes** : coupables entre deux lignes, au moins 3 lignes de chaque côté (`orphans`,
+- **Taller than a page**, it breaks within its notes, never between its head line and
+  its table (`.cr-round__top` unbreakable, `break-after: avoid`).
+- **Notes**: may break between two lines, at least 3 lines on each side (`orphans`,
   `widows`).
-- **Listes** : `break-before: page` ; la tête reste avec la crypte ; la crypte et chaque groupe
-  de bibliothèque ne se coupent pas.
-- En-tête et Résultat ne se coupent pas.
+- **Lists**: `break-before: page`; the head stays with the crypt; the crypt and each
+  library group are not split.
+- Header and Result are not split.
 
-## États
+## States
 
-- **Version figée** (cas normal) : pied « … · version 2 du 24 novembre 2026 · … ».
-- **Aperçu non synchronisé** (version saisie hors ligne, pas encore figée par le serveur) :
-  imprimable, marqué. Bandeau sur chaque page : « **APERÇU, NON SYNCHRONISÉ** · Cette version
-  n'est pas encore enregistrée sur le serveur ; elle peut encore changer. » Pied :
-  « Compte-rendu de Nuit des Anarchs · aperçu non synchronisé du 6 décembre 2026 ·
-  gurchon.spigushe.com ». Sans numéro de version.
-- **Version antérieure** : bandeau sur chaque page : « **VERSION 1 SUR 3** · Une version plus
-  récente existe : la version 3 du 9 décembre 2026. » Pied : « Compte-rendu de Nuit des
-  Anarchs · version 1 du 7 décembre 2026 · gurchon.spigushe.com ».
+- **Frozen version** (normal case): footer “… · version 2 of 24 November 2026 · …”.
+- **Unsynced preview** (version entered offline, not yet frozen by the server):
+  printable, marked. Banner on each page: “**PREVIEW, NOT SYNCED** · This version
+  is not yet saved on the server; it may still change.” [« APERÇU, NON SYNCHRONISÉ · Cette version n'est pas encore enregistrée sur le serveur ; elle peut encore changer. »] Footer:
+  “Report of Nuit des Anarchs · unsynced preview of 6 December 2026 ·
+  gurchon.spigushe.com”. No version number.
+- **Earlier version**: banner on each page: “**VERSION 1 OF 3** · A more
+  recent version exists: version 3 of 9 December 2026.” Footer: “Report of Nuit des
+  Anarchs · version 1 of 7 December 2026 · gurchon.spigushe.com”.
 
-## Copie
+## Copy
 
-| Clé | Texte |
+| Key | Text |
 | --- | --- |
-| Sur-titre | V:TES · Compte-rendu de tournoi · Gurchon Hall |
-| Faits | Date, Dates, Lieu, Niveau, Format, Participation, Finale, Auteur |
-| Participation | {n} joueuses et joueurs |
-| Format | Construit / Draft · mono-deck / multi-deck · {n}R+F / {n}R |
-| Finale (règle) | Au meilleur deck |
-| Résultat | Classement, Préliminaires, Finale ; « {r} sur {n} » ; « classement final » ; « {g} GW · {v} VP » ; « en {n} rondes » |
-| Notes | Notes du tournoi |
-| Ronde | Ronde {n}, Finale, Table à {n}, {v} VP, {v} VP · GW |
-| Table | Siège, Joueur, Deck, Position ; Moi ; Joueur non nommé ; ma proie ; mon prédateur ; ma proie et mon prédateur ; siège non saisi ; Note sur {nom} · ; Note sur le siège {n} · |
-| Liste | Liste jouée ; liste v{n} ; Crypte {n} cartes · bibliothèque {n} cartes ; Crypte ; Bibliothèque ; {n} cartes ; groupe(s) … ; Qté, Cap., Nom, Disciplines, Clan, Gr. ; ADV |
-| Pied | Compte-rendu de {tournoi} · version {n} du {date} · gurchon.spigushe.com ; Page {n} / {N} |
-| Aperçu | APERÇU, NON SYNCHRONISÉ · Cette version n'est pas encore enregistrée sur le serveur ; elle peut encore changer. ; aperçu non synchronisé du {date} |
-| Antérieure | VERSION {n} SUR {N} · Une version plus récente existe : la version {N} du {date}. |
+| Kicker | V:TES · Tournament report · Gurchon Hall [V:TES · Compte-rendu de tournoi · Gurchon Hall] |
+| Facts | Date, Dates, Venue, Level, Format, Attendance, Final, Author [Date, Dates, Lieu, Niveau, Format, Participation, Finale, Auteur] |
+| Attendance | {n} players [{n} joueuses et joueurs] |
+| Format | Constructed / Draft · single-deck / multi-deck · {n}R+F / {n}R [Construit / Draft · mono-deck / multi-deck] |
+| Final (rule) | Best deck [Au meilleur deck] |
+| Result | Standing, Preliminaries, Final; “{r} of {n}”; “final standing”; “{g} GW · {v} VP”; “in {n} rounds” [Classement, Préliminaires, Finale ; « {r} sur {n} » ; « classement final » ; « en {n} rondes »] |
+| Notes | Tournament notes [Notes du tournoi] |
+| Round | Round {n}, Final, Table of {n}, {v} VP, {v} VP · GW [Ronde {n}, Finale, Table à {n}] |
+| Table | Seat, Player, Deck, Position; Me; Unnamed player; my prey; my predator; my prey and my predator; seat not entered; Note on {nom} ·; Note on seat {n} · [Siège, Joueur, Deck, Position ; Moi ; Joueur non nommé ; ma proie ; mon prédateur ; ma proie et mon prédateur ; siège non saisi ; Note sur {nom} · ; Note sur le siège {n} ·] |
+| List | List played; list v{n}; Crypt {n} cards · library {n} cards; Crypt; Library; {n} cards; group(s) …; Qty, Cap., Name, Disciplines, Clan, Gr.; ADV [Liste jouée ; liste v{n} ; Crypte {n} cartes · bibliothèque {n} cartes ; Crypte ; Bibliothèque ; {n} cartes ; groupe(s) … ; Qté, Cap., Nom, Disciplines, Clan, Gr. ; ADV] |
+| Footer | Report of {tournoi} · version {n} of {date} · gurchon.spigushe.com; Page {n} / {N} [Compte-rendu de {tournoi} · version {n} du {date}] |
+| Preview | PREVIEW, NOT SYNCED · This version is not yet saved on the server; it may still change.; unsynced preview of {date} [APERÇU, NON SYNCHRONISÉ · … ; aperçu non synchronisé du {date}] |
+| Earlier | VERSION {n} OF {N} · A more recent version exists: version {N} of {date}. [VERSION {n} SUR {N} · Une version plus récente existe : la version {N} du {date}.] |
 
-## Données de démonstration
+## Demonstration data
 
-Celles du brief pour les deux tournois, les decks et les listes (`ref-text.txt`,
-`difficile-text.txt`). Inventés pour l'illustration : le texte des notes au-delà des débuts
-donnés par le brief, les tables des rondes 2, 3 et de la finale de l'exemple 1, les tables et
-scores de l'exemple 2 (1 GW, 4,5 VP), et les dates de version de l'exemple 2.
+That of the brief for the two tournaments, the decks and the lists (`ref-text.txt`,
+`difficile-text.txt`). Invented for illustration: the text of the notes beyond the openings
+given by the brief, the tables of rounds 2, 3 and of the final of example 1, the tables and
+scores of example 2 (1 GW, 4,5 VP), and the version dates of example 2.
 
-## Points à vérifier à l'implémentation
+## Points to check at implementation
 
-- Les boîtes de marge `@page` (pied, numéro « Page n / N », bandeau) : à confirmer sur Chrome
-  Android et Chrome Windows. Si elles manquent, le pied ne se répète pas.
-- Je ne sais pas si Chrome masque ses propres en-têtes et pieds quand la page définit des
-  boîtes de marge ; l'utilisateur garde de toute façon la main dessus.
-- `break-after: avoid` sur la tête de ronde et de liste : à vérifier dans le moteur
-  d'impression de Chrome.
-- La largeur du bandeau dans `@top-left` quand les autres boîtes du haut sont vides.
-- Le fond gris de ma ligne exige `print-color-adjust: exact` (posé) ; le gras suffit s'il
-  saute.
+- The `@page` margin boxes (footer, “Page n / N” number, banner): to be confirmed on Chrome
+  Android and Chrome Windows. If they are missing, the footer does not repeat.
+- I do not know whether Chrome hides its own headers and footers when the page defines
+  margin boxes; the user keeps control over them in any case.
+- `break-after: avoid` on the head of a round and of a list: to be checked in Chrome's print
+  engine.
+- The width of the banner in `@top-left` when the other top boxes are empty.
+- The grey background of my row requires `print-color-adjust: exact` (set); bold is enough if it
+  drops.
 
 ## Repo
 
-| Élément | Fichiers |
+| Item | Files |
 | --- | --- |
-| Page imprimée | bloc `.cr-print` rendu par la page `#/tournois/<clé>/compte-rendu` (et sa page publique), frère de l'écran `.cr-screen` |
-| Styles | `compte-rendu-print.css`, à importer après `index.css` |
-| Pied et bandeau | règle `@page` écrite par le composant, chaîne échappée |
-| Glyphes | `GlyphIcon`, `DisciplineGlyph`, `ClanGlyph`, `TypeGlyph` (`components/glyphs/`) |
-| Glyphe Master | `assets/icons/master.svg`, `MASTER_GLYPH` dans `glyphs.ts`, `.glyph--image` dans `index.css` |
+| Printed page | `.cr-print` block rendered by the page `#/tournois/<clé>/compte-rendu` (and its public page), sibling of the `.cr-screen` screen |
+| Styles | `compte-rendu-print.css`, to be imported after `index.css` |
+| Footer and banner | `@page` rule written by the component, escaped string |
+| Glyphs | `GlyphIcon`, `DisciplineGlyph`, `ClanGlyph`, `TypeGlyph` (`components/glyphs/`) |
+| Master glyph | `assets/icons/master.svg`, `MASTER_GLYPH` in `glyphs.ts`, `.glyph--image` in `index.css` |

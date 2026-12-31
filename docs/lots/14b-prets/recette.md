@@ -1,546 +1,546 @@
-# Lot 14b : recette sur le staging et mise en service
+# Lot 14b: acceptance run on staging and going live
 
-> Statut : proposée le 2026-12-23, jouée le 2026-12-28 sur `gurchon-staging.spigushe.com` (branche `lot-14b-prets`, `622243e`, compte `recette-lot14b`, et `recette-lot18` pour T23) : T1 à T24, T12b et T21b conformes ; suites reportées aux issues #100 à #103. Mise en production le 2026-12-28 (v2.5.0, PR #99, tag sur `ed713c1`)
-> Lot : 14b, prêts de cartes (v2.5)
-> Voir aussi : [plan.md](plan.md) (table de cas, écritures du client), [decisions.md](decisions.md) (D1 à D23, C1 à C36), [../18-impression-proxy/recette.md](../18-impression-proxy/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md)
+> Status: proposed on 2026-12-23, played on 2026-12-28 on `gurchon-staging.spigushe.com` (branch `lot-14b-prets`, `622243e`, account `recette-lot14b`, and `recette-lot18` for T23): T1 to T24, T12b and T21b compliant; follow-ups deferred to issues #100 to #103. Put into production on 2026-12-28 (v2.5.0, PR #99, tag on `ed713c1`)
+> Lot: 14b, card loans (v2.5)
+> See also: [plan.md](plan.md) (case table, client writes), [decisions.md](decisions.md) (D1 to D23, C1 to C36), [../18-impression-proxy/recette.md](../18-impression-proxy/recette.md), [../../reference/deploiement.md](../../reference/deploiement.md)
 
-Une révision, R22 (`d4b7e2a9c615`), qui crée trois tables (`loan`, `loan_line`,
-`loan_return`, 36 en tout) et recrée le journal `sync_operation` avec une
-colonne `loan_id` ; aucune conversion de données. Quatre types `/sync`
-nouveaux (`loan.create`, `loan.update`, `loan.return`, `loan.delete`) et six
-routes sous `/prets` : 84 opérations sur 52 chemins. La base IndexedDB passe
-de la version 10 à la version 11 (110 dans le panneau Application), avec un
-magasin `loans`. L'export du compte passe en forme 5. Ce qui change à l'usage :
+One revision, R22 (`d4b7e2a9c615`), which creates three tables (`loan`, `loan_line`,
+`loan_return`, 36 in all) and recreates the `sync_operation` journal with a
+`loan_id` column; no data conversion. Four new `/sync` types
+(`loan.create`, `loan.update`, `loan.return`, `loan.delete`) and six
+routes under `/prets`: 84 operations on 52 paths. The IndexedDB database moves
+from version 10 to version 11 (110 in the Application panel), with a
+`loans` store. The account export moves to form 5. What changes in use:
 
-- « Mes prêts », rangement fictif de la Collection, qui montre les prêts en
-  cours dans les deux sens, et son « Journal des prêts » pour les prêts clos ;
-- prêter depuis un rangement ou depuis un deck, rendre en partie ou en totalité,
-  modifier, supprimer ;
-- emprunter, avec ou sans deck : une carte empruntée peut tenir la place d'un
-  proxy dans un deck, et le proxy revient quand on la rend ;
-- la saisie d'une partie ou d'un tournoi refuse, en championnat national, en
-  Grand Prix et en championnat continental, un deck qui a une carte prêtée (D12)
-  ou qui joue un proxy (D20, VEKN 4.5), sauf pour un tournoi déjà terminé (D22) ;
-- « Emprunter » et « Prêter » depuis la fiche d'une carte, le bouton de
-  l'accueil, les retards signalés sur l'accueil ;
-- l'ajout direct d'une personne ou d'un lieu dans le Carnet.
+- “My loans”, a fictitious storage place of the Collection, which shows the current
+  loans in both directions, and its “Loan log” for closed loans;
+- lending from a storage place or from a deck, returning in part or in full,
+  modifying, deleting;
+- borrowing, with or without a deck: a borrowed card can stand in for a
+  proxy in a deck, and the proxy comes back when it is returned;
+- entering a game or a tournament refuses, in a National Championship, a
+  Grand Prix and a Continental Championship, a deck that has a lent card (D12)
+  or plays a proxy (D20, VEKN 4.5), except for a tournament already over (D22);
+- “Borrow” and “Lend” from a card's sheet, the home screen button,
+  overdue loans flagged on the home screen;
+- direct addition of a person or a venue in the Address book.
 
-Rien ne s'écrit en production : tout se joue sur le staging. La colonne
-« Auto » de chaque test dit ce qu'un test automatique couvre déjà (e2e du lot :
-`frontend/tests/e2e-real/lot14b-prets.spec.ts` et son jumeau au bureau, quinze
-scénarios par largeur). L'attention va à ce qu'ils ne voient pas : le rendu
-réel, le toucher, les vrais appareils, une vraie file d'attente, et les cas
-que l'e2e ne joue pas (championnat national et continental, D15, D16, retards,
-export, Carnet).
+Nothing is written in production: everything is played on staging. The
+“Auto” column of each test says what an automated test already covers (e2e of the lot:
+`frontend/tests/e2e-real/lot14b-prets.spec.ts` and its desktop twin, fifteen
+scenarios per width). Attention goes to what they do not see: the real
+rendering, the touch, real devices, a real waiting queue, and the cases
+the e2e does not play (National and Continental Championships, D15, D16, overdue loans,
+export, Address book).
 
-## Essai sur une copie de la production
+## Trial on a copy of production
 
-Fait le 2026-12-28 (mise en service, étape 2), sur la sauvegarde de la nuit
-même, `vtes-20261228T033001Z.db`, rapatriée par `ops/fetch_backups.sh` et
-recopiée par `compare_db.py backup` dans un dossier temporaire ; la sauvegarde
-d'origine et `backend/vtes.db` n'ont pas été ouvertes en écriture. Résultat,
-conforme à l'attendu ci-dessous :
+Done on 2026-12-28 (going live, step 2), on the backup of that very
+night, `vtes-20261228T033001Z.db`, fetched by `ops/fetch_backups.sh` and
+copied by `compare_db.py backup` into a temporary folder; the original
+backup and `backend/vtes.db` were not opened for writing. Result,
+matching the expectation below:
 
-- `upgrade head` passe `c18e5a7d3f20 -> d4b7e2a9c615` ;
-- `diff` avant et après : les 33 tables d'avant identiques ligne à ligne, dont
-  `card_copy` (1051), `deck_card` (455) et `game` (2) ; le journal
-  `sync_operation` garde ses 983 lignes, seule la colonne `loan_id` est
-  signalée, nulle sur les 983 ; `loan`, `loan_line` et `loan_return` créées
-  vides ; `integrity_check` ok, aucun écart de clé étrangère ;
-- `downgrade c18e5a7d3f20` : identique à l'origine, table par table ; puis
-  `upgrade head` : identique au premier passage.
+- `upgrade head` runs `c18e5a7d3f20 -> d4b7e2a9c615`;
+- `diff` before and after: the 33 previous tables identical line by line, including
+  `card_copy` (1051), `deck_card` (455) and `game` (2); the
+  `sync_operation` journal keeps its 983 lines, only the `loan_id` column is
+  reported, null on all 983; `loan`, `loan_line` and `loan_return` created
+  empty; `integrity_check` ok, no foreign key discrepancy;
+- `downgrade c18e5a7d3f20`: identical to the original, table by table; then
+  `upgrade head`: identical to the first pass.
 
-Ce qu'on devait y lire :
+What was to be read there:
 
-- `alembic upgrade head` passe R22 ;
-- `compare_db.py diff` avant et après : les 33 tables d'avant identiques,
-  journal compris (même nombre de lignes, `loan_id` nul partout ; si l'outil
-  signale la colonne nouvelle comme un écart de forme, c'est attendu), trois
-  tables nouvelles vides, `integrity_check` ok, aucun écart de clé étrangère ;
-- `alembic downgrade c18e5a7d3f20` puis `upgrade head` sur la même copie :
-  identique à l'origine. La descente est permise tant qu'aucun prêt n'existe ni
-  n'est au journal, ce qui est le cas d'une base qui n'a jamais servi la v2.5.
+- `alembic upgrade head` runs R22;
+- `compare_db.py diff` before and after: the 33 previous tables identical,
+  journal included (same number of lines, `loan_id` null everywhere; if the tool
+  reports the new column as a difference of shape, that is expected), three
+  new empty tables, `integrity_check` ok, no foreign key discrepancy;
+- `alembic downgrade c18e5a7d3f20` then `upgrade head` on the same copy:
+  identical to the original. The downgrade is allowed as long as no loan exists or is
+  in the journal, which is the case of a database that has never served v2.5.
 
-## Avant de commencer
+## Before starting
 
-L'ordre compte pour une seule chose : T23 (rejeu d'une file de la v2.4) se
-prépare **pendant que le staging sert encore la v2.4.0**. Une fois la branche
-déployée, R22 est passée et la v2.4 n'y redémarre plus. Contrairement à R21,
-R22 redescend tant qu'aucun prêt n'existe ni n'est au journal, sur toute la
-base du staging et pas seulement pour un compte : dès que les données de
-recette ci-dessous sont créées, la descente est refusée (voir la variante de
+Order matters for one thing only: T23 (replay of a v2.4 queue) is
+prepared **while staging still serves v2.4.0**. Once the branch is
+deployed, R22 has run and v2.4 no longer restarts there. Unlike R21,
+R22 downgrades as long as no loan exists or is in the journal, across the whole
+staging database and not just for one account: as soon as the acceptance
+data below is created, the downgrade is refused (see the variant of
 T23).
 
-### Données à préparer sur le staging
+### Data to prepare on staging
 
-Un compte de recette dédié, `recette-lot14b` (staging seulement, mot de passe
-hors du dépôt), à remplir par l'API comme pour le Lot 18, une fois la branche
-déployée. Rien n'est encore créé. Toutes les lignes sont en anglais sauf
-mention ; les dates se lisent par rapport au jour de la recette.
+A dedicated acceptance account, `recette-lot14b` (staging only, password
+outside the repository), to be filled through the API as for Lot 18, once the branch is
+deployed. Nothing is created yet. All lines are in English unless
+stated; dates are read relative to the day of the acceptance run.
 
-| Donnée | Sert à | Contenu |
+| Data | Used by | Content |
 | --- | --- | --- |
-| Carnet | T1, T6, T19 | « Alice » (prêts sortants), « Marc » (emprunts) ; aucune « Claire » (créée à la volée en T1) |
-| Classeur bleu | T1, T2, T16 | rangement, 3 Deflection libres |
-| Non rangé | T6, T16 | 2 Dodge libres, d'une autre impression que ceux du deck P1 |
-| P1 Prêteur | T3 à T5, T13, T14 | deck légal sans proxy, qui joue 2 Dodge réels et 3 Govern the Unaligned réels |
-| P2 Presque complet | T10, T12b, T14, T15 | deck légal qui autorise les proxies, un seul proxy (Bum's Rush), le reste réel |
-| P3 Proxies | T7 à T9, T11, T14, T15, T22 | deck qui autorise les proxies : Blood Doll, 2 proxies EN ; Deflection, 2 proxies FR |
-| P4 Archivé | T7 | deck archivé, Blood Doll, 1 proxy |
-| P5 Retirer | T12 | deck qui autorise les proxies : Awe, 3 proxies |
-| Tournois | T13 à T15 | « GP du jour » (Grand Prix, aujourd'hui), « GP deux jours » (Grand Prix, hier et aujourd'hui), « National » et « Continental » (aujourd'hui), « Standard » (tournoi standard, aujourd'hui), « GP terminé » (Grand Prix, il y a une semaine) |
+| Address book | T1, T6, T19 | “Alice” (outgoing loans), “Marc” (borrowings); no “Claire” (created on the fly in T1) |
+| Blue binder [« Classeur bleu »] | T1, T2, T16 | storage place, 3 Deflection available |
+| Unsorted | T6, T16 | 2 Dodge available, of another printing than those of deck P1 |
+| P1 Prêteur | T3 to T5, T13, T14 | legal deck without proxy, which plays 2 real Dodge and 3 real Govern the Unaligned |
+| P2 Presque complet | T10, T12b, T14, T15 | legal deck that allows proxies, a single proxy (Bum's Rush), the rest real |
+| P3 Proxies | T7 to T9, T11, T14, T15, T22 | deck that allows proxies: Blood Doll, 2 EN proxies; Deflection, 2 FR proxies |
+| P4 Archivé | T7 | archived deck, Blood Doll, 1 proxy |
+| P5 Retirer | T12 | deck that allows proxies: Awe, 3 proxies |
+| Tournaments | T13 to T15 | “GP du jour” (Grand Prix, today), “GP deux jours” (Grand Prix, yesterday and today), “National” and “Continental” (today), “Standard” (standard tournament, today), “GP terminé” (Grand Prix, a week ago) |
 
 ## Tests
 
-### Prêter
+### Lending
 
-- [X] **T1. Prêter depuis un rangement, à une personne nouvelle** (auto : e2e
-  « prêt depuis un rangement, retour partiel puis complet… », aux deux
-  largeurs ; vitest de la saisie).
-  *Gestes* : Collection, feuille « Rangements », « Mes prêts » (juste sous
-  « Non rangé ») ; « Prêter » ; personne « Claire » tapée au clavier, source
-  « Classeur bleu », 2 Deflection, prêt daté d'il y a trois jours, date de
-  retour prévue dans une semaine, une note.
-  *Attendu* : le carnet propose les noms connus ; « Claire » est créée à
-  l'enregistrement (D3). Le prêt paraît sous « Prêtés » avec ses colonnes
-  (Carte, Reste « 2 / 2 », Qui, Du, Échéance, Notes) et l'icône
-  `ArrowsLeftRight` de « Mes prêts ». Dans « Classeur bleu », Deflection n'a
-  plus qu'1 libre ; le détail de la ligne de collection montre une zone « Mes
-  prêts » de 2 (D2, D8). La puce « Mes prêts × » ramène à la Collection.
+- [X] **T1. Lend from a storage place, to a new person** (auto: e2e
+  “loan from a storage place, partial then full return…” [« prêt depuis un rangement, retour partiel puis complet… »], at both
+  widths; vitest of the entry form).
+  *Actions*: Collection, “Storage places” sheet, “My loans” (just below
+  “Unsorted”); “Lend”; person “Claire” typed on the keyboard, source
+  “Blue binder”, 2 Deflection, loan dated three days ago, expected return
+  date in a week, a note.
+  *Expected*: the address book suggests known names; “Claire” is created on
+  save (D3). The loan appears under “Lent” with its columns
+  (Card, Remaining “2 / 2”, Who, From, Due, Notes) and the
+  `ArrowsLeftRight` icon of “My loans”. In “Blue binder”, Deflection has
+  only 1 available; the detail of the collection line shows a “My
+  loans” zone of 2 (D2, D8). The “My loans ×” chip goes back to the Collection.
 
-- [X] **T2. Retour partiel, puis complet, puis le journal** (auto : même e2e).
-  *Gestes* : sur le prêt de T1, « Rendre » 1 exemplaire à la date proposée ;
-  puis « Rendre » le dernier en changeant la date : d'abord il y a quatre jours,
-  puis hier. Ouvrir « Journal des prêts ».
-  *Attendu* : la date proposée est celle du jour (D6). Après le premier retour,
-  le prêt reste dans « Mes prêts », « 1 / 2 », et le classeur retrouve 1 libre.
-  La date d'il y a quatre jours, antérieure au prêt, est refusée avant l'envoi. Après le second, le prêt quitte « Mes prêts »
-  et entre au journal, une ligne par carte (carte, quantité, qui et le sens,
-  du, au, notes tronquées), le plus récemment clos d'abord. Le compteur et le
-  bouton de l'accueil ne le comptent plus. Le journal ne rouvre pas un prêt.
+- [X] **T2. Partial return, then full, then the log** (auto: same e2e).
+  *Actions*: on the T1 loan, “Return” 1 copy at the suggested date;
+  then “Return” the last one, changing the date: first four days ago,
+  then yesterday. Open “Loan log”.
+  *Expected*: the suggested date is today's (D6). After the first return,
+  the loan stays in “My loans”, “1 / 2”, and the binder gets 1 available back.
+  The date four days ago, earlier than the loan, is refused before sending. After the second, the loan leaves “My loans”
+  and enters the log, one row per card (card, quantity, who and the direction,
+  from, to, truncated notes), most recently closed first. The counter and the
+  home button no longer count it. The log does not reopen a loan.
 
-- [X] **T3. Prêter depuis un deck** (auto : e2e « prêt depuis un deck : icône et
-  mention sur le deck… »).
-  *Gestes* : « Prêter » à « Alice », source « P1 Prêteur », 2 Dodge ; puis
-  essayer d'en prêter un troisième depuis le même deck.
-  *Attendu* : la source ne propose que ce que le deck peut encore prêter (ses
-  réels possédés non prêtés), le troisième est refusé. La ligne Dodge du deck
-  garde ses 2 exemplaires, comptés comme possédés, avec l'icône `HandArrowUp`
-  et le nombre 2 ; le deck porte « avec au moins une carte prêtée » à la suite
-  de son statut, dans la liste, la page du deck, l'aperçu du bureau et
-  l'accueil (D2, D12). Le statut du deck ne change pas.
+- [X] **T3. Lend from a deck** (auto: e2e “loan from a deck: icon and
+  mention on the deck…” [« prêt depuis un deck : icône et mention sur le deck… »]).
+  *Actions*: “Lend” to “Alice”, source “P1 Prêteur”, 2 Dodge; then
+  try to lend a third from the same deck.
+  *Expected*: the source only offers what the deck can still lend (its
+  owned unlent real cards), the third is refused. The deck's Dodge line
+  keeps its 2 copies, counted as owned, with the `HandArrowUp` icon
+  and the number 2; the deck carries “with at least one card on loan” after
+  its status, in the list, the deck page, the desktop preview and
+  the home screen (D2, D12). The deck's status does not change.
 
-- [X] **T4. Baisser la ligne sous ses prêtés** (auto : même e2e ; D14).
-  *Gestes* : dans P1 Prêteur, passer Dodge de 2 à 1, puis à 0.
-  *Attendu* : aucun refus. Dans « Mes prêts », le prêt d'Alice garde ses
-  2 Dodge, l'un puis les deux sur une ligne tirée de « Non rangé » ; l'icône
-  du deck suit (1, puis rien), et la mention disparaît quand le deck n'a plus
-  de carte prêtée. Rendre ce prêt (pour la suite) libère les Dodge dans « Non
-  rangé ».
+- [X] **T4. Lower the line below its lent copies** (auto: same e2e; D14).
+  *Actions*: in P1 Prêteur, move Dodge from 2 to 1, then to 0.
+  *Expected*: no refusal. In “My loans”, Alice's loan keeps its
+  2 Dodge, one then both on a line drawn from “Unsorted”; the deck
+  icon follows (1, then nothing), and the mention disappears when the deck no longer
+  has a lent card. Returning this loan (for what follows) frees the Dodge in
+  “Unsorted”.
 
-- [X] **T5. Un prêt en retard** (auto : vitest `loansModel.test.ts` et
-  `loans.test.tsx` ; pas d'e2e ; D9).
-  *Gestes* : prêter 1 Govern the Unaligned depuis P1 Prêteur à « Alice »,
-  daté d'il y a dix jours, retour prévu hier. Ouvrir l'accueil, puis le prêt.
-  *Attendu* : l'accueil signale le retard par un bloc unique vers « Mes prêts »
-  (trois prêts cités au plus, puis « et N autres »), avec pictogramme et
-  phrase, jamais la couleur seule. Dans « Mes prêts », la colonne Échéance
-  montre la date seule, en orange, suivie du badge « En retard ». Le prêt se
-  range en tête au tri par défaut. Le garder pour T13.
+- [X] **T5. An overdue loan** (auto: vitest `loansModel.test.ts` and
+  `loans.test.tsx`; no e2e; D9).
+  *Actions*: lend 1 Govern the Unaligned from P1 Prêteur to “Alice”,
+  dated ten days ago, return expected yesterday. Open the home screen, then the loan.
+  *Expected*: the home screen flags the overdue loan with a single block leading to “My loans”
+  (three loans named at most, then “and N more”), with pictogram and
+  sentence, never colour alone. In “My loans”, the Due column
+  shows the date alone, in orange, followed by the “Overdue” badge. The loan is
+  placed first in the default sort. Keep it for T13.
 
-### Emprunter
+### Borrowing
 
-- [x] **T6. Un emprunt sans deck n'est proposé nulle part** (auto : e2e « un
-  emprunt sans deck n'est pas prêtable ni pris au stock (D7, D13)… »).
-  *Gestes* : « Emprunter » à « Marc », 2 Raven Spy (carte absente de la
-  collection), sans deck. Puis chercher Raven Spy dans le picker d'un deck,
-  le `+` d'un tableau, « Prendre au stock », la source d'un prêt, et un import
-  VDB d'une liste qui la contient.
-  *Attendu* : l'emprunt paraît sous « Empruntés ». La Collection a une ligne
-  Raven Spy à zéro possédé, sous « Toutes » et pas sous « Proxy », avec la zone
-  « Mes prêts » de 2. Aucun des cinq chemins ne la propose (D13) : l'import VDB
-  ne la prend pas sur l'emprunt.
-  *Résultat (2026-12-28)* : conforme. À l'usage, le chemin pour jouer une carte
-  empruntée dans un deck (l'ajouter en proxy, puis lui affecter l'emprunt) ne
-  se devine pas depuis le picker : la simplification est reportée à l'issue
-  [#100](https://github.com/Spigushe/gurchon-hall/issues/100) (D24 proposée).
+- [x] **T6. A borrowing without a deck is offered nowhere** (auto: e2e “a
+  borrowing without a deck is neither lendable nor taken from stock (D7, D13)…” [« un emprunt sans deck n'est pas prêtable ni pris au stock (D7, D13)… »]).
+  *Actions*: “Borrow” from “Marc”, 2 Raven Spy (card absent from the
+  collection), without a deck. Then look for Raven Spy in a deck's picker,
+  the `+` of a table, “Take from stock”, the source of a loan, and a VDB
+  import of a list that contains it.
+  *Expected*: the borrowing appears under “Borrowed”. The Collection has a Raven
+  Spy line at zero owned, under “All” and not under “Proxy”, with the
+  “My loans” zone of 2. None of the five paths offers it (D13): VDB import
+  does not take it from the borrowing.
+  *Result (2026-12-28)*: compliant. In use, the path to play a borrowed
+  card in a deck (add it as a proxy, then assign it the borrowing) is not
+  guessable from the picker: the simplification is deferred to issue
+  [#100](https://github.com/Spigushe/gurchon-hall/issues/100) (D24 proposed).
 
-- [X] **T7. Emprunter pour un deck, même impression** (auto : e2e « …puis sert
-  un deck » ; D19, C19, C20).
-  *Gestes* : « Emprunter » à « Marc », 1 Blood Doll EN, « Pour un deck ».
-  *Attendu* : le menu propose P3 Proxies (servi tel quel) et les decks qui
-  n'ont pas la carte mais autorisent les proxies ; ni P4 Archivé, ni un deck
-  sans proxy ni autorisation. Après l'envoi, la ligne Blood Doll de P3 passe de
-  2 proxies à 1, garde 2 exemplaires, porte l'icône « empruntée » et le nombre
-  1 ; le deck porte « avec au moins une carte empruntée ». « Mes prêts » dit le
-  deck servi. La Collection ne compte pas la carte dans la zone du deck, mais
-  dans « Mes prêts ». Depuis P3, essayer de prêter ce Blood Doll : refusé (une
-  carte empruntée ne se prête pas).
+- [X] **T7. Borrow for a deck, same printing** (auto: e2e “…then serves
+  a deck” [« …puis sert un deck »]; D19, C19, C20).
+  *Actions*: “Borrow” from “Marc”, 1 Blood Doll EN, “For a deck”.
+  *Expected*: the menu offers P3 Proxies (served as is) and the decks that
+  do not have the card but allow proxies; neither P4 Archivé, nor a deck
+  without proxy or permission. After sending, P3's Blood Doll line moves from
+  2 proxies to 1, keeps 2 copies, carries the “borrowed” icon and the number
+  1; the deck carries “with at least one borrowed card”. “My loans” says the
+  deck served. The Collection does not count the card in the deck zone, but
+  in “My loans”. From P3, try to lend that Blood Doll: refused (a
+  borrowed card is not lent).
 
-- [X] **T8. Emprunter pour un deck dont les proxies sont d'une autre impression**
-  (auto : e2e « un emprunt pour un deck dont les proxies sont d'une autre
-  impression change leur impression d'abord (C19) »).
-  *Gestes* : « Emprunter » à « Marc », 1 Deflection EN, « Pour un deck », P3
-  Proxies (proxies en FR).
-  *Attendu* : le menu range P3 parmi les decks dont l'impression diffère. Après
-  l'envoi, l'écran Synchronisation montre un changement d'impression des
-  proxies puis l'emprunt, dans cet ordre, sans refus ; P3 a une ligne
-  Deflection EN (1 exemplaire, emprunté) et une ligne FR d'1 proxy.
+- [X] **T8. Borrow for a deck whose proxies are of another printing**
+  (auto: e2e “a borrowing for a deck whose proxies are of another
+  printing changes their printing first (C19)” [« un emprunt pour un deck dont les proxies sont d'une autre impression change leur impression d'abord (C19) »]).
+  *Actions*: “Borrow” from “Marc”, 1 Deflection EN, “For a deck”, P3
+  Proxies (proxies in FR).
+  *Expected*: the menu files P3 among the decks whose printing differs. After
+  sending, the Synchronisation screen shows a change of printing of the
+  proxies then the borrowing, in that order, without refusal; P3 has a
+  Deflection EN line (1 copy, borrowed) and an FR line of 1 proxy.
 
-- [X] **T9. Depuis le deckbuilder : « Remplacer par une carte empruntée »**
-  (auto : vitest `loansD2.test.tsx` ; l'e2e « …puis sert un deck » met un
-  emprunt en cours dans un deck).
-  *Gestes* : « Emprunter » à « Marc » 2 Blood Doll EN, sans deck. Puis P3
-  Proxies, détail de Blood Doll (1 proxy après T7), « Remplacer des proxies »,
-  bloc « Remplacer par une carte empruntée » : y mettre 1 exemplaire de cet
-  emprunt. Rouvrir le bloc et choisir d'emprunter une carte, sans enregistrer.
-  *Attendu* : le bloc propose l'emprunt en cours sans deck ; après l'envoi, la
-  ligne d'emprunt se coupe en deux dans « Mes prêts » (1 pour P3, 1 sans deck)
-  et la ligne du deck n'a plus de proxy. « Emprunter une carte » ouvre la
-  saisie préremplie, P3 choisi. Une ligne sans proxy n'a pas ce bloc.
+- [X] **T9. From the deckbuilder: “Replace with a borrowed card”**
+  (auto: vitest `loansD2.test.tsx`; the e2e “…then serves a deck” puts a current
+  borrowing into a deck).
+  *Actions*: “Borrow” from “Marc” 2 Blood Doll EN, without a deck. Then P3
+  Proxies, detail of Blood Doll (1 proxy after T7), “Replace proxies”,
+  “Replace with a borrowed card” block: put 1 copy of that
+  borrowing into it. Reopen the block and choose to borrow a card, without saving.
+  *Expected*: the block offers the current borrowing without a deck; after sending, the
+  borrowing line splits in two in “My loans” (1 for P3, 1 without a deck)
+  and the deck line has no more proxy. “Borrow a card” opens the
+  prefilled entry form, P3 chosen. A line without a proxy does not have this block.
 
-- [X] **T10. Un deck rendu « Complet » par un emprunt, puis « Rendre » depuis la
-  ligne** (auto : e2e « un emprunt rend le deck « Complet »… (D21) » ; D21, C24).
-  *Gestes* : « Emprunter » à « Marc », 1 Bum's Rush pour P2 Presque complet.
-  Ouvrir la feuille de modification du deck. Puis, dans la ligne Bum's Rush,
-  « Rendre ».
-  *Attendu* : après la synchronisation, P2 est « Complet » et n'autorise plus
-  les proxies (D21, règle du Lot 17) ; la feuille de modification dit que le
-  retour rendra l'autorisation, et la case reste décochable. Le panneau
-  « Rendre » dit « Le deck retrouve 1 proxy à la place de cette carte. » et
-  « Emprunté à Marc ». Après le retour, la ligne reprend son proxy, le deck
-  repasse « En préparation », l'autorisation est rendue d'office, et l'emprunt
-  quitte « Mes prêts » pour le journal. À noter : hors ligne, l'appareil garde
-  « En préparation » et l'autorisation jusqu'à la synchronisation (limite
-  connue, voir decisions.md).
+- [X] **T10. A deck made “Complete” by a borrowing, then “Return” from the
+  line** (auto: e2e “a borrowing makes the deck “Complete”… (D21)” [« un emprunt rend le deck « Complet »… (D21) »]; D21, C24).
+  *Actions*: “Borrow” from “Marc”, 1 Bum's Rush for P2 Presque complet.
+  Open the deck's edit sheet. Then, on the Bum's Rush line,
+  “Return”.
+  *Expected*: after synchronisation, P2 is “Complete” and no longer allows
+  proxies (D21, Lot 17 rule); the edit sheet says that the
+  return will restore the permission, and the box can still be unticked. The
+  “Return” panel says “The deck gets 1 proxy back in place of this card.” and
+  “Borrowed from Marc”. After the return, the line takes its proxy back, the deck
+  goes back to “In preparation”, the permission is restored automatically, and the borrowing
+  leaves “My loans” for the log. To note: offline, the device keeps
+  “In preparation” and the permission until synchronisation (known
+  limit, see decisions.md).
 
-- [X] **T11. Clore ou supprimer un emprunt qui sert un deck** (auto : e2e « …« le
-  deck retrouve N proxies » » ; C21).
-  *Gestes* : depuis « Mes prêts », « Rendre » tout l'emprunt de T7 ; refaire un
-  emprunt pour P3, puis le supprimer.
-  *Attendu* : la confirmation du retour comme celle de la suppression dit « le
-  deck « P3 Proxies » retrouve 1 proxy » (accordé au pluriel au-delà) ; la
-  ligne du deck reprend ses proxies, sans refus (un retour n'est jamais refusé,
-  même pour un deck archivé, cas couvert par pytest).
+- [X] **T11. Close or delete a borrowing that serves a deck** (auto: e2e “…“the
+  deck gets N proxies back”” [« …« le deck retrouve N proxies » »]; C21).
+  *Actions*: from “My loans”, “Return” the whole T7 borrowing; make a
+  borrowing for P3 again, then delete it.
+  *Expected*: the confirmation of the return as well as that of the deletion says “the
+  deck “P3 Proxies” gets 1 proxy back” (plural above one); the
+  deck line takes its proxies back, without refusal (a return is never refused,
+  even for an archived deck, a case covered by pytest).
 
-- [X] **T12. Baisser puis retirer une ligne qui tient des cartes empruntées**
-  (auto : e2e de D23 et de C23 ; D23, Q5 à Q7, poubelle de ligne).
-  *Gestes* : emprunter 2 Awe pour P5 Retirer, qui prennent la place de 2 de
-  ses 3 proxies. Sur la ligne Awe, toucher « − » une fois, puis la poubelle au
-  bout de la rangée. Fermer l'avis. Remettre une ligne Awe d'un seul exemplaire
-  et y emprunter 1 Awe ; toucher « − » deux fois. Enfin, remettre 1 Awe
-  emprunté, archiver P5, puis ouvrir la confirmation de suppression sans
-  confirmer.
-  *Attendu* :
-  - au premier « − », le bouton s'appelle « Remplacer par un proxy une carte
-    empruntée de Awe (…) » ; la ligne garde son total, avec un proxy de plus,
-    et l'avertissement à l'aplomb de la ligne dit « 1 carte empruntée quitte le
-    deck, remplacée par un proxy : elle reste dans « Mes prêts » jusqu'à son
-    retour. », sans refus ; la part qui tient l'emprunt s'intitule
-    « exemplaire réel » ;
-  - la poubelle (« Retirer toute la ligne Awe (…) du deck ») retire tout d'un
-    coup, sans proxy à la place : l'avis en tête de la composition (« La carte
-    empruntée Awe quitte le deck… ») se ferme par son bouton et disparaît à la
-    navigation ; un ajout par « Ajouter des cartes » ne l'efface pas (limite
-    connue) ;
-  - sur la ligne d'un seul exemplaire, le premier « − » met un proxy à la place
-    de la carte empruntée (Q6), sans avis en tête ; le second retire la ligne,
-    sans avis ;
-  - chaque fois, l'emprunt court toujours, sans deck, dans « Mes prêts » ;
-  - la confirmation de suppression dit que le deck a des cartes empruntées
-    (D21) ;
-  - au téléphone, la poubelle tient au bout de la rangée sans couper le nom ;
-    à regarder aussi sur une rangée de crypte chargée de disciplines (limite
-    notée à l'étape D3).
+- [X] **T12. Lower then remove a line that holds borrowed cards**
+  (auto: e2e of D23 and C23; D23, Q5 to Q7, line trash button).
+  *Actions*: borrow 2 Awe for P5 Retirer, which take the place of 2 of
+  its 3 proxies. On the Awe line, tap “−” once, then the trash button at the
+  end of the row. Close the notice. Put back an Awe line of a single copy
+  and borrow 1 Awe into it; tap “−” twice. Finally, put back 1 borrowed
+  Awe, archive P5, then open the deletion confirmation without
+  confirming.
+  *Expected*:
+  - at the first “−”, the button is called “Replace with a proxy a borrowed
+    card of Awe (…)”; the line keeps its total, with one more proxy,
+    and the warning aligned under the line says “1 borrowed card leaves the
+    deck, replaced by a proxy: it stays in “My loans” until it is
+    returned.”, without refusal; the part holding the borrowing is titled
+    “real copy”;
+  - the trash button (“Remove the whole line Awe (…) from the deck”) removes everything at
+    once, without a proxy in place: the notice at the top of the composition (“The borrowed
+    card Awe leaves the deck…”) closes through its button and disappears on
+    navigation; an addition through “Add cards” does not clear it (known
+    limit);
+  - on the line with a single copy, the first “−” puts a proxy in place
+    of the borrowed card (Q6), without a top notice; the second removes the line,
+    without a notice;
+  - each time, the borrowing still runs, without a deck, in “My loans”;
+  - the deletion confirmation says that the deck has borrowed cards
+    (D21);
+  - on the phone, the trash button fits at the end of the row without cutting the name;
+    to look at also on a crypt row loaded with disciplines (limit
+    noted at step D3).
 
-- [X] **T12b. Un « − » sur un deck rendu « Complet » par un emprunt** (auto :
-  e2e de D23, cas D21 ; D23, C34).
-  *Gestes* : refaire l'emprunt de T10 qui rend P2 Presque complet « Complet »
-  (l'autorisation de proxy lui est retirée), puis toucher « − » sur la ligne de
-  la carte empruntée.
-  *Attendu* : un proxy reprend la place de la carte ; l'avertissement de la
-  ligne finit par « Le deck autorise de nouveau les proxies. » ; le deck
-  redevient « En préparation », « proxies autorisés » ; l'emprunt court
-  toujours, sans deck. Hors ligne, le statut ne change qu'après la
-  synchronisation (limite connue), et la phrase sur l'autorisation manque si
-  l'appareil n'a pas relu le deck depuis l'emprunt.
+- [X] **T12b. A “−” on a deck made “Complete” by a borrowing** (auto:
+  e2e of D23, D21 case; D23, C34).
+  *Actions*: redo the T10 borrowing that makes P2 Presque complet “Complete”
+  (the proxy permission is withdrawn from it), then tap “−” on the line of
+  the borrowed card.
+  *Expected*: a proxy takes back the place of the card; the line's
+  warning ends with “The deck allows proxies again.”; the deck
+  goes back to “In preparation”, “proxies allowed”; the borrowing still
+  runs, without a deck. Offline, the status only changes after
+  synchronisation (known limit), and the sentence about the permission is missing if
+  the device has not re-read the deck since the borrowing.
 
-### Championnats (D12, D15, D16, D20, D22)
+### Championships (D12, D15, D16, D20, D22)
 
-- [X] **T13. Un deck qui a une carte prêtée** (auto : e2e « partie de Grand Prix
-  refusée tant qu'une carte du deck est prêtée (D12)… », Grand Prix seulement ;
-  pytest et vitest sur `lent_deck_cases.json`).
-  *Gestes* : avec le prêt de T5 en cours, saisir une partie de P1 Prêteur dans
-  « GP du jour », puis « National », « Continental », « GP deux jours »,
-  « Standard » (l'enregistrer). Passer ensuite « Standard » en Grand Prix.
-  Rendre le Govern à la date du jour, et
-  refaire « GP du jour » puis « GP deux jours » ; corriger enfin la date du
-  retour à avant-hier, dans la modification du prêt, et refaire « GP deux
-  jours ». Pour finir, une partie de « GP du jour » où un adversaire joue P1,
-  avec un autre deck pour moi, pendant un nouveau prêt depuis P1.
-  *Attendu* : refus aux trois niveaux de championnat, avec la phrase « … a une
-  carte prêtée pendant le tournoi : il ne se joue pas en championnat national,
-  en Grand Prix ni en championnat continental tant que le prêt court… » ;
-  « Standard » accepte, et son passage en Grand Prix est refusé (409). Rendu le
-  jour même, le Govern est revenu à temps pour « GP du jour », qui passe ; « GP
-  deux jours » reste refusé, le prêt ayant couru hier (D15), et passe une fois
-  le retour daté d'avant-hier. L'adversaire qui joue P1 n'est pas contrôlé
+- [X] **T13. A deck that has a lent card** (auto: e2e “Grand Prix game
+  refused while a card of the deck is lent (D12)…” [« partie de Grand Prix refusée tant qu'une carte du deck est prêtée (D12)… »], Grand Prix only;
+  pytest and vitest on `lent_deck_cases.json`).
+  *Actions*: with the T5 loan running, enter a game of P1 Prêteur in
+  “GP du jour”, then “National”, “Continental”, “GP deux jours”,
+  “Standard” (save it). Then move “Standard” to Grand Prix.
+  Return the Govern dated today, and
+  redo “GP du jour” then “GP deux jours”; finally correct the return
+  date to the day before yesterday, in the loan's edit form, and redo “GP deux
+  jours”. To finish, a “GP du jour” game where an opponent plays P1,
+  with another deck for me, during a new loan from P1.
+  *Expected*: refusal at the three championship levels, with the sentence “… has a
+  card lent during the tournament: it cannot be played in a National Championship,
+  a Grand Prix or a Continental Championship while the loan runs…” [« … a une carte prêtée pendant le tournoi : il ne se joue pas en championnat national, en Grand Prix ni en championnat continental tant que le prêt court… »];
+  “Standard” accepts, and moving it to Grand Prix is refused (409). Returned the
+  same day, the Govern came back in time for “GP du jour”, which passes; “GP
+  deux jours” stays refused, the loan having run yesterday (D15), and passes once
+  the return is dated the day before yesterday. The opponent playing P1 is not checked
   (D16).
 
-- [x] **T14. Un deck qui joue un proxy** (auto : e2e « partie de Grand Prix
-  refusée pour un deck à proxies (D20)… », Grand Prix seulement ; pytest et
-  vitest sur `proxy_deck_cases.json`).
-  *Gestes* : saisir une partie de P3 Proxies dans « GP du jour », « National »,
-  « Continental », puis « Standard ». Saisir P2 Presque complet (son proxy
-  revenu en T10) dans « GP du jour » ; emprunter à « Marc » 1 Bum's Rush pour
-  P2, prêt daté d'hier, et refaire « GP du jour » (l'enregistrer, pour T15).
-  Enfin, avec un prêt en cours depuis P1 Prêteur, lui ajouter une ligne en
-  proxy (en cochant l'autorisation si l'écran la demande) et saisir P1 dans
-  « National ».
-  *Attendu* : refus aux trois niveaux, avec la phrase « Ce deck joue N proxy(s)
-  pendant le tournoi : les proxies ne sont pas admis en championnat national,
-  en Grand Prix ni en championnat continental (VEKN 4.5)… » ; « Standard »
-  accepte. P2 est refusé avec son proxy, puis accepté quand la carte empruntée
-  le remplace depuis la veille (elle compte comme réelle, D20). Quand D12 et
-  D20 refusent ensemble, les deux phrases s'affichent.
-  *Résultat (2026-12-28)* : conforme, joué avec « GP T14 » et « Standard T14 »
-  à la place de « GP du jour » et « Standard ». T13 avait enregistré P1 dans ces
-  deux tournois, en mono-deck : un autre deck y aurait été refusé pour le
-  mono-deck (données de recette à séparer). Quand D12 et D20 refusent
-  ensemble, les deux phrases se suivent dans un même paragraphe : un retour à
-  la ligne et les quantités en gras (« x cartes prêtées », « x cartes proxy »)
-  sont reportés à l'issue
+- [x] **T14. A deck playing a proxy** (auto: e2e “Grand Prix game
+  refused for a deck with proxies (D20)…” [« partie de Grand Prix refusée pour un deck à proxies (D20)… »], Grand Prix only; pytest and
+  vitest on `proxy_deck_cases.json`).
+  *Actions*: enter a game of P3 Proxies in “GP du jour”, “National”,
+  “Continental”, then “Standard”. Enter P2 Presque complet (its proxy
+  came back in T10) in “GP du jour”; borrow from “Marc” 1 Bum's Rush for
+  P2, loan dated yesterday, and redo “GP du jour” (save it, for T15).
+  Finally, with a current loan from P1 Prêteur, add a proxy line
+  to it (ticking the permission if the screen asks) and enter P1 in
+  “National”.
+  *Expected*: refusal at the three levels, with the sentence “This deck plays N proxy(ies)
+  during the tournament: proxies are not allowed in a National Championship,
+  a Grand Prix or a Continental Championship (VEKN 4.5)…” [« Ce deck joue N proxy(s) pendant le tournoi : les proxies ne sont pas admis en championnat national, en Grand Prix ni en championnat continental (VEKN 4.5)… »]; “Standard”
+  accepts. P2 is refused with its proxy, then accepted when the borrowed card
+  replaces it since the day before (it counts as real, D20). When D12 and
+  D20 refuse together, both sentences are displayed.
+  *Result (2026-12-28)*: compliant, played with “GP T14” and “Standard T14”
+  in place of “GP du jour” and “Standard”. T13 had saved P1 in those
+  two tournaments, in mono-deck: another deck would have been refused there for
+  mono-deck (acceptance data to be separated). When D12 and D20 refuse
+  together, the two sentences follow each other in one paragraph: a line
+  break and the quantities in bold (“x lent cards”, “x proxy cards”)
+  are deferred to issue
   [#101](https://github.com/Spigushe/gurchon-hall/issues/101).
 
-- [X] **T15. Un tournoi terminé, une correction qui garde la paire** (auto : e2e,
-  même test, « tournoi terminé non contrôlé » ; D22, C26, C27).
-  *Gestes* : saisir une partie de P3 Proxies dans « GP terminé ». Puis rendre
-  le Bum's Rush emprunté pour P2 en T14 (le proxy revient), et corriger la note
-  de la partie de P2 enregistrée dans « GP du jour ».
-  *Attendu* : la partie de « GP terminé » est acceptée (aucun contrôle de D20
-  sur un tournoi dont le dernier jour est passé), alors que « GP du jour » est
-  encore contrôlé le jour même (T14). La correction de note passe malgré le
-  proxy revenu : la paire (deck de ma ligne, tournoi) n'a pas changé.
+- [X] **T15. A tournament over, a correction that keeps the pair** (auto: e2e,
+  same test, “tournament over not checked” [« tournoi terminé non contrôlé »]; D22, C26, C27).
+  *Actions*: enter a game of P3 Proxies in “GP terminé”. Then return
+  the Bum's Rush borrowed for P2 in T14 (the proxy comes back), and correct the note
+  of the P2 game saved in “GP du jour”.
+  *Expected*: the “GP terminé” game is accepted (no D20 check
+  on a tournament whose last day has passed), whereas “GP du jour” is
+  still checked on the day itself (T14). The note correction passes despite the
+  proxy having come back: the pair (deck of my row, tournament) has not changed.
 
-### Raccourcis et écrans
+### Shortcuts and screens
 
-- [x] **T16. La fiche d'une carte** (auto : e2e « fiche d'une carte : « Emprunter »
-  et « Prêter » préremplis (D17)… »).
-  *Gestes* : Collection, ligne Deflection, puis une ligne sans aucun libre.
-  *Attendu* : la feuille de la ligne propose « Emprunter » toujours, « Prêter »
-  seulement s'il y a des libres. Chacun ouvre la saisie préremplie (carte,
-  langue, extension ; en prêt, la source est le premier bloc qui a des libres).
-  Fermer la saisie revient à la fiche.
-  *Résultat (2026-12-28)* : conforme. Les boutons de la fiche n'ont ni les
-  icônes, ni l'ordre, ni le style de ceux de « Mes prêts » ; leur
-  harmonisation est reportée à l'issue
+- [x] **T16. A card's sheet** (auto: e2e “card sheet: “Borrow”
+  and “Lend” prefilled (D17)…” [« fiche d'une carte : « Emprunter » et « Prêter » préremplis (D17)… »]).
+  *Actions*: Collection, Deflection line, then a line without any available copy.
+  *Expected*: the line's sheet always offers “Borrow”, “Lend”
+  only if there are available copies. Each opens the prefilled entry form (card,
+  language, set; for a loan, the source is the first block that has available copies).
+  Closing the entry form returns to the sheet.
+  *Result (2026-12-28)*: compliant. The sheet's buttons have neither the
+  icons, nor the order, nor the style of those of “My loans”; their
+  harmonisation is deferred to issue
   [#102](https://github.com/Spigushe/gurchon-hall/issues/102).
 
-- [X] **T17. Le bouton de l'accueil** (auto : même e2e ; D18).
-  *Gestes* : accueil d'un compte sans prêt en cours (après avoir rendu ou
-  supprimé tous ceux du compte de recette, ou un autre compte), puis avec un
-  prêt en cours ; au téléphone et au bureau.
-  *Attendu* : sans prêt en cours, « Prêter une carte », qui ouvre la saisie ;
-  avec un prêt en cours dans un sens ou l'autre, « Suivre mes prêts », qui mène
-  à `#/collection?rangement=prets`. Au bureau, le bouton est en dernier de la
-  colonne de droite, sous « Verser un produit », même style ; au téléphone, il
-  suit « Nouvelle partie ».
+- [X] **T17. The home button** (auto: same e2e; D18).
+  *Actions*: home screen of an account without a current loan (after returning or
+  deleting all those of the acceptance account, or another account), then with a
+  current loan; on phone and desktop.
+  *Expected*: without a current loan, “Lend a card”, which opens the entry form;
+  with a current loan in either direction, “Track my loans”, which leads
+  to `#/collection?rangement=prets`. On desktop, the button is last in the
+  right column, under “Add a product”, same style; on the phone, it
+  follows “New game”.
 
-- [X] **T18. Trier, garder la vue, supprimer depuis le journal** (auto : e2e « menu
-  « Trier par »… » ; vitest `loansModel.test.ts`).
-  *Gestes* : dans « Mes prêts », « Trier par » chaque option ; recharger ;
-  ouvrir le journal, trier, recharger ; supprimer une ligne du journal.
-  *Attendu* : par défaut, l'échéance (retards d'abord, puis la plus proche,
-  puis sans échéance), dans chacune des deux listes ; l'adresse porte `&tri=…`
-  et `&vue=journal`, sans entrée d'historique en plus, et le rechargement les
-  garde. Le journal trie par défaut sur la date de clôture. La suppression
-  demande confirmation, comme dans « Mes prêts ». Le bouton « Rangements »
-  n'apparaît pas dans ces deux vues.
+- [X] **T18. Sort, keep the view, delete from the log** (auto: e2e ““Sort
+  by” menu…” [« menu « Trier par »… »]; vitest `loansModel.test.ts`).
+  *Actions*: in “My loans”, “Sort by” each option; reload;
+  open the log, sort, reload; delete a log row.
+  *Expected*: by default, the due date (overdue first, then the nearest,
+  then without due date), in each of the two lists; the address carries `&tri=…`
+  and `&vue=journal`, without an extra history entry, and reloading keeps
+  them. The log sorts by closing date by default. Deletion
+  asks for confirmation, as in “My loans”. The “Storage places” button
+  does not appear in these two views.
 
-- [x] **T19. Le Carnet** (auto : vitest du Carnet ; pas d'e2e du lot sur
-  l'ajout direct).
-  *Gestes* : ajouter une personne « Denis » et un lieu « Club du jeudi » par le
-  champ en tête de chaque liste ; refaire « denis » ; supprimer « Alice ».
-  *Attendu* : les deux ajouts passent, hors ligne aussi ; « denis » est refusé
-  (doublon, casse et accents ignorés). Le compteur d'usage d'Alice compte ses
-  prêts, et sa suppression est refusée avec le nombre de prêts et un renvoi à
-  « Mes prêts » (C13).
-  *Résultat (2026-12-28)* : conforme, rejeu hors ligne compris. Au téléphone,
-  les boutons « Renommer » et « Supprimer » d'un adversaire passent sur une
-  ligne sous le nom (mise en page du Lot 7, que le compteur de prêts allonge) :
-  reporté à l'issue [#103](https://github.com/Spigushe/gurchon-hall/issues/103).
+- [x] **T19. The Address book** (auto: vitest of the Address book; no e2e of the lot on
+  direct addition).
+  *Actions*: add a person “Denis” and a venue “Club du jeudi” through the
+  field at the top of each list; redo “denis”; delete “Alice”.
+  *Expected*: both additions pass, offline too; “denis” is refused
+  (duplicate, ignoring case and accents). Alice's usage counter counts her
+  loans, and deleting her is refused with the number of loans and a pointer to
+  “My loans” (C13).
+  *Result (2026-12-28)*: compliant, offline replay included. On the phone,
+  the “Rename” and “Delete” buttons of an opponent wrap onto a
+  line under the name (Lot 7 layout, which the loan counter lengthens):
+  deferred to issue [#103](https://github.com/Spigushe/gurchon-hall/issues/103).
 
-- [x] **T20. L'export du compte** (auto : pytest de l'export ; D10).
-  *Gestes* : écran Compte, export.
-  *Attendu* : `format_version` vaut 5 ; `loans` liste chaque prêt avec ses
-  lignes et leurs retours ; une ligne prêtée depuis un rangement le nomme, une
-  ligne liée à un deck porte son `deck_id`, emprunt compris.
-  *Résultat (2026-12-28)* : conforme. Export de 14:49 UTC : `format_version`
-  5, `schema_revision` `d4b7e2a9c615` ; `loans` compte 11 prêts, les mêmes que
-  la base du staging (le n°8, supprimé du journal en T18, n'y est plus), avec
-  leurs retours, partiels compris (Wake with Evening's Freshness, 1 rendu sur
-  3). Les lignes prêtées depuis un rangement le nomment (« Classeur bleu »,
-  « Non rangé ») ; celles liées à un deck portent son `deck_id`, prêt sortant
-  (Govern, P1) comme emprunts (Blood Doll, P3 ; Bum's Rush, P2).
+- [x] **T20. The account export** (auto: pytest of the export; D10).
+  *Actions*: Account screen, export.
+  *Expected*: `format_version` is 5; `loans` lists each loan with its
+  lines and their returns; a line lent from a storage place names it, a
+  line linked to a deck carries its `deck_id`, borrowing included.
+  *Result (2026-12-28)*: compliant. Export at 14:49 UTC: `format_version`
+  5, `schema_revision` `d4b7e2a9c615`; `loans` counts 11 loans, the same as
+  the staging database (no. 8, deleted from the log in T18, is no longer there), with
+  their returns, partial ones included (Wake with Evening's Freshness, 1 returned out of
+  3). Lines lent from a storage place name it (“Classeur bleu”,
+  “Non rangé”); those linked to a deck carry its `deck_id`, outgoing loan
+  (Govern, P1) as well as borrowings (Blood Doll, P3; Bum's Rush, P2).
 
-- [x] **T21. Au bureau** (auto : projet `desktop-real-backend`, mêmes scénarios
-  que T1 à T18 ; captures `docs/qa-baselines/lot14b-d2/`).
-  *Gestes* : refaire T1, T2, T10 et T18 sur un écran de 1440 px.
-  *Attendu* : colonnes de « Mes prêts » et du journal alignées sur leurs
-  en-têtes, Échéance sur une ligne, « Trier par » aligné à droite du titre,
-  même champ que les autres listes ; « Rendre », « Modifier », « Supprimer » au
-  bout de la ligne ; rien ne déborde.
+- [x] **T21. On desktop** (auto: `desktop-real-backend` project, same scenarios
+  as T1 to T18; screenshots `docs/qa-baselines/lot14b-d2/`).
+  *Actions*: redo T1, T2, T10 and T18 on a 1440 px screen.
+  *Expected*: columns of “My loans” and of the log aligned with their
+  headers, Due on one line, “Sort by” aligned to the right of the title,
+  same field as the other lists; “Return”, “Edit”, “Delete” at the
+  end of the row; nothing overflows.
 
-- [X] **T21b. Ouvrir un deck chargé sans clignotement** (auto : vitest
-  `useDeckCardFacts.test.tsx`, e2e D21 à 390 px ; correction de l'étape E2).
-  *Gestes* : au téléphone, ouvrir un deck de taille réelle (P2), puis dès
-  l'affichage ouvrir le détail d'une carte en proxy et toucher « Emprunter ».
-  Ouvrir ensuite sa checklist d'assemblage, le bilan, une version jouée et
-  « Prendre au stock ».
-  *Attendu* : la composition s'affiche directement dans ses groupes, sans
-  passage par « Hors catalogue local » ; le détail ouvert reste ouvert et
-  « Emprunter » répond au premier toucher. Les quatre autres écrans ne
-  clignotent pas.
+- [X] **T21b. Open a loaded deck without flicker** (auto: vitest
+  `useDeckCardFacts.test.tsx`, e2e D21 at 390 px; step E2 fix).
+  *Actions*: on the phone, open a full-size deck (P2), then as soon as
+  it displays, open the detail of a proxy card and tap “Borrow”.
+  Then open its assembly checklist, the statistics, a played version and
+  “Take from stock”.
+  *Expected*: the composition displays directly in its groups, without
+  passing through “Not in the local catalogue” [« Hors catalogue local »]; the open detail stays open and
+  “Borrow” responds at the first touch. The four other screens do not
+  flicker.
 
-### Hors ligne et rejeu (critère offline-first, CLAUDE.md §3)
+### Offline and replay (offline-first criterion, CLAUDE.md §3)
 
-- [X] **T22. Saisie hors ligne, puis rejeu** (auto : e2e « hors ligne : prêt et
-  emprunt pour un deck, rechargement, rejeu sans refus… » ; pas de vrai
-  appareil).
-  *Gestes* : sur le téléphone, mode avion ; prêter depuis un rangement, emprunter
-  pour un deck, rendre en partie, ajouter une personne au Carnet ; essayer une
-  partie de « GP du jour » avec P3 Proxies ; fermer puis rouvrir l'application ;
-  rétablir le réseau.
-  *Attendu* : hors ligne, chaque saisie se voit tout de suite (zones de la
-  Collection, proxies du deck baissés, icônes) et Synchronisation compte les
-  opérations, avec des libellés qui nomment le deck (« pour le deck « P3
-  Proxies » »). La partie de Grand Prix est refusée avant d'entrer dans la file,
-  avec la phrase de VEKN 4.5. Au retour du réseau, la file se vide sans refus,
-  et les decks comme les prêts sont à jour ; un deck que l'emprunt rend
-  « Complet » ne le devient qu'à ce moment.
-  *Résultat (2026-12-28)* : conforme, en deux files. La première, rejouée à
-  14:54 UTC (`size 5, applied 5, rejected 0`), porte un prêt depuis un
-  rangement à une personne créée à la volée, un emprunt pour un deck dont les
-  proxies changent d'impression d'abord (`deck_card.reprint` puis
-  `loan.create`, C19) et une personne ajoutée au Carnet ; la partie de Grand
-  Prix avec P3 n'y entre pas. La seconde, rejouée à 14:56 UTC (`size 4,
-  applied 4, rejected 0`), porte quatre retours : deux partiels (1 sur 2 d'un
-  prêt, 1 sur 2 de l'emprunt qui sert P3) et deux complets, un dans chaque
-  sens.
+- [X] **T22. Offline entry, then replay** (auto: e2e “offline: loan and
+  borrowing for a deck, reload, replay without refusal…” [« hors ligne : prêt et emprunt pour un deck, rechargement, rejeu sans refus… »]; no real
+  device).
+  *Actions*: on the phone, airplane mode; lend from a storage place, borrow
+  for a deck, return in part, add a person to the Address book; try a
+  “GP du jour” game with P3 Proxies; close then reopen the application;
+  restore the network.
+  *Expected*: offline, each entry shows at once (zones of the
+  Collection, lowered deck proxies, icons) and Synchronisation counts the
+  operations, with labels that name the deck (“for the deck “P3
+  Proxies””). The Grand Prix game is refused before entering the queue,
+  with the VEKN 4.5 sentence. When the network returns, the queue empties without refusal,
+  and decks as well as loans are up to date; a deck the borrowing makes
+  “Complete” only becomes so at that moment.
+  *Result (2026-12-28)*: compliant, in two queues. The first, replayed at
+  14:54 UTC (`size 5, applied 5, rejected 0`), carries a loan from a
+  storage place to a person created on the fly, a borrowing for a deck whose
+  proxies change printing first (`deck_card.reprint` then
+  `loan.create`, C19) and a person added to the Address book; the Grand
+  Prix game with P3 does not enter it. The second, replayed at 14:56 UTC (`size 4,
+  applied 4, rejected 0`), carries four returns: two partial (1 of 2 of one
+  loan, 1 of 2 of the borrowing that serves P3) and two full, one in each
+  direction.
 
-- [x] **T23. Une file écrite par la v2.4 se rejoue sans perte** (auto : vitest
-  `vtesLot14bDb` et rejeu vers `/sync` des formes de la v2.4 ; pas d'e2e
-  d'appareil réel).
-  *Préparation, staging encore en v2.4.0* : sur le téléphone, ouvrir le
-  staging, vérifier que la coquille est la v2.4 (pas de « Mes prêts » dans les
-  rangements), mode avion, puis saisir : une partie ; une carte ajoutée à un
-  deck ; un changement d'impression de proxies ; un transfert entre deux
-  rangements. Ne pas rétablir le réseau, ne pas fermer l'application.
-  *Déploiement* : depuis `ops/`, dans WSL,
+- [x] **T23. A queue written by v2.4 replays without loss** (auto: vitest
+  `vtesLot14bDb` and replay to `/sync` of the v2.4 shapes; no e2e on a
+  real device).
+  *Preparation, staging still on v2.4.0*: on the phone, open
+  staging, check that the shell is v2.4 (no “My loans” in the
+  storage places), airplane mode, then enter: a game; a card added to a
+  deck; a change of printing of proxies; a transfer between two
+  storage places. Do not restore the network, do not close the application.
+  *Deployment*: from `ops/`, in WSL,
   `ansible-playbook gurchon_hall.yml -e deploy_env=staging -e gurchon_git_branch=lot-14b-prets`
-  (le rôle passe R22 par `alembic upgrade head`).
-  *Gestes* : rétablir le réseau, ouvrir Synchronisation, attendre la fin,
-  accepter « Mettre à jour », rouvrir.
-  *Attendu* : la file se vide sans refus ; les quatre saisies sont là ; la
-  ligne `sync.batch` du journal
+  (the role runs R22 through `alembic upgrade head`).
+  *Actions*: restore the network, open Synchronisation, wait for the end,
+  accept “Update”, reopen.
+  *Expected*: the queue empties without refusal; the four entries are there; the
+  `sync.batch` line of the journal
   (`journalctl -u gurchon-api-staging -o cat --since "10 min ago" | grep sync.batch`)
-  ne porte aucun refus ; après la mise à jour, la base IndexedDB passe de 100 à
-  110 dans le panneau Application, sans perte du miroir ni de la file, et
-  « Mes prêts » s'ouvre vide.
-  *Variante, staging déjà sur `lot-14b-prets`* : la v2.4 n'y redémarre
-  qu'après `uv run alembic downgrade c18e5a7d3f20` sur le VPS, depuis le code
-  de la branche, refusé dès qu'un prêt existe ou qu'une opération `loan.*` est
-  au journal, sur toute la base. Plutôt que de redescendre, se rabattre sur un
-  onglet resté ouvert sur l'ancienne coquille s'il en reste un (DevTools,
-  Network, Offline), sinon sur les tests automatiques et sur
-  `scripts/sync_report.py` après la mise en production.
-  *Résultat (2026-12-28)* : le staging, qui servait encore la v2.3.0, a d'abord
-  été redéployé sur le tag `v2.4.0` (API démarrée à 13:25 UTC). La file a été
-  saisie sur le téléphone avec le compte `recette-lot18`, entre 13:30 et
-  13:32 UTC, puis `lot-14b-prets` (`622243e`) a été déployée (13:33 UTC, base à
-  `d4b7e2a9c615`). Au retour du réseau, une seule ligne `sync.batch` (13:40 UTC) :
-  `size 7, applied 7, replayed 0, rejected 0`. Le journal `sync_operation`, lu
-  en lecture seule, y range `game.create`, `deck.update` et `deck_card.upsert`,
-  `deck_card.reprint` et trois `stock.transfer`, tous `applied`. Sur le
-  téléphone, relevés par l'utilisateur : les quatre saisies sont là, « Mes
-  prêts » s'ouvre vide, la base IndexedDB est à 110.
+  carries no refusal; after the update, the IndexedDB database moves from 100 to
+  110 in the Application panel, without loss of the mirror or the queue, and
+  “My loans” opens empty.
+  *Variant, staging already on `lot-14b-prets`*: v2.4 only restarts there
+  after `uv run alembic downgrade c18e5a7d3f20` on the VPS, from the code
+  of the branch, refused as soon as a loan exists or a `loan.*` operation is
+  in the journal, across the whole database. Rather than downgrading, fall back on a
+  tab left open on the old shell if one remains (DevTools,
+  Network, Offline), otherwise on the automated tests and on
+  `scripts/sync_report.py` after the production release.
+  *Result (2026-12-28)*: staging, which was still serving v2.3.0, was first
+  redeployed on the `v2.4.0` tag (API started at 13:25 UTC). The queue was
+  entered on the phone with the account `recette-lot18`, between 13:30 and
+  13:32 UTC, then `lot-14b-prets` (`622243e`) was deployed (13:33 UTC, database at
+  `d4b7e2a9c615`). When the network returned, a single `sync.batch` line (13:40 UTC):
+  `size 7, applied 7, replayed 0, rejected 0`. The `sync_operation` journal, read
+  in read-only mode, files there `game.create`, `deck.update` and `deck_card.upsert`,
+  `deck_card.reprint` and three `stock.transfer`, all `applied`. On the
+  phone, readings taken by the user: the four entries are there, “My
+  loans” opens empty, the IndexedDB database is at 110.
 
 ### Suites
 
-- [x] **T24. Suites complètes**, par la CI de la PR. Chiffres après l'étape E2
-  (2026-12-27, en local) : pytest 3838 tests collectés, dont 2 `xfail` ;
-  vitest 3170 sur 197 fichiers ; Playwright 192 (9 `chromium`, 97
-  `real-backend`, 4 `desktop`, 82 `desktop-real-backend`) ; ESLint, `tsc -p tsconfig.app.json`,
-  `typecheck:tests` ; CRAP des deux couches sans hausse ; recensement des
-  `data-testid` contre `docs/qa-baselines/testids-lot-14b.txt` ;
-  `check-docs-links` et `check-pwa-installability`. Le run Playwright complet
-  n'a pas été refait après la correction des cinq assertions périmées : la CI
-  de la PR en tient lieu. À refaire sur la tête de la branche si elle bouge
-  encore.
-  *Résultat (2026-12-28)* : la CI de la PR #99 sur `622243e` est verte
-  (Documentation, Backend, Frontend : vitest 3170 sur 197 fichiers, Playwright
-  192 sur 192). Le premier run, sur `e23672a`, avait deux échecs, le même test
-  du Lot 17 aux deux largeurs : son sélecteur `/^Retirer .* du deck$/`
-  trouvait à la fois le « − » et la poubelle de ligne de D3. Le sélecteur
-  écarte désormais la poubelle (`frontend/tests/e2e-real/support/lot17.ts`) ;
-  aucun code de l'application n'a changé.
+- [x] **T24. Full suites**, through the PR's CI. Figures after step E2
+  (2026-12-27, locally): pytest 3838 tests collected, including 2 `xfail`;
+  vitest 3170 in 197 files; Playwright 192 (9 `chromium`, 97
+  `real-backend`, 4 `desktop`, 82 `desktop-real-backend`); ESLint, `tsc -p tsconfig.app.json`,
+  `typecheck:tests`; CRAP of both layers without rise; `data-testid`
+  census against `docs/qa-baselines/testids-lot-14b.txt`;
+  `check-docs-links` and `check-pwa-installability`. The full Playwright run
+  was not redone after the correction of the five outdated assertions: the PR's
+  CI stands in for it. To be redone on the head of the branch if it moves
+  again.
+  *Result (2026-12-28)*: the CI of PR #99 on `622243e` is green
+  (Documentation, Backend, Frontend: vitest 3170 in 197 files, Playwright
+  192 out of 192). The first run, on `e23672a`, had two failures, the same Lot 17
+  test at both widths: its selector `/^Retirer .* du deck$/`
+  found both the “−” and the D3 line trash button. The selector
+  now excludes the trash button (`frontend/tests/e2e-real/support/lot17.ts`);
+  no application code changed.
 
-## Mise en service
+## Going live
 
-1. [X] Commits restants (E1, cette recette, les documents de clôture), CI verte,
-   `chore(release): v2.5.0` (versions de `pyproject.toml`, `uv.lock`,
-   `openapi.json`, `package.json`, `package-lock.json`), PR sortie du
-   brouillon, fusion.
-2. [x] Avant la release : `ops/fetch_backups.sh` pour la copie de la veille,
-   puis l'essai de R22 dessus (`compare_db.py backup` dans un dossier
-   temporaire, `snapshot`, `upgrade head` avec `DATABASE_URL` pointé sur la
-   copie, `snapshot`, `diff`, puis `downgrade c18e5a7d3f20` et `upgrade head`)
-   : ce qu'annonce « Essai sur une copie de la production » plus haut. La
-   sauvegarde d'origine et `backend/vtes.db` ne s'ouvrent jamais en écriture.
-3. [X] Release `v2.5.0` sur `main`, notes pour l'utilisateur (« Mes prêts » et
-   son journal, emprunter pour un deck, le refus des decks à carte prêtée ou à
-   proxy en championnat, le bouton de l'accueil, l'ajout direct au Carnet),
-   puis `ansible-playbook gurchon_hall.yml`. Le rôle sauvegarde la base avant
-   de passer R22 ; le serveur se déploie avant le client, comme à chaque lot
+1. [X] Remaining commits (E1, this acceptance run, the closure documents), green CI,
+   `chore(release): v2.5.0` (versions of `pyproject.toml`, `uv.lock`,
+   `openapi.json`, `package.json`, `package-lock.json`), PR taken out of
+   draft, merge.
+2. [x] Before the release: `ops/fetch_backups.sh` for the previous day's copy,
+   then the trial of R22 on it (`compare_db.py backup` into a temporary
+   folder, `snapshot`, `upgrade head` with `DATABASE_URL` pointed at the
+   copy, `snapshot`, `diff`, then `downgrade c18e5a7d3f20` and `upgrade head`):
+   what “Trial on a copy of production” announces above. The
+   original backup and `backend/vtes.db` are never opened for writing.
+3. [X] Release `v2.5.0` on `main`, notes for the user (“My loans” and
+   its log, borrowing for a deck, the refusal of decks with a lent card or a
+   proxy in championships, the home button, direct addition to the Address book),
+   then `ansible-playbook gurchon_hall.yml`. The role backs up the database before
+   running R22; the server is deployed before the client, as with every lot
    (C16).
-4. [X] Relevés en lecture seule : `/health` rend `2.5.0` ; l'écran Compte dit
-   « Application 2.5.0 · Serveur 2.5.0 » ; `alembic current` sur le VPS rend
-   `d4b7e2a9c615` ;
-   `curl -si https://api-gurchon.spigushe.com/prets` rend 401, sans
-   `Set-Cookie` ; la première saisie réelle après le déploiement passe sans
-   refus (`sync.batch`), même partie d'une coquille v2.4 ; sur chaque appareil,
-   une fois « Mettre à jour » accepté, la base IndexedDB est à 110 ; après un
-   premier prêt réel, une ligne `sync.batch` porte un `loan.create`.
-   *Relevé le 2026-12-28, après le second passage du playbook* (le premier
-   s'est arrêté sur le front, jeton GitHub expiré, voir
-   [decisions.md](decisions.md)) : `/health` rend `2.5.0`, `alembic current`
-   rend `d4b7e2a9c615`, `/prets` rend 401 sans `Set-Cookie`, front construit
-   à 15:46 UTC avec les notes de la v2.5.0 ; copies
-   `vtes-avant-deploiement-20261228T154024Z.db` et `…154446Z.db`. Le journal
-   compte 983 opérations, aucun prêt : la première saisie réelle, l'écran
-   Compte et la base IndexedDB des appareils restent à relever.
-5. [x] Clôture : `docs/CHANGELOG.md`, état actuel de `CLAUDE.md`, statut du lot
-   dans `docs/roadmap-v2.md` et `docs/README.md`, `decisions.md` du lot,
-   `docs/reference/deploiement.md` (retour arrière ci-dessous), en-têtes des
-   fichiers de `docs/reference/`.
-6. [ ] Facultatif : `scripts/sync_report.py` les jours suivants, sur le VPS ou
-   sur une copie rapatriée par `ops/fetch_backups.sh` (pas de hausse des
-   refus).
+4. [X] Read-only readings: `/health` returns `2.5.0`; the Account screen says
+   “Application 2.5.0 · Server 2.5.0” [« Application 2.5.0 · Serveur 2.5.0 »]; `alembic current` on the VPS returns
+   `d4b7e2a9c615`;
+   `curl -si https://api-gurchon.spigushe.com/prets` returns 401, without
+   `Set-Cookie`; the first real entry after deployment passes without
+   refusal (`sync.batch`), even coming from a v2.4 shell; on each device,
+   once “Update” is accepted, the IndexedDB database is at 110; after a
+   first real loan, a `sync.batch` line carries a `loan.create`.
+   *Read on 2026-12-28, after the second pass of the playbook* (the first
+   stopped on the front end, GitHub token expired, see
+   [decisions.md](decisions.md)): `/health` returns `2.5.0`, `alembic current`
+   returns `d4b7e2a9c615`, `/prets` returns 401 without `Set-Cookie`, front end built
+   at 15:46 UTC with the v2.5.0 notes; copies
+   `vtes-avant-deploiement-20261228T154024Z.db` and `…154446Z.db`. The journal
+   counts 983 operations, no loan: the first real entry, the Account
+   screen and the devices' IndexedDB database remain to be read.
+5. [x] Closure: `docs/CHANGELOG.md`, current state of `CLAUDE.md`, lot status
+   in `docs/roadmap-v2.md` and `docs/README.md`, the lot's `decisions.md`,
+   `docs/reference/deploiement.md` (rollback below), headers of the
+   files of `docs/reference/`.
+6. [ ] Optional: `scripts/sync_report.py` on the following days, on the VPS or
+   on a copy fetched by `ops/fetch_backups.sh` (no rise in
+   refusals).
 
-### Retour arrière depuis la v2.5.0 (prévu)
+### Rollback from v2.5.0 (planned)
 
-Le rôle ne fait que monter : redéployer `-e gurchon_release_tag=v2.4.0` sur une
-base à `d4b7e2a9c615` échoue, la v2.4 ne connaît pas cette révision. Il faut
-d'abord redescendre, sur le VPS, depuis le code de la v2.5 :
-`uv run alembic downgrade c18e5a7d3f20`. La descente est refusée, avant toute
-modification, dès qu'un prêt existe ou qu'une opération de prêt est au journal
-(type `loan.*`, genre `loan` ou `loan_id` renseigné), donc dès le premier prêt
-synchronisé ; elle ne se rend pas non plus hors ligne (`--sql`). Dans ce cas,
-restaurer la copie d'avant déploiement (tout ce qui a été saisi depuis est
-perdu), puis redéployer la v2.4.0. Une opération `loan.*` restée en file sur un
-appareil serait refusée en 422 par la v2.4 et isolée par la bissection : la
-refaire après la remontée. La coquille v2.4, qui déclare la version 10, ouvre
-une base IndexedDB déjà montée en version 11 sans `VersionError` et laisse le
-magasin `loans` intact : c'est le comportement de Dexie 4 vérifié au Lot 7
-(`tests/unit/offline/vtesDbV6.test.ts`, cf. `frontend/src/offline/README.md`,
-« Ancien code face à une base 6 »).
+The role only upgrades: redeploying `-e gurchon_release_tag=v2.4.0` on a
+database at `d4b7e2a9c615` fails, v2.4 does not know this revision. You
+must first downgrade, on the VPS, from the v2.5 code:
+`uv run alembic downgrade c18e5a7d3f20`. The downgrade is refused, before any
+modification, as soon as a loan exists or a loan operation is in the journal
+(type `loan.*`, kind `loan` or `loan_id` filled in), hence from the first
+synchronised loan; it does not render offline either (`--sql`). In that case,
+restore the pre-deployment copy (everything entered since is
+lost), then redeploy v2.4.0. A `loan.*` operation left in the queue on a
+device would be refused with a 422 by v2.4 and isolated by bisection: redo it
+after upgrading again. The v2.4 shell, which declares version 10, opens
+an IndexedDB database already upgraded to version 11 without `VersionError` and leaves the
+`loans` store intact: this is the Dexie 4 behaviour verified in Lot 7
+(`tests/unit/offline/vtesDbV6.test.ts`, see `frontend/src/offline/README.md`,
+“Old code against a version 6 database” [« Ancien code face à une base 6 »]).

@@ -1,71 +1,71 @@
-# Décisions : Lot 5c, Symétrie mobile / bureau
+# Decisions: Lot 5c, Mobile / desktop symmetry
 
-> Statut : clos, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
-> Lot : Lot 5c, Symétrie mobile / bureau
-> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
+> Status: closed, text copied on 2026-11-28 from the “Décisions” section of CLAUDE.md (full version: commit `5376a8c`), punctuation retouched on 2026-11-29
+> Lot: Lot 5c, Mobile / desktop symmetry
+> See also: [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
-Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
-puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
-son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
-était au commit `5376a8c`.
+This text is frozen in substance: only its punctuation (em dashes, bold in
+bullets) was retouched on 2026-11-29. A decision replaced since then stays here, with its “*Amended*” or
+“*Settled*” note of the time. What applies today is in `docs/reference/`. The
+references “§5”, “§6” and “§7” point to CLAUDE.md as it
+was at commit `5376a8c`.
 
-Tranchées pendant le Lot 5c (2026-10-01 ; table d'écarts complète, avec un verdict par
-ligne, dans `docs/lots/05c-symetrie/plan.md`) :
+Settled during Lot 5c (2026-10-01; full gap table, with one verdict per
+line, in `docs/lots/05c-symetrie/plan.md`):
 
-- **Portés vers le mobile** : un lien vers l'écran Synchronisation dans l'alerte de
-  l'Atelier quel que soit le motif (avant, seulement en cas de refus : hors ligne ou
-  serveur injoignable, l'écran était inatteignable) ; la liste des opérations en
-  attente ; clan, capacité et « dans N decks » dans la méta d'une ligne de collection ;
-  compteurs d'onglets et total d'exemplaires ; tri de la collection, dans la feuille de
-  filtres, par la même fonction pure que le tableau bureau (`stockSort.ts`) ;
-  « Dans le deck : N » dans le picker ; comptes crypte et bibliothèque dans les decks en
-  cours de l'Atelier.
-- **Portés vers le bureau** : le détail de la légalité dans le deckbuilder (motifs,
-  noms des cartes bannies et pas encore légales, alerte « deck actif illégal », note
-  brouillon, modifications non synchronisées), seul écart où le bureau perdait une
-  information métier ; la date de saisie d'une opération refusée ; un bouton
-  « Changer » pour vider la carte choisie du picker, seule action qui n'était
-  atteignable qu'au clavier ; discriminant et statut dans le tableau de l'Atelier.
-- **Correction d'une note du Lot 5** : la méta d'une ligne de collection mobile n'avait
-  pas clan et capacité au motif que « le miroir n'a ni clan ni capacité ». C'était faux
-  à la clôture du Lot 5bis (`CardRow.clanName` et `capacity` existent) ; l'écart est
-  porté.
-- **Hors périmètre, justifiés** (à ne pas rouvrir comme des oublis) : les raccourcis
-  clavier, puisqu'un téléphone n'a pas de clavier à écouter et que chaque raccourci a
-  un bouton équivalent ; la disposition maître/détail des Decks, sans place utile sous
-  1024 px, l'ouverture d'un deck existant aux deux largeurs ; les steppers −/+ de la
-  collection mobile contre l'édition en place du bureau, la même action restant
-  atteignable des deux côtés ; le retour « +N à l'instant » du bureau, le mobile ayant
-  le sien ; les raccourcis de l'Atelier bureau, que le mobile remplace par la tab bar
-  et les boutons flottants ; le verdict de légalité dans l'Atelier mobile, qui coûterait
-  un appel serveur par deck.
-- **Renvoyés au lot Chercher** : l'image de carte (`CardImage`, aperçu au survol et
-  image de la carte choisie), y compris sa forme statique dans le picker mobile ; le
-  champ de recherche global de la barre haute, qui ne faisait rien (ni filtre ni focus
-  par `/`) et qui est **masqué** jusqu'à ce que Chercher le rétablisse. *Soldés au
-  lot Chercher* : image par impression dans le picker aux deux largeurs, image
-  générique dans la fiche, champ global rétabli au bureau avec `/` (`docs/lots/05c-symetrie/decisions.md`, lot
-  Chercher).
-- **Reliquat du Lot 5bis** : la légende des raccourcis `?`, annoncée par le handoff
-  bureau, n'a été livrée dans aucun mode. Pas de lot dédié. *Livrée au Lot 12 (P8).*
-- **Défauts corrigés en passant** : `Entrée` sur la page Decks n'est plus écoutée qu'au
-  bureau et jamais sur un contrôle interactif (option `ignoreTarget` de
-  `useKeyboardShortcuts`, comportement par défaut inchangé) ; les raccourcis de
-  l'Atelier ouvrent la feuille annoncée par une **intention dans la route à hash**
-  (`#/collection?action=ajouter|verser`, `#/decks?action=nouveau`), consommée une seule
-  fois par `history.replaceState` : elle reste côté client et ne touche pas le service
-  worker ; la quantité du tableau de la collection s'édite au clavier, et l'aperçu
-  d'image s'ouvre aussi au focus.
-- **`data-testid`** : 193 identifiants statiques distincts à la clôture (176 avant le
-  lot, au même mode de comptage ; 252 mentions sur 24 fichiers avant le lot en comptage
-  brut). Aucun n'a disparu ; ce recensement sert de repère de non-régression.
+- **Carried over to mobile**: a link to the Sync screen in the Atelier
+  alert whatever the reason (before, only on refusal: offline or
+  server unreachable, the screen could not be reached); the list of pending
+  operations; clan, capacity and “in N decks” in the meta of a collection line;
+  tab counters and total number of copies; sorting of the collection, in the filter
+  sheet, by the same pure function as the desktop table (`stockSort.ts`);
+  “In the deck: N” in the picker; crypt and library counts in the decks in
+  progress on the Atelier.
+- **Carried over to desktop**: the legality detail in the deckbuilder (reasons,
+  names of banned and not-yet-legal cards, “active deck illegal” alert, draft
+  note, unsynchronised changes), the only gap where desktop lost a piece of
+  business information; the entry date of a rejected operation; a
+  “Change” button to clear the card chosen in the picker, the only action that was
+  reachable only from the keyboard; discriminator and status in the Atelier table.
+- **Correction of a Lot 5 note**: the meta of a mobile collection line had no
+  clan and capacity on the grounds that “the mirror has neither clan nor capacity”. That was false
+  at the close of Lot 5bis (`CardRow.clanName` and `capacity` exist); the gap is
+  filled.
+- **Out of scope, justified** (not to be reopened as oversights): keyboard
+  shortcuts, since a phone has no keyboard to listen to and each shortcut has
+  an equivalent button; the master/detail layout of Decks, without useful room under
+  1024 px, opening a deck existing at both widths; the −/+ steppers of the
+  mobile collection versus the desktop's in-place editing, the same action remaining
+  reachable on both sides; the desktop's “+N just now” feedback, mobile having
+  its own; the shortcuts of the desktop Atelier, which mobile replaces with the tab bar
+  and the floating buttons; the legality verdict in the mobile Atelier, which would cost
+  one server call per deck.
+- **Sent to the Search lot**: the card image (`CardImage`, hover preview and
+  image of the chosen card), including its static form in the mobile picker; the
+  global search field of the top bar, which did nothing (neither filter nor focus
+  by `/`) and which is **hidden** until Search restores it. *Settled in the
+  Search lot*: image per printing in the picker at both widths, generic
+  image in the card sheet, global field restored on desktop with `/` (`docs/lots/05c-symetrie/decisions.md`, Search
+  lot).
+- **Left over from Lot 5bis**: the `?` shortcut legend, announced by the desktop
+  handoff, was delivered in neither mode. No dedicated lot. *Delivered in Lot 12 (P8).*
+- **Defects fixed in passing**: `Enter` on the Decks page is now only listened to on
+  desktop and never on an interactive control (`ignoreTarget` option of
+  `useKeyboardShortcuts`, default behaviour unchanged); the Atelier
+  shortcuts open the announced sheet through an **intent in the hash route**
+  (`#/collection?action=ajouter|verser`, `#/decks?action=nouveau`), consumed only
+  once by `history.replaceState`: it stays on the client side and does not touch the service
+  worker; the quantity in the collection table is editable from the keyboard, and the image
+  preview also opens on focus.
+- **`data-testid`**: 193 distinct static identifiers at close (176 before the
+  lot, with the same counting method; 252 mentions over 24 files before the lot in raw
+  count). None disappeared; this census serves as a non-regression landmark.
 
-Limites connues à la clôture du Lot 5c :
+Known limits at the close of Lot 5c:
 
-- **Un échec vitest isolé**, non reproduit en huit exécutions suivantes, n'a pas été
-  attribué à un test. À identifier s'il revient (relancer avec la sortie complète).
-- **Refus « Deck inconnu »** observé après la suppression d'un deck qui avait des lignes
-  en attente : hors du Lot 5c, ouvert pour pwa-offline dans
-  `docs/incidents/2026-10-01-deck-inconnu-apres-suppression.md`. *Soldé le 2026-10-01, cf.
-  l'entrée « Tranchées en correction, hors lot (2026-10-01) » ci-dessous.*
+- **One isolated vitest failure**, not reproduced in eight following runs, was not
+  attributed to a test. To be identified if it comes back (rerun with the full output).
+- **“Unknown deck” refusal** observed after deleting a deck that had lines
+  pending: outside Lot 5c, open for pwa-offline in
+  `docs/incidents/2026-10-01-deck-inconnu-apres-suppression.md`. *Settled on 2026-10-01, see
+  the entry “Settled in correction, outside a lot (2026-10-01)” below.*

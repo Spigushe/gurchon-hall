@@ -1,122 +1,122 @@
-# Décisions : Lot 13, Partage (v1.2.0)
+# Decisions: Lot 13, Sharing (v1.2.0)
 
-> Statut : clos le 2026-11-23, texte recopié le 2026-11-28 de la section « Décisions » de CLAUDE.md (version complète : commit `5376a8c`), ponctuation retouchée le 2026-11-29
-> Lot : Lot 13, Partage (v1.2.0)
-> Voir aussi : [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
+> Status: closed on 23/11/2026, text copied on 2026-11-28 from the “Décisions” section of CLAUDE.md (full version: commit `5376a8c`), punctuation retouched on 2026-11-29
+> Lot: Lot 13, Sharing (v1.2.0)
+> See also: [../../README.md](../../README.md), [../../reference/regles-vtes.md](../../reference/regles-vtes.md)
 
-Ce texte est figé sur le fond : seule sa ponctuation (tirets cadratins, gras des
-puces) a été retouchée le 2026-11-29. Une décision remplacée depuis y reste, avec son « *Amendé* » ou
-son « *Soldé* » d'époque. Ce qui vaut aujourd'hui est dans `docs/reference/`. Les
-renvois « §5 », « §6 » et « §7 » visent CLAUDE.md tel qu'il
-était au commit `5376a8c`.
+The substance of this text is frozen: only its punctuation (em dashes, bold in
+bullet points) was retouched on 2026-11-29. A decision replaced since then stays in it, with its
+“*Amended*” or “*Settled*” of the time. What applies today is in `docs/reference/`. The
+references “§5”, “§6” and “§7” point to CLAUDE.md as it
+was at commit `5376a8c`.
 
-Tranchées pendant le Lot 13 (P1 à P10 tranchées par l'utilisateur le 2026-11-20 à
-l'étape A0, décisions A1 à A12 de conception, retours sur le preview le 2026-11-21 ;
-plan, livraisons par étape et écarts dans `docs/lots/13-partage/plan.md`, qui fait foi
-pour le détail ; pas de handoff, écrans validés sur captures) :
+Settled during Lot 13 (P1 to P10 settled by the user on 2026-11-20 at
+step A0, design decisions A1 to A12, feedback on the preview on 2026-11-21;
+plan, deliveries by step and deviations in `docs/lots/13-partage/plan.md`, which is authoritative
+for the detail; no handoff, screens validated on screenshots):
 
-- Deux genres de lien (P1). Un vivant suit le deck à chaque lecture ; un figé a sa
-  propre copie (`deck_share_card`), de la liste courante ou d'une version jouée. Un
-  partage ne crée jamais de version du Lot 8, dont le bilan ne voit pas les liens.
-- Ce qui est public (P2). Nom du deck sans discriminant, archétype, nom
-  d'utilisateur (toujours, lu à la consultation) et composition carte × quantité ;
-  les notes seulement sur case cochée. Jamais langue, extension, proxies, versions,
-  parties ni rien de la collection.
-- Jeton court, en clair (P3). Huit caractères de `[A-Za-z0-9_]` (63⁸, 47,8 bits),
-  tirés par `secrets.choice`, sans repli de casse : le lien se recopie à la main et
-  se retrouve depuis l'écran Compte. C'est la **limite de débit par IP** qui rend
-  l'énumération vaine, plus la longueur du jeton.
-- **En ligne seulement (P4)**, exception au §10 du même ordre que l'écran Compte. Un
-  figé attend que la file n'ait plus d'opération sur le deck (« 2 modifications à
-  synchroniser avant de figer la liste ») ; un vivant n'attend pas, ni un figé pris
-  sur une version jouée.
-- **La purge est le seul moyen de révoquer (P5)** : une sélection, les liens des decks
-  supprimés, ou tout. La sélection, d'abord limitée aux decks non supprimés, prend tous
-  les liens depuis le 2026-11-22 (retour de l'utilisateur sur le staging). Modifié ou archivé, un
-  deck garde ses deux genres de lien ; supprimé, ses vivants tombent dans la même
-  transaction (aussi par `/sync`) et ses figés restent, ce que la confirmation de
-  suppression annonce.
-- Page publique hors `AuthGate` (P6). `src/app/Root.tsx` intercepte `#/liste/…` :
-  ni session, ni base IndexedDB, ni moteur de sync, un `GET` sans cookie. Franchir la
-  frontière entre page publique et application recharge la page, plutôt que de
-  démonter un runtime que rien ne sait défaire à froid. Le jeton vit dans le hash,
-  donc ne part jamais au serveur de la PWA ni dans un `Referer`.
-- **Dupliquer et Comparer (P7)** passent dans l'application par une intention à hash
-  (`#/decks?action=dupliquer|comparer&liste=<jeton>`), première à survivre à l'écran
-  de connexion ; gardée en mémoire du module jusqu'à la fermeture de la feuille.
-  Dupliquer est l'import du Lot 9 sans appariement (tout en proxy, brouillon, aucun
-  lien gardé). Comparer va de la liste partagée (départ) à mon deck (arrivée), sur
-  `versionChanges` du Lot 8, en lecture seule.
-- **Réviser (P8)** sur la forme de la revue de VDB : écarts signés et relatifs dans
-  l'adresse (`?revision=100845=1;102366=-1`), sans compte ni écriture serveur. Les
-  écarts restent marqués, si bien qu'une révision ne peut pas passer pour la liste de
-  l'auteur ; un écart illisible ou une carte inconnue est ignoré et signalé.
-- **Exports `TWD`, `JOL`, `LACKEY` (P9)**, vérifiés à l'octet près sur les exports
-  réels de VDB, choix mémorisé par appareil. Deux écarts voulus sur le `TWD` (crypte
-  par capacité décroissante puis nom, ligne `[Format]` absente) ; en-tête
-  d'événement rempli pour une version jouée en tournoi ; `(G6)` seulement en `TEXT`
-  et `TWD`, aucune fixture ne l'établissant ailleurs.
-- **Art de l'extension (P10)** dans l'aperçu au survol du tableau et dans la feuille
-  d'entrée, en ligne seulement, pas dans la liste mobile.
-- **Export du compte en forme 2 (A5)** : les liens y figurent, jamais leur jeton.
-- **Cache d'une minute (A4)** : une purge prend effet en une minute au plus chez qui
-  avait déjà ouvert la page ; une liste ouverte dans la minute se lit même hors ligne.
-- **Crypte, quatre colonnes alignées** (retour du 2026-11-21), dans tous les
-  tableaux : cf. l'amendement à P5 du lot Affichage des decks.
-- **`data-testid`** : référence de clôture `docs/qa-baselines/testids-lot13-cloture.txt`
-  (768 littéraux statiques distincts, 674 à la clôture du Lot 12), aucun disparu.
+- Two kinds of link (P1). A live one follows the deck at each read; a frozen one has its
+  own copy (`deck_share_card`), of the current list or of a played version. A
+  share never creates a Lot 8 version, whose statistics do not see the links.
+- What is public (P2). Deck name without discriminator, archetype, user
+  name (always, read at viewing time) and composition card × quantity;
+  the notes only if the box is ticked. Never language, set, proxies, versions,
+  games or anything from the collection.
+- Short token, in clear text (P3). Eight characters from `[A-Za-z0-9_]` (63⁸, 47.8 bits),
+  drawn by `secrets.choice`, with no case folding: the link is copied by hand and
+  can be found again from the Account screen. It is the **per-IP rate limit** that makes
+  enumeration pointless, more than the length of the token.
+- **Online only (P4)**, an exception to §10 of the same order as the Account screen. A
+  frozen link waits until the queue has no more operations on the deck (“2 changes to
+  sync before freezing the list”); a live one does not wait, nor does a frozen one taken
+  from a played version.
+- **Purging is the only way to revoke (P5)**: a selection, the links of deleted
+  decks, or everything. The selection, at first limited to non-deleted decks, has taken
+  all links since 2026-11-22 (user feedback on staging). Modified or archived, a
+  deck keeps both kinds of link; deleted, its live ones fall in the same
+  transaction (also through `/sync`) and its frozen ones remain, which the deletion
+  confirmation announces.
+- Public page outside `AuthGate` (P6). `src/app/Root.tsx` intercepts `#/liste/…`:
+  no session, no IndexedDB database, no sync engine, one `GET` without a cookie. Crossing the
+  boundary between public page and application reloads the page, rather than
+  tearing down a runtime that nothing knows how to undo cleanly. The token lives in the hash,
+  so it is never sent to the PWA server nor in a `Referer`.
+- **Duplicate and Compare (P7)** move into the application through a hash intent
+  (`#/decks?action=dupliquer|comparer&liste=<jeton>`), the first to survive the sign-in
+  screen; kept in module memory until the sheet is closed.
+  Duplicating is the Lot 9 import without matching (everything as proxy, draft, no
+  link kept). Comparing goes from the shared list (start) to my deck (end), on
+  Lot 8's `versionChanges`, read-only.
+- **Revise (P8)** on the model of VDB's review: signed, relative differences in
+  the address (`?revision=100845=1;102366=-1`), with no account and no server write. The
+  differences stay marked, so that a revision cannot pass for the author's
+  list; an unreadable difference or an unknown card is ignored and reported.
+- **`TWD`, `JOL`, `LACKEY` exports (P9)**, checked byte for byte against real
+  VDB exports, choice remembered per device. Two deliberate differences on `TWD` (crypt
+  by decreasing capacity then name, `[Format]` line absent); event header
+  filled in for a version played in a tournament; `(G6)` only in `TEXT`
+  and `TWD`, no fixture establishing it elsewhere.
+- **Set art (P10)** in the hover preview of the table and in the entry
+  sheet, online only, not in the mobile list.
+- **Account export in form 2 (A5)**: the links appear in it, never their token.
+- **One-minute cache (A4)**: a purge takes effect within one minute at most for someone who
+  had already opened the page; a list opened within the minute can even be read offline.
+- **Crypt, four aligned columns** (feedback of 2026-11-21), in all the
+  tables: see the amendment to P5 of the Deck display lot.
+- **`data-testid`**: closing baseline `docs/qa-baselines/testids-lot13-cloture.txt`
+  (768 distinct static literals, 674 at the close of Lot 12), none disappeared.
 
-Appliqué le 2026-11-22 (mise en service de la v1.2.0, étape F ; checklist et
-relevés complets dans « Avancement de F » de `docs/lots/13-partage/plan.md`) :
+Applied on 2026-11-22 (release of v1.2.0 to production, step F; checklist and
+full readings in “Progress on F” of `docs/lots/13-partage/plan.md`):
 
-- **Staging d'abord** : R16 appliquée sur `gurchon-staging.spigushe.com`, liens
-  vivant et figé ouverts dans une fenêtre privée, trois purges, Réviser, Dupliquer et
-  Comparer, art de l'extension parcourus ; « Application 1.2.0 · Serveur 1.2.0 ».
-- Deux retours sur le staging. La purge d'une sélection ne proposait aucune case
-  pour les liens des decks supprimés, et « Purger la sélection » inactif avait l'air
-  actif (`.btn-danger-text` sans style `:disabled`) : P5 amendée, une case sur tous
-  les liens, correctif fusionné par la PR #70, sans route, migration ni type `/sync`,
-  staging repassé. Un deck qui semblait dupliqué après « Annuler » n'a pas été
-  reproduit contre un vrai back ni retrouvé dans la base du staging ; deux tests
-  vitest le figent.
-- **R16 essayée sur une copie de la production** (sauvegarde d'avant le déploiement
-  de la v1.1.1, `compare_db.py`) : les 28 tables existantes identiques ligne à ligne
-  (11 decks, 387 lignes, 2 comptes, 414 opérations au journal), `integrity_check` à
-  `ok`, `foreign_key_check` vide ; sur une seconde copie, 22 liens créés et lus sans
-  cookie, descente refusée.
-- **Tag `v1.2.0` sur `2b26ab1`**, release complète « On the Qui Vive v1.2.0 »,
-  `--tags backend` puis `--tags frontend` ; sauvegarde d'avant déploiement présente
-  et recopiée sur le poste. R16 est la deuxième révision appliquée en production.
-- **Sur le téléphone**, depuis la v1.1.1 avec une saisie en file : le bandeau du mode
-  `prompt` attend la file puis propose la mise à jour, première vérification en
-  production (limite du Lot 12) ; saisie rejouée sans refus ni perte, base IndexedDB
-  en place, ouverture en mode avion, pied « Application 1.2.0 · Serveur 1.2.0 ».
-- **Sans compte, en HTTPS** : un vivant et un figé s'ouvrent avec la bonne liste, le
-  vivant suit le deck et le figé non ; « Copier le lien » écrit dans le
-  presse-papiers ; une purge fait tomber le lien, la suppression du deck fait tomber
-  le vivant et garde le figé ; une révision s'ouvre par son adresse sur un autre
-  appareil ; un second compte duplique la liste et la compare à un de ses decks.
-- **Le reste du critère de fin** : les quatre formats recollés dans VDB retrouvent la
-  même liste ; art de l'extension en ligne, pictogramme hors ligne ; sur le VPS,
-  `/listes/zzzzzzzz` en 404 sans `Set-Cookie`, et `journalctl` ne porte que le
-  gabarit `/listes/{token}`, jamais le jeton.
+- **Staging first**: R16 applied on `gurchon-staging.spigushe.com`, live and
+  frozen links opened in a private window, three purges, Revise, Duplicate and
+  Compare, set art gone through; “Application 1.2.0 · Server 1.2.0”.
+- Two pieces of feedback on staging. Purging a selection offered no checkbox
+  for the links of deleted decks, and the inactive “Purge the selection” looked
+  active (`.btn-danger-text` without a `:disabled` style): P5 amended, a checkbox on all
+  links, fix merged by PR #70, with no route, migration or `/sync` type,
+  staging run again. A deck that seemed duplicated after “Cancel” was not
+  reproduced against a real backend nor found in the staging database; two vitest
+  tests pin it down.
+- **R16 tried on a copy of production** (backup from before the deployment
+  of v1.1.1, `compare_db.py`): the 28 existing tables identical row by row
+  (11 decks, 387 rows, 2 accounts, 414 journal operations), `integrity_check`
+  `ok`, `foreign_key_check` empty; on a second copy, 22 links created and read without
+  a cookie, downgrade refused.
+- **Tag `v1.2.0` on `2b26ab1`**, full release “On the Qui Vive v1.2.0”,
+  `--tags backend` then `--tags frontend`; pre-deployment backup present
+  and copied to the computer. R16 is the second revision applied in production.
+- **On the phone**, from v1.1.1 with an entry queued: the banner of `prompt`
+  mode waits for the queue then offers the update, first check in
+  production (Lot 12 limit); entry replayed without refusal or loss, IndexedDB database
+  in place, opening in airplane mode, footer “Application 1.2.0 · Server 1.2.0”.
+- **Without an account, over HTTPS**: a live link and a frozen one open with the right list, the
+  live one follows the deck and the frozen one does not; “Copy link” writes to the
+  clipboard; a purge takes the link down, deleting the deck takes down
+  the live one and keeps the frozen one; a revision opens by its address on another
+  device; a second account duplicates the list and compares it to one of its decks.
+- **The rest of the completion criterion**: the four formats pasted back into VDB give the
+  same list; set art online, pictogram offline; on the VPS,
+  `/listes/zzzzzzzz` returns 404 without `Set-Cookie`, and `journalctl` carries only the
+  template `/listes/{token}`, never the token.
 
-Limites connues à la clôture du Lot 13 :
+Known limits at the close of Lot 13:
 
-- **Journaux de nginx** : l'hôte de l'API y écrit le chemin complet, donc les jetons
-  (`/listes/<jeton>`) ; ceux de l'API n'ont que le gabarit. Acceptable sur un VPS que
-  seul l'utilisateur administre (`docs/reference/deploiement.md`).
-- **Une révision ne se purge pas** : elle tombe avec sa liste d'origine.
-- **Un vampire réimprimé ajouté par une révision s'exporte sans groupe** :
-  `reprinted_card_ids` vient de la liste d'origine.
-- **Teardown e2e sous Windows** : la base éphémère peut rester verrouillée un instant
-  après l'arrêt du back (`EPERM` sur `rmSync`), et un worker Playwright peut tomber
-  (`0xC0000409`) ; relevés une fois chacun le 2026-11-21, verts à la relance.
-- **Instabilités vitest sous charge** (`search`, `games`, `tournaments`, `gamesLot8`,
-  `decks`), de même nature qu'aux Lots 5c et 6, jamais reproduites seules.
-- **Tests de référence** : `backend/tests/test_lot13_shares.py`,
-  `test_lot13_contract.py`, section « Lot 13 » de `test_migrations.py` ; côté client
+- **nginx logs**: the API host writes the full path there, hence the tokens
+  (`/listes/<jeton>`); the API's logs only have the template. Acceptable on a VPS that
+  only the user administers (`docs/reference/deploiement.md`).
+- **A revision cannot be purged**: it falls with its original list.
+- **A reprinted vampire added by a revision is exported without a group**:
+  `reprinted_card_ids` comes from the original list.
+- **e2e teardown on Windows**: the ephemeral database can stay locked for a moment
+  after the backend stops (`EPERM` on `rmSync`), and a Playwright worker can crash
+  (`0xC0000409`); each observed once on 2026-11-21, green on rerun.
+- **vitest instabilities under load** (`search`, `games`, `tournaments`, `gamesLot8`,
+  `decks`), of the same nature as in Lots 5c and 6, never reproduced alone.
+- **Reference tests**: `backend/tests/test_lot13_shares.py`,
+  `test_lot13_contract.py`, “Lot 13” section of `test_migrations.py`; client side
   `tests/unit/features/share/`, `exportVdbFormats.test.ts`, `stockArt.test.tsx`,
-  `tests/unit/ui/shares.test.tsx` et `listIntents.test.tsx` ; e2e `lot13-liste-publique`,
-  `lot13-revision`, `lot13-dupliquer-comparer` et `lot13-cycle-de-vie` aux deux
-  largeurs contre le vrai back.
+  `tests/unit/ui/shares.test.tsx` and `listIntents.test.tsx`; e2e `lot13-liste-publique`,
+  `lot13-revision`, `lot13-dupliquer-comparer` and `lot13-cycle-de-vie` at both
+  widths against the real backend.
