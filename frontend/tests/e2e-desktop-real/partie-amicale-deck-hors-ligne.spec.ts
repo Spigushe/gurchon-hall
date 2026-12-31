@@ -12,6 +12,7 @@ import {
   fillGame,
   readBindings,
   submitGame,
+  waitForServiceWorkerControlAt,
   type GameDetailRow,
   type GameRow,
   type PlayerRow,
@@ -34,6 +35,8 @@ test("partie amicale avec un deck créé hors ligne : deck, adversaire et partie
 }) => {
   const syncCalls = recordSyncRequests(page);
   await openAppDesktop(page);
+  // Going offline before the precache is complete aborts the install: the reload below would fail.
+  await waitForServiceWorkerControlAt(page, true);
   await expectCatalogDownloaded(page);
   await expectSynced(page);
 
