@@ -626,3 +626,9 @@ restaurer de copie. Une partie reçue de Master of the Night et restée en file 
 refait à la main. Une finale enregistrée avec un Game Win sous 2 VP reste lisible, mais
 la v2.6.0 refuse de la modifier tant que le Game Win est coché. Les liens du jeu
 n'ouvrent plus de partie remplie.
+
+Retour arrière depuis la v2.7.1 : aucune révision ni version Dexie, la base reste à
+`e5c9a1f37b24` et le back ne change que de numéro. Redéployer
+`-e gurchon_release_tag=v2.7.0` suffit, sans restaurer de copie. Une file écrite en v2.7.1
+se rejoue telle quelle sur la v2.7.0 : les notes reprises de VDB passent par le
+`deck.update` existant.

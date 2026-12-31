@@ -52,7 +52,7 @@ le back lit ce dossier au lieu de joindre vdb.im, ce que font les e2e),
 (Lot 12 : refus `/sync` comptés par motif, par type et par jour, base ouverte en
 lecture seule, sur le VPS ou sur une copie).
 Front (depuis `frontend/`) : `npm run lint`, `npm run typecheck:tests` (contrôle de
-types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 3580 tests sur 219 fichiers, à lancer depuis PowerShell en
+types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 3602 tests sur 220 fichiers, à lancer depuis PowerShell en
 `C:\…` et non depuis Git Bash en `/c/…`, où chaque fichier échoue),
 `npm run test:e2e` (Playwright, 205 tests sur quatre projets : à 390 × 844, 10 dans
 `chromium` et 105 contre un vrai back sur base éphémère (projet `real-backend`, cf.
@@ -67,12 +67,12 @@ Playwright, alors qu'un `npx playwright test` seul tourne sur le dernier build, 
 si le code a changé depuis),
 `npm run lint:css` (Stylelint, `stylelint.config.mjs`) et `npm run format:css:check`
 (Prettier sur le CSS seul ; `npm run format:css` reformate), `npm run test:overflow`
-(contrôle de débordement, 4 tests dans les projets Playwright `overflow` et
+(contrôle de débordement, 5 tests dans les projets Playwright `overflow` et
 `desktop-overflow`, hors de `test:e2e`, à 390, 320 et 1440 px), `npm run test:visual` (comparaison d'images du
 CSS du commit `VB_REF`, obligatoire, contre celui de l'arbre ; hors `run.ps1`), tous
 depuis la v2.5.1 et dans le job « Style et débordement » de la CI (D38,
 `docs/lots/14d-suites-prets/decisions.md`),
-`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.7.0.txt`
+`node scripts/testid-census.mjs --check ../docs/qa-baselines/testids-v2.7.1.txt`
 (recensement des `data-testid`, échoue si un identifiant a disparu),
 `npx tsc --noEmit -p tsconfig.app.json` (le `tsconfig.json` racine ne liste aucun
 fichier : un `tsc --noEmit` sans `-p` ne vérifie rien),
