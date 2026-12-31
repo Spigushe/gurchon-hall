@@ -282,6 +282,60 @@ describe("mise à jour depuis le détail d'un deck lié", () => {
   });
 });
 
+describe("notes de VDB (v2.7.1)", () => {
+  const open = async (deck: Partial<DeckInput>, cards: unknown[] = SAME_CARDS) => {
+    const app = await linkedDeck({ deck });
+    app.ui.vdbDecks.set(VDB_ID, { ...vdbBody(cards), description: "Plan de jeu" });
+    await openDeck(app.key);
+    fireEvent.click(deckAction("deck-vdb-refresh"));
+    const sheet = within(await screen.findByTestId("deck-refresh-sheet"));
+    await sheet.findByTestId("deck-refresh-notes");
+    setOnline(false);
+    const apply = async () => {
+      fireEvent.click(sheet.getByTestId("deck-refresh-apply"));
+      await waitFor(() => expect(screen.queryByTestId("deck-refresh-sheet")).not.toBeInTheDocument());
+      return operations(app);
+    };
+    return { sheet, apply };
+  };
+  const VDB_NOTES = "Auteur : Martin\n\nPlan de jeu";
+
+  it("notes différentes, même liste : montrées, gardées par défaut, remplacées si on le choisit", async () => {
+    const { sheet, apply } = await open({ notes: "Mes notes" });
+    expect(sheet.getByTestId("deck-refresh-notes-current")).toHaveTextContent("Mes notes");
+    expect(sheet.getByTestId("deck-refresh-notes-vdb").textContent).toBe(VDB_NOTES);
+    expect(sheet.getByTestId("deck-refresh-notes-replace")).not.toBeChecked();
+    expect(sheet.getByTestId("deck-refresh-effect")).toHaveTextContent("Seules les notes diffèrent.");
+    expect(sheet.getByTestId("deck-refresh-apply")).toBeDisabled();
+
+    fireEvent.click(sheet.getByTestId("deck-refresh-notes-replace"));
+    const ops = await apply();
+    expect(ops).toHaveLength(1);
+    expect(ops[0]).toMatchObject({ type: "deck.update", data: { notes: VDB_NOTES } });
+  });
+
+  it("deck sans notes : le remplacement est présélectionné", async () => {
+    const { sheet, apply } = await open({});
+    expect(sheet.getByTestId("deck-refresh-notes-replace")).toBeChecked();
+    expect(sheet.queryByTestId("deck-refresh-notes-current")).not.toBeInTheDocument();
+    expect(await apply()).toMatchObject([{ type: "deck.update", data: { notes: VDB_NOTES } }]);
+  });
+
+  it("notes gardées : la mise à jour des cartes ne les touche pas", async () => {
+    const { apply } = await open({ notes: "Mes notes" }, CHANGED_CARDS);
+    const ops = await apply();
+    expect(ops.some((op) => op.type === "deck_card.upsert")).toBe(true);
+    expect(ops.some((op) => "data" in op && "notes" in (op.data as object))).toBe(false);
+  });
+
+  it("cartes et notes ensemble : les notes et l'autorisation de proxy partent toutes deux", async () => {
+    const { sheet, apply } = await open({ notes: "Mes notes" }, CHANGED_CARDS);
+    fireEvent.click(sheet.getByTestId("deck-refresh-notes-replace"));
+    const patches = (await apply()).filter((op) => op.type === "deck.update").map((op) => op.data);
+    expect(Object.assign({}, ...patches)).toEqual({ notes: VDB_NOTES, proxy_allowed: true });
+  });
+});
+
 describe("mise à jour depuis la feuille d'import (P8)", () => {
   it("un lien déjà lié propose la mise à jour, qui lit VDB puis ouvre le deck", async () => {
     const app = await linkedDeck({ hash: "#/decks" });

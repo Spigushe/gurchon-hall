@@ -27,7 +27,8 @@ import type { MatchedCard } from "./matchDecklist";
  * - **retirée** chez VDB : ses lignes sont retirées ;
  * - **inchangée** : rien, quelle que soit la répartition.
  *
- * Nom, notes et archétype ne bougent pas. Le statut n'est plus l'affaire du client
+ * Nom et archétype ne bougent pas ; les notes de VDB se proposent à part
+ * (`vdbNotesProposal`, v2.7.1). Le statut n'est plus l'affaire du client
  * (Lot 17, P11) : le serveur le calcule à la lecture. Le plan se recalcule à
  * « Appliquer », sur la liste du deck à cet instant.
  *
