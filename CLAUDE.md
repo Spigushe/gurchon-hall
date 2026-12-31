@@ -23,6 +23,11 @@ remains to be delivered, Lot 15b moving to v3 (V26 of
 last one, R23 `e5c9a1f37b24`, carries tutorial progress); the contract,
 86 operations on 54 paths.
 
+On the branch `feat/i18n` (Lot 21, not released): the interface in five languages,
+English by default, the choice on the account; revision R24 `a7d3c1e94b60`,
+87 operations on 55 paths, 31 `/sync` types
+([`docs/lots/21-langues/decisions.md`](docs/lots/21-langues/decisions.md)).
+
 Where to read the rest: [`docs/README.md`](docs/README.md) indexes all the
 documentation; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) says what each version
 contains; [`docs/reference/regles-vtes.md`](docs/reference/regles-vtes.md) describes the current
@@ -34,7 +39,7 @@ Actual commands: a single script per platform, `scripts/run.ps1 <install|test|cr
 (equivalent `scripts/run.sh`); `preview` rebuilds then starts the back end and
 `vite preview` (port 4173, service worker included), with CORS and the cookie set up
 for a phone on the local network, like `dev`. Back end (from `backend/`, via uv): `uv sync --extra dev`,
-`uv run pytest` (4053 green tests and 2 expected `xfail`, described in `docs/lots/00-02-socle/decisions.md` and `docs/lots/03-sync/decisions.md`),
+`uv run pytest` (4124 green tests and 2 expected `xfail`, described in `docs/lots/00-02-socle/decisions.md` and `docs/lots/03-sync/decisions.md`),
 `uv run ruff check .`, `uv run alembic upgrade head`,
 `uv run python scripts/import_catalog.py` (imports or updates the krcg catalogue and
 the requirements from `vteslibmeta.csv`;
@@ -52,10 +57,10 @@ the back end reads that directory instead of reaching vdb.im, which is what the 
 (Lot 12: `/sync` refusals counted by reason, by type and by day, database opened
 read-only, on the VPS or on a copy).
 Front end (from `frontend/`): `npm run lint`, `npm run typecheck:tests` (type
-check of `tests/` through `tsconfig.test.json`, since Lot 12), `npm run test` (vitest, 3580 tests in 219 files, to be run from PowerShell in
+check of `tests/` through `tsconfig.test.json`, since Lot 12), `npm run test` (vitest, 3696 tests in 226 files, to be run from PowerShell in
 `C:\…` and not from Git Bash in `/c/…`, where every file fails),
-`npm run test:e2e` (Playwright, 205 tests over four projects: at 390 × 844, 10 in
-`chromium` and 105 against a real back end on a throwaway database (project `real-backend`, see
+`npm run test:e2e` (Playwright, 206 tests over four projects: at 390 × 844, 10 in
+`chromium` and 106 against a real back end on a throwaway database (project `real-backend`, see
 `frontend/tests/e2e-real/`); at 1440 × 900, 5 in `desktop` and 85 in
 `desktop-real-backend`; if a development back end is running and
 `frontend/.env.local` points at it, as after `run.ps1 preview`, three tests of the
@@ -67,7 +72,7 @@ Playwright, whereas a bare `npx playwright test` runs on the last build, stale
 if the code has changed since),
 `npm run lint:css` (Stylelint, `stylelint.config.mjs`) and `npm run format:css:check`
 (Prettier on CSS only; `npm run format:css` reformats), `npm run test:overflow`
-(overflow check, 4 tests in the Playwright projects `overflow` and
+(overflow check, 8 tests in the Playwright projects `overflow` and
 `desktop-overflow`, outside `test:e2e`, at 390, 320 and 1440 px), `npm run test:visual` (image comparison of
 the CSS of the `VB_REF` commit, mandatory, against that of the tree; outside `run.ps1`), all
 since v2.5.1 and in the "Style et débordement" CI job (D38,
@@ -373,6 +378,13 @@ View by agent:
 ## 10. Conventions
 
 - **Contract-first**: any API change starts with the OpenAPI contract.
+- **Interface texts**: never written in a component; one key in the five catalogues of
+  `frontend/src/i18n/messages/` ([`frontend/src/i18n/README.md`](frontend/src/i18n/README.md),
+  with the glossary). `node scripts/i18n-hardcoded.mjs` (from `frontend/`) finds the
+  ones left in the code.
+- **Refusals**: a service raises an English message, a code of
+  `backend/app/services/error_codes.py` and its params; the code gets a sentence in the
+  `errors` catalogue of each language. A released code never changes.
 - **Naming**: code and schema in technical English on the implementation side;
   interface text in five languages through `frontend/src/i18n` (English is the reference
   and default), code comments, docs and commit messages in English.
